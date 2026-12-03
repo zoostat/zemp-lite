@@ -541,6 +541,20 @@ export class Workspace {
   }
 
   /**
+   * What the language server offers after a name, read at the end of a script with one of its
+   * lines left out: for a name bound further down than the line being written, which the
+   * server cannot type where it stands.
+   */
+  async completeLater(path: string, name: string, line: number): Promise<CompletionItem[]> {
+    const lines = (this.buffers[path]?.text ?? "").split("\n");
+    lines.splice(line, 1);
+    const before = lines.join("\n").replace(/\n*$/, "\n");
+    const at = ".zemp/later.zeff";
+    await this.#tell(at, `${before}${name}.\n`);
+    return this.complete(at, before.split("\n").length - 1, name.length + 1);
+  }
+
+  /**
    * Tab in the console line: what the language server offers at the end of the statement being
    * typed, read as if it followed the script, made into the console's text. One offer is
    * taken; of several, the text they all begin with; none leaves the text as it is.

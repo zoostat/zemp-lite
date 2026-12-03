@@ -450,6 +450,7 @@
                 diagnostics={workspace.diagnostics[path] ?? []}
                 onhover={(line, character) => workspace.hoverCard(path, line, character)}
                 oncomplete={(line, character) => workspace.complete(path, line, character)}
+                onlater={(name, line) => workspace.completeLater(path, name, line)}
                 onusage={(line, character) => workspace.signature(path, line, character)}
                 onhelp={(name, line, character) =>
                   void workspace.showHelpAt(path, name, line, character)}

@@ -76,6 +76,10 @@ Opened on the owner's word, planned (`docs/releases/0.3.1.md`, 15 steps, split a
 
 **Done, step 5 `[function]`.** The cursor moves on and the view follows the result (#257, as amended): after ⌘↵ or a click on the run key the cursor goes to the next statement, past blank lines and comments, and stays on the last; **Run the statement and stay** in ⌘K; the view shows the result of the statement run (just enough; the statement near the top where the result is taller than the place; not at all where it is in view), and **Run** of the whole script does not move it.
 
-**Next.** Step 6 `[engine]`: completion, when it opens, what it offers and in what order (#262).
+**Done, step 6 `[engine]`.** Completion's substance (#262): the list opens after two characters, at once after a dot and where an argument begins, and on ⌃Space; the script's names, then `dataset`, `import`, `frame`, then the rest; a frame's variables and a call's arguments inside a call; names found by their words' first letters; recent names first. The plot's methods after `wages.` were the engine's answer for a name not yet bound at that line: mended in the app for a name bound further down, and reported to the Zeff session.
+
+**Next.** Step 7 `[function]`: completion's look, the panel beside it, and accepting (#262, as amended; the mockup).
+
+**For Zemp Lite 0.4, when it opens** (passed on by the coordinating session, 3 December): open decision #298, decided by the owner, the Plots and Data places keeping every script's latest run, with ‹ › on the strip (the Zeff register at aed1073c; the mockup `zemp-lite-plots-by-script-mockup.html` in the handbook folder). To be added to 0.4's checklist beside the Data place of #266; nothing of it is 0.3.2's.
 
 **For the owner to decide.** Nothing. **His to read when he wishes:** what the run key says it runs ("first, the statement it reads"), which differs from the ruling's words because the engine in a browser runs again every statement a statement reads (the entry of step 4 in `docs/decisions.md`, choice 1).

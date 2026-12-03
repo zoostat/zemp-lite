@@ -1,0 +1,263 @@
+// What the list of completions offers, and in what order (release 0.3.2, step 6; open
+// decision #262). The names are the engine's: its language server says what may stand at a
+// place (the variables of the frame, the values of a fixed list, the names of a call's
+// arguments, the script's bindings, the functions), and never a function the engine does not
+// have. What is decided here is which of them come first and which are found by what was
+// typed:
+//
+// - at the start of a statement: the script's own bindings, then the functions that begin an
+//   analysis (`dataset`, `import`, `frame`), then the rest;
+// - after `x.`: what may be written after a value of the type of `x`, the methods the script
+//   already calls first;
+// - inside a call: the frame's variables in the frame's order, the values of a fixed list,
+//   then the call's argument names; with nothing typed, those alone;
+// - within each: names beginning with what was typed, then names whose words begin so (`ft`
+//   finds `fisher_test`), then names used recently, then A to Z.
+import type { CompletionItem } from "../app/workspace-state.svelte";
+
+/** Where the list is asked for: after a dot, inside a call's brackets, or anywhere else. */
+export type Place = "dot" | "call" | "start";
+
+/** The one word a row says of its name. */
+export type Kind =
+  | "variable"
+  | "binding"
+  | "function"
+  | "method"
+  | "option"
+  | "value"
+  | "field"
+  | "dataset"
+  | "template";
+
+/** What has been used: taken from the list in this visit, and called in the script. */
+export interface Uses {
+  /** Names taken from the list, the latest first. */
+  accepted: readonly string[];
+  /** Names the script calls: every one, and those written after a dot. */
+  called: ReadonlySet<string>;
+}
+
+/** One row of the list. */
+export interface Row {
+  item: CompletionItem;
+  /** The name as shown. */
+  name: string;
+  kind: Kind;
+  /** The letters of the name that were typed, as pairs of from and to. */
+  match: number[];
+}
+
+// The protocol's kinds, as the engine's language server sends them: 2 a method, 3 a function,
+// 5 a field of a record or a variable of a frame, 6 a binding, 10 an argument's name, 12 a
+// shipped dataset, 15 a template, 20 a value of a fixed list.
+const PART = 5;
+const BINDING = 6;
+const ARGUMENT = 10;
+const DATASET = 12;
+const TEMPLATE = 15;
+const VALUE = 20;
+
+/** The functions that begin an analysis, in the order they are offered. */
+export const STARTERS: readonly string[] = ["dataset", "import", "frame"];
+
+// The tiers, the first shown first.
+const FIRST = 0; // a frame's variables, a record's fields, the shipped datasets
+const VALUES = 1;
+const OPTIONS = 2;
+const BINDINGS = 3;
+const BEGIN = 4;
+const REST = 5;
+const TEMPLATES = 9;
+
+/** Whether the engine's answer is of a place inside a call: it names variables, values or arguments. */
+export function inCall(items: readonly CompletionItem[]): boolean {
+  return items.some(
+    (item) =>
+      item.kind === PART || item.kind === ARGUMENT || item.kind === DATASET || item.kind === VALUE,
+  );
+}
+
+/** The word a row says of an item, at a place. */
+export function kindOf(item: CompletionItem, place: Place): Kind {
+  switch (item.kind) {
+    case PART:
+      return place === "dot" ? "field" : "variable";
+    case BINDING:
+      return "binding";
+    case ARGUMENT:
+      return "option";
+    case DATASET:
+      return "dataset";
+    case TEMPLATE:
+      return "template";
+    case VALUE:
+      return "value";
+    default:
+      return place === "dot" ? "method" : "function";
+  }
+}
+
+function tierOf(item: CompletionItem, place: Place): number {
+  switch (item.kind) {
+    case TEMPLATE:
+      return TEMPLATES;
+    case PART:
+    case DATASET:
+      return FIRST;
+    case VALUE:
+      return VALUES;
+    case ARGUMENT:
+      return OPTIONS;
+    case BINDING:
+      return BINDINGS;
+    default:
+      return place !== "dot" && STARTERS.includes(item.label) ? BEGIN : REST;
+  }
+}
+
+/** The words of a name, each with where it begins: `fisher_test` is `fisher` and `test`. */
+function wordsOf(name: string): { text: string; at: number }[] {
+  const words: { text: string; at: number }[] = [];
+  let at = 0;
+  for (const text of name.split(/[_.]/)) {
+    if (text !== "") words.push({ text, at });
+    at += text.length + 1;
+  }
+  return words;
+}
+
+/**
+ * How a name is found by what was typed, capitals and small letters told apart as the engine
+ * tells them: 0 where it begins with it, 1 where its words begin with its pieces in turn
+ * (`ft` and `fit` find `fisher_test`); with the letters found, as pairs of from and to. `null`
+ * where it is not found.
+ */
+export function found(name: string, typed: string): { how: 0 | 1; at: number[] } | null {
+  if (typed === "") return { how: 0, at: [] };
+  if (name.startsWith(typed)) return { how: 0, at: [0, typed.length] };
+  const words = wordsOf(name);
+  if (words.length < 2) return null;
+  const fit = (word: number, from: number): number[] | null => {
+    if (from === typed.length) return [];
+    const here = words[word];
+    if (here === undefined) return null;
+    // The longest piece first, so that the letters marked are the most a word takes.
+    for (let size = Math.min(here.text.length, typed.length - from); size >= 1; size -= 1) {
+      if (!here.text.startsWith(typed.slice(from, from + size))) continue;
+      const rest = fit(word + 1, from + size);
+      if (rest !== null) return [here.at, here.at + size, ...rest];
+    }
+    return null;
+  };
+  const at = fit(0, 0);
+  return at === null ? null : { how: 1, at };
+}
+
+/** The names a script calls, comments left out: all of them, and those written after a dot. */
+export function calledIn(text: string): { all: Set<string>; methods: Set<string> } {
+  const all = new Set<string>();
+  const methods = new Set<string>();
+  const code = text.replace(/\/\/[^\n]*/g, "");
+  for (const one of code.matchAll(/(\.\s*)?([\p{L}_][\p{L}\p{N}_]*)\s*\(/gu)) {
+    const name = one[2] as string;
+    all.add(name);
+    if (one[1] !== undefined) methods.add(name);
+  }
+  return { all, methods };
+}
+
+/**
+ * The rows of the list for what the engine offers at a place, with what was typed of the
+ * word: those found by it, in the order the list shows them.
+ */
+export function ordered(
+  items: readonly CompletionItem[],
+  typed: string,
+  place: Place,
+  uses: Uses,
+): Row[] {
+  interface Ranked {
+    row: Row;
+    tier: number;
+    how: number;
+    used: number;
+    order: number;
+  }
+  const ranked: Ranked[] = [];
+  items.forEach((item, order) => {
+    const tier = tierOf(item, place);
+    // A template is found by its word, and shown by its name.
+    const name = item.label;
+    const by = item.kind === TEMPLATE ? (item.filterText ?? item.label) : name;
+    const match = found(by, typed);
+    if (match === null) return;
+    // Names used recently come first among the functions and the methods: those taken from
+    // the list in this visit, the latest first, then those the script already calls.
+    let used = 0;
+    if (tier === REST) {
+      const taken = uses.accepted.indexOf(name);
+      used = taken >= 0 ? taken : uses.called.has(name) ? 1_000 : 1_000_000;
+    }
+    ranked.push({
+      row: {
+        item,
+        name,
+        kind: kindOf(item, place),
+        match: item.kind === TEMPLATE ? [] : match.at,
+      },
+      tier,
+      how: match.how,
+      used,
+      order: tier === BEGIN ? STARTERS.indexOf(name) : order,
+    });
+  });
+  // With nothing typed inside a call, what the call asks for is the whole list: the
+  // variables, the values and the argument names; and the script's own names where the
+  // place takes no variable.
+  let kept = ranked;
+  if (typed === "" && place === "call") {
+    const variables = ranked.some((one) => one.tier === FIRST);
+    const asked = ranked.filter(
+      (one) => one.tier <= OPTIONS || (one.tier === BINDINGS && !variables),
+    );
+    if (asked.some((one) => one.tier <= OPTIONS)) kept = asked;
+  }
+  // By the letters, as the engine orders names: its own order for a frame's variables, a
+  // list's values and a call's arguments, which are in the order they are written.
+  const byName = (tier: number) => tier === BINDINGS || tier === REST;
+  kept.sort(
+    (a, b) =>
+      a.tier - b.tier ||
+      a.how - b.how ||
+      a.used - b.used ||
+      (byName(a.tier)
+        ? a.row.name < b.row.name
+          ? -1
+          : a.row.name > b.row.name
+            ? 1
+            : a.order - b.order
+        : a.order - b.order),
+  );
+  // A name is offered once in each kind.
+  const seen = new Set<string>();
+  return kept
+    .filter((one) => {
+      const key = `${one.row.kind} ${one.row.name}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .map((one) => one.row);
+}
+
+/**
+ * Whether the list opens by itself at a place (it always opens on ⌃Space): after two
+ * characters of a name; and with one character or none, only straight after a dot, or inside
+ * a call's brackets where the engine expects a variable, a value or an argument.
+ */
+export function opens(typed: string, place: Place, opener: boolean): boolean {
+  if (typed.length >= 2) return true;
+  if (place === "dot") return true;
+  return place === "call" && opener;
+}

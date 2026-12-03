@@ -1,0 +1,314 @@
+// The order of the list of completions, and what a typed word finds (release 0.3.2, step 6;
+// open decision #262). The items are the engine's language server's, as Zeff 0.9.0 sends them
+// for the places named.
+import { describe, expect, it } from "vitest";
+import type { CompletionItem } from "../app/workspace-state.svelte";
+import { calledIn, found, inCall, kindOf, opens, ordered, type Uses } from "./complete";
+
+const NONE: Uses = { accepted: [], called: new Set() };
+const item = (label: string, kind: number, more: Partial<CompletionItem> = {}): CompletionItem => ({
+  label,
+  kind,
+  ...more,
+});
+const names = (rows: { name: string }[]) => rows.map((row) => row.name);
+
+/** At the start of a statement: the bindings, then every function by the letters, then the templates. */
+const START: CompletionItem[] = [
+  item("recent", 6),
+  item("wages", 6),
+  item("PI", 3),
+  item("dataset", 3),
+  item("datasets", 3),
+  item("fisher_test", 2),
+  item("frame", 3),
+  item("import", 3),
+  item("recode", 2),
+  item("reduce", 3),
+  item("reg", 2),
+  item("rename", 2),
+  item("report", 3),
+  item("t_test", 2),
+  item("regression table", 15, { filterText: "regression" }),
+];
+
+/** After a frame's name and a dot: its methods, then the functions any value takes. */
+const FRAME: CompletionItem[] = [
+  item("describe", 2),
+  item("sample", 2),
+  item("save", 2),
+  item("sd", 2),
+  item("shapiro_test", 2),
+  item("summary", 2),
+  item("where", 2),
+  item("print", 3),
+  item("type_of", 3),
+];
+
+/** Inside `wages.reg(`: the variables in the frame's order, the arguments, the names, the functions. */
+const CALL: CompletionItem[] = [
+  item("worker", 5),
+  item("year", 5),
+  item("wage", 5),
+  item("educ", 5),
+  item("formula", 10),
+  item("fe", 10),
+  item("se", 10),
+  item("wages", 6),
+  item("exp", 3),
+  item("where", 2),
+];
+
+describe("what a typed word finds", () => {
+  it("finds a name that begins with it, and marks the letters", () => {
+    expect(found("fisher_test", "fi")).toEqual({ how: 0, at: [0, 2] });
+    expect(found("reg", "reg")).toEqual({ how: 0, at: [0, 3] });
+  });
+
+  it("finds a name whose words begin with its letters in turn", () => {
+    expect(found("fisher_test", "ft")).toEqual({ how: 1, at: [0, 1, 7, 8] });
+    expect(found("shapiro_test", "st")).toEqual({ how: 1, at: [0, 1, 8, 9] });
+    // Each piece may be more than a letter: the most a word takes is marked.
+    expect(found("fisher_test", "fite")).toEqual({ how: 1, at: [0, 2, 7, 9] });
+    expect(found("n_rows", "nr")).toEqual({ how: 1, at: [0, 1, 2, 3] });
+    // A name of a namespace has its words too.
+    expect(found("dist.normal", "dn")).toEqual({ how: 1, at: [0, 1, 5, 6] });
+  });
+
+  it("does not find a name by letters from its middle, or by words out of turn", () => {
+    expect(found("fisher_test", "test")).toBeNull();
+    expect(found("fisher_test", "tf")).toBeNull();
+    expect(found("summary", "sm")).toBeNull();
+    expect(found("fisher_test", "ftx")).toBeNull();
+  });
+
+  it("tells capitals and small letters apart, as the engine does", () => {
+    expect(found("PI", "pi")).toBeNull();
+    expect(found("PI", "PI")).toEqual({ how: 0, at: [0, 2] });
+  });
+
+  it("finds every name by nothing", () => {
+    expect(found("reg", "")).toEqual({ how: 0, at: [] });
+  });
+});
+
+describe("the order at the start of a statement", () => {
+  it("puts the script's own names first, then dataset, import and frame, then the rest by the letters", () => {
+    expect(names(ordered(START, "", "start", NONE))).toEqual([
+      "recent",
+      "wages",
+      "dataset",
+      "import",
+      "frame",
+      "PI",
+      "datasets",
+      "fisher_test",
+      "recode",
+      "reduce",
+      "reg",
+      "rename",
+      "report",
+      "t_test",
+      "regression table",
+    ]);
+  });
+
+  it("offers after `re` the binding, then the functions that begin so, then the template found by its word", () => {
+    const rows = ordered(START, "re", "start", NONE);
+    expect(names(rows)).toEqual([
+      "recent",
+      "recode",
+      "reduce",
+      "reg",
+      "rename",
+      "report",
+      "regression table",
+    ]);
+    expect(rows.map((row) => row.kind)).toEqual([
+      "binding",
+      "function",
+      "function",
+      "function",
+      "function",
+      "function",
+      "template",
+    ]);
+    // The letters typed are marked in a name; a template is shown by its name, unmarked.
+    expect(rows[0]?.match).toEqual([0, 2]);
+    expect(rows[6]?.match).toEqual([]);
+  });
+
+  it("finds fisher_test by `ft`, after any name that begins so", () => {
+    expect(names(ordered(START, "ft", "start", NONE))).toEqual(["fisher_test"]);
+    const more = [...START, item("ftest", 3)];
+    expect(names(ordered(more, "ft", "start", NONE))).toEqual(["ftest", "fisher_test"]);
+  });
+
+  it("puts names used recently before the others that are found the same way", () => {
+    const uses: Uses = { accepted: ["report"], called: new Set(["reg", "dataset"]) };
+    // Taken from the list in this visit, then called in the script, then the rest.
+    expect(names(ordered(START, "re", "start", uses))).toEqual([
+      "recent",
+      "report",
+      "reg",
+      "recode",
+      "reduce",
+      "rename",
+      "regression table",
+    ]);
+    // The latest taken first.
+    const two: Uses = { accepted: ["rename", "report"], called: new Set() };
+    expect(names(ordered(START, "re", "start", two)).slice(1, 3)).toEqual(["rename", "report"]);
+    // A name that begins with what was typed still comes before one found by its words.
+    const words: Uses = { accepted: ["t_test"], called: new Set() };
+    const some = [item("tabulate", 2), item("t_test", 2), item("tail", 2), item("to_wide", 2)];
+    expect(names(ordered(some, "tt", "start", words))).toEqual(["t_test"]);
+    expect(names(ordered(some, "t", "start", words))).toEqual([
+      "t_test",
+      "tabulate",
+      "tail",
+      "to_wide",
+    ]);
+  });
+});
+
+describe("the order after a dot", () => {
+  it("is every method by the letters, with nothing typed", () => {
+    expect(names(ordered(FRAME, "", "dot", NONE))).toEqual([
+      "describe",
+      "print",
+      "sample",
+      "save",
+      "sd",
+      "shapiro_test",
+      "summary",
+      "type_of",
+      "where",
+    ]);
+    expect(new Set(ordered(FRAME, "", "dot", NONE).map((row) => row.kind))).toEqual(
+      new Set(["method"]),
+    );
+  });
+
+  it("puts the methods the script already calls first", () => {
+    const uses: Uses = { accepted: [], called: new Set(["where", "describe"]) };
+    expect(names(ordered(FRAME, "", "dot", uses)).slice(0, 3)).toEqual([
+      "describe",
+      "where",
+      "print",
+    ]);
+  });
+
+  it("offers after `s` the methods that begin so and no other", () => {
+    expect(names(ordered(FRAME, "s", "dot", NONE))).toEqual([
+      "sample",
+      "save",
+      "sd",
+      "shapiro_test",
+      "summary",
+    ]);
+  });
+
+  it("does not move dataset, import or frame up among the methods", () => {
+    const some = [item("append", 3), item("frame", 3), item("first", 3)];
+    expect(names(ordered(some, "", "dot", NONE))).toEqual(["append", "first", "frame"]);
+  });
+
+  it("puts the fields of a record before its methods, in the record's order", () => {
+    const record = [item("slope", 5), item("intercept", 5), item("print", 3)];
+    const rows = ordered(record, "", "dot", NONE);
+    expect(names(rows)).toEqual(["slope", "intercept", "print"]);
+    expect(rows[0]?.kind).toBe("field");
+  });
+});
+
+describe("the order inside a call", () => {
+  it("is the frame's variables in the frame's order, then the argument names, with nothing typed", () => {
+    const rows = ordered(CALL, "", "call", NONE);
+    expect(names(rows)).toEqual(["worker", "year", "wage", "educ", "formula", "fe", "se"]);
+    expect(rows.map((row) => row.kind)).toEqual([
+      "variable",
+      "variable",
+      "variable",
+      "variable",
+      "option",
+      "option",
+      "option",
+    ]);
+  });
+
+  it("finds the variables first, then the arguments, the names and the functions, by what is typed", () => {
+    expect(names(ordered(CALL, "w", "call", NONE))).toEqual(["worker", "wage", "wages", "where"]);
+    expect(names(ordered(CALL, "e", "call", NONE))).toEqual(["educ", "exp"]);
+  });
+
+  it("is the values of a fixed list, in the order the engine names them", () => {
+    const values = [item("classical", 20), item("robust", 20), item("hc2", 20), item("hc3", 20)];
+    const rows = ordered(values, "", "call", NONE);
+    expect(names(rows)).toEqual(["classical", "robust", "hc2", "hc3"]);
+    expect(rows[0]?.kind).toBe("value");
+    expect(names(ordered(values, "h", "call", NONE))).toEqual(["hc2", "hc3"]);
+  });
+
+  it("adds the script's own names where the place takes no variable", () => {
+    const print = [item("x", 10), item("sep", 10), item("m1", 6), item("wages", 6), item("abs", 3)];
+    expect(names(ordered(print, "", "call", NONE))).toEqual(["x", "sep", "m1", "wages"]);
+    // A value first, where the place takes one of a list or something else.
+    const bins = [item("sturges", 20), item("fd", 20), item("m1", 6), item("abs", 3)];
+    expect(names(ordered(bins, "", "call", NONE))).toEqual(["sturges", "fd", "m1"]);
+  });
+
+  it("offers the shipped datasets inside dataset(", () => {
+    const sets = [item("firms", 12), item("wages", 12)];
+    expect(inCall(sets)).toBe(true);
+    expect(ordered(sets, "", "call", NONE).map((row) => row.kind)).toEqual(["dataset", "dataset"]);
+  });
+});
+
+describe("where a place is, and when the list opens by itself", () => {
+  it("knows a place inside a call by what the engine offers there", () => {
+    expect(inCall(CALL)).toBe(true);
+    expect(inCall(START)).toBe(false);
+  });
+
+  it("says of a name what it is, by the place", () => {
+    expect(kindOf(item("reg", 2), "start")).toBe("function");
+    expect(kindOf(item("reg", 2), "dot")).toBe("method");
+    expect(kindOf(item("print", 3), "dot")).toBe("method");
+    expect(kindOf(item("wage", 5), "call")).toBe("variable");
+  });
+
+  it("opens after two characters of a name anywhere", () => {
+    expect(opens("re", "start", false)).toBe(true);
+    expect(opens("r", "start", false)).toBe(false);
+    expect(opens("", "start", false)).toBe(false);
+    // An opening bracket where nothing is expected of a call opens nothing.
+    expect(opens("", "start", true)).toBe(false);
+  });
+
+  it("opens at once after a dot, and where an argument of a call begins", () => {
+    expect(opens("", "dot", false)).toBe(true);
+    expect(opens("s", "dot", false)).toBe(true);
+    expect(opens("", "call", true)).toBe(true);
+    expect(opens("e", "call", true)).toBe(true);
+    // Further on in an argument, after `~ ` or `+ `, it waits for two characters.
+    expect(opens("", "call", false)).toBe(false);
+    expect(opens("e", "call", false)).toBe(false);
+    expect(opens("ed", "call", false)).toBe(true);
+  });
+});
+
+describe("the names a script calls", () => {
+  it("are those written before a bracket, and those after a dot apart", () => {
+    const text = [
+      "// wages.plot(x) is not called here",
+      "let wages = dataset(wages)",
+      "    .where(year >= 2012)",
+      "wages.summary([wage])",
+      "report([m1])",
+    ].join("\n");
+    const { all, methods } = calledIn(text);
+    expect([...all].sort()).toEqual(["dataset", "report", "summary", "where"]);
+    expect([...methods].sort()).toEqual(["summary", "where"]);
+  });
+});
