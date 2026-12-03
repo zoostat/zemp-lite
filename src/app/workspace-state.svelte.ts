@@ -1472,6 +1472,32 @@ export class Workspace {
   }
 
   /**
+   * Asked of the script's editor when a statement is run alone by its keys or its key: the
+   * cursor is to move on from this line to the next statement (open decision #257).
+   */
+  advance = $state<{ path: string; from: number; count: number } | null>(null);
+  /**
+   * A statement run alone has ended: the Script place brings its result into view (open
+   * decision #257, as amended), by the line the keys were pressed on.
+   */
+  followed = $state<{ path: string; line: number; count: number } | null>(null);
+
+  /**
+   * Run the statement on a line alone, with what it needs, as ⌘↵ does (#176, R9), and move the
+   * cursor on to the next statement, so that the keys pressed again and again run a script one
+   * statement at a time (release 0.3.2, step 5; open decision #257). With `stay` the cursor
+   * is left where it is (**Run the statement and stay**). While something runs nothing is
+   * run and the cursor does not move: no statement is passed over unrun.
+   */
+  async runStatement(line: number, stay = false): Promise<void> {
+    if (this.running) return;
+    const path = this.scriptPath;
+    if (!stay) this.advance = { path, from: line, count: (this.advance?.count ?? 0) + 1 };
+    await this.runPart("statement", line);
+    this.followed = { path, line, count: (this.followed?.count ?? 0) + 1 };
+  }
+
+  /**
    * The lines of the statements that the statement beginning on `line` reads, which run
    * before it when it is run alone (the run key's words, #255); `null` where the engine cannot
    * say, as for a script it refuses. Nothing is run.

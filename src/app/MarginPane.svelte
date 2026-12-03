@@ -31,6 +31,7 @@
   import type { Workspace } from "./workspace-state.svelte";
   import type { RunKey } from "../editor/runkey";
   import { isMac } from "./mac";
+  import { followBy } from "./follow";
 
   let { workspace }: { workspace: Workspace } = $props();
 
@@ -217,7 +218,7 @@
   // (Each is one function for the life of the place, reading the script shown when it is
   // called: the key is then not drawn afresh each time the engine reads the script.)
   const readBefore = (line: number) => workspace.readBefore(path, line);
-  const runStatement = (line: number) => void workspace.runPart("statement", line);
+  const runStatement = (line: number) => void workspace.runStatement(line);
   const runkey = $derived.by((): RunKey | null => {
     if (reading || buffer === undefined) return null;
     const now = workspace.now;
@@ -260,6 +261,51 @@
       }
     };
     return workspace.beforeRun(hold);
+  });
+  // After a statement run alone has ended and its result is drawn: the view follows the
+  // result (open decision #257, as amended), not the cursor, which has moved on.
+  $effect(() => {
+    const asked = workspace.followed;
+    if (asked === null || asked.path !== path) return;
+    void tick().then(() =>
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          const scroller = pane;
+          if (scroller === null) return;
+          const lines = [...scroller.querySelectorAll<HTMLElement>(".cm-content > .cm-line")];
+          const now = workspace.now;
+          const ranges =
+            now !== null && now.path === path
+              ? now.ranges.filter((one) => one.kind === "statement")
+              : [];
+          const own = ranges
+            .slice()
+            .reverse()
+            .find((one) => one.line <= asked.line) ?? {
+            line: asked.line,
+            end: asked.line,
+          };
+          const first = lines[own.line - 1];
+          if (first === undefined) return;
+          const block = scroller.querySelector<HTMLElement>(
+            `[data-testid="block"][data-line="${own.line}"]`,
+          );
+          const within = scroller.getBoundingClientRect();
+          const by = followBy({
+            view: { top: within.top, bottom: within.bottom },
+            statement: first.getBoundingClientRect().top,
+            result:
+              block === null
+                ? null
+                : {
+                    top: block.getBoundingClientRect().top,
+                    bottom: block.getBoundingClientRect().bottom,
+                  },
+          });
+          if (by !== 0) scroller.scrollTop += by;
+        }),
+      ),
+    );
   });
   // After the results of a run that has ended are drawn: give the reader's place back.
   $effect(() => {
@@ -393,7 +439,8 @@
                 inline={output}
                 notes={margin}
                 onunfold={unfoldAt}
-                onstatement={(line) => void workspace.runPart("statement", line)}
+                onstatement={runStatement}
+                advance={workspace.advance?.path === path ? workspace.advance : null}
                 {runto}
                 {runkey}
                 oncursor={(line) => (workspace.cursor = { path, line })}

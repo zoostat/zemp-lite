@@ -39,6 +39,7 @@
   import { typstLanguage } from "./typst-language";
   import { runKey, showRunKey, type RunKey } from "./runkey";
   import { saidAtLines, showSaid, type SaidAt } from "./said";
+  import { nextStatement } from "./statement-at";
 
   let {
     text,
@@ -51,6 +52,7 @@
     onstatement,
     runto = null,
     runkey = null,
+    advance = null,
     oncursor,
     reveal = null,
     inserting = null,
@@ -87,6 +89,12 @@
     runto?: RunTo | null;
     /** The run key on the cursor's line (#255); `null` where the file is no script to run. */
     runkey?: RunKey | null;
+    /**
+     * The statement on the line `from` was run alone: the cursor moves on to the start of the
+     * next statement, past blank lines and comments, and stays on the last (#257). A new
+     * `count` asks again.
+     */
+    advance?: { from: number; count: number } | null;
     /** The cursor moved to this line. */
     oncursor?: (line: number) => void;
     /**
@@ -636,6 +644,23 @@
     if (view !== null && inline !== null) {
       view.dispatch({ effects: showRunTo.of(offered) });
     }
+  });
+
+  // After a statement is run alone the cursor moves on to the next one. The view is not
+  // moved with it: it follows the statement's result (`MarginPane.svelte`).
+  let advanced = 0;
+  $effect(() => {
+    const asked = advance;
+    if (asked === null || view === null || asked.count === advanced) return;
+    advanced = asked.count;
+    const doc = view.state.doc;
+    const next = nextStatement(
+      runkey?.statements ?? null,
+      doc.toString().split("\n"),
+      Math.min(asked.from, doc.lines),
+    );
+    if (next === null || next > doc.lines) return;
+    view.dispatch({ selection: { anchor: doc.line(next).from } });
   });
 
   // The run key on the cursor's line, each time what it stands on changes.

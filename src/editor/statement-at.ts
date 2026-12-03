@@ -25,6 +25,38 @@ export function statementAt(
   return found === undefined ? null : { line: found.line, end: found.end };
 }
 
+/**
+ * Where the cursor goes after the statement on a line has been run (release 0.3.2, step 5;
+ * open decision #257): the line the next statement begins on, past blank lines and comments,
+ * so that the keys pressed again and again run a script one statement at a time; `null` on
+ * the last statement, where the cursor stays. On a line that is no statement's, the statement
+ * run is the last one before it, and the next is the first after the line.
+ */
+export function nextStatement(
+  ranges: readonly Lines[] | null,
+  text: readonly string[],
+  line: number,
+): number | null {
+  if (ranges !== null) {
+    const here = ranges.find((one) => one.line <= line && line <= one.end);
+    const after = here === undefined ? line : here.end;
+    const next = ranges
+      .filter((one) => one.line > after)
+      .reduce<number | null>(
+        (least, one) => (least === null ? one.line : Math.min(least, one.line)),
+        null,
+      );
+    return next;
+  }
+  // Until the engine has read the script as it stands: the next line that holds something
+  // which is not a comment.
+  for (let at = line + 1; at <= text.length; at += 1) {
+    const written = (text[at - 1] ?? "").trim();
+    if (written !== "" && !written.startsWith("//")) return at;
+  }
+  return null;
+}
+
 /** Lines as a sentence names them: "line 4", "lines 1 and 3", "lines 1, 2 and 5". */
 export function named(lines: readonly number[]): string {
   if (lines.length === 1) return `line ${lines[0]}`;

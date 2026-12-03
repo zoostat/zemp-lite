@@ -1,0 +1,250 @@
+// After a statement is run alone the cursor moves on, and the view follows the result
+// (release 0.3.2, step 5; open decision #257, amended on 30 November 2026). After ⌘↵, and
+// after a click on the run key, the cursor goes to the start of the next statement, past
+// blank lines and comments, so that the keys pressed again and again run a script one
+// statement at a time; on the last statement it stays. **Run the statement and stay**, in
+// ⌘K, leaves it. The view shows the result of the statement run: it scrolls just enough when
+// the result fits, puts the statement near the top when the result is taller than the place,
+// and does not move when the result is in view; **Run** of the whole script does not move it.
+import type { Locator, Page } from "@playwright/test";
+import { editor, expect, scriptText, test, write } from "./support";
+
+const READY = "engine Zeff 0.9.0 ready";
+type Press = (target: Locator) => Promise<void>;
+
+/** The owner's script of 29 November 2026, with a comment and blank lines among its statements. */
+const SCRIPT = [
+  "let f = frame(x = [2,5,7])",
+  "type_of(f)",
+  "",
+  "// the mean, then the spread",
+  "f.mean(x)",
+  "f.sd(x)",
+  "let xs = [3, 1, 4, 1, 5, 9]",
+  "xs[1]",
+  "// the end",
+  "",
+].join("\n");
+
+async function scratch(page: Page, press: Press): Promise<void> {
+  await page.goto("/");
+  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await expect(page.getByRole("status")).toHaveText(READY);
+}
+
+const active = (page: Page) => page.locator(".cm-lineNumbers .cm-activeLineGutter");
+const block = (page: Page, line: number) =>
+  editor(page).locator(`[data-testid="block"][data-line="${line}"]`);
+const pane = (page: Page) => page.getByRole("region", { name: "Script with its notes and output" });
+const key = (page: Page) => editor(page).getByTestId("run-key");
+
+/** The cursor at the start of the script's first line, by the keyboard. */
+async function toTop(page: Page): Promise<void> {
+  await editor(page).focus();
+  const mac = await page.evaluate(() => /Mac|iPhone|iPad/.test(navigator.platform));
+  await page.keyboard.press(mac ? "Meta+ArrowUp" : "Control+Home");
+  await expect(active(page)).toHaveText("1");
+}
+
+/** The statement's keys, and the run they start seen to its end. */
+async function runHere(page: Page): Promise<void> {
+  await page.keyboard.press("ControlOrMeta+Enter");
+  await expect(page.getByTestId("sync")).not.toHaveText("running");
+  await expect(page.getByRole("status")).toHaveText(/^(done|ended with exit code \d+)$/);
+}
+
+/** Where the place stands, and where a statement and its result stand in it. */
+async function seen(page: Page, line: number) {
+  return pane(page).evaluate((scroller, at) => {
+    const within = scroller.getBoundingClientRect();
+    const rows = [...scroller.querySelectorAll<HTMLElement>(".cm-content > .cm-line")];
+    const statement = rows[at - 1]!.getBoundingClientRect();
+    const result = scroller
+      .querySelector(`[data-testid="block"][data-line="${at}"]`)
+      ?.getBoundingClientRect();
+    return {
+      scrolled: Math.round(scroller.scrollTop),
+      high: Math.round(within.height),
+      // From the top of the place.
+      statement: Math.round(statement.top - within.top),
+      resultTop: result === undefined ? null : Math.round(result.top - within.top),
+      // From the bottom of the place: negative when it is in view.
+      resultBelow: result === undefined ? null : Math.round(result.bottom - within.bottom),
+      resultHigh: result === undefined ? null : Math.round(result.height),
+    };
+  }, line);
+}
+
+test("the keys pressed again and again run a script one statement at a time, past blank lines and comments, and stay on the last", async ({
+  page,
+  press,
+}) => {
+  await scratch(page, press);
+  await write(page, SCRIPT);
+  await toTop(page);
+  // Line 1 binds a frame: the cursor goes on to line 2.
+  await runHere(page);
+  await expect(active(page)).toHaveText("2");
+  await expect(editor(page)).toBeFocused();
+  // Line 2 prints; then the blank line and the comment are passed over, to line 5.
+  await runHere(page);
+  await expect(block(page, 2).getByTestId("printed")).toHaveText("Frame");
+  await expect(active(page)).toHaveText("5");
+  await runHere(page);
+  await expect(block(page, 5).getByTestId("printed")).toHaveText("4.66667");
+  await expect(active(page)).toHaveText("6");
+  await runHere(page);
+  await expect(block(page, 6).getByTestId("printed")).toHaveText("2.51661");
+  await expect(active(page)).toHaveText("7");
+  await runHere(page);
+  await expect(active(page)).toHaveText("8");
+  // The last statement: it runs, and the cursor stays on it, however often the keys are pressed.
+  await runHere(page);
+  await expect(block(page, 8).getByTestId("printed")).toHaveText("3");
+  await expect(active(page)).toHaveText("8");
+  await runHere(page);
+  await expect(active(page)).toHaveText("8");
+  // The cursor stands at the start of the line it went to: what is typed begins the line.
+  await toTop(page);
+  await runHere(page);
+  await page.keyboard.type("// ");
+  await expect.poll(async () => (await scriptText(page)).split("\n")[1]).toBe("// type_of(f)");
+});
+
+test("a click on the run key moves the cursor on as the keys do, and Run the statement and stay leaves it", async ({
+  page,
+  press,
+}) => {
+  await scratch(page, press);
+  await write(page, SCRIPT);
+  await toTop(page);
+  await page.keyboard.press("ArrowDown");
+  await expect(active(page)).toHaveText("2");
+  // By the key drawn on the line.
+  await press(key(page));
+  await expect(block(page, 2).getByTestId("printed")).toHaveText("Frame");
+  await expect(active(page)).toHaveText("5");
+  // The key is then on the line the cursor went to.
+  await expect(key(page)).toHaveAttribute("data-line", "5");
+  // From ⌘K, the statement at the cursor is run and the cursor moves on, as by the keys.
+  const command = async (name: string) => {
+    await page.keyboard.press("ControlOrMeta+k");
+    await page.getByRole("combobox", { name: "Type a command" }).fill(name);
+    await expect(page.getByRole("option").first()).toContainText(name);
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("dialog", { name: "Commands" })).toHaveCount(0);
+    await expect(page.getByTestId("sync")).not.toHaveText("running");
+  };
+  await command("Run the statement at the cursor");
+  await expect(block(page, 5).getByTestId("printed")).toHaveText("4.66667");
+  await expect(active(page)).toHaveText("6");
+  // Run the statement and stay: it runs, and the cursor is where it was.
+  await command("Run the statement and stay");
+  await expect(block(page, 6).getByTestId("printed")).toHaveText("2.51661");
+  await expect(active(page)).toHaveText("6");
+});
+
+test("while a statement runs the keys run nothing more and the cursor does not move: no statement is passed over unrun", async ({
+  page,
+  press,
+}) => {
+  await scratch(page, press);
+  await write(
+    page,
+    "for i in 1..2000000 {\n    let rows = dataset(wages).where(year == 2015).n_rows()\n}\nprint(1)\nprint(2)\n",
+  );
+  await toTop(page);
+  await page.keyboard.press("ControlOrMeta+Enter");
+  await expect(page.getByTestId("sync")).toHaveText("running");
+  // The cursor went on to the statement after the loop, once.
+  await expect(active(page)).toHaveText("4");
+  await page.keyboard.press("ControlOrMeta+Enter");
+  await page.keyboard.press("ControlOrMeta+Enter");
+  await expect(active(page)).toHaveText("4");
+  await press(page.getByRole("button", { name: /^Stop/ }));
+  await expect(page.getByTestId("sync")).not.toHaveText("running", { timeout: 20_000 });
+  await expect(active(page)).toHaveText("4");
+});
+
+test("the view follows the result of the statement run: enough to show it, the statement near the top where it is tall, and not at all where it is in view", async ({
+  page,
+  press,
+}) => {
+  // The owner's case of 30 November 2026: a window of 1,280 by 800, `d.summary()` and then
+  // `d.describe()` run in turn by the keys; the second result was drawn at the foot of the
+  // window, most of it below, and the view did not move.
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await scratch(page, press);
+  await write(page, "let d = dataset(wages)\nd.summary()\nd.describe()\nd.n_rows()\n");
+  await toTop(page);
+  // A binding prints nothing: the view is where it was.
+  await runHere(page);
+  expect((await seen(page, 1)).scrolled).toBe(0);
+  // `d.summary()`: its result is under it, and in view whole.
+  await runHere(page);
+  await expect(block(page, 2)).toBeVisible();
+  await expect.poll(async () => (await seen(page, 2)).resultBelow).toBeLessThanOrEqual(0);
+  const second = await seen(page, 2);
+  expect(second.statement).toBeGreaterThanOrEqual(0);
+  // `d.describe()`: its statement stands under the first result, near the foot of the place.
+  await expect(active(page)).toHaveText("3");
+  await runHere(page);
+  await expect(block(page, 3)).toBeVisible();
+  await expect
+    .poll(async () => {
+      const now = await seen(page, 3);
+      // In view whole where it fits; where it is taller than the place, its statement is
+      // near the top and its start shows.
+      return now.resultHigh !== null && now.resultHigh + 60 > now.high
+        ? now.statement >= 0 && now.statement <= 40
+        : now.resultBelow !== null && now.resultBelow <= 0 && now.statement >= 0;
+    })
+    .toBe(true);
+  const third = await seen(page, 3);
+  expect(third.scrolled).toBeGreaterThan(second.scrolled);
+  // The cursor has gone on to the last statement; the view stayed with the result.
+  await expect(active(page)).toHaveText("4");
+  // Run again where its result is already in view: the view does not move.
+  await page.keyboard.press("ArrowUp");
+  // (The arrow may have brought the cursor's line into view: the place is read after it.)
+  const before = await seen(page, 3);
+  if (before.resultBelow !== null && before.resultBelow <= 0 && before.statement >= 0) {
+    await runHere(page);
+    await expect(block(page, 3)).toBeVisible();
+    expect((await seen(page, 3)).scrolled).toBe(before.scrolled);
+  }
+});
+
+test("a result taller than the place has its statement put near the top, and the whole script run leaves the view where it was", async ({
+  page,
+  press,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 600 });
+  await scratch(page, press);
+  // Thirty lines printed by one statement: taller than a place of some 500 pixels.
+  await write(
+    page,
+    `print(1)\nprint(2)\nprint(3)\nprint(4)\nprint(5)\nprint(6)\nfor i in 1..30 {\n    print(i)\n}\nprint(7)\n`,
+  );
+  await toTop(page);
+  for (let down = 0; down < 6; down += 1) await page.keyboard.press("ArrowDown");
+  await expect(active(page)).toHaveText("7");
+  await runHere(page);
+  await expect(block(page, 7)).toBeVisible();
+  await expect
+    .poll(async () => {
+      const now = await seen(page, 7);
+      return now.resultHigh !== null && now.resultHigh > now.high ? now.statement : -1;
+    })
+    .toBeGreaterThanOrEqual(0);
+  const tall = await seen(page, 7);
+  expect(tall.statement).toBeLessThanOrEqual(40);
+  expect(tall.resultTop).toBeGreaterThan(tall.statement);
+  expect(tall.resultBelow).toBeGreaterThan(0);
+  // Run of the whole script does not move the view.
+  await pane(page).evaluate((scroller) => (scroller.scrollTop = 0));
+  await press(page.getByRole("button", { name: "Run", exact: true }));
+  await expect(page.getByRole("status")).toHaveText("done");
+  await expect(block(page, 10)).toHaveCount(1);
+  expect((await seen(page, 1)).scrolled).toBe(0);
+});

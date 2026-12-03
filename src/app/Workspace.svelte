@@ -330,7 +330,13 @@
           {
             name: "Run the statement at the cursor",
             hint: "⌘↵ in the script",
-            run: () => void workspace.runPart("statement", workspace.cursor?.line ?? 1),
+            run: () => void workspace.runStatement(workspace.cursor?.line ?? 1),
+          },
+          // The same, the cursor left where it is (open decision #257).
+          {
+            name: "Run the statement and stay",
+            hint: "the cursor does not move on",
+            run: () => void workspace.runStatement(workspace.cursor?.line ?? 1, true),
           },
           ...(atSection === null
             ? []

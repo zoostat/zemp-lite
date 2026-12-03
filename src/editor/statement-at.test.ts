@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { named, runs, statementAt } from "./statement-at";
+import { named, nextStatement, runs, statementAt } from "./statement-at";
 
 const TEXT = [
   "// Returns to schooling",
@@ -62,5 +62,52 @@ describe("what the run key says it runs", () => {
       "Runs lines 14 to 15; first, the statements it reads (lines 5 and 9).",
     );
     expect(named([1, 2, 5])).toBe("lines 1, 2 and 5");
+  });
+});
+
+describe("where the cursor goes after a statement has been run", () => {
+  const text = [
+    "let f = frame(x = [2,5,7])",
+    "",
+    "// the mean",
+    "f.mean(x)",
+    "let wages = dataset(wages)",
+    "    .where(year >= 2012)",
+    "",
+    "wages.n_rows()",
+    "// the end",
+    "",
+  ];
+  const ranges = [
+    { line: 1, end: 1 },
+    { line: 4, end: 4 },
+    { line: 5, end: 6 },
+    { line: 8, end: 8 },
+  ];
+
+  it("is the line the next statement begins on, past blank lines and comments", () => {
+    expect(nextStatement(ranges, text, 1)).toBe(4);
+    expect(nextStatement(ranges, text, 4)).toBe(5);
+    // From any line of a statement of several: past its last line.
+    expect(nextStatement(ranges, text, 5)).toBe(8);
+    expect(nextStatement(ranges, text, 6)).toBe(8);
+  });
+
+  it("is nowhere on the last statement: the cursor stays", () => {
+    expect(nextStatement(ranges, text, 8)).toBeNull();
+    expect(nextStatement(ranges, text, 9)).toBeNull();
+    expect(nextStatement([], text, 1)).toBeNull();
+  });
+
+  it("is, from a blank line or a comment, the first statement after it", () => {
+    expect(nextStatement(ranges, text, 2)).toBe(4);
+    expect(nextStatement(ranges, text, 3)).toBe(4);
+    expect(nextStatement(ranges, text, 7)).toBe(8);
+  });
+
+  it("is, until the engine has read the script, the next line that is not blank and not a comment", () => {
+    expect(nextStatement(null, text, 1)).toBe(4);
+    expect(nextStatement(null, text, 4)).toBe(5);
+    expect(nextStatement(null, text, 8)).toBeNull();
   });
 });
