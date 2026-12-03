@@ -609,8 +609,14 @@ export async function chooseVariable(
     .getByRole("toolbar", { name: "Data: its panes and its controls" })
     .getByRole("button", { name: "Variables", exact: true });
   await expect(link).toBeVisible();
-  if ((await link.getAttribute("aria-pressed")) !== "true") await press(link);
-  await expect(view).toBeVisible();
+  // The place is ready once it says which frame it shows: a press made while the row was
+  // still being drawn was lost once, in WebKit on GitHub's machine (3 December 2026). So the
+  // frame's line is waited for, and the word is pressed until the view is there.
+  await expect(page.getByTestId("frame-line")).toBeVisible();
+  await expect(async () => {
+    if ((await link.getAttribute("aria-pressed")) !== "true") await press(link);
+    await expect(view).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 15_000 });
   // One variable may be shown in the list's place: back to the list first.
   const back = view.getByRole("button", { name: "‹ All variables" });
   const listed = view.locator("button.vpick").filter({

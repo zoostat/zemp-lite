@@ -3898,3 +3898,20 @@ The wait is there at the trial address every time and at the address once in fou
 
 **Tests.** Unit: the heading of a binding, a call, a chain, a call around a call, an index, a long statement, and what stands in brackets, texts and comments; the headings of the owner's script of 29 November on a run's notes, none of them its print, and a statement of several lines; where the end of a line stands after Return at it, writing on it, a line added above, the line broken in two, Return undone, the next line joined, and a deletion around it. Browser, both engines (`result-stays.spec.ts`): the owner's script, its six results headed `type_of`, `mean`, `sd`, `xs[1]`, `xs[2..5]`, `f["x"][3]`, with 4.66667 once under `mean`; the Scratch project's script after a run, Return at the end of line 10 opening the line under the result with the note beside the statement, typing there, and undo; a line added above; a letter typed at a statement's end; Return inside a statement. The Return test was run against 0.3.1's behaviour and fails there. Help's home is held to the new sentence.
 
+## 3 December 2026: release 0.3.2, step 3: brackets and quotes closed as typed
+
+**Built (#254).** In a script and in the console line, `(`, `[`, `{`, `"` and the backtick are closed after the cursor; a closing half typed where the same one stands is stepped over; Backspace between the halves of an empty pair deletes both; an opening character typed on a selection wraps it; a quote or a backtick straight after a letter or a digit is one character. It is on when the app first opens. **Close brackets and quotes as typed**, in ⌘K, switches it and says whether it is on, and the choice is remembered between visits as the code's size is.
+
+**Choices, mine to take.**
+
+1. **In the script it is the editor's own library that closes them** (the part of CodeMirror already carried for completion), told which five characters by the language. No code of the app's own decides a case there, and nothing is added to the download but its few hundred bytes.
+2. **In the console line it is written here** (`src/app/pairs.ts`), the console's field being a plain field of the page and not the editor; it is written to the same table and tested row by row.
+3. **A bracket is closed only where its closing half would not run into what follows:** at the end of the line, before a space, or before a closing bracket, a colon, a semicolon or `>`. Typed straight before a word, `(` is one character. That is the editor's library's rule, and the console follows it, so the two behave alike.
+4. **A quote is one character before a letter or a digit as well as after one,** for the same reason: a word can be put in quotes by hand from either end.
+5. **A paper's source is not touched.** The ruling is of the script and the console line; in Typst a quote and a bracket are words of the text, and nothing is closed there. A file opened to be read is not either.
+6. **The choice is the browser's, not a project's** (under `zemp-close-brackets`), as the theme and the code's size are: it is how a person types.
+
+**A flaky test of 0.3.1, mended.** GitHub's check of the plan's commit (documents only) failed at one test of the Data place in WebKit: the shared helper that opens Variables pressed the word while the place's row was still being drawn, and the press was lost. The same test passed in the check of step 1. The helper now waits until the place says which frame it shows, and presses until the view is there.
+
+**Tests.** Unit: each row of the table for the console's field, with the cases around it (another character after the cursor, a selection at Backspace, a bracket before a word); the choice kept, read back, on where nothing is kept, and holding for the visit where the browser keeps nothing. Browser, both engines (`brackets.spec.ts`): every row typed in the script and in the console; Backspace in an empty pair and in a full one; a selection wrapped; a statement typed whole and run in each; the command, off in both, off after the page is loaded again, on again; a paper's source written as before.
+

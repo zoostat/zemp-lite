@@ -8,6 +8,7 @@
   import { SCRATCH, type Project } from "../project/projects";
   import { closePopOuts } from "../plots/popout";
   import type { TreeNode } from "../project/projects";
+  import { closing, switchClosing } from "../theme/brackets.svelte";
   import { codeLarger, codeSize, codeSmaller, codeUsual } from "../theme/codesize.svelte";
   import { switchTheme, theme } from "../theme/theme.svelte";
   import { sectionAt } from "../editor/sections";
@@ -360,6 +361,12 @@
     { name: "Code text: larger", hint: `now ${codeSize.px}`, run: codeLarger },
     { name: "Code text: smaller", hint: `now ${codeSize.px}`, run: codeSmaller },
     { name: "Code text: default size", hint: "14", run: codeUsual },
+    // Brackets and quotes closed as they are typed (open decision #254): on until switched off.
+    {
+      name: "Close brackets and quotes as typed",
+      hint: closing.on ? "now on" : "now off",
+      run: switchClosing,
+    },
     { name: "Console: type a statement", hint: "⌃`", run: () => console_?.focus() },
     ...(workspace.otherEngine !== null
       ? [

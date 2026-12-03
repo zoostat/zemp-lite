@@ -6,6 +6,8 @@
   // done; and the engine. The line grows upward into a drawer of what was typed and what came
   // of it; Escape shrinks it again. (The keys it named until 0.3.1 are in the top bar.)
   import { runLine } from "../margin/runline";
+  import { closing } from "../theme/brackets.svelte";
+  import { typedIn } from "./pairs";
   import type { Workspace } from "./workspace-state.svelte";
 
   let { workspace }: { workspace: Workspace } = $props();
@@ -51,6 +53,25 @@
   }
 
   function key(event: KeyboardEvent): void {
+    // Brackets and quotes closed as they are typed, as in the script (open decision #254).
+    if (closing.on && !event.metaKey && !event.ctrlKey && !event.altKey && !event.isComposing) {
+      const field = event.currentTarget as HTMLInputElement;
+      const now = typedIn(
+        {
+          value: field.value,
+          from: field.selectionStart ?? field.value.length,
+          to: field.selectionEnd ?? field.value.length,
+        },
+        event.key,
+      );
+      if (now !== null) {
+        event.preventDefault();
+        field.value = now.value;
+        typing = now.value;
+        field.setSelectionRange(now.from, now.to);
+        return;
+      }
+    }
     if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
       // ⌘↵ copies the line into the script at the cursor; the line is recalled by ↑.
       event.preventDefault();

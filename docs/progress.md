@@ -70,6 +70,8 @@ Opened on the owner's word, planned (`docs/releases/0.3.1.md`, 15 steps, split a
 
 **Done, step 2 `[function]`.** The three faults met in use (#255, #257, #263): a result's heading is the name bound, else the function called last, else the statement itself, never the print (`f.mean(x)` is headed `mean`, with 4.66667 once under it); Return at the end of a statement opens the new line under its result, and the note stays beside the statement; Help's home says "checked against R". Chromium wholly green; in WebKit eleven tests timed out in a run that took twice its usual time, the Mac being busy, and all pass run again by themselves.
 
-**Next.** Step 3 `[function]`: brackets and quotes closed as they are typed, in the script and in the console line (#254).
+**Done, step 3 `[function]`.** Brackets and quotes closed as they are typed (#254), in the script and in the console line, by every row of the ruling's table; **Close brackets and quotes as typed** in ⌘K switches it, remembered between visits. A paper's source is written as before. A flaky helper of 0.3.1's Data tests is mended (it failed once on GitHub, on the plan's commit).
+
+**Next.** Step 4 `[function]`: the run key, ⌘↵ shown on the cursor's line at the right end of the code's column (#255).
 
 **For the owner to decide.** Nothing.

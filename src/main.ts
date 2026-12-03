@@ -5,6 +5,7 @@ import "./theme/fonts.css";
 import "./theme/base.css";
 import { startCodeSize } from "./theme/codesize.svelte";
 import { startTheme } from "./theme/theme.svelte";
+import { startClosing } from "./theme/brackets.svelte";
 
 const target = document.getElementById("app");
 if (target === null) {
@@ -13,5 +14,6 @@ if (target === null) {
 
 startTheme();
 startCodeSize();
+startClosing();
 
 export default mount(App, { target });

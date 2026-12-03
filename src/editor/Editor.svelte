@@ -7,11 +7,13 @@
   import { bracketMatching, indentUnit } from "@codemirror/language";
   import {
     autocompletion,
+    closeBrackets,
+    closeBracketsKeymap,
     type Completion,
     type CompletionContext,
   } from "@codemirror/autocomplete";
   import { setDiagnostics, type Diagnostic as Marked } from "@codemirror/lint";
-  import { EditorState, StateEffect, StateField } from "@codemirror/state";
+  import { Compartment, EditorState, StateEffect, StateField } from "@codemirror/state";
   import {
     EditorView,
     drawSelection,
@@ -24,6 +26,7 @@
     lineNumbers,
   } from "@codemirror/view";
   import { onMount } from "svelte";
+  import { closing } from "../theme/brackets.svelte";
   import type { Place } from "../app/steady";
   import type { CompletionItem } from "../app/workspace-state.svelte";
   import type { Diagnostic } from "../engine/language";
@@ -324,6 +327,21 @@
     ".cm-zemp-output": { padding: "4px 0 14px", whiteSpace: "normal" },
   });
 
+  // Brackets and quotes closed as they are typed, in a script (release 0.3.2, step 3; open
+  // decision #254): the closing half put in after the cursor and stepped over when typed, an
+  // empty pair deleted whole, a selection wrapped. It is the editor's own library's doing, by
+  // the characters the language names; switched off and on from ⌘K without the editor being
+  // made again.
+  const pairs = new Compartment();
+  const closes = (on: boolean) =>
+    on && language !== "typst" && language !== "plain"
+      ? [closeBrackets(), keymap.of(closeBracketsKeymap)]
+      : [];
+  $effect(() => {
+    const on = closing.on;
+    view?.dispatch({ effects: pairs.reconfigure(closes(on)) });
+  });
+
   onMount(() => {
     const run = () => {
       onrun();
@@ -343,6 +361,7 @@
           indentUnit.of("    "),
           EditorState.tabSize.of(4),
           language === "typst" ? typstLanguage() : language === "plain" ? [] : zeffLanguage(),
+          pairs.of(closes(closing.on)),
           // A file shown to be read: the cursor moves through it and it can be copied from,
           // and nothing typed changes it.
           readOnly ? [EditorState.readOnly.of(true)] : [],

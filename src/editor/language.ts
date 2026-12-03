@@ -33,7 +33,12 @@ const zeff = StreamLanguage.define<Line>({
     state.next += 1;
     return token.kind;
   },
-  languageData: { commentTokens: { line: "//" } },
+  // What is closed as it is typed, where the reader has it on (open decision #254): the
+  // three brackets, the quote of a text and the backtick of a name.
+  languageData: {
+    commentTokens: { line: "//" },
+    closeBrackets: { brackets: ["(", "[", "{", '"', "`"] },
+  },
   tokenTable: {
     keyword: tags.keyword,
     function: tags.function(tags.variableName),
