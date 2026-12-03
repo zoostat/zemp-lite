@@ -4245,3 +4245,21 @@ The wait is there at the trial address every time and at the address once in fou
 **The routine of this mend.** Every part before the browser tests was green. In the browser tests eight failed in WebKit in one cluster and the run took twice its time: the Mac's display went off at 16:22, by the system's own log, and the failures fall in that stretch. The browser tests were run again whole and are green in both engines: 1,064 passed, 4 skipped by design.
 
 **Also passed on, for Zemp Lite 0.4,** and noted in the progress record: #305 (suggested kinds of variables in the Variables view, with #266; the app works them out by the entry's rules until it carries Zeff 0.11.0, and then takes them from `suggest_kinds()`), and #306. **The specification's copy** is at Zeff `a44107ec`.
+
+## 3 December 2026: release 0.3.2, step 16: the pre-release routine
+
+**Done.** The whole routine is green on GitHub in both browsers on the last commit of the work (`3bfa3d4`) and on the one before it (`151812b`): 754 unit tests, 1,064 browser tests passed and 4 skipped by design, the ten samples identical, the engine 3,086.9 kB with its script and the Paper module 7,535.8 kB. Each of the two was sent to the trial address and then to the address, and all 18 checks passed at each (at the first, one at its second attempt). The notes are `docs/releases/0.3.2-notes.md`. The release itself waits for the owner's word.
+
+**Measures, and how they were taken.**
+
+1. **What the release added to the interface's own files: 7.0 kB packed** (279,936 to 286,939 bytes; every script, style and page of the built app but the engine, Typst and the fonts, each packed at brotli's highest setting). The build of 0.3.1 was made for the comparison from the tag `v0.3.1` in the session's scratch folder, outside the repository, with this tree's installed packages and built engine; the same count gave 279,936 for it, one byte from the 279,935 recorded at 0.3.1, which checks the way of counting.
+2. **The first start is no slower than at 0.3.1.** At the address it is the network's time (0.92 s and 1.82 s at the last build; 1.22 s and 2.32 s at the one before). The two builds were also started on the owner's Mac in turn, three times each, by the address check's own clock: 0.33, 0.22 and 0.32 s for 0.3.1; 0.22, 0.22 and 0.22 s for this one.
+3. **The ten sample projects were not read by eye again:** the engine is the one of 0.3, and the routine holds each to `zeff run`'s print byte for byte.
+
+**The walk at the address** was made in the app's own browser pane at 1,280 pixels on the build of `151812b`: the front page, the Scratch project, ⌘↵ pressed through two statements, the list after `wages.va`, Tab and ⌘↵ on the last line. It is in the notes. The pane's own storage holds the line that was typed; nothing of the owner's browser was touched.
+
+**Not done, and said in the notes:** the checks by hand, among them whether Edge and Firefox off the Mac in fact keep ⇧⌘E; the reader test (#230).
+
+**The scratch folder** holds the build of 0.3.1 made for the comparison. It is outside the repository and is left for the system to clear: nothing is deleted by a command of mine without the owner's word.
+
+**For the owner, at "Release 0.3.2":** nothing to decide. The release then sets the version to 0.3.2 in the seven places that carry it, makes the pictures that show the version again, tags `v0.3.2`, pushes, and publishes the GitHub release with the notes.
