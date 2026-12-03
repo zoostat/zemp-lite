@@ -184,6 +184,71 @@ test("a press on a column's head selects the column: it is tinted, and the line 
   await expect(line).toContainText("Selected industry");
 });
 
+test("a whole number's least, median and greatest are said as the engine prints each of those values alone, and its mean and sd as its summary prints them", async ({
+  page,
+  press,
+}) => {
+  // The owner's, in use, on 3 December 2026: `female` selected, the line read "min 0.000 ·
+  // median 0 · max 1.000". The least and the greatest were cells of the engine's summary
+  // table, which prints every figure to three decimals; the median was the engine's print of
+  // the value itself.
+  await ran(page, press);
+  const grid = page.getByRole("grid");
+  const line = page.getByTestId("column-summary");
+  const pick = (name: string) =>
+    grid.getByRole("columnheader", { name, exact: true }).getByRole("button").first();
+  /** What the engine prints for a statement typed in the console line. */
+  const entries = page.getByRole("log", { name: "Console output" }).getByTestId("entry");
+  const printedFor = async (statement: string) => {
+    const before = await entries.count();
+    const field = page.getByRole("textbox", { name: /^Console/ });
+    await field.fill(statement);
+    await field.press("Enter");
+    await expect(entries).toHaveCount(before + 1);
+    const printed = entries.last().getByTestId("console-printed");
+    await expect(printed).not.toBeEmpty();
+    return (await printed.innerText()).trim();
+  };
+  const figures = async () =>
+    Object.fromEntries(
+      (await line.getByTestId("column-figure").allInnerTexts()).map((one) => {
+        const said = one.replace(/\s+/g, " ").trim();
+        const cut = said.lastIndexOf(" ");
+        return [said.slice(0, cut), said.slice(cut + 1)];
+      }),
+    );
+  for (const name of ["female", "educ"]) {
+    await press(pick(name));
+    await expect(line).toContainText(`Selected ${name}`);
+    await expect(line).toContainText("Int");
+    await expect(line.getByTestId("column-asking")).toHaveCount(0);
+    const said = await figures();
+    expect(Object.keys(said), name).toEqual(["mean", "sd", "min", "median", "max"]);
+    // The least, the median and the greatest: the engine's own print of each value alone.
+    expect(said["min"], name).toBe(await printedFor(`wages.min(${name})`));
+    expect(said["median"], name).toBe(await printedFor(`wages.median(${name})`));
+    expect(said["max"], name).toBe(await printedFor(`wages.max(${name})`));
+    for (const key of ["min", "median", "max"])
+      expect(said[key], `${name} ${key}`).toMatch(/^\d+$/);
+    // The mean and the sd: cells of the engine's summary of the variable, to three decimals.
+    const summary = await printedFor(`wages.summary([${name}])`);
+    for (const key of ["mean", "sd"]) {
+      expect(said[key], `${name} ${key}`).toMatch(/^\d+\.\d{3}$/);
+      expect(summary, `${name} ${key}`).toContain(said[key]!);
+    }
+  }
+  // As the released engine printed them for the whole frame (tests/scripts/properties.json).
+  expect((await figures())["min"]).toBe("8");
+  expect((await figures())["max"]).toBe("20");
+  // A number that is not whole is as it was: its least and greatest from its summary.
+  await press(pick("wage"));
+  await expect(line).toContainText("Selected wage");
+  await expect(line.getByTestId("column-asking")).toHaveCount(0);
+  const wage = await figures();
+  expect(wage["min"]).toBe("3.530");
+  expect(wage["max"]).toBe("152.390");
+});
+
 test("the rows of the table are 25 pixels high, under a head that holds each column's name, type, missing count and histogram", async ({
   page,
   press,
@@ -581,11 +646,13 @@ test("a category's properties are each level's count and share, and a whole numb
     ["N", "18,412"],
     ["mean", "13.491"],
     ["sd", "2.485"],
-    ["min", "8.000"],
+    // (A whole number's least and greatest are the engine's prints of those values alone,
+    // as its median is: the owner's ruling of 3 December 2026. Until then `8.000`, `20.000`.)
+    ["min", "8"],
     ["first quartile", "12"],
     ["median", "14"],
     ["third quartile", "15"],
-    ["max", "20.000"],
+    ["max", "20"],
     ["distinct values", "13"],
   ]);
   await expect(pane.getByTestId("variable-values")).toHaveCount(0);
@@ -597,11 +664,11 @@ test("a category's properties are each level's count and share, and a whole numb
     ["N", "18,412"],
     ["mean", "0.318"],
     ["sd", "0.466"],
-    ["min", "0.000"],
+    ["min", "0"],
     ["first quartile", "0"],
     ["median", "0"],
     ["third quartile", "1"],
-    ["max", "1.000"],
+    ["max", "1"],
     ["distinct values", "2"],
   ]);
   const members = await rowsOf(pane.getByTestId("variable-values"));

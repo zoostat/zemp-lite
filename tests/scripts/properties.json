@@ -67,6 +67,26 @@
       "name": "educ",
       "type": "Int",
       "few": false,
+      "key": "least",
+      "statement": "wages.min(educ)",
+      "printed": "8\n"
+    },
+    {
+      "frame": "wages",
+      "base": "wages",
+      "name": "educ",
+      "type": "Int",
+      "few": false,
+      "key": "greatest",
+      "statement": "wages.max(educ)",
+      "printed": "20\n"
+    },
+    {
+      "frame": "wages",
+      "base": "wages",
+      "name": "educ",
+      "type": "Int",
+      "few": false,
       "key": "distinct",
       "statement": "n_distinct(wages[\"educ\"])",
       "printed": "13\n"
@@ -100,6 +120,26 @@
       "key": "quartiles",
       "statement": "wages.quantile(union, p: [0.25, 0.5, 0.75])",
       "printed": "0\n0\n1\n"
+    },
+    {
+      "frame": "wages",
+      "base": "wages",
+      "name": "union",
+      "type": "Int",
+      "few": true,
+      "key": "least",
+      "statement": "wages.min(union)",
+      "printed": "0\n"
+    },
+    {
+      "frame": "wages",
+      "base": "wages",
+      "name": "union",
+      "type": "Int",
+      "few": true,
+      "key": "greatest",
+      "statement": "wages.max(union)",
+      "printed": "1\n"
     },
     {
       "frame": "wages",

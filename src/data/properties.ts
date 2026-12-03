@@ -69,6 +69,9 @@ export function kindOf(variable: Pick<Variable, "type" | "bars">): {
   };
 }
 
+/** Whether a type is of whole numbers: `Int`, with or without its labels. */
+export const isWhole = (type: string): boolean => /^Int\b/.test(type);
+
 /**
  * The statements asked of the engine for a variable, in order. `base` is the frame as the view
  * shows it: its name, or the name kept to the rows of the view's condition.
@@ -80,6 +83,13 @@ export function asked(base: string, variable: Pick<Variable, "name" | "type" | "
   if (kind.number) {
     all.push({ key: "summary", statement: `${base}.summary([${v}])` });
     all.push({ key: "quartiles", statement: `${base}.quantile(${v}, p: [0.25, 0.5, 0.75])` });
+  }
+  // A whole number's least and greatest are asked for alone as well (the owner's ruling of 3
+  // December 2026): `summary` prints every figure of its table to three decimals, `0.000` and
+  // `1.000`, where the engine prints the value itself as `0` and `1`, as it prints the median.
+  if (kind.number && isWhole(variable.type)) {
+    all.push({ key: "least", statement: `${base}.min(${v})` });
+    all.push({ key: "greatest", statement: `${base}.max(${v})` });
   }
   if (kind.moment) {
     all.push({ key: "least", statement: `${base}.min(${v})` });

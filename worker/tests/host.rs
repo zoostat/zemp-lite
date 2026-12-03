@@ -1069,7 +1069,7 @@ fn each_statement_the_variables_pane_asks_prints_what_zeff_run_prints() {
     let kept: Value = serde_json::from_str(&read("tests/scripts/properties.json")).unwrap();
     let setup = kept["setup"].as_str().unwrap();
     let cases = kept["cases"].as_array().unwrap();
-    assert_eq!(cases.len(), 24);
+    assert_eq!(cases.len(), 28);
     for case in cases {
         let statement = case["statement"].as_str().unwrap();
         let host = Host::new("demo");

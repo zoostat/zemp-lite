@@ -4231,3 +4231,17 @@ The wait is there at the trial address every time and at the address once in fou
 **Also passed on, for Zemp Lite 0.4** (#302, decided by the owner): a searchable history, ⌃R in the console line, of the statements run in this window. Noted in the progress record.
 
 **The specification's copy** is at Zeff `f012b313`, which also holds #303 (a bar over a paper's source, decided by the owner for Zemp Lite 0.4 and noted in the progress record): each file taken from the commit and compared byte for byte.
+
+## 3 December 2026: release 0.3.2: a whole number's least and greatest, as the engine prints each alone
+
+**Raised by the owner, in use,** and passed here by the coordinating session for 0.3.2 ("Yes, in 0.3.2"): in Data, with `female` selected, the line under the table read "min 0.000 · median 0 · max 1.000". The least and the greatest were cells of the engine's `summary` table, which prints every figure to three decimals; the median was the engine's print of the value itself.
+
+**Mended.** For a variable of whole numbers (`Int`) the pane asks the engine two statements more, `frame.min(x)` and `frame.max(x)`, and shows what it prints for each: `min 0 · median 0 · max 1`. The same two figures stand in the variable's table of statistics and at the ends of its histogram. The mean and the sd stay cells of the summary (`0.483`, `0.500`); a median that falls between two values is as the engine prints it (`1020.5`). For a `Float` nothing changes. No figure is formatted by the app: each is still a print of the engine's.
+
+**Not built, as told:** shares in place of the mean for a variable of two values or with value labels (#306, decided by the owner for Zemp Lite 0.4), and whether the engine's summary should print a whole number's least and greatest without decimals (#307, open, the engine's).
+
+**Tests.** The kept prints (`tests/scripts/properties.json`) gain the two statements for `educ` and for `union`, each with what the released Zeff 0.9.0 command line printed for it today (`8`, `20`, `0`, `1`); the worker's native test runs all 28 through the engine, and the unit test holds the statements asked to them in order. The second kept file (`properties-kinds.json`) gains them for a serial number, written by the engine. Browser, both engines (`data.spec.ts`): for `female` and for `educ` the line's min, median and max are what the console prints for `wages.min(x)`, `wages.median(x)` and `wages.max(x)`, whole numbers; the mean and the sd are cells of `wages.summary([x])`, to three decimals; `wage`, a `Float`, is as it was. **Two expectations replaced, by the ruling:** the statistics of `educ` and of `union` in the Variables view held `8.000`, `20.000`, `0.000` and `1.000`; they hold `8`, `20`, `0` and `1`.
+
+**The routine of this mend.** Every part before the browser tests was green. In the browser tests eight failed in WebKit in one cluster and the run took twice its time: the Mac's display went off at 16:22, by the system's own log, and the failures fall in that stretch. The browser tests were run again whole and are green in both engines: 1,064 passed, 4 skipped by design.
+
+**Also passed on, for Zemp Lite 0.4,** and noted in the progress record: #305 (suggested kinds of variables in the Variables view, with #266; the app works them out by the entry's rules until it carries Zeff 0.11.0, and then takes them from `suggest_kinds()`), and #306. **The specification's copy** is at Zeff `a44107ec`.

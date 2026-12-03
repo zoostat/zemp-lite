@@ -24,6 +24,7 @@
     differingLine,
     emptyCells,
     firstValues,
+    isWhole,
     kindOf,
     missingCells,
     printedValues,
@@ -275,15 +276,26 @@
         )
       : [],
   );
+  /**
+   * A number's least and greatest value: for a whole number the engine's print of the value
+   * itself (`0`, `1`), as the median is; for any other the cell of its summary (`3.530`).
+   */
+  const extremes = $derived.by((): { min: string; max: string } => {
+    const whole = inspected !== null && isWhole(inspected.type);
+    return {
+      min: (whole ? one("least") : "") || (summary?.["min"] ?? ""),
+      max: (whole ? one("greatest") : "") || (summary?.["max"] ?? ""),
+    };
+  });
   /** The statistics as rows of a name and the engine's cell, by the variable's kind. */
   const statistics = $derived.by((): [string, string][] => {
     if (answers === null || kind === null) return [];
     const rows: [string, string][] = [];
     if (kind.number && summary !== null) {
       rows.push(["N", summary["N"] ?? ""], ["mean", summary["mean"] ?? ""]);
-      rows.push(["sd", summary["sd"] ?? ""], ["min", summary["min"] ?? ""]);
+      rows.push(["sd", summary["sd"] ?? ""], ["min", extremes.min]);
       rows.push(["first quartile", quartiles[0] ?? ""], ["median", quartiles[1] ?? ""]);
-      rows.push(["third quartile", quartiles[2] ?? ""], ["max", summary["max"] ?? ""]);
+      rows.push(["third quartile", quartiles[2] ?? ""], ["max", extremes.max]);
     } else if (kind.longText && held !== null) {
       rows.push(["rows with text", held.text], ["rows of empty text", held.empty]);
       rows.push(["shortest", lengths[0] ?? ""], ["median length", lengths[1] ?? ""]);
@@ -569,7 +581,7 @@
             />{/each}</svg
         >
         {#if kind?.number && summary !== null && bars.levels === undefined}
-          <p class="ends mono"><span>{summary["min"]}</span><span>{summary["max"]}</span></p>
+          <p class="ends mono"><span>{extremes.min}</span><span>{extremes.max}</span></p>
         {/if}
       {:else if kind?.longText && lengthBars !== null}
         <!-- A text of many values has no chart of its values: the lengths of its values have. -->

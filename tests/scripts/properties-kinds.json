@@ -74,6 +74,20 @@
     {
       "base": "people",
       "name": "serial",
+      "key": "least",
+      "statement": "people.min(serial)",
+      "printed": "1001\n"
+    },
+    {
+      "base": "people",
+      "name": "serial",
+      "key": "greatest",
+      "statement": "people.max(serial)",
+      "printed": "1040\n"
+    },
+    {
+      "base": "people",
+      "name": "serial",
       "key": "distinct",
       "statement": "n_distinct(people[\"serial\"])",
       "printed": "40\n"
