@@ -6,6 +6,8 @@
 // 0.3.1 (open decision #245) a note also leads to the place that shows what its statement
 // made at length: a frame's note opens the frame in Data, and a plot's has a small arrow
 // beside it that opens the plot in Plots.
+import type { Rect } from "@codemirror/view";
+import { textEnd } from "./apart";
 import { StateEffect, StateField, type EditorState, type Extension } from "@codemirror/state";
 import { RangeSet } from "@codemirror/state";
 import {
@@ -72,6 +74,11 @@ class NoteWidget extends WidgetType {
 
   override eq(other: NoteWidget): boolean {
     return other.#shows === this.#shows;
+  }
+
+  /** A place asked at the line's end is where its text ends, not where this is drawn. */
+  override coordsAt(dom: HTMLElement): Rect | null {
+    return textEnd(dom);
   }
 
   override toDOM(): HTMLElement {

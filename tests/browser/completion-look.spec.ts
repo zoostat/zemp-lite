@@ -379,6 +379,60 @@ test("Tab or Return takes the row marked: a function with its brackets and its u
   await expect.poll(() => lastLine(page)).toBe("    ");
 });
 
+test("the list opens under the cursor straight after a dot at a line's end, not where the run key or a note is drawn", async ({
+  page,
+  press,
+}) => {
+  // Found in the built app on 3 December 2026: after `y2019.` typed at the end of a line the
+  // list opened at the far right of the code's column, under the run key, and came back under
+  // the text when a letter followed. The key (and a statement's note) is drawn at the right
+  // end of its row, though it belongs to the end of the line's text.
+  await moments(page, press);
+  const places_ = async () => {
+    await expect(list(page)).toBeVisible();
+    return page.evaluate(() => {
+      const left = (found: Element | null) => Math.round(found?.getBoundingClientRect().left ?? -1);
+      const box = document.querySelector(".cm-tooltip-autocomplete")!.getBoundingClientRect();
+      const line = document.querySelector(".cm-activeLine")!.getBoundingClientRect();
+      return {
+        list: Math.round(box.left),
+        cursor: left(document.querySelector(".cm-cursor")),
+        key: left(document.querySelector('[data-testid="run-key"]')),
+        under: Math.round(box.top - line.bottom),
+      };
+    });
+  };
+  // On a new line, with the run key at the row's right end.
+  await page.keyboard.type("recent.");
+  await expect(names(page).first()).toHaveText("describe");
+  const dot = await places_();
+  expect(dot.key).toBeGreaterThan(dot.cursor + 300);
+  expect(Math.abs(dot.list - dot.cursor)).toBeLessThanOrEqual(12);
+  expect(Math.abs(dot.under)).toBeLessThanOrEqual(8);
+  // A letter on, the list stands where it stood: under the word, which begins after the dot.
+  await page.keyboard.type("s");
+  await expect(names(page).first()).toHaveText("sample");
+  const letter = await places_();
+  expect(Math.abs(letter.list - dot.list)).toBeLessThanOrEqual(2);
+  // Asked for by ⌃Space after the dot alone: the same place.
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Backspace");
+  await page.keyboard.press("Control+Space");
+  expect(Math.abs((await places_()).list - dot.list)).toBeLessThanOrEqual(2);
+  // At the end of a statement's line that has its note beside it: under the cursor too.
+  await emptyLine(page);
+  await page.keyboard.press("ArrowUp");
+  await page.keyboard.press("ArrowUp");
+  await expect(page.locator(".cm-lineNumbers .cm-activeLineGutter")).toHaveText("2");
+  await expect(page.locator('[data-testid="note"][data-line="2"]')).toBeVisible();
+  await page.keyboard.press("End");
+  await page.keyboard.type(".");
+  await expect(names(page).first()).toHaveText("describe");
+  const noted = await places_();
+  expect(Math.abs(noted.list - noted.cursor)).toBeLessThanOrEqual(12);
+  expect(noted.list).toBeLessThan(700);
+});
+
 test("where brackets are not closed as typed, a function taken comes with its opening bracket alone", async ({
   page,
   press,

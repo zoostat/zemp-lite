@@ -4,6 +4,8 @@
 // same place on every line, whatever the line's length; a blank line or a comment shows none.
 // Resting on it says **Run this statement**, its key, and what it runs; a click does exactly
 // what ⌘↵ does there. While a statement runs, the key gives way to the running sign of its note.
+import type { Rect } from "@codemirror/view";
+import { textEnd } from "./apart";
 import { StateEffect, StateField, type EditorState, type Extension } from "@codemirror/state";
 import { Decoration, EditorView, WidgetType, type DecorationSet } from "@codemirror/view";
 import { runs, statementAt, type Lines } from "./statement-at";
@@ -70,6 +72,11 @@ class KeyWidget extends WidgetType {
       other.#statement.end === this.#statement.end &&
       this.#same(other.#at, other.#key)
     );
+  }
+
+  /** A place asked at the line's end is where its text ends, not where this is drawn. */
+  override coordsAt(dom: HTMLElement): Rect | null {
+    return textEnd(dom);
   }
 
   override toDOM(): HTMLElement {
