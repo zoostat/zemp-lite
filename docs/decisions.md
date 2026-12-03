@@ -4101,3 +4101,20 @@ The wait is there at the trial address every time and at the address once in fou
 **Mended.** The key and the note now answer such a question with where the line's text ends (`src/editor/apart.ts`). The list opens under the cursor after a dot, by itself and on ⌃Space, on a new line and at the end of a line with a note.
 
 **Tests.** Browser, both engines (`completion-look.spec.ts`): after `recent.` on a new line the list's left edge is at the cursor and far from the key, and under the line; a letter on, and on ⌃Space after the dot alone, it stands in the same place; at the end of a statement's line with its note, under the cursor too. The test fails on the build as it was. Step 7's tests held the list inside the window and beside its panel, and none held it to the cursor at a line's end.
+
+## 3 December 2026: release 0.3.2, step 12: the polish, first part
+
+**Built (#232, P2 to P4).** A comment of the script that wraps is continued under its own text, after its two strokes and their space, and its last two words are kept on one row, so that no word is left alone on the last. In the Data place's grid a column of numbers is drawn with one count of decimals, the most any of its values has, each shorter value filled with zeros (`22.2` beside `40.41` is drawn `22.20`), in figures of one width, so that the points stand in line. A heading is aligned as its column: it was already so since the Data place was redrawn at 0.3.1 (right over numbers, left over text), and a test now holds it.
+
+**Choices, mine to take.**
+
+1. **Only what is drawn is filled.** A cell copied, searched or counted is the engine's own figure: `22.20` on the screen is copied as `22.2`. A test copies such a cell and reads the clipboard.
+2. **The count is the most among the rows fetched so far,** which are those near the window and those passed on the way; it can only grow as more of a long frame is read, and then the column is drawn afresh with the longer count. It is not asked of the engine, which has no such figure of a column.
+3. **What is not a plain number is left as written:** a missing value (`NA`), a number the engine writes with an exponent (`1.5e+12`), `inf`, and all text. A column of whole numbers gains nothing.
+4. **A comment after code on the same line is left as it was:** it is the code's line, and a hanging indent would take the code with it. A comment set in is continued under its own words, further in.
+5. **The last two words are kept together by how the line is drawn,** not by a rule of the browser for evening out a paragraph, which the two engines do not both have for text that keeps its spaces. A comment of one or two words has nothing to keep.
+6. **Nothing of the script changes:** both are how a line is drawn, and what is typed into a comment goes where it is typed.
+
+**Tests.** Unit: the decimals of a column (whole numbers; mixed; the ruling's own column; very large and very small; missing values; text; no value changed); where a comment is continued, and its last two words. Browser, both engines (`polish.spec.ts`): a long comment at 1,024 pixels, every row after the first beginning under its words and the last row holding its last two; a comment set in; six widths from 1,024 to 1,440; the script unchanged, and written in; `wage` and `hours` with one count of decimals and every point at one place; `year` with none; the headings' alignment; a cell drawn with a zero added copied without it.
+
+**The routine of step 12.** Every part before the unit tests passed; one unit test of zip files then ran out of its five seconds, the machine being busy with a trial of the engine I was running beside the routine (the sample's figure, for step 13). The unit tests were run again alone (724 passed), then every browser test (1,036 passed in both engines, four skipped by design), and the nine checks of the address. From here nothing is run beside the routine.

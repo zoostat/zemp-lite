@@ -27,6 +27,7 @@
   import type { Shown } from "../help/hover";
   import { usageOfCalls, type Usage } from "./signature";
   import { functionAt, wordAt } from "./at";
+  import { wrappedComments } from "./comments";
   import { completionOf } from "./completion";
   import { inlineOutput, showOutput, type InlineOutput } from "./inline";
   import { marginNotes, showNotes, showRunTo, type MarginNotes, type RunTo } from "./margin";
@@ -542,7 +543,15 @@
             ? wrap
               ? [EditorView.lineWrapping]
               : []
-            : [tall, inlineOutput(), marginNotes(), runKey(), EditorView.lineWrapping],
+            : [
+                tall,
+                inlineOutput(),
+                marginNotes(),
+                runKey(),
+                EditorView.lineWrapping,
+                // A wrapped comment is continued under its own text (open decision #232, P2).
+                language === "zeff" ? wrappedComments() : [],
+              ],
           // Run from the keyboard: ⌘↵ and ⌘⇧↵ (Ctrl on Windows and Linux). Tab indents;
           // Escape and then Tab moves on to the next control, for those who use the keyboard alone.
           keymap.of([

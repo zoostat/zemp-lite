@@ -10,6 +10,7 @@
   // it; a range of cells can be copied as the engine wrote them; and Copy as Zeff (#114) puts
   // on the clipboard the statement that gives what the view shows. Nothing here writes a
   // statement into the script: the viewer is read-only.
+  import { decimalsIn, withDecimals } from "./decimals";
   import type { Workspace } from "../app/workspace-state.svelte";
   import type { Bars, Rows } from "../engine/messages";
   import { counted } from "../margin/notes";
@@ -139,6 +140,21 @@
     }
   });
   const rowAt = (row: number) => pages[Math.floor(row / PAGE)]?.[row % PAGE] ?? null;
+  // The decimals each column of numbers is drawn with, so that its points stand in line (open
+  // decision #232, P3): the most any of its values has, among the pages fetched. Only what
+  // is drawn is filled with zeros; a cell copied or searched is the engine's own figure.
+  const decimals = $derived.by(() => {
+    const most: number[] = [];
+    for (const rows of Object.values(pages)) {
+      for (const row of rows) {
+        row.forEach((cell, at) => {
+          const has = decimalsIn(cell);
+          if (has !== null && has > (most[at] ?? 0)) most[at] = has;
+        });
+      }
+    }
+    return most;
+  });
 
   // The variables hidden from the grid (the owner's ruling of 18 November 2026): the view's
   // alone, kept for each frame; a hidden variable is still listed and in every result.
@@ -886,7 +902,8 @@
                       tabindex="-1"
                       aria-selected={inRange(row, index)}
                       onmousedown={(event) => press(event, row, index)}
-                      onmouseenter={() => over(row, index)}>{cell}</span
+                      onmouseenter={() => over(row, index)}
+                      >{variable.right ? withDecimals(cell, decimals[at] ?? 0) : cell}</span
                     >
                   {/each}
                 {/if}
@@ -1104,7 +1121,9 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+  /* A column of numbers: set to the right, in figures of one width. */
   .right {
+    font-variant-numeric: tabular-nums;
     text-align: right;
   }
   .num {

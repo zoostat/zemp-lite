@@ -90,7 +90,9 @@ Opened on the owner's word, planned (`docs/releases/0.3.1.md`, 15 steps, split a
 
 **Done, step 5 amended `[function]`.** #257 as the owner amended it on 3 December: after ⌘↵ on the script's last statement the cursor goes to an empty line under it, added where there is none; `d.variables()` typed at the foot of a script no longer leaves the cursor between its brackets.
 
-**Next.** Step 12 `[function]`: the polish, first part (#232, P2 to P4).
+**Done, step 12 `[function]`.** The polish, first part (#232, P2 to P4): a wrapped comment continued under its own text, its last word never alone; the Data grid's numbers with one count of decimals, their points in line, the cells themselves unchanged; the headings' alignment held by a test.
+
+**Next.** Step 13 `[function]`: the polish, second part (#232, P6, P8, P9, P10).
 
 **For Zemp Lite 0.4, when it opens** (passed on by the coordinating session, 3 December): open decision #298, decided by the owner, the Plots and Data places keeping every script's latest run, with ‹ › on the strip (the Zeff register at aed1073c; the mockup `zemp-lite-plots-by-script-mockup.html` in the handbook folder). To be added to 0.4's checklist beside the Data place of #266; nothing of it is 0.3.2's.
 
