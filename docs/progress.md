@@ -78,7 +78,9 @@ Opened on the owner's word, planned (`docs/releases/0.3.1.md`, 15 steps, split a
 
 **Done, step 6 `[engine]`.** Completion's substance (#262): the list opens after two characters, at once after a dot and where an argument begins, and on ⌃Space; the script's names, then `dataset`, `import`, `frame`, then the rest; a frame's variables and a call's arguments inside a call; names found by their words' first letters; recent names first. The plot's methods after `wages.` were the engine's answer for a name not yet bound at that line: mended in the app for a name bound further down, and reported to the Zeff session.
 
-**Next.** Step 7 `[function]`: completion's look, the panel beside it, and accepting (#262, as amended; the mockup).
+**Done, step 7 `[function]`.** Completion's look (#262, as amended): a row of the name, the letters typed in the accent and one word for its kind; the foot's count and keys; the panel beside the list for the row marked; Tab or Return taking the row, a function with its brackets and its usage under the line.
+
+**Next.** Step 8 `[function]`: where the controls sit (#263).
 
 **For Zemp Lite 0.4, when it opens** (passed on by the coordinating session, 3 December): open decision #298, decided by the owner, the Plots and Data places keeping every script's latest run, with ‹ › on the strip (the Zeff register at aed1073c; the mockup `zemp-lite-plots-by-script-mockup.html` in the handbook folder). To be added to 0.4's checklist beside the Data place of #266; nothing of it is 0.3.2's.
 

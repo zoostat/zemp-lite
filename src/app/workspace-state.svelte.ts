@@ -1504,12 +1504,29 @@ export class Workspace {
    * run and the cursor does not move: no statement is passed over unrun.
    */
   async runStatement(line: number, stay = false): Promise<void> {
-    if (this.running) return;
-    const path = this.scriptPath;
-    if (!stay) this.advance = { path, from: line, count: (this.advance?.count ?? 0) + 1 };
-    await this.runPart("statement", line);
-    this.followed = { path, line, count: (this.followed?.count ?? 0) + 1 };
+    if (this.running || this.#stepping) return;
+    this.#stepping = true;
+    try {
+      const path = this.scriptPath;
+      if (!stay) {
+        // Where the next statement begins is the engine's reading of the script as it
+        // stands: pressed a moment after a key was typed, the keys wait for that reading,
+        // so that the cursor is not put inside a statement of several lines.
+        const text = this.buffers[path]?.text;
+        if (text !== undefined && (this.now?.path !== path || this.now.text !== text)) {
+          await this.#readStatements(path, text);
+        }
+        this.advance = { path, from: line, count: (this.advance?.count ?? 0) + 1 };
+      }
+      await this.runPart("statement", line);
+      this.followed = { path, line, count: (this.followed?.count ?? 0) + 1 };
+    } finally {
+      this.#stepping = false;
+    }
   }
+
+  /** Whether a statement run alone is being begun or is going: the keys do nothing more. */
+  #stepping = false;
 
   /**
    * The lines of the statements that the statement beginning on `line` reads, which run

@@ -3,7 +3,20 @@
 // for the places named.
 import { describe, expect, it } from "vitest";
 import type { CompletionItem } from "../app/workspace-state.svelte";
-import { calledIn, found, inCall, kindOf, opens, ordered, type Uses } from "./complete";
+import {
+  calledIn,
+  footOf,
+  found,
+  inCall,
+  kindOf,
+  opens,
+  ordered,
+  toldOf,
+  wordOf,
+  writtenBy,
+  type About,
+  type Uses,
+} from "./complete";
 
 const NONE: Uses = { accepted: [], called: new Set() };
 const item = (label: string, kind: number, more: Partial<CompletionItem> = {}): CompletionItem => ({
@@ -310,5 +323,230 @@ describe("the names a script calls", () => {
     const { all, methods } = calledIn(text);
     expect([...all].sort()).toEqual(["dataset", "report", "summary", "where"]);
     expect([...methods].sort()).toEqual(["summary", "where"]);
+  });
+});
+
+// The list's look and what taking a name writes (release 0.3.2, step 7).
+describe("a row, the foot of the list, and what taking a name writes", () => {
+  const rowOf = (one: CompletionItem, place: "dot" | "call" | "start" = "start") => {
+    const row = ordered([one], "", place, NONE)[0];
+    if (row === undefined) throw new Error("no row");
+    return row;
+  };
+  const nothing: About = { frame: null, boundOn: () => null, note: () => null };
+
+  it("says one word for a row's kind, and a variable's type with it", () => {
+    expect(wordOf(rowOf(item("reg", 2)))).toBe("function");
+    expect(wordOf(rowOf(item("reg", 2), "dot"))).toBe("method");
+    expect(wordOf(rowOf(item("wage", 5, { detail: "Float" }), "call"))).toBe("variable · Float");
+    // A variable made by `add`, whose type the engine does not know before a run.
+    expect(wordOf(rowOf(item("exper2", 5, { detail: "" }), "call"))).toBe("variable");
+    expect(wordOf(rowOf(item("wages", 6, { detail: "Frame" })))).toBe("binding");
+    expect(wordOf(rowOf(item("robust", 20, { detail: "se: classical | robust" }), "call"))).toBe(
+      "value",
+    );
+    expect(wordOf(rowOf(item("se", 10, { detail: "classical | robust" }), "call"))).toBe("option");
+  });
+
+  it("counts at the foot what is found, by the place", () => {
+    const all = ordered(FRAME, "", "dot", NONE);
+    expect(footOf(all, "", "dot", all.length)).toBe("9 methods");
+    expect(footOf(ordered(FRAME, "s", "dot", NONE), "s", "dot", all.length)).toBe("5 of 9 methods");
+    expect(footOf(ordered(FRAME, "sd", "dot", NONE), "sd", "dot", all.length)).toBe(
+      "1 of 9 methods",
+    );
+    expect(footOf(ordered(CALL, "", "call", NONE), "", "call", 7)).toBe(
+      "4 variables, then 3 options",
+    );
+    const values = [item("classical", 20), item("robust", 20)];
+    expect(footOf(ordered(values, "", "call", NONE), "", "call", 2)).toBe("2 values");
+    const print = [item("x", 10), item("m1", 6), item("wages", 6)];
+    expect(footOf(ordered(print, "", "call", NONE), "", "call", 3)).toBe("1 option, then 2 names");
+    expect(footOf(ordered(START, "re", "start", NONE), "re", "start", 15)).toBe("7 names");
+    expect(footOf(ordered(START, "ft", "start", NONE), "ft", "start", 15)).toBe("1 name");
+    const record = [item("slope", 5), item("print", 3)];
+    expect(footOf(ordered(record, "", "dot", NONE), "", "dot", 2)).toBe("1 field, then 1 method");
+  });
+
+  it("writes a function with its brackets to be paired, the cursor to stand inside them", () => {
+    const reg = rowOf(item("reg", 2, { detail: "data.reg(formula, fe: Terms)" }), "dot");
+    expect(writtenBy(reg, "")).toEqual({ insert: "reg", cursor: 3, pair: true });
+    // Before a bracket already written, the name alone, the cursor inside that bracket.
+    expect(writtenBy(reg, "(wage ~ educ)")).toEqual({ insert: "reg", cursor: 4, pair: false });
+    // A function that takes nothing: both brackets, the cursor after them.
+    const rows = rowOf(item("n_rows", 2, { detail: "data.n_rows()" }), "dot");
+    expect(writtenBy(rows, "")).toEqual({ insert: "n_rows()", cursor: 8, pair: false });
+    expect(writtenBy(rowOf(item("PI", 3, { detail: "PI()" })), "")).toEqual({
+      insert: "PI()",
+      cursor: 4,
+      pair: false,
+    });
+  });
+
+  it("writes a variable, a value and a binding alone, and an argument as the engine gives it", () => {
+    expect(writtenBy(rowOf(item("wage", 5), "call"), ")")).toEqual({
+      insert: "wage",
+      cursor: 4,
+      pair: false,
+    });
+    expect(writtenBy(rowOf(item("robust", 20), "call"), ")")).toEqual({
+      insert: "robust",
+      cursor: 6,
+      pair: false,
+    });
+    expect(writtenBy(rowOf(item("wages", 6)), "")).toEqual({
+      insert: "wages",
+      cursor: 5,
+      pair: false,
+    });
+    const se = item("se", 10, {
+      textEdit: {
+        range: { start: { line: 0, character: 0 }, end: { line: 0, character: 0 } },
+        newText: "se: ",
+      },
+    });
+    expect(writtenBy(rowOf(se, "call"), ")")).toEqual({ insert: "se: ", cursor: 4, pair: false });
+  });
+
+  it("says of a function its usage and its line", () => {
+    const reg = rowOf(
+      item("reg", 2, { detail: "data.reg(formula)", documentation: "Linear regression" }),
+    );
+    expect(toldOf(reg, nothing)).toEqual({
+      head: "data.reg(formula)",
+      says: "Linear regression",
+      facts: [],
+      code: "",
+    });
+  });
+
+  it("says of a binding the line that made it, its type, and a frame's size after a run", () => {
+    const wages = rowOf(item("wages", 6, { detail: "Frame" }));
+    const about: About = {
+      frame: null,
+      boundOn: (name) => (name === "wages" ? 5 : null),
+      note: (name) => (name === "wages" ? "Frame · 18,412 × 11" : null),
+    };
+    expect(toldOf(wages, about)).toEqual({
+      head: "wages",
+      says: "A binding of this script, made on line 5.",
+      facts: [
+        ["Type", "Frame"],
+        ["Size", "18,412 rows × 11 variables"],
+      ],
+      code: "",
+    });
+    // Before a run there is no size to say; a name bound by a loop has no line of `let`.
+    expect(toldOf(wages, nothing).facts).toEqual([["Type", "Frame"]]);
+    expect(toldOf(rowOf(item("i", 6, { detail: "Int" })), nothing).says).toBe(
+      "A name of this script.",
+    );
+  });
+
+  it("says of a variable its frame, its label, its type, and what is present and missing", () => {
+    const wage = rowOf(
+      item("wage", 5, {
+        detail: "Float",
+        documentation: "Hourly wage, 211 missing, from last run",
+      }),
+      "call",
+    );
+    const about: About = {
+      frame: "wages",
+      boundOn: () => 1,
+      note: () => "Frame · 18,412 × 11",
+    };
+    expect(toldOf(wage, about)).toEqual({
+      head: "wage",
+      says: "A variable of `wages`, as the last run left it.",
+      facts: [
+        ["Label", "Hourly wage"],
+        ["Type", "Float"],
+        ["Present", "18,201"],
+        ["Missing", "211"],
+      ],
+      code: "",
+    });
+    // Known without a run, in a shipped dataset: the count, and no number present to derive.
+    const shipped = rowOf(
+      item("wage", 5, { detail: "Float", documentation: "Hourly wage, 211 missing" }),
+      "call",
+    );
+    expect(toldOf(shipped, about).facts).toEqual([
+      ["Label", "Hourly wage"],
+      ["Type", "Float"],
+      ["Missing", "211"],
+    ]);
+    expect(toldOf(shipped, about).says).toBe("A variable of `wages`.");
+    // A variable with no label, made by `add`, in a chain with no name before it.
+    const made = rowOf(
+      item("lwage", 5, { detail: "Float", documentation: "188 missing, from last run" }),
+      "call",
+    );
+    expect(toldOf(made, nothing)).toEqual({
+      head: "lwage",
+      says: "A variable of the frame, as the last run left it.",
+      facts: [
+        ["Type", "Float"],
+        ["Missing", "188"],
+      ],
+      code: "",
+    });
+  });
+
+  it("says of a value its argument and the default, and of an argument its type", () => {
+    const sampling = rowOf(
+      item("sampling", 20, {
+        detail: "weight_type: frequency | analytic | sampling = sampling",
+        documentation: "Stata's fweight, aweight and pweight.",
+      }),
+      "call",
+    );
+    expect(toldOf(sampling, nothing)).toEqual({
+      head: "weight_type: sampling",
+      says: "Stata's fweight, aweight and pweight.",
+      facts: [["Default", "sampling"]],
+      code: "",
+    });
+    const robust = rowOf(
+      item("robust", 20, { detail: "se: classical | robust | hc2 | hc3" }),
+      "call",
+    );
+    expect(toldOf(robust, nothing).head).toBe("se: robust");
+    expect(toldOf(robust, nothing).facts).toEqual([]);
+    const by = rowOf(
+      item("by", 10, { detail: "Vars", documentation: "Within each group." }),
+      "call",
+    );
+    expect(toldOf(by, nothing)).toEqual({
+      head: "by: Vars",
+      says: "Within each group.",
+      facts: [],
+      code: "",
+    });
+  });
+
+  it("says of a dataset its size, and of a template the statements it writes", () => {
+    const set = rowOf(
+      item("wages", 12, { detail: "18,412 rows, 11 variables", documentation: "Synthetic wages" }),
+      "call",
+    );
+    expect(toldOf(set, nothing).facts).toEqual([["Size", "18,412 rows, 11 variables"]]);
+    const table = rowOf(
+      item("regression table", 15, {
+        filterText: "regression",
+        detail: "Two nested regressions",
+        textEdit: {
+          range: { start: { line: 0, character: 0 }, end: { line: 0, character: 0 } },
+          newText: "let m1 = data.reg(y ~ x)\n",
+        },
+      }),
+    );
+    expect(toldOf(table, nothing)).toEqual({
+      head: "regression table",
+      says: "Two nested regressions",
+      facts: [],
+      code: "let m1 = data.reg(y ~ x)\n",
+    });
   });
 });

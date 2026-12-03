@@ -122,10 +122,10 @@ test("the new names are the engine's in the editor: coloured, completed, their u
   const offers = page.locator(".cm-tooltip-autocomplete");
   await expect(offers).toBeVisible();
   await press(offers.getByRole("option", { name: /^glm/ }).first());
-  await expect.poll(() => editor(page).locator(".cm-line").nth(1).textContent()).toBe("wages.glm");
-  // The usage as the call is opened.
-  await page.keyboard.press("Escape");
-  await page.keyboard.type("(");
+  // The name comes with its brackets, and the usage with them (release 0.3.2, step 7).
+  await expect
+    .poll(() => editor(page).locator(".cm-line").nth(1).textContent())
+    .toBe("wages.glm()");
   const usage = page.getByTestId("usage");
   await expect(usage).toBeVisible();
   await expect(usage).toContainText("glm(");

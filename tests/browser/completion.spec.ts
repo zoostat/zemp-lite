@@ -45,6 +45,9 @@ async function newLine(page: Page): Promise<void> {
 /** The line the cursor is on, emptied. */
 async function emptyLine(page: Page): Promise<void> {
   await page.keyboard.press("Escape");
+  // (A letter first, so that there is something on the line to take away: Backspace on an
+  // empty line would take the line itself.)
+  await page.keyboard.type("x");
   await page.keyboard.press("End");
   await page.keyboard.press("Shift+Home");
   await page.keyboard.press("Backspace");
@@ -317,7 +320,7 @@ test("a name taken replaces the whole word, comes first the next time, and nothi
   await page.keyboard.type("sk");
   await expect(names(page)).toHaveText(["skewness"]);
   await take(page);
-  await expect.poll(() => lastLine(page)).toBe("wages.skewness");
+  await expect.poll(() => lastLine(page)).toBe("wages.skewness()");
   await expect(list(page)).toHaveCount(0);
   // Taken once, it comes before the methods the script calls and the others.
   await emptyLine(page);
@@ -329,6 +332,6 @@ test("a name taken replaces the whole word, comes first the next time, and nothi
   await expect(names(page)).toHaveText(["sample", "save"]);
   await page.keyboard.press("ArrowDown");
   await take(page);
-  await expect.poll(() => lastLine(page)).toBe("wages.save");
+  await expect.poll(() => lastLine(page)).toBe("wages.save()");
   expect(fetched).toEqual([]);
 });

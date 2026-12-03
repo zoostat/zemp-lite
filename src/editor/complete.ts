@@ -261,3 +261,190 @@ export function opens(typed: string, place: Place, opener: boolean): boolean {
   if (place === "dot") return true;
   return place === "call" && opener;
 }
+
+// What follows is the list's look and what taking a name writes (release 0.3.2, step 7; open
+// decision #262, as amended on 1 December 2026 from the mockup).
+
+/** The word a row shows at its right end: its kind, and for a variable its type with it. */
+export function wordOf(row: Row): string {
+  const type = row.item.detail ?? "";
+  return (row.kind === "variable" || row.kind === "field") && type !== ""
+    ? `${row.kind} · ${type}`
+    : row.kind;
+}
+
+const counted = (n: number, one: string): string => `${n} ${n === 1 ? one : `${one}s`}`;
+
+/** What a kind is called where the rows are counted: a binding is one of the script's names. */
+const COUNTED: Record<Kind, string> = {
+  variable: "variable",
+  binding: "name",
+  function: "function",
+  method: "method",
+  option: "option",
+  value: "value",
+  field: "field",
+  dataset: "dataset",
+  template: "template",
+};
+
+/**
+ * The line at the list's foot: how many names are found. After a dot, how many methods, and
+ * of how many where a word has narrowed them (`10 of 70 methods`); inside a call with nothing
+ * typed, each kind in turn (`13 variables, then 7 options`); anywhere else, `9 names`.
+ * `all` is how many rows the place has with nothing typed.
+ */
+export function footOf(rows: readonly Row[], typed: string, place: Place, all: number): string {
+  if (place === "dot") {
+    const fields = rows.filter((row) => row.kind === "field").length;
+    const methods = rows.length - fields;
+    const some =
+      typed === "" || all === methods
+        ? counted(methods, "method")
+        : `${methods} of ${counted(all, "method")}`;
+    if (fields === 0) return some;
+    return methods === 0 ? counted(fields, "field") : `${counted(fields, "field")}, then ${some}`;
+  }
+  if (place === "call" && typed === "") {
+    const groups: { kind: Kind; n: number }[] = [];
+    for (const row of rows) {
+      const last = groups[groups.length - 1];
+      if (last !== undefined && last.kind === row.kind) last.n += 1;
+      else groups.push({ kind: row.kind, n: 1 });
+    }
+    return groups.map((group) => counted(group.n, COUNTED[group.kind])).join(", then ");
+  }
+  return counted(rows.length, "name");
+}
+
+/**
+ * What taking a row writes in place of the word, and where the cursor then stands, counted
+ * from the word's start. A function or a method comes with its brackets and the cursor inside
+ * them (`pair`: the brackets are to be written as a pair typed by hand is, so that the closing
+ * one is stepped over); one that takes nothing comes with both and the cursor after them; one
+ * written before a bracket already there comes alone, the cursor inside that bracket. Anything
+ * else is written as the engine gives it: a variable or a value alone, an argument as `name: `.
+ */
+export function writtenBy(
+  row: Row,
+  after: string,
+): { insert: string; cursor: number; pair: boolean } {
+  const given = row.item.textEdit?.newText ?? row.name;
+  if (row.kind !== "function" && row.kind !== "method") {
+    return { insert: given, cursor: given.length, pair: false };
+  }
+  if (after.startsWith("(")) return { insert: given, cursor: given.length + 1, pair: false };
+  // Its usage ends `()` where it takes nothing: `data.n_rows()`, `PI()`.
+  if ((row.item.detail ?? "").endsWith("()")) {
+    return { insert: `${given}()`, cursor: given.length + 2, pair: false };
+  }
+  return { insert: given, cursor: given.length, pair: true };
+}
+
+/** What the panel beside the list says of the row that is marked. */
+export interface Told {
+  /** Its first line, in the code's face: a usage, a name, `se: robust`. */
+  head: string;
+  /** One or two sentences, in which a stretch between backticks is code. */
+  says: string;
+  /** What is known of it, each with its name: `Type`, `Size`, `Missing`. */
+  facts: [string, string][];
+  /** Statements shown as they would be written: a template's. */
+  code: string;
+}
+
+/** What the script and its last run know of the names a panel speaks of. */
+export interface About {
+  /** The frame the call at the place is on, where it is a name of the script: `wages`. */
+  frame: string | null;
+  /** The line a name is bound on, counted from 1, above the place. */
+  boundOn: (name: string) => number | null;
+  /** What the note beside the statement that binds a name says after a run: `Frame · 18,412 × 11`. */
+  note: (name: string) => string | null;
+}
+
+/** The rows and the variables a note names, `Frame · 18,412 × 11`. */
+function sizeIn(note: string | null): { rows: string; variables: string } | null {
+  const found = /([\d,]+) × ([\d,]+)/.exec(note ?? "");
+  return found === null ? null : { rows: found[1] as string, variables: found[2] as string };
+}
+
+const whole = (written: string): number => Number(written.replace(/,/g, ""));
+const withCommas = (n: number): string => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+
+/** What the panel says of a row. */
+export function toldOf(row: Row, about: About): Told {
+  const detail = row.item.detail ?? "";
+  const said = row.item.documentation ?? "";
+  const told: Told = { head: row.name, says: said, facts: [], code: "" };
+  switch (row.kind) {
+    case "function":
+    case "method":
+      return { ...told, head: detail === "" ? row.name : detail };
+    case "binding": {
+      const line = about.boundOn(row.name);
+      const size = sizeIn(about.note(row.name));
+      return {
+        ...told,
+        says:
+          line === null
+            ? "A name of this script."
+            : `A binding of this script, made on line ${line}.`,
+        facts: [
+          ...(detail === "" ? [] : [["Type", detail] as [string, string]]),
+          ...(size === null || detail !== "Frame"
+            ? []
+            : [["Size", `${size.rows} rows × ${size.variables} variables`] as [string, string]]),
+        ],
+      };
+    }
+    case "variable": {
+      // The engine says of a variable, in one line: its label, its count of missing values,
+      // and whether they are the last run's.
+      const lastRun = /(^|, )from last run$/.test(said);
+      const rest = said.replace(/(^|, )from last run$/, "");
+      const missing = /(^|, )([\d,]+) missing$/.exec(rest);
+      const label = rest.replace(/(^|, )[\d,]+ missing$/, "");
+      const size = about.frame === null ? null : sizeIn(about.note(about.frame));
+      const facts: [string, string][] = [];
+      if (label !== "") facts.push(["Label", label]);
+      if (detail !== "") facts.push(["Type", detail]);
+      if (missing !== null) {
+        const gone = missing[2] as string;
+        // Present where the frame's rows are known from the same run as the count.
+        if (size !== null && lastRun && whole(size.rows) >= whole(gone)) {
+          facts.push(["Present", withCommas(whole(size.rows) - whole(gone))]);
+        }
+        facts.push(["Missing", gone]);
+      }
+      const of = about.frame === null ? "the frame" : `\`${about.frame}\``;
+      return {
+        ...told,
+        says: `A variable of ${of}${lastRun ? ", as the last run left it" : ""}.`,
+        facts,
+      };
+    }
+    case "field":
+      return {
+        ...told,
+        says: "A field of the record.",
+        facts: detail === "" ? [] : [["Type", detail]],
+      };
+    case "value": {
+      // The engine names the argument and its list: `se: classical | robust = classical`.
+      const argument = /^([\p{L}_][\p{L}\p{N}_]*):/u.exec(detail)?.[1];
+      const usual = / = (\S+)$/.exec(detail)?.[1];
+      return {
+        ...told,
+        head: argument === undefined ? row.name : `${argument}: ${row.name}`,
+        facts: usual === undefined ? [] : [["Default", usual]],
+      };
+    }
+    case "option":
+      return { ...told, head: detail === "" ? row.name : `${row.name}: ${detail}` };
+    case "dataset":
+      return { ...told, facts: detail === "" ? [] : [["Size", detail]] };
+    case "template":
+      return { ...told, says: detail, code: row.item.textEdit?.newText ?? "" };
+  }
+}

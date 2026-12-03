@@ -1,18 +1,38 @@
-// The list of completions in the script's editor (release 0.3.2, step 6; open decision #262):
-// when it opens, and what it shows. The names are asked of the engine's language server for
-// the place the word begins at, so that the answer is everything that may stand there; which
-// of them are found by what was typed, and in what order, is `complete.ts`'s.
+// The list of completions in the script's editor (release 0.3.2, steps 6 and 7; open decision
+// #262, as amended from the mockup): when it opens, what it shows, how it looks, and what
+// taking a name writes. The names are asked of the engine's language server for the place the
+// word begins at, so that the answer is everything that may stand there; which of them are
+// found by what was typed, in what order, and what is said of each is `complete.ts`'s.
 import {
+  acceptCompletion,
   autocompletion,
+  completionStatus,
+  currentCompletions,
+  insertBracket,
+  startCompletion,
   type Completion,
   type CompletionContext,
   type CompletionResult,
 } from "@codemirror/autocomplete";
-import type { Extension } from "@codemirror/state";
+import { Prec, type EditorState, type Extension } from "@codemirror/state";
+import { EditorView, ViewPlugin, keymap, type ViewUpdate } from "@codemirror/view";
 import type { CompletionItem } from "../app/workspace-state.svelte";
-import { calledIn, inCall, opens, ordered, type Kind, type Place, type Uses } from "./complete";
+import {
+  calledIn,
+  footOf,
+  inCall,
+  opens,
+  ordered,
+  toldOf,
+  wordOf,
+  writtenBy,
+  type About,
+  type Place,
+  type Row,
+  type Uses,
+} from "./complete";
 
-/** What the editor asks of the language server. */
+/** What the editor asks of the language server, and what it knows of the script's names. */
 export interface Asks {
   /** What may stand at a place of the script. */
   at: (line: number, character: number) => Promise<CompletionItem[]>;
@@ -21,6 +41,10 @@ export interface Asks {
    * name bound further down than the line being written.
    */
   later?: (name: string, line: number) => Promise<CompletionItem[]>;
+  /** What the note beside the statement that binds a name says after a run. */
+  note?: (name: string) => string | null;
+  /** Whether brackets are closed as they are typed (release 0.3.2, step 3). */
+  closing?: () => boolean;
 }
 
 /** The names taken from the list in this visit, the latest first. */
@@ -33,129 +57,307 @@ function taken(name: string): void {
   accepted.length = Math.min(accepted.length, 50);
 }
 
-/** Forget what was taken: for the tests, each of which begins as a visit does. */
-export function forgetTaken(): void {
-  accepted.length = 0;
-}
-
 const WORD = /[\p{L}\p{N}_]*/u;
 const ONLY_WORD = /^[\p{L}\p{N}_]*$/u;
 const NUMBER = /^\p{N}/u;
 /** A name that stands alone before a dot: not after another dot, a word or a closing bracket. */
 const NAME_AND_DOT = /(?:^|[^.\p{L}\p{N}_)\]])([\p{L}_][\p{L}\p{N}_]*)\.$/u;
+/** A name that stands alone before a method and its bracket: `wages.mean`. */
+const NAME_AND_METHOD =
+  /(?:^|[^.\p{L}\p{N}_)\]])([\p{L}_][\p{L}\p{N}_]*)\s*\.\s*[\p{L}_][\p{L}\p{N}_]*$/u;
 
-// The drawings the list has for each kind, until the rows are redrawn (step 7).
-const DRAWN: Record<Kind, string> = {
-  variable: "property",
-  binding: "variable",
-  function: "function",
-  method: "method",
-  option: "property",
-  value: "keyword",
-  field: "property",
-  dataset: "constant",
-  template: "text",
-};
+/** Whether a script binds a name by `let` in a stretch of its text, and on which line of it. */
+function boundIn(text: string, name: string): number | null {
+  const all = [
+    ...text.matchAll(new RegExp(`(?:^|\\n)[ \\t]*let\\s+${name}(?![\\p{L}\\p{N}_])`, "gu")),
+  ];
+  const last = all[all.length - 1];
+  if (last === undefined) return null;
+  const upTo = text.slice(0, last.index + last[0].length);
+  return upTo.split("\n").length;
+}
 
-/** Whether a script binds a name by `let` in a stretch of its text. */
-function binds(text: string, name: string): boolean {
-  return new RegExp(`(?:^|\\n)[ \\t]*let\\s+${name}(?![\\p{L}\\p{N}_])`, "u").test(text);
+/**
+ * The frame a call is on, where it is a name of the script: the name before the method whose
+ * bracket the place is inside, looked for outwards through the brackets still open. Brackets
+ * in a text between quotes are counted as any other, which a line of a script survives.
+ */
+function frameOf(before: string): string | null {
+  let depth = 0;
+  for (let at = before.length - 1; at >= 0; at -= 1) {
+    const c = before[at];
+    if (c === ")" || c === "]" || c === "}") depth += 1;
+    else if (c === "[" || c === "{") depth = Math.max(0, depth - 1);
+    else if (c === "(") {
+      if (depth > 0) depth -= 1;
+      else {
+        const found = NAME_AND_METHOD.exec(before.slice(Math.max(0, at - 200), at).trimEnd());
+        if (found !== null) return found[1] as string;
+      }
+    }
+  }
+  return null;
+}
+
+/** What is kept of a row for the list to draw it: the row, and the line at the list's foot. */
+interface Drawn {
+  row: Row;
+  foot: string;
+}
+const drawn = new WeakMap<Completion, Drawn>();
+
+/** A text in which a stretch between backticks is code, as nodes. */
+function withCode(text: string): Node[] {
+  return text.split(/`([^`]+)`/).map((part, at) => {
+    if (at % 2 === 0) return document.createTextNode(part);
+    const code = document.createElement("code");
+    code.textContent = part;
+    return code;
+  });
+}
+
+/** The panel beside the list, for the row that is marked. */
+function panel(told: ReturnType<typeof toldOf>, kind: string): HTMLElement {
+  const dom = document.createElement("div");
+  dom.className = "cm-zemp-told";
+  dom.dataset["testid"] = "completion-told";
+  dom.dataset["kind"] = kind;
+  const head = document.createElement("div");
+  head.className = "told-head";
+  head.textContent = told.head;
+  dom.append(head);
+  if (told.says !== "") {
+    const says = document.createElement("p");
+    says.className = "told-says";
+    says.append(...withCode(told.says));
+    dom.append(says);
+  }
+  if (told.facts.length > 0) {
+    const facts = document.createElement("dl");
+    facts.className = "told-facts";
+    for (const [name, value] of told.facts) {
+      const term = document.createElement("dt");
+      term.textContent = name;
+      const is = document.createElement("dd");
+      is.textContent = value;
+      facts.append(term, is);
+    }
+    dom.append(facts);
+  }
+  if (told.code !== "") {
+    const code = document.createElement("pre");
+    code.className = "told-code";
+    code.textContent = told.code.trimEnd();
+    dom.append(code);
+  }
+  return dom;
+}
+
+/** The keys that move in the list and take a name, said at its foot. */
+const KEYS = "↑↓ · Tab or ↵";
+
+/**
+ * The list's foot: how many names are found, and the keys. It is drawn in the room the list
+ * leaves for it (its padding), so that the list has its whole height from the moment it opens.
+ */
+const foot = ViewPlugin.fromClass(
+  class {
+    constructor(readonly view: EditorView) {}
+
+    update(update: ViewUpdate) {
+      if (completionStatus(update.state) === null) return;
+      const first = currentCompletions(update.state)[0];
+      const said = first === undefined ? undefined : drawn.get(first)?.foot;
+      this.view.requestMeasure({
+        key: this,
+        read: () => this.view.dom.ownerDocument.querySelector(".cm-tooltip-autocomplete"),
+        write: (list) => {
+          if (list === null || said === undefined) return;
+          let line = list.querySelector<HTMLElement>(":scope > .cm-zemp-foot");
+          if (line === null) {
+            line = document.createElement("div");
+            line.className = "cm-zemp-foot";
+            line.dataset["testid"] = "completion-foot";
+            const count = document.createElement("span");
+            count.className = "foot-count";
+            const keys = document.createElement("span");
+            keys.className = "foot-keys";
+            keys.textContent = KEYS;
+            line.append(count, keys);
+            list.append(line);
+          }
+          const count = line.firstElementChild as HTMLElement;
+          if (count.textContent !== said) count.textContent = said;
+        },
+      });
+    }
+  },
+);
+
+/** Take a row: write it in place of the word, as `writtenBy` says. */
+function take(target: EditorView, row: Row, start: number, end: number, closing: boolean): void {
+  // The whole word is replaced, with the letters of it after the cursor.
+  const state: EditorState = target.state;
+  const tail = state.sliceDoc(end, state.doc.lineAt(end).to);
+  const rest = WORD.exec(tail)?.[0].length ?? 0;
+  const written = writtenBy(row, tail.slice(rest));
+  const name = state.update({
+    changes: { from: start, to: end + rest, insert: written.insert },
+    selection: { anchor: start + written.cursor },
+  });
+  if (!written.pair) {
+    target.dispatch({
+      changes: name.changes,
+      selection: name.newSelection,
+      scrollIntoView: true,
+      userEvent: "input.complete",
+    });
+  } else {
+    // The brackets of a function, as a bracket typed by hand is closed: the closing one is
+    // stepped over when it is typed. Where brackets are not closed as typed, the opening
+    // one alone, as the reader would have it.
+    const pair = closing ? insertBracket(name.state, "(") : null;
+    if (pair !== null) {
+      target.dispatch({
+        changes: name.changes.compose(pair.changes),
+        selection: pair.newSelection,
+        effects: pair.effects,
+        scrollIntoView: true,
+        userEvent: "input.complete",
+      });
+    } else {
+      const at = start + written.insert.length;
+      target.dispatch({
+        changes: name.changes.compose(name.state.changes({ from: at, insert: "(" })),
+        selection: { anchor: at + 1 },
+        scrollIntoView: true,
+        userEvent: "input.complete",
+      });
+    }
+  }
+  taken(row.name);
+  // After the name of an argument, `se: `, what it takes is offered at once.
+  if (row.kind === "option") setTimeout(() => startCompletion(target), 0);
 }
 
 /** The completion of a script, asking through `asks` (none while there is no engine to ask). */
 export function completionOf(asks: () => Asks | undefined): Extension {
-  return autocompletion({
-    activateOnTyping: true,
-    override: [
-      async (context: CompletionContext): Promise<CompletionResult | null> => {
-        const asked = asks();
-        if (asked === undefined) return null;
-        const state = context.state;
-        const from = context.matchBefore(WORD)?.from ?? context.pos;
-        const typed = state.sliceDoc(from, context.pos);
-        // A number being typed is no name.
-        if (NUMBER.test(typed)) return null;
-        // What stands before the word, spaces and line ends passed over: a dot, or a
-        // character after which a call's argument begins.
-        const lead = state.sliceDoc(Math.max(0, from - 400), from).trimEnd();
-        const dot = lead.endsWith(".");
-        const opener = /[(,:[]$/.test(lead);
-        // Asked for by ⌃Space, the list always opens. By itself it opens after two
-        // characters of a name, and sooner only after a dot or where an argument begins.
-        if (!context.explicit && typed.length < 2 && !dot && !opener) return null;
-        const line = state.doc.lineAt(from);
-        let items = await asked.at(line.number - 1, from - line.from);
-        if (context.aborted) return null;
-        // After a name bound further down the script, which the engine cannot type where
-        // it stands, it offers every function that takes a first argument, a plot's methods
-        // among a frame's. The name is asked about again where the script has bound it.
-        const name = dot ? NAME_AND_DOT.exec(lead)?.[1] : undefined;
-        if (
-          name !== undefined &&
-          asked.later !== undefined &&
-          !binds(state.sliceDoc(0, line.from), name) &&
-          binds(state.sliceDoc(line.to), name)
-        ) {
-          const later = await asked.later(name, line.number - 1);
-          if (context.aborted) return null;
-          if (later.length > 0 && later.length < items.length) items = later;
-        }
-        const place: Place = dot ? "dot" : inCall(items) ? "call" : "start";
-        if (!context.explicit && !opens(typed, place, opener)) return null;
-        const called = calledIn(state.doc.toString());
-        const uses: Uses = {
-          accepted: accepted.slice(),
-          called: place === "dot" ? called.methods : called.all,
-        };
-        const explicit = context.explicit;
+  const source = async (context: CompletionContext): Promise<CompletionResult | null> => {
+    const asked = asks();
+    if (asked === undefined) return null;
+    const state = context.state;
+    const from = context.matchBefore(WORD)?.from ?? context.pos;
+    const typed = state.sliceDoc(from, context.pos);
+    // A number being typed is no name.
+    if (NUMBER.test(typed)) return null;
+    // What stands before the word, spaces and line ends passed over: a dot, or a
+    // character after which a call's argument begins.
+    const lead = state.sliceDoc(Math.max(0, from - 400), from).trimEnd();
+    const dot = lead.endsWith(".");
+    const opener = /[(,:[]$/.test(lead);
+    // Asked for by ⌃Space, the list always opens. By itself it opens after two
+    // characters of a name, and sooner only after a dot or where an argument begins.
+    if (!context.explicit && typed.length < 2 && !dot && !opener) return null;
+    const line = state.doc.lineAt(from);
+    let items = await asked.at(line.number - 1, from - line.from);
+    if (context.aborted) return null;
+    // After a name bound further down the script, which the engine cannot type where
+    // it stands, it offers every function that takes a first argument, a plot's methods
+    // among a frame's. The name is asked about again where the script has bound it.
+    const above = state.sliceDoc(0, line.from);
+    const name = dot ? NAME_AND_DOT.exec(lead)?.[1] : undefined;
+    if (
+      name !== undefined &&
+      asked.later !== undefined &&
+      boundIn(above, name) === null &&
+      boundIn(state.sliceDoc(line.to), name) !== null
+    ) {
+      const later = await asked.later(name, line.number - 1);
+      if (context.aborted) return null;
+      if (later.length > 0 && later.length < items.length) items = later;
+    }
+    // A row is made once for each name of the answer, and kept as the word is written on:
+    // the row the reader has marked stays marked while it is still in the list.
+    const options = new Map<CompletionItem, Completion>();
+    const place: Place = dot ? "dot" : inCall(items) ? "call" : "start";
+    if (!context.explicit && !opens(typed, place, opener)) return null;
+    const called = calledIn(state.doc.toString());
+    const uses: Uses = {
+      accepted: accepted.slice(),
+      called: place === "dot" ? called.methods : called.all,
+    };
+    const explicit = context.explicit;
+    const about: About = {
+      frame: place === "call" ? frameOf(state.sliceDoc(Math.max(0, from - 2000), from)) : null,
+      boundOn: (bound) => boundIn(above, bound),
+      note: (bound) => asked.note?.(bound) ?? null,
+    };
+    // How many names the place has, with nothing typed: `10 of 70 methods`.
+    const all = ordered(items, "", place, uses).length;
 
-        const build = (typed: string, from: number): CompletionResult | null => {
-          const rows = ordered(items, typed, place, uses);
-          if (rows.length === 0) return null;
-          // The one name there is, already written whole: there is nothing to offer.
-          if (!explicit && rows.length === 1 && rows[0]?.name === typed) return null;
-          const marks = new Map<Completion, number[]>();
-          const options = rows.map((row) => {
-            const option: Completion = {
-              label: row.name,
-              ...(row.item.detail === undefined ? {} : { detail: row.item.detail }),
-              ...(row.item.documentation === undefined ? {} : { info: row.item.documentation }),
-              type: DRAWN[row.kind],
-              apply: (target, _completion, start, end) => {
-                // The whole word is replaced, with the letters of it after the cursor.
-                const after = target.state.sliceDoc(end, target.state.doc.lineAt(end).to);
-                const rest = WORD.exec(after)?.[0].length ?? 0;
-                const insert = row.item.textEdit?.newText ?? row.name;
-                target.dispatch({
-                  changes: { from: start, to: end + rest, insert },
-                  selection: { anchor: start + insert.length },
-                  scrollIntoView: true,
-                });
-                taken(row.name);
-              },
-            };
-            marks.set(option, row.match);
-            return option;
-          });
-          return {
-            from,
-            options,
-            // The order and the names found are decided here, not by the list.
-            filter: false,
-            getMatch: (option) => marks.get(option) ?? [],
-            // As the word is written on, the same answer is put in order again: the place
-            // is the same, and nothing is asked a second time.
-            update: (_current, start, _to, now) => {
-              const written = now.state.sliceDoc(start, now.pos);
-              if (!ONLY_WORD.test(written) || NUMBER.test(written)) return null;
-              // Deleted back to where the list would not have opened, it goes.
-              if (!explicit && !opens(written, place, opener)) return null;
-              return build(written, start);
-            },
+    const build = (typed: string, from: number): CompletionResult | null => {
+      const rows = ordered(items, typed, place, uses);
+      if (rows.length === 0) return null;
+      // The one name there is, already written whole: there is nothing to offer.
+      if (!explicit && rows.length === 1 && rows[0]?.name === typed) return null;
+      const said = footOf(rows, typed, place, all);
+      const shown = rows.map((row) => {
+        let option = options.get(row.item);
+        if (option === undefined) {
+          option = {
+            label: row.name,
+            // What is said of the row beside the list, while it is the one marked.
+            info: () => panel(toldOf(row, about), row.kind),
+            apply: (target, _completion, start, end) =>
+              take(target, row, start, end, asked.closing?.() ?? true),
           };
-        };
-        return build(typed, from);
-      },
-    ],
-  });
+          options.set(row.item, option);
+        }
+        // The letters marked and the foot's line are of this drawing of the list.
+        drawn.set(option, { row, foot: said });
+        return option;
+      });
+      return {
+        from,
+        options: shown,
+        // The order and the names found are decided here, not by the list.
+        filter: false,
+        getMatch: (option) => drawn.get(option)?.row.match ?? [],
+        // As the word is written on, the same answer is put in order again: the place
+        // is the same, and nothing is asked a second time.
+        update: (_current, start, _to, now) => {
+          const written = now.state.sliceDoc(start, now.pos);
+          if (!ONLY_WORD.test(written) || NUMBER.test(written)) return null;
+          // Deleted back to where the list would not have opened, it goes.
+          if (!explicit && !opens(written, place, opener)) return null;
+          return build(written, start);
+        },
+      };
+    };
+    return build(typed, from);
+  };
+  return [
+    autocompletion({
+      activateOnTyping: true,
+      override: [source],
+      // A row is the name and one word for its kind: no drawing before it, no usage in it.
+      icons: false,
+      addToOptions: [
+        {
+          render: (completion) => {
+            const row = drawn.get(completion)?.row;
+            if (row === undefined) return null;
+            const word = document.createElement("span");
+            word.className = "cm-zemp-kind";
+            word.textContent = wordOf(row);
+            return word;
+          },
+          position: 80,
+        },
+      ],
+    }),
+    // Tab takes the row that is marked, as Return does; with no list open it indents.
+    Prec.highest(keymap.of([{ key: "Tab", run: acceptCompletion }])),
+    foot,
+  ];
 }

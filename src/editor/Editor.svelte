@@ -256,6 +256,124 @@
       borderRadius: "8px",
       color: "var(--ink)",
     },
+    // The list of completions (open decision #262, as amended from the mockup): about 300
+    // pixels wide, eight rows of 26 pixels in view, each the name in the code's face and one
+    // faint word for its kind; under them a foot, for which the list leaves room.
+    ".cm-tooltip.cm-tooltip-autocomplete": {
+      borderColor: "var(--line-strong)",
+      boxShadow: "0 14px 40px -14px rgb(0 0 0 / 35%)",
+      paddingBottom: "27px",
+    },
+    ".cm-tooltip.cm-tooltip-autocomplete > ul": {
+      fontFamily: '"JetBrains Mono", ui-monospace, Menlo, monospace',
+      fontSize: "13px",
+      maxHeight: "208px",
+      maxWidth: "300px",
+      minWidth: "300px",
+    },
+    ".cm-tooltip.cm-tooltip-autocomplete > ul > li": {
+      alignItems: "center",
+      boxShadow: "inset 3px 0 0 transparent",
+      boxSizing: "border-box",
+      color: "var(--ink)",
+      display: "flex",
+      gap: "12px",
+      height: "26px",
+      justifyContent: "space-between",
+      lineHeight: "26px",
+      padding: "0 10px 0 11px",
+    },
+    ".cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected]": {
+      background: "var(--accent-soft)",
+      boxShadow: "inset 3px 0 0 var(--accent)",
+      color: "var(--ink)",
+    },
+    ".cm-tooltip-autocomplete .cm-completionLabel": {
+      flex: "0 1 auto",
+      minWidth: "0",
+      overflow: "hidden",
+      textOverflow: "ellipsis",
+      whiteSpace: "nowrap",
+    },
+    // The letters typed, in the accent.
+    ".cm-tooltip-autocomplete .cm-completionMatchedText": {
+      color: "var(--accent)",
+      fontWeight: "700",
+      textDecoration: "none",
+    },
+    ".cm-tooltip-autocomplete .cm-zemp-kind": {
+      color: "var(--ink-3)",
+      flex: "0 0 auto",
+      fontFamily: '"Atkinson Hyperlegible Next", system-ui, sans-serif',
+      fontSize: "12.5px",
+      whiteSpace: "nowrap",
+    },
+    ".cm-tooltip-autocomplete li[aria-selected] .cm-zemp-kind": { color: "var(--ink-2)" },
+    ".cm-tooltip-autocomplete .cm-zemp-foot": {
+      alignItems: "center",
+      borderTop: "1px solid var(--line)",
+      bottom: "0",
+      boxSizing: "border-box",
+      color: "var(--ink-3)",
+      display: "flex",
+      fontFamily: '"Atkinson Hyperlegible Next", system-ui, sans-serif',
+      fontSize: "12.5px",
+      height: "27px",
+      justifyContent: "space-between",
+      left: "0",
+      padding: "0 10px 0 11px",
+      position: "absolute",
+      right: "0",
+      whiteSpace: "nowrap",
+    },
+    // The panel beside the list, for the row that is marked.
+    ".cm-tooltip.cm-completionInfo": {
+      borderColor: "var(--line-strong)",
+      boxShadow: "0 14px 40px -14px rgb(0 0 0 / 35%)",
+      boxSizing: "border-box",
+      maxWidth: "360px",
+      padding: "10px 13px 11px",
+      width: "360px",
+    },
+    ".cm-completionInfo.cm-completionInfo-right": { marginLeft: "6px" },
+    ".cm-completionInfo.cm-completionInfo-left": { marginRight: "6px" },
+    ".cm-zemp-told": {
+      fontFamily: '"Atkinson Hyperlegible Next", system-ui, sans-serif',
+      fontSize: "13px",
+      lineHeight: "1.5",
+      whiteSpace: "normal",
+    },
+    ".cm-zemp-told .told-head": {
+      color: "var(--ink)",
+      fontFamily: '"JetBrains Mono", ui-monospace, Menlo, monospace',
+      fontSize: "12.5px",
+      fontWeight: "500",
+      overflowWrap: "anywhere",
+    },
+    ".cm-zemp-told .told-says": { color: "var(--ink-2)", margin: "5px 0 0" },
+    ".cm-zemp-told code": {
+      fontFamily: '"JetBrains Mono", ui-monospace, Menlo, monospace',
+      fontSize: "12.5px",
+    },
+    ".cm-zemp-told .told-facts": {
+      columnGap: "14px",
+      display: "grid",
+      gridTemplateColumns: "max-content 1fr",
+      margin: "6px 0 0",
+      rowGap: "1px",
+    },
+    ".cm-zemp-told .told-facts dt": { color: "var(--ink-3)" },
+    ".cm-zemp-told .told-facts dd": { color: "var(--ink)", margin: "0" },
+    ".cm-zemp-told .told-code": {
+      background: "var(--soft)",
+      borderRadius: "7px",
+      fontFamily: '"JetBrains Mono", ui-monospace, Menlo, monospace',
+      fontSize: "12.5px",
+      margin: "7px 0 0",
+      overflow: "hidden",
+      padding: "6px 8px",
+      whiteSpace: "pre-wrap",
+    },
     // What is said of a line, under it: words of the interface, not code.
     ".cm-zemp-said": {
       backgroundColor: "var(--error-soft)",
@@ -384,7 +502,21 @@
           completionOf(() =>
             oncomplete === undefined
               ? undefined
-              : { at: oncomplete, ...(onlater === undefined ? {} : { later: onlater }) },
+              : {
+                  at: oncomplete,
+                  ...(onlater === undefined ? {} : { later: onlater }),
+                  // What the note beside the statement that binds a frame says of it, after a
+                  // run: its type, its rows and its variables.
+                  note: (name) => {
+                    const all = notes?.notes ?? [];
+                    for (let at = all.length - 1; at >= 0; at -= 1) {
+                      const one = all[at];
+                      if (one?.main === name && one.place === "data") return one.sub;
+                    }
+                    return null;
+                  },
+                  closing: () => closing.on,
+                },
           ),
           usageOfCalls(async (line, character) =>
             onusage === undefined ? null : onusage(line, character),

@@ -76,7 +76,10 @@ test("completion after a dot offers the methods of a frame, and one is taken", a
   // A press on the offer takes it: it waits for the offer itself, where a key pressed while
   // a later answer replaces the list could fall between the two lists (seen on GitHub).
   await press(list.getByRole("option", { name: /^summary/ }).first());
-  await expect.poll(() => editor(page).locator(".cm-line").nth(1).textContent()).toBe("w.summary");
+  // A method comes with its brackets (release 0.3.2, step 7).
+  await expect
+    .poll(() => editor(page).locator(".cm-line").nth(1).textContent())
+    .toBe("w.summary()");
 });
 
 test("the usage of a call is shown as it is opened, the parameter at the cursor in bold", async ({
