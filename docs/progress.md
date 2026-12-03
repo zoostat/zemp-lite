@@ -110,7 +110,7 @@ Opened on the owner's word, planned (`docs/releases/0.3.1.md`, 15 steps, split a
 
 **Done, step 16 `[engine]`.** The pre-release routine: green on GitHub in both browsers on `3bfa3d4` and `151812b`, each deployed to the trial address and then the address with all 18 checks passing; the interface grew by 7.0 kB packed; the first start is no slower than at 0.3.1; the notes are `docs/releases/0.3.2-notes.md`.
 
-**Released** on the owner's word ("Release 0.3.2"), 3 December 2026: `v0.3.2`, a GitHub pre-release with its notes (`docs/releases/0.3.2-notes.md`). On the release's tree the routine is green in both browsers (754 unit tests, 1,064 browser tests) and the nine checks of the address pass; `docs/spec/` is at Zeff `f1536203`.
+**Released** on the owner's word ("Release 0.3.2"), 3 December 2026: `v0.3.2`, a GitHub pre-release with its notes (`docs/releases/0.3.2-notes.md`). On the release's tree the routine is green in both browsers (754 unit tests, 1,064 browser tests) and the nine checks of the address pass; GitHub's check of the release's commit passed for the branch and for the tag, the build passed all 18 checks at the trial address and at `lite.zeff-lang.dev`, and the address shows 0.3.2; `docs/spec/` is at Zeff `f1536203`.
 
 **Next.** Zemp Lite 0.4, when the owner says "Start release 0.4": the first step is its plan, an `[engine]` session.
 

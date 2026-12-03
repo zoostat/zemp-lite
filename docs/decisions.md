@@ -4277,3 +4277,7 @@ The wait is there at the trial address every time and at the address once in fou
 **The specification's copy** is at Zeff `f1536203`, each file taken from the commit itself and compared byte for byte.
 
 **The registers** are reviewed in the notes ("For the coordinating session: the registers"): every decision placed at this release is built; #298, #300 and #302 to #306 are decided for Zemp Lite 0.4, with P11 to P14 of #232; R4, R11 and R13 are as they were.
+
+## 3 December 2026: after release 0.3.2: GitHub's check of the release's commit, and the address
+
+GitHub checked the release's commit (`f603efa`) twice, the branch and the tag, and both passed in both browsers. The build was then sent to the trial address and to the address, and all 18 checks passed at each; the first start at the address was 1.60 s and 1.94 s. The address shows 0.3.2 (read there in the app's own browser pane). Nothing failed and nothing was run again.
