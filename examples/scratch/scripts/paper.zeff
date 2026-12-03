@@ -12,6 +12,12 @@ let m2 = wages.reg(lwage ~ educ + exper + exper2 + female + union,
     cluster: worker)
 report([m1, m2]).export("output/returns.typ")
 
-// # The figure
+// # The figure: each worker of 2019 a see-through point, and the fitted line over them
 let y2019 = wages.where(year == 2019)
-y2019.scatter(educ, lwage, fit: linear).export("output/schooling.svg")
+let b = y2019.reg(lwage ~ educ).coef()
+let ends = frame(educ = [y2019.min(educ), y2019.max(educ)])
+    .add(lwage = b["(intercept)"] + b["educ"] * educ)
+y2019.plot(x: educ, y: lwage)
+    .points(alpha: 0.25)
+    .lines(data: ends)
+    .export("output/schooling.svg")

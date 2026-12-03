@@ -183,7 +183,7 @@ test("the sample is given once: taken out of Paper, it is not put back when Pape
 });
 
 /** The sample paper's PDF with no time in it, by its SHA-256, as the module's own tests hold it. */
-const PDF = "2df5a0d6899096dd7b79ff34f48c3df9ee530b36e49af7f6951dc8985bd0affb";
+const PDF = "0ded0ab4aadd399d60ea09196a6cc0fd89c223bfda2e5cda56ec3e8089d7ad1a";
 
 test("Export PDF saves the sample paper as Typst sets it: the kept bytes, in every browser, and the same when saved again", async ({
   page,

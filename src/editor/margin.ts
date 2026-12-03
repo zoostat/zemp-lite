@@ -51,6 +51,9 @@ function words(note: Note): string[] {
 /** Where a note's place is, in words. */
 const PLACE = { data: "Data", plots: "Plots" } as const;
 
+/** A note's element, with the way to take away what it shows of its whole label. */
+type Tipped = HTMLElement & { zempHide?: () => void };
+
 class NoteWidget extends WidgetType {
   readonly #note: Note;
   readonly #open: boolean;
@@ -122,6 +125,7 @@ class NoteWidget extends WidgetType {
     } else {
       dom.setAttribute("aria-label", `line ${note.line}: ${words(note).join(", ")}`);
     }
+    this.#whole(dom, note);
     if (!note.opens || place === null) return dom;
     // Something to unfold and a place of its own: the note folds and unfolds, and a small
     // arrow at its end goes to the place.
@@ -139,6 +143,55 @@ class NoteWidget extends WidgetType {
     go.addEventListener("click", () => this.#onplace?.(note));
     both.append(dom, go);
     return both;
+  }
+
+  /**
+   * The whole label of a note that is cut short, shown while the pointer rests on it or the
+   * keyboard is on it (open decision #232, P10): its words as the note has them, on the page
+   * and not in the script's line, under the note and inside the window.
+   */
+  #whole(dom: HTMLElement, note: Note): void {
+    let tip: HTMLElement | null = null;
+    const cut = () =>
+      dom.scrollWidth > dom.clientWidth + 1 ||
+      [...dom.children].some((part) => part.scrollWidth > part.clientWidth + 1);
+    const hide = () => {
+      tip?.remove();
+      tip = null;
+    };
+    const show = () => {
+      if (tip !== null || !cut()) return;
+      const box = document.createElement("span");
+      box.className = "zemp-note-tip";
+      box.setAttribute("role", "tooltip");
+      box.dataset["testid"] = "note-tip";
+      if (note.main !== "") {
+        const main = document.createElement("b");
+        main.className = "mono";
+        main.textContent = note.main;
+        box.append(main, " ");
+      }
+      box.append(
+        [note.sub, ...note.tags.map((tag) => tag.text)].filter((one) => one !== "").join(" "),
+      );
+      const at = dom.getBoundingClientRect();
+      box.style.top = `${Math.round(at.bottom + 4)}px`;
+      box.style.right = `${Math.max(8, Math.round(window.innerWidth - at.right))}px`;
+      document.body.append(box);
+      tip = box;
+    };
+    dom.addEventListener("pointerenter", show);
+    dom.addEventListener("pointerleave", hide);
+    dom.addEventListener("focus", show);
+    dom.addEventListener("blur", hide);
+    dom.addEventListener("click", hide);
+    (dom as Tipped).zempHide = hide;
+  }
+
+  /** A note taken off the page takes what it showed with it. */
+  override destroy(dom: HTMLElement): void {
+    const note = dom.matches(".cm-zemp-note") ? dom : dom.querySelector(".cm-zemp-note");
+    (note as Tipped | null)?.zempHide?.();
   }
 
   // A press on a note is the note's, not the editor's.

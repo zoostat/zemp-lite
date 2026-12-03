@@ -420,8 +420,15 @@
   }
   .facts span {
     color: var(--ink-2);
+    /* A block of its own, so that its rows are evened out (below). */
+    display: block;
     font-size: 13.5px;
     line-height: 1.45;
+  }
+  /* Short lines wrap evenly, never one word alone on the last row (open decision #232, P8). */
+  .facts b,
+  .facts span {
+    text-wrap: balance;
   }
   .card {
     background: var(--softer);

@@ -23,6 +23,7 @@
   import Code from "../editor/Code.svelte";
   import { paneOf } from "../app/panes";
   import Place from "../app/Place.svelte";
+  import { drawersLine } from "./drawers";
   import { popOut } from "./popout";
   import { MOST_PINNED } from "./viewer";
 
@@ -42,6 +43,15 @@
   });
 
   const strip = $derived(workspace.strip);
+  // With no plot to show: the scripts of the project that draw one, other than the script
+  // whose run drew none, looked for once the place is shown empty (open decision #232, P6).
+  const ranScript = $derived(workspace.lastRun?.script ?? null);
+  const elsewhere = $derived((workspace.plotScripts ?? []).filter((path) => path !== ranScript));
+  $effect(() => {
+    if (strip.length > 0) return;
+    void workspace.lastRun?.startedAt;
+    void workspace.findPlotScripts();
+  });
   const shown = $derived(workspace.shownPlot);
   const pinned = $derived(workspace.comparedPlots);
   const page = $derived(workspace.views.plots.page);
@@ -256,15 +266,34 @@
   <Place
     {workspace}
     name="Plots"
-    right={[paneOf(workspace, "plots", "about", null)]}
+    right={strip.length === 0 ? [] : [paneOf(workspace, "plots", "about", null)]}
     bar={strip.length === 0 ? null : row}
   >
     {#if strip.length === 0}
-      <p class="none">
-        {workspace.lastRun === null
-          ? "Run the script to see its plots here."
-          : "The last run drew no plot. A plot is drawn when a statement ends in one."}
-      </p>
+      <!-- One empty state in the middle of the place (open decision #232, P6): the plot's
+           picture, that the run drew no plot, and which scripts of the project draw one. -->
+      <div class="empty" data-testid="plots-empty">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 20h16M7 16.5v-5M11.5 16.5V7M16 16.5v-8" />
+        </svg>
+        {#if workspace.lastRun === null}
+          <p class="said">No run yet.</p>
+          <p>Run the script to see its plots here.</p>
+        {:else}
+          <p class="said">The last run drew no plot.</p>
+          <p>A plot is drawn when a statement ends in one.</p>
+        {/if}
+        {#if elsewhere.length > 0}
+          <p data-testid="plots-drawers">{drawersLine(elsewhere, ranScript)}</p>
+          <p class="open">
+            {#each elsewhere as path (path)}
+              <button class="word" onclick={() => void workspace.open(path)}
+                >Open {path.split("/").pop()}</button
+              >
+            {/each}
+          </p>
+        {/if}
+      </div>
     {:else}
       <div class="main">
         <div class="middle">
@@ -434,6 +463,49 @@
   .none {
     color: var(--ink-3);
     padding: 12px 18px;
+  }
+  /* The empty state: one block in the middle of the place. */
+  .empty {
+    align-items: center;
+    color: var(--ink-2);
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 4px;
+    justify-content: center;
+    padding: 24px;
+    text-align: center;
+  }
+  .empty svg {
+    fill: none;
+    height: 44px;
+    margin-bottom: 8px;
+    stroke: var(--ink-3);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.4;
+    width: 44px;
+  }
+  .empty p {
+    margin: 0;
+    max-width: 44ch;
+    text-wrap: balance;
+  }
+  .empty .said {
+    color: var(--ink);
+    font-size: 16px;
+    font-weight: 600;
+  }
+  .empty .open {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    justify-content: center;
+    margin-top: 8px;
+  }
+  .empty .word {
+    border: 1px solid var(--line-strong);
+    color: var(--ink);
   }
   .gap {
     flex: 1;

@@ -299,11 +299,11 @@ test("the sample paper's PDF with no time in it is the kept file, and with a tim
   worker.postMessage({ type: "pdf", created: null });
   assert.equal(
     digest((await next("pdf")).bytes),
-    "2df5a0d6899096dd7b79ff34f48c3df9ee530b36e49af7f6951dc8985bd0affb",
+    "0ded0ab4aadd399d60ea09196a6cc0fd89c223bfda2e5cda56ec3e8089d7ad1a",
   );
   worker.postMessage({ type: "pdf", created: 1_796_126_400 });
   assert.equal(
     digest((await next("pdf")).bytes),
-    "bbee9dbe151604ed73ea07ae43cde6459b209b86eae40c7b2020ec0c6b3effba",
+    "872c821846be645ca5b94570a74907e67ad076c4863d9d38c00e30948768bdaa",
   );
 });

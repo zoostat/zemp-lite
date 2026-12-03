@@ -2,6 +2,7 @@
 // panes show, the scripts being edited, and the last run. Every screen of
 // the workspace reads this one object and changes it through its methods.
 import { tick } from "svelte";
+import { beginners, drawers } from "../plots/drawers";
 import { EXAMPLE_LIMIT, type Engine } from "../engine/engine";
 import { Examples } from "../engine/examples";
 import type { Drawn, ExampleRuns } from "../help/runs.svelte";
@@ -1260,6 +1261,35 @@ export class Workspace {
       if (text !== null) scripts.push({ path, text });
     }
     return scripts;
+  }
+
+  /**
+   * The scripts of the project that draw a plot, as written (`plots/drawers.ts`): said in the
+   * Plots place when the last run drew none (open decision #232, P6). `null` until they have
+   * been looked for.
+   */
+  plotScripts = $state<string[] | null>(null);
+
+  /** Look for the scripts that draw a plot: each is read by the engine, and none is run. */
+  async findPlotScripts(): Promise<void> {
+    try {
+      const begin = beginners(this.helpIndex ?? (await this.indexHelp()));
+      const read: { path: string; statements: string[] }[] = [];
+      for (const { path, text } of await this.#scripts()) {
+        const { ranges } = await this.engine.reading(path, text);
+        const lines = text.split("\n");
+        read.push({
+          path,
+          statements: ranges
+            .filter((range) => range.kind === "statement")
+            .map((range) => lines.slice(range.line - 1, range.end).join("\n")),
+        });
+      }
+      this.plotScripts = drawers(read, begin);
+    } catch {
+      // The engine is not there to read them: the place says what it can without.
+      this.plotScripts = [];
+    }
   }
 
   /**

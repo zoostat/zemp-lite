@@ -34,6 +34,16 @@ button {
 button:disabled {
   cursor: default;
 }
+/* Headings wrap evenly, never one word alone on the last row (open decision #232, P8); short
+   lines of a screen ask for the same where they are set. */
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  text-wrap: balance;
+}
 .mono {
   font-family: "JetBrains Mono", ui-monospace, Menlo, monospace;
 }
@@ -64,6 +74,25 @@ button:disabled {
 
 /* What the run key says while the pointer rests on it (open decision #255). It is put on the
    page itself, over the script, and not in the script's own lines. */
+.zemp-note-tip {
+  background: var(--window);
+  border: 1px solid var(--line-strong);
+  border-radius: 9px;
+  box-shadow: 0 14px 40px -14px rgb(0 0 0 / 35%);
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 1.45;
+  max-width: min(520px, calc(100vw - 32px));
+  overflow-wrap: anywhere;
+  padding: 7px 11px;
+  position: fixed;
+  z-index: 60;
+}
+.zemp-note-tip b {
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 500;
+}
 .zemp-runkey-tip {
   background: var(--window);
   border: 1px solid var(--line-strong);

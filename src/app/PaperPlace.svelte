@@ -772,6 +772,14 @@
     margin: 0 auto 16px;
     position: relative;
   }
+  /* In dark the white page lay flat on the grey: a soft shadow under it, so that it reads as
+     a sheet (open decision #232, P9). */
+  :global(:root[data-theme="dark"]) .sheet {
+    box-shadow:
+      0 0 0 1px rgb(255 255 255 / 8%),
+      0 3px 10px rgb(0 0 0 / 55%),
+      0 18px 44px rgb(0 0 0 / 60%);
+  }
   .sheet img {
     display: block;
     height: 100%;

@@ -671,6 +671,8 @@
     display: block;
     font-size: 13px;
     line-height: 1.4;
+    /* A short line wraps evenly, never one word alone on its last row (#232, P8). */
+    text-wrap: balance;
   }
   /* The one filled entry: where a first visit starts. */
   .act.primary {
