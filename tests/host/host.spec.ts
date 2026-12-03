@@ -287,7 +287,7 @@ test("a statement run alone and a plot drawn afresh are timed at the address", a
   // engine took over the last, as the run's own facts
   // say: the time from the key to "done" holds more than the run (the check before it, and
   // the page drawn after it), so both are reported.
-  const facts = page.getByTestId("run-facts");
+  const facts = page.getByTestId("foot-run");
   await expect(facts).toHaveText(/^run 3 · .* in [\d.,]+ m?s$/);
   const ran = (await facts.textContent()) ?? "";
   // A plot drawn afresh for a new place: the interface reports how long the run took.
