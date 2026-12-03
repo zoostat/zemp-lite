@@ -330,7 +330,12 @@ test("a name taken replaces the whole word, comes first the next time, and nothi
   // The arrows move the mark, and Return takes the row that is marked.
   await page.keyboard.type("a");
   await expect(names(page)).toHaveText(["sample", "save"]);
+  // (The arrow is pressed as a person presses it, a moment after the list is drawn, and the
+  // mark is seen on the second row before Return is pressed: on GitHub's WebKit the arrow
+  // pressed at once fell in the list's first moments, in which it takes no key.)
+  await page.waitForTimeout(200);
   await page.keyboard.press("ArrowDown");
+  await expect(list(page).getByRole("option").nth(1)).toHaveAttribute("aria-selected", "true");
   await take(page);
   await expect.poll(() => lastLine(page)).toBe("wages.save()");
   expect(fetched).toEqual([]);
