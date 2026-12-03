@@ -103,7 +103,9 @@ test("a project opens in the margin editor: 920 pixels of code and 300 of notes,
   await scratch(page, press);
   await expect(page.getByRole("complementary")).toHaveCount(0);
   const column = (await page.locator(".cm-editor").boundingBox())!;
-  expect(column.width).toBeLessThanOrEqual(1220);
+  // (With the room every line leaves at its right end for the run key, 62 pixels, from
+  // release 0.3.2: open decision #255.)
+  expect(column.width).toBeLessThanOrEqual(1220 + 62);
   expect(column.width).toBeGreaterThan(1160);
   // The column is centred in the place, which is the window but for the side menu's 52 pixels.
   const window = page.viewportSize()!.width;
@@ -476,15 +478,17 @@ test("the code's column widens with the size of the code, and the notes keep the
   page,
   press,
 }) => {
-  await page.setViewportSize({ width: 1600, height: 3200 });
+  // (Wide enough for the column at 18 pixels, with the room for the run key: 1,545 pixels.)
+  await page.setViewportSize({ width: 1700, height: 3200 });
   await scratch(page, press);
   const width = async () => Math.round((await page.locator(".cm-editor").boundingBox())!.width);
-  expect(await width()).toBe(920 + 300);
+  // 920 pixels of code, the 62 every line leaves for the run key, and the notes' 300.
+  expect(await width()).toBe(920 + 62 + 300);
   for (let more = 0; more < 3; more++) {
     await press(page.getByRole("button", { name: "Larger code text" }));
   }
   // At 18 pixels the code's column is 18/14 of 920.
-  await expect.poll(width).toBe(Math.round((920 * 18) / 14) + 300);
+  await expect.poll(width).toBe(Math.round((920 * 18) / 14) + 62 + 300);
 });
 
 test("a run leaves the reader where they were in the script, not at the top of the page", async ({

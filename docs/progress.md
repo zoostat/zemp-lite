@@ -72,6 +72,8 @@ Opened on the owner's word, planned (`docs/releases/0.3.1.md`, 15 steps, split a
 
 **Done, step 3 `[function]`.** Brackets and quotes closed as they are typed (#254), in the script and in the console line, by every row of the ruling's table; **Close brackets and quotes as typed** in ⌘K switches it, remembered between visits. A paper's source is written as before. A flaky helper of 0.3.1's Data tests is mended (it failed once on GitHub, on the plan's commit).
 
-**Next.** Step 4 `[function]`: the run key, ⌘↵ shown on the cursor's line at the right end of the code's column (#255).
+**Done, step 4 `[function]`.** The run key (#255): ⌘↵ in a small outlined box on the cursor's line alone, at the right end of the code's column; resting on it says what it runs, naming the lines; a click does what the keys do. The cursor's line is now drawn in the tint, on which a function's name keeps its contrast.
 
-**For the owner to decide.** Nothing.
+**Next.** Step 5 `[function]`: after ⌘↵ the cursor moves to the next statement and the view follows the result (#257, as amended).
+
+**For the owner to decide.** Nothing. **His to read when he wishes:** what the run key says it runs ("first, the statement it reads"), which differs from the ruling's words because the engine in a browser runs again every statement a statement reads (the entry of step 4 in `docs/decisions.md`, choice 1).

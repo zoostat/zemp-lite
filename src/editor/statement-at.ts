@@ -1,0 +1,45 @@
+// The statement a line of the script belongs to (release 0.3.2, step 4; open decision #255),
+// for the run key, which stands on the cursor's line where that line is a statement's and on
+// no blank line or comment; and what the key says it will run.
+
+/** A statement of the script: the line it begins on and the line it ends on, counted from 1. */
+export interface Lines {
+  line: number;
+  end: number;
+}
+
+/**
+ * The statement the line is of, or none. `ranges` are the statements of the script as the
+ * engine reads it; until it has read the script as it stands (`null`), a line is taken as a
+ * statement of its own where it holds something that is not a comment.
+ */
+export function statementAt(
+  ranges: readonly Lines[] | null,
+  text: readonly string[],
+  line: number,
+): Lines | null {
+  const written = (text[line - 1] ?? "").trim();
+  if (written === "" || written.startsWith("//")) return null;
+  if (ranges === null) return { line, end: line };
+  const found = ranges.find((one) => one.line <= line && line <= one.end);
+  return found === undefined ? null : { line: found.line, end: found.end };
+}
+
+/** Lines as a sentence names them: "line 4", "lines 1 and 3", "lines 1, 2 and 5". */
+export function named(lines: readonly number[]): string {
+  if (lines.length === 1) return `line ${lines[0]}`;
+  return `lines ${lines.slice(0, -1).join(", ")} and ${lines.at(-1)}`;
+}
+
+/**
+ * What resting on the run key says the key runs: the statement, by its line or its lines,
+ * and, where the engine has said which statements it reads, those first, by their lines.
+ */
+export function runs(statement: Lines, first: readonly number[] | null): string {
+  const own =
+    statement.end > statement.line
+      ? `lines ${statement.line} to ${statement.end}`
+      : `line ${statement.line}`;
+  if (first === null || first.length === 0) return `Runs ${own}.`;
+  return `Runs ${own}; first, ${first.length === 1 ? "the statement" : "the statements"} it reads (${named(first)}).`;
+}

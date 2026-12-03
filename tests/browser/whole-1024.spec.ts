@@ -112,6 +112,19 @@ for (const theme of ["light", "dark"] as const) {
       await press(page.getByRole("button", { name: "Run", exact: true }));
       await expect(page.getByRole("status")).toHaveText("done");
       await whole(page, "Script, run");
+      // The run key on the cursor's line (release 0.3.2, step 4), and what it says.
+      const script = page.getByRole("textbox", { name: "The script", exact: true });
+      await script.focus();
+      const mac = await page.evaluate(() => /Mac|iPhone|iPad/.test(navigator.platform));
+      await page.keyboard.press(mac ? "Meta+ArrowUp" : "Control+Home");
+      for (let down = 0; down < 4; down += 1) await page.keyboard.press("ArrowDown");
+      const key = script.getByTestId("run-key");
+      await expect(key).toHaveCount(1);
+      await whole(page, "Script, the run key on the cursor's line");
+      await key.focus();
+      await expect(page.getByTestId("run-key-tip")).toBeVisible();
+      await whole(page, "Script, what the run key says");
+      await script.focus();
       await openPanes(page, press, "Script");
       await whole(page, "Script, every pane open");
       // The frame (step 4): what Projects ▾ lists, and an entry of the side menu saying its

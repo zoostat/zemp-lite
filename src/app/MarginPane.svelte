@@ -29,6 +29,8 @@
   import DataViewer from "../data/DataViewer.svelte";
   import { readOnlyWords } from "../project/text";
   import type { Workspace } from "./workspace-state.svelte";
+  import type { RunKey } from "../editor/runkey";
+  import { isMac } from "./mac";
 
   let { workspace }: { workspace: Workspace } = $props();
 
@@ -209,6 +211,30 @@
     };
   });
 
+  // The run key on the cursor's line (#255): the statements of the script as the engine reads
+  // it as it stands, what one of them reads, and the run that ⌘↵ makes.
+  const mac = isMac();
+  // (Each is one function for the life of the place, reading the script shown when it is
+  // called: the key is then not drawn afresh each time the engine reads the script.)
+  const readBefore = (line: number) => workspace.readBefore(path, line);
+  const runStatement = (line: number) => void workspace.runPart("statement", line);
+  const runkey = $derived.by((): RunKey | null => {
+    if (reading || buffer === undefined) return null;
+    const now = workspace.now;
+    const read = now !== null && now.path === path && now.text === buffer.text;
+    return {
+      statements: read
+        ? now.ranges
+            .filter((one) => one.kind === "statement")
+            .map((one) => ({ line: one.line, end: one.end }))
+        : null,
+      running: workspace.running,
+      mac,
+      needs: readBefore,
+      onrun: runStatement,
+    };
+  });
+
   /** ⌥↵: unfold or fold the output of the statement at the cursor. */
   function unfoldAt(line: number): void {
     const range = ours?.ranges?.find(
@@ -369,6 +395,7 @@
                 onunfold={unfoldAt}
                 onstatement={(line) => void workspace.runPart("statement", line)}
                 {runto}
+                {runkey}
                 oncursor={(line) => (workspace.cursor = { path, line })}
                 reveal={workspace.reveal?.path === path ? workspace.reveal : null}
                 inserting={workspace.inserting?.path === path ? workspace.inserting : null}
@@ -412,7 +439,9 @@
     /* 920 pixels of code: its line numbers and 100 characters, the longest line Zeff's
        formatter leaves (Language Reference, section 3), so that formatted code never wraps
        beside its notes where the window gives the room. */
-    max-width: calc(920px * var(--code-scale, 1) + var(--zemp-margin, 0px));
+    /* The code's column holds a line of 100 characters on one row, with the room every line
+       leaves at its right end for the run key (62 pixels; open decision #255), and the notes. */
+    max-width: calc(920px * var(--code-scale, 1) + 62px + var(--zemp-margin, 0px));
     padding: 0 18px;
   }
   /* The run's facts, and the two controls that change only the view, which are words with a

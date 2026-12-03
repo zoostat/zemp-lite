@@ -37,6 +37,7 @@
   import { marginNotes, showNotes, showRunTo, type MarginNotes, type RunTo } from "./margin";
   import { zeffLanguage } from "./language";
   import { typstLanguage } from "./typst-language";
+  import { runKey, showRunKey, type RunKey } from "./runkey";
   import { saidAtLines, showSaid, type SaidAt } from "./said";
 
   let {
@@ -49,6 +50,7 @@
     onunfold,
     onstatement,
     runto = null,
+    runkey = null,
     oncursor,
     reveal = null,
     inserting = null,
@@ -83,6 +85,8 @@
     onstatement?: (line: number) => void;
     /** Run to here, offered on these statements' line numbers. */
     runto?: RunTo | null;
+    /** The run key on the cursor's line (#255); `null` where the file is no script to run. */
+    runkey?: RunKey | null;
     /** The cursor moved to this line. */
     oncursor?: (line: number) => void;
     /**
@@ -229,9 +233,12 @@
     },
     ".cm-lineNumbers .cm-gutterElement": { minWidth: "44px", padding: "0 2px 0 8px" },
     // The current line: a faint ground, its number in the accent, a bar at the left edge.
-    ".cm-activeLine": { backgroundColor: "color-mix(in srgb, var(--accent) 7%, transparent)" },
+    // The cursor's line: the tint, on which every colour of code keeps 4.5 to 1 (the colours'
+    // own test holds that). Until 0.3.2 it was the accent at 7 per cent, on which a function's
+    // name in teal measured 4.45 in the light theme.
+    ".cm-activeLine": { backgroundColor: "var(--tint)" },
     ".cm-activeLineGutter": {
-      backgroundColor: "color-mix(in srgb, var(--accent) 7%, transparent)",
+      backgroundColor: "var(--tint)",
       boxShadow: "inset 3px 0 0 var(--accent)",
       color: "var(--accent)",
       fontWeight: "600",
@@ -445,7 +452,7 @@
             ? wrap
               ? [EditorView.lineWrapping]
               : []
-            : [tall, inlineOutput(), marginNotes(), EditorView.lineWrapping],
+            : [tall, inlineOutput(), marginNotes(), runKey(), EditorView.lineWrapping],
           // Run from the keyboard: ⌘↵ and ⌘⇧↵ (Ctrl on Windows and Linux). Tab indents;
           // Escape and then Tab moves on to the next control, for those who use the keyboard alone.
           keymap.of([
@@ -629,6 +636,13 @@
     if (view !== null && inline !== null) {
       view.dispatch({ effects: showRunTo.of(offered) });
     }
+  });
+
+  // The run key on the cursor's line, each time what it stands on changes.
+  $effect(() => {
+    const offered = runkey;
+    if (inline === null) return;
+    view?.dispatch({ effects: showRunKey.of(offered) });
   });
 
   // The blocks of the last run, drawn under their statements each time they change.

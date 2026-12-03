@@ -1472,6 +1472,23 @@ export class Workspace {
   }
 
   /**
+   * The lines of the statements that the statement beginning on `line` reads, which run
+   * before it when it is run alone (the run key's words, #255); `null` where the engine cannot
+   * say, as for a script it refuses. Nothing is run.
+   */
+  async readBefore(path: string, line: number): Promise<number[] | null> {
+    try {
+      const text = this.buffers[path]?.text ?? "";
+      const graph = await this.session.dependencies(path, text);
+      const own = graph.find((one) => one.line === line);
+      if (own === undefined) return null;
+      return own.needs.filter((one) => one !== line).sort((a, b) => a - b);
+    } catch {
+      return null;
+    }
+  }
+
+  /**
    * Run less than the script (the margin editor's design, 7.8), by the line of the statement
    * the cursor is on: `statement` runs it with every statement it needs (⌘↵; #176, R9), `to`
    * the statements before it (Run to here; #76), `from` it and every statement after it, with

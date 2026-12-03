@@ -61,3 +61,26 @@ button:disabled {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
+
+/* What the run key says while the pointer rests on it (open decision #255). It is put on the
+   page itself, over the script, and not in the script's own lines. */
+.zemp-runkey-tip {
+  background: var(--window);
+  border: 1px solid var(--line-strong);
+  border-radius: 9px;
+  box-shadow: 0 14px 40px -14px rgb(0 0 0 / 35%);
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 1.45;
+  max-width: 340px;
+  padding: 8px 12px;
+  position: fixed;
+  z-index: 60;
+}
+.zemp-runkey-tip .head {
+  color: var(--ink);
+  display: block;
+}
+.zemp-runkey-tip .what {
+  display: block;
+}
