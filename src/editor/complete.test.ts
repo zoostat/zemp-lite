@@ -351,9 +351,11 @@ describe("a row, the foot of the list, and what taking a name writes", () => {
   it("counts at the foot what is found, by the place", () => {
     const all = ordered(FRAME, "", "dot", NONE);
     expect(footOf(all, "", "dot", all.length)).toBe("9 methods");
-    expect(footOf(ordered(FRAME, "s", "dot", NONE), "s", "dot", all.length)).toBe("5 of 9 methods");
+    expect(footOf(ordered(FRAME, "s", "dot", NONE), "s", "dot", all.length)).toBe(
+      '5 match "s" · 9 methods in all',
+    );
     expect(footOf(ordered(FRAME, "sd", "dot", NONE), "sd", "dot", all.length)).toBe(
-      "1 of 9 methods",
+      '1 matches "sd" · 9 methods in all',
     );
     expect(footOf(ordered(CALL, "", "call", NONE), "", "call", 7)).toBe(
       "4 variables, then 3 options",
@@ -365,7 +367,12 @@ describe("a row, the foot of the list, and what taking a name writes", () => {
     expect(footOf(ordered(START, "re", "start", NONE), "re", "start", 15)).toBe("7 names");
     expect(footOf(ordered(START, "ft", "start", NONE), "ft", "start", 15)).toBe("1 name");
     const record = [item("slope", 5), item("print", 3)];
-    expect(footOf(ordered(record, "", "dot", NONE), "", "dot", 2)).toBe("1 field, then 1 method");
+    expect(footOf(ordered(record, "", "dot", NONE), "", "dot", 1)).toBe("1 field, then 1 method");
+    // A record's fields first, then the methods the letters leave, of the methods in all.
+    const fitted = [item("slope", 5), item("se", 5), item("print", 3), item("summary", 3)];
+    expect(footOf(ordered(fitted, "s", "dot", NONE), "s", "dot", 2)).toBe(
+      '2 fields, then 1 matches "s" · 2 methods in all',
+    );
   });
 
   it("writes a function with its brackets to be paired, the cursor to stand inside them", () => {

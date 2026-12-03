@@ -14,7 +14,7 @@ The keys run the script from Data, Plots and Help too. Those places have no **Ru
 
 <kbd>⌘↵</kbd> runs the statement the cursor is in, with the statements it needs, and leaves the rest as it was. The cursor then moves to the next statement, so that the keys, pressed again and again, run a script one statement at a time, past blank lines and comments. After the last statement the cursor goes to a new empty line under it, ready for the next to be written.
 
-The key itself stands in a small box at the right end of the line the cursor is on. Press it there for the same; rest the pointer on it to read which lines it runs. The window moves only as far as it must to show the result.
+The key itself stands in a small box at the right end of the line the cursor is on. Press it there for the same; rest the pointer on it to read which lines it runs. The window moves only as far as it must to show the result and, under it, the line the cursor went to: that line is never left out of sight. Under a result taller than the window it stands near the foot, with the end of the result over it; scroll up to read the result from its start.
 
 `Run the statement and stay`, in the list of commands, runs the statement and leaves the cursor where it is.
 

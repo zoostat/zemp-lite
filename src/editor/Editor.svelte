@@ -5,7 +5,7 @@
   // the alpha.
   import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
   import { bracketMatching, indentUnit } from "@codemirror/language";
-  import { closeBrackets, closeBracketsKeymap } from "@codemirror/autocomplete";
+  import { closeBrackets, closeBracketsKeymap, closeCompletion } from "@codemirror/autocomplete";
   import { setDiagnostics, type Diagnostic as Marked } from "@codemirror/lint";
   import { Compartment, EditorState, StateEffect, StateField } from "@codemirror/state";
   import {
@@ -25,7 +25,7 @@
   import type { CompletionItem } from "../app/workspace-state.svelte";
   import type { Diagnostic } from "../engine/language";
   import type { Shown } from "../help/hover";
-  import { usageOfCalls, type Usage } from "./signature";
+  import { showUsage, usageOfCalls, type Usage } from "./signature";
   import { functionAt, wordAt } from "./at";
   import { wrappedComments } from "./comments";
   import { completionOf } from "./completion";
@@ -310,22 +310,36 @@
       whiteSpace: "nowrap",
     },
     ".cm-tooltip-autocomplete li[aria-selected] .cm-zemp-kind": { color: "var(--ink-2)" },
+    // The foot is one line. Where the count and the keys cannot both stand on it (a long word
+    // typed: `1 matches "variance_" · 70 methods in all`), the keys go to a second line, which
+    // is out of sight: the count is never cut for them, nor drawn over them.
     ".cm-tooltip-autocomplete .cm-zemp-foot": {
-      alignItems: "center",
+      alignContent: "flex-start",
       borderTop: "1px solid var(--line)",
       bottom: "0",
       boxSizing: "border-box",
       color: "var(--ink-3)",
+      columnGap: "12px",
       display: "flex",
+      flexWrap: "wrap",
       fontFamily: '"Atkinson Hyperlegible Next", system-ui, sans-serif',
       fontSize: "12.5px",
       height: "27px",
       justifyContent: "space-between",
       left: "0",
+      overflow: "hidden",
       padding: "0 10px 0 11px",
       position: "absolute",
       right: "0",
       whiteSpace: "nowrap",
+    },
+    ".cm-tooltip-autocomplete .cm-zemp-foot > span": {
+      flex: "0 0 auto",
+      height: "26px",
+      lineHeight: "26px",
+      maxWidth: "100%",
+      overflow: "hidden",
+      textOverflow: "ellipsis",
     },
     // The panel beside the list, for the row that is marked.
     ".cm-tooltip.cm-completionInfo": {
@@ -769,6 +783,19 @@
       selection: { anchor: at + 1 },
       userEvent: "input",
     });
+  });
+
+  // A run takes away the list of names and the usage under the line (found in use on 3
+  // December 2026: after ⌘↵ inside a call's brackets the usage stayed, over the head of the
+  // new result). Once, as the run begins: what is opened while it goes is left.
+  let ran = false;
+  $effect(() => {
+    const running = runkey?.running ?? false;
+    if (running === ran) return;
+    ran = running;
+    if (!running || view === null) return;
+    closeCompletion(view);
+    view.dispatch({ effects: showUsage.of(null) });
   });
 
   // The run key on the cursor's line, each time what it stands on changes.

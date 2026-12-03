@@ -240,6 +240,45 @@ test("while a statement runs the key gives way, and comes back when the run ends
   await expect(key(page)).toHaveCount(1);
 });
 
+test("Stop pressed in the instant after Run ends the run, though the engine has not yet been asked", async ({
+  page,
+  press,
+}) => {
+  // Found on 3 December 2026, where GitHub's machine was slow: Stop pressed while the run was
+  // still being made ready (what was typed being stored, the engine brought in step with the
+  // files) ended the engine's worker and stopped nothing: the run began in a new one.
+  await scratch(page, press);
+  await write(
+    page,
+    "for i in 1..2000000 {\n    let rows = dataset(wages).where(year == 2015).n_rows()\n}\nprint(1)\n",
+  );
+  // Run, and Stop as soon as the button reads so: in one turn of the page, before any answer
+  // of the engine or of the browser's storage can have come.
+  const stopped = await page.evaluate(async () => {
+    const named = (name: string) =>
+      [...document.querySelectorAll("button")].find(
+        (one) => (one.getAttribute("aria-label") ?? one.textContent?.trim()) === name,
+      );
+    named("Run")?.click();
+    let stop = named("Stop");
+    for (let turn = 0; turn < 200 && stop === undefined; turn += 1) {
+      await Promise.resolve();
+      stop = named("Stop");
+    }
+    stop?.click();
+    return stop !== undefined;
+  });
+  expect(stopped).toBe(true);
+  await expect(page.getByTestId("foot-run")).not.toHaveAttribute("data-state", "running");
+  await expect(page.getByRole("button", { name: "Run", exact: true })).toBeEnabled();
+  await expect(page.getByTestId("block")).toHaveCount(0);
+  // The engine is whole: the next run runs.
+  await write(page, "print(6 * 7)\n");
+  await press(page.getByRole("button", { name: "Run", exact: true }));
+  await expect(page.getByTestId("foot-run")).toHaveAttribute("data-state", "in sync");
+  await expect(block(page, 1).getByTestId("printed")).toHaveText("42");
+});
+
 for (const theme of ["light", "dark"] as const) {
   test(`the key keeps to the sizes and the contrast at a tablet's width, and a paper has none (${theme})`, async ({
     page,

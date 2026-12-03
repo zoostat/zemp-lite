@@ -103,7 +103,7 @@ import {
   sizeIn,
 } from "../plots/figures";
 import { compared, moved, ordered, toggled } from "../plots/viewer";
-import { Session } from "../project/session";
+import { NOT_BEGUN, Session } from "../project/session";
 import {
   CONSOLE_HELP,
   History,
@@ -1239,10 +1239,31 @@ export class Workspace {
       return;
     }
     this.running = true;
+    this.#makeReady();
     const work = this.#run(this.#busy, script);
     this.#busy = work;
     await work;
   }
+
+  /**
+   * A run the reader asked for is being made ready and is not yet the engine's: what was
+   * typed last is being stored, the engine is being brought in step with the files, and for
+   * a statement run alone the script is checked and what it needs is asked. Stop pressed
+   * meanwhile is remembered, and the run does not begin (`cancel`).
+   */
+  #readying = false;
+  #stopAsked = false;
+
+  #makeReady(): void {
+    this.#readying = true;
+    this.#stopAsked = false;
+  }
+
+  /** Asked at the instant the run would become the engine's: whether Stop was pressed before. */
+  readonly #stoppedBefore = (): boolean => {
+    this.#readying = false;
+    return this.#stopAsked;
+  };
 
   /** The scripts of the project, each with its text as it stands (as typed, where it is open). */
   async #scripts(): Promise<{ path: string; text: string }[]> {
@@ -1431,7 +1452,17 @@ export class Workspace {
           hear(run, event, performance.now());
         },
         this.printWidth,
+        undefined,
+        this.#stoppedBefore,
       );
+      if (outcome === NOT_BEGUN) {
+        // Stopped before it began: nothing ran. Results that were on the page stay, as the
+        // latest there are; where there were none, the run is shown as stopped.
+        if (shown) end(run, outcome, performance.now());
+        else this.#runs -= 1;
+        this.status = "stopped";
+        return;
+      }
       if (!shown) {
         end(fresh, outcome, performance.now());
         if (refused(fresh)) this.refusal = fresh;
@@ -1461,6 +1492,7 @@ export class Workspace {
       this.status = (error as Error).message;
     } finally {
       this.running = false;
+      this.#readying = false;
     }
   }
 
@@ -1524,9 +1556,10 @@ export class Workspace {
   advance = $state<{ path: string; from: number; count: number } | null>(null);
   /**
    * A statement run alone has ended: the Script place brings its result into view (open
-   * decision #257, as amended), by the line the keys were pressed on.
+   * decision #257, as amended), by the line the keys were pressed on; `stay` where the cursor
+   * was left on the statement, and the view follows the result alone.
    */
-  followed = $state<{ path: string; line: number; count: number } | null>(null);
+  followed = $state<{ path: string; line: number; count: number; stay: boolean } | null>(null);
 
   /**
    * Run the statement on a line alone, with what it needs, as ⌘↵ does (#176, R9), and move the
@@ -1555,7 +1588,7 @@ export class Workspace {
         await tick();
       }
       await this.runPart("statement", line);
-      this.followed = { path, line, count: (this.followed?.count ?? 0) + 1 };
+      this.followed = { path, line, count: (this.followed?.count ?? 0) + 1, stay };
     } finally {
       this.#stepping = false;
     }
@@ -1597,6 +1630,7 @@ export class Workspace {
   ): Promise<void> {
     if (this.running) return;
     this.running = true;
+    this.#makeReady();
     const work = this.#runPart(this.#busy, kind, line, last);
     this.#busy = work;
     await work;
@@ -1677,7 +1711,14 @@ export class Workspace {
         (event) => hear(fresh, event, performance.now()),
         this.printWidth,
         lines,
+        this.#stoppedBefore,
       );
+      if (outcome === NOT_BEGUN) {
+        // Stopped before it began: nothing ran, and the page is as it was.
+        this.#runs -= 1;
+        this.status = "stopped";
+        return;
+      }
       end(fresh, outcome, performance.now());
       this.refusal = null;
       this.figures = {};
@@ -1703,6 +1744,7 @@ export class Workspace {
       this.status = (error as Error).message;
     } finally {
       this.running = false;
+      this.#readying = false;
     }
   }
 
@@ -3058,9 +3100,14 @@ export class Workspace {
 
   /** End the run: before its next step where that can be asked, at once where it cannot. */
   cancel(): void {
-    if (this.running && !this.engine.cancel()) {
-      this.engine.stop();
+    if (!this.running) return;
+    // A run that is still being made ready is not the engine's yet: it is told not to begin.
+    // (Ending the engine's worker here stopped nothing: the run was begun in a new one.)
+    if (this.#readying) {
+      this.#stopAsked = true;
+      return;
     }
+    if (!this.engine.cancel()) this.engine.stop();
   }
 
   /** Take the last run's results off the page. A run that is going is left to show. */

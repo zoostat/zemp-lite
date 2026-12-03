@@ -34,6 +34,7 @@
   import { isMac } from "./mac";
   import RowMenu, { type RowAction } from "./RowMenu.svelte";
   import RunButtons from "./RunButtons.svelte";
+  import { BlockType, EditorView } from "@codemirror/view";
   import { followBy } from "./follow";
 
   let { workspace }: { workspace: Workspace } = $props();
@@ -265,8 +266,11 @@
     };
     return workspace.beforeRun(hold);
   });
-  // After a statement run alone has ended and its result is drawn: the view follows the
-  // result (open decision #257, as amended), not the cursor, which has moved on.
+  // After a statement run alone has ended and its result is drawn: the view shows the
+  // result and the line the cursor has moved on to, which is never left out of view (open
+  // decision #257, as amended on 3 December 2026). Where everything stands is asked of the
+  // editor itself, which knows the height of every line and result of the script, drawn or
+  // not: in a long script it draws only the lines near the window.
   $effect(() => {
     const asked = workspace.followed;
     if (asked === null || asked.path !== path) return;
@@ -274,8 +278,10 @@
       requestAnimationFrame(() =>
         requestAnimationFrame(() => {
           const scroller = pane;
-          if (scroller === null) return;
-          const lines = [...scroller.querySelectorAll<HTMLElement>(".cm-content > .cm-line")];
+          const editor = scroller?.querySelector<HTMLElement>(".cm-editor") ?? null;
+          const view = editor === null ? null : EditorView.findFromDOM(editor);
+          if (scroller === null || view === null) return;
+          const doc = view.state.doc;
           const now = workspace.now;
           const ranges =
             now !== null && now.path === path
@@ -288,22 +294,40 @@
             line: asked.line,
             end: asked.line,
           };
-          const first = lines[own.line - 1];
+          if (own.line > doc.lines) return;
+          // Down the page from the top of the script, as the editor measures; `from` is where
+          // the script begins in the window.
+          const from = view.documentTop;
+          const partsAt = (line: number) => {
+            const block = view.lineBlockAt(doc.line(Math.min(line, doc.lines)).from);
+            return Array.isArray(block.type) ? block.type : [block];
+          };
+          const first = partsAt(own.line).find((part) => part.type === BlockType.Text);
+          // What stands under the statement's last line: its result, and what was said of it.
+          const under = partsAt(own.end).filter((part) => part.type === BlockType.WidgetAfter);
+          const head = under[0];
+          const tail = under[under.length - 1];
+          const result =
+            head === undefined || tail === undefined
+              ? null
+              : { top: head.top, bottom: tail.bottom };
           if (first === undefined) return;
-          const block = scroller.querySelector<HTMLElement>(
-            `[data-testid="block"][data-line="${own.line}"]`,
-          );
+          // The cursor's line, where it has moved on to one under the statement.
+          const at = doc.lineAt(view.state.selection.main.head).number;
+          const cursor =
+            asked.stay || at <= own.end
+              ? undefined
+              : partsAt(at).find((part) => part.type === BlockType.Text);
           const within = scroller.getBoundingClientRect();
           const by = followBy({
             view: { top: within.top, bottom: within.bottom },
-            statement: first.getBoundingClientRect().top,
+            statement: from + first.top,
             result:
-              block === null
+              result === null ? null : { top: from + result.top, bottom: from + result.bottom },
+            cursor:
+              cursor === undefined
                 ? null
-                : {
-                    top: block.getBoundingClientRect().top,
-                    bottom: block.getBoundingClientRect().bottom,
-                  },
+                : { top: from + cursor.top, bottom: from + cursor.bottom },
           });
           if (by !== 0) scroller.scrollTop += by;
         }),

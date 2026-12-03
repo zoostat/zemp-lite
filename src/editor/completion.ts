@@ -292,8 +292,10 @@ export function completionOf(asks: () => Asks | undefined): Extension {
       boundOn: (bound) => boundIn(above, bound),
       note: (bound) => asked.note?.(bound) ?? null,
     };
-    // How many names the place has, with nothing typed: `10 of 70 methods`.
-    const all = ordered(items, "", place, uses).length;
+    // How many names the place has, with nothing typed (`3 match "va" · 70 methods in all`):
+    // after a dot they are the methods, a record's fields being counted apart.
+    const whole = ordered(items, "", place, uses);
+    const all = place === "dot" ? whole.filter((row) => row.kind !== "field").length : whole.length;
 
     const build = (typed: string, from: number): CompletionResult | null => {
       const rows = ordered(items, typed, place, uses);

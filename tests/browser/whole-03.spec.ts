@@ -146,6 +146,10 @@ for (const theme of ["light", "dark"] as const) {
         await press(bar(page, "Paper").getByRole("button", { name: pane, exact: true }));
       }
       await floor(page, "a paper open and set, with its panes");
+      // The page is fitted to its pane a moment after the panes beside it open; until then
+      // its size may be the least there is, and **Smaller page** not to be pressed, nor a stop
+      // of the keyboard. The stops are read once the page is fitted.
+      await expect(page.getByRole("button", { name: "Smaller page" })).toBeEnabled();
       // Through the keyboard: every stop has a name, the place's own controls among them. The
       // editor keeps the Tab key for itself, and says so; Escape and then Tab moves on from it.
       await bar(page, "Paper").getByRole("button", { name: "Project", exact: true }).focus();

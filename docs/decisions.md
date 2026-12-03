@@ -4170,3 +4170,64 @@ The wait is there at the trial address every time and at the address once in fou
 **The specification's copy** is brought to Zeff `bd232f09` ("Warn when margins takes a slope through a term that jumps"), each file taken from the commit itself and compared byte for byte. Four files differ from the copy of step 1: the register of open decisions (#257 as amended, and #297 to #300), and three of the engine's own (the Engine Specification, the Language Reference and the catalogue of functions, for work of Zeff after 0.9.0 that this app does not yet carry). Nothing in them asks more of 0.3.2 than is built.
 
 **Tests.** Unit: the page of keys held to the tests that press its keys, with the three new ones (⇧⌘E, ⌃ with the backtick, ⌃Space); every piece of code of every page held, with the new entries. Browser, both engines: every control a page names is on the screen by that name (`using-controls.spec.ts`); what the pages quote is on the screen, with the two new scenes (`using-engine.spec.ts`); the two pages whose controls and keys are listed one by one, with the new ones (`help-using.spec.ts`). The pictures' suite, 14 of 14.
+
+## 3 December 2026: release 0.3.2: the list's foot says how many match what was typed
+
+**Raised by the owner, in use.** He typed `d.va`, read "3 of 70 methods" at the list's foot, and asked how to scroll to the rest: he took it for the first three of seventy. The coordinating session put other words to him, he said "Yes, pass it on", and they were passed here for 0.3.2 as the finish of #262's look; the register is not changed.
+
+**Built.** After a dot, with letters typed, the foot says `3 match "va" · 70 methods in all`, and for one, `1 matches "va" · 70 methods in all`; the letters stand in straight quotes as typed. With nothing typed it says `70 methods`, as before. A record's fields still come first: `2 fields, then 1 matches "s" · 2 methods in all`.
+
+**Choices, mine to take.**
+
+1. **A record's fields are no longer counted among its methods.** The whole count was every row of the place, fields with methods; it is now the methods alone, as the sentence says.
+2. **Where the line has no room for both, the keys give way whole.** The list is 300 pixels wide; a long word typed (`1 matches "variance_" · 70 methods in all`) leaves no room for "↑↓ · Tab or ↵" beside it. The keys then go to a second line of the foot, which is out of sight: the count is never cut for them nor drawn over them. The keys are said in Help.
+3. **No other place is reworded.** At a statement's start and inside a call the foot gives one count ("7 names"). Data's "188 of 15,571 rows" stands beside the field that keeps rows and over a table that shows them all by scrolling, and says what it means there.
+
+**Tests.** Unit: the sentence for several matches, for one, and after a record's fields. Browser, both engines (`completion-look.spec.ts`): the sentence after `recent.s`; and with `variance_` typed the count whole on its line, inside the foot, and the keys out of sight.
+
+## 3 December 2026: release 0.3.2: two answers of the owner, passed on by the coordinating session
+
+**The keyboard's outline** (step 13's four findings). The owner chose "Record for 0.4": they are P11 to P14 of #232, built at Zemp Lite 0.4, and none in 0.3.2.
+
+**The sample paper's figure** (#232, P9). The owner chose "No band now; add alpha later": the figure stays as built at step 13, see-through points and the fitted line with no band, and its caption says "with the line of best fit" and names no band (read again today). The engine gains `scatter(alpha:)` at Zeff 0.11.0 (#301); the Zemp Lite release that carries that engine draws the sample's figure with `scatter(educ, lwage, fit: linear, alpha: …)` again, with the band and its caption back.
+
+**The specification's copy** is at Zeff `30ee16a7`, which holds both (register commit `087a4541`): each file taken from the commit and compared byte for byte; the register and the Language Reference differ from the copy of step 15.
+
+## 3 December 2026: release 0.3.2: GitHub's check of steps 12 and 13 failed at three tests; one was a fault of the app
+
+**What happened.** GitHub's check of the commit of steps 12 and 13 (`a31d289`) failed at three browser tests, each in one engine, none of them a test of those steps, and all three passing here. What each page held when it failed was fetched from GitHub's own record of the check and read.
+
+**1. Stop pressed at the start of a run was lost (the app's fault, there since 0.2).** `run-key.spec.ts`, Chromium: Stop was pressed and the run went on. A run is first made ready: what was typed last is stored, the engine is brought in step with the files, and for a statement run alone the script is checked and what it needs is asked. Until then the run is not the engine's. Stop pressed meanwhile found no run in the engine, ended the engine's worker, and stopped nothing: the run then began in a new worker. On a slow machine that moment is long; a person who presses Run and at once Stop would meet it on any. **Mended:** Stop pressed while a run is being made ready is remembered, and the run does not begin (`Session.run` asks at the last instant before the engine is asked; `NOT_BEGUN`). Results that were on the page stay; the worker is not ended. From then on Stop goes through the engine as before. The fault became visible at step 11, where the test began to wait for the foot's word "Running", which is said from the first instant, where it had waited for the statement's note, said by the engine.
+
+**2. The list read before it was placed (the test's haste).** `completion-look.spec.ts`, WebKit: the editor puts a new list on the page and places it a moment after; until then it is far above the window at its left edge, and "visible" to the test. The test of the placement fault read where the list stood in that moment: 188 pixels from the cursor, which is the cursor's own distance from the window's left edge. It now waits until the list is placed. The app was right.
+
+**3. The page's size read before it was fitted (the test's haste, a test of 0.3).** `whole-03.spec.ts`, WebKit, dark: the stops of the Tab key in Paper were read while the page was still being fitted to its pane, the two panes beside it having just opened; for that moment its size was the least there is and **Smaller page** could not be pressed, so it was no stop. The test now waits until it can be. The app was right.
+
+**No test was weakened.** Each of the two waits for the thing it then reads, and reads the same as before. **A test added** for the first: Run and Stop pressed in one turn of the page, before any answer of the engine or of the browser's storage can come; the run is not going, nothing was printed, and the next run runs. It was run once against the old code and fails there in both engines. Unit: a run stopped before it began asks the engine for nothing, and the question is put after the engine holds the project.
+
+## 3 December 2026: release 0.3.2: a run takes away the list of names and the usage under the line
+
+**Raised by the owner, in use** ("completion box still showing after execution"), reproduced by the coordinating session and passed here for 0.3.2: after `y2019.su`, Tab and ⌘↵, the usage of `summary` stayed open over the head of the new result until the cursor moved.
+
+**Mended.** As a run begins, by ⌘↵, by a click on the run key, by **Run**, by ⌘⇧↵ or from ⌘K, the editor closes the list of names and the usage under the line. It is done once, as the run begins: what is opened while a long run goes is left. (The usage went when the cursor left its line; after the last statement the cursor goes to a line that is added, which the usage followed as it follows typing.)
+
+**Tests.** Browser, both engines (`completion-look.spec.ts`): the usage open after Tab, gone after ⌘↵ and still gone when the result is drawn; the usage and the list open inside a call, gone at ⌘⇧↵; the usage open, gone at a click on the run key.
+
+## 3 December 2026: release 0.3.2, step 5 amended again: the view keeps the cursor's line
+
+**The owner's ruling** ("also afterexecution view should follow the cursor in the next step"; offered the choice, "Keep the cursor's line in view"), entered in the register as an amendment of #257 at the Zeff commit `3999df75` and read there. After ⌘↵ or a click on the run key: where the result and the cursor's new line both fit, the view scrolls just enough to show the result's last line and the cursor's line under it; where they do not, the cursor's line is put near the foot of the place with as much of the result over it as fits, its end showing; where both are in view it does not move. The cursor's line is never left out of view. **Run the statement and stay** shows the result from its start, as before; **Run** of the whole script does not move the view.
+
+**Choices, mine to take.**
+
+1. **What must fit is from the statement's first line to the cursor's line,** with 12 pixels of room above and below. Where comments or blank lines lie between the result and the next statement, they count: the cursor's line comes first.
+2. **Near the foot is 24 pixels of room under the cursor's line.** The move is made at once, not drawn out, as before.
+3. **Where they do not fit and the cursor's line is already in view,** the view still goes to put that line near the foot: it shows more of the result.
+4. **Where everything stands is now asked of the editor itself,** which knows the height of every line and result of the script whether drawn or not. Until now the lines were counted on the page, and the editor draws only the lines near the window: in a script longer than a few screens the wrong line would have been measured. Found in the reading for this amendment; no test had a script long enough.
+
+**Tests replaced, by the ruling.** The two browser tests of the view (`run-on.spec.ts`) held the rule of 30 November (the statement near the top under a tall result; "the view stayed with the result"). They now hold the amended rule: the owner's case of 30 November run through to the last statement, the cursor's line in view each time and near the foot where the result is tall; a result of thirty lines, the cursor's line near the foot, the result's end over it and its start above the window; **Run the statement and stay** on the same statement, the statement near the top and the start of the result showing; the whole script. Unit: seven cases of the new rule, and the old rule where the cursor stayed.
+
+**Help.** _Running a script_ says where the window goes. _Keyboard shortcuts_ says plainly that ↑ in the console line brings back the statement typed last (asked for with #302).
+
+**Also passed on, for Zemp Lite 0.4** (#302, decided by the owner): a searchable history, ⌃R in the console line, of the statements run in this window. Noted in the progress record.
+
+**The specification's copy** is at Zeff `f012b313`, which also holds #303 (a bar over a paper's source, decided by the owner for Zemp Lite 0.4 and noted in the progress record): each file taken from the commit and compared byte for byte.

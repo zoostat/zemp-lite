@@ -141,7 +141,9 @@ test("a row is the name, the letters typed in the accent, and one word for its k
   // After `s`: ten of them, the letter typed in the accent.
   await page.keyboard.type("s");
   await expect(names(page)).toHaveCount(10);
-  await expect(foot(page).locator(".foot-count")).toHaveText(`10 of ${all} methods`);
+  await expect(foot(page).locator(".foot-count")).toHaveText(
+    `10 match "s" · ${all} methods in all`,
+  );
   const typed = rows(page).first().locator(".cm-completionMatchedText");
   await expect(typed).toHaveText("s");
   expect(await typed.evaluate((letter) => getComputedStyle(letter).color)).toBe(
@@ -150,6 +152,28 @@ test("a row is the name, the letters typed in the accent, and one word for its k
   expect(await typed.evaluate((letter) => getComputedStyle(letter).textDecorationLine)).toBe(
     "none",
   );
+
+  // A longer word typed: the count says what was typed and is whole on its line; the keys,
+  // for which the line then has no room, are out of sight and not drawn over.
+  await page.keyboard.press("Backspace");
+  await page.keyboard.type("variance_");
+  await expect(names(page)).toHaveText(["variance_test"]);
+  await expect(foot(page).locator(".foot-count")).toHaveText(
+    `1 matches "variance_" · ${all} methods in all`,
+  );
+  const stands = await foot(page).evaluate((line) => {
+    const count = line.querySelector<HTMLElement>(".foot-count");
+    const keys = line.querySelector<HTMLElement>(".foot-keys");
+    if (count === null || keys === null) return null;
+    const whole = line.getBoundingClientRect();
+    const said = count.getBoundingClientRect();
+    return {
+      cut: count.scrollWidth > count.clientWidth,
+      inside: said.left >= whole.left && said.right <= whole.right && said.bottom <= whole.bottom,
+      keysInSight: keys.getBoundingClientRect().top < whole.bottom,
+    };
+  });
+  expect(stands).toEqual({ cut: false, inside: true, keysInSight: false });
 
   // `re` at the start of a statement: the binding, then functions, counted as names.
   await emptyLine(page);
@@ -390,6 +414,11 @@ test("the list opens under the cursor straight after a dot at a line's end, not 
   await moments(page, press);
   const places_ = async () => {
     await expect(list(page)).toBeVisible();
+    // The editor puts a new list on the page first and places it a moment after: until then
+    // it is far above the window, at its left edge. Where it stands is read once it is placed.
+    await expect
+      .poll(() => list(page).evaluate((box) => box.getBoundingClientRect().top))
+      .toBeGreaterThan(0);
     return page.evaluate(() => {
       const left = (found: Element | null) => Math.round(found?.getBoundingClientRect().left ?? -1);
       const box = document.querySelector(".cm-tooltip-autocomplete")!.getBoundingClientRect();
@@ -431,6 +460,45 @@ test("the list opens under the cursor straight after a dot at a line's end, not 
   const noted = await places_();
   expect(Math.abs(noted.list - noted.cursor)).toBeLessThanOrEqual(12);
   expect(noted.list).toBeLessThan(700);
+});
+
+test("a run takes away the list of names and the usage under the line: by ⌘↵, by the run key, and by the whole script's keys", async ({
+  page,
+  press,
+}) => {
+  // Found in use on 3 December 2026: after `y2019.su`, Tab and ⌘↵, the usage stayed open over
+  // the head of the new result until the cursor moved.
+  await moments(page, press);
+  const blocks = page.getByTestId("block");
+  await page.keyboard.type("recent.summ");
+  await expect(names(page)).toHaveText(["summary"]);
+  await take(page, "Tab");
+  await expect(usage(page)).toBeVisible();
+  await page.keyboard.press("ControlOrMeta+Enter");
+  await expect(usage(page)).toHaveCount(0);
+  await expect(blocks.last()).toContainText("summary");
+  await expect(usage(page)).toHaveCount(0);
+
+  // The usage open again in a call, and the list open in it: the whole script's keys.
+  await page.keyboard.type("recent.mean(");
+  await expect(usage(page)).toBeVisible();
+  await expect(list(page)).toBeVisible();
+  await page.keyboard.press("ControlOrMeta+Shift+Enter");
+  await expect(list(page)).toHaveCount(0);
+  await expect(usage(page)).toHaveCount(0);
+  await expect(page.getByTestId("foot-run")).not.toHaveAttribute("data-state", "running");
+  await expect(usage(page)).toHaveCount(0);
+
+  // And a click on the run key, with the usage open on the key's own line.
+  await emptyLine(page);
+  await page.keyboard.type("recent.summ");
+  await expect(names(page)).toHaveText(["summary"]);
+  await take(page, "Tab");
+  await expect(usage(page)).toBeVisible();
+  await press(editor(page).getByTestId("run-key"));
+  await expect(usage(page)).toHaveCount(0);
+  await expect(page.getByTestId("foot-run")).not.toHaveAttribute("data-state", "running");
+  await expect(usage(page)).toHaveCount(0);
 });
 
 test("where brackets are not closed as typed, a function taken comes with its opening bracket alone", async ({

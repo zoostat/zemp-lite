@@ -23,6 +23,20 @@ export interface Runs {
   dependencies(script: string, text: string): Promise<Needs[]>;
 }
 
+/**
+ * What a run gives that was stopped before it began: nothing ran, nothing was printed, and
+ * the engine was not asked.
+ */
+export const NOT_BEGUN: Outcome = Object.freeze({
+  exitCode: null,
+  stdout: "",
+  stderr: "",
+  statements: [],
+  frames: [],
+  written: [],
+  stopped: true,
+});
+
 export class Session {
   readonly project: Project;
   readonly #engine: Runs;
@@ -73,8 +87,14 @@ export class Session {
     listener?: (event: RunEvent) => void,
     width = 0,
     only?: number[],
+    stopped?: () => boolean,
   ): Promise<Outcome> {
     await this.sync();
+    // Bringing the engine in step takes a moment, and what came before it (the last keystrokes
+    // being stored) a moment more. Where the reader pressed Stop meanwhile, `stopped` says so,
+    // asked at the last instant before the engine is: the run then does not begin. From here
+    // the run is the engine's, and is stopped through it.
+    if (stopped?.() === true) return NOT_BEGUN;
     return this.#engine.run(script, text, listener, width, only);
   }
 

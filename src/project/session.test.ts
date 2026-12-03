@@ -3,7 +3,7 @@ import type { Outcome } from "../engine/messages";
 import type { Kept } from "../theme/theme";
 import { MemoryFolder } from "./folder";
 import { Projects } from "./projects";
-import { Session, type Runs } from "./session";
+import { NOT_BEGUN, Session, type Runs } from "./session";
 
 const nothing: Kept = { getItem: () => null, setItem: () => undefined };
 const done: Outcome = {
@@ -155,5 +155,24 @@ describe("a session", () => {
       "dependencies scripts/main.zeff",
       "run scripts/main.zeff: 1\n2 (only 2)",
     ]);
+  });
+
+  it("does not begin a run that was stopped while the engine was brought in step, and asks at the last instant", async () => {
+    const { runs, session: made } = await session();
+    // Whether it was stopped is asked once the engine holds the project, and not before.
+    let askedAfter: string[] = [];
+    const outcome = await made.run("scripts/main.zeff", "1\n", undefined, 0, undefined, () => {
+      askedAfter = [...runs.asked];
+      return true;
+    });
+    expect(outcome).toBe(NOT_BEGUN);
+    expect(outcome.stopped).toBe(true);
+    expect(askedAfter.some((one) => one.startsWith("open"))).toBe(true);
+    expect(runs.asked.some((one) => one.startsWith("run"))).toBe(false);
+    // One that was not stopped runs, and the engine is not given the project again for it.
+    const ran = await made.run("scripts/main.zeff", "1\n", undefined, 0, undefined, () => false);
+    expect(ran.stopped).toBe(false);
+    expect(runs.asked.at(-1)).toBe("run scripts/main.zeff: 1");
+    expect(runs.asked.filter((one) => one.startsWith("open"))).toHaveLength(1);
   });
 });

@@ -268,7 +268,23 @@ test("while a statement runs the keys run nothing more and the cursor does not m
   await expect(active(page)).toHaveText("4");
 });
 
-test("the view follows the result of the statement run: enough to show it, the statement near the top where it is tall, and not at all where it is in view", async ({
+/**
+ * Where a line of the script stands in the place: its top from the top of the place, and its
+ * bottom from the bottom of the place, which is negative or nothing when the line is in view.
+ */
+async function lineIn(page: Page, line: number) {
+  return pane(page).evaluate((scroller, at) => {
+    const within = scroller.getBoundingClientRect();
+    const rows = [...scroller.querySelectorAll<HTMLElement>(".cm-content > .cm-line")];
+    const row = rows[at - 1]!.getBoundingClientRect();
+    return {
+      top: Math.round(row.top - within.top),
+      below: Math.round(row.bottom - within.bottom),
+    };
+  }, line);
+}
+
+test("the view shows the result and the line the cursor moved on to: enough to show both, the cursor's line near the foot where they do not fit, and not at all where they are in view", async ({
   page,
   press,
 }) => {
@@ -282,42 +298,55 @@ test("the view follows the result of the statement run: enough to show it, the s
   // A binding prints nothing: the view is where it was.
   await runHere(page);
   expect((await seen(page, 1)).scrolled).toBe(0);
-  // `d.summary()`: its result is under it, and in view whole.
+  // `d.summary()`: its result is under it, in view whole, and so is the line the cursor went
+  // on to, under the result.
   await runHere(page);
   await expect(block(page, 2)).toBeVisible();
-  await expect.poll(async () => (await seen(page, 2)).resultBelow).toBeLessThanOrEqual(0);
+  await expect(active(page)).toHaveText("3");
+  await expect.poll(async () => (await lineIn(page, 3)).below).toBeLessThanOrEqual(0);
   const second = await seen(page, 2);
   expect(second.statement).toBeGreaterThanOrEqual(0);
+  expect(second.resultBelow).toBeLessThanOrEqual(0);
   // `d.describe()`: its statement stands under the first result, near the foot of the place.
-  await expect(active(page)).toHaveText("3");
+  // (As amended on 3 December 2026.) The cursor goes on to line 4, and that line is in view
+  // with the result's end over it: with the statement too where all of it fits, and near the
+  // foot of the place where it does not.
   await runHere(page);
   await expect(block(page, 3)).toBeVisible();
+  await expect(active(page)).toHaveText("4");
   await expect
     .poll(async () => {
-      const now = await seen(page, 3);
-      // In view whole where it fits; where it is taller than the place, its statement is
-      // near the top and its start shows.
-      return now.resultHigh !== null && now.resultHigh + 60 > now.high
-        ? now.statement >= 0 && now.statement <= 40
-        : now.resultBelow !== null && now.resultBelow <= 0 && now.statement >= 0;
+      const result = await seen(page, 3);
+      const cursor = await lineIn(page, 4);
+      if (cursor.below > 0 || cursor.top < 0) return "the cursor's line is out of view";
+      if (result.resultBelow === null || result.resultBelow > 0)
+        return "the result's end is not shown";
+      const fits = cursor.top + 22 - result.statement + 24 <= result.high;
+      if (fits)
+        return result.statement >= 0 ? "ok" : "the statement is out of view though all fits";
+      return cursor.below >= -40 ? "ok" : "the cursor's line is not near the foot";
     })
-    .toBe(true);
+    .toBe("ok");
   const third = await seen(page, 3);
   expect(third.scrolled).toBeGreaterThan(second.scrolled);
-  // The cursor has gone on to the last statement; the view stayed with the result.
-  await expect(active(page)).toHaveText("4");
-  // Run again where its result is already in view: the view does not move.
+  // The last statement: its result, and the new empty line under it for the cursor, in view.
+  await runHere(page);
+  await expect(block(page, 4)).toBeVisible();
+  await expect(active(page)).toHaveText("5");
+  await expect.poll(async () => (await lineIn(page, 5)).below).toBeLessThanOrEqual(0);
+  expect((await seen(page, 4)).resultBelow).toBeLessThanOrEqual(0);
+  // Run again where the statement, its result and the next line are in view: no move.
   await page.keyboard.press("ArrowUp");
-  // (The arrow may have brought the cursor's line into view: the place is read after it.)
-  const before = await seen(page, 3);
-  if (before.resultBelow !== null && before.resultBelow <= 0 && before.statement >= 0) {
-    await runHere(page);
-    await expect(block(page, 3)).toBeVisible();
-    expect((await seen(page, 3)).scrolled).toBe(before.scrolled);
-  }
+  await expect(active(page)).toHaveText("4");
+  // (The arrow may have moved the view: the place is read after it.)
+  const before = await seen(page, 4);
+  expect(before.statement).toBeGreaterThanOrEqual(0);
+  await runHere(page);
+  await expect(active(page)).toHaveText("5");
+  expect((await seen(page, 4)).scrolled).toBe(before.scrolled);
 });
 
-test("a result taller than the place has its statement put near the top, and the whole script run leaves the view where it was", async ({
+test("under a result taller than the place the cursor's line is near the foot, its end over it; Run the statement and stay shows it from its start; and the whole script run leaves the view where it was", async ({
   page,
   press,
 }) => {
@@ -333,16 +362,45 @@ test("a result taller than the place has its statement put near the top, and the
   await expect(active(page)).toHaveText("7");
   await runHere(page);
   await expect(block(page, 7)).toBeVisible();
+  // The cursor has gone on to line 10, under the result: that line is near the foot of the
+  // place, the result's last lines over it, and its start above the window, read by scrolling.
+  await expect(active(page)).toHaveText("10");
+  await expect
+    .poll(async () => {
+      const cursor = await lineIn(page, 10);
+      return cursor.below <= 0 && cursor.below >= -40;
+    })
+    .toBe(true);
+  const tall = await seen(page, 7);
+  expect(tall.resultHigh).toBeGreaterThan(tall.high);
+  expect(tall.resultBelow).toBeLessThanOrEqual(0);
+  expect(tall.resultTop).toBeLessThan(0);
+  // Run the statement and stay: the cursor is left on the statement, and the view shows the
+  // result as before the amendment, the statement near the top and the start of the result.
+  for (let up = 0; up < 3; up += 1) await page.keyboard.press("ArrowUp");
+  await expect(active(page)).toHaveText("7");
+  // (The arrows brought the statement to the top of the place: the view is put where the
+  // statement stands lower, so that what the run then does to it is seen.)
+  await pane(page).evaluate((scroller) => (scroller.scrollTop -= 200));
+  expect((await seen(page, 7)).statement).toBeGreaterThan(100);
+  await page.keyboard.press("ControlOrMeta+k");
+  await page.getByRole("combobox", { name: "Type a command" }).fill("Run the statement and stay");
+  await expect(page.getByRole("option").first()).toContainText("Run the statement and stay");
+  const foot = page.getByTestId("foot-run");
+  const sentence = (await foot.textContent()) ?? "";
+  await page.keyboard.press("Enter");
+  await expect(foot).not.toHaveText(sentence);
+  await expect(foot).toHaveText(/^Run \d+ · /);
+  await expect(active(page)).toHaveText("7");
   await expect
     .poll(async () => {
       const now = await seen(page, 7);
-      return now.resultHigh !== null && now.resultHigh > now.high ? now.statement : -1;
+      return now.statement >= 0 && now.statement <= 40;
     })
-    .toBeGreaterThanOrEqual(0);
-  const tall = await seen(page, 7);
-  expect(tall.statement).toBeLessThanOrEqual(40);
-  expect(tall.resultTop).toBeGreaterThan(tall.statement);
-  expect(tall.resultBelow).toBeGreaterThan(0);
+    .toBe(true);
+  const stayed = await seen(page, 7);
+  expect(stayed.resultTop).toBeGreaterThan(stayed.statement);
+  expect(stayed.resultBelow).toBeGreaterThan(0);
   // Run of the whole script does not move the view.
   await pane(page).evaluate((scroller) => (scroller.scrollTop = 0));
   await press(page.getByRole("button", { name: "Run", exact: true }));
