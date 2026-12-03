@@ -93,7 +93,7 @@ test("a script that has run is saved with its output as a PDF: the kept bytes, T
   });
   expect(digest(narrow.bytes)).toBe(PDF);
   // The page is as it was: the run's results are still the script's.
-  await expect(page.getByTestId("foot-run")).toContainText("run 1");
+  await expect(page.getByTestId("foot-run")).toContainText("Run 1");
 });
 
 test("a script that has not been run is offered Run first, or is exported alone", async ({
@@ -131,7 +131,7 @@ test("a script that has not been run is offered Run first, or is exported alone"
     press(asking(page).getByRole("button", { name: "Run, then export" })),
   );
   await expect(page.getByRole("status")).toHaveText("saved as main.pdf");
-  await expect(page.getByTestId("foot-run")).toContainText("run 1");
+  await expect(page.getByTestId("foot-run")).toContainText("Run 1");
   expect(digest(both.bytes)).toBe(PDF);
   expect(alone.bytes.length).toBeLessThan(both.bytes.length);
   // Run once, it is not asked again.

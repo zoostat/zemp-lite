@@ -68,16 +68,12 @@ test("the Script place opens with Notes open and Project closed; its row holds t
   // The three panes' words are words alone: no picture stands in them.
   const outline = bar(page).getByRole("button", { name: "Outline", exact: true });
   for (const word of [project, outline, notes]) await expect(word.locator("svg")).toHaveCount(0);
-  // After a run the foot says it, and its warnings beside it; pressed, they open what the
-  // run said.
+  // After a run the foot says it, and its warnings beside it.
   await press(run);
   await expect(page.getByRole("status")).toHaveText("done");
-  await expect(page.getByTestId("foot-run")).toHaveText(/^run 1 · \d+:\d\d · 9 statements in /);
+  await expect(page.getByTestId("foot-run")).toHaveText(/^Run 1 · \d+:\d\d · 9 statements in /);
   const warned = page.getByTestId("warnings");
-  await expect(warned).toHaveText("1 warning");
-  await press(warned);
-  await expect(page.getByRole("dialog", { name: "What the run said" })).toBeVisible();
-  await page.keyboard.press("Escape");
+  await expect(warned).toHaveText("1 warning ›");
   // What a link holds is said on resting over it.
   await expect(project).toHaveAttribute("title", "Show or hide the files of the project");
 });

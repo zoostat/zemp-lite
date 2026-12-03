@@ -140,6 +140,22 @@
         ]
       : []),
     { name: "Check the script", hint: "nothing is run", run: () => void workspace.check() },
+    // The run's two panels, which the foot's buttons opened until 0.3.2: its facts are still
+    // opened by the run's part of the bar; what it said, from here.
+    ...(workspace.lastRun === null
+      ? []
+      : [
+          {
+            name: "Run: what the run said",
+            hint: "every warning, note and error, with its line",
+            run: () => (workspace.panel = "said"),
+          },
+          {
+            name: "Run: the run's facts",
+            hint: "the engine, the seed, where the time and the memory went",
+            run: () => (workspace.panel = "facts"),
+          },
+        ]),
     // The project itself is renamed, copied and deleted on the start screen, in its own row:
     // the project is closed first, what is typed being written.
     ...(project.info.folder === SCRATCH

@@ -46,11 +46,19 @@ async function toTop(page: Page): Promise<void> {
   await expect(active(page)).toHaveText("1");
 }
 
-/** The statement's keys, and the run they start seen to its end. */
+/**
+ * The statement's keys, and the run they start seen to its end: the foot's sentence becomes
+ * that of another run. (Waiting for the page's "done" is not enough: it is still there from
+ * the run before for the moment the keys take to begin, and keys pressed while a run goes do
+ * nothing.)
+ */
 async function runHere(page: Page): Promise<void> {
+  const foot = page.getByTestId("foot-run");
+  const before = (await foot.textContent()) ?? "";
   await page.keyboard.press("ControlOrMeta+Enter");
-  await expect(page.getByTestId("sync")).not.toHaveText("running");
-  await expect(page.getByRole("status")).toHaveText(/^(done|ended with exit code \d+)$/);
+  await expect(foot).not.toHaveText(before);
+  await expect(foot).not.toHaveAttribute("data-state", "running");
+  await expect(foot).toHaveText(/^Run \d+ · /);
 }
 
 /** Where the place stands, and where a statement and its result stand in it. */
@@ -133,7 +141,7 @@ test("a click on the run key moves the cursor on as the keys do, and Run the sta
     await expect(page.getByRole("option").first()).toContainText(name);
     await page.keyboard.press("Enter");
     await expect(page.getByRole("dialog", { name: "Commands" })).toHaveCount(0);
-    await expect(page.getByTestId("sync")).not.toHaveText("running");
+    await expect(page.getByTestId("foot-run")).not.toHaveAttribute("data-state", "running");
   };
   await command("Run the statement at the cursor");
   await expect(block(page, 5).getByTestId("printed")).toHaveText("4.66667");
@@ -155,14 +163,16 @@ test("while a statement runs the keys run nothing more and the cursor does not m
   );
   await toTop(page);
   await page.keyboard.press("ControlOrMeta+Enter");
-  await expect(page.getByTestId("sync")).toHaveText("running");
+  await expect(page.getByTestId("foot-run")).toHaveAttribute("data-state", "running");
   // The cursor went on to the statement after the loop, once.
   await expect(active(page)).toHaveText("4");
   await page.keyboard.press("ControlOrMeta+Enter");
   await page.keyboard.press("ControlOrMeta+Enter");
   await expect(active(page)).toHaveText("4");
   await press(page.getByRole("button", { name: /^Stop/ }));
-  await expect(page.getByTestId("sync")).not.toHaveText("running", { timeout: 20_000 });
+  await expect(page.getByTestId("foot-run")).not.toHaveAttribute("data-state", "running", {
+    timeout: 20_000,
+  });
   await expect(active(page)).toHaveText("4");
 });
 

@@ -21,11 +21,11 @@ test("Check says what `zeff check` says of a script with no problems, and runs n
 }) => {
   await scratch(page, press);
   await press(page.getByRole("button", { name: "Check" }));
-  await expect(page.getByTestId("sync")).toHaveText("checked scripts/main.zeff: no problems");
+  await expect(page.getByTestId("foot-run")).toHaveText("Checked · scripts/main.zeff: no problems");
   await expect(page.getByTestId("block")).toHaveCount(0);
   // Once the script is edited, what the check said is no longer of it.
   await write(page, file("tests/scripts/example/scripts/main.zeff") + "print(1)\n");
-  await expect(page.getByTestId("sync")).toHaveText("not run yet");
+  await expect(page.getByTestId("foot-run")).toHaveText("Not run yet");
 });
 
 test("what Check finds stands under its line, and the results of the run before stay", async ({
@@ -37,15 +37,15 @@ test("what Check finds stands under its line, and the results of the run before 
   await page.setViewportSize({ width: 1280, height: 3600 });
   await scratch(page, press);
   await press(page.getByRole("button", { name: "Run", exact: true }));
-  await expect(page.getByTestId("sync")).toHaveText("in sync");
-  await expect(page.getByTestId("warnings")).toHaveText("1 warning");
+  await expect(page.getByTestId("foot-run")).toHaveAttribute("data-state", "in sync");
+  await expect(page.getByTestId("warnings")).toHaveText("1 warning ›");
   // The run unfolded its seven outputs, each under its statement.
   await expect(page.getByTestId("block")).toHaveCount(7);
   const before = await printed(page);
 
   await write(page, file("tests/scripts/example/scripts/main.zeff") + "let z = nosuch(3)\n");
   await press(page.getByRole("button", { name: "Check" }));
-  await expect(page.getByTestId("sync")).toHaveText("not run · 1 error found by the check");
+  await expect(page.getByTestId("foot-run")).toHaveText("Not run · 1 error found by the check");
   // What the check found is the one block more, under the line it names, the last of the script.
   await expect(page.getByTestId("block")).toHaveCount(8);
   const found = page.getByTestId("block").last();
@@ -62,7 +62,9 @@ test("a script Check refuses before any run shows what it found under its line",
   await write(page, file("tests/scripts/refused.zeff"));
   await press(page.getByRole("button", { name: "Check" }));
   // With no results on the page to keep, the status gives the engine's own last line.
-  await expect(page.getByTestId("sync")).toHaveText("scripts/main.zeff: 1 error, 0 warnings");
+  await expect(page.getByTestId("foot-run")).toHaveText(
+    "Checked · scripts/main.zeff: 1 error, 0 warnings",
+  );
   await expect(page.getByTestId("block")).toHaveCount(1);
   await expect(page.getByTestId("block")).toHaveAttribute("data-line", "2");
   expect(await printed(page)).toBe("");
@@ -73,5 +75,5 @@ test("Check is in ⌘K", async ({ page, press }) => {
   await page.keyboard.press("ControlOrMeta+k");
   await page.keyboard.type("check");
   await page.keyboard.press("Enter");
-  await expect(page.getByTestId("sync")).toHaveText("checked scripts/main.zeff: no problems");
+  await expect(page.getByTestId("foot-run")).toHaveText("Checked · scripts/main.zeff: no problems");
 });

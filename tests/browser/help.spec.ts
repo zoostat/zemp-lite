@@ -257,7 +257,10 @@ test("a code's explained page opens in the Help place from what the run said, an
   await scratch(page, press);
   await press(page.getByRole("button", { name: "Run", exact: true }));
   await expect(page.getByRole("status")).toHaveText("done");
-  await press(page.locator("footer.bottom button.state"));
+  // (What the run said is opened from ⌘K, from release 0.3.2.)
+  await page.keyboard.press("ControlOrMeta+k");
+  await page.getByRole("combobox", { name: "Type a command" }).fill("what the run said");
+  await page.keyboard.press("Enter");
   await press(
     page.getByTestId("run-said").locator("li.warning").getByRole("button", { name: "Explain" }),
   );

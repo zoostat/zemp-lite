@@ -17,7 +17,8 @@ const ran = (page: Page) =>
       >,
   );
 const run = (page: Page) => page.getByRole("button", { name: "Run", exact: true });
-const sync = (page: Page) => page.getByTestId("sync");
+// The run's part of the foot, which says how the page stands to its last run.
+const sync = (page: Page) => page.getByTestId("foot-run");
 
 test("a run of the script is remembered for its project: clean, with its warnings, and with the error that stopped it", async ({
   page,
@@ -31,7 +32,7 @@ test("a run of the script is remembered for its project: clean, with its warning
   const before = Date.now();
   await write(page, "let a = 6\nprint(a)\n");
   await press(run(page));
-  await expect(sync(page)).toHaveText("in sync");
+  await expect(sync(page)).toHaveAttribute("data-state", "in sync");
   let kept = await ran(page);
   expect(Object.keys(kept)).toEqual(["scratch"]);
   expect(kept["scratch"]).toMatchObject({ errors: 0, warnings: 0 });
@@ -41,7 +42,7 @@ test("a run of the script is remembered for its project: clean, with its warning
   // A run that warns: the warnings the foot counts are those remembered.
   await useExample(page);
   await press(run(page));
-  await expect(sync(page)).toHaveText("in sync");
+  await expect(sync(page)).toHaveAttribute("data-state", "in sync");
   const said = await page.getByTestId("warnings").innerText();
   const warnings = Number(/^(\d+) warning/.exec(said)?.[1]);
   expect(warnings).toBeGreaterThan(0);
@@ -67,7 +68,7 @@ test("a run of the script is remembered for its project: clean, with its warning
   const stopped = (await ran(page))["scratch"]!.at;
   await write(page, "print(nosuch)\n");
   await press(run(page));
-  await expect(sync(page)).toHaveText("not run · 1 error found by the check");
+  await expect(sync(page)).toHaveText("Not run · 1 error found by the check");
   kept = await ran(page);
   expect(kept["scratch"]).toMatchObject({ errors: 1, warnings: 0 });
   expect(kept["scratch"]!.at).toBeGreaterThan(stopped);
@@ -84,7 +85,7 @@ test("each project has its own record, and a project deleted is forgotten", asyn
   await expect(page.getByRole("status")).toHaveText(READY);
   await write(page, "print(1)\n");
   await press(run(page));
-  await expect(sync(page)).toHaveText("in sync");
+  await expect(sync(page)).toHaveAttribute("data-state", "in sync");
   expect(Object.keys(await ran(page))).toEqual(["wages"]);
   // The Scratch project, opened and not run, has none.
   const all = page

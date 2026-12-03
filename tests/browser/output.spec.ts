@@ -79,7 +79,7 @@ test("each result of the example sits under the line that made it, with its time
     "6 rows with NA in wage, 1 with NA in exper and 1 with NA in hours were skipped",
   );
   await expect(page.getByTestId("foot-run")).toHaveText(
-    /^run 1 · \d{1,2}:\d\d · 9 statements in \d/,
+    /^Run 1 · \d{1,2}:\d\d · 9 statements in \d/,
   );
   // Taken together the blocks are what `zeff run` prints, to the byte.
   expect(await printed(page)).toBe(file("tests/scripts/example/expected/stdout.txt"));
@@ -132,7 +132,8 @@ test("an error sits under its line, with its excerpt and advice, and the run is 
   await expect(error).toContainText(
     "put the file in the project and write its path from the project folder",
   );
-  await expect(page.getByTestId("foot-run")).toContainText("ended with an error");
+  await expect(page.getByTestId("foot-run")).toHaveText(/^Run 1 · \d+:\d\d · stopped at line 3$/);
+  await expect(page.getByTestId("foot-run")).toHaveAttribute("data-state", "failed");
   // The warning of line 2 is a card of its own kind, with the engine's advice.
   const warning = page.locator('[data-testid="block"][data-line="2"]').getByTestId("said");
   await expect(warning).toContainText("W0204");
@@ -158,16 +159,16 @@ test("a refused script leaves the results of the run before, and the run's facts
 }) => {
   await scratch(page, press);
   await press(page.getByRole("button", { name: "Run", exact: true }));
-  await expect(page.getByTestId("sync")).toHaveText("in sync");
-  await expect(page.getByTestId("warnings")).toHaveText("1 warning");
+  await expect(page.getByTestId("foot-run")).toHaveAttribute("data-state", "in sync");
+  await expect(page.getByTestId("warnings")).toHaveText("1 warning ›");
   await expect(page.getByTestId("block")).toHaveCount(7);
   const before = await printed(page);
   const facts = await page.getByTestId("foot-run").textContent();
-  expect(facts).toMatch(/^run 1 · /);
+  expect(facts).toMatch(/^Run 1 · /);
 
   await write(page, file("tests/scripts/example/scripts/main.zeff") + "let z = nosuch(3)\n");
   await press(page.getByRole("button", { name: "Run", exact: true }));
-  await expect(page.getByTestId("sync")).toHaveText("not run · 1 error found by the check");
+  await expect(page.getByTestId("foot-run")).toHaveText("Not run · 1 error found by the check");
   // What the check found stands under the line it names, the last of the script, and is not
   // marked as a result that is no longer the script's.
   await expect(page.getByTestId("block")).toHaveCount(8);
@@ -175,9 +176,13 @@ test("a refused script leaves the results of the run before, and the run's facts
   await expect(found).toHaveAttribute("data-line", "22");
   await expect(found).toContainText("no function is called `nosuch`");
   await expect(found).not.toHaveClass(/edited/);
-  // The results, and the line that says which run they are of, are those of the run before.
+  // The results are those of the run before. The foot says what the check found (from
+  // release 0.3.2 the run's part of the bar is one sentence); pressed, it still opens the
+  // facts of the run the results are of.
   expect(await printed(page)).toBe(before);
-  await expect(page.getByTestId("foot-run")).toHaveText(facts ?? "");
+  await press(page.getByTestId("foot-run"));
+  await expect(page.getByRole("dialog", { name: "The run's facts" })).toContainText("run 1");
+  await page.keyboard.press("Escape");
 });
 
 test("the statement that is running is marked, with Cancel beside the output's lines", async ({

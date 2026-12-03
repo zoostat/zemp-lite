@@ -149,8 +149,8 @@ test("Output: clear, from ⌘K, takes the run's outputs and its notes off the pa
   await page.keyboard.press("Enter");
   await expect(page.locator(".cm-zemp-output")).toHaveCount(0);
   await expect(page.getByTestId("note")).toHaveCount(0);
-  // (The foot has no line of a run where there is none.)
-  await expect(page.getByTestId("foot-run")).toHaveCount(0);
+  // (The foot says so, where there is no run.)
+  await expect(page.getByTestId("foot-run")).toHaveText("Not run yet");
 });
 
 test("the Dark switch of the top bar switches the theme", async ({ page, press }) => {

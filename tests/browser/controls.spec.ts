@@ -97,7 +97,7 @@ test("⌘⇧↵ runs the script from Data, from Plots and from Help, and a run i
 }) => {
   await scratch(page, press);
   const ran = page.getByTestId("foot-run");
-  await expect(ran).toHaveCount(0);
+  await expect(ran).toHaveText("Not run yet");
   let number = 0;
   for (const place of ["Data", "Plots", "Help"]) {
     await press(places(page).getByRole("button", { name: place }));
@@ -107,7 +107,7 @@ test("⌘⇧↵ runs the script from Data, from Plots and from Help, and a run i
     await page.keyboard.press("ControlOrMeta+Shift+Enter");
     number += 1;
     await expect(ran, place).toHaveText(
-      new RegExp(`^run ${number} · \\d+:\\d\\d · 9 statements in `),
+      new RegExp(`^Run ${number} · \\d+:\\d\\d · 9 statements in `),
     );
     await expect(page.getByRole("status")).toHaveText("done");
     // The place is still the one shown: the run does not take the reader to Script.
@@ -125,13 +125,15 @@ test("⌘⇧↵ runs the script from Data, from Plots and from Help, and a run i
   await expect(row(page, "Data")).toBeVisible();
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   await page.keyboard.press("ControlOrMeta+Shift+Enter");
-  await expect(ran).toHaveText(/^run 4 · \d+:\d\d · statement 2 of 2$/);
+  await expect(ran).toHaveText("Running · statement 2 of 2");
   await page.keyboard.press("ControlOrMeta+k");
   const box = page.getByRole("combobox", { name: "Type a command" });
   await box.fill("stop the run");
   await expect(page.getByRole("option").first()).toContainText("Stop the run");
   await page.keyboard.press("Enter");
-  await expect(page.getByTestId("sync")).not.toHaveText("running", { timeout: 20_000 });
+  await expect(page.getByTestId("foot-run")).not.toHaveAttribute("data-state", "running", {
+    timeout: 20_000,
+  });
   await expect(ran).toContainText("cancelled after");
   // With nothing running there is no such command; Run's keys are said beside Run the script.
   await page.keyboard.press("ControlOrMeta+k");

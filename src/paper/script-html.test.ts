@@ -133,7 +133,7 @@ describe("a script with its output, as a page", () => {
   it("says the run at its foot, as the window does", () => {
     const page = scriptHtml(input());
     expect(/<footer><p>([^<]*)<\/p><\/footer>/.exec(page)?.[1]).toMatch(
-      /^run 0 · 9:05 · 4 statements in \d+ ms$/,
+      /^Run 0 · 9:05 · 4 statements in \d+ ms$/,
     );
   });
 
@@ -164,7 +164,7 @@ describe("a script with its output, as a page", () => {
     expect(parts(page, "printed")).toEqual([]);
     expect(parts(page, "not-shown")).toEqual([]);
     expect(lines(page)).toHaveLength(7);
-    expect(page).toContain("<footer><p>not run yet</p></footer>");
+    expect(page).toContain("<footer><p>Not run yet</p></footer>");
   });
 
   it("sets what the engine's check found before the script, an error as the engine wrote it, and says how the run ended", () => {

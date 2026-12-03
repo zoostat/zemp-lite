@@ -111,7 +111,7 @@ test("a table's and a fit's note fold and unfold their result, with no arrow; a 
   // A number bound by a `let` prints nothing and has no place of its own: its note is words.
   await write(page, "let half = 1 / 2\n");
   await press(page.getByRole("button", { name: "Run", exact: true }));
-  await expect(page.getByTestId("foot-run")).toHaveText(/^run 2 · /);
+  await expect(page.getByTestId("foot-run")).toHaveText(/^Run 2 · /);
   await expect(page.getByRole("status")).toHaveText("done");
   expect(await note(page, 1).evaluate((node) => node.tagName)).toBe("SPAN");
   await expect(note(page, 1)).toHaveAttribute("aria-label", /^line 1: half, /);

@@ -1,0 +1,388 @@
+// The foot of the window as a status bar (release 0.3.2, step 11; open decision #263, as
+// amended on 1 December 2026, option A; #232, P1). One bar of parts, each set off by a
+// hairline, the same in every place: the console; the run, a light and one sentence; its
+// warnings or its error, as a button that goes to the line; space; the export; the engine,
+// named once. In sync it is green; edited and not run, amber, with Run beside it; running,
+// blue; stopped at an error, red, with the error's code. The word "done" has left it, and
+// nothing is said twice.
+import type { Locator, Page } from "@playwright/test";
+import { expect, faintText, smallestText, test, useExample, write } from "./support";
+
+const READY = "engine Zeff 0.9.0 ready";
+type Press = (target: Locator) => Promise<void>;
+
+async function scratch(page: Page, press: Press): Promise<void> {
+  await page.goto("/");
+  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await expect(page.getByRole("status")).toHaveText(READY);
+}
+
+const foot = (page: Page) => page.locator("footer.bottom .line");
+const ran = (page: Page) => page.getByTestId("foot-run");
+const warnings = (page: Page) => page.getByTestId("warnings");
+const error = (page: Page) => page.getByTestId("foot-error");
+const rerun = (page: Page) => page.getByTestId("foot-rerun");
+const engine = (page: Page) => page.getByTestId("foot-engine");
+const places = (page: Page) => page.getByRole("navigation", { name: "Places" });
+const row = (page: Page, place: string) =>
+  page.getByRole("toolbar", { name: `${place}: its panes and its controls` });
+const active = (page: Page) => page.locator(".cm-lineNumbers .cm-activeLineGutter");
+const run = (page: Page) => row(page, "Script").getByRole("button", { name: "Run", exact: true });
+
+/** A colour of the theme, as the browser writes a colour. */
+async function token(page: Page, name: string): Promise<string> {
+  return page.evaluate((of) => {
+    const probe = document.createElement("span");
+    probe.style.color = `var(${of})`;
+    document.body.append(probe);
+    const colour = getComputedStyle(probe).color;
+    probe.remove();
+    return colour;
+  }, name);
+}
+
+/** The colour of the run's light. */
+const light = (page: Page) =>
+  ran(page)
+    .locator("i")
+    .evaluate((dot) => getComputedStyle(dot).backgroundColor);
+
+/** The parts of the bar that are drawn, each with its first class's name after `part`, its words and its place. */
+async function parts(page: Page) {
+  return foot(page).evaluate((line) =>
+    [...line.children].map((part) => {
+      const box = part.getBoundingClientRect();
+      // Its own words where it holds no part of its own (a button of one word), else those
+      // of each of its parts that has room on the screen.
+      const drawn = (part.children.length === 0 ? [part] : [...part.querySelectorAll("*")]).filter(
+        (one) => one.children.length === 0 && one.getBoundingClientRect().width > 2,
+      );
+      return {
+        name: part.className.split(/\s+/)[1] ?? "",
+        words: drawn
+          .map((one) => (one.textContent ?? "").trim())
+          .filter((text) => text !== "")
+          .join(" "),
+        left: Math.round(box.left),
+        top: Math.round(box.top),
+        height: Math.round(box.height),
+        hairline: getComputedStyle(part).borderLeftWidth,
+      };
+    }),
+  );
+}
+
+test("the foot is one bar of parts set off by hairlines: the console, the run, its warnings, space, the export, the engine", async ({
+  page,
+  press,
+}) => {
+  await scratch(page, press);
+  // Before any run: a quiet light, and that the script has not run. No word of the engine
+  // being ready is drawn; a screen reader is still told it.
+  await expect(ran(page)).toHaveText("Not run yet");
+  await expect(ran(page)).toHaveAttribute("data-state", "not run");
+  expect(await light(page)).toBe(await token(page, "--ink-3"));
+  await expect(page.getByRole("status")).toHaveText(READY);
+  expect((await page.getByRole("status").boundingBox())!.width).toBeLessThanOrEqual(1);
+  await expect(warnings(page)).toHaveCount(0);
+
+  await press(run(page));
+  await expect(ran(page)).toHaveAttribute("data-state", "in sync");
+  // In sync: a green light and one sentence, its first words in bold.
+  await expect(ran(page)).toHaveText(/^Run 1 · \d+:\d\d · 9 statements in (\d+ ms|\d+\.\d\d s)$/);
+  await expect(ran(page).locator("strong")).toHaveText("Run 1");
+  expect(await light(page)).toBe(await token(page, "--ok"));
+  await expect(warnings(page)).toHaveText("1 warning ›");
+  // "done" has left the bar: it is not drawn, and a screen reader is still told the run ended.
+  await expect(page.getByRole("status")).toHaveText("done");
+  expect((await page.getByRole("status").boundingBox())!.width).toBeLessThanOrEqual(1);
+
+  for (const size of [
+    { width: 1600, height: 800 },
+    { width: 1280, height: 720 },
+    { width: 1024, height: 768 },
+  ]) {
+    await page.setViewportSize(size);
+    const drawn = await parts(page);
+    // The parts, from left to right, on one row of 26 pixels at the window's foot.
+    expect(
+      drawn.map((part) => part.name),
+      `${size.width}`,
+    ).toEqual(["console", "run", "warned", "space", "kept", "engine"]);
+    const lefts = drawn.map((part) => part.left);
+    expect([...lefts].sort((a, b) => a - b)).toEqual(lefts);
+    expect(new Set(drawn.map((part) => part.top)).size).toBe(1);
+    expect(new Set(drawn.map((part) => part.height))).toEqual(new Set([26]));
+    const line = (await foot(page).boundingBox())!;
+    expect([line.x, line.width, line.height]).toEqual([0, size.width, 26]);
+    expect(line.y + line.height).toBe(size.height);
+    // Each part after the first is set off from the one before it by a hairline.
+    expect(drawn.map((part) => part.hairline)).toEqual(["0px", "1px", "1px", "1px", "1px", "1px"]);
+    // The console keeps room to type a statement in, and the engine ends the bar inside the window.
+    expect(
+      (await page.getByRole("textbox", { name: /^Console/ }).boundingBox())!.width,
+    ).toBeGreaterThanOrEqual(180);
+    const last = (await engine(page).boundingBox())!;
+    expect(last.x + last.width).toBeLessThanOrEqual(size.width);
+    // The engine is named once; under 1,100 pixels its name alone.
+    await expect(engine(page)).toHaveText("Zeff 0.9.0 · in this browser");
+    expect(await engine(page).locator(".where").isVisible()).toBe(size.width >= 1100);
+  }
+  // The console says its key at its end, and the export what stands of the project.
+  expect((await parts(page))[0]?.words).toBe("› ⌃`");
+  await expect(page.getByTestId("exported")).toHaveText("Not exported");
+  expect(await page.getByTestId("exported").evaluate((one) => getComputedStyle(one).color)).toBe(
+    await token(page, "--warning"),
+  );
+  await expect(
+    page.getByRole("contentinfo").getByRole("button", { name: "Export project", exact: true }),
+  ).toBeVisible();
+  // The run's part, pressed, opens the run's facts.
+  await press(ran(page));
+  await expect(page.getByRole("dialog", { name: "The run's facts" })).toBeVisible();
+  await page.keyboard.press("Escape");
+});
+
+test("while a run goes the light is blue and the bar says the statement it is at; stopped, it says how far the run came", async ({
+  page,
+  press,
+}) => {
+  await scratch(page, press);
+  await write(
+    page,
+    'print("started")\nfor i in 1..2000000 {\n    let rows = dataset(wages).where(year == 2015).n_rows()\n}\n',
+  );
+  await press(run(page));
+  await expect(ran(page)).toHaveText("Running · statement 2 of 2");
+  await expect(ran(page)).toHaveAttribute("data-state", "running");
+  await expect(ran(page).locator("strong")).toHaveText("Running");
+  expect(await light(page)).toBe(await token(page, "--accent"));
+  // The light pulses, unless the reader has asked for less motion.
+  expect(
+    await ran(page)
+      .locator("i")
+      .evaluate((dot) => getComputedStyle(dot).animationName),
+  ).not.toBe("none");
+  await expect(warnings(page)).toHaveCount(0);
+  await expect(rerun(page)).toHaveCount(0);
+  await press(row(page, "Script").getByRole("button", { name: "Stop", exact: true }));
+  await expect(ran(page)).toHaveText(/^Run 1 · \d+:\d\d · cancelled after 2 statements$/, {
+    timeout: 20_000,
+  });
+  await expect(ran(page)).toHaveAttribute("data-state", "stopped");
+  expect(await light(page)).toBe(await token(page, "--warning"));
+});
+
+test("a run's warnings are a button with their count, which goes to the first of them in Script from any place", async ({
+  page,
+  press,
+}) => {
+  await scratch(page, press);
+  await useExample(page);
+  await press(run(page));
+  await expect(ran(page)).toHaveAttribute("data-state", "in sync");
+  await expect(warnings(page)).toHaveText("1 warning ›");
+  // In amber, on its soft ground.
+  expect(await warnings(page).evaluate((one) => getComputedStyle(one).color)).toBe(
+    await token(page, "--warning"),
+  );
+  // From Data: Script is shown, the cursor on the line of the warning (the summary, line 8).
+  await press(places(page).getByRole("button", { name: "Data" }));
+  await expect(row(page, "Data")).toBeVisible();
+  await expect(warnings(page)).toHaveText("1 warning ›");
+  await press(warnings(page));
+  await expect(row(page, "Script")).toBeVisible();
+  await expect(active(page)).toHaveText("8");
+  await expect(
+    page.locator('[data-testid="block"][data-line="8"]').getByText("W0201"),
+  ).toBeVisible();
+  // A run that says none has no such button.
+  await write(page, "let a = 1\nprint(a)\n");
+  await press(run(page));
+  await expect(ran(page)).toHaveText(/^Run 2 · \d+:\d\d · 2 statements in /);
+  await expect(warnings(page)).toHaveCount(0);
+  await expect(error(page)).toHaveCount(0);
+});
+
+test("a run stopped at an error is red, says the line, and has a button with the error's code that goes to it; so has a script the check refuses", async ({
+  page,
+  press,
+}) => {
+  await scratch(page, press);
+  // An error the engine meets as it runs: the third statement asks for what a list has not.
+  await write(page, "let xs = [1, 2, 3]\nprint(xs[1])\nprint(xs[9])\nprint(2)\n");
+  await press(run(page));
+  await expect(ran(page)).toHaveText(/^Run 1 · \d+:\d\d · stopped at line 3$/);
+  await expect(ran(page)).toHaveAttribute("data-state", "failed");
+  expect(await light(page)).toBe(await token(page, "--error"));
+  await expect(error(page)).toHaveText(/^Error Z\d{4} ›$/);
+  expect(await error(page).evaluate((one) => getComputedStyle(one).color)).toBe(
+    await token(page, "--error"),
+  );
+  // The code is the one the engine wrote under the line.
+  const code = /Z\d{4}/.exec(await error(page).innerText())?.[0] ?? "";
+  await expect(page.locator('[data-testid="block"][data-line="3"]')).toContainText(code);
+  await expect(warnings(page)).toHaveCount(0);
+  // From Plots the button goes to the line, in Script.
+  await press(places(page).getByRole("button", { name: "Plots" }));
+  await expect(row(page, "Plots")).toBeVisible();
+  await press(error(page));
+  await expect(row(page, "Script")).toBeVisible();
+  await expect(active(page)).toHaveText("3");
+
+  // A script the check refuses: nothing ran; the bar says how many errors, and goes to the first.
+  await write(page, "let a = 1\nprint(a)\nlet z = nosuch(3)\n");
+  await press(run(page));
+  await expect(ran(page)).toHaveText("Not run · 1 error found by the check");
+  await expect(ran(page)).toHaveAttribute("data-state", "refused");
+  expect(await light(page)).toBe(await token(page, "--error"));
+  await expect(error(page)).toHaveText(/^Error Z\d{4} ›$/);
+  await page.getByRole("textbox", { name: "The script", exact: true }).focus();
+  await page.keyboard.press("ControlOrMeta+Home");
+  await expect(active(page)).toHaveText("1");
+  await press(error(page));
+  await expect(active(page)).toHaveText("3");
+  // Edited since, the error is of another text: the button goes.
+  await page.keyboard.press("End");
+  await page.keyboard.type(" // mended?");
+  await expect(error(page)).toHaveCount(0);
+});
+
+test("a script edited since its run is amber, says the results are out of date, and has Run beside the words, in every place", async ({
+  page,
+  press,
+}) => {
+  await scratch(page, press);
+  await press(run(page));
+  await expect(ran(page)).toHaveAttribute("data-state", "in sync");
+  await expect(rerun(page)).toHaveCount(0);
+  const editor = page.getByRole("textbox", { name: "The script", exact: true });
+  await editor.focus();
+  await page.keyboard.press("ControlOrMeta+End");
+  await page.keyboard.type("print(1)");
+  await expect(ran(page)).toHaveText(/^Edited since run 1 · \d+:\d\d · results out of date$/);
+  await expect(ran(page)).toHaveAttribute("data-state", "edited");
+  expect(await light(page)).toBe(await token(page, "--warning"));
+  // Run, with its keys, stands straight after the words; the warnings of the old text are gone.
+  await expect(rerun(page)).toHaveText(/^Run (⌘⇧↵|Ctrl ⇧ ↵)$/);
+  await expect(rerun(page)).toHaveAccessibleName("Run the script");
+  await expect(warnings(page)).toHaveCount(0);
+  const [words, button] = await Promise.all([ran(page).boundingBox(), rerun(page).boundingBox()]);
+  expect(Math.abs(button!.x - (words!.x + words!.width))).toBeLessThanOrEqual(1);
+  // The same in Data, Plots and Help, which have no Run of their own: pressed in Data, it runs.
+  for (const place of ["Plots", "Help", "Data"]) {
+    await press(places(page).getByRole("button", { name: place }));
+    await expect(row(page, place)).toBeVisible();
+    await expect(ran(page)).toHaveAttribute("data-state", "edited");
+    await expect(rerun(page)).toBeVisible();
+  }
+  await press(rerun(page));
+  await expect(ran(page)).toHaveText(/^Run 2 · \d+:\d\d · 10 statements in /);
+  await expect(ran(page)).toHaveAttribute("data-state", "in sync");
+  await expect(rerun(page)).toHaveCount(0);
+  await expect(row(page, "Data")).toBeVisible();
+});
+
+test("the bar is the same in every place, and nothing on a screen is said twice", async ({
+  page,
+  press,
+}) => {
+  await scratch(page, press);
+  await press(run(page));
+  await expect(ran(page)).toHaveAttribute("data-state", "in sync");
+  const sentence = ((await ran(page).textContent()) ?? "").trim();
+  expect(sentence).toMatch(/^Run 1 · \d+:\d\d · 9 statements in /);
+  const inScript = (await parts(page)).map((part) => `${part.name}: ${part.words}`);
+  expect(inScript).toEqual([
+    "console: › ⌃`",
+    `run: ${sentence}`,
+    "warned: 1 warning ›",
+    "space: ",
+    "kept: Not exported Export project",
+    "engine: Zeff 0.9.0 · in this browser",
+  ]);
+  for (const place of ["Script", "Data", "Plots", "Paper", "Help"]) {
+    await press(places(page).getByRole("button", { name: place }));
+    await expect(row(page, place)).toBeVisible();
+    // The same parts with the same words.
+    expect(
+      (await parts(page)).map((part) => `${part.name}: ${part.words}`),
+      place,
+    ).toEqual(inScript);
+    // What the screen draws, as its words: every text that has room on the screen.
+    const drawn = await page.evaluate(() => {
+      const texts: string[] = [];
+      const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      while (walk.nextNode()) {
+        const holder = walk.currentNode.parentElement;
+        const box = holder?.getBoundingClientRect();
+        const words = (walk.currentNode.textContent ?? "").replace(/\s+/g, " ").trim();
+        if (holder === null || box === undefined || words === "") continue;
+        if (box.width <= 2 || box.height <= 2) continue;
+        if (getComputedStyle(holder).visibility === "hidden") continue;
+        texts.push(words);
+      }
+      return texts.join(" | ");
+    });
+    const count = (words: string) => drawn.split(words).length - 1;
+    // The run is said once, by the bar: not in the place's row as well, and not as "in sync",
+    // "done" or a count of warnings apart from the button.
+    expect(count("9 statements in"), `${place}: the run`).toBe(1);
+    expect(count("in sync"), `${place}: in sync`).toBe(0);
+    expect(count("| done |"), `${place}: done`).toBe(0);
+    expect(count("1 warning ›"), `${place}: the warnings`).toBe(1);
+    // What the browser does with the project is said once, in two words; its sentence is not drawn.
+    expect(count("Not exported"), `${place}: the export`).toBe(1);
+    expect(count("the browser may clear"), `${place}: the note`).toBe(0);
+    // The engine is named once in the bar.
+    expect(
+      ((await foot(page).innerText()).match(/Zeff 0\.9\.0/g) ?? []).length,
+      `${place}: the engine`,
+    ).toBe(1);
+    expect(count("engine Zeff 0.9.0 ready"), `${place}: the engine made ready`).toBe(0);
+  }
+  // What was last done is said in the bar's space while no part says it: a script formatted.
+  await press(places(page).getByRole("button", { name: "Script" }));
+  await page.keyboard.press("ControlOrMeta+k");
+  await page.getByRole("combobox", { name: "Type a command" }).fill("format the script");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("status")).toHaveText(/^(formatted|nothing to format)$/);
+  expect((await page.getByRole("status").boundingBox())!.width).toBeGreaterThan(20);
+});
+
+test("at 1,024 by 768 the bar is inside the window, no smaller than 12.5 pixels and no fainter than 4.5 to 1, in each state and both themes", async ({
+  page,
+  press,
+}) => {
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await scratch(page, press);
+  const held = async (state: string) => {
+    const line = (await foot(page).boundingBox())!;
+    expect([line.x, line.width, line.height], state).toEqual([0, 1024, 26]);
+    const last = (await engine(page).boundingBox())!;
+    expect(last.x + last.width, state).toBeLessThanOrEqual(1024);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), state).toBe(1024);
+    expect(await smallestText(page), state).toBeGreaterThanOrEqual(12.5);
+    expect(await faintText(page.getByRole("contentinfo")), state).toEqual([]);
+  };
+  for (const theme of ["light", "dark"]) {
+    if (theme === "dark") await press(page.getByRole("switch", { name: "Dark" }));
+    // In sync, with a warning.
+    await useExample(page);
+    await press(run(page));
+    await expect(ran(page)).toHaveAttribute("data-state", "in sync");
+    await expect(warnings(page)).toBeVisible();
+    await held(`${theme}, in sync`);
+    // Edited, with Run beside the words.
+    await page.getByRole("textbox", { name: "The script", exact: true }).focus();
+    await page.keyboard.press("ControlOrMeta+End");
+    await page.keyboard.type("\nprint(1)");
+    await expect(rerun(page)).toBeVisible();
+    await held(`${theme}, edited`);
+    // Stopped at an error, with its button.
+    await write(page, "let xs = [1, 2, 3]\nprint(xs[9])\n");
+    await press(run(page));
+    await expect(error(page)).toBeVisible();
+    await held(`${theme}, stopped at an error`);
+  }
+});

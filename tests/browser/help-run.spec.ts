@@ -259,7 +259,7 @@ test("the reader's script and its results are untouched by the examples, and the
   await press(page.getByRole("button", { name: "Unfold all", exact: true }));
   expect(await printed(page)).toBe(before);
   expect(await page.getByTestId("foot-run").textContent()).not.toBe(facts);
-  await expect(page.getByTestId("foot-run")).toHaveText(/^run 2 · /);
+  await expect(page.getByTestId("foot-run")).toHaveText(/^Run 2 · /);
   await expect(figure).toBeVisible();
   expect(await figure.getAttribute("src")).toBe(drawn);
   // The engine still holds the reader's run, whatever examples ran beside it: a figure in a

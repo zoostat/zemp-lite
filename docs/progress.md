@@ -86,8 +86,12 @@ Opened on the owner's word, planned (`docs/releases/0.3.1.md`, 15 steps, split a
 
 **Done, step 10 `[function]`.** No control, menu item or command ends in "…" (forty names; the routine has a check of names, `npm run check:names`, and a browser test reads every screen and every command). ⇧⌘E exports the project from any place, shown in **Projects ▾** and in ⌘K; not given in Edge or in Firefox off the Mac, which keep the keys.
 
-**Next.** Step 11 `[function]`: the foot as a status bar (#263, as amended, option A; #232, P1).
+**Done, step 11 `[function]`.** The foot as a status bar of parts (#263, option A): the console; the run as a light and one sentence (green in sync, amber when edited with **Run** beside it, blue running, red at an error); a button for the error or the warnings that goes to the line; the export in two words; the engine named once. "in sync" and "done" are no longer drawn.
+
+**Next.** The amendment of step 5 (#257, amended by the owner on 3 December: after ⌘↵ on the last statement the cursor goes to a new empty line under it), then step 12 `[function]`: the polish, first part (#232, P2 to P4).
 
 **For Zemp Lite 0.4, when it opens** (passed on by the coordinating session, 3 December): open decision #298, decided by the owner, the Plots and Data places keeping every script's latest run, with ‹ › on the strip (the Zeff register at aed1073c; the mockup `zemp-lite-plots-by-script-mockup.html` in the handbook folder). To be added to 0.4's checklist beside the Data place of #266; nothing of it is 0.3.2's.
+
+**Also for Zemp Lite 0.4** (passed on, 3 December): open decision #300, decided by the owner, a Settings place (a gear at the foot of the side menu, ⌘,) and the top bar's **Dark** as a wordless sun-and-moon switch (the Zeff register at c61f7c05; the mockup `zemp-lite-settings-mockup.html`). One thing there is left for him: whether the round theme button of the front page and the projects screen becomes the same switch (recommended yes), to be put to him when it is built.
 
 **For the owner to decide.** Nothing. **His to read when he wishes:** what the run key says it runs ("first, the statement it reads"), which differs from the ruling's words because the engine in a browser runs again every statement a statement reads (the entry of step 4 in `docs/decisions.md`, choice 1).

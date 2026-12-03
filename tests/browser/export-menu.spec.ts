@@ -160,7 +160,7 @@ test("the HTML page, opened, shows the script's lines, each result under its lin
   await ran(page, press);
   // What the app shows for the run: the prints, in order, at the width a document has.
   const html = await saved(page, () => exportScriptAs(page, press, "Script with output, as HTML"));
-  const run = (await page.getByTestId("foot-run").innerText()).trim();
+  const run = ((await page.getByTestId("foot-run").textContent()) ?? "").trim();
 
   // Opened as a file of its own, in a window of its own, with everything it asks for heard.
   const reader = await page.context().newPage();
@@ -223,7 +223,7 @@ test("the HTML page, opened, shows the script's lines, each result under its lin
   await expect(reader.locator(".said").first()).toContainText("W0201");
   // The run's line at the foot, as the app's foot has it.
   await expect(reader.locator("footer p")).toHaveText(run);
-  expect(run).toMatch(/^run 1 · \d+:\d\d · 9 statements in /);
+  expect(run).toMatch(/^Run 1 · \d+:\d\d · 9 statements in /);
   // Nothing was asked of any server: the page's pictures are inside it.
   expect(asked.filter((url) => !url.startsWith("data:") && url !== "about:blank")).toEqual([]);
   // It is read at 12.5 pixels or more and at 4.5 to 1, and no wider than the window.
@@ -270,7 +270,7 @@ test("a script that has not been run is asked about, for the HTML page as for th
   expect(full).toContain("9 statements, each result of the script as it stands");
   expect(full).toContain('class="printed"');
   expect(full.match(/<img /g)).toHaveLength(2);
-  await expect(page.getByTestId("foot-run")).toHaveText(/^run 1 · /);
+  await expect(page.getByTestId("foot-run")).toHaveText(/^Run 1 · /);
 });
 
 test("at 1,024 by 768 the menu is inside the window, no smaller than 12.5 pixels and no fainter than 4.5 to 1, in both themes", async ({

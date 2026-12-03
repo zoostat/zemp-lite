@@ -2815,14 +2815,18 @@ export class Workspace {
     if (this.running) return this.status === "checking" ? "checking" : "running";
     const errors = this.refusedErrors;
     if (errors > 0) return `not run · ${errors} error${errors === 1 ? "" : "s"} found by the check`;
-    // What the last Check said, while the script is as it was checked.
-    const checked = this.checked;
-    if (checked !== null && checked.script === this.scriptPath) {
-      const buffer = this.buffers[checked.script];
-      if (buffer !== undefined && buffer.text === checked.text) return checked.summary;
-    }
+    const checked = this.checkedSummary;
+    if (checked !== null) return checked;
     if (this.lastRun === null) return "not run yet";
     return this.edited ? "edited · not run" : "in sync";
+  }
+
+  /** What the last Check said, while the script is as it was checked; `null` once it is not. */
+  get checkedSummary(): string | null {
+    const checked = this.checked;
+    if (checked === null || checked.script !== this.scriptPath) return null;
+    const buffer = this.buffers[checked.script];
+    return buffer !== undefined && buffer.text === checked.text ? checked.summary : null;
   }
 
   /** Whether the script has been edited since the check refused it. */

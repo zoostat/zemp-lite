@@ -9,7 +9,7 @@
 // The page is one file that asks nothing of any server: its looks are written in it, its
 // faces are the reader's own, and each figure is the engine's SVG carried whole inside the
 // page. It has no script. The same script and run give the same file.
-import { runLine } from "../margin/runline";
+import { runSentence } from "../app/foot";
 import { NOT_SHOWN, standingLine, standings, type Scripted } from "./script-document";
 
 /** A text as HTML writes it between tags: the three characters that would begin a tag or a name escaped. */
@@ -133,8 +133,10 @@ export function scriptHtml(input: Scripted): string {
     if (run.afterRaw.trim() !== "") said(run.afterRaw);
   }
   out.push("</main>");
-  // The run's line, as the foot of the window has it; a script not run says so.
-  out.push(`<footer><p>${escaped(runLine(run, true))}</p></footer>`);
+  // The run's sentence, as the foot of the window has it; a script not run says so.
+  const sentence = run === null ? null : runSentence(run);
+  const foot = sentence === null ? "Not run yet" : `${sentence.head} · ${sentence.rest}`;
+  out.push(`<footer><p>${escaped(foot)}</p></footer>`);
   out.push("</body>");
   out.push("</html>");
   return `${out.join("\n")}\n`;

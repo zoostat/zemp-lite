@@ -1,0 +1,311 @@
+// The foot of the window as a status bar (release 0.3.2, step 11; open decision #263, as
+// amended, option A): the run's sentence in each state, the buttons beside it, the export.
+import { describe, expect, it } from "vitest";
+import { begin, end, hear, type Run } from "../output/run";
+import { RANGES, TEXT, ran } from "../paper/script-fixture";
+import {
+  drawnStatus,
+  footError,
+  footExport,
+  footRun,
+  footWarnings,
+  runSentence,
+  type Footed,
+} from "./foot";
+
+/** The fixture's run, as the tenth of a window, begun at 23:39: four statements, one note. */
+function tenth(): Run {
+  const run = ran();
+  run.number = 10;
+  run.clock = "23:39";
+  run.ms = 14;
+  return run;
+}
+
+/** A run of the text whose statements say what is given, the last of them failing where asked. */
+function saying(messages: Record<number, string>, fails: number | null, clock = "23:41"): Run {
+  const run = begin("scripts/main.zeff", TEXT, 0, clock);
+  run.number = 11;
+  hear(run, { type: "ranges", statements: RANGES }, 0);
+  RANGES.forEach((range, index) => {
+    if (fails !== null && range.line > fails) return;
+    hear(run, { type: "started", statement: index + 1, of: RANGES.length, line: range.line }, 1);
+    const stderr = messages[range.line] ?? "";
+    if (stderr !== "") hear(run, { type: "output", stdout: "", stderr }, 2);
+    hear(
+      run,
+      {
+        type: "finished",
+        statement: index + 1,
+        of: RANGES.length,
+        line: range.line,
+        failed: range.line === fails,
+      },
+      3,
+    );
+  });
+  const stderr = Object.values(messages).join("");
+  end(
+    run,
+    {
+      exitCode: fails === null ? 0 : 1,
+      stdout: "",
+      stderr,
+      statements: [],
+      frames: [],
+      written: [],
+      stopped: false,
+    },
+    30,
+  );
+  return run;
+}
+
+/** A script the check refuses: nothing ran, and the engine named an error before the first statement. */
+function refusedRun(): Run {
+  const run = begin("scripts/main.zeff", TEXT, 0, "23:45");
+  hear(run, { type: "ranges", statements: RANGES }, 0);
+  hear(
+    run,
+    {
+      type: "output",
+      stdout: "",
+      stderr:
+        "error[Z0102]: unknown name `wagez` (line 4)\nerror[Z0102]: unknown name `educz` (line 7)\n",
+    },
+    1,
+  );
+  end(
+    run,
+    {
+      exitCode: 1,
+      stdout: "",
+      stderr: "",
+      statements: [],
+      frames: [],
+      written: [],
+      stopped: false,
+    },
+    2,
+  );
+  return run;
+}
+
+const at = (more: Partial<Footed> = {}): Footed => ({
+  run: tenth(),
+  running: false,
+  checking: false,
+  edited: false,
+  refusal: null,
+  checked: null,
+  ...more,
+});
+
+describe("the run's sentence, in each of the four states", () => {
+  it("in sync: a green light, the run's number, when it began, its statements and its length", () => {
+    expect(footRun(at())).toEqual({
+      state: "in sync",
+      light: "green",
+      head: "Run 10",
+      rest: "23:39 · 4 statements in 14 ms",
+    });
+  });
+
+  it("edited and not run: an amber light, and that the results are out of date", () => {
+    expect(footRun(at({ edited: true }))).toEqual({
+      state: "edited",
+      light: "amber",
+      head: "Edited since run 10",
+      rest: "23:39 · results out of date",
+    });
+  });
+
+  it("running: a blue light, and the statement it is at", () => {
+    const run = begin("scripts/main.zeff", TEXT, 0, "23:40");
+    hear(run, { type: "ranges", statements: RANGES }, 0);
+    // Before the engine has said how many statements there are.
+    expect(footRun(at({ run, running: true }))).toEqual({
+      state: "running",
+      light: "blue",
+      head: "Running",
+      rest: "",
+    });
+    hear(run, { type: "started", statement: 1, of: 4, line: 2 }, 1);
+    hear(run, { type: "finished", statement: 1, of: 4, line: 2, failed: false }, 2);
+    hear(run, { type: "started", statement: 2, of: 4, line: 4 }, 3);
+    expect(footRun(at({ run, running: true }))).toEqual({
+      state: "running",
+      light: "blue",
+      head: "Running",
+      rest: "statement 2 of 4",
+    });
+  });
+
+  it("stopped at an error: a red light, and the line it stopped at", () => {
+    const run = saying({ 5: "error[Z0001]: no variable `wagez` in the frame (line 5)\n" }, 5);
+    expect(footRun(at({ run }))).toEqual({
+      state: "failed",
+      light: "red",
+      head: "Run 11",
+      rest: "23:41 · stopped at line 5",
+    });
+  });
+});
+
+describe("the states the four leave unsaid", () => {
+  it("a script not run yet", () => {
+    expect(footRun(at({ run: null }))).toEqual({
+      state: "not run",
+      light: "quiet",
+      head: "Not run yet",
+      rest: "",
+    });
+  });
+
+  it("a script the check refuses: red, and how many errors it found", () => {
+    const refusal = refusedRun();
+    expect(footRun(at({ refusal }))).toEqual({
+      state: "refused",
+      light: "red",
+      head: "Not run",
+      rest: "2 errors found by the check",
+    });
+  });
+
+  it("a script just checked: what the check said, green where it found nothing", () => {
+    expect(footRun(at({ checked: "checked scripts/main.zeff: no problems" }))).toEqual({
+      state: "checked",
+      light: "green",
+      head: "Checked",
+      rest: "scripts/main.zeff: no problems",
+    });
+    expect(footRun(at({ checked: "scripts/main.zeff: 0 errors, 2 warnings" })).light).toBe("amber");
+    expect(footRun(at({ checked: "scripts/main.zeff: 1 error, 0 warnings" })).light).toBe("red");
+  });
+
+  it("checking, while the engine checks", () => {
+    expect(footRun(at({ running: true, checking: true }))).toEqual({
+      state: "checking",
+      light: "blue",
+      head: "Checking",
+      rest: "",
+    });
+  });
+
+  it("a run the reader stopped: amber, and how far it came", () => {
+    const run = saying({ 4: "error[Z0705]: the run was cancelled (line 4)\n" }, 4);
+    expect(run.state).toBe("cancelled");
+    expect(footRun(at({ run }))).toEqual({
+      state: "stopped",
+      light: "amber",
+      head: "Run 11",
+      rest: "23:41 · cancelled after 2 statements",
+    });
+  });
+
+  it("the sentence of a run at rest is the same wherever it is written", () => {
+    expect(runSentence(tenth())).toEqual({ head: "Run 10", rest: "23:39 · 4 statements in 14 ms" });
+  });
+});
+
+describe("the buttons beside the run", () => {
+  it("the warnings: how many, and the line of the first", () => {
+    const run = saying(
+      {
+        4: "warning[W0201]: 26 rows with NA in wage were skipped (line 4)\n",
+        7: "warning[W0201]: 3 rows with NA in hours were skipped (line 7)\n",
+      },
+      null,
+    );
+    expect(footWarnings(at({ run }))).toEqual({
+      words: "2 warnings",
+      script: "scripts/main.zeff",
+      line: 4,
+    });
+    const one = saying(
+      { 7: "warning[W0201]: 3 rows with NA in hours were skipped (line 7)\n" },
+      null,
+    );
+    expect(footWarnings(at({ run: one }))?.words).toBe("1 warning");
+    // None where the run gave none (a note is no warning), while it is edited, or running.
+    expect(footWarnings(at())).toBeNull();
+    expect(footWarnings(at({ run, edited: true }))).toBeNull();
+    expect(footWarnings(at({ run, running: true }))).toBeNull();
+    expect(footError(at({ run }))).toBeNull();
+  });
+
+  it("the error a run stopped at: its code, and its line; and no warnings beside it", () => {
+    const run = saying(
+      {
+        4: "warning[W0201]: 26 rows with NA in wage were skipped (line 4)\n",
+        5: "error[Z0001]: no variable `wagez` in the frame (line 5)\n",
+      },
+      5,
+    );
+    expect(footError(at({ run }))).toEqual({
+      words: "Error Z0001",
+      script: "scripts/main.zeff",
+      line: 5,
+    });
+    expect(footWarnings(at({ run }))).toBeNull();
+    // Edited since, the error is of another text: no button.
+    expect(footError(at({ run, edited: true }))).toBeNull();
+  });
+
+  it("the first error the check found, for a script it refuses", () => {
+    expect(footError(at({ refusal: refusedRun() }))).toEqual({
+      words: "Error Z0102",
+      script: "scripts/main.zeff",
+      line: 4,
+    });
+  });
+});
+
+describe("the export, and what was last done", () => {
+  it("says Not exported, in amber, where the project has not been", () => {
+    expect(footExport("the browser may clear this project · not exported yet")).toEqual({
+      words: "Not exported",
+      amber: true,
+    });
+    expect(footExport("not exported for 31 days")).toEqual({ words: "Not exported", amber: true });
+    expect(footExport("not exported yet, 40 days after it was made")).toEqual({
+      words: "Not exported",
+      amber: true,
+    });
+  });
+
+  it("says when it was exported, quietly, once it has been", () => {
+    expect(footExport("the browser may clear this project · exported today")).toEqual({
+      words: "Exported today",
+      amber: false,
+    });
+    expect(
+      footExport("this browser keeps no project after the tab is closed · exported 3 days ago"),
+    ).toEqual({
+      words: "Exported 3 days ago",
+      amber: false,
+    });
+    expect(footExport(null)).toBeNull();
+  });
+
+  it("draws what was last done only where no part of the bar says it", () => {
+    for (const said of [
+      "done",
+      "running",
+      "checking",
+      "engine Zeff 0.9.0 ready",
+      "ended with exit code 1",
+      "",
+    ]) {
+      expect(drawnStatus(said), said).toBe(false);
+    }
+    for (const said of [
+      "saved as main.pdf",
+      "formatted",
+      "fetching Typst, 9.1 MB: 40%",
+      "nothing to run there",
+    ]) {
+      expect(drawnStatus(said), said).toBe(true);
+    }
+  });
+});

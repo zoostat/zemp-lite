@@ -216,16 +216,19 @@ test("the last line says how the output stands to the script, and names the engi
   press,
 }) => {
   await scratch(page, press);
-  const sync = page.getByTestId("sync");
-  await expect(sync).toHaveText("not run yet");
+  const sync = page.getByTestId("foot-run");
+  await expect(sync).toHaveText("Not run yet");
   await press(page.getByRole("button", { name: "Run", exact: true }));
-  await expect(sync).toHaveText("in sync");
-  await expect(page.getByTestId("warnings")).toHaveText("1 warning");
+  await expect(sync).toHaveAttribute("data-state", "in sync");
+  await expect(page.getByTestId("warnings")).toHaveText("1 warning ›");
   await editor(page).focus();
   await page.keyboard.press("ControlOrMeta+End");
   await page.keyboard.type("\nprint(1)");
-  await expect(sync).toHaveText("edited · not run");
-  await expect(page.getByTestId("warnings")).toHaveText("1 warning");
+  await expect(sync).toHaveAttribute("data-state", "edited");
+  await expect(sync).toHaveText(/^Edited since run 1 · \d+:\d\d · results out of date$/);
+  // The warnings were of the text that ran: edited since, the bar has Run in their place.
+  await expect(page.getByTestId("warnings")).toHaveCount(0);
+  await expect(page.getByTestId("foot-rerun")).toBeVisible();
   await expect(
     page.getByRole("contentinfo").getByText("Zeff 0.9.0 · in this browser", { exact: true }),
   ).toBeVisible();

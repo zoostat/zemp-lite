@@ -231,10 +231,12 @@ test("while a statement runs the key gives way, and comes back when the run ends
   await toLine(page, 4);
   await expect(key(page)).toHaveCount(1);
   await page.keyboard.press("ControlOrMeta+Shift+Enter");
-  await expect(page.getByTestId("sync")).toHaveText("running");
+  await expect(page.getByTestId("foot-run")).toHaveAttribute("data-state", "running");
   await expect(key(page)).toHaveCount(0);
   await press(page.getByRole("button", { name: /^Stop/ }));
-  await expect(page.getByTestId("sync")).not.toHaveText("running", { timeout: 20_000 });
+  await expect(page.getByTestId("foot-run")).not.toHaveAttribute("data-state", "running", {
+    timeout: 20_000,
+  });
   await expect(key(page)).toHaveCount(1);
 });
 
