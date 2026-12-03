@@ -5,6 +5,7 @@
 // said. The interface adds the state of the result (running, waiting, edited, failed) in words.
 import { boundPlots, said, type Run } from "../output/run";
 import { headingOf } from "./heading";
+import { kindOf, type NoteKind } from "./kind";
 import type { Mark } from "./stale";
 
 /** A word on a note: a warning's or an error's code, or the state of the result. */
@@ -26,6 +27,11 @@ export interface Note {
    * never what it printed (`heading.ts`).
    */
   heading: string;
+  /**
+   * The kind of what it made, for the dot before the note (release 0.3.2, step 14; open
+   * decision #247, K5): a frame, a table, a fit or a plot; `null` for anything else.
+   */
+  kind: NoteKind | null;
   tags: Tag[];
   state: "fresh" | "running" | "waiting" | "failed" | "not run" | "edited" | "stale";
   /** Whether it has an output to unfold: something printed or said. */
@@ -160,6 +166,11 @@ export function notesOf(run: Run, marked: ReadonlyMap<number, { mark: Mark }> = 
         lines.slice(range.line - 1, Math.max(range.line, range.end)).join("\n"),
         info?.name ?? null,
       ),
+      // By the engine's type; a statement that drew a plot is one whatever it is typed as.
+      kind:
+        printed.startsWith(PLOT) || bound
+          ? "plot"
+          : kindOf(type ?? (info?.frame != null ? "Frame" : null)),
       tags,
       state,
       // A plot bound with `let` prints nothing, and opens to its figure.

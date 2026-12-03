@@ -61,6 +61,14 @@ export const TOKENS = {
   "code-number": { light: "#a8520c", dark: "#f4b77e" },
   "code-comment": { light: "#646978", dark: "#9095a3" },
   "code-variable": { light: "#3a3a42", dark: "#d4d5da" },
+  // The dot before a note, by the kind of what its statement made (open decision #247, K5): a
+  // frame, a table, a fit, a plot. Each is kept apart from the accent, from the teal of a
+  // function's name and from the colours of state, and from the other three, in both themes
+  // (`src/margin/kind.test.ts` measures them). The note's words still say its kind.
+  "dot-frame": { light: "#8b3fa0", dark: "#dba0ee" },
+  "dot-table": { light: "#667a00", dark: "#c3d45a" },
+  "dot-fit": { light: "#c2317a", dark: "#ff8fc0" },
+  "dot-plot": { light: "#c2540a", dark: "#ff9d5c" },
 } as const satisfies Record<string, Record<ThemeName, string>>;
 
 export type Token = keyof typeof TOKENS;

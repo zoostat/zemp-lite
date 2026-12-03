@@ -94,7 +94,9 @@ Opened on the owner's word, planned (`docs/releases/0.3.1.md`, 15 steps, split a
 
 **Done, step 13 `[function]`.** The polish, second part (#232): Plots' one empty state in the middle, naming the scripts that draw plots; headings and short lines wrapped evenly; a soft shadow under Paper's page in dark; the sample's figure with see-through points and its fitted line; a cut note's whole label on hover and focus. The keyboard's outline was gone through on every screen: four stops without a mark, listed for the coordinating session.
 
-**Next.** Step 14 `[function]`: the note's dot, and the favicon (#247, K5 and K3).
+**Done, step 14 `[function]`.** The note's dot (#247, K5): plum for a frame, olive for a table, pink for a fit, orange for a plot, each held apart from the accent, the teal and the colours of state in both themes, the words kept. The favicon (K3): the mark in cobalt, scalable with its dark colours, and at 16 and 32 pixels.
+
+**Next.** Step 15 `[function]`: Using Zemp Lite and its pictures, and `docs/spec/` brought to the Zeff head.
 
 **For Zemp Lite 0.4, when it opens** (passed on by the coordinating session, 3 December): open decision #298, decided by the owner, the Plots and Data places keeping every script's latest run, with ‹ › on the strip (the Zeff register at aed1073c; the mockup `zemp-lite-plots-by-script-mockup.html` in the handbook folder). To be added to 0.4's checklist beside the Data place of #266; nothing of it is 0.3.2's.
 

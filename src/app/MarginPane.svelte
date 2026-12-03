@@ -76,6 +76,7 @@
           sub: link.text,
           // A step of an error's trail has no result of its own to head.
           heading: "",
+          kind: null,
           tags: link.raised && code !== null ? [{ text: code, kind: "error" }] : [],
           state: link.raised ? "failed" : "fresh",
           opens: false,
