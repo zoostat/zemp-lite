@@ -25,6 +25,10 @@ Type in the field at the top of the **Topics** pane, at the left of Help; <kbd>/
 
 Rest the pointer on a function's name in the script, and a card says what the function does, how it is called, and what it matches in R and Stata, with **Open its page** at its foot. With the cursor on the name, <kbd>⇧F1</kbd> shows the same card and <kbd>F1</kbd> opens Help at its page. When a run gives a warning or an error, press **Explain** beside it for the page of its code.
 
+## As you type
+
+After two letters of a name, or the dot that follows a name, a list opens under the cursor with the names that fit, each with one word for its kind: the names your script made first, and after a frame's name and a dot the functions that take a frame. Beside the list a panel says what the name marked is, in the engine's words. <kbd>Tab</kbd> or <kbd>↵</kbd> takes it, and <kbd>⌃Space</kbd> opens the list where it is not open. A function taken comes with its brackets, and its usage stands under the line while you fill them, the argument you are at underlined.
+
 ## Running an example
 
 Every example on a function's page can be run where it stands. The engine in your browser runs a page's examples as the page opens, so what stands under each, and any plot, is what your engine gives. Change the statements, then press **Run**, or <kbd>⌘↵</kbd> in them, to see what the change does; **Reset** puts the page's own statements back. The code of a warning or an error under an example opens its page.

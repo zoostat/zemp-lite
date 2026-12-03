@@ -30,6 +30,8 @@ export type Scene =
   | "the Outline pane"
   | "a subsection typed"
   | "the commands, with run typed"
+  | "the commands, while a run goes"
+  | "the commands, after a run"
   | "the Data place, kept to a condition"
   | "the Data place, kept to the missing";
 
@@ -38,11 +40,12 @@ const screen = (scene: Scene): Held => ({ by: "screen", scene });
 
 /** Each page's pieces of code that are not names of the engine's, and how each is held. */
 export const HELD: Record<string, Record<string, Held>> = {
-  commands: Object.fromEntries(
-    [
+  commands: Object.fromEntries([
+    ...[
       "Run the script",
       "Check the script",
       "Run the statement at the cursor",
+      "Run the statement and stay",
       "Run section",
       "Run to here",
       "Run from here",
@@ -56,11 +59,16 @@ export const HELD: Record<string, Record<string, Held>> = {
       "Project: export",
       "Theme: dark",
       "Code text: larger",
+      "Close brackets and quotes as typed",
       "Format the script",
       "Output: clear",
       "Report a problem",
-    ].map((name) => [name, command]),
-  ),
+    ].map((name): [string, Held] => [name, command]),
+    // The three that are listed only while a run goes, or once there is one.
+    ["Stop the run", screen("the commands, while a run goes")],
+    ["Run: what the run said", screen("the commands, after a run")],
+    ["Run: the run's facts", screen("the commands, after a run")],
+  ]),
   "exporting-and-opening-a-project": {
     "Project: export": command,
     "zeff run": { by: "word", why: "the command line of Zeff, which the app does not run" },
@@ -82,6 +90,10 @@ export const HELD: Record<string, Record<string, Held>> = {
       why: "the folder of a project its papers are made in, which New paper names",
     },
   },
+  "keyboard-shortcuts": {
+    "Project: export": command,
+    "Close brackets and quotes as typed": command,
+  },
   "projects-scripts-and-files": {
     "zeff.toml": screen("the Project pane"),
   },
@@ -91,6 +103,10 @@ export const HELD: Record<string, Record<string, Held>> = {
   "running-a-script": {
     "not run": screen("a run that fails"),
     run: screen("the commands, with run typed"),
+    "Stop the run": screen("the commands, while a run goes"),
+    "Run the statement and stay": command,
+    "results out of date": screen("an edit after a run"),
+    Running: screen("a long run"),
   },
   "sections-and-the-outline": {
     "// # Describe": screen("the Outline pane"),

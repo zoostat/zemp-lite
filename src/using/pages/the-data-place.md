@@ -8,7 +8,7 @@ Run the script, then open Data, the second of the icons down the left. The row o
 
 ![The Data place: one row over the table, with the frame's name, its size and the line that made it, the words Data and Variables, and the fields that keep and search rows; under it the rows of a frame as a table, each column headed by its name, its type and a small picture of its values.](the-data-place)
 
-Each column is headed by the variable's name, its type, how many of its values are missing, and a small picture of how its values are spread. A missing value is written `NA`, never left blank.
+Each column is headed by the variable's name, its type, how many of its values are missing, and a small picture of how its values are spread. A missing value is written `NA`, never left blank. The numbers of a column are drawn with one count of decimals, the most any of them has, so that their points stand under each other; what is copied and searched is the figure as the engine wrote it.
 
 Press a column's head to select it. The column is tinted, and the line under the table says the engine's figures of it: for a number its mean, standard deviation, least, median and greatest value. **All its properties**, at the end of that line, opens the variable in **Variables**. Press the head again to let the column go.
 

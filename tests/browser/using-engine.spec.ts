@@ -36,6 +36,17 @@ const shown = async (page: Page, quoted: string) =>
     })
     .toContain(quoted);
 
+/** A command is in the list of commands under the name the page gives it, once that is typed. */
+async function listed(page: Page, quoted: string): Promise<void> {
+  await page.getByRole("combobox", { name: "Type a command" }).fill(quoted);
+  const names = page
+    .getByRole("dialog", { name: "Commands" })
+    .getByRole("option")
+    .locator("span")
+    .first();
+  await expect(names).toHaveText(quoted);
+}
+
 /**
  * The scenes: how the app is brought to each, as a reader would, and how a piece quoted from
  * it is looked for. Most pieces are read on the screen as written; where a piece is what the
@@ -134,6 +145,25 @@ const SCENES: Record<
       await expect(options.first()).toContainText("Run the script");
       expect(await options.count()).toBeGreaterThanOrEqual(5);
     };
+  },
+  // A command that is listed only while a run goes: typed, it is there under its name.
+  "the commands, while a run goes": async (page, press) => {
+    await scratch(page, press);
+    await write(
+      page,
+      'print("started")\nfor i in 1..200000 {\n    let rows = dataset(wages).where(year == 2015).n_rows()\n}\nprint("after")\n',
+    );
+    await press(page.getByRole("button", { name: "Run", exact: true }));
+    await expect(page.getByTestId("foot-run")).toHaveAttribute("data-state", "running");
+    await page.keyboard.press("ControlOrMeta+k");
+    return (quoted) => listed(page, quoted);
+  },
+  // The commands of a run that has been made: what it said, and its facts.
+  "the commands, after a run": async (page, press) => {
+    await scratch(page, press);
+    await run(page, press);
+    await page.keyboard.press("ControlOrMeta+k");
+    return (quoted) => listed(page, quoted);
   },
   // A condition as the page writes it: the engine keeps the rows it holds for, and says how many.
   "the Data place, kept to a condition": async (page, press) => {

@@ -7,10 +7,10 @@ Zemp Lite runs the Zeff engine inside this browser. Nothing is installed, there 
 ## Run the example
 
 1. The front page starts the engine and opens the app when it is ready. On the screen of projects that follows, press **Scratch project**, at the head of the column on the left. It holds worked examples to run and change.
-2. Press **Run**, or <kbd>⌘⇧↵</kbd> (<kbd>Ctrl ⇧ ↵</kbd> on Windows and Linux). The script runs from its first statement to its last.
+2. Press **Run**, at the right end of the row over the script, or <kbd>⌘⇧↵</kbd> (<kbd>Ctrl ⇧ ↵</kbd> on Windows and Linux). The script runs from its first statement to its last, and the foot of the window says how the run went.
 3. Read the note beside each statement: it says what the statement made. A note with more to show is a button; press it to unfold what the statement printed.
 
-![The Script place after a run: the script with its line numbers, a note beside each statement saying what it made, and under the tenth line the table it printed, with a warning above it.](the-script-after-a-run)
+![The Script place after a run: the script with its line numbers, a note beside each statement saying what it made, and under the tenth line the table it printed, with a warning above it; over the script the row with Check and Run at its right end, and at the foot of the window the run's sentence beside a green light.](the-script-after-a-run)
 
 ## The places
 
@@ -26,7 +26,7 @@ The icons down the left of the window are the places of the app. Point at one, o
 
 ## Change something
 
-Change a number in the script. The statement you changed is marked `edited · not run`, and the results under it `stale`, until the script is run again. Nothing you do in the Scratch project can be lost for good: it can be reset to its examples from the screen of projects.
+Change a number in the script. The statement you changed is marked `edited · not run`, and the results under it `stale`, until the script is run again; the foot of the window turns amber and says that the results are out of date, with **Run** beside the words. **Smaller code text** and **Larger code text**, the two letters A in the row over the script, set the size of the script and of its output. Nothing you do in the Scratch project can be lost for good: it can be reset to its examples from the screen of projects.
 
 ## Where to go next
 

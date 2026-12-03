@@ -2,21 +2,27 @@
 
 The keys the app answers to, place by place. On Windows and Linux, Ctrl takes the place of ⌘.
 
+The sign ⌃ is the Control key itself, on every computer.
+
 ## Anywhere in a project
 
 - <kbd>⌘K</kbd>: the list of commands.
 - <kbd>⌘1</kbd> to <kbd>⌘5</kbd>: the places, in the order of the icons down the left: Script, Data, Plots, Paper, Help. A browser has the same keys for its own tabs, and may keep them; each place is in the list of commands too.
 - <kbd>⌘↵</kbd>: run. Outside the script it runs the whole script; with the cursor in the script, the statement at the cursor.
-- <kbd>Ctrl `</kbd>: put the cursor in the console line, at the foot of the window.
+- <kbd>⇧⌘E</kbd>: export the project as a zip. Edge, and Firefox on Windows and Linux, keep these keys for a thing of their own: there the app does not take them, and `Project: export` in the list of commands does the same.
+- <kbd>⌃`</kbd>: put the cursor in the console line, at the foot of the window.
 
 ## In the script
 
-- <kbd>⌘↵</kbd>: run the statement the cursor is in, with the statements it needs.
+- <kbd>⌘↵</kbd>: run the statement the cursor is in, with the statements it needs, and move the cursor to the next statement. After the last statement the cursor goes to a new empty line under it. The key stands at the right end of the cursor's line, and can be pressed there.
 - <kbd>⌘⇧↵</kbd>: run the whole script.
 - <kbd>⌥↵</kbd>: unfold, or fold, the output of the statement the cursor is in.
 - <kbd>F1</kbd>: open Help at the page of the function the cursor is on.
 - <kbd>⇧F1</kbd>: show the card of the function the cursor is on, as resting the pointer on its name does: what it does, its usage, and what it matches in R and Stata. <kbd>Esc</kbd> takes the card away.
-- <kbd>Tab</kbd> indents. To leave the script by the keyboard, press <kbd>Esc</kbd> and then <kbd>Tab</kbd>.
+- <kbd>⌃Space</kbd>: open the list of names that fit what is typed. It opens by itself after two letters of a name, and after the dot that follows a name. <kbd>↑</kbd> and <kbd>↓</kbd> choose, <kbd>Tab</kbd> or <kbd>↵</kbd> takes the name marked, and <kbd>Esc</kbd> closes the list.
+- <kbd>Tab</kbd> indents, where no list is open. To leave the script by the keyboard, press <kbd>Esc</kbd> and then <kbd>Tab</kbd>.
+
+A bracket or a quote typed in the script, or in the console line, is closed after the cursor; typing its closing half steps over it. `Close brackets and quotes as typed`, in the list of commands, switches this off and on again, and the choice is kept in this browser.
 
 ## In the console line
 

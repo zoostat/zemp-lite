@@ -24,7 +24,7 @@ Press a word, a table or a figure of the page to put the cursor at its place in 
 
 A paper sets what a script writes with [export](help:export): a table as a Typst file, and a figure as SVG. The sample paper shows how a paper places each.
 
-**Run**, pressed in Paper, runs the scripts whose files the paper uses, and the page is set again with what they wrote. A file the paper lacks is named, with the script that writes it. When a script has changed since it wrote a table or a figure, the page says that the file is stale, until **Run** writes it again.
+**Run**, at the right end of Paper's row, runs the scripts whose files the paper uses, and the page is set again with what they wrote. A file the paper lacks is named, with the script that writes it. When a script has changed since it wrote a table or a figure, the page says that the file is stale, until **Run** writes it again.
 
 ## A paper as a PDF
 

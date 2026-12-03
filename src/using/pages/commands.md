@@ -12,11 +12,11 @@ Press <kbd>⌘K</kbd> (<kbd>Ctrl K</kbd> on Windows and Linux), or the field **S
 
 ## What is there
 
-- To run: `Run the script` and `Check the script`; and, with the cursor in the script, `Run the statement at the cursor`, `Run section`, `Run to here` and `Run from here`.
+- To run: `Run the script` and `Check the script`; with the cursor in the script, `Run the statement at the cursor`, `Run the statement and stay`, `Run section`, `Run to here` and `Run from here`; while a run goes, `Stop the run`; and after one, `Run: what the run said` and `Run: the run's facts`.
 - To move: `Place: Data` and the other places; `Open file:` with each file of the project; `Help: home`.
 - The panes: each is shown and hidden by its command, as `Script: show Project`.
 - The project: `Project: new script`, `Project: new folder`, `Project: add files` and `Project: export`.
-- The window: `Theme: dark`, `Code text: larger`, `Format the script`, `Output: clear`.
+- The window: `Theme: dark`, `Code text: larger`, `Close brackets and quotes as typed`, `Format the script`, `Output: clear`.
 - `Report a problem`, when something has gone wrong.
 
 ## Why use it

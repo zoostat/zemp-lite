@@ -6,13 +6,15 @@ Beside each statement a note says what it made; press one to see what the statem
 
 A note names what its statement made, in the engine's words: the name it bound, the type, and its size: for a frame its rows and variables, as `wages Frame · 15,571 × 13`, and for a fit or a test the observations it used, as `m3 RegFit · N 15,366`. A statement that only prints has the head of what it printed. A warning's code stands at the end of the note.
 
-![The Script place after a run with every output folded: beside each statement a note with a name, a type and a size, and nothing between the lines of the script.](the-notes)
+A dot before the note has the colour of what was made: plum for a frame, olive for a table, pink for a fit and orange for a plot. The dot repeats what the note's words say, so nothing rests on the colour alone; a number, a text or a list has none. A note too long for its place is cut short: rest the pointer on it, or reach it with the Tab key, to read it whole.
+
+![The Script place after a run with every output folded: beside each statement a note with a dot of its kind's colour, a name, a type and a size, and nothing between the lines of the script.](the-notes)
 
 ## Folding and unfolding
 
 A note with something to show is a button. Press it to unfold what the statement printed, under the statement; press it again to fold it. <kbd>⌥↵</kbd> does the same for the statement the cursor is in.
 
-**Fold all** and **Unfold all**, at the right end of the row over the script, act on every statement at once. An error stays unfolded. **Notes**, at the left of that row, hides the notes and shows them again.
+**Fold all** and **Unfold all**, in the row over the script, act on every statement at once. An error stays unfolded. **Notes**, at the left of that row beside **Project** and **Outline**, hides the notes and shows them again.
 
 An unfolded output has a line of its own at its head: the name of what the statement made, its line, how long it took, **Copy as text**, which copies what was printed, and **Fold**.
 

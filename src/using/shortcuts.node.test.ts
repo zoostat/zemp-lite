@@ -26,9 +26,17 @@ const HELD: Record<string, [string, string]> = {
     "margin",
     "⌘↵ runs the statement at the cursor with what it needs, and leaves the rest as it was",
   ],
-  "Ctrl `": [
+  "⇧⌘E": [
+    "names",
+    "⇧⌘E exports the project from every place, and is shown in Projects ▾ and in ⌘K",
+  ],
+  "⌃`": [
     "palette",
     "the console recalls what was typed, grows into a drawer, shrinks with Escape, and is emptied",
+  ],
+  "⌃Space": [
+    "completion",
+    "at the start of a statement the script's own names come first, then dataset, import and frame, then the rest",
   ],
   "⌘⇧↵": ["editor", "the script runs from the keyboard, with ⌘↵ and with ⌘⇧↵"],
   "⌥↵": ["margin", "⌥↵ unfolds and folds the output of the statement at the cursor"],

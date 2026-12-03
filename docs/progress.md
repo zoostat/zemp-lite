@@ -96,7 +96,9 @@ Opened on the owner's word, planned (`docs/releases/0.3.1.md`, 15 steps, split a
 
 **Done, step 14 `[function]`.** The note's dot (#247, K5): plum for a frame, olive for a table, pink for a fit, orange for a plot, each held apart from the accent, the teal and the colours of state in both themes, the words kept. The favicon (K3): the mark in cobalt, scalable with its dark colours, and at 16 and 32 pixels.
 
-**Next.** Step 15 `[function]`: Using Zemp Lite and its pictures, and `docs/spec/` brought to the Zeff head.
+**Done, step 15 `[function]`.** Using Zemp Lite says the app as it now is: twelve of its fourteen pages reworded (where Run and Check stand, one statement at a time and the cursor moving on, the foot and its four lights, ⇧⌘E, ⌃Space and the list of names, the closing of brackets, the dot and its colours, one count of decimals, Plots' empty state, **Projects ▾**), every piece held to the screen by a test, and the fourteen pictures taken afresh. `docs/spec/` is at Zeff `bd232f09`. What 0.3.2 built is listed for the coordinating session, for section 5 of the Zemp Specification and the design guide.
+
+**Next.** Step 16 `[engine]`: the pre-release routine, the measures, the two addresses and the release's notes; then the owner's word "Release 0.3.2".
 
 **For Zemp Lite 0.4, when it opens** (passed on by the coordinating session, 3 December): open decision #298, decided by the owner, the Plots and Data places keeping every script's latest run, with ‹ › on the strip (the Zeff register at aed1073c; the mockup `zemp-lite-plots-by-script-mockup.html` in the handbook folder). To be added to 0.4's checklist beside the Data place of #266; nothing of it is 0.3.2's.
 

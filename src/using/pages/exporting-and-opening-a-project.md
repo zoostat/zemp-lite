@@ -4,7 +4,7 @@ A project leaves the browser as one zip, and comes back from one: to keep it saf
 
 ## Exporting
 
-**Export project** saves the project as a zip on this computer. On the screen of projects, **Export** at the end of a project's row saves it without opening it, and the menu beside it has the same. With the project open, it is in **Projects**, at the top left; in the list of commands, as `Project: export`; and at the foot of the window, beside the reminder to export, when there is one.
+**Export project** saves the project as a zip on this computer. On the screen of projects, **Export** at the end of a project's row saves it without opening it, and the menu beside it has the same. With the project open, it is in **Projects ▾**, at the top left; in the list of commands, as `Project: export`; at the foot of the window, beside the reminder to export, when there is one; and on the keys <kbd>⇧⌘E</kbd> (<kbd>Ctrl ⇧ E</kbd> on Windows and Linux), from any place. Edge, and Firefox on Windows and Linux, keep those keys for themselves: there the menu and the command show none.
 
 **Export all projects**, at the foot of the column on the left of the screen of projects, saves every project of this browser, each as a zip of its own. A browser may ask, once, whether this site may save several files.
 

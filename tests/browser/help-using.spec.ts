@@ -113,6 +113,10 @@ test("a page of Using Zemp Lite opens from Topics, set in type, every word its f
     "Paper",
     "Help",
     "All projects",
+    // From 0.3.2 the page says what the foot offers after an edit, and names the code's size.
+    "Run",
+    "Smaller code text",
+    "Larger code text",
   ]);
   await expect(shown(page).locator("kbd")).toHaveText(["⌘⇧↵", "Ctrl ⇧ ↵", "⌘1", "⌘5"]);
   await expect(shown(page).locator("code")).toHaveText(["edited · not run", "stale"]);
@@ -152,6 +156,10 @@ test("links go from one page to another and to the engine's pages, each into the
     // From 0.3.1 the card of a function is shown by the keyboard too.
     "⇧F1",
     "F1",
+    // From 0.3.2 the section on the list of names that opens as one types names its keys.
+    "Tab",
+    "↵",
+    "⌃Space",
     // From 0.3 the section on running an example names the keys that run one.
     "⌘↵",
     // From 0.3.1 it names the key that runs a statement tried in the console.

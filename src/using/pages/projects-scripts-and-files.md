@@ -4,7 +4,7 @@ A project is a folder of scripts and data kept in this browser: make one, fill i
 
 ## Projects
 
-The screen of projects lists the projects this browser keeps, as a table, the one opened last first: each with its scripts, how its last run went here (clean, with warnings, stopped by an error, or not run), its size, and when it was opened and exported. Press a row to open its project. **Find a project**, over the table, keeps the rows whose name, or a script's name, holds what you type. In the column on the left, **New project** makes one, with a first script, and **Scratch project** is always there, with its examples, for trying things. From inside a project, **All projects**, at the foot of the icons down the left, goes back to the list. **Projects**, at the top left, opens a short list for the project as a whole: back to all projects, export it, rename it, report a problem.
+The screen of projects lists the projects this browser keeps, as a table, the one opened last first: each with its scripts, how its last run went here (clean, with warnings, stopped by an error, or not run), its size, and when it was opened and exported. Press a row to open its project. **Find a project**, over the table, keeps the rows whose name, or a script's name, holds what you type. In the column on the left, **New project** makes one, with a first script, and **Scratch project** is always there, with its examples, for trying things. From inside a project, **All projects**, at the foot of the icons down the left, goes back to the list. **Projects ▾**, at the top left, opens a short list for the project as a whole: back to all projects, export it, rename it, report a problem.
 
 Each project in the table has **Open** and **Export** at the end of its row, and beside them a menu: **Rename**, **Duplicate**, **Export project** and **Delete**. The Scratch project cannot be renamed or deleted; it can be duplicated into a project of your own, and reset to its examples.
 
@@ -29,7 +29,7 @@ If you rename, move or delete a file that a script names, the app says which scr
 
 ## Taking a project out
 
-**Export project** writes the whole project as one zip: its scripts, its data and what its runs wrote. **Open project**, on the screen of projects, opens such a zip again, here or in another browser.
+**Export project**, or <kbd>⇧⌘E</kbd> from any place, writes the whole project as one zip: its scripts, its data and what its runs wrote. **Open project**, on the screen of projects, opens such a zip again, here or in another browser.
 
 ## A project that names another Zeff
 
