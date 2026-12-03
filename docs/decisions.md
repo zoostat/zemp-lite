@@ -3876,3 +3876,11 @@ The wait is there at the trial address every time and at the address once in fou
 
 **Engineering choices of the plan.** The order is the draft's: the faults first, then the editor, the controls, the polish, Help, the routine. The checks of the address are run here before each commit, and GitHub's check of a step is read before the next is committed, as from step 12b of 0.3.1.
 
+## 3 December 2026: release 0.3.2, step 1: the release opened
+
+**The owner's answer ("go").** **The script alone**, in the menu **Export ▾**, is the script set as a PDF with no output: option A, which "go" takes. The script's own file stays where it is saved today, from the Project pane.
+
+**Done, step 1.** Version `0.3.2-dev` in the seven places that carry it (the two package files, the two crates' manifests and lock files, and the Paper module's list of dependencies). `docs/spec/` is the copy at the Zeff repository's commit b5b2d1ac, each of its ten files taken from the commit itself and compared byte for byte; two had changed since the copy of 0.3.1 (the register and the Zemp Specification). Nothing of the app changes.
+
+**The progress record** has release 0.3.1 folded into one paragraph, with what is carried from it.
+

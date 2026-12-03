@@ -268,16 +268,61 @@ Date: 17 October 2026 · Source: Zeff Specification section 15, Zemp Specificati
 | 239 | A row whose `case` condition is `NA` falls silently into the catch-all `_`: 211 workers with no wage were classed "low" with no note | Recommended A: the rule kept (as dplyr's `case_when`), and a warning counting the rows that reached `_` because a condition was `NA`, naming the variables and suggesting an arm `is_missing(x) => ...`; B: R's rule, such a row `NA` with the same count; C: Stata's rule, not proposed; D: the help pages alone; at 0.11.0 | decided 27 November 2026 (the owner: "A: keep it, warn"): the rule of section 5.1 kept, and a warning counting the rows that reached `_` because a condition was `NA`, at 0.11.0 |
 | 240 | The everyday data options #99 placed after 1.0: which come forward to 0.12.0, so that 1.0's data management is not short of what a user meets in the first week | Recommended B: nine at 0.12.0 (the median and quartiles in `summary`, mixed directions in `sort`, two cut-offs in `winsorize`, `by:` and `weights:` in `sample`, running maximum and minimum, rounding to a multiple, equal-width bins, centring without scaling, and a new `data.expand(times:)`); the other eight after 1.0 as #99 ruled; A: all seventeen; C: none | decided 27 November 2026 (the owner: "Go with B"): D1 to D9 at 0.12.0, #99's ruling on question 3 amended for D1 to D8 alone; D10 to D17 after 1.0; the catalogue's rows amended, and a row added for `expand`, at the opening of 0.12.0 |
 | 241 | Rating scales: reversed items, rescaling, weighted row scores and Guttman scaling, and a forgotten reversal caught | Recommended: endpoints declared, never taken from the answers; a warning in `reliability` naming an item that runs against the others, and KR-20 named for binary items, both at step 10 of 0.10.0; `rescale(x, from:, to:, reverse:)` and `weights:` of `row` at 0.12.0; `scalability(items, method: guttman \| mokken)` at 1.26; the sample script's section 12 corrected to score `eng4` reversed | decided 27 November 2026 (the owner: "Go with A, pass it on"): the principle adopted (endpoints declared, never taken from the answers; a forgotten reversal warned of, never reversed silently); S1 and S2 built at step 10 of 0.10.0; S3 `rescale(x, from:, to:, reverse:)` and S4 `weights:` of `row` at 0.12.0; S5 `scalability(items, method: guttman \| mokken)` at 1.26; rows of the catalogue added and amended at the opening of 0.12.0 |
-| 242 | The size of 0.12.0: the bridges to R and Python and, by the rulings of 27 November 2026, four new names and some thirty-six options in one release; and section 14, which says 0.12.0 adds no function | Recommended A: two releases, 0.12.0 "Data and lists" with #233 F1 to F6, #235 to #238, #240 D1 to D9 and #241 S3 and S4, then 0.13.0 "Bridges" with #152, #161 and #162, so that the bridges and the translation page are built on the names that freeze; B: the other order; C: one release, the joins on the nearest date or within a range (#237, J2) moved after 1.0; D: one release as it stands; in every option the row of 0.12.0 and the count of 1.0's functions in section 14 corrected | open; raised 27 November 2026 by the owner ("Yes, record it"); the owner's to decide; deadline the opening of 0.12.0 |
+| 242 | The size of 0.12.0: the bridges to R and Python and, by the rulings of 27 November 2026, four new names and some thirty-six options in one release; and section 14, which says 0.12.0 adds no function | Recommended A: two releases, 0.12.0 "Data and lists" with #233 F1 to F6, #235 to #238, #240 D1 to D9 and #241 S3 and S4, then 0.13.0 "Bridges" with #152, #161 and #162, so that the bridges and the translation page are built on the names that freeze; B: the other order; C: one release, the joins on the nearest date or within a range (#237, J2) moved after 1.0; D: one release as it stands; in every option the row of 0.12.0 and the count of 1.0's functions in section 14 corrected | decided 28 November 2026, settled by #252: two halves, the data and lists at 0.12.0, the bridges last, at 0.15.0, after two releases of methods |
 | 243 | Zemp Lite on phones and tablets | Phones: no layout and no test, as #33 ruled for 1.0, and the phone rules of the design guide withdrawn; tablets: recommended, a tablet held sideways (1,024 pixels wide or more) treated as a small laptop and tested at that width, a tablet held upright told, as a phone is, that the app is made for a wider screen | phones decided 27 November 2026 (the owner: "zeff-lite is not built for mobile usage as of now. Tablets may be."); tablets decided 28 November 2026 (the owner: "Yes, all three"): option A, a tablet held sideways a small laptop, tested at 1,024 × 768; built at Zemp Lite 0.3.1 |
 | 244 | The accent colour: cobalt in place of the logo's violet | Decided: cobalt, `#2448A8` in light and `#9db2ff` in dark, for the logo, the Lite badge, the filled button, links and selections on the website and in Zemp Lite; function names in code turn teal and operators slate grey, so that no word of code looks like a button; figures keep the Okabe–Ito palette and viridis | decided 27 November 2026 (the owner: "I choose cobalt."); built at Zemp Lite 0.3.1 (placed 28 November 2026 by the owner), and on the website when it is next rebuilt |
 | 245 | Zemp Lite revamped: the front page, the projects screen, a side menu of places, and each place laid out for the most room | Decided as drawn in the mockup of 27 November 2026: the front page "Reproducible empirical research, in your browser."; projects as a table; one slim top bar and one thin line below; a side menu of icons named on hover (#33 amended); a toolbar row in Script and in Paper; the Project panel in Script and Paper only; Data, Plots, Paper and Help laid out for space; for computers only (#243), in cobalt (#244) | decided 27 November 2026 (the owner: "Yes, record it"); built at Zemp Lite 0.3.1 (placed 28 November 2026 by the owner); revises #146, #203 and #220 where they differ |
 | 246 | Which independencies `g.implied_independencies()` lists: section 7.3 says "the basis set, as dagitty returns it", and dagitty has two lists that could be meant | Recommended A: one statement for each pair of observed variables with no edge between them that some set of observed variables separates, with a smallest such set (dagitty's default, `type = "missing.edge"`), since the catalogue's row 431 and #158 both speak of two variables and a conditioning set tested by one partial correlation; dagitty's `basis.set` (one statement to a variable, several variables at once) and `all.pairs` stay with the `type:` option of #99 | open; raised 28 November 2026 at step 13 of 0.10.0; taken as recommended under the standing instruction and built at that step, the owner's to overturn; deadline the close of 0.10.0 |
-| 247 | Zemp Lite after 0.3.1: eight things the revamp's mockup drew that the build left for a ruling (a page "Coming from R or Stata", working with no network, a favicon, ⇧⌘E, coloured dots on the notes, a regression on the front page, past runs, the numbering of a paper's figures) | Recommended: the page made from the engine's sections, working with no network, the favicon and ⇧⌘E at Zemp Lite 0.4; the dots left out; the front page's example a regression whose whole print fits; past runs with the run records at Zemp Lite 0.5; figures numbered in the paper's order, as built | open; raised 28 November 2026 by the Zemp Lite session at the close of 0.3.1; the owner's to decide; deadline the planning of Zemp Lite 0.4 |
+| 247 | Zemp Lite after 0.3.1: eight things the revamp's mockup drew that the build left for a ruling (a page "Coming from R or Stata", working with no network, a favicon, ⇧⌘E, coloured dots on the notes, a regression on the front page, past runs, the numbering of a paper's figures) | Recommended: the page made from the engine's sections, working with no network, the favicon and ⇧⌘E at Zemp Lite 0.4; the dots left out; the front page's example a regression whose whole print fits; past runs with the run records at Zemp Lite 0.5; figures numbered in the paper's order, as built | decided 28 November 2026 by the owner: A for all eight, the coloured dots of K5 included; K1 to K6 and K8 at Zemp Lite 0.4, K7 at Zemp Lite 0.5 |
 | 248 | `fit.check`: the line under a warning, what the check gives back, and an exposure that is instrumented | Recommended A for each: the line under a warning is `= help:`, the one kind the engine prints (the example of section 7.3 had `= note:`); the check gives back a table of the regressors with the part of each in the graph, under a line saying whether they are sufficient; for a fit of `ivreg` whose exposure is instrumented the back-door paths are not held against the regressors, and W0510 is given all the same | open; raised 28 November 2026 at step 15 of 0.10.0; taken as recommended under the standing instruction and built at that step, the owner's to overturn; deadline the close of 0.10.0 |
 | 249 | `iv.exclusion_check`: a code for an instrument that fails, whether the check also says that the graph relates the instrument to the exposure, and a regressor that the exposure brings about | Recommended A for each: a failed instrument is warned of under a new code, W0512, with the path named, as `check` warns under W0510 and W0511; the table has a third line, whether the graph relates the instrument to the exposure, and a note when it does not, which is no failure of the exclusion restriction; a regressor of the fit that is a descendant of the exposure fails the check, which the rule as worded would miss | open; raised 28 November 2026 at step 16 of 0.10.0; taken as recommended under the standing instruction and built at that step, the owner's to overturn; deadline the close of 0.10.0 |
 | 250 | What `g.instruments()` counts as an instrument, and which conditioning set it lists | Recommended A for each: the conditions of `exclusion_check` (every arrow out of the exposure removed, no descendant of the exposure or of the outcome held fixed) with relevance made a condition, so that what the one lists the other passes; each instrument once, with the smallest set, the first by the names | open; raised 28 November 2026 at step 17 of 0.10.0; taken as recommended under the standing instruction and built at that step, the owner's to overturn; deadline the close of 0.10.0 |
 | 251 | `g.implied_independencies(data:)`: the adjustment of the p values, the test and its interval, and variables that are not numbers | Recommended A for each: `adjust:` with the methods of `p_adjust`, `holm` by default, the unadjusted p value printed beside it; the t test of the partial correlation with Fisher's interval, as `cor.test` has them; a yes or no and a category of two levels as 1 and 0, a category given held fixed level by level, a category of more levels on either side not tested | open; raised 28 November 2026 at step 18 of 0.10.0; taken as recommended under the standing instruction and built at that step, the owner's to overturn; deadline the close of 0.10.0 |
+| 252 | Two releases of methods before 1.0: everyday models and diagnostics at 0.13.0; designs, panels and the psychometric basics at 0.14.0; the bridges at 0.15.0 | Decided as proposed, with the psychometric basics in place of regression discontinuity, which stays at 1.9 | decided 28 November 2026 by the owner ("I want psychometric basics", then "Record it"); section 14 and the catalogue amended at the opening of 0.12.0 |
+| 253 | Taking a column out of a frame, and how a column prints | Decided: `f["x"]` kept, no shorter form (`f{x}`, `f<x>`, `x@f` and `f$x` weighed); `f.values(x)` added; a column, and a list of plain values, printed across the line as R prints a vector, up to 100 values before the count (option A, extended to lists) | the form decided 29 November 2026 by the owner ("Keep f["x"]"), amended the same day: `f.values(x)` added at 0.12.0; the print decided 30 November 2026 by the owner ("Yes, record it"), at 0.12.0 |
+| 254 | Brackets and quotes closed as they are typed in Zemp Lite's editor and console line | Decided as proposed: the closing half put in, stepped over, deleted with its pair, a selection wrapped; on by default, switched in ⌘K | decided 29 November 2026 by the owner ("Yes, record it"); at Zemp Lite 0.4 |
+| 255 | A run key on the cursor's line, and a result's heading without its value (Zemp Lite) | Decided: ⌘↵ alone, on the cursor's line at the right end of the code, running the statement as ⌘↵ does; a heading names what the statement binds or calls, never what it printed | decided 29 November 2026 by the owner ("Yes, record both"); at Zemp Lite 0.4, the heading sooner if a patch is due |
+| 256 | `frame(u)`: a variable named after its binding, as R's `data.frame(u)` names it | Decided: a bare binding inside `frame(...)` is `name = name`; mixed with definitions; an expression still needs a name | decided 29 November 2026 by the owner ("Yes, record it"), with `u.frame()` added the same day ("Yes, add it"); at 0.12.0 |
+| 257 | The cursor after ⌘↵, a result kept with its statement as lines are added, and the view after ⌘↵ (Zemp Lite) | Decided: ⌘↵ moves the cursor to the next statement, with **Run the statement and stay** in ⌘K; a result and its note never move away from their statement, mending a fault of 0.3.1; after ⌘↵ the view shows the statement's result, following the result rather than the cursor | decided 29 November 2026 by the owner ("Yes, record both"), the view added 30 November 2026 ("Yes, record it"); at Zemp Lite 0.4, the fault sooner if a patch is due |
+| 258 | Changing an item of a list: a clearer message for `x[4] = 4`, and `update` on a list | Decided: Z0315's help writes `append` and `update` where a value was to be changed; `update(list, at:, to:)` gives a new list with items replaced, the frame's `update` given a home for lists | decided 29 November 2026 by the owner ("Yes, record it"); at 0.12.0 |
+| 259 | Rows by position: `data.rows(2..3)`, and the numbers a printed part of a frame shows | Decided: `u.rows(at:)` gives the rows at positions and `u.rows(except:)` every row but those, and Z0221's help names it; a printed part of a frame keeps its rows numbered from 1, and `positions: true` on the verbs that pick rows adds their old positions as a variable | decided 29 November 2026 by the owner: `rows` ("Yes, record it"), at 0.12.0; the print as now, option A ("From 1, as now") |
+| 260 | Dropping a list's item by position, R's `x[-2]` | Decided: `drop(list, at:)` gives a new list without the items at those positions, the frame's `drop` given a home for lists | decided 29 November 2026 by the owner ("yes"); at 0.12.0 |
+| 261 | Statistics and arithmetic of a list, as R's numeric vector has them | Decided: lists stay containers; statistics and arithmetic are taken of a frame's variable, and the messages for `mean(x)`, `x * 2` and `round(x)` on a list write the form that works | decided 29 November 2026 by the owner ("Yes, record it"); the messages at 0.12.0 |
+| 262 | Completion as one types: when the list opens, what a row shows, and what comes first (Zemp Lite and the language server) | Decided: open after two characters, at once after `.` or inside a call; a row is the name and its kind, the usage beside; the script's names first, only what fits after `x.`; mending a fault of 0.3.1 against section 12; the look of a mockup approved (the panel beside the list for a binding, a variable and a value, the list's foot, the signature help) | decided 29 November 2026 by the owner ("Yes, record it"), the look 1 December 2026 ("Yes, record it"); at Zemp Lite 0.4, the fault where it lies |
+| 263 | Where Zemp Lite's controls sit: Run, Check and the code size only where code is edited, a shorter Export, and no ellipses | Decided: the top bar keeps what every place needs; Script's and Paper's rows carry the code size, Check (Script) and Run; **Export ▾** a menu; the run's line at the foot alone; no label ends in "…"; Help's home says checked against R; the line at the foot a bar of parts, the run's light and one sentence with its time, its warnings or error a button (option A of a mockup) | decided 29 November 2026 by the owner ("yes record it, only don't use "...""), the foot 1 December 2026 ("A, record it"); at Zemp Lite 0.4 |
+| 264 | Zemp Lite 0.4 in two, and the Article template's paper | Decided: 0.4 on Zeff 0.9.0 (the faults, the editor, the layout, the polish, four of #247) and 0.4.1 with Zeff 0.10.0 (the methods, Paper's second stage, two of #247); the Article template on A4 by default, US Letter one setting away | decided 29 November 2026 by the owner: the split ("break 4 into 2 instead 0.3.2"), and A4 by default ("Yes, A4"), amending #124; the numbers and the division revised by #267 |
+| 265 | Five examples of each variable in `describe` | Decided: the first five distinct values that are not missing, in the order they first appear; fewer when a variable has fewer, `…` when it has more; the column headed `examples` (the owner's first proposal, without repeats) | decided 30 November 2026 by the owner ("Yes, record it"); at 0.12.0, with #253 |
+| 266 | The Data place redesigned: Data the values, Variables the dictionary, one card for both; edits in Variables written as statements (Zemp Lite) | Decided: Data's heads only name, type in words and the missing count, a column's card opened by its head, **Columns ▾**; Variables one row a variable after SPSS's Variable View, with label, values, missing, measure and panel role, a sketch and a summary; one card for the chosen variable in both; an edit of name, label, value labels, type or levels shown as the statement it writes, with **Add to script** | decided 1 December 2026 by the owner ("Yes, with edits"); at Zemp Lite 0.4 |
+| 267 | Zemp Lite 0.3.2 before Zeff 0.10.0, and 0.4 with it (revising #264) | Decided: 0.3.2 on Zeff 0.9.0 (the faults, the editor, the controls and the foot, the polish, the favicon, ⇧⌘E, the notes' dots); 0.4 opening on Zeff 0.9.0 when 0.3.2 is released, with the Data place of #266, working with no network and Paper's second stage, and carrying Zeff 0.10.0 when it is tagged for the methods, "Coming from R or Stata" and the front page's regression | decided 1 December 2026 by the owner ("redistribute between 0.3.2 and 0.4.0 so that one can be released before 0.10") |
+| 268 | A result made by a project function, so that `report`, `estimates`, `ci` and printing work for an estimator written in Zeff | Recommended A: one constructor, `result(estimates: Frame, n_obs: Int, method: Str)`, the frame holding `term`, `estimate` and `std_error` (with `ci_lower` and `ci_upper` optional), giving a value of the result interface; placed in a release before 1.0.0 | 0.11.0 (to be placed before 1.0.0) |
+| 269 | The help page a private helper in `functions/` must carry | Recommended A: a function whose name starts with `_` needs only the summary line, as a function in a script does (W0303 without it); public functions keep the full page of Z0319 | 0.11.0 |
+| 270 | The variables of a formula inside a project function | Recommended A: `drop_missing` accepts a `Formula`, meaning every variable it names, and `f.variables()` lists them; at once, Z0101's message names the type when a bare name is a parameter holding a value of another type | 1.2 (the message: engineering, at once) |
+| 271 | `bootstrap` of a function that gives several numbers | Recommended A: `bootstrap(f, data, reps:)` accepts `Fn(Frame) -> Record` of named numbers as well as `Fn(Frame) -> Float`, and gives a standard error and an interval for each | 1.6 |
+| 272 | Comparing two sets of coefficients in a project function | Recommended A: no addition; the `Vector` of 1.15 gives `coef()` as a vector, so that `max(abs(new - old))` can stop an `iterate` | 1.15 |
+| 273 | A block whose value begins with a minus sign, `if p <= 0 { -Inf } else { … }` | Recommended A: allowed directly after `{` on the same line, and refused elsewhere with Z0305 and its help, as section 3.1 says; the engine's present silent `Nothing` is a fault, fixed as engineering at once | 0.11.0 |
+| 274 | Formulas built inside a project function: a list of variables or terms, and a new outcome | Recommended A: a `Vars` or `Terms` parameter stands for its variables in a formula as a `Var` parameter already does, and `f.with_outcome(v)` gives the formula with another outcome | 0.11.0 (with #268) |
+| 275 | `iterate` as a loop of fixed length, for a simulated path or a chain | Recommended A: without `done:`, `iterate` runs exactly `max:` passes with no W0805; with `keep: true` the list begins with the starting state | 0.11.0 |
+| 276 | Words reserved for later use that are everyday words of statistics (`trait`, `type`) | Recommended B: keep all eight reserved, since freeing a word later breaks nothing and reserving one does; at 1.15, when user-defined types are designed, free those with no use | 1.15 |
+| 277 | W0101 when a script binds `n` | Recommended A: no warning for `n`, whose function `n()` is used only inside a frame's methods, where a binding cannot hide it; widened by #290 | 0.11.0 |
+| 278 | A frame from a list of records | Recommended A: `frame(list)` makes one row a record, the fields as variables, as R's `do.call(rbind, …)` and dplyr's `bind_rows` | 1.1 |
+| 279 | Shuffling rows or a column | Recommended A: `sample(..., order: original \| drawn = original)`, `drawn` giving the rows in the order drawn as R does; settled with `permutation_test` | 1.6 |
+| 280 | A single time series without a unit | Recommended A: `panel(time: t)` with `unit:` optional, so that `lag`, `lead` and `diff` work on one series | 1.2 |
+| 281 | `len` of a list of variables and a column chosen by a `Var` | Recommended A: `len(vars)` counts the variables, and `data[v]` accepts a `Var` as `data["name"]` | 1.1 |
+| 282 | A variable passed through `iterate`'s `args:` from a script | Recommended A: in `args:`, a bare name given to a `Var` parameter of the step function is a column, as in a call | 1.1 |
+| 283 | `digamma` and `trigamma` in `core` | Recommended A: both added to `core` before 1.0.0, exact to the accuracy of `log_gamma`, since `core` freezes at 1.0 and a name added after it breaks every script that binds it | 0.11.0 |
+| 284 | Notes printed by the steps inside a project function | Recommended A: inside a project function, the engine's notes from its steps are kept in the run record and not printed; the function's own `note()` and every warning still print | 0.11.0 |
+| 285 | A list added as a column | Recommended A: `add(x = list)` accepts a list of exactly the frame's number of rows, in row order, and refuses any other length | 1.1 |
+| 286 | Every row of one frame beside every row of another | Recommended A: `cross` of #233 also takes frames, `cross(data, centres)`, giving each row of the first with each row of the second; decided before `cross` is built at 0.12.0 | 0.12.0 |
+| 287 | A running minimum and maximum | Recommended A: `stat:` of `running` gains `min` and `max`, as R's `cummin` and `cummax` | 1.1 |
+| 288 | Noncentral t, chi-squared and F distributions | Recommended A: `ncp: Float = 0` on `dist.t`, `dist.chi2` and `dist.f`, with exact `pdf`, `cdf`, `quantile` and `draw`, as R's `ncp`; before `power.t_test` and its siblings need them | 1.1 |
+| 289 | Two columns joined end to end | Recommended A: `append` takes columns as it takes lists, `a.append(b)` giving one column of both, as R's `c(a, b)`; built with #233's stacking | 0.12.0 |
+| 290 | W0101 only where a hidden function is then called (widening #277) | Recommended A: a binding with a function's name warns at the first call that the binding hides, not at the binding; `n`, `df`, `scale` and the like bound and never called as functions draw no warning | 0.11.0 (with #277) |
+| 291 | Reducers of an expression: `d.sum(w * y)`, `aggregate(s = sum(w * y))` | Recommended A: wherever a reducer of `data` (`sum`, `mean`, `variance`, `sd`, `median`, `min`, `max`, `quantile` and their kin) takes a variable, it also takes an expression over the frame's variables, computed row by row and then reduced, with W0201 counting the rows where it is missing; the mappings of plots keep #107's rule | 0.11.0 |
+| 292 | `y ~ .` in every model, and what it leaves out | Recommended A: `.` allowed in every model's formula before 1.0.0; its expansion printed under the result and kept in the run record; the outcome, columns derived from it (by lineage), the panel's unit and time, weights, the cluster and fixed-effect variables, identifiers and constant columns left out by name; nominal labelled codes entered as categories; a change in what `.` means since the last run noted; `(.)^2` for every two-way interaction | 0.11.0 |
+| 293 | A formula's controls taken from a causal graph | Recommended A: a term `adjusting(g, exposure: x)` that becomes the graph's adjustment set for the formula's outcome, printed as `.` is under #292, and refused with the graph's reason when no set exists; the name the owner's | 1.1 |
+| 294 | Values taken out of a matrix result (`correlation`, `covariance`, `vcov`, `vif`) | Recommended A: a `Table` of a matrix result gives its values, `t.value(row, column)` a Float and `to(t, Frame)` a frame with the row names as the first variable; `x.correlation(y)` of two variables a Float; settled before 1.0.0, so that the `Matrix` of 1.15 can be added beside it without changing what these functions return | 0.11.0 |
+| 295 | Hyperbolic functions in `core` | Recommended A: `sinh`, `cosh`, `tanh`, `asinh`, `acosh` and `atanh` added to `core` before 1.0.0, with `digamma` and `trigamma` (#283), in the one pure-Rust implementation of the elementary functions | 0.11.0 |
+| 296 | A running sum or product from the last row | Recommended A: `running(x, stat:, from: first \| last = first)`, `from: last` accumulating from the last row up, as R's `rev(cumsum(rev(x)))`; with the `min` and `max` of #287 | 1.1 |
 | 204 | `curve`: `type:` required, how the result is read, weights | Recommended A for each: `type:` has no default; the area by `statistic()`, the points by `estimates()`, the figure by `plot()`; rows counted by their weights, frequency or sampling | decided at 0.9.0, step 14, under the standing instruction (A); the owner's to overturn before 1.0 |
 | 203 | One layout of three panes on every page (Zemp Lite) | Every place (Script, Data, Plots, Help) has a left pane, the place in the middle and a right pane, each pane opened and closed by its own link; the Panes layout, the Margin link and the Objects panel are removed; Run unfolds every output; revises #174 and #176 (R2) | decided 21 November 2026 (the owner's ruling, given in the Zemp Lite session, passed on in the shared notes and confirmed by him in the Zeff session on 22 November 2026); Zemp Lite 0.2.1, on Zeff 0.8.0 |
 | 202 | `margins`: the average under weights, the call with no variable, the reference distribution, the printed table, a category under `type: mem` | Recommended A for each: the average weighted by the fit's weights; with no variable named, the adjusted prediction; Student's t on the fit's degrees of freedom after `reg`; the table of step 11a; a category held at the shares of its levels | (a), (c) and (d) decided at 0.9.0, step 11a, under the standing instruction (A), (d) shown to the owner; (b) and (e) built at step 11b (22 November 2026); the owner's to overturn before 1.0 |
@@ -553,6 +598,8 @@ The plan requires these to be adopted or dropped by 0.7.0; deciding now removes 
 | In 1.9 | One coherent Design release with randomisation and survey designs | A year's wait |
 
 *Recommendation.* 1.9.
+
+*Since (28 November 2026, #252).* The power functions come before 1.0 after all, at 0.13.0: `power.t_test`, `power.proportion_test`, `power.anova`, `power.reg` and `mde`, with the non-central t and F they need.
 
 ### 16. `survey()` in 1.0
 
@@ -2552,6 +2599,8 @@ The proposal also names four plots as candidates for 1.0 (`residual_plot`, `pred
 
 **The owner's decision (11 November 2026).** "Option A." A derived plot of a result is a method named `<kind>_plot`, one per kind of figure, defined once per result type in the package that owns the type, its variants given by a `kind:` option; `fit.plot()` stays each result type's default view, the one definition rule 6 of section 8.1 allows. Release 1.0 has `fit.plot()` and `fit.coef_plot()` only (step 30 of 0.7.0, which states the convention in their help pages). `residual_plot`, `prediction_plot` with `predict(se: true)` and `influence_plot` are planned for 1.2 with basic econometrics; the ROC figure is `fit.curve(type: roc).plot()` (#112), with no `roc_plot`. The rows of the models table of #113 written as `fit.plot(type: …)` are renamed to this convention in the documentation step of 0.8.0.
 
+*Since (28 November 2026, #252).* Five result plots come before 1.0, each a `_plot` method in the convention fixed here: `prediction_plot`, `event_plot` and `binscatter` at 0.13.0, `scree_plot` and `loadings_plot` at 0.14.0.
+
 ### 121. Diagrams: one layout engine, positions in the script for export, SEM path diagrams and the model builder
 
 Raised on 11 November 2026 by the owner's proposal on diagrams (`docs/proposals/zeff_diagrams.md`, decisions D2 and D4 to D10; D1 is #119 and D3 is part of #118). Causal graphs (`g.plot()`, 0.10.0), flowcharts, SEM path diagrams and pipeline graphs are all nodes and edges, and the proposal draws them with one engine.
@@ -2686,6 +2735,8 @@ Raised on 11 and 12 November 2026 by the owner, after reviewing a mockup of a Ty
 **The owner's decision (12 November 2026).** "A except table builder." Option A is adopted for items 1 to 4, 6 and 7: the `.typ` document with its settings file beside it, plain ```` ``` ```` chunks and `` `= value` `` inline values, the Article template as the default with the other templates, the nine-tab Document settings dialog, the nine enhancements and the outputs. Item 5, the table builder, is not adopted. A table is a `report()` statement in a script, used in the document by name, and its look across the document is set in the Tables tab of Document settings; the Tables tab has no button for a builder, and a double-click on a table in the preview opens the `report()` statement it comes from, as for any other result. The seven `report()` options and four statistics proposed for the builder are not adopted with it; any of them may be proposed on its own later. The two settings stand as written in option A: US Letter, as Quarto's default, and stars off. With this entry the syntax of the `RichText` type that #119 reserves is Typst markup, and `fit.equation()` is planned for 1.2. The report-document part of #73 is read with this entry; #73 itself stays open for its deadline at 0.8.0, and the Zemp Specification, section 8, gains the design when the report document's release is planned, logged in `docs/spec_changes.md`.
 
 *Amended by #141 (13 November 2026).* The report document is written in Markdown, in a `.zmd` file, not in Typst; Typst stays the PDF typesetter underneath. Its settings, templates, enhancements and dialog carry over, and HTML of Quarto's quality and HTML slides join its outputs.
+
+*Amended (29 November 2026, #264).* The Article template's default paper is A4, not US Letter; Letter is one setting away.
 
 ### 125. Zemp Lite only, with Zemp Studio later
 
@@ -3432,6 +3483,8 @@ Raised on 16 November 2026 with #162. Under the plan of #113 (11 November 2026),
 **Recommended: A.** The owner's word is asked: it reopens #113. Deadline 1.1, since release 1.2 is planned at the close of 1.1.
 
 ## Raised from the owner's questions
+
+*Since (28 November 2026, #252).* Poisson with fixed effects (PPML, at 0.13.0) and the two-period `did` (at 0.14.0) now come before 1.0. This entry's question stands for the wild cluster bootstrap and the staggered `did`.
 
 ### 164. Orthogonal polynomials of a continuous variable in a formula
 
@@ -5113,6 +5166,8 @@ The order matters for one reason. The translation page is generated from the "Co
 
 *Recommendation.* A. The owner's choices are whether to split the release, the order of the two halves, and their names. The order of steps inside each release, and which of them are `[engine]`, are engineering, decided when the checklist is written. Deadline: the opening of 0.12.0, before its checklist is written.
 
+*Decided (28 November 2026, by #252).* The release is split, the data first: 0.12.0 "Data and lists" carries the rulings of the table above, and the bridges come last before 1.0, as option A reasons, but at 0.15.0 "Bridges", after the two releases of methods that #252 places at 0.13.0 and 0.14.0. The corrections to section 14 that this entry names are made at the opening of 0.12.0, with those of #252.
+
 ### 243. Zemp Lite on phones and tablets
 
 Raised and ruled in part on 27 November 2026 by the owner, while looking at a new layout for Zemp Lite: "I want best space utilization. Also I want to record that zeff-lite is not built for mobile usage as of now. Tablets may be."
@@ -5221,6 +5276,15 @@ Raised on 28 November 2026 by the Zemp Lite session at the last step of Zemp Lit
 *Where the polish of #232 stands.* Two of its ten came with #245's drawing: P5 (**Start** in the case of the other buttons) is built, and P7 (the project screen's cards and its Recent card) is overtaken by the projects as a table. The other eight stand for Zemp Lite 0.4.
 
 *Recommendation.* K1 A, K2 A, K3 A, K4 A, K5 B, K6 A, K7 A, K8 A. The owner's choices are which of these Zemp Lite gains and when; K5 is a matter of look, and K2 of what the front page may promise. The exact sizes, the colours of K5 if it is taken, the key's fallback and the order of building are engineering. Deadline: the planning of Zemp Lite 0.4.
+
+*Decided (28 November 2026).* The owner, asked which ruling "Go with A" was for: "#247: A for all eight". So K5 is A, against the recommendation: each note beside the script carries a small dot in a colour for its kind (a frame, a table, a fit, a plot), its words kept, so that the kind is never told by colour alone. Placed under section 15 of the Zemp Specification:
+
+| At | What |
+| --- | --- |
+| Zemp Lite 0.4 (Zeff 0.10.0) | K1, the page "Coming from R or Stata" under **Start here**, made at the build from the carried engine's sections; K2, the app working with no network once loaded, its files kept and checked as the engine's are, the front page saying so only once a test with the network cut passes; K3, the favicon in cobalt; K4, ⇧⌘E for **Export project…**; K5, the dots; K6, a regression on the front page whose whole print fits; K8, a paper's figures and tables numbered in its order, as built |
+| Zemp Lite 0.5 (Zeff 0.11.0) | K7, **Past runs** in the Project pane, from the run records |
+
+The dots' four colours, each kept apart from the accent, the teal of a function's name and the colours of state (a warning, an error, in sync), and checked in both themes against the note's ground, are engineering, as are the key's fallback and the order of building.
 
 ### 248. `fit.check`: the line under a warning, what the check gives back, and an exposure that is instrumented
 
@@ -5332,3 +5396,622 @@ Raised on 28 November 2026 at step 18 of release 0.10.0. Open decision #158 deci
 *Recommendation.* A, A and A. A statement is tested on the rows that have every one of its variables. A statement is not tested, and is given no number, when the variables given determine one of the two (less than one part in ten thousand million of its variation left), when one of the two has one value, or when the rows are too few. The list of statements is the one of #246: each pair once, with its smallest set, the first by the names; on the graph of #158 this lists experience and union given schooling where the mock-up of 18 November tested them given sex, a set of the same size, and the data contradict the statement either way.
 
 *Status (28 November 2026).* Open. Under the owner's standing instruction for the steps of a release, the three are taken as recommended and built at step 18; section 7.3 and row 431 say so, logged in `docs/spec_changes.md`. The owner's to overturn; all three are statistical choices and are his above all.
+
+### 252. Two releases of methods before 1.0: 0.13.0 and 0.14.0, with the bridges at 0.15.0
+
+Raised and decided on 28 November 2026 by the owner, who asked how many releases come before 1.0 and then: "If I want to release 0.15.0 before 1.0. What additional methods/functions you would to like". Two releases of methods were proposed, at 0.13.0 and 0.14.0, built mostly on machinery the engine already has, with the bridges last so that the names are tried from R and Python just before they freeze. Regression discontinuity was among the methods first proposed for 0.14.0. The owner: "I want psychometric basics"; regression discontinuity gave way to them, as recommended, being the most numerically delicate of the set and the one whose R references are not installed. Then: "Record it".
+
+*Decided.* After 0.11.0, Zeff has four releases before 1.0.0, each with one theme:
+
+| Release | Theme | What it carries |
+| --- | --- | --- |
+| 0.12.0 | Data and lists | As placed by #233, #235 to #238, #240 and #241: `cross`, `subsets`, `expand`, `rescale` and some thirty-six options (#242) |
+| 0.13.0 | Everyday models and diagnostics | `glm` with `family: poisson \| negbin \| gamma \| quasibinomial`, and Poisson with fixed effects (PPML) (from 1.7); `ordinal` and `multinomial` (from 1.7); `het_test`, `spec_test`, `normality_test`, `serial_test` (from 1.2); `simple_slopes`, `johnson_neyman` and `contrasts` (from 1.6); `bootstrap` and `permutation_test` (from 1.6), and `se: bootstrap` with `on_fail:` and `max_fail:` on every model (from 1.1); `prediction_plot`, `event_plot` and `binscatter` (from 1.2); `power.t_test`, `power.proportion_test`, `power.anova`, `power.reg` and `mde` (from 1.17). Nineteen names and two options |
+| 0.14.0 | Designs, panels and measurement | `panel_reg` and `hausman` (from 1.8); `experiment` (from 1.9), `balance` and `randomize` (from 1.17); `did` in the form of 1.9 (two periods and two groups, and two-way fixed effects with the warning on staggered adoption) and `pre_trends` (from 1.9); `matching`, `weighting`, `doubly_robust` and `overlap` (from 1.9); and the psychometric basics: `pca`, `efa`, `kmo`, `cov_test`, `factor_count`, `item_stats`, `scree_plot` and `loadings_plot` (from 1.3), `icc` and `kappa` (from 1.12). Twenty-one names |
+| 0.15.0 | Bridges | What section 14 gave 0.12.0: the R package and the Python wheel (#152, #162), the playground and the page translating Zeff to R and Stata (#161), and any change of name the bridges show to be needed |
+| 1.0.0 | Names frozen | As section 14 has it |
+
+Each function comes in the form its catalogue row gives, with the options of its later releases kept where the row places them (the staggered `did` at 1.19, the `parallel` and `map` methods of `factor_count` at 1.12, the further methods of `weighting` and `doubly_robust` at 1.19 and 1.20), and each covers what R and Stata offer for it, under #99. Regression discontinuity (`rdd`, `rd_bandwidth`, `density_test`) stays at 1.9, with synthetic control.
+
+*The engine work it brings forward.* For 0.13.0: the families of `glm` and PPML in the likelihood trait; the likelihoods of the ordered and multinomial models; bootstrap draws in the variance layer, one after another on the Philox streams, the thread pool staying at 1.1; the non-central t and F of 1.17; `predict(se: true)`, which `prediction_plot` needs. For 0.14.0: random effects by GLS; propensity scores fitted by `glm`; the matching of `matching`'s row (nearest neighbour on the propensity, coarsened exact, Mahalanobis); a symmetric eigendecomposition in pure Rust, in a fixed order of rotations so that its results are bit-identical on every target, with the extractions and rotations of `efa`'s row. Each is an `[engine]` step of its release.
+
+*What it revises.* #15 (16 October 2026), which deferred the power functions past 1.0, and the catalogue's note that `did` was moved out of 1.0 on 15 October 2026: both come back. #120, which held further result plots to 1.2: five plots come before 1.0 (`prediction_plot`, `event_plot`, `binscatter`, `scree_plot`, `loadings_plot`), each a `_plot` method in the convention #120 fixed. #242, which this entry settles. #163 (open) keeps its question for the wild cluster bootstrap and the staggered `did`; Poisson with fixed effects and the two-period design now come before 1.0 by this entry.
+
+*What it costs.* 1.0.0 comes three releases after 0.12.0 where #242's option A had one, so two releases later: at the pace so far, two to four weeks. Forty functions more are validated before the freeze, making 328 in 1.0 with the four names of 0.12.0. The R references of 0.13.0 are installed (MASS, nnet, ordinal, lmtest, sandwich, boot, emmeans, pwr), and so are those of the psychometric basics (psych, GPArotation); most of those for the designs of 0.14.0 are not (plm, MatchIt, WeightIt, cobalt, fixest). The owner installs them, or the reference is written in base R, as for any package a session may not install.
+
+*Where and when.* Section 14 of the Engine and Project Specification (the rows of 0.12.0 to 0.15.0, the count of functions in 1.0 and the paragraph above the table) and the release column of the catalogue for the forty functions are amended at the opening of 0.12.0, as #242 placed its own corrections, and logged in `docs/spec_changes.md`; until then the release sessions read this entry. Section 15 of the Zemp Specification gains the Zemp Lite releases that carry these engines when they are planned. The order of steps in each release, and which steps are `[engine]`, are engineering, decided when its checklist is written.
+
+### 253. Taking a column out of a frame: `f["x"]` kept; and how a column prints
+
+Raised on 29 November 2026 by the owner, on five lines run on the engine:
+
+```
+let f = frame(x = [0, 1, 1, 2, 3, 5, 8, 13, 21, 34])
+f["x"]
+f["x"][10]
+last(f["x"])
+f["x"][f.n_rows()]
+```
+
+"Don't you think that [this] is painful than R". In R the same are `f$x`, `f$x[10]`, `tail(f$x, 1)` and `f$x[nrow(f)]`. Two things weigh: the typing (`["x"]` is five keystrokes with its quotes, R's `$x` two), and the print, where R gives `[1]  0  1  1  2  3  5  8 13 21 34` on one line and the engine gives the line `Column<Int> · 10 values` and then one value to a line, eleven lines in all (section 3.8 of the Language Reference, the row on `Column<T>`: one value to a line, up to 20, then the count of the rest).
+
+*Decided: the form.* The owner asked about `f{x}`, `f<x>` and `x@f`, and was shown `f$x` beside them. `f{x}` is refused: `{ }` after a name begins a block (`if ready { … }`, `for v in values { … }`), so `if f {x}` cannot be read. `f<x>` is refused: `<` and `>` are comparisons, and `f<x>=3` is read with `>=` as one operator. `x@f` could be read, `@` having no other use, but it names the column before its frame and chains badly: row 10 is `(x@f)[10]`, and after a filter `x@(f.where(y > 1))`. `f$x` chains in reading order, as `.` and `[ ]` do, and was the best of the short forms. The owner: "Keep f["x"]". A column is taken out of a frame by `f["x"]` alone, as section 3.1 has it, in the form pandas users know; a frame cannot take `f.x`, which is the call `x(f)` (section 3.1, Methods). No shorter form is added before 1.0, and none after it without a new entry. Most work never takes a column out: inside a frame's methods a variable is a bare name (`f.where(x > 10)`, `f.mean(x)`).
+
+*Open: how a column prints.*
+
+| Option | What it gives | What it costs |
+| --- | --- | --- |
+| A. **Across the line, as R prints a vector.** Under the heading `Column<Int> · 10 values`, the values run across the line to the width of the output (`--width`, or the width of the place in Zemp Lite), each line beginning with the position of its first value in brackets (`[1]`, `[11]`), numbers right-aligned to one width, `NA` as it prints now; up to the number of lines that holds 100 values, then the count of the rest. A list keeps one item to a line, its items being of any kind | A column of 100 values fits a screen; a reader from R sees the form they know | Every stored print of a column is made again (snapshots, help pages' examples, the sample script's outputs); Zemp Lite shows the new form through the engine with no change of its own |
+| B. As now: one value to a line, up to 20, then the count | Nothing to change; a value's row is its line | Ten values take eleven lines, and twenty more the screen |
+
+*Recommendation.* A. The owner's choice is whether a column prints across the line, and how many values it shows before the count. The width it wraps at, the alignment of text and dates, and the release that builds it are engineering. Deadline: the opening of 0.12.0, so that the stored prints are made again before the bridges and the freeze.
+
+*Amended (29 November 2026).* The owner then proposed a method in the style of the frame's others, `f.lst(x)` giving `1 2 3` and `f.lst(x)[1]` giving `1`. `lst` breaks the naming rules of section 3.6 of the Language Reference (names written out where an abbreviation is unclear); `f.v(x)` was weighed and refused (a one-letter name clashes with a user's own `v`, says nothing to a reader, and cannot be searched), and `f.val(x)` was weighed (possible, but `val` is no established abbreviation and reads as value or validation). The owner: "f.values(x)".
+
+So a variable's values are also taken by the frame method `data.values(var: Var)`, the variable named bare as in every frame method (`f.values(x)`, never `f.values("x")`). It gives the same `Column<T>` as `f["x"]`, so that indexing, `first`, `last`, `len` and every column function work on it unchanged: `f.values(x)[1]` is the value of row 1. An absent variable is Z0101, as for `f["x"]`. Its argument is one variable, not an expression or a range. `f["x"]` stays, for a name held in text (`f[name]` where `let name = "x"`), which the method cannot take. Whether its value prints as `[1] 1 2 3` on one line is the open question above. Placed at 0.12.0 "Data and lists" (#252), its catalogue row written at the opening of that release with #252's corrections, making 329 functions in 1.0. Its help page says when to use it and when `f["x"]`.
+
+*Decided: how a column and a list print (30 November 2026).* The owner met the question from the other side: `d.variables()` on a frame of 23 variables printed twenty names, one to a line, then `… and 3 more items`, and the owner asked "why not print in 5 per rows", then "can we add a function called to_row() to print it rowwise or change the behaviour of list printing to rowwise". A function was weighed and not proposed: a name that begins `to_` is a conversion or a reshape (section 3.6 of the Language Reference: `to`, `to_long`, `to_wide`), so `to_row` reads as making a row; and an option of `print`, which #97's rule of one function with an option would prefer to a new name, leaves the default as long as it is. A fixed five to a line was weighed too: it runs past the width with long names and leaves it empty with short ones. The owner was shown a mockup of option A extended to lists (the 23 names, the column `f["x"]` of ten values, the 18,412 wages of `wages`, a list of dates, a list of frames), set beside what 0.9.0 prints and, for the numbers, beside what R 4.6 prints, and said "Yes, record it".
+
+So option A holds for a column, and for a list of plain values:
+
+| Point | Rule |
+| --- | --- |
+| What prints across the line | A `Column<T>` of a computable type, and a `List<T>` whose items are Bool, Int, Float, Str, Date or DateTime. A list that holds frames, results, records, lists, functions or `Failed` items keeps one item to a line, as each of them prints as a block; a record and a mapping keep one field to a line |
+| How many to a line | As many as fit the output's width: `--width` at the command line, the width of the place in Zemp |
+| Position markers | Each line begins with the position of its first value in brackets, `[1]`, `[14]`, right-aligned to the widest marker shown, as R writes them |
+| Numbers | Right-aligned to one width; the Floats of a block printed to one number of decimals, so that the points line up, as R prints a vector. Only the printed text changes, never the value |
+| Text, dates and Bools | Left-aligned to the width of the longest, two spaces apart; text without quotes, as Zeff prints it now |
+| Missing values | `NA` in its place, aligned as the values around it |
+| How many values | Up to 100, then `… and N more values` for a column and `… and N more items` for a list |
+| `print` | The same layout as a statement that is not a `let` |
+| A column's heading | Kept on its own line above the values: `Column<Float> · 18,412 values` |
+
+The owner's choices were whether to print across the line and how many values before the count; the width, the alignment, the choice of decimals in a block and the release that builds it are engineering, and may be refined while it is built within the rules above. It is placed at 0.12.0, "Data and lists" (#252), beside `f.values(x)`: the rows of section 3.8 of the Language Reference on `Column<T>` and on lists are rewritten at the opening of that release, and every stored print of a list or a column is made again in it (the snapshot tests, the help pages' examples, the sample script's outputs and the books' examples); Zemp shows the new layout through the engine with no change of its own. The mockup is kept with the owner's handbook notes, outside the repository (`~/dev/handbook/zeff-concepts/mockup-printing-across.md`).
+
+### 254. Brackets and quotes closed as they are typed in Zemp Lite
+
+Raised on 29 November 2026 by the owner: "one problem I am facing that is code completion. Like [], "" {} etc". Zemp Lite's editor (CodeMirror 6, #24) marks the bracket that matches the one at the cursor but closes none: after `[`, `(`, `{` or `"` the closing half is typed by hand. RStudio, and most editors of code, close them as they are typed. Decided on the same day, as proposed: "Yes, record it".
+
+*Decided.* In the script and in the console line:
+
+| Typed | What happens |
+| --- | --- |
+| `(`, `[`, `{`, `"`, or a backtick | Its closing half is put in after the cursor: `[|]` |
+| The closing half, where the same character stands after the cursor | The cursor steps over it, and nothing is doubled |
+| Backspace between the two halves of an empty pair | Both are deleted |
+| An opening character with text selected | The selection is wrapped: `"wage"` from `wage` |
+| `"` or a backtick straight after a letter or a digit | One character only, so that a word can be typed into |
+
+It is on by default. The command **Close brackets and quotes as typed** in ⌘K switches it off and on, remembered per user as the code size is. A completion from the language server that adds a call's brackets is not doubled by it.
+
+*Where and when.* Zemp Lite 0.4, under section 15 of the Zemp Specification; the Editor's row of section 5 and the page Keyboard shortcuts of Using Zemp Lite say so when it is built. The characters' exact rules beyond the table, and the tests, are engineering.
+
+### 255. A run key on the cursor's line, and a result's heading without its value
+
+Raised on 29 November 2026 by the owner, running in Zemp Lite 0.3.1 a short script (`let f = frame(x = [2,5,7])`, `type_of(f)`, `f.mean(x)`, `f.sd(x)`, `let xs = [3, 1, 4, 1, 5, 9]`, `xs[1]`, `xs[2..5]`, `f["x"][3]`): "In output 4.66667 appear twice", and "I want to add a faint return sign ( + shortcut key) at the end of each line so user can easily click it and run the line easily". Drawn in a mockup kept outside the repositories (the handbook folder, `zemp-lite-run-mark-mockup.html`, the pictures in `zemp-lite-run-mark/`; the outputs in it printed by the engine), then changed by the owner: "I want that when cursor is there and at the extreme right", and "only ⌘↵ no return". Decided the same day: "Yes, record both".
+
+*Decided: the run key.* Today a statement runs alone only by ⌘↵ with the cursor in it, and *Run to here* by resting on a line number; nothing is there to be clicked.
+
+| Part | As decided |
+| --- | --- |
+| Where | On the line the cursor is on, and on no other, at the right end of the code's column, just before the notes; in the same place on every line, whatever the line's length. A blank line or a comment shows none |
+| What | The key itself, **⌘↵** (**Ctrl+↵** on Windows and Linux), in the accent, in a small outlined box; no other sign |
+| Resting on it | A short box: **Run this statement**, its key, and that it first runs any statement it reads that is out of date or not yet run, naming their lines |
+| Clicking it | Exactly what ⌘↵ does there (Zemp Specification, section 5; #176, R9) |
+| While it runs | The key gives way to the sign of a running statement |
+
+*Decided: the heading of a result.* At Zemp Lite 0.3.1 a statement that binds no name is headed by the first line of what it printed, so that `f.mean(x)` shows `4.66667` in the heading and again under it. Section 5 and #245 give the heading the name the statement binds or its verb. So the heading is the name bound (`m1`); else the function the statement calls last (`mean` for `f.mean(x)`, `summary` for `wages.where(year > 2012).summary(lwage)`); else, for a statement that calls none (`xs[1]`, `f["x"][3]`), the statement itself, cut short with an ellipsis where it is long. Never what the statement printed. The note beside the script keeps its form.
+
+*Where and when.* Zemp Lite 0.4, under section 15 of the Zemp Specification; the heading is a fault against section 5 and may be mended sooner, in a patch release, if the Zemp Lite session finds one due. Section 5's paragraph on the margin editor and the page Keyboard shortcuts of Using Zemp Lite say so when it is built, and the pictures of Help are made again. The box's exact size and words, and how a statement of several lines is told apart, are engineering.
+
+### 256. `frame(u)`: a variable named after its binding
+
+Raised on 29 November 2026 by the owner: "let u = [1,2,3] / let f = frame(u) / does not work / but / let f = frame(u = [1,2,3]) works". The engine refuses the first with Z0406 ("`frame` needs at least one definition", with the usage `frame(name = List | Column, ...)`), as the catalogue's row for `frame` has it: definitions only. R's `data.frame(u)` and `tibble(u)` name the variable after the object, so a user from R writes it first. Decided the same day: "Yes, record it".
+
+*Decided.* Inside `frame(...)`, a bare name that is a binding (a list or a column) defines a variable of the same name: `frame(u)` is `frame(u = u)`, and `frame(u, v)` is `frame(u = u, v = v)`. The two forms mix in one call, in the order written: `frame(u, w = [4, 5, 6])`. Anything that is not a bare name still needs one: `frame(log(u))`, `frame([1, 2, 3])` and `frame(f["x"])` are errors whose help writes the form with a name (`frame(log_u = log(u))`), where R would make up a name such as `log.u.`. A name given twice, either way, is the error it is today; a bare name that is no binding is Z0101. Nothing else about `frame` changes.
+
+*Amended (29 November 2026).* The owner asked whether `u.frame()` would work, and decided: "Yes, add it". Since `x.f(a)` is the same call as `f(x, a)` (section 3.1 of the Language Reference, Methods), `u.frame()` is `frame(u)`: where `u` is a bare binding, it gives a frame with the variable `u`, and `u.frame(v, w = [4, 5, 6])` is `frame(u, v, w = [4, 5, 6])`. Where what stands before the dot is no bare name (`[1, 2, 3].frame()`, `f["x"].frame()`, `log(u).frame()`), it is refused as `frame([1, 2, 3])` is, its help writing the form with a name. Today the engine refuses `u.frame()` with Z0401 ("`frame` cannot be called on a List<Int>"); that help changes with it. `u[1,2,3]` stays a syntax error (Z0301): square brackets after a name take one index or a range.
+
+*Where and when.* 0.12.0 "Data and lists" (#252), with `f.values(x)` (#253): the catalogue's row for `frame` takes the new usage at the opening of that release, with #252's corrections, and its help page an example. No new function.
+
+### 257. The cursor after ⌘↵, and a result kept with its statement as lines are added
+
+Raised on 29 November 2026 by the owner: "When I run a line, cursor should automatically go to next line. Also when I am in the next line it carries output of the previous line". Both were seen in the published Zemp Lite 0.3.1 (Scratch project, after a run): ⌘↵ leaves the cursor where it was; and Return at the end of line 10, `wages.summary(...)`, put the new empty line between the statement and its result, the note beside the script moving to the new line with it. Decided the same day: "Yes, record both".
+
+*Decided: the cursor moves on.* After ⌘↵, and after a click on the run key of #255, the cursor goes to the start of the next statement, past blank lines and comments, so that pressing ⌘↵ again and again runs a script one statement at a time, as RStudio's Ctrl+Enter does. On the last statement it stays. A command in ⌘K, **Run the statement and stay**, runs it without moving the cursor. Section 5's account of ⌘↵ (#176, R9) is otherwise unchanged: the statement runs with every statement it reads that is out of date or not yet run.
+
+*Decided: a result stays with its statement.* A result and its note belong to the statement that made them, wherever lines are added or removed around it. Return at the end of a statement's last line opens the new line under its result, where the writing goes on; a line added above a statement moves the statement, its result and its note down together. This is what section 5 already asks (each result under the line that made it, #146 and #174), so the behaviour of 0.3.1 is a fault, not a design.
+
+*Where and when.* Zemp Lite 0.4, under section 15 of the Zemp Specification, with #254 and #255; the fault may be mended sooner, in a patch release, if the Zemp Lite session finds one due. Section 5's paragraph on the margin editor and the page Keyboard shortcuts of Using Zemp Lite say so when it is built. How the next statement is found, and the tests, are engineering.
+
+*Amended (30 November 2026): the view after ⌘↵.* Raised by the owner: "d.summary() and then I press cmd+return. next line I write d.describe() and again cmd+return. Next what happens it executes perfectly but page does not move. I had to scroll down and then I can see the output". Seen in the published Zemp Lite 0.3.1 (a new project; `let d = dataset(wages)`, `d.summary()` and `d.describe()` run in turn with ⌘↵, the window 1280 × 800): the result of `d.describe()` was drawn under its statement at the foot of the window, its first five rows in view and the rest below, and the view did not move. Once the cursor moves on as decided above, an editor that keeps the cursor in view would carry a long result up and out of sight. Decided the same day: "Yes, record it".
+
+| After ⌘↵, or a click on the run key of #255 | What the view does |
+| --- | --- |
+| The result fits below its statement | It scrolls just enough to show the result's last line |
+| The result is taller than the place | It puts the statement near the top, so that the start of the result shows; the rest is read by scrolling |
+| The result is already in view | It does not move |
+| The cursor moves on to the next statement | The view follows the result, not the cursor |
+
+After **Run** of the whole script the view does not move, and each result appears in its place. *Where and when.* Zemp Lite 0.4, with the rest of this entry; section 5's account of running a statement says so when it is built. How smoothly the view moves, and the margins above and below, are engineering.
+
+### 258. Changing an item of a list: a clearer message, and `update` on a list
+
+Raised on 29 November 2026 by the owner, writing `let x = [1,2,3]` and then `x[4] = 4`. The engine refuses the second line, as it must: bindings never change (section 3.1 of the Language Reference), and `x[4] = 4` is no statement of the grammar. But its message misleads: Z0315 "expected the end of the line, found `=`", marked "`=` binds a name; it does not compare", with the help "write `==` to compare". The writer meant to change a value, not to compare one. And there is no tidy way to replace one item: R's `x[2] <- 9` needs `[for i in 1..len(x) { if i == 2 { 9 } else { x[i] } }]`. Adding an item has one already: `let x = append(x, 4)`, the second `let` shadowing the first. Decided the same day: "Yes, record it".
+
+*Decided: the message.* Where the text before `=` is an index (`x[4] = 4`, `f["x"][2] = 0`) or a name already bound (`x = 4`), Z0315's help says that a value cannot be changed in place, and writes what does it: `let x = append(x, 4)` to add an item, `let x = update(x, at: 2, to: 9)` to replace one, and for a frame `let f = f.update(x = ...)`. The comparison help stays for `=` where a comparison was plainly meant (inside `if`, `where`, `case`).
+
+*Decided: `update` on a list.* `update(list, at: Int | List<Int>, to: value | List)` gives a new list with the item at each position replaced: `update([1, 2, 3], at: 2, to: 9)` is `[1, 9, 3]`, and `update(x, at: [1, 3], to: [0, 0])` replaces two. `to:` is one value or a list as long as `at:`; a position outside `1..len(x)` is Z0207, naming it, with the help to use `append` for an item at the end; a value of another type follows the rules a list literal has. The list itself is unchanged, as every value is. The name is the frame's `update`, given a second home for lists under rule 6 of section 8.1 of the Engine and Project Specification (one home per name per type), so that one word changes a value in both: `f.update(x = ...)` for a frame, `x.update(at: 2, to: 9)` for a list.
+
+*Where and when.* 0.12.0 "Data and lists" (#252): the catalogue gains `update`'s row in `core` at the opening of that release, with #252's corrections, making 330 functions in 1.0; Z0315's help changes in the same release. Its help page shows both, and says why Zeff changes no value in place.
+
+### 259. Rows by position: `data.rows()`
+
+Raised on 29 November 2026 by the owner, with `let u = frame(x=[1,2,3], y=[5,6,7])`: "how to print a row 1,5 or 2 6 / 3 7". Run on the engine that day: `u.head(1)` gives row 1, `u.tail(2)` rows 2 and 3, and `u.where(row_number() == 1)` or `u.where(row_number() >= 2)` any rows by position; `u[1]` and `u[2..3]` are refused with Z0221, "a frame's column is named in quotes, but this is an Int", whose help speaks only of columns. Rows in the middle of a frame thus need `where(row_number() ...)`, where R writes `u[2:3, ]` and Stata `list in 2/3`. Decided the same day: "Yes, record it".
+
+*Decided.* A frame method `data.rows(at: Int | Range | List<Int>)` gives the rows at those positions, in the order given: `u.rows(1)`, `u.rows(2..3)`, `u.rows([3, 1])`. A position outside `1..` the number of rows is Z0207, naming it. It is `where(row_number() ...)` written short, and keeps every variable, its type and its metadata; under `by:` it takes the positions within each group, as `row_number` counts them. Z0221 on a frame indexed by a number or a range gains the help `u.rows(2..3)` beside the help on columns. `rows` sits beside `row` (a statistic across a row's variables, `row(stat:)`); their help pages point to each other. Placed at 0.12.0 "Data and lists" (#252), its catalogue row written at the opening of that release with #252's corrections, making 331 functions in 1.0.
+
+*Open: the numbers a printed part of a frame shows.* `u.tail(2)` prints its rows numbered 1 and 2, not 2 and 3: a part of a frame is a new frame, and Zeff's frames carry no row names. R prints the original names (2 and 3), and Stata's `list in 2/3` the observation numbers.
+
+| Option | What it gives | What it costs |
+| --- | --- | --- |
+| A. **As now: a frame's rows numbered from 1** | One rule, whatever made the frame; no hidden row names to carry through merges, sorts and reshapes, the trouble that made the tidyverse drop them | The print of `u.rows(2..3)` does not say where its rows were |
+| B. The print of a frame made by `head`, `tail`, `rows` or `where` shows the positions its rows had in the frame they came from, until another verb makes a new one | The reader sees where the rows sat, as in R and Stata | A position carried as hidden metadata, kept by some verbs and dropped by others; a rule to learn |
+
+*Recommendation.* A for the print; `row_number()` added as a variable (`u.add(row = row_number()).rows(2..3)`) shows the positions where they matter. The owner's choice is A or B. Deadline: the opening of 0.12.0.
+
+*Decided (29 November 2026).* The owner: "From 1, as now". Option A: a frame's rows print numbered from 1, whatever made it, and Zeff's frames carry no row names; the help pages of `rows`, `head` and `tail` show `row_number()` added as a variable for a reader who wants the old positions. Nothing in the engine changes.
+
+*Amended (29 November 2026).* The owner then asked for the positions "automatically with options to show/hide", and decided: "Yes, record it". The verbs that pick rows, `rows`, `head`, `tail`, `where` and `sample`, take `positions: Bool | Str = false`. With `true` the frame they give has a first variable `row`, an `Int` holding each row's position in the frame it came from; with a text, the variable takes that name (`positions: "obs"`). Off, as by default, nothing changes and rows print from 1. A variable of that name already in the frame is an error naming it, never overwritten. Under `by:` the positions are those in the whole frame. It is an ordinary variable, kept by later verbs and saved with the frame, which is what option B of the table could not promise. Placed at 0.12.0 with `rows`.
+
+*Columns (29 November 2026).* Asked whether columns need the same, the owner decided: "Yes, by name only". Variables are picked by name (`select([z, x])`, `drop(y)`) and by a range of names in the frame's order (`select(x..y)`); a number in their place stays refused (Z0401, "name the variables in a list"), since a number silently names another variable once one is added or moved earlier, the trap of R's `u[, 2:3]` in replication files. No column positions are added.
+
+*Rows left out (29 November 2026).* The owner asked whether `u.rows(![1,3])` would work. It will not: `!` negates a `Bool` only (Z0221, "`!` needs a Bool, but this is a List<Int>"), and a second meaning for it would make a script harder to read. Decided instead, "Yes, add it": `rows` takes `except: Int | Range | List<Int>`, giving every row but those (`u.rows(except: [1, 3])`), as R's `u[-c(1, 3), ]` does. `at:` and `except:` are not given together (Z0406 names both); a position outside `1..` the number of rows is Z0207. `positions:` works with it as with `at:`. Placed at 0.12.0 with `rows`; the help of Z0221 for `!` before a list of positions names `except:`.
+
+### 260. Dropping a list's item by position: `drop` on a list
+
+Raised on 29 November 2026 by the owner: "drop rows or delete values from let x = [1,2,3]". Run on the engine that day: rows of a frame are dropped by the opposite condition (`u.where(y != 6)`) or by position (`u.where(row_number() != 2)`, and from 0.12.0 `u.rows([1, 3])`, #259); a list's items by value with `x.filter(fn(v) v != 2)`; but a list's item by position has no tidy form, since positions are never negative (R's `x[-2]` has no counterpart) and `x[[1, 3]]` is refused (Z0221, "a list is indexed by an Int"). Decided the same day: "yes".
+
+*Decided.* `drop(list, at: Int | List<Int>)` gives a new list without the items at those positions: `drop([1, 2, 3], at: 2)` is `[1, 3]`, and `x.drop(at: [1, 3])` keeps the second alone. A position outside `1..len(x)` is Z0207, naming it; a position given twice is dropped once. The list itself is unchanged. The name is the frame's `drop`, given a second home for lists under rule 6 of section 8.1 of the Engine and Project Specification, as `update` was by #258: `f.drop(y)` drops a variable of a frame, `x.drop(at: 2)` an item of a list, and `at:` marks a position as it does in `update(x, at: 2, to: 9)`. Placed at 0.12.0 "Data and lists" (#252), its catalogue row written at the opening of that release, making 332 functions in 1.0.
+
+### 261. Statistics and arithmetic of a list: lists stay containers, and the messages say where to go
+
+Raised on 29 November 2026 by the owner, who asked for R's operations on a vector and a data frame beside Zeff's. The comparison, every Zeff form run on the engine (Zeff 0.10.0-dev), is kept outside the repositories (the handbook folder, `zeff-and-r-vector-and-frame-operations.md`). A frame is well served. A list of numbers is not what R's numeric vector is: `mean(x)`, `sum(x)`, `sd(x)` and `median(x)` on a list, or on a column taken out of a frame, are refused (Z0406, "`mean` needs `var`"); `min(x)` and `max(x)` want two or more values (Z0406); `x * 2` and `x + y` on lists are refused (Z0221), though they work on a column; `round(x)` on a list is refused (Z0401).
+
+Three ways were weighed. A list of numbers acting as a column everywhere, so that all of the above work, would change what `==` means between two lists (today one answer, whether they are the same, on which `if` relies), would read `+` against Python's habit (joining), would need a rule for lists that hold text, frames or records, and would give numbers two homes. Lists kept as containers, with messages that say where to go, keeps one model and costs only the messages. A middle way, the reducers alone taking a list or a column, was offered. The owner asked: "Do we really need for empirical analysis which is zeff main objective". In empirical work the data are in a frame and every statistic is asked of a variable; a list of numbers comes up when estimates are collected by hand (`[for m in fits { m.coef(educ) }]`), where `frame(est = ests).mean(est)` is one step more, and in a learner's first lines. Recommended then: lists kept as containers. Decided: "Yes, record it".
+
+*Decided.* Statistics and arithmetic are taken of a frame's variable; a list stays a container. Nothing that works today changes. Where a list or a column is given instead, the message's help writes what does it:
+
+| Written | Help |
+| --- | --- |
+| `mean(x)`, `sum(x)`, `sd(x)`, `median(x)`, any reducer, on a list or a column | statistics are taken of a frame's variable: `frame(x).mean(x)` (#256), or `u.mean(x)` for a variable of `u` |
+| `min(x)`, `max(x)` on one list | the same, for the smallest or largest of a variable: `frame(x).min(x)`; `min(a, b)` compares values |
+| `x * 2`, `x + y` on lists | arithmetic works on a frame's variable (`u.add(z = x * 2)`) or item by item with `map(x, fn(v) v * 2)` |
+| `round(x)`, `log(x)` or another function of one value, on a list | `map(x, fn(v) round(v))`, or the same on a frame's variable |
+
+*Left as they are.* Joining two lists (R's `c(x, y)`; `append(x, [4, 5])` is refused, Z0214), `order(x)` and `rep(x, 3)` have no form, and this entry gives them none. The middle way, reducers taking a list or a column, can be raised after 1.0 as an addition that breaks no script, since every such call is refused today.
+
+*Where and when.* 0.12.0 "Data and lists" (#252), with the messages' tests. No function is added.
+
+### 262. Completion as one types: when it opens, what a row shows, and what comes first
+
+Raised on 29 November 2026 by the owner: "when writing in zeff let say f then it shows all methods starting with f. but it looks clumsy. Also provide best practices". Seen the same day in the published Zemp Lite 0.3.1 (Zeff 0.9.0), Scratch project: one letter on an empty line opens the list; each row carries the function's whole usage (`fisher_test data.fisher_test(a, b, alternative: two_sided | less | greater = tw…`), cut at the edge; and after `wages.s`, `wages` being a frame, the list offers `scale`, `scale_x` and `scale_y`, methods of a plot. Section 12 of the Engine and Project Specification, the row on completion, gives after `wages.` "every method valid for a Frame", so the last is a fault. Compared with RStudio (after three characters and a short pause; own names first), VS Code and JetBrains (after one character; best match first; only what fits after `x.`) and Jupyter (on Tab only); all put the usage and description in a panel beside the list, not in the row. Decided the same day: "Yes, record it".
+
+*Decided.*
+
+| Part | As decided |
+| --- | --- |
+| When the list opens | After two characters of a name; at once after `.`, inside a call's brackets where an argument or a variable is expected, and on Ctrl+Space (⌃Space) |
+| A row | The name in the code's type, then one faint word for its kind (*variable*, *binding*, *function*, *method*, *option*, *value*); no usage in the row |
+| Beside the list | For the highlighted row only: its usage, its one-line description, and for a variable its type and missing count (#145), as the panel already does |
+| How many | About eight rows in view, the rest by scrolling |
+| What comes first | At the start of a statement, the script's own bindings (`wages`, `m1`), then the functions that begin an analysis (`dataset`, `import`, `frame`), then the rest. After `x.`, only what is valid for the type of `x`. Inside a call, for a `Var`, `Vars` or `Terms` argument, the frame's variables with their types first, then the call's argument names; for a fixed list, its values |
+| Order within those | Names beginning with what was typed, then names whose words begin so (`ft` finds `fisher_test`), then recently used, then alphabetical |
+| Accepting | Tab or Return; a function or method comes with its brackets and the cursor inside them, the signature help shown; a variable or a value alone |
+| Never shown | A function the carried engine does not have |
+
+*Where and when.* Zemp Lite 0.4, under section 15 of the Zemp Specification, with #254, #255 and #257; Help's page Keyboard shortcuts says how the list opens. The fault after `x.` is mended where it lies (the engine's language server, which answers by section 12, or Zemp Lite's reading of its answer), in the engine release open when it is taken up if it lies in the engine; Zemp Lite 0.4 carries Zeff 0.10.0. The list's look, its pause, and its tests are engineering.
+
+*Amended (1 December 2026): the look, from a mockup.* The owner asked to see the decision ("show mockup of recommended functions etc in coding") and was shown a mockup of Zemp Lite's Script place at seven moments of writing a line of a three-line script on `wages` (after `recent.`, `recent.s`, `re` at the start of a statement, inside `recent.mean(`, `ft`, after `se:` in `reg`, and after Tab), every name, usage line and count taken from Zeff 0.9.0, with the list of 0.3.1 after `.s` beside it as it was seen in the published app on 30 November 2026. It is kept outside the repositories (the handbook folder, `zeff-concepts/mockup-completion.html`, the pictures in `zeff-concepts/mockup-completion-pictures/`). The owner: "Yes, record it". What the mockup draws beyond the table above is now decided with it:
+
+| Part | As drawn |
+| --- | --- |
+| A row | The name, the letters typed shown in the accent (for a match by the words' first letters, those letters); the kind word at the row's right end, and for a variable its type with it (`variable · Float`) |
+| The list's foot | How many names match (`10 of 64 methods`, `9 names`, `11 variables, then 3 options`) and the keys, ↑↓ and Tab or ↵ |
+| Beside the list | For a function or a method, its usage and its one-line description, as now; for a binding of the script, that it is one, the line that made it, its type, and for a frame its rows and variables and its panel; for a variable, its frame, type, values present, values missing and an example (#265 gives the examples of `describe`); for a value of a fixed list, what it means and which value is the default |
+| After `x.` with nothing typed | The methods the script already calls first, then the rest from A to Z |
+| A fixed list | Only the values the carried engine has: after `se:` in `reg` on Zeff 0.9.0, `classical`, `robust`, `hc2` and `hc3`, never `bootstrap` (1.1) |
+| The signature help | Under the line, the usage with the argument being written underlined, and the description under it |
+
+The list is about 300 px wide with rows of 26 px, and the panel about 360 px; sizes and colours follow the design guide and are engineering within it. One observation for the build: on 30 November 2026, after `.s` on a frame bound by `let d = dataset(wages)` in a new project, 0.3.1 offered the ten methods of a frame from `sample` to `summary` and no method of a plot; the fault above was seen in the Scratch project, so it may depend on how the name was bound, which the Zemp Lite session finds out when it mends it.
+
+### 263. Where Zemp Lite's controls sit: Run, Check and the code size in the places that edit code, a shorter Export, and no ellipses
+
+Raised on 29 November 2026 by the owner: "Export script with output… too big. Also I think font resize, check RUn should not be in all places. Review position of all elements in zeff lite". Every place of the published Zemp Lite 0.3.1 was gone through (Script, Data, Plots, Paper, Help, the line at the foot), and a mockup drawn beside it, now and proposed, with the engine's output and data; it is kept outside the repositories (the handbook folder, `zemp-lite-layout-review-mockup.html`, the pictures in `zemp-lite-layout-review/`). Decided the same day: "yes record it, only don't use "..."".
+
+*Decided.*
+
+| Part | As decided |
+| --- | --- |
+| The top bar | In every place: the mark, **Projects ▾**, the project and file with its saved state, the field of commands (⌘K), **Dark**. The code size, **Check** and **Run** leave it |
+| Script's row | **Project**, **Outline**, **Notes**; at the right **Fold all**, **Unfold all**, **Export ▾**, the code size (A− 14 A+), **Check**, **Run** (⌘⇧↵). The run's line (its number, statements, warnings) leaves the row: the line at the foot shows it in every place |
+| Export ▾ | A small menu in place of **Export script with output…**: **Script with output, as PDF**, **Script with output, as HTML**, **The script alone** |
+| Paper's row | As at 0.3.1, with the code size and **Run** added at its right end, where Script has them |
+| Data, Plots and Help | Their rows as at 0.3.1; no Run, Check or code size there. ⌘⇧↵ still runs the script from any place, and while the results are not those of the script the line at the foot says so and offers **Run** |
+| The line at the foot | As at 0.3.1, less the word "done" |
+| Help's home | Zeff's card says every function is checked against R, not "against R and Stata", which the validation suite does not do |
+| Ellipses | No control, menu item or command of Zemp Lite ends in "…" (**Export project**, **New paper**, **Export PDF**, **Save**, **Open project**, **New project**, **Report a problem** and the rest); a control that asks before it acts says so by what it opens. This revises the convention Zemp Lite took at 0.3.1 (a command that asks before it acts ends in an ellipsis) |
+
+*Where and when.* Zemp Lite 0.4, under section 15 of the Zemp Specification, with #254, #255, #257 and #262; the sentence on Help's home is a fault of wording and may be mended sooner. Section 5's paragraph of #245 (the top bar and Script's row) and the design guide are amended when it is built, and the pictures of Help are made again, their pages saying the new places and names. The order of the controls within a row beyond the table, and their spacing at 1,024 pixels, are engineering.
+
+*Amended (1 December 2026): the line at the foot, a status bar.* Raised by the owner on 30 November 2026: "run 10 · 23:39 · 7 statements in 14 ms · 2 warnings appears twice in script place", then "redesign script row and foot line. show alternative mockups". In 0.3.1 the run's line stands in Script's row, with the time of the run, and again at the foot, without it and with its warnings apart from it; the table above takes it out of the row, which as written would lose the time. A mockup showed 0.3.1, this entry as written, and three alternatives, each in four moments of a run (in sync; edited and not run; running; stopped at an error), on a script of seven statements of which two warn, its notes printed by Zeff 0.9.0: **A**, the line at the foot as a bar of parts; **B**, the run's state as a pill beside the file in the top bar, in every place, the foot keeping the console, the export and the engine; **C**, the row compacted (the panes as one switch, **Fold ▾**, **Text 14 ▾**) and the foot cut to the run's number, time and warnings. It is kept outside the repositories (the handbook folder, `zeff-concepts/mockup-row-and-foot.html`, the pictures in `zeff-concepts/mockup-row-and-foot-pictures/`). A was recommended. The owner: "A, record it".
+
+| Part | As decided |
+| --- | --- |
+| Script's row | As in the table above: **Project**, **Outline**, **Notes**; at the right **Fold all**, **Unfold all**, a thin rule, **Export ▾**, the code size, **Check**, **Run** (⌘⇧↵). No run's line |
+| The line at the foot | A bar of parts, each set off by a hairline, from left to right: the console; the run; its warnings or its error; space; the export; the engine. It takes the place of 0.3.1's "in sync", the run's line, the count of warnings and the sentence on the browser's storage, so that nothing is said twice; the word "done" goes, as decided above |
+| The run, in sync | A green light and one sentence: **Run 10** · 23:39 · 7 statements in 14 ms (the run's number, the time it ended, its statements, its length) |
+| Edited and not run | An amber light, **Edited since run 10** · 23:39 · results out of date, and beside it a button **Run ⌘⇧↵** |
+| Running | A blue light that pulses, **Running** · statement 4 of 7 |
+| Stopped at an error | A red light, **Run 11** · 23:41 · stopped at line 5, and a button with the error's code, **Error Z0001 ›**, that goes to the line |
+| Warnings | A button in amber with their count, **2 warnings ›**, that goes to the first of them in Script; none when a run has none |
+| The export | **Not exported** in amber with the link **Export project**, in place of "the browser may clear this project · not exported yet"; what it says after an export is engineering |
+| The engine | **Zeff 0.9.0 · in this browser**, shortened to **Zeff 0.9.0** in a window narrower than 1,100 px, so that the bar fits 1,024 px (#243) |
+| In every place | The same bar in Script, Data, Plots, Paper and Help, as the table above has it; a button that goes to a line opens Script there |
+
+This also settles the time of the run, which the row alone showed in 0.3.1. Colours, the hairlines, the console's width and the light's pulse follow the design guide and are engineering. *Where and when.* Zemp Lite 0.4, with the rest of this entry.
+
+### 264. Zemp Lite 0.4 in two: 0.4 on Zeff 0.9.0, and 0.4.1 with Zeff 0.10.0; the Article template's paper
+
+Raised on 29 November 2026 by the owner, asking for the plan of Zemp Lite 0.4 ("zemp 0.4 plan"). The plan is kept outside the repositories (the handbook folder, `zemp-lite-0.4-plan.md`). Section 15 gave 0.4 the engine of Zeff 0.10.0, whose checklist then had 25 steps to go, so nothing of 0.4 could be built before that engine was tagged; yet most of the row (#232, #254, #255, #257, #262, #263, and four of #247) is the app's own work on the engine it carries, and four of its items are faults of 0.3.1 that the owner met in use. A release 0.3.2 now and 0.4 with Zeff 0.10.0 was proposed. The owner: "break 4 into 2 instead 0.3.2".
+
+*Decided.* Zemp Lite 0.4 is split in two, keeping its number for the first half. **0.4**, on Zeff 0.9.0: the faults of 0.3.1, the editor (#254, #255, #257, #262), the layout (#263), the polish of #232, and from #247 working with no network, the favicon, ⇧⌘E and the notes' dots; it may open at once. **0.4.1**, on Zeff 0.10.0, opening when that engine is tagged and 0.4 released: the release's methods through the engine, Paper's second stage (#124), the page "Coming from R or Stata" and the front page's regression (#247). Before 1.0 Zemp's numbers are its own (section 15), so the engine changes at 0.4.1 and section 15's rows say which release carries which; the convention that only the middle number brings a new engine is set aside for this pair. #223 stays out of both, as ruled.
+
+*Open: the Article template's paper.* #124 (12 November 2026) gives the default template the look of Quarto's PDF, US Letter paper included. Most of the world outside the United States and Canada prints on A4, and the Scratch project's sample paper is set on A4.
+
+| Option | What it gives | What it costs |
+| --- | --- | --- |
+| A. **A4 by default, US Letter one setting away** | The paper most readers print on; the sample paper and the template agree | #124 amended in one point |
+| B. US Letter, as #124 has it | Quarto's look kept to the letter | A user outside North America changes it for every paper |
+
+*Recommendation.* A. Deadline: the opening of Zemp Lite 0.4.1, whose fifth step sets the template.
+
+*Decided (29 November 2026).* The owner: "Yes, A4". Option A: the Article template is set on A4 by default, and US Letter is one setting away in the paper's settings file. #124 is amended in this point alone; the rest of its Quarto-like default stands.
+
+*Revised by #267 (1 December 2026).* The first half is now numbered 0.3.2 and the second 0.4, and the two are divided again; A4 stands.
+
+### 265. Five examples of each variable in `describe`
+
+Raised on 30 November 2026 by the owner: "d.describe() shows one example only. I want 5 examples", with four ways of choosing them: (1) the first five unique values, with repeats if there are fewer; (2) the minimum, three at random (sorted), and the maximum; (3) five at random; (4) the first five. Today the column `example` shows the first value that is not missing, "so that the same file always shows the same example" (the help page of `describe`). Each way was laid out on the shipped `wages` with values taken from it with the 0.9.0 engine; the mockup is kept outside the repositories (the handbook folder, `zeff-concepts/mockup-describe-examples.md`).
+
+| Option | What it gives | What it costs |
+| --- | --- | --- |
+| 1. **The first five distinct values, without repeats** | The same file always shows the same examples; how a variable is coded at a glance (`no, yes`), and with no `…`, that there are no other values; the same rule for numbers, text, dates and categories | Not the range, which `summary` gives; reads a column to its end when it has fewer than five values |
+| 2. The minimum, three at random (sorted), the maximum | The range, and a code such as −99 or 999 at either end | Duplicates `summary`'s minimum and maximum; the ends mean little for text; repeats (`year`: 2021 three times on `wages`); the random middle, below |
+| 3. Five at random | A fair picture of typical values | Repeats of common values (`no, no, yes, no, no`); the random choice, below |
+| 4. The first five | The simplest | In a panel, or any file sorted by a unit, the first rows are one unit's: on `wages`, worker `1, 1, 1, 1, 1`, `union` `no` five times, industry `Retail` |
+
+A random choice in `describe` would either change from run to run or take numbers from the script's random stream, so that adding a `describe` line would change a later `sample` or simulation in the same script; a seed fixed inside `describe` avoids both but makes the "random" examples an arbitrary fixed choice. Repeats were left out of the first way: `no, yes, no, yes, no` hides that a variable has two values, which `no, yes` without `…` says.
+
+*Recommendation.* 1, without repeats. *Decided (30 November 2026).* The owner: "Yes, record it".
+
+| Point | Rule |
+| --- | --- |
+| Which values | The first five distinct values that are not missing, in the order they first appear in the frame's rows; fewer when the variable has fewer. A variable whose values are all missing shows `NA`, as now |
+| When there are more | The list ends with `…` when the variable has more distinct values than are shown |
+| How they print | Each as the value prints anywhere in Zeff (a Float to six significant digits, a date in ISO form, a labelled code by its label, text without quotes), separated by `, `; as many whole values as fit the width, at least one |
+| A category | Its values as they appear, then its number of levels, as now: `Retail, Manufacturing, … (12 levels)` |
+| The column | Headed `examples` |
+| `by:` | The same rule within each group's block |
+
+The width rule and the way distinct values are found on a large column are engineering. *Where and when.* 0.12.0 "Data and lists" (#252), beside #253, so that every stored print of `describe` (the snapshot tests, the help pages' examples, the sample script's outputs and the books' examples) is made again once with the new printing of lists and columns; the help page of `describe` is rewritten in the same step. No function is added.
+
+### 266. The Data place redesigned: Data the values, Variables the dictionary, one card for both; edits in Variables written as statements
+
+Raised on 1 December 2026 by the owner: "Data place, variables tab. I want it like spss but improved, improvised, better, modern". In the published Zemp Lite 0.3.1 the Variables tab is a list of the frame's names and types with boxes that show or hide its columns, while the Data grid's heads carry a type badge, a small histogram and the missing count, and a line under the grid gives a chosen column's summary (#146; the design guide's Data viewer). A first mockup drew the Variables tab after SPSS's Variable View. The owner: "looks great. but many of these are also available in data view tab. Redesign Data view tab and variable view tab". The second mockup draws both tabs, each with one task, and one card for the chosen variable shared between them, on the shipped `wages`, every value, label and number from Zeff 0.9.0. Both are kept outside the repositories (the handbook folder, `zeff-concepts/mockup-data-and-variables.html` and `zeff-concepts/mockup-variables.html`, with their pictures). Asked whether an edit in Variables may write a statement, which Zemp Lite's views do not do today, the owner answered "Yes, with edits".
+
+*Decided.*
+
+| Part | As decided |
+| --- | --- |
+| Data | The values, row by row. Each column's head holds its name, its type in words (whole number, decimal, labelled, category, date) and, only when some values are missing, their count in amber; the label shows on hover. No histogram in the heads and no summary line under the grid; the line under the grid counts the rows and, while rows are kept, gives the statement that keeps them. **Keep rows where**, **Sort**, **Find a value** and **Copy as Zeff** as at 0.3.1 (#114). **Columns ▾** chooses the columns shown, which at 0.3.1 was the whole of the Variables tab. The cells are never edited |
+| A column's head pressed | Chooses the column and opens the variable's card at the right; until then the grid has the whole width |
+| Variables | The dictionary: one row a variable, as in SPSS's Variable View, with the name and under it the label and unit; the type; the values (value labels, or a category's number of levels); the missing values (count, share and a small bar); the measure, with the panel role (unit, time) where the frame is a panel; a sketch of the distribution; and a summary (mean and SD, the share of a labelled code, the largest level). SPSS's Width, Decimals, Columns and Align are left out, since Zeff prints by type. **Find** searches names and labels together; chips keep all the variables, the numbers, the labelled ones, the categories, or those with missing values |
+| The card | The same in both tabs: the name, type, measure and panel role; the label and unit; the distribution, or the value labels or levels with their counts and shares; the numbers (present, missing, distinct, mean, SD, median, and the minimum, Q1, median, Q3 and maximum); five examples, as #265 chooses them; how the values are missing; the statement that made the frame and those that read the variable, by line; and **Show in Variables** or **Show in Data** |
+| Edits in Variables | A variable's name, label, value labels, type and a category's levels may be edited in its row or its card. Each edit is shown first as the statement it writes (`rename`; `label`; `label` with a mapping of codes; `add` with `to`; `category` with `levels:`), with **Add to script**, **Copy** and **Cancel**. **Add to script** writes it after the statement that made the frame, so that every later statement sees it; nothing changes until the script runs, and the change stays in the script for anyone who runs it again |
+
+*What it changes.* For the Variables tab alone, Zemp Lite gains a control that writes a statement into the script, which until now only Zemp Studio had (Zemp Specification, section 2, the table of parts, where Lite's variable view is read-only; #114, under which Lite copies and never writes; #203, which took **Copy as Zeff** out of the Variables pane; and the design guide's Data viewer, "The viewer is read-only"); each is amended in this point when it is built. The Data grid's heads lose the small histogram of #146 and the design guide. Where the statement goes when several statements change the frame, the controls of an edit, and the tests are engineering.
+
+*Where and when.* Zemp Lite 0.4, with #263, under section 15 of the Zemp Specification, whose row 0.4 names it; section 2's table, section 5's paragraph on the variable view and the design guide are amended when it is built, and Help's pages on the Data place and their pictures are made again.
+
+### 267. Zemp Lite 0.3.2 before Zeff 0.10.0, and 0.4 with it (revising #264)
+
+Raised on 1 December 2026 by the owner: "redistribute between 0.3.2 and 0.4.0 so that one can be released before 0.10". Under #264, Zemp Lite 0.4 was to be built on Zeff 0.9.0 and 0.4.1 to carry Zeff 0.10.0, whose checklist then had 25 steps to go. Since #264, two more pieces were placed in 0.4: the Data place redesigned, with edits in Variables written into the script (#266), and the line at the foot as a status bar (#263, amended). With them, 0.4 would have held the daily faults beside the two largest and riskiest pieces of the plan, so the faults would have waited for the redesign.
+
+*Decided.* The owner's numbers, with the work divided by what each piece needs and how soon a user needs it.
+
+| Release | Engine | What it holds |
+| --- | --- | --- |
+| **0.3.2** | Zeff 0.9.0 | The faults of 0.3.1 met in use (#255, #257, #262, #263); brackets and quotes closed as typed (#254); the run key and the cursor moving on, with the view following the result (#255, #257); completion and its look (#262); the controls where they are used, **Export ▾**, the foot as a status bar of parts, no ellipses (#263); the polish of #232; from #247 the favicon, ⇧⌘E and the notes' dots. It opens at once and is released as soon as it is built |
+| **0.4** | Zeff 0.9.0, then Zeff 0.10.0 | Opens when 0.3.2 is released, and first builds what needs no new engine: the Data place of #266; from #247 working with no network once loaded; Paper's second stage (#124, on A4 by #264). It carries Zeff 0.10.0 at the step after these, once that engine is tagged, for the release's methods, the page "Coming from R or Stata" and the front page's regression (#247). If Zeff 0.10.0 is not yet tagged when the earlier steps are done, 0.4 waits there |
+
+*Why this division.* 0.3.2 holds what a user meets every day and nothing that changes how the app stores, loads or writes: it is the quicker to build and the safer to ship. The Data place writes statements into a script for the first time in Zemp Lite, and working with no network keeps the release's files in a visitor's browser (R13), so each is better tested in a release of its own. Placing them first in 0.4 means its work need not wait for Zeff 0.10.0. A Zemp release still never builds on an unreleased engine: 0.4 changes its engine only at the step that carries 0.10.0.
+
+*What it changes.* Section 15 of the Zemp Specification: row 0.4 becomes row 0.3.2, and row 0.4.1 becomes row 0.4. Where an entry of this register written before 1 December 2026 places a piece at "Zemp Lite 0.4" or "0.4.1", it is now in the release this table gives it. #223 stays out of both, as ruled.
+
+
+## Raised from writing a function in Zeff
+
+The owner asked for an example of a function written in Zeff itself, a quantile regression, before the built-in `quantile_reg` of 1.11, and then for the suggestions that writing it raised. The function, `quantile_fit`, fits by iteratively reweighted least squares with `reg(weights:)` and `iterate`; on the shipped `wages` (2019 onwards, 3,140 rows) it gives the coefficients of `quantreg::rq()` to every printed digit at the quantiles 0.25, 0.5 and 0.9, in 70, 451 and 210 passes and under a second. It and its check in R are kept outside the repositories (the handbook folder, `zeff-examples/`). Each point below was tried on Zeff 0.9.0. Raised on 1 December 2026; the owner asked that all five be recorded.
+
+### 268. A result made by a project function
+
+A function written in Zeff can compute an estimator but cannot return a result: `quantile_fit` returns a record of coefficients, which prints as a record, has no `estimates`, `ci` or `n_obs`, and is refused by `report` ("`fits` of `report` must be a List<Result>, but this is a List<Record>", Z0401). Section 8.1 of the Engine and Project Specification defines the result interface that every built-in model implements; user-defined types (1.15) and third-party packages (2.0.0, #123) are the only routes to it planned.
+
+| Option | What it gives | What it costs |
+| --- | --- | --- |
+| **A. One constructor, `result(estimates:, n_obs:, method:)`, before 1.0.0** | An estimator written in a project prints, joins `report` tables and answers `estimates`, `std_errors`, `p_values` and `ci` as a built-in does; the Cookbook and the course can teach writing an estimator end to end | One function and its page; the columns the frame must hold, and how `p_values` and `ci` are made when only `std_error` is given (normal or t, `df:`), are to be fixed |
+| B. Wait for user-defined types at 1.15 | Nothing added before 1.0.0, under rule 5 of #113 | Until 1.15, a project estimator stays a record, and teaching material written for 1.0 shows it so |
+
+*Recommendation.* A, placed in a release before 1.0.0. An addition, so it could also come in any 1.x release without breaking a script; it is put before 1.0.0 because the books of 1.0 teach writing functions.
+
+### 269. The help page a private helper in `functions/` must carry
+
+Z0319 requires every function in a module of `functions/` to carry the full page (the summary, every parameter, `returns:` and one example with its output), the private ones whose names start with `_` included: `fn _qhalf(data: Frame) -> Float` with a summary line was refused. A function in a script needs only the summary line. To avoid three full pages, two for helpers no one else calls, the example kept its functions in the script, so they cannot be shared between the project's scripts.
+
+| Option | What it gives | What it costs |
+| --- | --- | --- |
+| **A. A private `_` function needs the summary line only** | Helpers move into modules with their public function; the full page stays for every function a script can call | A private function's page is thin, which matters little, since only its own module calls it |
+| B. As now | One rule for every module function | Helpers stay in scripts, copied where two scripts need them |
+| C. Z0319 a warning in project modules | The least friction | A public project function may ship without its page, against the help contract (section 9.1) |
+
+*Recommendation.* A. Section 9.1 of the Engine and Project Specification and section 5.3 of the Language Reference say the rule in this point when it is built, at 0.11.0, where help is built from `///`.
+
+### 270. The variables of a formula inside a project function
+
+`quantile_fit` must ask its caller to drop rows with a missing value first, because a function given a formula cannot drop them itself: `data.drop_missing(f)`, with `f` a `Formula` parameter, is refused with "no variable `f` in `data`" (Z0101), since `drop_missing` takes variables, and a bare name there is a column or a parameter holding a `Var` (section 3.7 of the Language Reference, Resolution by parameter type). The rule is right; the message misleads, and there is no way to reach a formula's variables (`f.variables()` is refused, Z0401).
+
+| Option | What it gives | What it costs |
+| --- | --- | --- |
+| **A. `drop_missing` accepts a `Formula`; `f.variables()` lists a formula's variables** | A project estimator handles missing values as a built-in does, and can name them in its messages | Two small additions, at the release that revises `drop_missing` (1.2, `reason:`) |
+| B. Only `f.variables()` | One addition | `data.drop_missing(f.variables())`, longer to write |
+
+*Recommendation.* A. Separately, and at once as engineering: when a bare name in a variable's place is a parameter or loop variable holding a value of another type, Z0101's message says so ("`f` is a Formula here; `drop_missing` takes variables").
+
+### 271. `bootstrap` of a function that gives several numbers
+
+`bootstrap(f, data, reps:)` (1.6) takes `Fn(Frame) -> Float`: one statistic per draw. An estimator written in Zeff gives several coefficients at once, and with this signature would be bootstrapped once per coefficient, each time refitting every draw. `se: bootstrap` (1.1) serves built-in models only.
+
+| Option | What it gives | What it costs |
+| --- | --- | --- |
+| **A. `f` may give a record of named numbers** | One run of draws gives a standard error and an interval for every coefficient, and with #268 a result for `report` | The printed table and the intervals for several statistics are to be designed with 1.6 |
+| B. As catalogued | Simpler | A project estimator's standard errors cost one bootstrap per coefficient |
+
+*Recommendation.* A, settled when 1.6 is planned.
+
+### 272. Comparing two sets of coefficients in a project function
+
+`quantile_fit` stops when the total loss stops falling, not when the coefficients stop moving, because two records of coefficients cannot be subtracted; at the median this took 451 passes. The `Vector` and `matrix` of 1.15 give arithmetic on coefficients.
+
+*Recommendation.* No addition: at 1.15, `coef()` can be given as a `Vector`, so that `max(abs(new - old))` stops an `iterate`; to be checked when 1.15 is planned.
+
+
+**A second round (1 December 2026).** The owner asked for more functions, each from another domain, and for what writing them shows should change before 1.0. Eight were written and run on Zeff 0.9.0, each matched against R: a logistic regression by reweighted least squares (`glm`, identical coefficients and log-likelihood in four passes); a two-part normal mixture by EM (the same EM in R, identical to six digits); the Kaplan–Meier curve of simulated censored times (`survival::survfit`, identical at all 83 death times); the birthday problem, simulated and exact (`pbirthday`, 0.507297); Cronbach's alpha from its definition (`psych::alpha`, 0.723116); an AR(1) path and its autocorrelations (`acf`, identical at lags 1 to 5); a permutation test (p 0.081 from 5,000 shuffles against 0.0815 from all 184,756 splits); and a Beta posterior, exact (`qbeta`, identical) and by a Metropolis sampler. Each runs in under half a second. They are kept with the first in the handbook folder, `zeff-examples/`. The owner asked that the fault and every suggestion be recorded: #273 to #282.
+
+### 273. A block whose value begins with a minus sign
+
+`fn f(p: Float) -> Float { if p <= 0 { -1.0 } else { p } }` is refused with "`f` is declared to return a Float, but its body ends without a value" (Z0225), and `let x = if 1 > 0 { -1.0 } else { 2.0 }` with "this gives no value" (Z0206), on the released 0.9.0 and the 0.10.0 in progress alike: the block `{ -1.0 }` gives `Nothing`. Section 3.1 of the Language Reference refuses a statement that is a bare unary-minus expression, in a block as at the top level, with Z0305, to catch a formula wrapped before its `- female`; the engine gives neither Z0305 nor the value. A log-density written `if p <= 0 { -Inf } else { … }`, a common line in statistics, meets it; `{ (-Inf) }` works.
+
+| Option | What it gives | What it costs |
+| --- | --- | --- |
+| **A. Allowed directly after `{` on the same line; Z0305 elsewhere** | `{ -Inf }` and `case`-like one-line blocks read as written; the wrapped formula is still caught, since it begins a new line | One more sentence in section 3.1 |
+| B. As section 3.1 says, Z0305 in every block | No change of the text | The common line is refused, with a help to bracket it |
+
+*Recommendation.* A. Either way the silent `Nothing` is a fault, to be fixed as engineering at once, so that the line gives Z0305 or its value.
+
+### 274. Formulas built inside a project function
+
+A `Var` parameter stands for its variable in a formula (`fn f(data: Frame, y: Var)` with `data.reg(y ~ educ)` fits `age ~ educ` for `f(age)`), but a `Vars` or `Terms` parameter does not: `reg(z ~ x)` with `x: Vars` or `x: Terms` is refused, "no variable `x`" (Z0101). Nor can a function change the outcome of a formula it is given, or write to the column a `Var` parameter names (`update(y = work)` makes a column called `y`). The logistic regression must therefore be called with its internal working response as the outcome, `logit_fit(work ~ educ + exper + female, y: union)`.
+
+| Option | What it gives | What it costs |
+| --- | --- | --- |
+| **A. `Vars` and `Terms` parameters stand for their variables in a formula; `f.with_outcome(v)`** | A project estimator takes `y ~ x` as a built-in does and fits its own working outcome; with #268 it reads as a built-in | Two small additions to section 7.1 |
+| B. Only the substitution | One addition | Changing the outcome still needs `y` and the terms passed apart |
+
+*Recommendation.* A, decided with #268.
+
+### 275. `iterate` as a loop of fixed length
+
+Section 5.5 offers `keep: true` "for a simulated path or a sampler's chain", but such a run must pass a `done:` that is never true and then warns at its end, "iterate stopped at max: 20,000 passes without done becoming true" (W0805); the kept list begins after the starting state, where R's `Reduce(accumulate = TRUE)` begins with it.
+
+*Recommendation.* A: `done:` becomes optional; without it `iterate` runs exactly `max:` passes and gives no W0805; with `keep: true` the list begins with the starting state. Section 5.5 is amended in that point when it is built.
+
+### 276. Words reserved for later use that are everyday words of statistics
+
+`let trait = …`, a psychometrician's first name for a latent variable, is refused (Z0301); `type` is a common column name. Both are among the eight words reserved for later use (section 3.1). A column of that name is written in backticks; a binding takes another name.
+
+| Option | What it gives | What it costs |
+| --- | --- | --- |
+| A. Free `trait`, `impl` and any other word with no planned use, at 0.11.0 | Fewer surprises | Using the word for a feature after 1.0 breaks every script that binds it |
+| **B. Keep all eight; at 1.15, when user-defined types are designed, free those with no use** | Nothing breaks either way: freeing a word later is a compatible change | The surprise stays until then, softened by Z0301's message |
+
+*Recommendation.* B. `type` keeps its planned use, the `type` declaration of user-defined types (section 15 of the Engine and Project Specification).
+
+### 277. W0101 when a script binds `n`
+
+`let n = w.n_rows()` draws "`n` hides the function `data::n`" (W0101), though `n` is the commonest name in statistics, and `n()` is used only inside a frame's methods (`aggregate(k = n(), by: g)`), where a name in call position is always a function (section 3.7), so the binding cannot hide it.
+
+*Recommendation.* A: no W0101 for `n`, and for any function a binding cannot hide for the same reason.
+
+### 278. A frame from a list of records
+
+The kept states of `iterate`, and any list of results gathered in a loop, are records; `frame(path)` is refused (Z0406), and a frame takes one `map` per field: `frame(t = map(path, fn(s) s.t), x = map(path, fn(s) s.x))`.
+
+*Recommendation.* A: `frame(list)` makes one row of each record and one variable of each field, refusing records whose fields differ.
+
+### 279. Shuffling rows or a column
+
+`sample` keeps the rows it draws in their original order (its help page), so `sample(frac: 1.0)` returns the frame unchanged and cannot shuffle a column for a permutation test; the example sorts on random keys instead. R returns the rows in the order drawn.
+
+*Recommendation.* A: `sample(..., order: original | drawn = original)`, settled when `permutation_test` (1.6) is planned.
+
+### 280. A single time series without a unit
+
+`lag`, `lead` and `diff` need a panel, and `panel` needs `unit:` (Z0406), so one series takes a constant unit: `series.add(one = 1).panel(unit: one, time: t)`.
+
+*Recommendation.* A: `unit:` optional, a frame declared with `time:` alone being one series; with the time-series basics of 1.2.
+
+### 281. `len` of a list of variables, and a column chosen by a `Var`
+
+`len(items)` with `items: Vars` is refused (Z0401), and `data[v]` with `v` a `Var` asks for the name in quotes (Z0221); both are written today through `name_of(v)`.
+
+*Recommendation.* A: `len` counts a `Vars`, and `data[v]` accepts a `Var`.
+
+### 282. A variable passed through `iterate`'s `args:` from a script
+
+From a script, `args: {data: w, x: lwage}` is refused ("nothing is called `lwage` here", Z0101), since a bare name in a record is a binding, and `vars(lwage)` gives a `Vars` where the step function's parameter takes a `Var` (Z0401). Inside a function, a `Var` parameter passes through, so the example wraps `iterate` in one.
+
+*Recommendation.* A: a bare name given in `args:` to a `Var` or `Vars` parameter of the step function is resolved as in a call to it (section 3.7, Resolution by parameter type).
+
+
+**A third round (1 December 2026).** The owner asked for more functions from other domains. Eight were written and run on Zeff 0.9.0: a random-effects meta-analysis of the education effect across the 12 industries (DerSimonian–Laird; the same formulas in R, identical); a gamma distribution by maximum likelihood, by golden-section search on the profile likelihood (`optimize` and `MASS::fitdistr`, shape 4.68775); k-means by Lloyd's algorithm (`kmeans` from the same centres, identical centres and sizes); an M/M/1 queue of 100,000 customers by Lindley's recursion (mean wait 4.03 against 4 in theory, in 0.7 seconds); the Benjamini–Hochberg adjustment (`p.adjust` and `p_adjust`, identical); the Mantel–Haenszel odds ratio across industries (`mantelhaen.test`, 1.06443); a Gaussian kernel density with Silverman's bandwidth (`bw.nrd0` and the density, identical); and raking weights to two margins (the same raking in R, identical cell totals in seven passes). They are kept with the others in the handbook folder, `zeff-examples/`. Three further needs met were already settled: stacking a list of frames and `reduce` without a start (#233, F4 and F5, at 0.12.0), standard errors from a hand-written likelihood (the derivatives of 1.15, #272), and the W0101 on `n` (#277). The owner asked that the five new ones be recorded: #283 to #287.
+
+### 283. `digamma` and `trigamma` in `core`
+
+Maximum likelihood for the gamma, beta, negative binomial and Dirichlet distributions, and the standard errors of those fits, use the derivatives of the log-gamma function. `core` has `gamma`, `log_gamma` and `beta`, but neither `digamma` nor `trigamma` (`digamma(2.0)`: "no function is called `digamma`… did you mean `gamma`?", Z0103), and the catalogue lists neither. The gamma fit of the example avoids them by a golden-section search on the shape, and gives no standard error. `core` freezes at 1.0 (section 8.1 of the Engine and Project Specification, rule 1), so a name added after it breaks every script that binds it (#84).
+
+| Option | What it gives | What it costs |
+| --- | --- | --- |
+| **A. Both added to `core` before 1.0.0** | Score equations and information for the common distributions written in Zeff; R's `digamma` and `trigamma`, Stata's `digamma()` and `trigamma()` | Two functions with pages and reference values, from one pure-Rust implementation (section 8.3, point 3) |
+| B. The names reserved at 0.11.0 under #84, the functions after 1.0 | Nothing to build before 1.0 | Until then a hand-written likelihood of these families has no standard errors |
+
+*Recommendation.* A, placed in a release before 1.0.0. `polygamma` of higher order is not proposed.
+
+### 284. Notes printed by the steps inside a project function
+
+The engine's notes on a step print at the line of the call, whether the step is in the script or inside a project function. Calling the example's k-means printed "merge: 7,200 rows matched; 0 left rows unmatched; 0 right rows unmatched; the same 30 times" and an `append` note; the Mantel–Haenszel function printed "the panel declaration `worker × year` dropped: `aggregate` summarised the rows"; the meta-analysis printed "append, 11 times: 11 rows added below 1 row", whose count reads wrongly. A built-in function shows none of its inner steps, and a pragma allows warnings only (section 11.1), so a function's author cannot quiet them.
+
+| Option | What it gives | What it costs |
+| --- | --- | --- |
+| **A. Inside a project function, the steps' notes go to the run record only** | A project function prints as a built-in does; nothing is lost, since the run record keeps every note | A note that would help, such as an unexpected count of unmatched rows, is seen only in the run record; a function that wants it says so with `note()` |
+| B. As now | Everything visible | Every call of a function of several steps prints its inner workings |
+| C. A pragma for notes | The author chooses | One more pragma form, and a line for each kind of note |
+
+*Recommendation.* A. Warnings are unchanged: they print, with their line, as section 5.4 requires. The count in a repeated `append` note is a fault of the message, fixed as engineering.
+
+### 285. A list added as a column
+
+`add(p_bh = adjusted)`, with `adjusted` a list of one value per row, is refused ("must be a value or an expression over the frame's variables, not a List", Z0401). The Benjamini–Hochberg example builds a second frame and merges it back on the rank. R writes `df$x <- v`; `frame(x = list)` already takes a list.
+
+*Recommendation.* A: `add` and `update` accept a list whose length is exactly the frame's number of rows, in row order; any other length is refused, never recycled.
+
+### 286. Every row of one frame beside every row of another
+
+k-means needs each row beside each centre. `merge` refuses many-to-many joins (Z0603), and #233 (F1) plans `cross(x = [...], g = [...])` over lists, with `data.cross(vars)` for Stata's `fillin`; neither pairs two frames. The example makes one copy of the rows per centre and merges the centres on.
+
+*Recommendation.* A: `cross` also takes frames, `cross(data, centres)` giving each row of the first beside each row of the second (tidyr's `crossing` of two frames, Stata's `cross using`), the first varying slowest as #233 orders it; columns in both frames refused unless `suffixes:` is given, as in `merge`. Decided before `cross` is built at 0.12.0.
+
+### 287. A running minimum and maximum
+
+`running(x, stat:)` gives `sum` and `product`; `min` is refused (Z0402). The Benjamini–Hochberg adjustment takes, for each p-value, the least scaled value at its rank or above, which the example computes in a loop over the ranks.
+
+*Recommendation.* A: `stat:` gains `min` and `max`, as R's `cummin` and `cummax`; a new value of an option is an addition (#64).
+
+
+**A fourth round (1 December 2026).** Seven more files were written and run on Zeff 0.9.0, ten methods in all: the Mann–Whitney rank-sum test with its corrections for ties and continuity (`wilcox.test`, W 25.5 and p 0.0693276); Huber's M-estimate of location (`MASS::huber`, 30.157); the within estimator by demeaning, and two-stage least squares by two regressions (Zeff's `reg(fe:)` and `ivreg`, identical); a two-state Markov chain estimated from the panel (the same counts in R, identical); Hill's tail index (the same estimator in R, 2.48 on Pareto data of index 2.5); the power of a two-sample t-test by 2,000 simulated studies (0.709 against `power.t_test`'s exact 0.693, within simulation error); and Simpson's rule and bisection, each taking a function as an argument (`pnorm` and `uniroot`). Most ran as first written. They are kept with the others in the handbook folder, `zeff-examples/`. That a `core` name cannot be bound at all (`let first = …` for a first stage, Z0105) was noted and not proposed: section 3.6 keeps the names of `core` fixed by design, and the message says so. The owner asked that the three new suggestions be recorded: #288 to #290.
+
+### 288. Noncentral t, chi-squared and F distributions
+
+`dist.t(df, ncp: …)` is refused ("`dist.t` has no argument called `ncp`", Z0404), and the catalogue has no noncentral distribution. The exact power of a t-test, of a chi-squared test and of an F test is a tail area of the noncentral distribution, so the example could only simulate it; `power.t_test`, `power.anova` and `power.reg` (1.17) will need the same.
+
+*Recommendation.* A: `ncp: Float = 0` on `dist.t`, `dist.chi2` and `dist.f`, with exact `pdf`, `cdf`, `quantile` and `draw`, matched against R's `dt`, `pt`, `qt` and their kin with `ncp`; a new option is an addition (#64). At 1.1, the first release after 1.0, so that power is computed exactly well before 1.17.
+
+### 289. Two columns joined end to end
+
+`dist.normal(0, 1).draw(n).append(dist.normal(delta, 1).draw(n))` is refused ("`append` takes a List or a Frame first", Z0401): there is no counterpart of R's `c(a, b)` for columns. The example draws 2n values and shifts the second group instead.
+
+*Recommendation.* A: `append` takes columns of one type as it takes lists, giving one column of both; built at 0.12.0 with #233's `data.append` of a list of frames (F5).
+
+### 290. W0101 only where a hidden function is then called
+
+After `n` (#277) and `now`, `curve`, `scale` and `df` drew W0101 in these examples: `let df = 2 * n - 2`, `let scale = data.mad(x)`, each a common name in statistics and none then called as a function. The warning is given at the binding, whether or not the function it hides is used where the binding is in force.
+
+| Option | What it gives | What it costs |
+| --- | --- | --- |
+| **A. The warning moves to the first call the binding hides** | The warning appears only when it can matter, at the line where it matters; widens #277 | A script that binds `df` and later calls `df(fit)` is warned at that call, not at the `let` |
+| B. #277 alone, `n` exempt | The commonest case | `df`, `scale` and the others still warn |
+| C. As now | The binding is flagged early | Noise on everyday names |
+
+*Recommendation.* A, decided with #277.
+
+
+**Length compared (1 December 2026).** The owner asked how long a function is in each language. Eight of the examples (quantile regression, logistic regression, the EM mixture, Kaplan–Meier, Cronbach's alpha, the meta-analysis, k-means and Huber's estimate) were written again as an R, a Python (numpy) and a Stata user would write them. The R and Python versions were run on the same data and give the numbers of the Zeff versions; Stata is not installed, so its versions are written and not run. Counted without help lines and comments, the eight take 128 statements and 4,219 characters in Zeff, 96 and 2,180 in R, 86 and 2,144 in Python, and 222 and 5,559 in Stata. They are kept in the handbook folder, `zeff-examples/compare/`. Zeff's extra length has four causes: reducers that take only a named variable (below); iteration written as a step function, a stopping function and a state (section 5.5, and #275); no vectors or matrices outside a frame before 1.15 (#285, #286); and typed parameters, which add characters and no statements and let a script be checked before it runs. The owner asked that the first be recorded.
+
+### 291. Reducers of an expression
+
+A reducer of `data` takes a variable of the frame and refuses an expression: `d.sum(w * y)` is refused ("`var` of `sum` takes a variable of the frame, not an expression", Z0401, with the help "compute it first and name the new variable"), and inside `aggregate`, `sum(wage * educ)` likewise ("`var` of `sum` must be a Var, but this is a Column", Z0401). Every weighted sum, moment or log-likelihood is therefore two statements, an `add` and then the reducer: the meta-analysis takes 19 statements in Zeff and 12 in R, where `sum(w * y) / sum(w)` is one line. Stata's `summarize`, which takes only variables, has the same rule and is the longest of the four for the same reason. #107 settled what an expression mapped to a plot's aesthetic may call; it does not cover the reducers.
+
+| Option | What it gives | What it costs |
+| --- | --- | --- |
+| **A. Wherever a reducer takes a variable, it also takes an expression over the frame's variables** | `d.sum(w * y)`, `d.mean(log(wage))`, `aggregate(s = sum(w * y), by: g)`; the eight functions about 25 to 30 statements shorter, near R's length; no script breaks, since only a refusal is lifted | How a result is labelled when printed (`mean(log(wage))`), and where W0201 says the missing rows were, are to be fixed; the help pages and messages that say "compute it first" are rewritten |
+| B. Only inside `aggregate` and `add` | The grouped case | `d.sum(w * y)` stays two statements |
+| C. As now | One rule, the same as Stata's | The longest form for the commonest computation in a statistical function |
+
+*Recommendation.* A, before 1.0.0, so that the books and the course of 1.0 teach the short form. The rule for a plot's mappings (#107: a colour or a size is a variable or a constant) is unchanged.
+
+
+**Every other variable (1 December 2026).** The owner asked whether Zeff has R's `lm(y ~ ., data = data)` and what Zeff could offer beyond it. In Zeff 0.9.0, `s.reg(productivity ~ .)` is refused ("`.` alone stands for every other column only in the formulas of `learn` and `tune`", Z0321; section 3.4 of the Language Reference), and `.` arrives with `learn` and `tune` at 1.14 (section 7.5), where it leaves out the outcome and the columns with a role and warns of an identifier (W1106). A range by position works in every model: `s.reg(productivity ~ age..tenure)`. Trying it found a fault: `productivity ~ age..tenure - distance`, and `(age..tenure) - distance` likewise, keeps `distance` and notes "`- distance` removed nothing: the formula has no term `distance`", the removal being applied before the range is expanded, against section 7.1 (`f - term`) and #54. It is passed to the session of release 0.10.0 to be fixed as engineering. The owner asked that the two proposals be recorded: #292 and #293.
+
+### 292. `y ~ .` in every model, and what it leaves out
+
+R's `.` has three known dangers: the outcome's own sources enter (`lwage ~ .` with `wage` in the frame), a category coded in numbers enters as one slope, and the model changes without notice when the data gains a column. Zeff knows each column's lineage (section 7.5, W1102), its role (a panel's unit and time, weights, cluster and fixed-effect variables) and, with #266, its measure, and caches each file's schema (section 4.3), so it can offer `.` without them.
+
+| Point | As proposed |
+| --- | --- |
+| Where | Every model's formula, not only `learn` and `tune`; Z0321 is lifted there |
+| Shown | The expansion is printed under the result, `. = age + region + … (6 terms); left out: employee (identifier), site (cluster variable)`, kept in the run record, and shown by the editor and Zemp as the formula is typed, with a quick fix that writes it out |
+| Left out | The outcome; every column whose lineage reaches the outcome (`wage` for `lwage ~ .`); the panel's unit and time; `weights:`, `cluster:` and `fe:` variables; identifiers, keys and constant columns; each named in the note |
+| Categories | A category, and a labelled code whose measure is nominal, entered as indicators with the base level named; a labelled code of ordinal or scale measure as a number, with the note saying so |
+| Removing | `y ~ . - female`, and `y ~ . - (id, name)` |
+| A change | When `.` means other columns than at the last run of the same script and data source, a note names the columns added or gone |
+| Interactions | `(.)^2` for every two-way interaction, as R's `.^2` |
+
+| Option | What it gives | What it costs |
+| --- | --- | --- |
+| **A. As proposed, before 1.0.0** | R's convenience without its dangers; the expansion visible wherever the model is | The rules of lineage, roles and measure to be pinned in section 7.1; the note's form, and how a change is detected, are engineering |
+| B. `.` in `learn` and `tune` only, as section 7.5 has it | Explanatory models keep their terms named, as a referee reads them | A user coming from R meets Z0321 on the first `reg` |
+
+*Recommendation.* A. It is an addition, lifting a refusal, and breaks no script.
+
+### 293. A formula's controls taken from a causal graph
+
+In a causal question `.` is the kitchen-sink regression. Zeff 0.10.0 brings `dag { }` and `g.adjustment_sets(exposure:, outcome:)`; a term `adjusting(g, exposure: educ)` in `wages.reg(lwage ~ educ + adjusting(g, exposure: educ))` would put the graph's adjustment set into the formula, taking the formula's outcome, and print it as `.` is printed under #292. When the graph allows no set among the observed variables (the latent `ability` of the 0.4 mockup), the fit is refused with the graph's reason; when there are several minimal sets, the first in the order `adjustment_sets` prints them is used, the others named in the note, and `set:` chooses another. No other statistics language takes a regression's controls from a declared graph.
+
+*Recommendation.* A, after 1.0.0. The name is the owner's: `adjusting` (proposed), `controls`, or `adjust_for` (`adjust` names a package).
+
+
+**A fifth round (2 December 2026).** Five more files were written and run on Zeff 0.9.0, ten methods in all: a period life table from death rates by age (the same table in R, life expectancy at birth 77.04); the Gini coefficient and the Foster–Greer–Thorbecke measures of poverty (R, identical: 0.260842; 0.140, 0.0274, 0.0081); an EWMA control chart (R, first signal at t = 45) and Holt's linear exponential smoothing (`HoltWinters`, identical forecasts); Cohen's kappa (`psych::cohen.kappa`, 0.531336), Pearson's correlation with Fisher's z interval (`cor.test`, identical) and the Hardy–Weinberg chi-squared test (R, identical); Elo ratings over 400 simulated games (the same updates in R, identical ratings) and a percentile bootstrap interval for the median (R, the same within resampling error). They are kept with the others in the handbook folder, `zeff-examples/`. Met again and already recorded: `lag` needing a panel (#280, which the life table shows is not only a need of time series), a loop of fixed length (#275), notes from the steps inside a function (#284) and W0101 on `line` (#290). Noted and not proposed: `let table = …` is refused (Z0105), `table` being a name of `core`, as `first` was in the fourth round; section 3.6 keeps those names fixed by design. The owner asked that the three new ones be recorded: #294 to #296.
+
+### 294. Values taken out of a matrix result
+
+Section 4 of the Language Reference (the table of types) makes matrix results (`correlation`, `covariance`, `vcov`) values of type `Table`, printed and exported. A `Table`'s values cannot be read: `r["cy"][1]` is refused ("`[ ]` indexes a list or a mapping, not a Table", Z0221) and so is `r.estimates()` (Z0401); `vif` prints a table likewise, and no function gives the correlation of two variables as a number. The Fisher interval of the example computes r from its definition instead. A correlation, a covariance or an element of `vcov` used in a further computation (a partial correlation, a test of two coefficients' difference, a delta-method standard error) has no route today. `Matrix` and `Vector` arrive at 1.15 (section 4.3, point 5); if these functions returned a `Matrix` then, every script that prints or exports their `Table` would change after 1.0.
+
+| Option | What it gives | What it costs |
+| --- | --- | --- |
+| **A. A matrix `Table` gives its values; `x.correlation(y)` gives a Float** | `r.value("lwage", "hours")`, `to(r, Frame)` with the row names as the first variable, and the two-variable correlation as a number; at 1.15 `to(r, Matrix)` added beside them, so nothing returned changes | Two accessors and a conversion on `Table`; how a `Table` without row and column names answers `value` is to be fixed |
+| B. These functions return a `Matrix` from 1.15 | One value type for every matrix | Breaks after 1.0 every script that relies on their `Table` |
+| C. As now | Nothing to build | A matrix result can be read only by eye |
+
+*Recommendation.* A, before 1.0.0.
+
+### 295. Hyperbolic functions in `core`
+
+`core` has `sin`, `cos`, `tan`, `asin`, `acos`, `atan` and `atan2`, and none of the hyperbolic functions. `atanh` is Fisher's z transform of a correlation, and `tanh` its inverse; the example writes `tanh` by hand. As with `digamma` and `trigamma` (#283), `core` freezes at 1.0 (section 8.1 of the Engine and Project Specification, rule 1), so a name added after it breaks every script that binds it.
+
+*Recommendation.* A: `sinh`, `cosh`, `tanh`, `asinh`, `acosh` and `atanh` added to `core` before 1.0.0, in the same release as #283, each from the one pure-Rust implementation of the elementary functions (section 8.3, point 3) and matched against R.
+
+### 296. A running sum or product from the last row
+
+A life table sums person-years from the oldest age down; `running(x, stat:)` accumulates from the first row only, so the example sorts the rows in reverse, sums and sorts back. R writes `rev(cumsum(rev(x)))`.
+
+*Recommendation.* A: `from: first | last = first` on `running`, `from: last` accumulating from the last row up in the frame's order; a new option is an addition (#64); built with the `min` and `max` of #287.
