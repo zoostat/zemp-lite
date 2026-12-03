@@ -68,6 +68,8 @@ Opened on the owner's word, planned (`docs/releases/0.3.1.md`, 15 steps, split a
 
 **Done, step 1 `[engine]`.** The release opened: version `0.3.2-dev` in the seven places that carry it; the specification's copy brought to the Zeff repository's head (b5b2d1ac), each file compared byte for byte; nothing of the app changes. The whole routine is green here in both browsers (604 unit tests, 936 browser tests), and the nine checks of the address pass against the built app.
 
-**Next.** Step 2 `[function]`: a result's heading that never repeats its value, a result kept with its statement as lines are added, and Help's home saying "checked against R" (#255, #257, #263).
+**Done, step 2 `[function]`.** The three faults met in use (#255, #257, #263): a result's heading is the name bound, else the function called last, else the statement itself, never the print (`f.mean(x)` is headed `mean`, with 4.66667 once under it); Return at the end of a statement opens the new line under its result, and the note stays beside the statement; Help's home says "checked against R". Chromium wholly green; in WebKit eleven tests timed out in a run that took twice its usual time, the Mac being busy, and all pass run again by themselves.
+
+**Next.** Step 3 `[function]`: brackets and quotes closed as they are typed, in the script and in the console line (#254).
 
 **For the owner to decide.** Nothing.

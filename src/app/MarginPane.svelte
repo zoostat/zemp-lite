@@ -68,6 +68,8 @@
           line: link.line,
           main: link.raised ? "error" : link.pass ? "loop" : (link.text.split("(")[0] ?? ""),
           sub: link.text,
+          // A step of an error's trail has no result of its own to head.
+          heading: "",
           tags: link.raised && code !== null ? [{ text: code, kind: "error" }] : [],
           state: link.raised ? "failed" : "fresh",
           opens: false,
@@ -151,7 +153,10 @@
     },
     refused,
     // What each statement made, as its note names it, for the header of its output.
-    named: (line: number) => notes.find((note) => note.line === line)?.main ?? null,
+    named: (line: number) => {
+      const heading = notes.find((note) => note.line === line)?.heading ?? "";
+      return heading === "" ? null : heading;
+    },
     oncancel: () => workspace.cancel(),
     onfold: (line: number) => workspace.toggleUnfolded(path, line),
     workspace,

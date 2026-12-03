@@ -17,6 +17,7 @@ import {
   type DecorationSet,
 } from "@codemirror/view";
 import type { Note } from "../margin/notes";
+import { heldToLines } from "./held";
 
 export interface MarginNotes {
   /**
@@ -170,7 +171,11 @@ function placed(
 const field = StateField.define<Shown>({
   create: () => ({ basis: "", notes: Decoration.none }),
   update(shown, transaction) {
-    let now: Shown = { ...shown, notes: shown.notes.map(transaction.changes) };
+    // A note stays on its statement's line: Return at the line's end leaves it there.
+    let now: Shown = {
+      ...shown,
+      notes: heldToLines(shown.notes, transaction.changes, transaction.state.doc),
+    };
     for (const effect of transaction.effects) {
       if (!effect.is(showNotes)) continue;
       const margin = effect.value;

@@ -8,6 +8,7 @@ import { mount, unmount } from "svelte";
 import type { Workspace } from "../app/workspace-state.svelte";
 import OutputBlock from "../output/OutputBlock.svelte";
 import type { Placed } from "../output/place";
+import { heldToLines } from "./held";
 
 export interface InlineOutput {
   /**
@@ -188,8 +189,10 @@ const field = StateField.define<Shown>({
   update(shown, transaction) {
     let now: Shown = {
       ...shown,
-      blocks: shown.blocks.map(transaction.changes),
-      refused: shown.refused.map(transaction.changes),
+      // Each result stays with its statement: what is typed at the end of the statement's
+      // last line stands before the result, not between the two (`held.ts`).
+      blocks: heldToLines(shown.blocks, transaction.changes, transaction.state.doc),
+      refused: heldToLines(shown.refused, transaction.changes, transaction.state.doc),
     };
     for (const effect of transaction.effects) {
       if (!effect.is(showOutput)) continue;

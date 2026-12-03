@@ -177,3 +177,69 @@ describe("a note", () => {
     expect(notesOf(run).map((note) => note.line)).toEqual([4]);
   });
 });
+
+describe("the heading of a statement's result, on its note", () => {
+  it("is the name bound, the function called last, or the statement; never the print", () => {
+    // The owner's script of 29 November 2026 (open decision #255): `f.mean(x)` printed
+    // 4.66667, and its result was headed 4.66667.
+    const text = [
+      "let f = frame(x = [2,5,7])",
+      "type_of(f)",
+      "f.mean(x)",
+      "let xs = [3, 1, 4, 1, 5, 9]",
+      "xs[1]",
+      'f["x"][3]',
+      "",
+    ].join("\n");
+    const run = begin("s.zeff", text, 0, "9:42");
+    hear(run, { type: "ranges", statements: ranges(1, 2, 3, 4, 5, 6) }, 0);
+    const printed = ["", "Frame\n", "4.66667\n", "", "3\n", "7\n"];
+    printed.forEach((_, at) => {
+      hear(run, { type: "started", statement: at + 1, of: 6, line: at + 1 }, at + 1);
+      hear(
+        run,
+        { type: "finished", statement: at + 1, of: 6, line: at + 1, failed: false },
+        at + 2,
+      );
+    });
+    end(
+      run,
+      outcome([
+        info(1, { name: "f", type: "Frame", frame: { rows: 3, variables: 1 } }),
+        info(2, { type: "Str", stdout: "Frame\n" }),
+        info(3, { type: "Float", stdout: "4.66667\n" }),
+        info(4, { name: "xs", type: "List<Int>" }),
+        info(5, { type: "Int", stdout: "3\n" }),
+        info(6, { type: "Int", stdout: "7\n" }),
+      ]),
+      9,
+    );
+    const notes = notesOf(run);
+    expect(notes.map((note) => note.heading)).toEqual([
+      "f",
+      "type_of",
+      "mean",
+      "xs",
+      "xs[1]",
+      'f["x"][3]',
+    ]);
+    // The note keeps its form: it still begins with the head of what was printed.
+    expect(notes[2]).toMatchObject({ main: "4.66667", sub: "Float" });
+    // No heading is what its statement printed.
+    for (const [at, note] of notes.entries()) {
+      expect(note.heading).not.toBe(
+        (printed[at] ?? "").trim() === "" ? "\u0000" : printed[at]!.trim(),
+      );
+    }
+  });
+
+  it("takes a statement of several lines whole", () => {
+    const text = "wages\n    .where(year >= 2012)\n    .summary([lwage])\n";
+    const run = begin("s.zeff", text, 0, "9:42");
+    hear(run, { type: "ranges", statements: [{ line: 1, end: 3, kind: "statement" }] }, 0);
+    hear(run, { type: "started", statement: 1, of: 1, line: 1 }, 1);
+    hear(run, { type: "finished", statement: 1, of: 1, line: 1, failed: false }, 2);
+    end(run, outcome([{ ...info(1, { type: "Table", stdout: "summary\n" }), end: 3 }]), 3);
+    expect(notesOf(run)[0]!.heading).toBe("summary");
+  });
+});

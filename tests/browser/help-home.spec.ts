@@ -67,7 +67,7 @@ test("Home is a landing page: Zeff and Zemp Lite with their versions, and a pane
   // Zeff: its version and its counts are the engine's.
   await expect(panel(page, "Zeff 0.9.0").getByRole("heading")).toHaveText(/^Zeff\s*0\.9\.0$/);
   await expect(panel(page, "Zeff 0.9.0")).toContainText(
-    "A language for statistics. You write a script; the engine reads the data, runs the tests, fits the models and prints tables and plots. The same script gives the same numbers on every computer, and every function is checked against R and Stata.",
+    "A language for statistics. You write a script; the engine reads the data, runs the tests, fits the models and prints tables and plots. The same script gives the same numbers on every computer, and every function is checked against R.",
   );
   await expect(page.getByTestId("help-engine")).toHaveText("0.9.0");
   await expect(page.getByTestId("help-counts")).toHaveText(

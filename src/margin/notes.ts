@@ -4,6 +4,7 @@
 // frame's rows and variables, the head of what the statement printed, the codes of what it
 // said. The interface adds the state of the result (running, waiting, edited, failed) in words.
 import { boundPlots, said, type Run } from "../output/run";
+import { headingOf } from "./heading";
 import type { Mark } from "./stale";
 
 /** A word on a note: a warning's or an error's code, or the state of the result. */
@@ -19,6 +20,12 @@ export interface Note {
   main: string;
   /** The type the engine names, and the size where the engine gives one. */
   sub: string;
+  /**
+   * What heads the statement's result when it is unfolded (release 0.3.2, step 2; open
+   * decision #255): the name bound, else the function called last, else the statement itself;
+   * never what it printed (`heading.ts`).
+   */
+  heading: string;
   tags: Tag[];
   state: "fresh" | "running" | "waiting" | "failed" | "not run" | "edited" | "stale";
   /** Whether it has an output to unfold: something printed or said. */
@@ -54,6 +61,8 @@ export function notesOf(run: Run, marked: ReadonlyMap<number, { mark: Mark }> = 
   const ended = run.state !== "running";
   // The plots bound with `let` that are drawn where they are bound.
   const drawn = boundPlots(run);
+  // The text of each statement as it ran, for the heading of its result.
+  const lines = run.text.split("\n");
   return ranges.map((range) => {
     const event = run.statements.find((one) => one.line === range.line);
     const info = run.info.find((one) => one.line === range.line);
@@ -147,6 +156,10 @@ export function notesOf(run: Run, marked: ReadonlyMap<number, { mark: Mark }> = 
       line: range.line,
       main,
       sub,
+      heading: headingOf(
+        lines.slice(range.line - 1, Math.max(range.line, range.end)).join("\n"),
+        info?.name ?? null,
+      ),
       tags,
       state,
       // A plot bound with `let` prints nothing, and opens to its figure.

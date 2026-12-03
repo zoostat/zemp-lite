@@ -10,7 +10,7 @@ import { CODES, type Stop } from "./history";
 /** The words of Home's panels. */
 export const HOME_WORDS = {
   title: "Help",
-  zeff: "A language for statistics. You write a script; the engine reads the data, runs the tests, fits the models and prints tables and plots. The same script gives the same numbers on every computer, and every function is checked against R and Stata.",
+  zeff: "A language for statistics. You write a script; the engine reads the data, runs the tests, fits the models and prints tables and plots. The same script gives the same numbers on every computer, and every function is checked against R.",
   zemp: "The editor for Zeff in a browser: a script with a note beside each statement, the data and the plots in places of their own, and this Help. Nothing is installed and nothing is sent; the engine runs on this computer and the projects stay in this browser.",
   stage: "alpha",
   topics: "Topics",

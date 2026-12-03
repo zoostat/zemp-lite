@@ -3884,3 +3884,17 @@ The wait is there at the trial address every time and at the address once in fou
 
 **The progress record** has release 0.3.1 folded into one paragraph, with what is carried from it.
 
+## 3 December 2026: release 0.3.2, step 2: the three faults met in use
+
+**Mended (#255, #257, #263).** A result's heading is the name its statement binds, else the function the statement calls last, else the statement itself; it is never what the statement printed. A result and its note stay with their statement when a line is typed at the end of the statement's last line. Help's home says that every function is checked against R.
+
+**Choices, mine to take.**
+
+1. **"The function the statement calls last" is read from the statement's text:** the last name followed by an opening bracket that stands outside every bracket, text and comment. In a chain that is its last method (`summary` for `wages.where(year > 2012).summary(lwage)`); around a call inside another it is the outer one, which the engine calls last (`print` for `print(mean(x))`). The engine does not say which function a statement called last, so the app reads it; a reading of the text can be wrong only for a heading, never for a number.
+2. **A statement that calls nothing is its own heading, on one line,** its comment left out and its spaces run together, cut at 40 characters with an ellipsis: `xs[1]`, `f["x"][3]`. (An ellipsis in a heading is cut text, not a control's name: #263's rule is for names.)
+3. **The note keeps its form,** as the ruling says: for a statement that binds no name it still begins with the head of what was printed (`4.66667 Float`). Only the heading changed.
+4. **How a result is kept with its statement.** A result and a note stand at the end of a line. Through an edit, each is now held at the end of the line it is then on, and what is typed at that very place counts as before it: Return there opens the new line under the result; a letter typed there leaves the result at the line's end; Return inside the statement's last line leaves the result under the statement's last part. One piece of code does it for results, for a refused check's findings and for notes (`src/editor/held.ts`).
+5. **Undo, and a line joined.** Return undone leaves the result where it was. Backspace at the start of the line after a statement joins the two lines and leaves the result at the end of the joined line, marked as edited; at 0.3.1 that result was dropped and placed again. A result goes only when the text on both sides of it is deleted.
+
+**Tests.** Unit: the heading of a binding, a call, a chain, a call around a call, an index, a long statement, and what stands in brackets, texts and comments; the headings of the owner's script of 29 November on a run's notes, none of them its print, and a statement of several lines; where the end of a line stands after Return at it, writing on it, a line added above, the line broken in two, Return undone, the next line joined, and a deletion around it. Browser, both engines (`result-stays.spec.ts`): the owner's script, its six results headed `type_of`, `mean`, `sd`, `xs[1]`, `xs[2..5]`, `f["x"][3]`, with 4.66667 once under `mean`; the Scratch project's script after a run, Return at the end of line 10 opening the line under the result with the note beside the statement, typing there, and undo; a line added above; a letter typed at a statement's end; Return inside a statement. The Return test was run against 0.3.1's behaviour and fails there. Help's home is held to the new sentence.
+
