@@ -2,8 +2,9 @@
 // (release 0.3.2, step 5; open decision #257, amended on 30 November 2026). After ⌘↵, and
 // after a click on the run key, the cursor goes to the start of the next statement, past
 // blank lines and comments, so that the keys pressed again and again run a script one
-// statement at a time; on the last statement it stays. **Run the statement and stay**, in
-// ⌘K, leaves it. The view shows the result of the statement run: it scrolls just enough when
+// statement at a time; after the last statement it goes to an empty line under it, which is
+// added where there is none (amended on 3 December 2026: until then it stayed, between the
+// brackets of `d.variables()` closed as typed). **Run the statement and stay**, in ⌘K, leaves it. The view shows the result of the statement run: it scrolls just enough when
 // the result fits, puts the statement near the top when the result is taller than the place,
 // and does not move when the result is in view; **Run** of the whole script does not move it.
 import type { Locator, Page } from "@playwright/test";
@@ -83,7 +84,7 @@ async function seen(page: Page, line: number) {
   }, line);
 }
 
-test("the keys pressed again and again run a script one statement at a time, past blank lines and comments, and stay on the last", async ({
+test("the keys pressed again and again run a script one statement at a time, past blank lines and comments; after the last the cursor is on a new empty line under it", async ({
   page,
   press,
 }) => {
@@ -106,17 +107,108 @@ test("the keys pressed again and again run a script one statement at a time, pas
   await expect(active(page)).toHaveText("7");
   await runHere(page);
   await expect(active(page)).toHaveText("8");
-  // The last statement: it runs, and the cursor stays on it, however often the keys are pressed.
+  // The last statement (open decision #257, as amended on 3 December 2026): it runs, and the
+  // cursor goes to a new empty line under it. A comment stood under it: the line is added
+  // between the two.
   await runHere(page);
   await expect(block(page, 8).getByTestId("printed")).toHaveText("3");
-  await expect(active(page)).toHaveText("8");
+  await expect(active(page)).toHaveText("9");
+  const added = SCRIPT.replace("xs[1]\n", "xs[1]\n\n");
+  await expect.poll(() => scriptText(page)).toBe(added);
+  // The result stays with its statement: it is over the new line, not under it.
+  const tops = await editor(page).evaluate((content) => {
+    const top = (found: Element | null | undefined) => found?.getBoundingClientRect().top ?? -1;
+    const rows = [...content.querySelectorAll(":scope > .cm-line")];
+    return {
+      statement: top(rows[7]),
+      result: top(content.querySelector('[data-testid="block"][data-line="8"]')),
+      line: top(rows[8]),
+    };
+  });
+  expect(tops.result).toBeGreaterThan(tops.statement);
+  expect(tops.line).toBeGreaterThan(tops.result);
+  // The run was of the script with that line: the page is not "edited since" its run.
+  await expect(page.getByTestId("foot-run")).not.toHaveAttribute("data-state", "edited");
+  // On the empty line the keys move nothing and add no line, however often they are pressed.
+  await page.keyboard.press("ControlOrMeta+Enter");
+  await page.keyboard.press("ControlOrMeta+Enter");
+  await page.waitForTimeout(600);
+  await expect(page.getByTestId("foot-run")).not.toHaveAttribute("data-state", "running");
+  await expect(active(page)).toHaveText("9");
+  expect(await scriptText(page)).toBe(added);
+  // What is typed there is the next statement, which runs in its turn, and the cursor goes on.
+  await page.keyboard.type("xs[2]");
   await runHere(page);
-  await expect(active(page)).toHaveText("8");
+  await expect(block(page, 9).getByTestId("printed")).toHaveText("1");
+  await expect(active(page)).toHaveText("10");
+  await expect.poll(() => scriptText(page)).toBe(SCRIPT.replace("xs[1]\n", "xs[1]\nxs[2]\n\n"));
+  // The line added is an edit as typing is: ⌘Z takes it away, and the cursor is back.
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect.poll(() => scriptText(page)).toBe(SCRIPT.replace("xs[1]\n", "xs[1]\nxs[2]\n"));
+  await expect(active(page)).toHaveText("9");
   // The cursor stands at the start of the line it went to: what is typed begins the line.
   await toTop(page);
   await runHere(page);
   await page.keyboard.type("// ");
   await expect.poll(async () => (await scriptText(page)).split("\n")[1]).toBe("// type_of(f)");
+});
+
+test("writing at the foot of a script: after each statement the cursor is on an empty line under it, from inside brackets closed as typed too", async ({
+  page,
+  press,
+}) => {
+  // The owner's case (open decision #257, as amended on 3 December 2026): `d.variables()` typed
+  // at the foot of a script, its brackets closed as typed, left the cursor between them.
+  await scratch(page, press);
+  await write(page, "let d = dataset(wages)");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("d.variables(");
+  await page.keyboard.press("Escape");
+  await expect.poll(() => scriptText(page)).toBe("let d = dataset(wages)\nd.variables()");
+  await expect(active(page)).toHaveText("2");
+  // The keys, with the cursor between the brackets: the statement runs, a line is added under
+  // it where the script ended, and the cursor is at its start.
+  await runHere(page);
+  await expect(block(page, 2).getByTestId("printed")).toContainText("worker");
+  await expect(active(page)).toHaveText("3");
+  await expect.poll(() => scriptText(page)).toBe("let d = dataset(wages)\nd.variables()\n");
+  // The next statement is typed there and run, and so on down the script.
+  await page.keyboard.type("d.n_rows(");
+  await page.keyboard.press("Escape");
+  await runHere(page);
+  await expect(block(page, 3).getByTestId("printed")).toHaveText("18412");
+  await expect(active(page)).toHaveText("4");
+  await expect
+    .poll(() => scriptText(page))
+    .toBe("let d = dataset(wages)\nd.variables()\nd.n_rows()\n");
+  // Where an empty line is already under the last statement, the cursor goes there and no
+  // line is added.
+  await page.keyboard.press("ArrowUp");
+  await expect(active(page)).toHaveText("3");
+  await runHere(page);
+  await expect(active(page)).toHaveText("4");
+  expect(await scriptText(page)).toBe("let d = dataset(wages)\nd.variables()\nd.n_rows()\n");
+  // A click on the run key does the same as the keys.
+  await write(page, "let a = 6\nprint(a)");
+  await expect(active(page)).toHaveText("2");
+  await press(key(page));
+  await expect(block(page, 2).getByTestId("printed")).toHaveText("6");
+  await expect(active(page)).toHaveText("3");
+  await expect.poll(() => scriptText(page)).toBe("let a = 6\nprint(a)\n");
+  // Run the statement and stay, from ⌘K, leaves the cursor and adds nothing; so does Run of
+  // the whole script.
+  await write(page, "let a = 7\nprint(a)");
+  await page.keyboard.press("ControlOrMeta+k");
+  await page.getByRole("combobox", { name: "Type a command" }).fill("Run the statement and stay");
+  await expect(page.getByRole("option").first()).toContainText("Run the statement and stay");
+  await page.keyboard.press("Enter");
+  await expect(block(page, 2).getByTestId("printed")).toHaveText("7");
+  await expect(active(page)).toHaveText("2");
+  expect(await scriptText(page)).toBe("let a = 7\nprint(a)");
+  await press(page.getByRole("button", { name: "Run", exact: true }));
+  await expect(page.getByTestId("foot-run")).toHaveAttribute("data-state", "in sync");
+  await expect(active(page)).toHaveText("2");
+  expect(await scriptText(page)).toBe("let a = 7\nprint(a)");
 });
 
 test("a click on the run key moves the cursor on as the keys do, and Run the statement and stay leaves it", async ({

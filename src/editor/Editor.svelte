@@ -34,7 +34,7 @@
   import { typstLanguage } from "./typst-language";
   import { runKey, showRunKey, type RunKey } from "./runkey";
   import { saidAtLines, showSaid, type SaidAt } from "./said";
-  import { nextStatement } from "./statement-at";
+  import { afterLast, nextStatement } from "./statement-at";
 
   let {
     text,
@@ -729,20 +729,37 @@
   });
 
   // After a statement is run alone the cursor moves on to the next one. The view is not
-  // moved with it: it follows the statement's result (`MarginPane.svelte`).
+  // moved with it: it follows the statement's result (`MarginPane.svelte`). After the last
+  // statement the cursor goes to an empty line under it, which is added where there is none
+  // (open decision #257, as amended on 3 December 2026): an edit as typing is, undone by ⌘Z.
   let advanced = 0;
   $effect(() => {
     const asked = advance;
     if (asked === null || view === null || asked.count === advanced) return;
     advanced = asked.count;
     const doc = view.state.doc;
-    const next = nextStatement(
-      runkey?.statements ?? null,
-      doc.toString().split("\n"),
-      Math.min(asked.from, doc.lines),
-    );
-    if (next === null || next > doc.lines) return;
-    view.dispatch({ selection: { anchor: doc.line(next).from } });
+    const statements = runkey?.statements ?? null;
+    const lines = doc.toString().split("\n");
+    const from = Math.min(asked.from, doc.lines);
+    const next = nextStatement(statements, lines, from);
+    if (next !== null) {
+      if (next <= doc.lines) view.dispatch({ selection: { anchor: doc.line(next).from } });
+      return;
+    }
+    const under = afterLast(statements, lines, from);
+    if (under === null) return;
+    if (!under.add) {
+      view.dispatch({ selection: { anchor: doc.line(under.line).from } });
+      return;
+    }
+    // A line added at the end of the statement's last line, as Return there adds one: the
+    // statement's result stays with the statement, and the new line is under it.
+    const at = doc.line(Math.min(under.line - 1, doc.lines)).to;
+    view.dispatch({
+      changes: { from: at, insert: "\n" },
+      selection: { anchor: at + 1 },
+      userEvent: "input",
+    });
   });
 
   // The run key on the cursor's line, each time what it stands on changes.

@@ -4072,3 +4072,32 @@ The wait is there at the trial address every time and at the address once in fou
 **The routine of step 11.** Every part passed but one browser test of step 5 in Chromium (the keys pressed through a script): its helper took the page's "done" of the run before for the end of the run it had just begun, pressed the keys again while that run went, and the press did nothing, as it should. The helper now waits for the foot's sentence to become another run's. The test passed three times over in both browsers after; the rest of the routine (704 unit tests, 1,027 browser tests) was green in the same run, and the nine checks of the address pass.
 
 **GitHub's check of steps 6 and 7, read: one test's haste, mended.** The check of the push that carried steps 6 and 7 failed at one test in WebKit (of 992): the arrow that moves the list's mark was pressed in the list's first moments, in which the list takes no key (choice 9 of step 7), so Return took the first row. The app was right. The test now presses the arrow a moment after the list is drawn and sees the mark on the second row before Return. Steps 8 to 11, each green here, are pushed together with this mending, the address having stayed at step 5 meanwhile.
+
+## 3 December 2026: release 0.3.2, step 5 amended: after the last statement, a new line
+
+**The ruling.** #257 was amended by the owner on 3 December 2026 (the Zeff register at 010f4af0, "Amended (3 December 2026): the last statement"), passed on by the coordinating session: "in zemp, when running a line like d.variables(), it executes the statement but cursor not moving automatically to new line as in R, it stays inside the bracket of variables()". Step 5 as first built left the cursor on the last statement, and with brackets closed as typed (step 3) that was between the brackets of `d.variables()`: writing at the foot of a script, the commonest case, was where the rule failed.
+
+**Built.** After ⌘↵, or a click on the run key, on the script's last statement, the cursor goes to the start of an empty line under the statement. The line is added where the script ends with the statement; where an empty line is already under it the cursor goes there and none is added. The line added is an edit as typing is: it is saved, and ⌘Z takes it away. **Run the statement and stay** leaves the cursor and adds nothing; so does **Run** of the whole script. The view follows the result as before, and the result stays with its statement, over the new line.
+
+**Choices, mine to take.**
+
+1. **The line is added before the run begins,** so that the run is of the script with it: otherwise the page would say at once that the script was edited since its run, for one empty line.
+2. **Where a comment is written straight under the last statement,** the line is added between the two: the cursor is always on the line under the statement it ran.
+3. **On a line that is in no statement** (the empty line itself, a comment) the keys move nothing and add nothing, however often they are pressed.
+4. **A line of spaces alone is an empty line.**
+
+**Tests.** Unit: where the cursor goes after the last statement (a line added; the empty line already there; a statement of several lines; a comment under it; a line in no statement; without the engine's reading). Browser, both engines (`run-on.spec.ts`): the keys through the owner's script to its last statement, the line added between it and the comment under it, the result over the new line, the page not "edited since"; the keys on the empty line; the next statement typed there and run; ⌘Z; the owner's case, `d.variables(` typed at the foot of a script and run from between its brackets, and the next statement after it; an empty line already there; a click on the run key; **Run the statement and stay**, and **Run**. The check of the address that presses the keys twice at the script's end stands as it was: its cursor is on the empty line under the last statement, from which the keys move nothing.
+
+**The specification.** The copy of the register in `docs/spec/` is at the Zeff commit of step 1 and does not yet hold this amendment, nor #298 to #300; it is brought to the head at step 15, as planned. Keyboard shortcuts in Help says the rule at step 15.
+
+**The routine of the amendment.** Every part passed but fifteen browser tests in Chromium, which stood still while the Mac slept with its lid closed (13:28, by the system's own log), as at step 8. The browser tests were run again whole with the Mac awake: 1,030 passed in both engines, four skipped by design. The nine checks of the address pass.
+
+## 3 December 2026: release 0.3.2: the list of completions under the cursor after a dot
+
+**The fault, found in the built app by the coordinating session and passed on at the owner's word.** Straight after a dot typed at the end of a line (`y2019.`), the list of completions opened at the far right of the code's column, under the run key, its panel to its left; a letter on, it stood where it should. Seen in a copy of this repository's build of 13:34 on 3 December, at 1,440 by 860 in the Scratch project; measured here in both engines (the list's left edge at 1,043 pixels, the cursor at 215).
+
+**The cause.** The run key (step 4) and the note beside a statement belong to the end of their line's text, where the editor keeps them, and are drawn at the right end of the row. A place asked at the line's end, with nothing after it but the key, was answered with where the key is drawn. A note did the same at the end of a statement's line, and had since 0.2.
+
+**Mended.** The key and the note now answer such a question with where the line's text ends (`src/editor/apart.ts`). The list opens under the cursor after a dot, by itself and on ⌃Space, on a new line and at the end of a line with a note.
+
+**Tests.** Browser, both engines (`completion-look.spec.ts`): after `recent.` on a new line the list's left edge is at the cursor and far from the key, and under the line; a letter on, and on ⌃Space after the dot alone, it stands in the same place; at the end of a statement's line with its note, under the cursor too. The test fails on the build as it was. Step 7's tests held the list inside the window and beside its panel, and none held it to the cursor at a line's end.

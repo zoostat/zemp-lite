@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { named, nextStatement, runs, statementAt } from "./statement-at";
+import { afterLast, named, nextStatement, runs, statementAt } from "./statement-at";
 
 const TEXT = [
   "// Returns to schooling",
@@ -93,7 +93,7 @@ describe("where the cursor goes after a statement has been run", () => {
     expect(nextStatement(ranges, text, 6)).toBe(8);
   });
 
-  it("is nowhere on the last statement: the cursor stays", () => {
+  it("is nowhere on the last statement: there is no next one", () => {
     expect(nextStatement(ranges, text, 8)).toBeNull();
     expect(nextStatement(ranges, text, 9)).toBeNull();
     expect(nextStatement([], text, 1)).toBeNull();
@@ -109,5 +109,55 @@ describe("where the cursor goes after a statement has been run", () => {
     expect(nextStatement(null, text, 1)).toBe(4);
     expect(nextStatement(null, text, 4)).toBe(5);
     expect(nextStatement(null, text, 8)).toBeNull();
+  });
+});
+
+// Open decision #257, as amended on 3 December 2026: after the last statement is run alone
+// the cursor goes to an empty line under it.
+describe("where the cursor goes after the script's last statement", () => {
+  it("is a line added under the statement, where the script ends with it", () => {
+    const text = ["let d = dataset(wages)", "d.variables()"];
+    const ranges = [
+      { line: 1, end: 1 },
+      { line: 2, end: 2 },
+    ];
+    expect(afterLast(ranges, text, 2)).toEqual({ line: 3, add: true });
+  });
+
+  it("is the empty line already under it, and none is added", () => {
+    const text = ["let d = dataset(wages)", "d.variables()", ""];
+    const ranges = [
+      { line: 1, end: 1 },
+      { line: 2, end: 2 },
+    ];
+    expect(afterLast(ranges, text, 2)).toEqual({ line: 3, add: false });
+    // A line of spaces alone is empty.
+    expect(afterLast(ranges, [...text.slice(0, 2), "    "], 2)).toEqual({ line: 3, add: false });
+  });
+
+  it("is under the last line of a statement of several, from any of its lines", () => {
+    const text = ["let w = dataset(wages)", "    .where(year >= 2012)", "    .add(l = log(wage))"];
+    const ranges = [{ line: 1, end: 3 }];
+    for (const line of [1, 2, 3]) {
+      expect(afterLast(ranges, text, line)).toEqual({ line: 4, add: true });
+    }
+  });
+
+  it("is a line added between the statement and a comment written under it", () => {
+    const text = ["d.variables()", "// the end", ""];
+    expect(afterLast([{ line: 1, end: 1 }], text, 1)).toEqual({ line: 2, add: true });
+  });
+
+  it("is nowhere from a line that is in no statement: nothing ran there", () => {
+    const text = ["d.variables()", "", "// the end"];
+    const ranges = [{ line: 1, end: 1 }];
+    expect(afterLast(ranges, text, 2)).toBeNull();
+    expect(afterLast(ranges, text, 3)).toBeNull();
+  });
+
+  it("is told without the engine's reading too, by the line itself", () => {
+    expect(afterLast(null, ["let a = 1", "print(a)"], 2)).toEqual({ line: 3, add: true });
+    expect(afterLast(null, ["let a = 1", "print(a)", ""], 2)).toEqual({ line: 3, add: false });
+    expect(afterLast(null, ["let a = 1", ""], 2)).toBeNull();
   });
 });

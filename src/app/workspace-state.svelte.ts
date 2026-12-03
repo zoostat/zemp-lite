@@ -1,6 +1,7 @@
 // The state of one window with a project open in it: the project and its engine, what the
 // panes show, the scripts being edited, and the last run. Every screen of
 // the workspace reads this one object and changes it through its methods.
+import { tick } from "svelte";
 import { EXAMPLE_LIMIT, type Engine } from "../engine/engine";
 import { Examples } from "../engine/examples";
 import type { Drawn, ExampleRuns } from "../help/runs.svelte";
@@ -1518,6 +1519,10 @@ export class Workspace {
           await this.#readStatements(path, text);
         }
         this.advance = { path, from: line, count: (this.advance?.count ?? 0) + 1 };
+        // After the last statement the editor adds a line under it for the cursor (#257, as
+        // amended): it is given the moment to, so that the run is of the script with that
+        // line, and the script is not at once "edited since" its run.
+        await tick();
       }
       await this.runPart("statement", line);
       this.followed = { path, line, count: (this.followed?.count ?? 0) + 1 };

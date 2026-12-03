@@ -57,6 +57,24 @@ export function nextStatement(
   return null;
 }
 
+/**
+ * Where the cursor goes after the script's last statement is run alone (open decision #257,
+ * as amended on 3 December 2026): the line under the statement, which is added where there is
+ * none or where something is written on it, and gone to as it is where it is empty. `null`
+ * where the line is in no statement (an empty line, a comment): nothing ran, and nothing moves.
+ */
+export function afterLast(
+  ranges: readonly Lines[] | null,
+  text: readonly string[],
+  line: number,
+): { line: number; add: boolean } | null {
+  const here = statementAt(ranges, text, line);
+  if (here === null) return null;
+  const under = here.end + 1;
+  const empty = under <= text.length && (text[under - 1] ?? "").trim() === "";
+  return { line: under, add: !empty };
+}
+
 /** Lines as a sentence names them: "line 4", "lines 1 and 3", "lines 1, 2 and 5". */
 export function named(lines: readonly number[]): string {
   if (lines.length === 1) return `line ${lines[0]}`;
