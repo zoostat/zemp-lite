@@ -3866,3 +3866,13 @@ The wait is there at the trial address every time and at the address once in fou
 
 **A habit taken from it.** A test of mine that reads where something stands after the window's size changes, or after an address is asked, waits for what it reads; I looked through the tests written at steps 11 to 13 for the same haste: the others that read after a change of the window's size read what the styles alone decide, which is settled at once, and not what the page moves after measuring itself.
 
+## 3 December 2026: release 0.3.2 planned
+
+**On the owner's word ("start release zemp lite 0.3.2").** `v0.3.1` is tagged and the tree was clean. Read: the row of 0.3.2 in section 15 of the Zemp Specification and the entries it names (#254, #255, #257, #262, #263, #232, #247, #267) in the Zeff register at its head (b5b2d1ac), taken from that commit itself; the coordinating session's draft (`zemp-lite-0.3.2-and-0.4-plan.md` in the handbook folder); the testing handbook; and the code each ruling touches. The plan is `docs/releases/0.3.2.md`: sixteen steps. No code is written until the owner says "go".
+
+**What the reading corrected in the draft** (finding 9 of the plan): the release itself is not a step, and waits for "Release 0.3.2"; three of the draft's twelve steps are split, which makes sixteen; a script with its output as HTML does not exist today and is a step of its own, tagged `[engine]`; the console line is a plain field, so brackets are closed there by code of its own; the ellipses are removed after the controls have moved, and a check of the routine then holds every name.
+
+**One question for the owner,** with a recommendation: whether **The script alone**, in the menu **Export ▾**, is the script set as a PDF with no output (A, recommended: what **Export the script alone** gives today) or the script's own file (B).
+
+**Engineering choices of the plan.** The order is the draft's: the faults first, then the editor, the controls, the polish, Help, the routine. The checks of the address are run here before each commit, and GitHub's check of a step is read before the next is committed, as from step 12b of 0.3.1.
+

@@ -102,6 +102,14 @@ Opened on the owner's word once Zeff 0.9.0 was released, planned (`docs/releases
 
 **After the release.** The release's commit (`ac32ffd`) was checked twice by GitHub, once for the branch and once for the tag: the tag's check was green in both browsers; the branch's failed at one test in WebKit, the test of step 11b for pages with no See also, which read where the list of a page's sections stood at once after the window was made narrower. Run again, that check passed, and the release's build went to the trial address and to `lite.zeff-lang.dev`, all 18 checks passing at each; the address shows version 0.3.1. The test now waits for the page to settle (the commit after the tag).
 
-**Next.** The planning of Zemp Lite 0.4, on the owner's word "Start release 0.4" (its first steps `[engine]`), on Zeff 0.10.0 once it is released. The coordinating session reports that the owner has decided #247, option A for all eight (Zeff 68b5c148): at 0.4 a Help page "Coming from R or Stata", the app working with no network, a favicon, ⇧⌘E, a coloured dot for a note's kind, and a regression on the front page whose whole print fits; at 0.5 "Past runs"; paper-order numbering kept. With them at 0.4, the eight items of #232 still to build. To be read in the register, and `docs/spec/` brought to it, when 0.4 is planned.
+**After that, the owner's rulings of 29 November to 1 December 2026** (passed on by the coordinating session, read here in the Zeff register): the next work is divided into 0.3.2, on Zeff 0.9.0, and 0.4 (#267, revising #264); #247 is decided, A for all eight.
+
+## 3 December 2026: release 0.3.2 planned
+
+**Done.** On the owner's word ("start release zemp lite 0.3.2"): `v0.3.1` is tagged and the tree was clean. The release mends the four faults of 0.3.1 met in use and builds the editor's keys and completion, the controls where they are used, the foot as a status bar, the polish and three small things of #247, all on Zeff 0.9.0. Its plan is `docs/releases/0.3.2.md`, sixteen steps, adopted from the coordinating session's draft with what the reading corrected. No code is written yet.
+
+**Next.** On the owner's "go": step 1 `[engine]`, open the release (version `0.3.2-dev`, the specification's copy brought to the Zeff repository's head).
+
+**For the owner to decide.** One question: in the menu **Export ▾**, is **The script alone** the script as a PDF with no output (A, recommended) or the script's own file (B)? "go" takes A.
 
 **For the owner to decide.** Nothing. **His to read when he wishes:** the words of the page a narrow window is shown (the entry of step 3 in `docs/decisions.md`, choice 4). **For him to know:** at a tablet's width the foot shortens the note on where the work is kept to its last words ("… · not exported yet"), the one text of the frame that is shortened there (step 5, choice 4); and Data's row shortens a panel's facts there ("15,571 rows × 13 variables · panel worker × year"), whole in the frames' menu (step 8a, choice 5). **His to try by hand, in his own browser:** whether ⌘1 to ⌘5 open the places or the browser keeps them for its tabs (step 4, choice 5).
