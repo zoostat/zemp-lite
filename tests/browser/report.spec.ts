@@ -47,7 +47,7 @@ test("Report a problem builds the report zeff report-bug writes, shows it whole,
   await expect(window_).toContainText("nothing has been sent");
   // Saved as a file of the user's own; the name is the engine's.
   const saving = page.waitForEvent("download");
-  await press(window_.getByRole("button", { name: "Save the report…" }));
+  await press(window_.getByRole("button", { name: "Save the report" }));
   const download = await saving;
   expect(download.suggestedFilename()).toMatch(/^main-Z0715-[0-9a-f]{8}\.md$/);
   expect(readFileSync(await download.path(), "utf8")).toBe(released);

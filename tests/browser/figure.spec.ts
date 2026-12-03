@@ -272,7 +272,7 @@ test("a name bound to a plot and bound again is drawn at each statement, each pl
   // written straight after its statement, where the name still holds it.
   await plots.getByLabel("Save as").selectOption("svg");
   const download = page.waitForEvent("download");
-  await press(plots.getByRole("button", { name: "Save…" }));
+  await press(plots.getByRole("button", { name: "Save" }));
   const saved = readFileSync(await (await download).path(), "utf8");
   expect(wordsOf(saved)).toContain("Years of schooling");
   expect(wordsOf(saved)).not.toContain("Log of the wage");

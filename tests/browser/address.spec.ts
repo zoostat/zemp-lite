@@ -23,7 +23,7 @@ test("the root is the app: the project screen, and no page before it", async ({ 
   await page.goto("/");
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByRole("button", { name: /^Scratch project/ })).toBeVisible();
-  await expect(page.getByRole("button", { name: "New project…" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "New project" })).toBeVisible();
   // Nothing of the landing page of 0.2.4 is here: no way in to press, and none of its bands.
   await expect(page.getByRole("link", { name: "Open Zemp Lite" })).toHaveCount(0);
   await expect(page.getByTestId("front")).toHaveCount(0);
@@ -114,7 +114,7 @@ test("an address of a part of the landing page of 0.2.4 opens the app", async ({
   // for the root alone.
   await page.goto("/#see-it-work");
   await expect(page.getByRole("button", { name: /^Scratch project/ })).toBeVisible();
-  await expect(page.getByRole("button", { name: "New project…" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "New project" })).toBeVisible();
 });
 
 test("the engine's file stands in the one folder of built files", async ({ page, press }) => {

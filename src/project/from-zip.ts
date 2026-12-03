@@ -1,5 +1,5 @@
 // A zip opened as a new project (release 0.2.2, step 5; open decisions #208 and #117). What
-// **Export project…** writes comes back by it, and so does a project folder zipped on the
+// **Export project** writes comes back by it, and so does a project folder zipped on the
 // computer. The zip is read and proved first (`zip.ts`); here what it holds is made into a
 // project: the one folder that holds everything is taken off, what is not the project's is
 // left out, and a zip with no `zeff.toml` at its top is refused. Nothing is written until all
@@ -17,7 +17,7 @@ const own = (path: string): boolean =>
 
 /**
  * The project a zip holds. Its files may lie at the zip's top or, all of them, in one folder
- * there, as **Export project…** and a folder zipped on the computer both have them.
+ * there, as **Export project** and a folder zipped on the computer both have them.
  */
 export function projectOf(held: ZipHeld): FromZip {
   let files = held.files.filter((file) => !theirs(file.path));
@@ -37,7 +37,7 @@ export function projectOf(held: ZipHeld): FromZip {
   const manifest = files.find((file) => file.path === "zeff.toml");
   if (manifest === undefined) {
     throw new ProjectError(
-      "That zip holds no project: a project's zip has `zeff.toml` at its top, or in the one folder at its top, as Export project… writes it.",
+      "That zip holds no project: a project's zip has `zeff.toml` at its top, or in the one folder at its top, as Export project writes it.",
     );
   }
   let toml: string;

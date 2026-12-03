@@ -25,7 +25,7 @@ const held = (files: Record<string, string>, folders: string[] = []): ZipHeld =>
 });
 
 describe("the project a zip holds", () => {
-  it("is what lies in the one folder at the zip's top, as Export project… writes it", () => {
+  it("is what lies in the one folder at the zip's top, as Export project writes it", () => {
     const from = projectOf(
       held(
         {
@@ -76,7 +76,7 @@ describe("the project a zip holds", () => {
 
   it("is refused where the zip has no `zeff.toml` at its top, in a sentence that says what a project's zip holds", () => {
     const sentence =
-      "That zip holds no project: a project's zip has `zeff.toml` at its top, or in the one folder at its top, as Export project… writes it.";
+      "That zip holds no project: a project's zip has `zeff.toml` at its top, or in the one folder at its top, as Export project writes it.";
     const without: Record<string, string>[] = [
       { "notes.txt": "x" },
       { "a/zeff.toml": TOML, "b/other.txt": "x" },

@@ -76,7 +76,7 @@ export function firstLines(file: string): string {
 
 /** What the middle of the place shows. */
 export type Shown =
-  /** No paper is open: what Paper is, the papers of the project, and New paper…. */
+  /** No paper is open: what Paper is, the papers of the project, and New paper. */
   | { kind: "none"; papers: string[] }
   /** A paper is open and its text is being read. */
   | { kind: "reading"; path: string }

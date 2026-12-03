@@ -50,10 +50,10 @@ export const HELD: Record<string, Record<string, Held>> = {
       "Open file:",
       "Help: home",
       "Script: show Project",
-      "Project: new script…",
-      "Project: new folder…",
-      "Project: add files…",
-      "Project: export…",
+      "Project: new script",
+      "Project: new folder",
+      "Project: add files",
+      "Project: export",
       "Theme: dark",
       "Code text: larger",
       "Format the script",
@@ -62,7 +62,7 @@ export const HELD: Record<string, Record<string, Held>> = {
     ].map((name) => [name, command]),
   ),
   "exporting-and-opening-a-project": {
-    "Project: export…": command,
+    "Project: export": command,
     "zeff run": { by: "word", why: "the command line of Zeff, which the app does not run" },
   },
   "finding-help": {
@@ -79,7 +79,7 @@ export const HELD: Record<string, Record<string, Held>> = {
   "papers-and-pdfs": {
     paper: {
       by: "word",
-      why: "the folder of a project its papers are made in, which New paper… names",
+      why: "the folder of a project its papers are made in, which New paper names",
     },
   },
   "projects-scripts-and-files": {

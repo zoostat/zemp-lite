@@ -8,7 +8,7 @@ A project lives in the private storage this browser gives the app. Nothing of it
 
 What you type is saved as you type it. The line at the top of a project says `saved` beside the file's name when it is.
 
-![The screen of projects on a first visit: at the left a column with Scratch project, New project…, Open project… and Open folder…, and at its foot the note that says where projects are kept, with Export all projects… under it; at the right the table of projects, with the Scratch project alone in it, and three cards under the table.](the-screen-of-projects)
+![The screen of projects on a first visit: at the left a column with Scratch project, New project, Open project and Open folder, and at its foot the note that says where projects are kept, with Export all projects under it; at the right the table of projects, with the Scratch project alone in it, and three cards under the table.](the-screen-of-projects)
 
 ## What can remove it
 
@@ -18,4 +18,4 @@ What you type is saved as you type it. The line at the top of a project says `sa
 
 ## The reminder
 
-Where the browser may clear a project, or a project has not been exported for thirty days, the foot of the window says so, with **Export project…** beside it. A zip on this computer is the copy that is yours to keep: see [Exporting and opening a project](exporting-and-opening-a-project). **Export all projects…**, under the note on the screen of projects, saves every project at once, each as a zip of its own.
+Where the browser may clear a project, or a project has not been exported for thirty days, the foot of the window says so, with **Export project** beside it. A zip on this computer is the copy that is yours to keep: see [Exporting and opening a project](exporting-and-opening-a-project). **Export all projects**, under the note on the screen of projects, saves every project at once, each as a zip of its own.

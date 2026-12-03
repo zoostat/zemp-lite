@@ -168,7 +168,7 @@ for (const format of ["svg", "pdf", "png"] as const) {
       `schooling.export("output/schooling.${format}", size: one_column)`,
     );
     const download = page.waitForEvent("download");
-    await press(plots.getByRole("button", { name: "Save…" }));
+    await press(plots.getByRole("button", { name: "Save" }));
     const saved = await download;
     expect(saved.suggestedFilename()).toBe(`schooling.${format}`);
     const bytes = readFileSync(await saved.path());
@@ -359,11 +359,11 @@ test("the Plots place: the plots of the run as a strip of its row, the plot in t
   expect(boxes.panel.x).toBeGreaterThanOrEqual(boxes.stage.x + boxes.stage.width - 1);
   expect(Math.round(boxes.panel.x + boxes.panel.width)).toBe(page.viewportSize()!.width);
   expect(boxes.panel.width).toBe(300);
-  // The panel holds, under the plot's facts, the format with Save… and the statement that
+  // The panel holds, under the plot's facts, the format with Save and the statement that
   // saves the figure, with Copy as Zeff.
   await expect(about.getByRole("heading", { level: 3 })).toHaveText(["The plot", "Save it"]);
   await expect(about.getByRole("combobox", { name: "Save as" })).toHaveValue("svg");
-  await expect(about.getByRole("button", { name: "Save…" })).toBeVisible();
+  await expect(about.getByRole("button", { name: "Save" })).toBeVisible();
   await expect(about.getByTestId("export-statement")).toHaveText(
     /^shape\.export\("output\/shape\.svg", size: \[[\d.]+, [\d.]+\]\)$/,
   );

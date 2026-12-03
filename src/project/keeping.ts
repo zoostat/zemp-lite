@@ -3,7 +3,7 @@
 // browser's private storage, which is lost if the site's data is cleared or the browser
 // evicts it. So the browser is asked, when the first project is made, to keep that storage
 // for good; and where it does not agree, or a project has not been exported for 30 days, a
-// line in the status bar says so, with **Export project…** beside it. Nothing is exported
+// line in the status bar says so, with **Export project** beside it. Nothing is exported
 // without the reader.
 
 /**

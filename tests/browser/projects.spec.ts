@@ -21,7 +21,7 @@ async function made(
   press: (target: ReturnType<Page["locator"]>) => Promise<void>,
   name: string,
 ) {
-  await press(page.getByRole("button", { name: "New project…" }));
+  await press(page.getByRole("button", { name: "New project" }));
   await page.getByLabel("The name of the new project").fill(name);
   await press(page.getByRole("button", { name: "Create" }));
   await expect(page.getByRole("status")).toHaveText(READY);
@@ -45,9 +45,9 @@ test("a project is renamed and duplicated from its row of the start screen, and 
   await press(more(page, "Wages"));
   await expect(
     page.getByRole("menu", { name: "Actions for Wages" }).getByRole("menuitem"),
-  ).toHaveText(["Rename…", "Duplicate…", "Export project…", "Delete…"]);
+  ).toHaveText(["Rename", "Duplicate", "Export project", "Delete"]);
   // Renamed in its row: the name stands there, all of it selected, to be typed over.
-  await press(item(page, "Wages", "Rename…"));
+  await press(item(page, "Wages", "Rename"));
   const name = recent(page).getByRole("textbox", { name: "The new name of Wages" });
   await expect(name).toBeFocused();
   await expect(name).toHaveValue("Wages");
@@ -80,7 +80,7 @@ test("a project is renamed and duplicated from its row of the start screen, and 
   await press(page.getByRole("button", { name: "Actions for zeff.toml", exact: true }));
   const [manifest] = await Promise.all([
     page.waitForEvent("download"),
-    press(page.getByRole("menuitem", { name: "Save a copy…" })),
+    press(page.getByRole("menuitem", { name: "Save a copy" })),
   ]);
   expect(readFileSync(await manifest.path(), "utf8")).toBe(
     "[project]\n" +
@@ -91,7 +91,7 @@ test("a project is renamed and duplicated from its row of the start screen, and 
   // Duplicated: a second project, of a name of its own, with all the first holds.
   await press(page.getByRole("button", { name: "All projects" }));
   await press(more(page, "Returns to schooling"));
-  await press(item(page, "Returns to schooling", "Duplicate…"));
+  await press(item(page, "Returns to schooling", "Duplicate"));
   const copy = recent(page).getByRole("textbox", {
     name: "The name of the copy of Returns to schooling",
   });
@@ -117,7 +117,7 @@ test("a project is renamed and duplicated from its row of the start screen, and 
   // Escape leaves a question unanswered.
   await press(page.getByRole("button", { name: "All projects" }));
   await press(more(page, "Wages"));
-  await press(item(page, "Wages", "Rename…"));
+  await press(item(page, "Wages", "Rename"));
   await recent(page).getByRole("textbox", { name: "The new name of Wages" }).press("Escape");
   await expect(recent(page).getByRole("textbox")).toHaveCount(0);
 });
@@ -132,27 +132,27 @@ test("a project is deleted after one question in its row, which offers to export
   await made(page, press, "Pay");
   await press(page.getByRole("button", { name: "All projects" }));
   await press(more(page, "Wages"));
-  await press(item(page, "Wages", "Delete…"));
+  await press(item(page, "Wages", "Delete"));
   const asked = recent(page).getByRole("group", { name: "Delete Wages?" });
   await expect(asked).toContainText(
     "Delete Wages and the 2 files in it? It cannot be brought back.",
   );
-  await expect(asked.getByRole("button")).toHaveText(["Export project… first", "Delete", "Keep"]);
+  await expect(asked.getByRole("button")).toHaveText(["Export project first", "Delete", "Keep"]);
   // The safe answer has the focus: Enter keeps, and so does Escape.
   await expect(asked.getByRole("button", { name: "Keep" })).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(asked).toHaveCount(0);
   await expect(row(page, "Wages")).toBeVisible();
   await press(more(page, "Wages"));
-  await press(item(page, "Wages", "Delete…"));
+  await press(item(page, "Wages", "Delete"));
   await page.keyboard.press("Escape");
   await expect(asked).toHaveCount(0);
   // Exported first, from the question itself, which stays to be answered.
   await press(more(page, "Wages"));
-  await press(item(page, "Wages", "Delete…"));
+  await press(item(page, "Wages", "Delete"));
   const [download] = await Promise.all([
     page.waitForEvent("download"),
-    press(asked.getByRole("button", { name: "Export project… first" })),
+    press(asked.getByRole("button", { name: "Export project first" })),
   ]);
   expect(download.suggestedFilename()).toBe("Wages.zip");
   await expect(asked).toBeVisible();
@@ -162,7 +162,7 @@ test("a project is deleted after one question in its row, which offers to export
   await expect(row(page, "Pay")).toBeVisible();
   // Its address no longer opens it, and a new project may take its name.
   await page.goto("/#/p/wages");
-  await expect(page.getByRole("button", { name: "New project…" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "New project" })).toBeVisible();
   await made(page, press, "Wages");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Wages");
   // What was exported comes back as a project.
@@ -184,9 +184,9 @@ test("the Scratch project is not renamed or deleted: it is duplicated into a pro
   await press(more(page, "Scratch"));
   await expect(
     page.getByRole("menu", { name: "Actions for Scratch" }).getByRole("menuitem"),
-  ).toHaveText(["Duplicate…", "Export project…", "Reset…"]);
-  // Duplicate… is the one step by which its work becomes a named project.
-  await press(item(page, "Scratch", "Duplicate…"));
+  ).toHaveText(["Duplicate", "Export project", "Reset"]);
+  // Duplicate is the one step by which its work becomes a named project.
+  await press(item(page, "Scratch", "Duplicate"));
   const copy = recent(page).getByRole("textbox", { name: "The name of the copy of Scratch" });
   await copy.fill("My returns");
   await copy.press("Enter");
@@ -194,15 +194,15 @@ test("the Scratch project is not renamed or deleted: it is duplicated into a pro
   await press(row(page, "My returns"));
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("My returns");
   await expect.poll(() => scriptText(page)).toBe(mine);
-  // Reset… puts the Scratch project back as a first visit has it, after one question.
+  // Reset puts the Scratch project back as a first visit has it, after one question.
   await press(page.getByRole("button", { name: "All projects" }));
   await press(more(page, "Scratch"));
-  await press(item(page, "Scratch", "Reset…"));
+  await press(item(page, "Scratch", "Reset"));
   const asked = recent(page).getByRole("group", { name: "Reset the Scratch project?" });
   await expect(asked).toContainText(
     "Reset the Scratch project? What it holds, 4 files, is deleted, and its examples are put back as a first visit has them. It cannot be brought back.",
   );
-  await expect(asked.getByRole("button")).toHaveText(["Export project… first", "Reset", "Keep"]);
+  await expect(asked.getByRole("button")).toHaveText(["Export project first", "Reset", "Keep"]);
   await expect(asked.getByRole("button", { name: "Keep" })).toBeFocused();
   await press(asked.getByRole("button", { name: "Reset" }));
   await expect(said(page)).toHaveText("The Scratch project is as a first visit has it");
@@ -253,7 +253,7 @@ test("the project open is renamed, duplicated and deleted from ⌘K, which asks 
   await page.keyboard.press("ControlOrMeta+k");
   await page.getByRole("combobox", { name: "Type a command" }).fill("Project: ");
   const commands = page.getByRole("option");
-  await expect(commands.filter({ hasText: "Project: reset…" })).toHaveCount(1);
-  await expect(commands.filter({ hasText: "Project: rename…" })).toHaveCount(0);
-  await expect(commands.filter({ hasText: "Project: delete…" })).toHaveCount(0);
+  await expect(commands.filter({ hasText: "Project: reset" })).toHaveCount(1);
+  await expect(commands.filter({ hasText: "Project: rename" })).toHaveCount(0);
+  await expect(commands.filter({ hasText: "Project: delete" })).toHaveCount(0);
 });

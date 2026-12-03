@@ -33,23 +33,23 @@ describe("the command palette", () => {
   });
 
   it("lists first the commands that hold the words as they were typed, one after another", () => {
-    const listed = ["Project: new script…", "Project: new folder…", "New project…"].map((name) => ({
+    const listed = ["Project: new script", "Project: new folder", "New project"].map((name) => ({
       name,
       run: () => undefined,
     }));
     const found = (typed: string) => matching(listed, typed).map((command) => command.name);
     expect(found("new project")).toEqual([
-      "New project…",
-      "Project: new script…",
-      "Project: new folder…",
+      "New project",
+      "Project: new script",
+      "Project: new folder",
     ]);
     expect(found("project new")).toEqual([
-      "Project: new script…",
-      "Project: new folder…",
-      "New project…",
+      "Project: new script",
+      "Project: new folder",
+      "New project",
     ]);
-    expect(found("NEW   script")).toEqual(["Project: new script…"]);
+    expect(found("NEW   script")).toEqual(["Project: new script"]);
     // One word is no phrase: the commands keep their own order.
-    expect(found("new")).toEqual(["Project: new script…", "Project: new folder…", "New project…"]);
+    expect(found("new")).toEqual(["Project: new script", "Project: new folder", "New project"]);
   });
 });

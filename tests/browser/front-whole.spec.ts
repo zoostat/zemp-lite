@@ -117,12 +117,12 @@ for (const theme of ["light", "dark"] as const) {
       test.slow();
       const tab = browserName === "webkit" ? "Alt+Tab" : "Tab";
       const made = async (name: string) => {
-        await press(page.getByRole("button", { name: "New project…" }));
+        await press(page.getByRole("button", { name: "New project" }));
         await page.getByLabel("The name of the new project").fill(name);
         await press(page.getByRole("button", { name: "Create" }));
         await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
         await press(page.getByRole("button", { name: "All projects" }));
-        await expect(page.getByRole("button", { name: "New project…" })).toBeVisible();
+        await expect(page.getByRole("button", { name: "New project" })).toBeVisible();
       };
       await page.setViewportSize({ width: 1440, height: 900 });
       await page.goto("/");
@@ -132,7 +132,7 @@ for (const theme of ["light", "dark"] as const) {
       await floor(page, "the project screen, empty");
       // The naming row, with a name that is refused.
       await made("Wages");
-      await press(page.getByRole("button", { name: "New project…" }));
+      await press(page.getByRole("button", { name: "New project" }));
       await page.getByLabel("The name of the new project").fill("wages");
       await press(page.getByRole("button", { name: "Create" }));
       await expect(page.getByRole("alert")).toContainText("is already here");
@@ -158,12 +158,12 @@ for (const theme of ["light", "dark"] as const) {
       await press(recent.getByRole("button", { name: "Actions for Six", exact: true }));
       await expect(page.getByRole("menu", { name: "Actions for Six" })).toBeVisible();
       await floor(page, "the project screen, a row's menu open");
-      await press(page.getByRole("menuitem", { name: "Delete…" }));
+      await press(page.getByRole("menuitem", { name: "Delete" }));
       await expect(recent.getByRole("group", { name: "Delete Six?" })).toBeVisible();
       await floor(page, "the project screen, a deletion asked");
       await press(recent.getByRole("button", { name: "Keep" }));
       await press(recent.getByRole("button", { name: "Actions for Six", exact: true }));
-      await press(page.getByRole("menuitem", { name: "Rename…" }));
+      await press(page.getByRole("menuitem", { name: "Rename" }));
       await expect(recent.getByLabel("The new name of Six")).toBeVisible();
       await floor(page, "the project screen, a new name asked");
       await page.keyboard.press("Escape");

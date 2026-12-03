@@ -12,8 +12,8 @@ export interface Command {
 
 /**
  * The commands whose names hold every word of what was typed. Those that hold the words as
- * they were typed, one after another, come first, so that "new project" finds New project…
- * before Project: new script…; within each of the two the commands keep their own order.
+ * they were typed, one after another, come first, so that "new project" finds New project
+ * before Project: new script; within each of the two the commands keep their own order.
  */
 export function matching(commands: Command[], typed: string): Command[] {
   const words = typed.toLowerCase().split(/\s+/).filter(Boolean);

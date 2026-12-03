@@ -26,7 +26,7 @@ unit test holds the engine's worker build to these digests.
 
 `figures/schooling-one-column.svg`, `.pdf` and `.png` are what the released command line wrote for the
 example with `(schooling).export("zemp-export.<format>", size: one_column)` added: the file the plot
-viewer's **Save…** must give for the same plot, format and page, byte for byte.
+viewer's **Save** must give for the same plot, format and page, byte for byte.
 
 `specification-sample.stderr` is what the released command line says of the specification's sample
 script (`docs/spec/zeff_samples.zeff`) run as a project's `scripts/main.zeff`. That script is written

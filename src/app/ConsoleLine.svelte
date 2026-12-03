@@ -2,7 +2,7 @@
   // The foot of the window (release 0.3.1, step 5; open decision #245): one line of 26 pixels
   // holding the console, which runs a statement without adding it to the script; the state of
   // the page after a coloured dot, which always has its words beside it; the run; its
-  // warnings; the note on where the work is kept, with **Export project…**; what was last
+  // warnings; the note on where the work is kept, with **Export project**; what was last
   // done; and the engine. The line grows upward into a drawer of what was typed and what came
   // of it; Escape shrinks it again. (The keys it named until 0.3.1 are in the top bar.)
   import { runLine } from "../margin/runline";
@@ -206,7 +206,7 @@
       <span class="reminder" data-testid="reminder" title={workspace.reminder}
         ><span class="first">{kept.first}</span><span class="last">{kept.last}</span></span
       >
-      <button class="export" onclick={() => void workspace.exportProject()}>Export project…</button>
+      <button class="export" onclick={() => void workspace.exportProject()}>Export project</button>
     {/if}
     <span class="status" role="status" title={workspace.status}>{workspace.status}</span>
     <span class="engine">Zeff {workspace.engineVersion ?? "…"} · in this browser</span>

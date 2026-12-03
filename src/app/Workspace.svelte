@@ -20,6 +20,7 @@
   import EngineLine from "./EngineLine.svelte";
   import Palette from "./Palette.svelte";
   import SideMenu from "./SideMenu.svelte";
+  import { exportKeys, isExportKey } from "./keys";
   import { keyOf, placeOfKey } from "./sidemenu";
   import { paneCommand } from "./panes";
   import ReportWindow from "./ReportWindow.svelte";
@@ -123,6 +124,9 @@
   const helpLater = $derived(after(workspace.helpHistory));
 
   // The commands of ⌘K: every control of the window, and what has no button of its own.
+  // The keys of Export project, where this browser leaves them to the app (#247, K4).
+  const exportKey = exportKeys();
+
   const commands = $derived<Command[]>([
     { name: "Run the script", hint: "⌘⇧↵", run: () => void workspace.run() },
     // A run is stopped from here in the places that have no Run to read Stop (Data, Plots, Help).
@@ -142,15 +146,15 @@
       ? ([
           [
             "duplicate",
-            "Project: duplicate…",
+            "Project: duplicate",
             "a project of your own name, with all this one holds",
           ],
-          ["reset", "Project: reset…", "the Scratch project as a first visit has it"],
+          ["reset", "Project: reset", "the Scratch project as a first visit has it"],
         ] as const)
       : ([
-          ["rename", "Project: rename…", "another name, typed on the start screen"],
-          ["duplicate", "Project: duplicate…", "a copy under another name"],
-          ["delete", "Project: delete…", "asked once, on the start screen"],
+          ["rename", "Project: rename", "another name, typed on the start screen"],
+          ["duplicate", "Project: duplicate", "a copy under another name"],
+          ["delete", "Project: delete", "asked once, on the start screen"],
         ] as const)
     ).map(([kind, name, hint]) => ({
       name,
@@ -159,7 +163,7 @@
     })),
     // What the Project pane's + makes, in the pane, which is opened for it.
     ...(["script", "folder"] as const).map((kind) => ({
-      name: `Project: new ${kind}…`,
+      name: `Project: new ${kind}`,
       hint:
         kind === "script"
           ? "in scripts, named in its row of the Project pane"
@@ -171,7 +175,7 @@
       },
     })),
     {
-      name: "Project: add files…",
+      name: "Project: add files",
       hint: "from this computer, into data",
       run: () => {
         // The pane is opened, so that what is added, or why it was not, is seen.
@@ -181,8 +185,8 @@
       },
     },
     {
-      name: "Project: export…",
-      hint: "the whole project as a zip, saved to this computer",
+      name: "Project: export",
+      hint: `the whole project as a zip, saved to this computer${exportKey === null ? "" : ` · ${exportKey}`}`,
       run: () => void workspace.exportProject(),
     },
     {
@@ -194,7 +198,7 @@
     ...(fixed(shownFile)
       ? []
       : (["rename", "move"] as const).map((kind) => ({
-          name: `File: ${kind} ${shownFile.split("/").pop()}…`,
+          name: `File: ${kind} ${shownFile.split("/").pop()}`,
           hint:
             kind === "rename"
               ? "a new name, typed in its row of the Project pane"
@@ -214,7 +218,7 @@
       ? []
       : [
           {
-            name: `File: delete ${shownFile.split("/").pop()}…`,
+            name: `File: delete ${shownFile.split("/").pop()}`,
             hint: "asked once, in its row of the Project pane",
             run: () => {
               workspace.setPane("script", "project", true);
@@ -268,7 +272,7 @@
       run: () => workspace.openPaper(),
     },
     {
-      name: "Paper: new paper…",
+      name: "Paper: new paper",
       hint: "a Typst file, made in the folder paper of the project",
       run: () => workspace.askNewPaper(),
     },
@@ -277,7 +281,7 @@
       ? []
       : [
           {
-            name: `Paper: export PDF… ${workspace.paperShown.path.split("/").pop()}`,
+            name: `Paper: export PDF ${workspace.paperShown.path.split("/").pop()}`,
             hint: "the paper as a PDF, set by Typst, saved to this computer",
             run: () => {
               workspace.openPaper();
@@ -411,7 +415,7 @@
       name: `Open file: ${path}`,
       run: () => void workspace.open(path),
     })),
-    { name: "New project…", run: () => void close().then(() => (window.location.hash = "#/new")) },
+    { name: "New project", run: () => void close().then(() => (window.location.hash = "#/new")) },
     { name: "Projects: back to the projects of this browser", run: () => void close() },
   ]);
 
@@ -427,6 +431,11 @@
       event.preventDefault();
       palette = false;
       side?.open(place);
+    } else if (exportKey !== null && isExportKey(event)) {
+      // ⇧⌘E: Export project, from any place (open decision #247, K4).
+      event.preventDefault();
+      palette = false;
+      void workspace.exportProject();
     } else if (event.ctrlKey && event.key === "`") {
       event.preventDefault();
       console_?.focus();

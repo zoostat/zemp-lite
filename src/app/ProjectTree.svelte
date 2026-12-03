@@ -117,7 +117,7 @@
     return [
       { name: "New script", run: () => name("script", folder === "" ? "scripts" : folder) },
       { name: "New folder", run: () => name("folder", folder) },
-      { name: "Add files…", run: () => addInto(folder === "" ? "data" : folder) },
+      { name: "Add files", run: () => addInto(folder === "" ? "data" : folder) },
     ];
   }
 
@@ -127,8 +127,8 @@
     const placing: RowAction[] = fixed(node.path)
       ? []
       : [
-          { name: "Rename…", run: () => (workspace.asking = { kind: "rename", path: node.path }) },
-          { name: "Move to…", run: () => (workspace.asking = { kind: "move", path: node.path }) },
+          { name: "Rename", run: () => (workspace.asking = { kind: "rename", path: node.path }) },
+          { name: "Move to", run: () => (workspace.asking = { kind: "move", path: node.path }) },
         ];
     // A copy can be made of anything of the reader's, what is fixed among it: the copy is not.
     const copying: RowAction[] = own(node.path)
@@ -136,13 +136,13 @@
       : [{ name: "Duplicate", run: () => void workspace.duplicate(node.path) }];
     const deleting: RowAction[] = fixed(node.path)
       ? []
-      : [{ name: "Delete…", run: () => (workspace.asking = { kind: "delete", path: node.path }) }];
+      : [{ name: "Delete", run: () => (workspace.asking = { kind: "delete", path: node.path }) }];
     if (node.kind === "file") {
       return [
         ...placing,
         ...copying,
         ...deleting,
-        { name: "Save a copy…", run: () => void workspace.saveCopy(node.path) },
+        { name: "Save a copy", run: () => void workspace.saveCopy(node.path) },
       ];
     }
     return [
@@ -151,7 +151,7 @@
       ...placing,
       ...copying,
       ...deleting,
-      { name: "Save as a zip…", run: () => void workspace.saveFolder(node.path) },
+      { name: "Save as a zip", run: () => void workspace.saveFolder(node.path) },
     ];
   }
 

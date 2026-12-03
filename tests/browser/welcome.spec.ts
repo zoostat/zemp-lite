@@ -1,10 +1,10 @@
 // The projects screen redrawn (release 0.3.1, step 12b; open decision #245, as completed on 28
 // November 2026; it was the screen of #220, item 4, until then). At the left a column of what
-// can be done: **Scratch project**, filled, **New project…**, **Open project…** and **Open
-// folder…**, which waits for the desktop app; at its foot the note on where the work is kept,
-// the space the browser says the site uses, and **Export all projects…**. At its right the
+// can be done: **Scratch project**, filled, **New project**, **Open project** and **Open
+// folder**, which waits for the desktop app; at its foot the note on where the work is kept,
+// the space the browser says the site uses, and **Export all projects**. At its right the
 // projects of this browser as a table, the one opened last first: each with its scripts, how
-// its last run went, its size, when it was opened and exported, and **Open**, **Export…** and
+// its last run went, its size, when it was opened and exported, and **Open**, **Export** and
 // ⋯ at its end. A field over the table keeps the rows whose name or script holds what is
 // typed. Under it three cards lead to a first analysis and into Help. A first visit's table
 // has the Scratch project alone, not yet made. The watermark stands faint behind.
@@ -34,7 +34,7 @@ const cells = projectCells;
 
 /** Make a project by its entry and come back to the projects screen. */
 async function made(page: Page, press: Press, name: string, script?: string): Promise<void> {
-  await press(page.getByRole("button", { name: "New project…" }));
+  await press(page.getByRole("button", { name: "New project" }));
   await page.getByLabel("The name of the new project").fill(name);
   await press(page.getByRole("button", { name: "Create" }));
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
@@ -45,7 +45,7 @@ async function made(page: Page, press: Press, name: string, script?: string): Pr
     await expect(page.getByRole("status")).toHaveText(/^(done|ended with exit code \d+)$/);
   }
   await press(all(page));
-  await expect(page.getByRole("button", { name: "New project…" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "New project" })).toBeVisible();
   // The table is drawn once the list has been read from the browser's storage, a moment
   // after the column at its left; a test that goes on at once, on a slow machine, would meet
   // the screen without its rows.
@@ -71,12 +71,12 @@ test("the screen: the name in the bar, a column of what can be done, and the pro
   const entries = start(page).locator(".act");
   await expect(entries).toHaveText([
     /^\s*Scratch project\s*Two worked examples, ready to run\s*$/,
-    /^\s*New project…\s*An empty project with a first script\s*$/,
-    /^\s*Open project…\s*A project's zip: one that Export project… wrote, or a folder zipped\s*$/,
-    /^\s*Open folder…\s*desktop app\s*A project folder on this computer\s*$/,
+    /^\s*New project\s*An empty project with a first script\s*$/,
+    /^\s*Open project\s*A project's zip: one that Export project wrote, or a folder zipped\s*$/,
+    /^\s*Open folder\s*desktop app\s*A project folder on this computer\s*$/,
   ]);
   await expect(entries.nth(3)).toBeDisabled();
-  await expect(page.getByRole("button", { name: "Open project…" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Open project" })).toBeEnabled();
   const boxes = await entries.evaluateAll((every) =>
     every.map((one) => {
       const box = one.getBoundingClientRect();
@@ -140,7 +140,7 @@ test("the screen: the name in the bar, a column of what can be done, and the pro
     await expect(note).toContainText("Clearing the site's data removes the projects");
     await expect(note).toContainText("export the ones you keep.");
   }
-  const everything = note.getByRole("button", { name: "Export all projects…" });
+  const everything = note.getByRole("button", { name: "Export all projects" });
   await expect(everything).toBeDisabled();
   const foot = await page.evaluate(() => {
     const box = (query: string) =>
@@ -156,12 +156,7 @@ test("the screen: the name in the bar, a column of what can be done, and the pro
   await expect(mark).toHaveClass(/faint/);
   expect(await mark.evaluate((node) => getComputedStyle(node).opacity)).toBe("0.08");
   // What the screen was is nowhere on it.
-  for (const old of [
-    "Open a project's zip…",
-    "Recent",
-    "Taking a project out.",
-    "No project yet",
-  ]) {
+  for (const old of ["Open a project's zip", "Recent", "Taking a project out.", "No project yet"]) {
     await expect(page.getByText(old, { exact: true })).toHaveCount(0);
   }
 });
@@ -206,7 +201,7 @@ test("a first visit's table has the Scratch project alone, not yet made, and its
     /^\d+(\.\d)? (bytes|kB|MB)$/,
     /^today, \d{1,2}:\d\d$/,
     "never",
-    /^\s*Open\s*Scratch\s*Export…\s*Scratch\s*⋯\s*$/,
+    /^\s*Open\s*Scratch\s*Export\s*Scratch\s*⋯\s*$/,
   ]);
 });
 
@@ -215,7 +210,7 @@ test("a visitor with a project is never shown the row of a first visit, not for 
   press,
 }) => {
   await page.goto("/");
-  await press(page.getByRole("button", { name: "New project…" }));
+  await press(page.getByRole("button", { name: "New project" }));
   await page.getByLabel("The name of the new project").fill("Wages");
   await press(page.getByRole("button", { name: "Create" }));
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Wages");
@@ -273,27 +268,27 @@ test("the table lists the projects, the last opened first, each with its scripts
   );
   expect([set[0], set[2]]).toEqual(["right", "right"]);
 
-  // Export… on a row saves the project without opening it, and the row says when.
+  // Export on a row saves the project without opening it, and the row says when.
   const [download] = await Promise.all([
     page.waitForEvent("download"),
-    press(projectsOf(page).getByRole("button", { name: "Export… One", exact: true })),
+    press(projectsOf(page).getByRole("button", { name: "Export One", exact: true })),
   ]);
   expect(download.suggestedFilename()).toBe("One.zip");
   await expect(said(page)).toHaveText("One exported as One.zip");
   await expect(cells(page, "One").nth(4)).toHaveText(today);
   await expect(cells(page, "Two").nth(4)).toHaveText("never");
-  await expect(page.getByRole("button", { name: "New project…" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "New project" })).toBeVisible();
 
   // A row's menu is as it was, and what it asks is asked under the row, in the table.
   await press(projectsOf(page).getByRole("button", { name: "Actions for Three", exact: true }));
   const menu = page.getByRole("menu", { name: "Actions for Three", exact: true });
   await expect(menu.getByRole("menuitem")).toHaveText([
-    "Rename…",
-    "Duplicate…",
-    "Export project…",
-    "Delete…",
+    "Rename",
+    "Duplicate",
+    "Export project",
+    "Delete",
   ]);
-  await press(menu.getByRole("menuitem", { name: "Delete…" }));
+  await press(menu.getByRole("menuitem", { name: "Delete" }));
   const asked = projectsOf(page).getByRole("group", { name: "Delete Three?" });
   await expect(asked).toBeVisible();
   const under = await page.evaluate(() => {
@@ -323,7 +318,7 @@ test("the table lists the projects, the last opened first, each with its scripts
     await projectsOf(page).getByRole("button", { name: "Actions for One", exact: true }).click();
     await expect(page.getByRole("menu", { name: "Actions for One" })).toBeVisible();
     await page.keyboard.press("Escape");
-    await expect(page.getByRole("button", { name: "New project…" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "New project" })).toBeVisible();
   }
 });
 
@@ -372,14 +367,14 @@ test("the field over the table keeps the rows whose name or script holds what is
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Wages");
 });
 
-test("Export all projects… saves every project as a zip of its own, whatever the field keeps", async ({
+test("Export all projects saves every project as a zip of its own, whatever the field keeps", async ({
   page,
   press,
 }) => {
   await page.goto("/");
   await made(page, press, "Wages");
   await made(page, press, "Survey");
-  const everything = page.getByTestId("kept").getByRole("button", { name: "Export all projects…" });
+  const everything = page.getByTestId("kept").getByRole("button", { name: "Export all projects" });
   await expect(everything).toBeEnabled();
   await expect(everything).toHaveAttribute(
     "title",
@@ -401,10 +396,10 @@ test("Export all projects… saves every project as a zip of its own, whatever t
   for (const name of ["Survey", "Wages"]) {
     await expect(cells(page, name).nth(4)).toHaveText(/^today, \d{1,2}:\d\d$/);
   }
-  await expect(page.getByRole("button", { name: "New project…" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "New project" })).toBeVisible();
   // One project alone is said as one.
   await press(projectsOf(page).getByRole("button", { name: "Actions for Survey", exact: true }));
-  await press(page.getByRole("menuitem", { name: "Delete…" }));
+  await press(page.getByRole("menuitem", { name: "Delete" }));
   await press(
     projectsOf(page)
       .getByRole("group", { name: "Delete Survey?" })
@@ -526,13 +521,13 @@ test("every entry, the field, every row and every card is reached by the Tab key
   // they are drawn: the column, the field, the row, the cards, then the foot.
   const wanted = [
     "Scratch project",
-    "New project…",
-    "Open project…",
-    "Export all projects…",
+    "New project",
+    "Open project",
+    "Export all projects",
     "Find a project",
     "Wages main.zeff",
     "Open Wages",
-    "Export… Wages",
+    "Export Wages",
     "Actions for Wages",
     "Learn Your first analysis",
     "Help Coming from R or Stata",
@@ -545,9 +540,9 @@ test("every entry, the field, every row and every card is reached by the Tab key
     `reached: ${order.join(" | ")}`,
   ).toBe(true);
   expect(places).toEqual([...places].sort((a, b) => a - b));
-  expect(order.some((name) => name.startsWith("Open folder…"))).toBe(false);
+  expect(order.some((name) => name.startsWith("Open folder"))).toBe(false);
   // Return on the entry asks the new project's name, in the entry's place.
-  await page.getByRole("button", { name: "New project…" }).focus();
+  await page.getByRole("button", { name: "New project" }).focus();
   await page.keyboard.press("Enter");
   await expect(page.getByLabel("The name of the new project")).toBeFocused();
   const form = await page.evaluate(() => {
@@ -578,7 +573,7 @@ for (const theme of ["light", "dark"] as const) {
     await made(page, press, "A project with a long name that the table has to cut somewhere");
     for (const width of [1440, 1024, 1000]) {
       await page.setViewportSize({ width, height: 900 });
-      await expect(page.getByRole("button", { name: "New project…" })).toBeVisible();
+      await expect(page.getByRole("button", { name: "New project" })).toBeVisible();
       expect(await smallestText(page), `the smallest text at ${width}`).toBeGreaterThanOrEqual(
         12.5,
       );
@@ -591,7 +586,7 @@ for (const theme of ["light", "dark"] as const) {
         };
       });
       expect(over, `wider than its room at ${width}`).toEqual({ page: 0, table: 0 });
-      // Every row ends with Open, Export… and its menu, inside the window.
+      // Every row ends with Open, Export and its menu, inside the window.
       const ends = await projectsOf(page)
         .getByRole("button", { name: /^Actions for / })
         .evaluateAll((every) =>

@@ -30,7 +30,7 @@ test("a project is made, and is still there with its script after the page is re
   press,
 }) => {
   await page.goto("/");
-  await press(page.getByRole("button", { name: "New project…" }));
+  await press(page.getByRole("button", { name: "New project" }));
   await page.getByLabel("The name of the new project").fill("Returns to schooling");
   await press(page.getByRole("button", { name: "Create" }));
   await expect(page).toHaveURL(/#\/p\/returns-to-schooling$/);
@@ -60,7 +60,7 @@ test("a project is made, and is still there with its script after the page is re
     /^today, \d{1,2}:\d\d$/,
   );
   await expect(projectCells(page, "Returns to schooling").nth(1)).toHaveText("clean");
-  await press(page.getByRole("button", { name: "New project…" }));
+  await press(page.getByRole("button", { name: "New project" }));
   await page.getByLabel("The name of the new project").fill("returns to schooling");
   await press(page.getByRole("button", { name: "Create" }));
   await expect(page.getByRole("alert")).toHaveText(
@@ -142,7 +142,7 @@ test("which panes are open is each project's own: a new project opens with Proje
   await page.waitForTimeout(1500);
   // The choice is this project's: another project opens as a project does.
   await press(page.getByRole("button", { name: "All projects" }));
-  await press(page.getByRole("button", { name: "New project…" }));
+  await press(page.getByRole("button", { name: "New project" }));
   await page.getByLabel("The name of the new project").fill("Another");
   await press(page.getByRole("button", { name: "Create" }));
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Another");
@@ -287,7 +287,7 @@ test("the data viewer's sort and condition are kept with the project, and nothin
   press,
 }) => {
   await page.goto("/");
-  await press(page.getByRole("button", { name: "New project…" }));
+  await press(page.getByRole("button", { name: "New project" }));
   await page.getByLabel("The name of the new project").fill("Viewed");
   await press(page.getByRole("button", { name: "Create" }));
   await expect(page).toHaveURL(/#\/p\/viewed$/);
@@ -348,7 +348,7 @@ test("what a run writes is brought into the project: in the Project pane, in the
       }
     }, `projects/what-a-run-writes/${path}`.split("/"));
   await page.goto("/");
-  await press(page.getByRole("button", { name: "New project…" }));
+  await press(page.getByRole("button", { name: "New project" }));
   await page.getByLabel("The name of the new project").fill("What a run writes");
   await press(page.getByRole("button", { name: "Create" }));
   await expect(page.getByRole("status")).toHaveText(READY);
@@ -412,7 +412,7 @@ test("a change of the view is kept though others follow it at once, and the page
   // It was once written after the last, each change putting it off: a reader who opened a
   // pane and went straight on working found it closed when the page was loaded again.
   await page.goto("/");
-  await press(page.getByRole("button", { name: "New project…" }));
+  await press(page.getByRole("button", { name: "New project" }));
   await page.getByLabel("The name of the new project").fill("Kept in the middle");
   await press(page.getByRole("button", { name: "Create" }));
   await expect(page.getByRole("status")).toHaveText(READY);
@@ -447,7 +447,7 @@ test("a change of the view made as the page is left is kept: the page loaded aga
   // state is noted in the browser's own record, written at once, and taken up at the next
   // opening (`src/app/left.ts`).
   await page.goto("/");
-  await press(page.getByRole("button", { name: "New project…" }));
+  await press(page.getByRole("button", { name: "New project" }));
   await page.getByLabel("The name of the new project").fill("Left at once");
   await press(page.getByRole("button", { name: "Create" }));
   await expect(page.getByRole("status")).toHaveText(READY);
@@ -498,7 +498,7 @@ test("a start opens on the Script place, and Help then on Home with Topics close
   // Release 0.2.4, step 11 (open decision #220, item 8). Until 0.2.4 a project opened on the
   // place it was left on, and what was folded in Topics was kept with the project.
   await page.goto("/");
-  await press(page.getByRole("button", { name: "New project…" }));
+  await press(page.getByRole("button", { name: "New project" }));
   await page.getByLabel("The name of the new project").fill("Topics kept");
   await press(page.getByRole("button", { name: "Create" }));
   await expect(page).toHaveURL(/#\/p\/topics-kept$/);
@@ -610,7 +610,7 @@ test("a project made while the app stood at /app/ is opened by the address it ha
   // the origin's, so a project made in 0.2.4 at `/app/` is the same project at the root; and
   // `/app/`, given a project after its `#` as addresses were written in 0.2.4, goes on to it.
   await page.goto("/");
-  await press(page.getByRole("button", { name: "New project…" }));
+  await press(page.getByRole("button", { name: "New project" }));
   await page.getByLabel("The name of the new project").fill("Kept from before");
   await press(page.getByRole("button", { name: "Create" }));
   await expect(page).toHaveURL(/\/#\/p\/kept-from-before$/);
@@ -652,7 +652,7 @@ test("a paper is saved as it is typed and found again: after Close, and after th
   await press(page.getByRole("button", { name: /^Scratch project/ }));
   await expect(page.getByRole("status")).toHaveText(READY);
   await press(places.getByRole("button", { name: "Paper" }));
-  await press(bar.getByRole("button", { name: "New paper…" }));
+  await press(bar.getByRole("button", { name: "New paper" }));
   await page.getByRole("textbox", { name: "The new paper's name" }).press("Enter");
   await expect(page.getByTestId("paper-path")).toHaveText("paper/paper.typ");
   await source.focus();
@@ -720,7 +720,7 @@ test("which script wrote a paper's table is kept with the project: its stale mar
   await expect(page.getByRole("status")).toHaveText("done", { timeout: 30_000 });
   // A paper that sets the table; then the script changed, and not run.
   await press(places.getByRole("button", { name: "Paper" }));
-  await press(bar.getByRole("button", { name: "New paper…" }));
+  await press(bar.getByRole("button", { name: "New paper" }));
   await page.getByRole("textbox", { name: "The new paper's name" }).press("Enter");
   await expect(page.getByTestId("paper-path")).toHaveText("paper/paper.typ");
   const source = page.getByRole("textbox", { name: "The paper's source" });

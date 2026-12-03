@@ -65,12 +65,12 @@ test("a visitor who opens Paper in the Scratch project meets a page, with its ta
   expect(ofSample()).toHaveLength(1);
   expect(await runs()).toBe(0);
   // The row says the paper and where its table and its figure come from (release 0.3.1, step
-  // 10; open decision #245), with New paper… and Export PDF… at its right end.
+  // 10; open decision #245), with New paper and Export PDF at its right end.
   await expect(page.getByTestId("paper-path")).toHaveText(
     "paper/paper.typ · its table and figure from scripts/paper.zeff",
   );
   const ends = [];
-  for (const name of ["Outline", "Close", "New paper…", "Export PDF…", "Page"]) {
+  for (const name of ["Outline", "Close", "New paper", "Export PDF", "Page"]) {
     ends.push((await bar(page).getByRole("button", { name, exact: true }).boundingBox())!.x);
   }
   expect([...ends].sort((a, b) => a - b)).toEqual(ends);
@@ -185,7 +185,7 @@ test("the sample is given once: taken out of Paper, it is not put back when Pape
 /** The sample paper's PDF with no time in it, by its SHA-256, as the module's own tests hold it. */
 const PDF = "2df5a0d6899096dd7b79ff34f48c3df9ee530b36e49af7f6951dc8985bd0affb";
 
-test("Export PDF… saves the sample paper as Typst sets it: the kept bytes, in every browser, and the same when saved again", async ({
+test("Export PDF saves the sample paper as Typst sets it: the kept bytes, in every browser, and the same when saved again", async ({
   page,
   press,
 }) => {
@@ -200,7 +200,7 @@ test("Export PDF… saves the sample paper as Typst sets it: the kept bytes, in 
   };
   const digest = (bytes: Buffer) => createHash("sha256").update(bytes).digest("hex");
   // The paper set, the button in the place's bar saves it under the paper's name.
-  const button = bar(page).getByRole("button", { name: "Export PDF…" });
+  const button = bar(page).getByRole("button", { name: "Export PDF" });
   await expect(foot(page)).toHaveText(SET, { timeout: 60_000 });
   const first = await saved(() => press(button));
   expect(first.name).toBe("paper.pdf");
@@ -219,7 +219,7 @@ test("Export PDF… saves the sample paper as Typst sets it: the kept bytes, in 
     await box.fill("export pdf");
     await expect(
       page.getByRole("dialog", { name: "Commands" }).getByRole("option").first(),
-    ).toContainText("Paper: export PDF… paper.typ");
+    ).toContainText("Paper: export PDF paper.typ");
     await box.press("Enter");
   });
   expect(again.name).toBe("paper.pdf");

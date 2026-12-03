@@ -55,7 +55,7 @@ async function opened(page: Page, press: Press, terms = "educ"): Promise<void> {
 /** Make a paper with this text, in the Paper place. */
 async function paper(page: Page, press: Press, text: string): Promise<void> {
   await press(places(page).getByRole("button", { name: "Paper" }));
-  await press(bar(page).getByRole("button", { name: "New paper…" }));
+  await press(bar(page).getByRole("button", { name: "New paper" }));
   await page.getByRole("textbox", { name: "The new paper's name" }).press("Enter");
   await expect(page.getByTestId("paper-path")).toHaveText("paper/paper.typ");
   await source(page).focus();

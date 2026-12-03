@@ -94,7 +94,7 @@ for (const theme of ["light", "dark"] as const) {
       await expect(page.getByRole("menu", { name: "Actions for Seven" })).toBeVisible();
       await whole(page, "the projects screen, a row's menu open");
       // What the menu asks, under the row; and the field over the table with no row found.
-      await press(page.getByRole("menuitem", { name: "Delete…" }));
+      await press(page.getByRole("menuitem", { name: "Delete" }));
       await expect(recent.getByRole("group", { name: "Delete Seven?" })).toBeVisible();
       await whole(page, "the projects screen, a deletion asked");
       await press(recent.getByRole("button", { name: "Keep" }));

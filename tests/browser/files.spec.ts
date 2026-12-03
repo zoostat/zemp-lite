@@ -52,11 +52,11 @@ test("a file's row has a menu that saves a copy of it to the computer: a script,
   await press(more(page, "scripts/main.zeff"));
   await expect(menu(page, "scripts/main.zeff").getByRole("menuitem")).toHaveText([
     "Duplicate",
-    "Save a copy…",
+    "Save a copy",
   ]);
   const [script] = await Promise.all([
     page.waitForEvent("download"),
-    press(menu(page, "scripts/main.zeff").getByRole("menuitem", { name: "Save a copy…" })),
+    press(menu(page, "scripts/main.zeff").getByRole("menuitem", { name: "Save a copy" })),
   ]);
   expect(script.suggestedFilename()).toBe("main.zeff");
   expect(await textOf(script)).toBe(SCRIPT);
@@ -65,7 +65,7 @@ test("a file's row has a menu that saves a copy of it to the computer: a script,
   await press(more(page, "output/figure.svg"));
   const [figure] = await Promise.all([
     page.waitForEvent("download"),
-    press(menu(page, "output/figure.svg").getByRole("menuitem", { name: "Save a copy…" })),
+    press(menu(page, "output/figure.svg").getByRole("menuitem", { name: "Save a copy" })),
   ]);
   expect(figure.suggestedFilename()).toBe("figure.svg");
   const drawn = await textOf(figure);
@@ -74,7 +74,7 @@ test("a file's row has a menu that saves a copy of it to the computer: a script,
   await press(more(page, "output/pay.csv"));
   const [frame] = await Promise.all([
     page.waitForEvent("download"),
-    press(menu(page, "output/pay.csv").getByRole("menuitem", { name: "Save a copy…" })),
+    press(menu(page, "output/pay.csv").getByRole("menuitem", { name: "Save a copy" })),
   ]);
   expect(await textOf(frame)).toBe("educ,wage\n10.0,11.0\n12.0,14.0\n14.0,19.0\n16.0,26.0\n");
   // A data file put in from the computer comes back as it went in, whatever its bytes.
@@ -89,7 +89,7 @@ test("a file's row has a menu that saves a copy of it to the computer: a script,
   await press(more(page, "data/raw.bin"));
   const [data] = await Promise.all([
     page.waitForEvent("download"),
-    press(menu(page, "data/raw.bin").getByRole("menuitem", { name: "Save a copy…" })),
+    press(menu(page, "data/raw.bin").getByRole("menuitem", { name: "Save a copy" })),
   ]);
   expect(data.suggestedFilename()).toBe("raw.bin");
   expect([...(await bytesOf(data))]).toEqual([...put]);
@@ -114,9 +114,9 @@ test("a folder's row has a menu that saves the folder as a zip, by the keyboard 
   await button.focus();
   await expect(button).toBeFocused();
   await page.keyboard.press("Enter");
-  const item = menu(page, "output").getByRole("menuitem", { name: "Save as a zip…" });
+  const item = menu(page, "output").getByRole("menuitem", { name: "Save as a zip" });
   await expect(menu(page, "output").getByRole("menuitem").first()).toBeFocused();
-  await expect(menu(page, "output").getByRole("menuitem").last()).toHaveText("Save as a zip…");
+  await expect(menu(page, "output").getByRole("menuitem").last()).toHaveText("Save as a zip");
   // The End key goes to the last of the list, Home to the first, and the arrows go round.
   await page.keyboard.press("End");
   await expect(item).toBeFocused();
@@ -178,7 +178,7 @@ test("a script and a folder are made from the Project pane, each named in the ro
   await press(adding(page));
   await expect(
     page.getByRole("menu", { name: "Add to the project" }).getByRole("menuitem"),
-  ).toHaveText(["New script", "New folder", "Add files…"]);
+  ).toHaveText(["New script", "New folder", "Add files"]);
   await press(page.getByRole("menuitem", { name: "New script" }));
   const name = tree(page).getByRole("textbox", { name: "The name of the new script" });
   await expect(name).toBeFocused();
@@ -217,12 +217,12 @@ test("a script and a folder are made from the Project pane, each named in the ro
   await expect(menu(page, "drafts").getByRole("menuitem")).toHaveText([
     "New script",
     "New folder",
-    "Add files…",
-    "Rename…",
-    "Move to…",
+    "Add files",
+    "Rename",
+    "Move to",
     "Duplicate",
-    "Delete…",
-    "Save as a zip…",
+    "Delete",
+    "Save as a zip",
   ]);
   await press(menu(page, "drafts").getByRole("menuitem", { name: "New script" }));
   await name.fill("idea.zeff");
@@ -267,7 +267,7 @@ test("by the keyboard alone a folder is made and files are added into it, which 
   await expect(menu(page, "survey").getByRole("menuitem").first()).toBeFocused();
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("ArrowDown");
-  await expect(menu(page, "survey").getByRole("menuitem", { name: "Add files…" })).toBeFocused();
+  await expect(menu(page, "survey").getByRole("menuitem", { name: "Add files" })).toBeFocused();
   await page.keyboard.press("Enter");
   const chooser = await choosing;
   await chooser.setFiles([
@@ -305,9 +305,7 @@ test("by the keyboard alone a folder is made and files are added into it, which 
       await expect(menu(page, "survey").getByRole("menuitem").first()).toBeFocused();
       await page.keyboard.press("ArrowDown");
       await page.keyboard.press("ArrowDown");
-      await expect(
-        menu(page, "survey").getByRole("menuitem", { name: "Add files…" }),
-      ).toBeFocused();
+      await expect(menu(page, "survey").getByRole("menuitem", { name: "Add files" })).toBeFocused();
       await page.keyboard.press("Enter");
     })(),
   ]);
@@ -340,7 +338,7 @@ test("files added to two folders one straight after the other each go where they
     page.waitForEvent("filechooser"),
     (async () => {
       await press(more(page, "survey"));
-      await press(menu(page, "survey").getByRole("menuitem", { name: "Add files…" }));
+      await press(menu(page, "survey").getByRole("menuitem", { name: "Add files" }));
     })(),
   ]);
   const large = Buffer.alloc(12_000_000, "1,2,3\n");
@@ -384,11 +382,11 @@ test("a script is renamed while it is open and being edited: nothing typed is lo
   await button.focus();
   await page.keyboard.press("Enter");
   await expect(menu(page, "scripts/clean.zeff").getByRole("menuitem")).toHaveText([
-    "Rename…",
-    "Move to…",
+    "Rename",
+    "Move to",
     "Duplicate",
-    "Delete…",
-    "Save a copy…",
+    "Delete",
+    "Save a copy",
   ]);
   await page.keyboard.press("Enter");
   // The name stands in the row, its ending left alone: what is typed takes the name's place.
@@ -428,7 +426,7 @@ test("a script is renamed while it is open and being edited: nothing typed is lo
   await press(more(page, "scripts/tidy.zeff"));
   const [download] = await Promise.all([
     page.waitForEvent("download"),
-    press(menu(page, "scripts/tidy.zeff").getByRole("menuitem", { name: "Save a copy…" })),
+    press(menu(page, "scripts/tidy.zeff").getByRole("menuitem", { name: "Save a copy" })),
   ]);
   expect(download.suggestedFilename()).toBe("tidy.zeff");
   expect(await textOf(download)).toBe(
@@ -438,19 +436,19 @@ test("a script is renamed while it is open and being edited: nothing typed is lo
   // deleted, and has no such items (a copy of it can be made); ⌘K
   // renames the file shown, in its row.
   await press(more(page, "scripts/tidy.zeff"));
-  await press(menu(page, "scripts/tidy.zeff").getByRole("menuitem", { name: "Rename…" }));
+  await press(menu(page, "scripts/tidy.zeff").getByRole("menuitem", { name: "Rename" }));
   await tree(page).getByRole("textbox", { name: "The new name of tidy.zeff" }).press("Escape");
   await expect(tree(page).getByRole("textbox")).toHaveCount(0);
   await press(more(page, "scripts/main.zeff"));
   await expect(menu(page, "scripts/main.zeff").getByRole("menuitem")).toHaveText([
     "Duplicate",
-    "Save a copy…",
+    "Save a copy",
   ]);
   await page.keyboard.press("Escape");
   await press(more(page, "zeff.toml"));
   await expect(menu(page, "zeff.toml").getByRole("menuitem")).toHaveText([
     "Duplicate",
-    "Save a copy…",
+    "Save a copy",
   ]);
   await page.keyboard.press("Escape");
   await page.keyboard.press("ControlOrMeta+k");
@@ -484,9 +482,9 @@ test("a data file is moved to another folder: the line of a script that names it
   const folder = tree(page).getByRole("textbox", { name: "The name of the new folder" });
   await folder.fill("survey");
   await folder.press("Enter");
-  // Move to… lists the folders it may go to: not the one it is in, and not Zemp's own.
+  // Move to lists the folders it may go to: not the one it is in, and not Zemp's own.
   await press(more(page, "data/pay.csv"));
-  await press(menu(page, "data/pay.csv").getByRole("menuitem", { name: "Move to…" }));
+  await press(menu(page, "data/pay.csv").getByRole("menuitem", { name: "Move to" }));
   const where = tree(page).getByRole("combobox", { name: "The folder to move pay.csv into" });
   await expect(where).toBeFocused();
   await expect(where.locator("option")).toHaveText([
@@ -525,7 +523,7 @@ test("a data file is moved to another folder: the line of a script that names it
     .getByLabel("Data files to add")
     .setInputFiles({ name: "pay.csv", mimeType: "text/csv", buffer: Buffer.from("other\n") });
   await press(more(page, "survey/pay.csv"));
-  await press(menu(page, "survey/pay.csv").getByRole("menuitem", { name: "Move to…" }));
+  await press(menu(page, "survey/pay.csv").getByRole("menuitem", { name: "Move to" }));
   await where.selectOption("data");
   await press(tree(page).getByRole("button", { name: "Move", exact: true }));
   await expect(tree(page).getByRole("alert")).toHaveText(
@@ -563,9 +561,9 @@ test("a file is duplicated beside itself, and deleted after one question in its 
   await expect.poll(() => scriptText(page)).toBe(script);
   await press(page.getByRole("button", { name: "Run", exact: true }));
   await expect(page.getByRole("status")).toHaveText("done");
-  // Delete… asks once, in the row: what goes, and that it cannot be brought back.
+  // Delete asks once, in the row: what goes, and that it cannot be brought back.
   await press(more(page, "scripts/main copy.zeff"));
-  await press(menu(page, "scripts/main copy.zeff").getByRole("menuitem", { name: "Delete…" }));
+  await press(menu(page, "scripts/main copy.zeff").getByRole("menuitem", { name: "Delete" }));
   const asked = tree(page).getByRole("group", { name: "Delete main copy.zeff?" });
   await expect(asked).toContainText("Delete main copy.zeff? It cannot be brought back.");
   await expect(asked.getByRole("button")).toHaveText(["Delete", "Keep"]);
@@ -575,14 +573,14 @@ test("a file is duplicated beside itself, and deleted after one question in its 
   await expect(asked).toHaveCount(0);
   await expect(more(page, "scripts/main copy.zeff")).toBeVisible();
   await press(more(page, "scripts/main copy.zeff"));
-  await press(menu(page, "scripts/main copy.zeff").getByRole("menuitem", { name: "Delete…" }));
+  await press(menu(page, "scripts/main copy.zeff").getByRole("menuitem", { name: "Delete" }));
   await page.keyboard.press("Escape");
   await expect(asked).toHaveCount(0);
   await expect(more(page, "scripts/main copy.zeff")).toBeVisible();
   // Delete deletes: the script that was shown gives its place to the main script, its results
   // going with it, and the status line says what went.
   await press(more(page, "scripts/main copy.zeff"));
-  await press(menu(page, "scripts/main copy.zeff").getByRole("menuitem", { name: "Delete…" }));
+  await press(menu(page, "scripts/main copy.zeff").getByRole("menuitem", { name: "Delete" }));
   await press(asked.getByRole("button", { name: "Delete" }));
   await expect(page.getByRole("status")).toHaveText("deleted main copy.zeff");
   await expect(more(page, "scripts/main copy.zeff")).toHaveCount(0);
@@ -626,7 +624,7 @@ test("a data file a script names is deleted: the script is said, with its line, 
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("ArrowDown");
-  await expect(menu(page, "data/pay.csv").getByRole("menuitem", { name: "Delete…" })).toBeFocused();
+  await expect(menu(page, "data/pay.csv").getByRole("menuitem", { name: "Delete" })).toBeFocused();
   await page.keyboard.press("Enter");
   const asked = tree(page).getByRole("group", { name: "Delete pay.csv?" });
   await expect(asked.getByRole("button", { name: "Keep" })).toBeFocused();
@@ -646,9 +644,9 @@ test("a data file a script names is deleted: the script is said, with its line, 
   // The engine has forgotten it, as the project has: the next run says there is no such file.
   await press(page.getByRole("button", { name: "Run", exact: true }));
   await expect(page.getByRole("status")).toHaveText("ended with exit code 1");
-  // And the folder it lay in, which the engine knows by name, is still there, with no Delete….
+  // And the folder it lay in, which the engine knows by name, is still there, with no Delete.
   await press(more(page, "data"));
-  await expect(menu(page, "data").getByRole("menuitem", { name: "Delete…" })).toHaveCount(0);
+  await expect(menu(page, "data").getByRole("menuitem", { name: "Delete" })).toHaveCount(0);
 });
 
 test("a folder is renamed, moved, duplicated and deleted with all it holds, and a script open in it follows", async ({
@@ -682,7 +680,7 @@ test("a folder is renamed, moved, duplicated and deleted with all it holds, and 
     page.waitForEvent("filechooser"),
     (async () => {
       await press(more(page, "scripts/drafts"));
-      await press(item("scripts/drafts", "Add files…"));
+      await press(item("scripts/drafts", "Add files"));
     })(),
   ]);
   await chooser.setFiles([
@@ -698,7 +696,7 @@ test("a folder is renamed, moved, duplicated and deleted with all it holds, and 
   await expect(old("scripts/drafts")).toHaveAttribute("aria-expanded", "false");
   // Renamed where it stands: its name, with no ending to leave alone, is all selected.
   await press(more(page, "scripts/drafts"));
-  await press(item("scripts/drafts", "Rename…"));
+  await press(item("scripts/drafts", "Rename"));
   const name = tree(page).getByRole("textbox", { name: "The new name of drafts" });
   await expect(name).toHaveValue("drafts");
   expect(
@@ -722,7 +720,7 @@ test("a folder is renamed, moved, duplicated and deleted with all it holds, and 
   await expect(page.getByTestId("foot-run")).toHaveText(/^run 2 · /);
   // Moved: not into itself, nor into what lies in it, nor to where it is.
   await press(more(page, "scripts/sketches"));
-  await press(item("scripts/sketches", "Move to…"));
+  await press(item("scripts/sketches", "Move to"));
   const where = tree(page).getByRole("combobox", { name: "The folder to move sketches into" });
   await expect(where.locator("option")).toHaveText(["the project's own folder", "data"]);
   await where.selectOption({ label: "the project's own folder" });
@@ -742,7 +740,7 @@ test("a folder is renamed, moved, duplicated and deleted with all it holds, and 
   await expect(more(page, "sketches copy/old")).toBeVisible();
   // Deleted: the question says how many files go with it; an empty folder has none to count.
   await press(more(page, "sketches copy/old"));
-  await press(item("sketches copy/old", "Delete…"));
+  await press(item("sketches copy/old", "Delete"));
   await expect(tree(page).getByRole("group", { name: "Delete old?" })).toContainText(
     "Delete old? It cannot be brought back.",
   );
@@ -750,7 +748,7 @@ test("a folder is renamed, moved, duplicated and deleted with all it holds, and 
     tree(page).getByRole("group", { name: "Delete old?" }).getByRole("button", { name: "Keep" }),
   );
   await press(more(page, "sketches copy"));
-  await press(item("sketches copy", "Delete…"));
+  await press(item("sketches copy", "Delete"));
   const asked = tree(page).getByRole("group", { name: "Delete sketches copy?" });
   await expect(asked).toContainText(
     "Delete sketches copy and the 3 files in it? It cannot be brought back.",
@@ -764,7 +762,7 @@ test("a folder is renamed, moved, duplicated and deleted with all it holds, and 
   await expect(page.getByTestId("printed")).toHaveText("1.5\n");
   // The folder that holds the script shown, deleted: the main script takes its place.
   await press(more(page, "sketches"));
-  await press(item("sketches", "Delete…"));
+  await press(item("sketches", "Delete"));
   await press(
     tree(page)
       .getByRole("group", { name: "Delete sketches?" })
@@ -780,9 +778,9 @@ test("a folder is renamed, moved, duplicated and deleted with all it holds, and 
     await expect(menu(page, fixed).getByRole("menuitem")).toHaveText([
       "New script",
       "New folder",
-      "Add files…",
+      "Add files",
       "Duplicate",
-      "Save as a zip…",
+      "Save as a zip",
     ]);
     await page.keyboard.press("Escape");
   }
@@ -818,7 +816,7 @@ test("a row's menu stands inside the window: over its button where there is no r
   expect(low.list.y + low.list.height).toBeLessThanOrEqual(low.button.y);
   const [download] = await Promise.all([
     page.waitForEvent("download"),
-    press(menu(page, "scripts/plots.zeff").getByRole("menuitem", { name: "Save a copy…" })),
+    press(menu(page, "scripts/plots.zeff").getByRole("menuitem", { name: "Save a copy" })),
   ]);
   expect(download.suggestedFilename()).toBe("plots.zeff");
 });

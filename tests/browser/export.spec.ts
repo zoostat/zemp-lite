@@ -1,5 +1,5 @@
 // A project given to the computer (open decision #208; release 0.2.2, step 3): **Export
-// project…** from ⌘K in a project and from a project's row of the start screen. The zip is
+// project** from ⌘K in a project and from a project's row of the start screen. The zip is
 // read back here by the reader of this repository and by a reference, Python's `zipfile`.
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -40,7 +40,7 @@ async function palette(page: Page, command: string) {
   await page.keyboard.press("Enter");
 }
 
-test("Export project…, from ⌘K, gives the project as a zip: its files, what a run wrote, and nothing of the app's own", async ({
+test("Export project, from ⌘K, gives the project as a zip: its files, what a run wrote, and nothing of the app's own", async ({
   page,
   press,
 }) => {
@@ -110,17 +110,17 @@ test("a project's row of the start screen has a menu, by the mouse and by the ke
   // By the mouse.
   await press(more);
   const menu = page.getByRole("menu", { name: "Actions for Scratch" });
-  await expect(menu.getByRole("menuitem")).toHaveText(["Duplicate…", "Export project…", "Reset…"]);
+  await expect(menu.getByRole("menuitem")).toHaveText(["Duplicate", "Export project", "Reset"]);
   const [download] = await Promise.all([
     page.waitForEvent("download"),
-    press(menu.getByRole("menuitem", { name: "Export project…" })),
+    press(menu.getByRole("menuitem", { name: "Export project" })),
   ]);
   expect(download.suggestedFilename()).toBe("Scratch.zip");
   await expect(recent.getByRole("status")).toHaveText("Scratch exported as Scratch.zip");
   expect(Object.keys((await held(download)).files)).toContain("Scratch/scripts/main.zeff");
   // The project was not opened: the start screen is still shown, and the menu is closed.
   await expect(menu).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "New project…" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "New project" })).toBeVisible();
   // By the keyboard: the button is a stop of the Tab key; Enter opens the list with its first
   // item in focus; Escape closes it and gives focus back; Enter on the item exports.
   await more.focus();
@@ -132,7 +132,7 @@ test("a project's row of the start screen has a menu, by the mouse and by the ke
   await page.keyboard.press("Enter");
   await expect(menu.getByRole("menuitem").first()).toBeFocused();
   await page.keyboard.press("ArrowDown");
-  await expect(menu.getByRole("menuitem", { name: "Export project…" })).toBeFocused();
+  await expect(menu.getByRole("menuitem", { name: "Export project" })).toBeFocused();
   const [again] = await Promise.all([page.waitForEvent("download"), page.keyboard.press("Enter")]);
   expect(again.suggestedFilename()).toBe("Scratch.zip");
   await expect(more).toBeFocused();

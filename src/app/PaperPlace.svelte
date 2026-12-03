@@ -195,7 +195,7 @@
     scroller.scrollTo({ top: Math.max(0, top - 24) });
   }
 
-  // New paper…: its name is asked in a line of the place, and it is made in the folder `paper`.
+  // New paper: its name is asked in a line of the place, and it is made in the folder `paper`.
   let naming = $state(false);
   let name = $state("");
   let problem = $state<string | null>(null);
@@ -283,7 +283,7 @@
 {/snippet}
 {#snippet controls()}
   <!-- The row of Paper (open decision #245): the paper, and where its table and figure come
-       from; and at the right end New paper… and Export PDF…. -->
+       from; and at the right end New paper and Export PDF. -->
   {#if path !== null}
     <span class="path" data-testid="paper-path"
       ><span class="mono">{path}</span>{#if from !== ""}<span data-testid="paper-from"
@@ -300,13 +300,13 @@
   <button
     class="word"
     onclick={begin}
-    title="A new paper, made in the folder {PAPERS} of this project">New paper…</button
+    title="A new paper, made in the folder {PAPERS} of this project">New paper</button
   >
   {#if path !== null}
     <button
       class="word"
       onclick={() => void workspace.exportPdf()}
-      title="The paper as a PDF, set by Typst, saved to this computer">Export PDF…</button
+      title="The paper as a PDF, set by Typst, saved to this computer">Export PDF</button
     >
   {/if}
 {/snippet}
@@ -379,7 +379,7 @@
         <p>This project has no paper yet.</p>
       {/if}
       <p>
-        <button class="word strong" onclick={begin}>New paper…</button>
+        <button class="word strong" onclick={begin}>New paper</button>
         <span class="quiet"
           >made in the folder <span class="mono">{PAPERS}</span> of the project</span
         >

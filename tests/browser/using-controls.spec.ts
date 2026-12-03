@@ -77,7 +77,7 @@ const SCREENS: Record<
   },
   "projects-scripts-and-files": async (page, press, see) => {
     // A project of the reader's own, so that the list has a row with its menu.
-    await press(page.getByRole("button", { name: "New project…" }));
+    await press(page.getByRole("button", { name: "New project" }));
     await page.getByLabel("The name of the new project").fill("Named controls");
     await press(page.getByRole("button", { name: "Create" }));
     await expect(page.getByRole("status")).toHaveText(READY);
@@ -162,7 +162,7 @@ const SCREENS: Record<
     await see();
     await scratch(page, press);
     await see();
-    // Back on the screen of projects, where the project has its row, with Export… at its end.
+    // Back on the screen of projects, where the project has its row, with Export at its end.
     await press(page.getByRole("button", { name: "All projects" }));
     await expect(page.getByRole("button", { name: "Actions for Scratch" })).toBeVisible();
     await see();
@@ -179,7 +179,7 @@ const SCREENS: Record<
     await see();
     // The list that Projects opens, at the top left, has the report too.
     await press(page.getByRole("button", { name: /^Projects/ }));
-    await expect(page.getByRole("menuitem", { name: "Report a problem…" })).toBeVisible();
+    await expect(page.getByRole("menuitem", { name: "Report a problem" })).toBeVisible();
     await see();
     await page.keyboard.press("Escape");
     // A script that fails, and its report.
@@ -201,7 +201,7 @@ const SCREENS: Record<
     await scratch(page, press);
     // Paper, with the line that asks a new paper's name, and then with a paper open and set.
     await press(places(page).getByRole("button", { name: "Paper" }));
-    await press(bar(page, "Paper").getByRole("button", { name: "New paper…" }));
+    await press(bar(page, "Paper").getByRole("button", { name: "New paper" }));
     await see();
     await page.getByRole("textbox", { name: "The new paper's name" }).press("Enter");
     await expect(page.getByTestId("paper-pages")).toHaveText("1 page", { timeout: 60_000 });

@@ -307,7 +307,7 @@
           {#if problem}<p class="problem" role="alert">{problem}</p>{/if}
         </div>
         <!-- The plot's panel, at the right: its statement, its line and its size; the format
-             and Save…; and the statement that saves it. -->
+             and Save; and the statement that saves it. -->
         {#if workspace.views.panes.plots.about}
           <aside class="side" aria-label="The plot">
             <h3>The plot</h3>
@@ -322,7 +322,7 @@
                   <option value="png">PNG</option>
                 </select>
                 <button class="word filled" onclick={() => void save(shown)} disabled={saving}
-                  >Save…</button
+                  >Save</button
                 >
               </div>
               <p class="about saves">The statement that saves this figure:</p>

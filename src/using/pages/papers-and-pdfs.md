@@ -8,7 +8,7 @@ A paper is a Typst file of the project. Press **Paper** to write one: its source
 
 ![The Paper place with the sample paper open: its source in the middle, and at the right its page, with a heading, an equation, a table of two regressions and a figure.](the-paper-place)
 
-**New paper…** asks for a name and makes the paper in the folder `paper` of the project; **Make** makes it, and **Cancel** leaves without one. A paper is saved as you type, as a script is. **Close** closes the paper and leaves its file; with no paper open, the place lists the papers of the project.
+**New paper** asks for a name and makes the paper in the folder `paper` of the project; **Make** makes it, and **Cancel** leaves without one. A paper is saved as you type, as a script is. **Close** closes the paper and leaves its file; with no paper open, the place lists the papers of the project.
 
 Typst is fetched the first time a paper is opened. The page's pane says how large it is and how far it has come, and this browser keeps it afterwards.
 
@@ -28,7 +28,7 @@ A paper sets what a script writes with [export](help:export): a table as a Typst
 
 ## A paper as a PDF
 
-**Export PDF…** saves the paper as a PDF, as Typst sets it, under the paper's name. The file holds no date: the same paper gives the same file.
+**Export PDF** saves the paper as a PDF, as Typst sets it, under the paper's name. The file holds no date: the same paper gives the same file.
 
 ## A script with its output as a PDF or as a page
 

@@ -78,7 +78,7 @@ test("each project has its own record, and a project deleted is forgotten", asyn
   press,
 }) => {
   await page.goto("/");
-  await press(page.getByRole("button", { name: "New project…" }));
+  await press(page.getByRole("button", { name: "New project" }));
   await page.getByLabel("The name of the new project").fill("Wages");
   await press(page.getByRole("button", { name: "Create" }));
   await expect(page.getByRole("status")).toHaveText(READY);

@@ -44,7 +44,7 @@
       bind:value={typed}
       oninput={() => (chosen = 0)}
       onkeydown={key}
-      placeholder="Type a command…"
+      placeholder="Type a command"
       role="combobox"
       aria-label="Type a command"
       aria-expanded="true"

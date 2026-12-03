@@ -2546,7 +2546,7 @@ export class Workspace {
   }
 
   /**
-   * Export PDF… (release 0.3, step 16): the paper the place has open, set by Typst from its
+   * Export PDF (release 0.3, step 16): the paper the place has open, set by Typst from its
    * text as it stands, saved to the computer as a PDF under the paper's name. The file holds
    * no time and nothing of this machine: the same paper gives the same bytes in every browser,
    * on every day. Where Typst refuses the text no file is written, and the status line says so:

@@ -152,7 +152,7 @@ test("a paper open in Paper is set again after Typst was borrowed for a script's
   await press(
     page
       .getByRole("toolbar", { name: "Paper: its panes and its controls" })
-      .getByRole("button", { name: "New paper…" }),
+      .getByRole("button", { name: "New paper" }),
   );
   await page.getByRole("textbox", { name: "The new paper's name" }).press("Enter");
   await expect(page.getByTestId("paper-pages")).toHaveText("1 page", { timeout: 60_000 });

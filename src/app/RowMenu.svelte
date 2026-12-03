@@ -10,6 +10,12 @@
   export interface RowAction {
     name: string;
     run: () => void;
+    /**
+     * The keys that do the same, where it has them (release 0.3.2, step 10: **Export
+     * project**, ⇧⌘E): shown at the item's end and told to a screen reader, and no part of
+     * the item's words.
+     */
+    keys?: string;
   }
 
   let {
@@ -96,6 +102,12 @@
     event.stopPropagation();
   }
 
+  /** Keys as a screen reader is told them: `⇧⌘E` and `Ctrl ⇧ E` are `Meta+Shift+E` and `Control+Shift+E`. */
+  function shortcut(keys: string): string {
+    const letter = keys.replace(/[⇧⌘\s]|Ctrl/g, "");
+    return `${keys.includes("⌘") ? "Meta" : "Control"}+${keys.includes("⇧") ? "Shift+" : ""}${letter}`;
+  }
+
   function choose(action: RowAction): void {
     close();
     action.run();
@@ -142,7 +154,14 @@
       onkeydown={keys}
     >
       {#each actions as action (action.name)}
-        <button role="menuitem" tabindex="-1" onclick={() => choose(action)}>{action.name}</button>
+        <button
+          role="menuitem"
+          tabindex="-1"
+          data-keys={action.keys}
+          aria-label={action.keys === undefined ? undefined : action.name}
+          aria-keyshortcuts={action.keys === undefined ? undefined : shortcut(action.keys)}
+          onclick={() => choose(action)}>{action.name}</button
+        >
       {/each}
     </div>
   {/if}
@@ -244,5 +263,19 @@
   .list button:hover,
   .list button:focus {
     background: var(--soft);
+  }
+  /* The keys of an item, at its end: drawn from the item's own note of them, so that the
+     item's words are its name alone. */
+  .list button[data-keys] {
+    align-items: baseline;
+    display: flex;
+    gap: 18px;
+    justify-content: space-between;
+  }
+  .list button[data-keys]::after {
+    color: var(--ink-3);
+    content: attr(data-keys);
+    font-size: 12.5px;
+    white-space: nowrap;
   }
 </style>

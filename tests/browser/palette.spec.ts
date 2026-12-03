@@ -118,7 +118,7 @@ test("each command does what it says", async ({ page, press }) => {
   await expect(page.getByRole("textbox", { name: /^Console/ })).toBeFocused();
 });
 
-test("New project… and Projects, from the palette, go to the welcome screen", async ({
+test("New project and Projects, from the palette, go to the welcome screen", async ({
   page,
   press,
 }) => {
@@ -349,23 +349,23 @@ test("what release 0.2.2 added is reached from the keyboard: every menu, naming 
   // Scratch project is not renamed or deleted, nor the main script renamed, moved or deleted).
   const inScratch = await names();
   for (const word of [
-    "Project: new script…",
-    "Project: new folder…",
-    "Project: add files…",
-    "Project: export…",
-    "Project: duplicate…",
-    "Project: reset…",
+    "Project: new script",
+    "Project: new folder",
+    "Project: add files",
+    "Project: export",
+    "Project: duplicate",
+    "Project: reset",
     "File: save a copy of main.zeff",
     "File: duplicate main.zeff",
   ]) {
     expect(has(inScratch, word), word).toBe(true);
   }
-  for (const word of ["Project: rename…", "Project: delete…", "File: rename", "File: move"]) {
+  for (const word of ["Project: rename", "Project: delete", "File: rename", "File: move"]) {
     expect(has(inScratch, word), word).toBe(false);
   }
   expect(has(inScratch, "File: delete"), "File: delete").toBe(false);
 
-  // Project: new script… opens the Project pane with the row in which it is named.
+  // Project: new script opens the Project pane with the row in which it is named.
   const tree = page
     .getByRole("complementary", { name: "Script: the left pane" })
     .getByRole("region", { name: "Project" });
@@ -379,10 +379,10 @@ test("what release 0.2.2 added is reached from the keyboard: every menu, naming 
   // A script of the reader's own is renamed, moved and deleted from ⌘K too.
   const inOwn = await names();
   for (const word of [
-    "File: rename wages.zeff…",
-    "File: move wages.zeff…",
+    "File: rename wages.zeff",
+    "File: move wages.zeff",
     "File: duplicate wages.zeff",
-    "File: delete wages.zeff…",
+    "File: delete wages.zeff",
     "File: save a copy of wages.zeff",
   ]) {
     expect(has(inOwn, word), word).toBe(true);
@@ -403,7 +403,7 @@ test("what release 0.2.2 added is reached from the keyboard: every menu, naming 
   await page.keyboard.press("Escape");
   await expect(asked).toHaveCount(0);
 
-  // Project: new folder… names a folder at the project's top; and a menu open has its items.
+  // Project: new folder names a folder at the project's top; and a menu open has its items.
   await command(page, "project new folder");
   await expect(tree.getByLabel("The name of the new folder")).toBeFocused();
   await page.keyboard.type("notes");
@@ -414,11 +414,11 @@ test("what release 0.2.2 added is reached from the keyboard: every menu, naming 
   await page.keyboard.press("Enter");
   const menu = page.getByRole("menu", { name: "Actions for notes", exact: true });
   await expect(menu.getByRole("menuitem").first()).toBeFocused();
-  await reached("Actions for notes", "New script", "Rename…", "Save as a zip…");
+  await reached("Actions for notes", "New script", "Rename", "Save as a zip");
   await page.keyboard.press("Escape");
   await expect(more).toBeFocused();
 
-  // Project: add files… asks the computer for files and puts them into data.
+  // Project: add files asks the computer for files and puts them into data.
   const choosing = page.waitForEvent("filechooser");
   await command(page, "project add files");
   await (
@@ -431,7 +431,7 @@ test("what release 0.2.2 added is reached from the keyboard: every menu, naming 
   const recent = page.getByRole("region", { name: "Your projects" });
   const copy = recent.getByLabel("The name of the copy of Scratch");
   await expect(copy).toBeFocused();
-  await reached("The name of the copy of Scratch", "Actions for Scratch", "New project…");
+  await reached("The name of the copy of Scratch", "Actions for Scratch", "New project");
   await page.keyboard.type("Wages");
   await page.keyboard.press("Enter");
   await expect(
@@ -445,22 +445,22 @@ test("what release 0.2.2 added is reached from the keyboard: every menu, naming 
       .getByRole("menuitem")
       .first(),
   ).toBeFocused();
-  await reached("Rename…", "Duplicate…", "Export project…", "Delete…");
+  await reached("Rename", "Duplicate", "Export project", "Delete");
   await page.keyboard.press("End");
   await page.keyboard.press("Enter");
   const going = recent.getByRole("group", { name: "Delete Wages?" });
   await expect(going.getByRole("button", { name: "Keep" })).toBeFocused();
-  await reached("Export project… first", "Delete", "Keep");
+  await reached("Export project first", "Delete", "Keep");
   await page.keyboard.press("Escape");
   await expect(going).toHaveCount(0);
   // The copy opened has the commands of a project of the reader's own.
   await press(projectButton(page, "Wages"));
   await expect(page.getByRole("status")).toHaveText(READY);
   const inWages = await names();
-  for (const word of ["Project: rename…", "Project: duplicate…", "Project: delete…"]) {
+  for (const word of ["Project: rename", "Project: duplicate", "Project: delete"]) {
     expect(has(inWages, word), word).toBe(true);
   }
-  expect(has(inWages, "Project: reset…"), "Project: reset…").toBe(false);
+  expect(has(inWages, "Project: reset"), "Project: reset").toBe(false);
 });
 
 test("what release 0.2.3 added is reached from the keyboard: every control of the Help place a stop of the Tab key with a name, and a command of ⌘K for Home, Back, Forward and the search", async ({

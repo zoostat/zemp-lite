@@ -33,7 +33,7 @@ const SCRIPT = 'print("made on an earlier engine")\n';
 const folder = mkdtempSync(join(tmpdir(), "zemp-engine-line-"));
 test.afterAll(() => rmSync(folder, { recursive: true, force: true }));
 
-/** A project of the earlier engine as **Export project…** would have written it then. */
+/** A project of the earlier engine as **Export project** would have written it then. */
 function zipOf080(): string {
   const path = join(folder, "demo.zip");
   const ran = spawnSync(
@@ -82,7 +82,7 @@ async function manifestOf(page: Page, press: (target: Locator) => Promise<void>)
   await press(page.getByRole("button", { name: "Actions for zeff.toml", exact: true }));
   const [saved] = await Promise.all([
     page.waitForEvent("download"),
-    press(page.getByRole("menuitem", { name: "Save a copy…" })),
+    press(page.getByRole("menuitem", { name: "Save a copy" })),
   ]);
   return readFileSync(await saved.path(), "utf8");
 }

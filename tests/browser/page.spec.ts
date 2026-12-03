@@ -36,9 +36,9 @@ test("the welcome screen opens, names the release and says where projects are ke
   await expect(page.getByTestId("version")).toContainText("0.3");
   // The page is cross-origin isolated, so the cancel flag can be shared with the worker.
   expect(await page.evaluate(() => crossOriginIsolated)).toBe(true);
-  await expect(page.getByRole("button", { name: "New project…" })).toBeEnabled();
-  // Open folder… is not here yet, and says where it comes (#208): with the desktop beta.
-  const folder = page.getByRole("button", { name: "Open folder…" });
+  await expect(page.getByRole("button", { name: "New project" })).toBeEnabled();
+  // Open folder is not here yet, and says where it comes (#208): with the desktop beta.
+  const folder = page.getByRole("button", { name: "Open folder" });
   await expect(folder).toBeDisabled();
   await expect(folder).toContainText("desktop app");
   await expect(folder).not.toContainText("prototype");
@@ -52,7 +52,7 @@ test("the welcome screen opens, names the release and says where projects are ke
   // says to export the ones one keeps, and has what exports them all under it.
   await expect(page.getByTestId("kept")).toContainText("export the ones you keep.");
   await expect(
-    page.getByTestId("kept").getByRole("button", { name: "Export all projects…" }),
+    page.getByTestId("kept").getByRole("button", { name: "Export all projects" }),
   ).toBeVisible();
   // A first visit: the table has the Scratch project alone, not yet made.
   await expect(page.getByTestId("first-visit")).toBeVisible();

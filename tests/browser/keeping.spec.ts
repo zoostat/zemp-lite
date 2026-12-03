@@ -31,9 +31,9 @@ const asked = (page: Page) =>
   page.evaluate(() => Number(localStorage.getItem("test-asked") ?? "0"));
 const reminder = (page: Page) => page.getByTestId("reminder");
 const exportButton = (page: Page) =>
-  page.getByRole("contentinfo").getByRole("button", { name: "Export project…" });
+  page.getByRole("contentinfo").getByRole("button", { name: "Export project" });
 
-test("where the browser may clear the projects the status bar says so, with Export project… beside it and when it was last exported", async ({
+test("where the browser may clear the projects the status bar says so, with Export project beside it and when it was last exported", async ({
   page,
   press,
   browserName,

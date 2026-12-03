@@ -7,6 +7,7 @@
   // code, Script and Paper. Every control is a word.
   import Logo from "../theme/Logo.svelte";
   import { switchTheme, theme } from "../theme/theme.svelte";
+  import { exportKeys } from "./keys";
   import RowMenu, { type RowAction } from "./RowMenu.svelte";
   import { PAPER } from "./views";
   import type { Workspace } from "./workspace-state.svelte";
@@ -44,12 +45,15 @@
     buffer?.readOnly ? "read only" : buffer === undefined || buffer.saved ? "saved" : "saving",
   );
 
+  // The keys of Export project, where this browser leaves them to the app (#247, K4).
+  const keys = exportKeys();
+
   /** What **Projects ▾** lists: the projects, and what is done with this one as a whole. */
   const projects = $derived<RowAction[]>([
     { name: "All projects", run: () => onclose() },
-    { name: "Export project…", run: () => onexport() },
-    ...(onrename === null ? [] : [{ name: "Rename project…", run: onrename }]),
-    { name: "Report a problem…", run: () => onreport() },
+    { name: "Export project", run: () => onexport(), ...(keys === null ? {} : { keys }) },
+    ...(onrename === null ? [] : [{ name: "Rename project", run: onrename }]),
+    { name: "Report a problem", run: () => onreport() },
   ]);
 </script>
 

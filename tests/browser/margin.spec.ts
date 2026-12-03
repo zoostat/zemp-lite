@@ -321,7 +321,7 @@ test("the foot gives the run's number, time of day, statements and time", async 
   await expect(page.getByTestId("foot-run")).toHaveText(/^run 2 · /);
 });
 
-test("the foot is one line of 26 pixels: the console, the state after its dot, the run, its warnings, the note with Export project…, and the engine", async ({
+test("the foot is one line of 26 pixels: the console, the state after its dot, the run, its warnings, the note with Export project, and the engine", async ({
   page,
   press,
 }) => {

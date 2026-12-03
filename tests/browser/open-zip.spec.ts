@@ -1,5 +1,5 @@
 // A zip opened as a new project (open decisions #208 and #117; release 0.2.2, step 5): what
-// **Export project…** wrote comes back, a project folder zipped by another tool is opened,
+// **Export project** wrote comes back, a project folder zipped by another tool is opened,
 // and a zip that cannot be opened safely is refused in a sentence, with nothing made.
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
@@ -69,7 +69,7 @@ test("a project exported and opened again from its zip is the same project, unde
   // Back on the start screen, the zip is opened: a new project, named for the one it holds
   // with a number after it, since that name is here already.
   await press(page.getByRole("button", { name: "All projects" }));
-  await expect(page.getByRole("button", { name: "Open project…" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Open project" })).toBeVisible();
   await chooser(page).setInputFiles(zip);
   await expect(page).toHaveURL(/#\/p\/scratch-2$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Scratch 2");
@@ -90,7 +90,7 @@ test("a project exported and opened again from its zip is the same project, unde
   await press(tree(page).getByRole("button", { name: "Actions for zeff.toml", exact: true }));
   const [manifest] = await Promise.all([
     page.waitForEvent("download"),
-    press(page.getByRole("menuitem", { name: "Save a copy…" })),
+    press(page.getByRole("menuitem", { name: "Save a copy" })),
   ]);
   expect(readFileSync(await manifest.path(), "utf8")).toBe(
     "[project]\n" +
@@ -147,7 +147,7 @@ test("a zip that cannot be opened is refused in a sentence, and no project is ma
     [
       "no project in it",
       "z = zipfile.ZipFile(path, 'w')\nz.writestr('notes.txt', b'x')\nz.close()",
-      "That zip holds no project: a project's zip has `zeff.toml` at its top, or in the one folder at its top, as Export project… writes it.",
+      "That zip holds no project: a project's zip has `zeff.toml` at its top, or in the one folder at its top, as Export project writes it.",
     ],
     [
       "a path that leaves the project",
@@ -171,7 +171,7 @@ test("a zip that cannot be opened is refused in a sentence, and no project is ma
     if (typeof sentence === "string") await expect(said, name).toHaveText(sentence);
     else await expect(said, name).toHaveText(sentence);
     // Still the start screen, and no project in its list.
-    await expect(page.getByRole("button", { name: "New project…" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "New project" })).toBeVisible();
     await expect(page.getByTestId("first-visit")).toBeVisible();
     await expect(page.locator("tbody tr.project")).toHaveCount(1);
   }

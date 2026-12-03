@@ -187,25 +187,25 @@ test("Projects ▾ lists what is done with the project as a whole, and each entr
   await press(projects);
   await expect(list.getByRole("menuitem")).toHaveText([
     "All projects",
-    "Export project…",
-    "Rename project…",
-    "Report a problem…",
+    "Export project",
+    "Rename project",
+    "Report a problem",
   ]);
   // By the keyboard: the arrows move, Escape closes it and gives the focus back.
   await expect(list.getByRole("menuitem").first()).toBeFocused();
   await page.keyboard.press("ArrowDown");
-  await expect(list.getByRole("menuitem", { name: "Export project…" })).toBeFocused();
+  await expect(list.getByRole("menuitem", { name: "Export project" })).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(list).toHaveCount(0);
   await expect(projects).toBeFocused();
-  // Export project…: the project's zip is saved.
+  // Export project: the project's zip is saved.
   await page.keyboard.press("Enter");
   const saving = page.waitForEvent("download");
-  await press(list.getByRole("menuitem", { name: "Export project…" }));
+  await press(list.getByRole("menuitem", { name: "Export project" }));
   expect((await saving).suggestedFilename()).toBe("Frame.zip");
-  // Report a problem…: the window of the report.
+  // Report a problem: the window of the report.
   await press(projects);
-  await press(list.getByRole("menuitem", { name: "Report a problem…" }));
+  await press(list.getByRole("menuitem", { name: "Report a problem" }));
   const report = page.getByRole("dialog", { name: "Report a problem" });
   await expect(report).toBeVisible();
   // Closed at once, while the engine may still be building the report: it stays closed.
@@ -213,9 +213,9 @@ test("Projects ▾ lists what is done with the project as a whole, and each entr
   await expect(report).toHaveCount(0);
   await page.waitForTimeout(600);
   await expect(report).toHaveCount(0);
-  // Rename project…: asked on the screen of projects, in the project's own row.
+  // Rename project: asked on the screen of projects, in the project's own row.
   await press(projects);
-  await press(list.getByRole("menuitem", { name: "Rename project…" }));
+  await press(list.getByRole("menuitem", { name: "Rename project" }));
   await expect(page.getByLabel("The new name of Frame")).toBeVisible();
   await page.keyboard.press("Escape");
   // All projects: back to the list; and the side menu's entry of that name does the same.
@@ -235,8 +235,8 @@ test("Projects ▾ lists what is done with the project as a whole, and each entr
   await press(projects);
   await expect(list.getByRole("menuitem")).toHaveText([
     "All projects",
-    "Export project…",
-    "Report a problem…",
+    "Export project",
+    "Report a problem",
   ]);
   await page.keyboard.press("Escape");
   await press(side(page).getByRole("button", { name: "All projects" }));

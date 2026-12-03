@@ -145,7 +145,7 @@ async function opened(page: Page, press: Press): Promise<void> {
     ["table", TABLE_TEXT],
     ["paper", TEXT],
   ] as const) {
-    await press(bar(page).getByRole("button", { name: "New paper…" }));
+    await press(bar(page).getByRole("button", { name: "New paper" }));
     const field = page.getByRole("textbox", { name: "The new paper's name" });
     await field.fill(name);
     await field.press("Enter");

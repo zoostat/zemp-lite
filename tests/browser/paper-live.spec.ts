@@ -38,7 +38,7 @@ async function paper(page: Page, press: Press, name: string | null = null): Prom
     await expect(page.getByRole("status")).toHaveText(READY);
   }
   await press(places(page).getByRole("button", { name: "Paper" }));
-  await press(bar(page).getByRole("button", { name: "New paper…" }));
+  await press(bar(page).getByRole("button", { name: "New paper" }));
   const field = page.getByRole("textbox", { name: "The new paper's name" });
   await expect(field).toBeFocused();
   if (name !== null) await field.fill(name);

@@ -1,7 +1,7 @@
 // The Paper place (release 0.3, step 12; the Zemp Specification, sections 5 and 8; open
 // decisions #172 and #203): **Paper** in the top bar after Plots; the frame of three panes,
 // **Project** and **Outline** at the left and the page at the right of the source; a place
-// with no paper that says what Paper is and offers one; **New paper…**, made in the folder
+// with no paper that says what Paper is and offers one; **New paper**, made in the folder
 // `paper`; a paper saved as it is typed and found again; and Typst fetched the first time a
 // paper is opened, with its size said and how far the fetching has gone.
 import type { Locator, Page } from "@playwright/test";
@@ -30,7 +30,7 @@ const thePage = (page: Page) => page.getByRole("region", { name: "The page" });
 const typst = (page: Page) => page.getByTestId("paper-typst");
 const naming = (page: Page) => page.getByRole("form", { name: "A new paper" });
 const field = (page: Page) => page.getByRole("textbox", { name: "The new paper's name" });
-const newPaper = (page: Page) => bar(page).getByRole("button", { name: "New paper…" });
+const newPaper = (page: Page) => bar(page).getByRole("button", { name: "New paper" });
 
 /** The text the paper's editor holds. (These papers are short: every line is drawn.) */
 const sourceText = async (page: Page): Promise<string> =>
@@ -82,7 +82,7 @@ test("Paper stands after Plots in the side menu; with no paper the place says wh
   await expect(none(page).getByRole("heading", { name: "Paper", level: 2 })).toBeVisible();
   await expect(none(page)).toContainText("A paper is written here as a Typst file (.typ)");
   await expect(none(page)).toContainText("This project has no paper yet.");
-  await expect(none(page).getByRole("button", { name: "New paper…" })).toBeVisible();
+  await expect(none(page).getByRole("button", { name: "New paper" })).toBeVisible();
   await expect(source(page)).toHaveCount(0);
   // The frame of the place: Project and Outline at the left, closed; the page at the right, open.
   const project = bar(page).getByRole("button", { name: "Project", exact: true });
@@ -104,13 +104,13 @@ test("Paper stands after Plots in the side menu; with no paper the place says wh
   await expect.poll(() => scriptText(page)).toMatch(/wages/);
 });
 
-test("New paper… asks a name, makes the paper in the folder paper with its first lines, and refuses a name taken", async ({
+test("New paper asks a name, makes the paper in the folder paper with its first lines, and refuses a name taken", async ({
   page,
   press,
 }) => {
   await scratch(page, press);
   await press(places(page).getByRole("button", { name: "Paper" }));
-  await press(none(page).getByRole("button", { name: "New paper…" }));
+  await press(none(page).getByRole("button", { name: "New paper" }));
   // The name is asked in a line of the place: the first is offered, and where it will be is said.
   await expect(field(page)).toBeFocused();
   await expect(field(page)).toHaveValue("paper");
@@ -320,7 +320,7 @@ test("by the keyboard: ⌘K goes to Paper, asks a new paper's name and closes it
   await expect(none(page)).toBeVisible();
   // A new paper, from wherever the reader is: the place is shown and asks its name.
   await press(places(page).getByRole("button", { name: "Data" }));
-  await command("new paper", "Paper: new paper…");
+  await command("new paper", "Paper: new paper");
   await expect(field(page)).toBeFocused();
   // The name offered is selected, so that a name typed takes its place; an arrow keeps it.
   await page.keyboard.press("ArrowRight");

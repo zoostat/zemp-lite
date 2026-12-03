@@ -112,13 +112,13 @@ const SCENES: Record<string, (page: Page, press: Press) => Promise<void>> = {
   // Exporting and opening a project: the menu of a project's row on the screen of projects.
   "the-menu-of-a-project": async (page, press) => {
     await page.goto("/");
-    await press(page.getByRole("button", { name: "New project…" }));
+    await press(page.getByRole("button", { name: "New project" }));
     await page.getByLabel("The name of the new project").fill("Returns to schooling");
     await press(page.getByRole("button", { name: "Create" }));
     await expect(page.getByRole("status")).toHaveText(READY);
     await press(places(page).getByRole("button", { name: "All projects" }));
     await press(page.getByRole("button", { name: "Actions for Returns to schooling" }));
-    await expect(page.getByRole("menuitem", { name: "Export project…" })).toBeVisible();
+    await expect(page.getByRole("menuitem", { name: "Export project" })).toBeVisible();
   },
   // Where the work is kept: the screen of projects on a first visit, with its note on where
   // they are kept at the foot of the column on the left.

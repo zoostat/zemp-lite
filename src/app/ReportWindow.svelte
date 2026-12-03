@@ -81,7 +81,7 @@
       </p>
       <pre class="mono text" data-testid="report-text">{report.text}</pre>
       <footer>
-        <button class="primary" onclick={save}>Save the report…</button>
+        <button class="primary" onclick={save}>Save the report</button>
         <span class="mono about">{report.name}</span>
         {#if saved}<span class="about" data-testid="report-saved">{saved}</span>{/if}
       </footer>

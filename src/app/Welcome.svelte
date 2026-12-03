@@ -12,9 +12,9 @@
   // no project open: at the left a column of what can be done (the Scratch project, a new
   // project, a project's zip, and a folder, which waits for the desktop app) with, at its
   // foot, the note on where the work is kept, the space the browser says the site uses and
-  // **Export all projects…**; and the projects of this browser as a table, the one opened last
+  // **Export all projects**; and the projects of this browser as a table, the one opened last
   // first, each with its scripts, how its last run went, its size, when it was opened and
-  // exported, and **Open**, **Export…** and ⋯ at its end. A field over the table keeps the
+  // exported, and **Open**, **Export** and ⋯ at its end. A field over the table keeps the
   // rows whose name or script holds what is typed. Under it three cards lead to a first
   // analysis and into Help. The watermark stands faint behind.
   import { exportProject } from "../project/export";
@@ -143,15 +143,15 @@
     const ask = (kind: Asking["kind"]) => () => (asking = { kind, folder: project.folder });
     return project.folder === SCRATCH
       ? [
-          { name: "Duplicate…", run: ask("duplicate") },
-          { name: "Export project…", run: () => void exportOne(project) },
-          { name: "Reset…", run: ask("reset") },
+          { name: "Duplicate", run: ask("duplicate") },
+          { name: "Export project", run: () => void exportOne(project) },
+          { name: "Reset", run: ask("reset") },
         ]
       : [
-          { name: "Rename…", run: ask("rename") },
-          { name: "Duplicate…", run: ask("duplicate") },
-          { name: "Export project…", run: () => void exportOne(project) },
-          { name: "Delete…", run: ask("delete") },
+          { name: "Rename", run: ask("rename") },
+          { name: "Duplicate", run: ask("duplicate") },
+          { name: "Export project", run: () => void exportOne(project) },
+          { name: "Delete", run: ask("delete") },
         ];
   }
 
@@ -218,7 +218,7 @@
     return made.name;
   }
 
-  /** **Export…** of a row, and **Export project…** of its menu. */
+  /** **Export** of a row, and **Export project** of its menu. */
   async function exportOne(info: ProjectInfo): Promise<void> {
     try {
       const name = await exported(info);
@@ -230,7 +230,7 @@
   }
 
   /**
-   * **Export all projects…**: every project of this browser, whatever the field over the
+   * **Export all projects**: every project of this browser, whatever the field over the
    * table keeps, each as a zip of its own, one after another.
    */
   let exporting = $state(false);
@@ -351,7 +351,7 @@
       </p>
       <div class="row">
         <button class="plain" onkeydown={leave} onclick={() => void exportOne(project)}
-          >Export project… first</button
+          >Export project first</button
         >
         <button class="plain danger" onkeydown={leave} onclick={() => void removed(project)}
           >{now.kind === "reset" ? "Reset" : "Delete"}</button
@@ -403,18 +403,17 @@
         </form>
       {:else}
         <button class="act" onclick={() => (naming = true)}>
-          <span class="what">New project…</span>
+          <span class="what">New project</span>
           <span class="about">An empty project with a first script</span>
         </button>
       {/if}
       <button class="act" onclick={() => zipChooser?.click()}>
-        <span class="what">Open project…</span>
-        <span class="about"
-          >A project's zip: one that Export project… wrote, or a folder zipped</span
+        <span class="what">Open project</span>
+        <span class="about">A project's zip: one that Export project wrote, or a folder zipped</span
         >
       </button>
       <button class="act off" disabled>
-        <span class="what">Open folder… <span class="tag">desktop app</span></span>
+        <span class="what">Open folder <span class="tag">desktop app</span></span>
         <span class="about">A project folder on this computer</span>
       </button>
       <input
@@ -451,7 +450,7 @@
           class="link"
           disabled={recent.length === 0 || exporting}
           title="Save every project of this browser to this computer, each as a zip of its own"
-          onclick={() => void exportAll()}>Export all projects…</button
+          onclick={() => void exportAll()}>Export all projects</button
         >
       </div>
     </section>
@@ -543,7 +542,7 @@
                     >Open <span class="hid">{project.name}</span></button
                   >
                   <button class="link" onclick={() => void exportOne(project)}
-                    >Export… <span class="hid">{project.name}</span></button
+                    >Export <span class="hid">{project.name}</span></button
                   >
                   <RowMenu label="Actions for {project.name}" actions={actionsOf(project)} />
                 </td>
@@ -1043,7 +1042,7 @@
     margin-bottom: 6px;
     text-transform: uppercase;
   }
-  /* Said to a screen reader and not drawn: whose Open and whose Export… a button is. */
+  /* Said to a screen reader and not drawn: whose Open and whose Export a button is. */
   .hid {
     clip-path: inset(50%);
     height: 1px;

@@ -273,9 +273,9 @@ for (const theme of ["light", "dark"] as const) {
     await press(item("scripts/main.zeff", "Duplicate"));
     const copy = "scripts/main copy.zeff";
     for (const [asks, shown] of [
-      ["Rename…", tree.getByLabel("The new name of main copy.zeff")],
-      ["Move to…", tree.getByLabel("The folder to move main copy.zeff into")],
-      ["Delete…", tree.getByRole("group", { name: "Delete main copy.zeff?" })],
+      ["Rename", tree.getByLabel("The new name of main copy.zeff")],
+      ["Move to", tree.getByLabel("The folder to move main copy.zeff into")],
+      ["Delete", tree.getByRole("group", { name: "Delete main copy.zeff?" })],
     ] as const) {
       await press(more(copy));
       await press(item(copy, asks));
@@ -286,7 +286,7 @@ for (const theme of ["light", "dark"] as const) {
     }
     // The start screen: a project's menu, its name being changed, and its deletion asked.
     await press(page.getByRole("button", { name: "All projects" }));
-    await press(page.getByRole("button", { name: "New project…" }));
+    await press(page.getByRole("button", { name: "New project" }));
     await page.getByLabel("The name of the new project").fill("Wages");
     await press(page.getByRole("button", { name: "Create" }));
     await expect(page.getByRole("status")).toHaveText(READY);
@@ -294,9 +294,9 @@ for (const theme of ["light", "dark"] as const) {
     const recent = page.getByRole("region", { name: "Your projects" });
     await sound(page.getByRole("region", { name: "Start" }));
     for (const [asks, shown] of [
-      ["Rename…", recent.getByLabel("The new name of Wages")],
-      ["Duplicate…", recent.getByLabel("The name of the copy of Wages")],
-      ["Delete…", recent.getByRole("group", { name: "Delete Wages?" })],
+      ["Rename", recent.getByLabel("The new name of Wages")],
+      ["Duplicate", recent.getByLabel("The name of the copy of Wages")],
+      ["Delete", recent.getByRole("group", { name: "Delete Wages?" })],
     ] as const) {
       await press(recent.getByRole("button", { name: "Actions for Wages", exact: true }));
       const menu = page.getByRole("menu", { name: "Actions for Wages", exact: true });
@@ -308,7 +308,7 @@ for (const theme of ["light", "dark"] as const) {
       await expect(shown).toHaveCount(0);
     }
     await press(recent.getByRole("button", { name: "Actions for Scratch", exact: true }));
-    await press(page.getByRole("menuitem", { name: "Reset…", exact: true }));
+    await press(page.getByRole("menuitem", { name: "Reset", exact: true }));
     await sound(recent);
   });
 }

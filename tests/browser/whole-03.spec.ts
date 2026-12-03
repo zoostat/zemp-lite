@@ -131,7 +131,7 @@ for (const theme of ["light", "dark"] as const) {
       await expect(page.getByRole("region", { name: "No paper is open" })).toBeVisible();
       await floor(page, "Paper with no paper");
       // The line that asks a name, with a refusal in it.
-      await press(bar(page, "Paper").getByRole("button", { name: "New paper…" }));
+      await press(bar(page, "Paper").getByRole("button", { name: "New paper" }));
       const field = page.getByRole("textbox", { name: "The new paper's name" });
       await field.fill("a/b");
       await field.press("Enter");
@@ -161,8 +161,8 @@ for (const theme of ["light", "dark"] as const) {
       for (const name of [
         "Outline",
         "Close",
-        "Export PDF…",
-        "New paper…",
+        "Export PDF",
+        "New paper",
         "Page",
         "Fit width",
         "Smaller page",
