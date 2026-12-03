@@ -78,7 +78,7 @@ test("each result of the example sits under the line that made it, with its time
   await expect(warning).toContainText(
     "6 rows with NA in wage, 1 with NA in exper and 1 with NA in hours were skipped",
   );
-  await expect(page.getByTestId("run-facts")).toHaveText(
+  await expect(page.getByTestId("foot-run")).toHaveText(
     /^run 1 · \d{1,2}:\d\d · 9 statements in \d/,
   );
   // Taken together the blocks are what `zeff run` prints, to the byte.
@@ -132,7 +132,7 @@ test("an error sits under its line, with its excerpt and advice, and the run is 
   await expect(error).toContainText(
     "put the file in the project and write its path from the project folder",
   );
-  await expect(page.getByTestId("run-facts")).toContainText("ended with an error");
+  await expect(page.getByTestId("foot-run")).toContainText("ended with an error");
   // The warning of line 2 is a card of its own kind, with the engine's advice.
   const warning = page.locator('[data-testid="block"][data-line="2"]').getByTestId("said");
   await expect(warning).toContainText("W0204");
@@ -162,7 +162,7 @@ test("a refused script leaves the results of the run before, and the run's facts
   await expect(page.getByTestId("warnings")).toHaveText("1 warning");
   await expect(page.getByTestId("block")).toHaveCount(7);
   const before = await printed(page);
-  const facts = await page.getByTestId("run-facts").textContent();
+  const facts = await page.getByTestId("foot-run").textContent();
   expect(facts).toMatch(/^run 1 · /);
 
   await write(page, file("tests/scripts/example/scripts/main.zeff") + "let z = nosuch(3)\n");
@@ -177,7 +177,7 @@ test("a refused script leaves the results of the run before, and the run's facts
   await expect(found).not.toHaveClass(/edited/);
   // The results, and the line that says which run they are of, are those of the run before.
   expect(await printed(page)).toBe(before);
-  await expect(page.getByTestId("run-facts")).toHaveText(facts ?? "");
+  await expect(page.getByTestId("foot-run")).toHaveText(facts ?? "");
 });
 
 test("the statement that is running is marked, with Cancel beside the output's lines", async ({
@@ -192,15 +192,11 @@ test("the statement that is running is marked, with Cancel beside the output's l
   await press(page.getByRole("button", { name: "Run", exact: true }));
   const running = page.locator('[data-testid="block"][data-line="2"]').getByTestId("running");
   await expect(running).toContainText(/running · pass [\d,]+ of 200,000/);
-  await expect(page.getByTestId("run-facts")).toContainText("statement 2 of 2");
-  // While a run goes it is not run a second time, and its output is not cleared: the top
-  // bar's Run reads Stop, and the command that clears the output leaves it.
-  await expect(
-    page.locator("header.top").getByRole("button", { name: "Run", exact: true }),
-  ).toHaveCount(0);
-  await expect(
-    page.locator("header.top").getByRole("button", { name: "Stop", exact: true }),
-  ).toBeEnabled();
+  await expect(page.getByTestId("foot-run")).toContainText("statement 2 of 2");
+  // While a run goes it is not run a second time, and its output is not cleared: Run, in
+  // Script's row, reads Stop, and the command that clears the output leaves it.
+  await expect(page.getByRole("button", { name: "Run", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Stop", exact: true })).toBeEnabled();
   await command(page, "output clear");
   await expect(running).toBeVisible();
   await expect(page.locator('[data-testid="block"][data-line="1"]')).toContainText("started");
@@ -208,7 +204,7 @@ test("the statement that is running is marked, with Cancel beside the output's l
   const cancel = page.getByRole("button", { name: "Cancel", exact: true });
   await press(cancel);
   await expect(page.getByRole("status")).toHaveText("ended with exit code 1");
-  await expect(page.getByTestId("run-facts")).toContainText("cancelled");
+  await expect(page.getByTestId("foot-run")).toContainText("cancelled");
   await expect(cancel).toHaveCount(0);
   await expect(page.getByTestId("running")).toHaveCount(0);
 });

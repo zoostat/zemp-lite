@@ -69,7 +69,7 @@ test("by the keyboard alone: Tab stops at each entry, which says its name, what 
   browserName,
 }) => {
   await scratch(page, press);
-  await press(top(page).getByRole("button", { name: "Run", exact: true }));
+  await press(page.getByRole("button", { name: "Run", exact: true }));
   await expect(page.getByRole("status")).toHaveText("done");
   const tab = browserName === "webkit" ? "Alt+Tab" : "Tab";
   const mac = await page.evaluate(() => /Mac|iPhone|iPad/.test(navigator.platform));
@@ -86,7 +86,8 @@ test("by the keyboard alone: Tab stops at each entry, which says its name, what 
   // No entry's words are drawn until it is pointed at or the keyboard is on it.
   await expect(side(page).getByRole("tooltip")).toHaveCount(0);
   // From the top bar's last control the Tab key comes to the menu's first entry.
-  await top(page).getByRole("button", { name: "Run", exact: true }).focus();
+  // (Dark, from release 0.3.2: Run stood there until then, and is now in Script's row.)
+  await top(page).getByRole("switch", { name: "Dark" }).focus();
   for (const name of [...PLACES, "All projects"]) {
     const entry = side(page).getByRole("button", { name, exact: true });
     for (

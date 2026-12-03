@@ -227,7 +227,7 @@ test("the reader's script and its results are untouched by the examples, and the
   await expect(page.getByRole("status")).toHaveText("done");
   await press(page.getByRole("button", { name: "Unfold all", exact: true }));
   const before = await printed(page);
-  const facts = await page.getByTestId("run-facts").textContent();
+  const facts = await page.getByTestId("foot-run").textContent();
   const figure = page.locator('[data-testid="figure"][data-line="17"] img');
   await expect(figure).toBeVisible();
   const drawn = await figure.getAttribute("src");
@@ -245,7 +245,10 @@ test("the reader's script and its results are untouched by the examples, and the
   await field(first).fill(SLOW);
   await press(run(first));
   await expect(status(first)).toHaveText("running…");
-  await press(page.getByRole("button", { name: "Run", exact: true }));
+  // (Help has no Run, from release 0.3.2: the keys run the script from any place. They are
+  // pressed with the keyboard on no control, so that they are the window's alone.)
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await page.keyboard.press("ControlOrMeta+Shift+Enter");
   await expect(page.getByRole("status")).toHaveText("done", { timeout: 8_000 });
   // The example is run again after it, from its start. Then the page of Help is left, and
   // the example is dropped: the engine is not kept by it.
@@ -255,8 +258,8 @@ test("the reader's script and its results are untouched by the examples, and the
   // figure of line 17 is the same drawing.
   await press(page.getByRole("button", { name: "Unfold all", exact: true }));
   expect(await printed(page)).toBe(before);
-  expect(await page.getByTestId("run-facts").textContent()).not.toBe(facts);
-  await expect(page.getByTestId("run-facts")).toHaveText(/^run 2 · /);
+  expect(await page.getByTestId("foot-run").textContent()).not.toBe(facts);
+  await expect(page.getByTestId("foot-run")).toHaveText(/^run 2 · /);
   await expect(figure).toBeVisible();
   expect(await figure.getAttribute("src")).toBe(drawn);
   // The engine still holds the reader's run, whatever examples ran beside it: a figure in a

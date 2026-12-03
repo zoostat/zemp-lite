@@ -1,7 +1,7 @@
 // The run in one line (the margin editor's design, section 5; open decision #245): its number,
-// when it began, how many statements it ran and how long they took. The bar of the Script
-// place writes it whole; the line at the foot of the window writes it without the time of
-// day, which the bar has (release 0.3.1, step 5).
+// when it began, how many statements it ran and how long they took. The line at the foot of
+// the window writes it whole, in every place (release 0.3.2, step 8; open decision #263);
+// until then the bar of the Script place had it, and the foot wrote it without the time.
 import { took, type Run } from "../output/run";
 import { counted } from "./notes";
 

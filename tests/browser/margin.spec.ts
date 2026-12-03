@@ -287,35 +287,38 @@ test("the running statement's note says so, Run reads Stop, and Stop ends the ru
   const loop = page.locator('[data-testid="note"][data-line="2"]');
   await expect(loop).toContainText("running…");
   await expect(loop).toContainText(/[\d,]+ passes/);
-  await expect(page.getByTestId("run-facts")).toContainText(/run 1 · \d+:\d\d · statement 2 of 2/);
+  await expect(page.getByTestId("foot-run")).toContainText(/run 1 · \d+:\d\d · statement 2 of 2/);
   // The statement that has finished keeps its note, saying what it printed, and its output is
   // open under it already, while the loop still runs: Run unfolds each output as it comes.
   await expect(page.locator('[data-testid="note"][data-line="1"]')).toContainText("started");
   await expect(page.locator('[data-testid="block"][data-line="1"]')).toContainText("started");
   await expect(page.locator('[data-testid="block"][data-line="2"]')).toContainText("running");
-  const top = page.locator("header.top");
-  await expect(top.getByRole("button", { name: "Run", exact: true })).toHaveCount(0);
-  await press(top.getByRole("button", { name: "Stop", exact: true }));
+  // Run, at the end of Script's row from release 0.3.2, reads Stop while the run goes.
+  const row = page.getByRole("toolbar", { name: "Script: its panes and its controls" });
+  await expect(row.getByRole("button", { name: "Run", exact: true })).toHaveCount(0);
+  await press(row.getByRole("button", { name: "Stop", exact: true }));
   await expect(page.getByRole("status")).toHaveText("ended with exit code 1");
-  await expect(top.getByRole("button", { name: "Run", exact: true })).toBeEnabled();
-  await expect(page.getByTestId("run-facts")).toContainText("cancelled after");
+  await expect(row.getByRole("button", { name: "Run", exact: true })).toBeEnabled();
+  await expect(page.getByTestId("foot-run")).toContainText("cancelled after");
   // The engine's message of the cancel is under the loop, which failed with it.
   await expect(page.getByTestId("said")).toContainText("Z0705");
 });
 
-test("the results bar gives the run's number, time of day, statements and time", async ({
+test("the foot gives the run's number, time of day, statements and time", async ({
   page,
   press,
 }) => {
+  // (Until release 0.3.2 Script's row had this line, and said "not run yet" before a run;
+  // the foot has no line of a run before the first.)
   await scratch(page, press);
-  await expect(page.getByTestId("run-facts")).toHaveText("not run yet");
+  await expect(page.getByTestId("foot-run")).toHaveCount(0);
   await press(page.getByRole("button", { name: "Run", exact: true }));
   await expect(page.getByRole("status")).toHaveText("done");
-  await expect(page.getByTestId("run-facts")).toHaveText(
+  await expect(page.getByTestId("foot-run")).toHaveText(
     /^run 1 · \d+:\d\d · 9 statements in (\d+ ms|\d+\.\d\d s)$/,
   );
   await press(page.getByRole("button", { name: "Run", exact: true }));
-  await expect(page.getByTestId("run-facts")).toHaveText(/^run 2 · /);
+  await expect(page.getByTestId("foot-run")).toHaveText(/^run 2 · /);
 });
 
 test("the foot is one line of 26 pixels: the console, the state after its dot, the run, its warnings, the note with Export project…, and the engine", async ({
@@ -376,9 +379,10 @@ test("the foot is one line of 26 pixels: the console, the state after its dot, t
       (await page.getByRole("textbox", { name: /^Console/ }).boundingBox())!.width,
     ).toBeGreaterThanOrEqual(200);
   }
-  // The run, in the bar's words without the time of day; pressed, it opens the run's facts.
+  // The run, with the time of day it began (the foot is its one place from release 0.3.2);
+  // pressed, it opens the run's facts.
   const run = page.getByTestId("foot-run");
-  await expect(run).toHaveText(/^run 1 · 9 statements in (\d+ ms|\d+\.\d\d s)$/);
+  await expect(run).toHaveText(/^run 1 · \d+:\d\d · 9 statements in (\d+ ms|\d+\.\d\d s)$/);
   await press(run);
   await expect(page.getByRole("dialog", { name: "The run's facts" })).toBeVisible();
   await page.keyboard.press("Escape");
@@ -451,7 +455,7 @@ test("⌘↵ runs the statement at the cursor with what it needs, and leaves the
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("ControlOrMeta+Enter");
   await expect(page.getByRole("status")).toHaveText("done");
-  await expect(page.getByTestId("run-facts")).toHaveText(/^run 2 · /);
+  await expect(page.getByTestId("foot-run")).toHaveText(/^run 2 · /);
   await expect(note(1)).not.toContainText("edited");
   await expect(note(3)).not.toContainText("stale");
   await expect(page.locator('[data-testid="block"][data-line="3"]')).toContainText("70");
@@ -738,7 +742,7 @@ test("the engine prints at the width of the place, and again at a new width when
   const narrow = await width();
   await expect.poll(longest).toBeLessThanOrEqual(narrow);
   expect(await printed(page)).not.toBe(before);
-  await expect(page.getByTestId("run-facts")).toHaveText(/^run 1 · /);
+  await expect(page.getByTestId("foot-run")).toHaveText(/^run 1 · /);
 });
 
 test("a print is made again at another width by the engine, and the script is not run again", async ({
@@ -779,7 +783,7 @@ test("a print is made again at another width by the engine, and the script is no
   await expect.poll(longest).toBeLessThanOrEqual(narrow);
   const atNarrow = await printed(page);
   expect(atNarrow).not.toBe(atWide);
-  await expect(page.getByTestId("run-facts")).toHaveText(/^run 1 · /);
+  await expect(page.getByTestId("foot-run")).toHaveText(/^run 1 · /);
   expect(await runs()).toBe(1);
   // Copy as text, while the place is narrow, is the print at the engine's own width, 118,
   // made again and not run for.
@@ -807,7 +811,7 @@ test("a print is made again at another width by the engine, and the script is no
   // prints still fit the new width.
   await cursorTo(page, 2);
   await page.keyboard.press("ControlOrMeta+Enter");
-  await expect(page.getByTestId("run-facts")).toHaveText(/^run 2 · /);
+  await expect(page.getByTestId("foot-run")).toHaveText(/^run 2 · /);
   const after = await runs();
   await press(page.getByRole("button", { name: "Project", exact: true }));
   await expect.poll(width).toBe(narrow);
@@ -895,7 +899,8 @@ test("a result's header is one line with its name; a warning is one line with Ex
   // after another run the line may raise nothing, and the page no longer says so.
   await page.keyboard.press("ControlOrMeta+5");
   await expect(back).toBeVisible();
-  await press(page.getByRole("button", { name: "Run", exact: true }));
+  // (Help has no Run, from release 0.3.2: the keys run the script from any place.)
+  await page.keyboard.press("ControlOrMeta+Shift+Enter");
   await expect(page.getByRole("status")).toHaveText("done");
   await expect(help.getByTestId("help-title")).toHaveText("W0201");
   await expect(back).toHaveCount(0);
@@ -946,7 +951,7 @@ test("Run to here, on a statement's line number, runs the statements before it",
   await expect(note(5)).toContainText("Frame");
   await expect(note(8)).toContainText("not run");
   await expect(note(21)).toContainText("not run");
-  await expect(page.getByTestId("run-facts")).toHaveText(/^run 1 · \d+:\d\d · 2 statements in /);
+  await expect(page.getByTestId("foot-run")).toHaveText(/^run 1 · \d+:\d\d · 2 statements in /);
 });
 
 test("Run from here, from ⌘K, runs the statement at the cursor, what follows and what they need", async ({
@@ -988,7 +993,7 @@ test("the run's facts give the engine, the seed, and where the time and the memo
   await scratch(page, press);
   await press(page.getByRole("button", { name: "Run", exact: true }));
   await expect(page.getByRole("status")).toHaveText("done");
-  await press(page.getByTestId("run-facts"));
+  await press(page.getByTestId("foot-run"));
   const record = page.getByTestId("run-record");
   await expect(record).toBeVisible();
   await expect(record).toContainText(/engine Zeff 0\.9\.0 · run 1 · \d+:\d\d/);
@@ -1051,7 +1056,7 @@ test("an error raised inside a function has its trail, each link a way to its li
   await press(trail.getByRole("button", { name: "scripts/main.zeff:3" }));
   await expect(page.locator(".cm-lineNumbers .cm-activeLineGutter")).toHaveText("3");
   // Nothing was run again: the run is still the first.
-  await expect(page.getByTestId("run-facts")).toHaveText(/^run 1 · /);
+  await expect(page.getByTestId("foot-run")).toHaveText(/^run 1 · /);
 });
 
 test("an error raised in a pass of a loop names the pass in its trail, which the engine's message does not", async ({
@@ -1092,7 +1097,7 @@ test("an error raised in a pass of a loop names the pass in its trail, which the
   // A link of the trail puts the cursor on its line.
   await press(trail.getByRole("button", { name: "scripts/main.zeff:6" }));
   await expect(page.locator(".cm-lineNumbers .cm-activeLineGutter")).toHaveText("6");
-  await expect(page.getByTestId("run-facts")).toHaveText(/^run 1 · /);
+  await expect(page.getByTestId("foot-run")).toHaveText(/^run 1 · /);
 });
 
 test("a loop's output carries its passes, a long list folded to its ends until Show all", async ({

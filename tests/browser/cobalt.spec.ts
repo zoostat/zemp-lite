@@ -69,7 +69,7 @@ test("the logo, the badge, the filled button, the place shown, a link and a sele
   expect(await drawn(badge, "backgroundColor")).toBe(LIGHT.soft);
   await scratch(page, press);
   const top = page.getByRole("banner");
-  const run = top.getByRole("button", { name: "Run", exact: true });
+  const run = page.getByRole("button", { name: "Run", exact: true });
   const shown = page.getByRole("navigation", { name: "Places" }).locator("button.on");
   const strokes = top.locator("svg g[stroke]").first();
   const centre = top.locator("svg polygon[fill]").first();
@@ -110,7 +110,7 @@ test("the filled button under the pointer is the accent's hover colour", async (
 }) => {
   test.skip(!mouseWorks, "this test browser does not deliver the mouse where it is aimed");
   await scratch(page, press);
-  const run = page.getByRole("banner").getByRole("button", { name: "Run", exact: true });
+  const run = page.getByRole("button", { name: "Run", exact: true });
   await run.hover();
   await expect.poll(() => drawn(run, "backgroundColor")).toBe("rgb(47, 87, 196)");
 });

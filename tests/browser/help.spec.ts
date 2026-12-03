@@ -466,13 +466,24 @@ test("a help page stays inside its place and never under 12.5 pixels, at every c
     .last();
   expect(await wide.evaluate((node) => node.scrollWidth - node.clientWidth)).toBeGreaterThan(0);
   // At the smallest code size and at the largest.
-  const smaller = page.getByRole("button", { name: "Smaller code text" });
-  while (await smaller.isEnabled()) await press(smaller);
+  // (Help has no control of the code's size, from release 0.3.2; the commands of ⌘K change
+  // it from any place. Eight sizes there are: seven steps reach either end from any of them.)
+  const resize = async (which: "smaller" | "larger") => {
+    for (let step = 0; step < 7; step += 1) {
+      await page.keyboard.press("ControlOrMeta+k");
+      await page.getByRole("combobox", { name: "Type a command" }).fill(`Code text: ${which}`);
+      await expect(page.getByRole("option").first()).toContainText(`Code text: ${which}`);
+      await page.keyboard.press("Enter");
+      await expect(page.getByRole("dialog", { name: "Commands" })).toHaveCount(0);
+    }
+  };
+  await resize("smaller");
+  expect(await page.evaluate(() => localStorage.getItem("zemp-code-size"))).toBe("12");
   const small = await sizes();
   expect(small.least).toBeGreaterThanOrEqual(12.5);
   expect(small.sideways).toBe(0);
-  const larger = page.getByRole("button", { name: "Larger code text" });
-  while (await larger.isEnabled()) await press(larger);
+  await resize("larger");
+  expect(await page.evaluate(() => localStorage.getItem("zemp-code-size"))).toBe("22");
   expect((await sizes()).sideways).toBe(0);
 });
 

@@ -4,14 +4,14 @@
   // beside each statement says what it made and how large it is; the whole output of a
   // statement unfolds under it when the reader asks, and a script opens with every output
   // folded. Running never moves the code. From 0.2.1 the place stands on the frame of #203:
-  // Project at its left, the notes its right pane, and the run's facts with Fold all and
-  // Unfold all in its bar; all three change only the view. The column is 920 pixels of code at the usual code size (100 characters),
-  // wider with the code, and the 300 pixels of the notes beside it.
+  // Project at its left, the notes its right pane, and Fold all and Unfold all in its bar;
+  // all three change only the view. From 0.3.2 (open decision #263) the bar ends with the
+  // export, the code's size, Check and Run, and no longer holds the run's line, which the
+  // foot of the window has. The column is 920 pixels of code at the usual code size (100
+  // characters), wider with the code, and the 300 pixels of the notes beside it.
   import { tick } from "svelte";
   import Editor from "../editor/Editor.svelte";
   import { notesOf } from "../margin/notes";
-  import { runLine } from "../margin/runline";
-  import { blocks as blocksOf } from "../output/run";
   import { marks } from "../margin/stale";
   import { trailOf } from "../margin/trail";
   import type { Note } from "../margin/notes";
@@ -30,7 +30,9 @@
   import { readOnlyWords } from "../project/text";
   import type { Workspace } from "./workspace-state.svelte";
   import type { RunKey } from "../editor/runkey";
+  import CodeSizes from "./CodeSizes.svelte";
   import { isMac } from "./mac";
+  import RunButtons from "./RunButtons.svelte";
   import { followBy } from "./follow";
 
   let { workspace }: { workspace: Workspace } = $props();
@@ -99,17 +101,6 @@
             one.block.line === null ||
             one.block.state === "failed" ||
             unfolded.includes(one.block.line),
-        ),
-  );
-  // The run's facts, as the results bar gives them (the design, section 5).
-  const facts = $derived(runLine(ours, true));
-  // The warnings of this script's run, said beside its facts once the run is over.
-  const warned = $derived(
-    ours === null || ours.checkOnly || ours.state === "running"
-      ? 0
-      : blocksOf(ours).reduce(
-          (count, block) => count + block.said.filter((one) => one.kind === "warning").length,
-          0,
         ),
   );
   const margin = $derived(
@@ -342,38 +333,11 @@
     />
   {/snippet}
   {#snippet controls()}
-    <button
-      class="facts"
-      data-testid="run-facts"
-      disabled={ours === null}
-      aria-haspopup="dialog"
-      title="The run's facts: the engine, the seed, where the time and the memory went"
-      onclick={() => (workspace.panel = workspace.panel === "facts" ? null : "facts")}
-      >{facts}</button
-    >
-    {#if warned > 0}
-      <!-- The run's warnings, beside its facts (open decision #245): pressed, what the run said. -->
-      <button
-        class="warned"
-        data-testid="run-warnings"
-        aria-haspopup="dialog"
-        title="What the run said: every warning, note and error, with its line"
-        onclick={() => (workspace.panel = workspace.panel === "said" ? null : "said")}
-        >· {warned} warning{warned === 1 ? "" : "s"}</button
-      >
-    {/if}
+    <!-- Script's row (open decision #263): after the panes' words, at the right end, Fold all
+         and Unfold all, a thin rule, the export, the code's size, Check and Run. The run's
+         line is no longer here: the foot of the window has it in every place. -->
     <span class="copied" aria-live="polite" data-testid="copied">{workspace.copied}</span>
     <span class="gap"></span>
-    {#if path.endsWith(".zeff")}
-      <button
-        class="word"
-        disabled={workspace.running}
-        onclick={() => void workspace.exportScript()}
-        title="The script with what each statement printed, said and drew, as a PDF saved to this computer"
-        >Export script with output…</button
-      >
-      <span class="rule" aria-hidden="true"></span>
-    {/if}
     <button
       class="view"
       onclick={() => workspace.setUnfolded(path, [])}
@@ -385,6 +349,18 @@
       disabled={opening.length === 0}
       title="Unfold every output under its statement">Unfold all</button
     >
+    <span class="rule" aria-hidden="true"></span>
+    {#if path.endsWith(".zeff")}
+      <button
+        class="word"
+        disabled={workspace.running}
+        onclick={() => void workspace.exportScript()}
+        title="The script with what each statement printed, said and drew, as a PDF saved to this computer"
+        >Export script with output…</button
+      >
+    {/if}
+    <CodeSizes />
+    <RunButtons {workspace} />
   {/snippet}
   <Place
     {workspace}
@@ -492,44 +468,12 @@
     max-width: calc(920px * var(--code-scale, 1) + 62px + var(--zemp-margin, 0px));
     padding: 0 18px;
   }
-  /* The run's facts, and the two controls that change only the view, which are words with a
-     dashed underline (the design, sections 5 and 14.2); they stand in the place's bar. */
-  .facts,
-  .warned {
-    background: none;
-    border: 0;
-    border-radius: 6px;
-    color: var(--ink-3);
-    cursor: pointer;
-    flex: none;
-    font: inherit;
-    font-size: 12.5px;
-    font-variant-numeric: tabular-nums;
-    padding: 2px 6px;
-    white-space: nowrap;
-  }
-  .warned {
-    color: var(--warning);
-    margin-left: -14px;
-    padding-left: 2px;
-  }
-  .facts:hover:not(:disabled),
-  .warned:hover {
-    background: var(--soft);
-    color: var(--ink-2);
-  }
-  .warned:hover {
-    color: var(--warning);
-  }
   .rule {
     background: var(--line);
     flex: none;
     height: 20px;
     margin: 0 -2px;
     width: 1px;
-  }
-  .facts:disabled {
-    cursor: default;
   }
   .gap {
     flex: 1;

@@ -423,7 +423,7 @@ test("a script is renamed while it is open and being edited: nothing typed is lo
   // And it runs under its new name: the engine has it there.
   await press(page.getByRole("button", { name: "Run", exact: true }));
   await expect(page.getByRole("status")).toHaveText("done");
-  await expect(page.getByTestId("run-facts")).toHaveText(/^run 2 · /);
+  await expect(page.getByTestId("foot-run")).toHaveText(/^run 2 · /);
   // Saved to the computer, it is the text as it stands, under its new name.
   await press(more(page, "scripts/tidy.zeff"));
   const [download] = await Promise.all([
@@ -719,7 +719,7 @@ test("a folder is renamed, moved, duplicated and deleted with all it holds, and 
   await expect(old("scripts/sketches")).toHaveAttribute("aria-expanded", "false");
   await press(page.getByRole("button", { name: "Run", exact: true }));
   await expect(page.getByRole("status")).toHaveText("done");
-  await expect(page.getByTestId("run-facts")).toHaveText(/^run 2 · /);
+  await expect(page.getByTestId("foot-run")).toHaveText(/^run 2 · /);
   // Moved: not into itself, nor into what lies in it, nor to where it is.
   await press(more(page, "scripts/sketches"));
   await press(item("scripts/sketches", "Move to…"));

@@ -124,7 +124,17 @@
 
   // The commands of ⌘K: every control of the window, and what has no button of its own.
   const commands = $derived<Command[]>([
-    { name: "Run the script", hint: "⌘↵", run: () => void workspace.run() },
+    { name: "Run the script", hint: "⌘⇧↵", run: () => void workspace.run() },
+    // A run is stopped from here in the places that have no Run to read Stop (Data, Plots, Help).
+    ...(workspace.running && workspace.status !== "checking"
+      ? [
+          {
+            name: "Stop the run",
+            hint: "what has finished is kept",
+            run: () => workspace.cancel(),
+          },
+        ]
+      : []),
     { name: "Check the script", hint: "nothing is run", run: () => void workspace.check() },
     // The project itself is renamed, copied and deleted on the start screen, in its own row:
     // the project is closed first, what is typed being written.

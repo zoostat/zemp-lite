@@ -120,7 +120,7 @@ test("Run section runs the statements of the section, with what they read, and n
   for (const line of [14, 15, 17, 19, 22, 23]) {
     await expect(note(page, line)).toContainText("not run");
   }
-  await expect(page.getByTestId("run-facts")).toHaveText(/^run 1 · .* · 3 statements/);
+  await expect(page.getByTestId("foot-run")).toHaveText(/^run 1 · .* · 3 statements/);
   // The outputs of the section's own statements are open under them (a run of part unfolds
   // what was asked for); `wages`, run because they read it, has none to open.
   const open = page.locator('.cm-zemp-output [data-testid="block"]');
@@ -192,6 +192,6 @@ test("the outline follows the script as it is typed, a subsection under its sect
   // in it, and `a`, which they read; not the print of the section after it.
   await press(outline(page).getByRole("button", { name: "Run section Cleaning" }));
   await expect(page.getByRole("status")).toHaveText("done");
-  await expect(page.getByTestId("run-facts")).toHaveText(/ · 3 statements/);
+  await expect(page.getByTestId("foot-run")).toHaveText(/ · 3 statements/);
   await expect(note(page, 12)).toContainText("not run");
 });

@@ -16,7 +16,7 @@ const bar = (page: Page) =>
   page.getByRole("toolbar", { name: "Script: its panes and its controls" });
 const leftPane = (page: Page) => page.getByRole("complementary", { name: "Script: the left pane" });
 
-test("the Script place opens with Notes open and Project closed; its row holds the three panes' words, the run, and at its right end Export, Fold all and Unfold all", async ({
+test("the Script place opens with Notes open and Project closed; its row holds the three panes' words, and at its right end Fold all, Unfold all, the export, the code's size, Check and Run", async ({
   page,
   press,
 }) => {
@@ -26,34 +26,55 @@ test("the Script place opens with Notes open and Project closed; its row holds t
   await expect(project).toHaveAttribute("aria-pressed", "false");
   await expect(notes).toHaveAttribute("aria-pressed", "true");
   await expect(leftPane(page)).toHaveCount(0);
-  // The row of Script (release 0.3.1, step 6; open decision #245): Project, Outline and Notes
-  // together at its left, each a word; then the run; and at its right end Export script with
-  // output…, Fold all and Unfold all. (Until 0.3.1 Notes stood at the right end, over its side.)
-  const at = async (target: ReturnType<Page["locator"]>) => (await target.boundingBox())!.x;
-  const outline = bar(page).getByRole("button", { name: "Outline", exact: true });
-  const facts = bar(page).getByTestId("run-facts");
-  const exporting = bar(page).getByRole("button", { name: "Export script with output…" });
-  const fold = bar(page).getByRole("button", { name: "Fold all", exact: true });
-  const unfold = bar(page).getByRole("button", { name: "Unfold all", exact: true });
-  const order = [project, outline, notes, facts, exporting, fold, unfold];
-  const lefts: number[] = [];
-  for (const part of order) lefts.push(await at(part));
+  // The row of Script (release 0.3.2, step 8; open decision #263): Project, Outline and Notes
+  // together at its left, each a word; and at its right end Fold all, Unfold all, a thin
+  // rule, the export, the code's size, Check and Run. (Until 0.3.2 the run's line stood in
+  // the row, and the size, Check and Run in the top bar.)
+  const names = await bar(page)
+    .getByRole("button")
+    .evaluateAll((buttons) =>
+      buttons.map((button) =>
+        (button.getAttribute("aria-label") ?? button.textContent ?? "").trim(),
+      ),
+    );
+  expect(names).toEqual([
+    "Project",
+    "Outline",
+    "Notes",
+    "Fold all",
+    "Unfold all",
+    "Export script with output…",
+    "Smaller code text",
+    "Larger code text",
+    "Check",
+    "Run",
+  ]);
+  // They stand in that order from left to right, on one row of 36 pixels, which ends with
+  // Run at the place's right edge.
+  const lefts = await bar(page)
+    .getByRole("button")
+    .evaluateAll((buttons) => buttons.map((button) => button.getBoundingClientRect().left));
   expect([...lefts].sort((a, b) => a - b)).toEqual(lefts);
-  // The row is 36 pixels high and ends with Unfold all, at the place's right edge.
   const row = (await bar(page).boundingBox())!;
   expect(row.height).toBe(36);
-  const last = (await unfold.boundingBox())!;
+  const run = bar(page).getByRole("button", { name: "Run", exact: true });
+  const last = (await run.boundingBox())!;
   expect(row.x + row.width - (last.x + last.width)).toBeLessThan(16);
+  // Run names the keys that run the whole script; ⌘↵ runs the statement at the cursor.
+  await expect(run).toContainText(/⌘⇧↵|Ctrl ⇧ ↵/);
+  // The run's line is not in the row: the foot has it, in every place.
+  await expect(bar(page).getByTestId("foot-run")).toHaveCount(0);
+  await expect(bar(page)).not.toContainText("not run yet");
   // The three panes' words are words alone: no picture stands in them.
+  const outline = bar(page).getByRole("button", { name: "Outline", exact: true });
   for (const word of [project, outline, notes]) await expect(word.locator("svg")).toHaveCount(0);
-  // After a run, its facts and its warnings stand side by side, the warnings in their colour;
-  // pressed, they open what the run said.
-  await press(page.getByRole("button", { name: "Run", exact: true }));
+  // After a run the foot says it, and its warnings beside it; pressed, they open what the
+  // run said.
+  await press(run);
   await expect(page.getByRole("status")).toHaveText("done");
-  const warned = bar(page).getByTestId("run-warnings");
-  await expect(warned).toHaveText("· 1 warning");
-  expect(await at(facts)).toBeLessThan(await at(warned));
-  expect(await at(warned)).toBeLessThan(await at(exporting));
+  await expect(page.getByTestId("foot-run")).toHaveText(/^run 1 · \d+:\d\d · 9 statements in /);
+  const warned = page.getByTestId("warnings");
+  await expect(warned).toHaveText("1 warning");
   await press(warned);
   await expect(page.getByRole("dialog", { name: "What the run said" })).toBeVisible();
   await page.keyboard.press("Escape");

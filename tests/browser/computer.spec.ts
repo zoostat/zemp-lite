@@ -117,7 +117,7 @@ test("from 1,000 pixels nothing is said; a window made narrower is told, over th
   await page.setViewportSize({ width: 1024, height: 3200 });
   await expect(notice(page)).toHaveCount(0);
   await expect.poll(() => scriptText(page)).toBe(before);
-  await expect(page.getByTestId("run-facts")).toHaveText(/^run 1 · /);
+  await expect(page.getByTestId("foot-run")).toHaveText(/^run 1 · /);
   await expect(page.getByRole("status")).toHaveText("done");
   await page.setViewportSize({ width: 999, height: 3200 });
   await expect(notice(page)).toBeVisible();

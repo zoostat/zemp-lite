@@ -61,7 +61,7 @@ test("the language server answers while a long run goes", async ({ page, press }
   await page.keyboard.insertText("let q = nosuch(2)\n");
   await expect(page.locator(".cm-lintRange-error")).toHaveCount(1);
   await expect(page.locator('[data-testid="note"][data-line="1"]')).toContainText("running…");
-  await press(page.locator("header.top").getByRole("button", { name: "Stop", exact: true }));
+  await press(page.getByRole("button", { name: "Stop", exact: true }));
 });
 
 test("completion after a dot offers the methods of a frame, and one is taken", async ({

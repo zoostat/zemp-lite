@@ -27,7 +27,7 @@ async function project(page: Page, press: Press) {
   return tree;
 }
 
-test("the top bar carries its controls in order, Run the one filled, and the side menu marks Script as the place shown", async ({
+test("the top bar carries its controls in order, the same in every place; Run, in Script's row, is the one filled; the side menu marks Script as the place shown", async ({
   page,
   press,
 }) => {
@@ -43,25 +43,21 @@ test("the top bar carries its controls in order, Run the one filled, and the sid
         (button.getAttribute("aria-label") ?? button.textContent ?? "").trim(),
       ),
     );
-  // One bar of 38 pixels (open decision #245); the places are not in it: they are the side menu.
-  expect(names).toEqual([
-    "Projects ▾",
-    "Commands",
-    "Smaller code text",
-    "Larger code text",
-    "Check",
-    "Run",
-  ]);
+  // One bar of 38 pixels (open decision #245); the places are not in it: they are the side
+  // menu. From release 0.3.2 (open decision #263) the code's size, Check and Run are not in
+  // it either: the mark, Projects ▾, the project and its file, the field of commands, Dark.
+  expect(names).toEqual(["Projects ▾", "Commands"]);
   expect((await top.boundingBox())!.height).toBe(38);
   await expect(top.getByRole("switch", { name: "Dark" })).toBeVisible();
-  await expect(top.getByRole("button", { name: "Check" })).toBeEnabled();
+  const row = page.getByRole("toolbar", { name: "Script: its panes and its controls" });
+  await expect(row.getByRole("button", { name: "Check" })).toBeEnabled();
   // Of the five places, the script's is the one shown, and the only one marked.
   const places = page.getByRole("navigation", { name: "Places" });
   await expect(top.getByRole("navigation")).toHaveCount(0);
   await expect(places.getByRole("button", { name: "Script" })).toHaveClass(/\bon\b/);
   await expect(places.locator("button.on")).toHaveCount(1);
   // Run is filled with the logo's cobalt (open decision #244); the others are outlined words.
-  const run = top.getByRole("button", { name: "Run", exact: true });
+  const run = row.getByRole("button", { name: "Run", exact: true });
   expect(await run.evaluate((button) => getComputedStyle(button).backgroundColor)).toBe(
     "rgb(36, 72, 168)",
   );
@@ -153,7 +149,8 @@ test("Output: clear, from ⌘K, takes the run's outputs and its notes off the pa
   await page.keyboard.press("Enter");
   await expect(page.locator(".cm-zemp-output")).toHaveCount(0);
   await expect(page.getByTestId("note")).toHaveCount(0);
-  await expect(page.getByTestId("run-facts")).toHaveText("not run yet");
+  // (The foot has no line of a run where there is none.)
+  await expect(page.getByTestId("foot-run")).toHaveCount(0);
 });
 
 test("the Dark switch of the top bar switches the theme", async ({ page, press }) => {

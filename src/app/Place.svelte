@@ -33,6 +33,7 @@
     left = [],
     right = [],
     bar = null,
+    end = null,
     together = false,
     children,
   }: {
@@ -43,6 +44,11 @@
     right?: Pane[];
     /** What the bar holds between the links of the left panes and those of the right. */
     bar?: Snippet | null;
+    /**
+     * What stands at the row's very end, after the links of the right panes and a thin rule
+     * (release 0.3.2, step 8; open decision #263): in Paper, the code's size and **Run**.
+     */
+    end?: Snippet | null;
     /**
      * Whether the links of the right panes stand with those of the left, at the row's start
      * (release 0.3.1, step 6: Script's **Project**, **Outline** and **Notes**; open decision
@@ -102,6 +108,10 @@
       {#each right as pane (pane.key)}
         {@render link(pane, "right")}
       {/each}
+    {/if}
+    {#if end !== null}
+      <span class="rule" aria-hidden="true"></span>
+      <div class="end">{@render end()}</div>
     {/if}
   </div>
   <div class="columns" bind:this={body}>
@@ -184,6 +194,12 @@
     height: 20px;
     margin: 0 6px;
     width: 1px;
+  }
+  .end {
+    align-items: center;
+    display: flex;
+    flex: none;
+    gap: 6px;
   }
   /* A pane's word: quiet where its pane is closed, in the accent where it is open. */
   .link {

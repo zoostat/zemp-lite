@@ -34,9 +34,11 @@
     toldOf,
     type OutlineRow,
   } from "../paper/place";
+  import CodeSizes from "./CodeSizes.svelte";
   import { paneOf } from "./panes";
   import Place from "./Place.svelte";
   import ProjectTree from "./ProjectTree.svelte";
+  import RunButtons from "./RunButtons.svelte";
   import Splitter from "./Splitter.svelte";
   import { PAGE_SHARE, PAGE_SIZE, pageSizeStep } from "./views";
   import type { Workspace } from "./workspace-state.svelte";
@@ -308,6 +310,12 @@
     >
   {/if}
 {/snippet}
+{#snippet running()}
+  <!-- The end of Paper's row (open decision #263): the code's size and Run, where Script has
+       them. Run runs the script, whose table and figure the paper shows. -->
+  <CodeSizes />
+  <RunButtons {workspace} check={false} />
+{/snippet}
 
 <Place
   {workspace}
@@ -318,6 +326,7 @@
   ]}
   right={[paneOf(workspace, "paper", "page", null)]}
   bar={controls}
+  end={running}
 >
   {#if naming}
     <form class="naming" onsubmit={make} aria-label="A new paper">

@@ -12,8 +12,10 @@
 
   let { workspace }: { workspace: Workspace } = $props();
 
-  // The run, in a few words: nothing before the first, which the state beside it says.
-  const run = $derived(workspace.lastRun === null ? null : runLine(workspace.lastRun, false));
+  // The run, in one line with the time of day it began: nothing before the first, which the
+  // state beside it says. From release 0.3.2, step 8 (open decision #263) this is the one
+  // place the run's line stands, in every place; Script's row no longer has it.
+  const run = $derived(workspace.lastRun === null ? null : runLine(workspace.lastRun, true));
   // The warnings of the last run, said while the page is in step with it or edited since.
   const warnings = $derived(
     workspace.lastRun !== null &&

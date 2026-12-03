@@ -1,11 +1,10 @@
 <script lang="ts">
   // The top bar of a project (release 0.3.1, step 4; open decision #245): one bar of 38 pixels
   // with the mark, **Projects ▾** (all projects, export, rename, report a problem), the project
-  // and its file with whether it is saved, the field of ⌘K, the size of code text, Dark, Check
-  // and Run. The places are no longer here: they are the side menu (`SideMenu.svelte`). Every
-  // control is a word; Run is the one filled control, and reads Stop while the engine runs.
-  import { codeLarger, codeSize, codeSmaller } from "../theme/codesize.svelte";
-  import { CODE_SIZES } from "../theme/codesize";
+  // and its file with whether it is saved, the field of ⌘K, and Dark. The places are the side
+  // menu (`SideMenu.svelte`). From release 0.3.2, step 8 (open decision #263) the size of code
+  // text, Check and Run are no longer here: they stand in the rows of the places that edit
+  // code, Script and Paper. Every control is a word.
   import Logo from "../theme/Logo.svelte";
   import { switchTheme, theme } from "../theme/theme.svelte";
   import RowMenu, { type RowAction } from "./RowMenu.svelte";
@@ -44,8 +43,6 @@
   const state = $derived(
     buffer?.readOnly ? "read only" : buffer === undefined || buffer.saved ? "saved" : "saving",
   );
-  const smallest = CODE_SIZES[0];
-  const largest = CODE_SIZES[CODE_SIZES.length - 1];
 
   /** What **Projects ▾** lists: the projects, and what is done with this one as a whole. */
   const projects = $derived<RowAction[]>([
@@ -76,15 +73,6 @@
     title="Every command of the window"
     ><span>Search or run a command</span><kbd class="mono">{mac ? "⌘K" : "Ctrl K"}</kbd></button
   >
-  <span class="sizes" role="group" aria-label="Code text size">
-    <button onclick={codeSmaller} disabled={codeSize.px === smallest} aria-label="Smaller code text"
-      >A−</button
-    >
-    <span aria-live="polite">{codeSize.px}</span>
-    <button onclick={codeLarger} disabled={codeSize.px === largest} aria-label="Larger code text"
-      >A+</button
-    >
-  </span>
   <button
     class="word"
     role="switch"
@@ -92,30 +80,6 @@
     title="The dark theme, for this browser"
     onclick={switchTheme}>Dark</button
   >
-  <button
-    class="outlined"
-    onclick={() => void workspace.check()}
-    title="Check the script as Zeff does before it runs it; nothing is run"
-    disabled={workspace.running || !workspace.ready}>Check</button
-  >
-  {#if workspace.running && workspace.status !== "checking"}
-    <!-- While the engine runs, Run reads Stop: what has finished is kept (the design, 7.8). -->
-    <button
-      class="outlined filled"
-      onclick={() => workspace.cancel()}
-      title="Stop the run; what has finished is kept">Stop</button
-    >
-  {:else}
-    <button
-      class="outlined filled"
-      onclick={() => void workspace.run()}
-      aria-label="Run"
-      title="Run the script · ⌘↵ or ⌘⇧↵ (Ctrl in place of ⌘ on Windows and Linux)"
-      aria-keyshortcuts="Meta+Enter Control+Enter"
-      disabled={workspace.running || !workspace.ready}
-      >Run <kbd class="mono" aria-hidden="true">{mac ? "⌘↵" : "Ctrl ↵"}</kbd></button
-    >
-  {/if}
 </header>
 
 <style>
@@ -194,11 +158,6 @@
     border-color: var(--line-strong);
     color: var(--ink-2);
   }
-  .sizes {
-    align-items: center;
-    display: inline-flex;
-  }
-  .sizes button,
   .word {
     background: transparent;
     border: 0;
@@ -211,63 +170,14 @@
   .word {
     padding: 0 9px;
   }
-  .sizes button:hover:not(:disabled),
   .word:hover {
     background: var(--soft);
     color: var(--ink);
-  }
-  .sizes button:disabled {
-    opacity: 0.45;
-  }
-  .sizes span {
-    color: var(--ink-3);
-    font-size: 12.5px;
-    font-variant-numeric: tabular-nums;
-    min-width: 20px;
-    text-align: center;
   }
   /* Dark, when it is on. */
   .word[aria-checked="true"] {
     background: var(--accent-soft);
     color: var(--accent);
-  }
-  /* Check and Run: outlined, and Run the one filled control of the window. */
-  .outlined {
-    align-items: center;
-    background: var(--window);
-    border: 1px solid var(--line-strong);
-    border-radius: 8px;
-    color: var(--ink);
-    display: inline-flex;
-    font-weight: 700;
-    gap: 7px;
-    height: 28px;
-    margin-left: 4px;
-    padding: 0 12px;
-  }
-  .outlined:hover:not(:disabled) {
-    border-color: var(--accent);
-  }
-  .outlined:disabled {
-    color: var(--ink-3);
-  }
-  .filled {
-    background: var(--button);
-    border-color: var(--button);
-    color: var(--button-ink);
-  }
-  .filled kbd {
-    font-size: 12.5px;
-    font-weight: 400;
-    opacity: 0.85;
-  }
-  .filled:hover:not(:disabled) {
-    background: var(--accent-hover);
-    border-color: var(--accent-hover);
-  }
-  .filled:disabled {
-    color: var(--button-ink);
-    opacity: 0.55;
   }
   /* Where the pointer is a finger the bar's controls are taller than the bar is drawn for. */
   @media (pointer: coarse) {
@@ -275,9 +185,7 @@
       height: 44px;
     }
     .search,
-    .sizes button,
-    .word,
-    .outlined {
+    .word {
       height: 32px;
     }
   }

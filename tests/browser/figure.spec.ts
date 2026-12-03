@@ -123,7 +123,7 @@ test("the lines added to draw the figures never show: the script and its output 
   await expect(page.getByTestId("sync")).toHaveText("in sync");
   await expect(page.getByTestId("warnings")).toHaveText("1 warning");
   // The statements of the run are still the script's nine.
-  await expect(page.getByTestId("run-facts")).toContainText("9 statements");
+  await expect(page.getByTestId("foot-run")).toContainText("9 statements");
 });
 
 test("a plot is under its statement in the script and in the Plots place, laid out for each", async ({
@@ -333,12 +333,12 @@ test("after a statement run alone, the figures are drawn by a run of the script,
   await scratch(page, press);
   await press(page.getByRole("button", { name: "Run", exact: true }));
   await expect(page.getByRole("status")).toHaveText("done");
-  await expect(page.getByTestId("run-facts")).toHaveText(/^run 1 · /);
+  await expect(page.getByTestId("foot-run")).toHaveText(/^run 1 · /);
   // The statement of line 17 alone: the page then shows results of two runs of the engine's,
   // which holds the plots of the last only.
   await cursorTo(page, 17);
   await page.keyboard.press("ControlOrMeta+Enter");
-  await expect(page.getByTestId("run-facts")).toHaveText(/^run 2 · /);
+  await expect(page.getByTestId("foot-run")).toHaveText(/^run 2 · /);
   await expect(page.getByRole("status")).toHaveText("done");
   // The Plots place, in a window of an ordinary height.
   await page.setViewportSize({ width: 1280, height: 900 });
