@@ -5,7 +5,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import type { Locator, Page } from "@playwright/test";
 import { readUsing, type Piece } from "../../src/using/read";
-import { expect, test, write } from "./support";
+import { expect, exportScriptAs, test, write } from "./support";
 
 const READY = "engine Zeff 0.9.0 ready";
 const folder = new URL("../../src/using/pages/", import.meta.url);
@@ -208,7 +208,13 @@ const SCREENS: Record<
     await see();
     // Script, with what is offered for a script that has not been run.
     await press(places(page).getByRole("button", { name: "Script" }));
-    await press(bar(page, "Script").getByRole("button", { name: "Export script with output" }));
+    // The menu open, for its three items; then the first chosen, for what a script not run
+    // is offered.
+    await press(bar(page, "Script").getByRole("button", { name: "Export ▾", exact: true }));
+    await expect(page.getByRole("menu", { name: "Export" })).toBeVisible();
+    await see();
+    await page.keyboard.press("Escape");
+    await exportScriptAs(page, press, "Script with output, as PDF");
     await see();
   },
   "finding-help": async (page, press, see) => {

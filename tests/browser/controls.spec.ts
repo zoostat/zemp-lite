@@ -47,16 +47,14 @@ test("the top bar is the same in every place, and the code's size, Check and Run
     "Notes",
     "Fold all",
     "Unfold all",
-    "Export script with output…",
+    "Export ▾",
     ...MOVED,
   ]);
   // A thin rule stands between the two that change the view and what follows them.
   const [unfold, rule, exporting] = await Promise.all([
     row(page, "Script").getByRole("button", { name: "Unfold all", exact: true }).boundingBox(),
     row(page, "Script").locator(".rule").last().boundingBox(),
-    row(page, "Script")
-      .getByRole("button", { name: /^Export script/ })
-      .boundingBox(),
+    row(page, "Script").getByRole("button", { name: "Export ▾", exact: true }).boundingBox(),
   ]);
   expect(rule!.width).toBe(1);
   expect(rule!.x).toBeGreaterThan(unfold!.x + unfold!.width - 1);
@@ -207,7 +205,7 @@ test("the Tab key goes through Script's row in the order it is read, and on into
     "Outline",
     "Notes",
     "Fold all",
-    "Export script with output…",
+    "Export ▾",
     "Smaller code text",
     "Larger code text",
     "Check",

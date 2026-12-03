@@ -30,6 +30,6 @@ A paper sets what a script writes with [export](help:export): a table as a Typst
 
 **Export PDF…** saves the paper as a PDF, as Typst sets it, under the paper's name. The file holds no date: the same paper gives the same file.
 
-## A script with its output as a PDF
+## A script with its output as a PDF or as a page
 
-**Export script with output…**, in the row of **Script**, saves the script as a PDF, with what each statement printed, said and drew under it. A script that has not been run has no output: you are offered **Run, then export**, or **Export the script alone**.
+**Export ▾**, in the row of **Script**, saves the script with what each statement printed, said and drew under it. **Script with output, as PDF** saves it as a PDF. **Script with output, as HTML** saves it as one page that opens in any browser and asks nothing of the internet. **The script alone** saves the script as a PDF without its output. A script that has not been run has no output: you are offered **Run, then export**, or **Export the script alone**.

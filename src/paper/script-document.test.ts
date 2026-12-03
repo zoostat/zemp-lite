@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Ranged } from "../engine/messages";
-import { begin, end, hear, type Run } from "../output/run";
+import { begin, end, hear } from "../output/run";
 import {
   NOT_SHOWN,
   printSize,
@@ -8,85 +8,8 @@ import {
   quotedIn,
   scriptDocument,
   standingLine,
-  type Scripted,
 } from "./script-document";
-
-const TEXT = [
-  "// Wages, briefly.",
-  "let w = dataset(wages)",
-  "",
-  "w.summary([wage])",
-  "let p = w.plot(x: wage)",
-  "    .histogram(bins: 30)",
-  "print(w.n_rows())",
-  "",
-].join("\n");
-
-const RANGES: Ranged[] = [
-  { line: 2, end: 2, kind: "statement" },
-  { line: 4, end: 4, kind: "statement" },
-  { line: 5, end: 6, kind: "statement" },
-  { line: 7, end: 7, kind: "statement" },
-];
-
-const TABLE = '  variable   mean   "sd"\n  wage       27.37  12.9\\\n';
-const NOTE = "note: 26 rows with NA in wage dropped (line 4)\n";
-
-/** A run of the text: the summary printed and said, the plot printed nothing, the count printed. */
-function ran(text = TEXT, ranges = RANGES): Run {
-  const run = begin("scripts/main.zeff", text, 0, "9:05");
-  hear(run, { type: "ranges", statements: ranges }, 0);
-  const statement = (number: number, line: number, printed: string, said: string) => {
-    hear(run, { type: "started", statement: number, of: ranges.length, line }, 1);
-    if (printed !== "" || said !== "") {
-      hear(run, { type: "output", stdout: printed, stderr: said }, 2);
-    }
-    hear(run, { type: "finished", statement: number, of: ranges.length, line, failed: false }, 3);
-  };
-  statement(1, 2, "", "");
-  statement(2, 4, TABLE, NOTE);
-  statement(3, 5, "", "");
-  statement(4, 7, "15571\n", "");
-  end(
-    run,
-    {
-      exitCode: 0,
-      stdout: `${TABLE}15571\n`,
-      stderr: NOTE,
-      statements: ranges.map((range, index) => ({
-        ...range,
-        name: [null, null, "p", null][index] ?? null,
-        type: ["Frame", "Summary", "Plot", "Int"][index] ?? null,
-        ran: true,
-        stdout: "",
-        stderr: "",
-        frame: null,
-        memory: null,
-        rows: null,
-        columns: null,
-        length: null,
-        n: null,
-        error: null,
-      })),
-      frames: [],
-      written: [],
-      stopped: false,
-    },
-    4,
-  );
-  return run;
-}
-
-const input = (more: Partial<Scripted> = {}): Scripted => ({
-  project: "Scratch",
-  script: "scripts/main.zeff",
-  engine: "0.9.0",
-  text: TEXT,
-  ranges: RANGES,
-  run: ran(),
-  figures: { 5: "<svg>the histogram</svg>" },
-  ...more,
-});
+import { input, NOTE, RANGES, TABLE, TEXT } from "./script-fixture";
 
 describe("a text as Typst holds it in quotes", () => {
   it("keeps every character, and is read back as it was", () => {

@@ -222,14 +222,26 @@
             },
           },
         ]),
-    {
-      name: "Export script with output",
-      hint: `${shownFile.endsWith(".zeff") ? shownFile : workspace.scriptPath} with what it printed, said and drew, as a PDF`,
+    // What **Export ▾** of Script's row lists (open decision #263), for the script shown.
+    ...(
+      [
+        ["Export: script with output, as PDF", "with what it printed, said and drew", "ask", "pdf"],
+        [
+          "Export: script with output, as HTML",
+          "one page that opens in any browser",
+          "ask",
+          "html",
+        ],
+        ["Export: the script alone", "set as a PDF, with no output", "alone", "pdf"],
+      ] as const
+    ).map(([name, what, how, kind]) => ({
+      name,
+      hint: `${shownFile.endsWith(".zeff") ? shownFile : workspace.scriptPath}, ${what}`,
       run: () => {
         workspace.show(fileTab(shownFile.endsWith(".zeff") ? shownFile : workspace.scriptPath));
-        void workspace.exportScript();
+        void workspace.exportScript(how, kind);
       },
-    },
+    })),
     {
       name: "Report a problem",
       hint: "a bug report built here, nothing sent",

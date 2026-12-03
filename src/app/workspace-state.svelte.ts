@@ -11,6 +11,7 @@ import { PAPER_TRAVELS } from "../paper/lazy";
 import { LivePage } from "../paper/live.svelte";
 import { megabytes } from "../paper/place";
 import { scriptDocument } from "../paper/script-document";
+import { scriptHtml } from "../paper/script-html";
 import {
   WRITTEN,
   digestOf,
@@ -2581,6 +2582,8 @@ export class Workspace {
    * no output to set (step 18): its path, or `null`. The Script place asks, in a line of its own.
    */
   exportAsking = $state<string | null>(null);
+  /** What the export of a script with its output was last asked to write: a PDF or an HTML page. */
+  exportAs = $state<"pdf" | "html">("pdf");
 
   /**
    * The run as the document sets it: each statement's print as `zeff run` prints it, at the
@@ -2626,9 +2629,16 @@ export class Workspace {
    * been run has no output: the reader is asked (`exportAsking`) whether to run it first
    * (`how` is then `"run"`) or to export the script alone (`"alone"`). Typst is fetched the
    * first time it is needed, the status line saying its size and how far it has come.
+   *
+   * From release 0.3.2, step 9 (open decision #263: **Export ▾**) the same is saved as one
+   * HTML page where `as` is `"html"`: the page is written here, Typst is not asked, and the
+   * file asks nothing of any server (`script-html.ts`). What was asked for is kept while the
+   * reader is asked about a script not run, so that the answer exports that kind.
    */
-  async exportScript(how: "ask" | "run" | "alone" = "ask"): Promise<void> {
+  async exportScript(how: "ask" | "run" | "alone" = "ask", as?: "pdf" | "html"): Promise<void> {
     if (this.running) return;
+    if (as !== undefined) this.exportAs = as;
+    const kind = this.exportAs;
     const shown = this.activePath;
     const script = shown !== null && shown.endsWith(".zeff") ? shown : this.scriptPath;
     await this.#load(script);
@@ -2641,38 +2651,48 @@ export class Workspace {
       return;
     }
     this.exportAsking = null;
-    if (this.papers === null) {
+    if (kind === "pdf" && this.papers === null) {
       this.status = "this window cannot fetch Typst, so no PDF can be written";
       return;
     }
     if (how === "run") await this.run(script);
     const page = how === "alone" ? null : ranOf();
     if (page !== null && page.state === "running") return;
-    const name = `${(script.split("/").pop() ?? "script").replace(/\.zeff$/i, "")}.pdf`;
+    const name = `${(script.split("/").pop() ?? "script").replace(/\.zeff$/i, "")}.${kind}`;
     this.running = true;
     const before = this.#busy;
     const work = (async () => {
       await before;
       try {
+        // What the document is made from, the same for both kinds.
+        const gathered = async () => {
+          this.status = `setting ${script} with its output`;
+          await this.#saving;
+          const text = this.buffers[script]?.text ?? "";
+          const { ranges } = await this.engine.reading(script, text);
+          const made = page === null ? { run: null, figures: {} } : await this.#forDocument(page);
+          return {
+            project: this.project.info.name,
+            script,
+            engine: this.engineVersion ?? ENGINE,
+            text,
+            ranges,
+            run: made.run,
+            figures: made.figures,
+          };
+        };
+        if (kind === "html") {
+          const written = scriptHtml(await gathered());
+          saveToComputer(name, new TextEncoder().encode(written), "text/html");
+          this.status = `saved as ${name}`;
+          return;
+        }
         const size = PAPER_TRAVELS === null ? "" : `, ${megabytes(PAPER_TRAVELS)}`;
         if (!this.papers?.ready) this.status = `fetching Typst${size}: 0%`;
         const module = await (this.papers as Papers).module((progress) => {
           this.status = `fetching Typst${size}: ${share(progress)}%`;
         });
-        this.status = `setting ${script} with its output`;
-        await this.#saving;
-        const text = this.buffers[script]?.text ?? "";
-        const { ranges } = await this.engine.reading(script, text);
-        const made = page === null ? { run: null, figures: {} } : await this.#forDocument(page);
-        const document = scriptDocument({
-          project: this.project.info.name,
-          script,
-          engine: this.engineVersion ?? ENGINE,
-          text,
-          ranges,
-          run: made.run,
-          figures: made.figures,
-        });
+        const document = scriptDocument(await gathered());
         // Typst holds one paper at a time: the live page of a paper is let go, and is made
         // again when the Paper place is next shown with it.
         await this.paperLive?.settled();
@@ -2693,12 +2713,15 @@ export class Workspace {
         saveToComputer(name, bytes, "application/pdf");
         this.status = `saved as ${name}`;
       } catch (error) {
-        this.status = `the PDF could not be written: ${(error as Error).message}`;
+        const what = kind === "pdf" ? "PDF" : "page";
+        this.status = `the ${what} could not be written: ${(error as Error).message}`;
       } finally {
         this.running = false;
         // A paper that is on the screen is set again by the module that was borrowed.
         const open = this.paperShown;
-        if (this.views.active === PAPER && open.kind === "paper") this.showLive(open.path);
+        if (kind === "pdf" && this.views.active === PAPER && open.kind === "paper") {
+          this.showLive(open.path);
+        }
       }
     })();
     this.#busy = work;

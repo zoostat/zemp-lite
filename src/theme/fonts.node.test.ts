@@ -53,6 +53,10 @@ describe("the fonts the app's rules name", () => {
     "Consolas",
   ];
   const root = new URL("../../", import.meta.url);
+  // What is no screen of the app: the page a script with its output is exported as (release
+  // 0.3.2, step 9) is a file the reader takes away, which can fetch no font and so names the
+  // reader's own faces. Its rules are held by its own test (`src/paper/script-html.test.ts`).
+  const NOT_SCREENS = ["src/paper/script-html.ts"];
 
   /** Every source of a screen: the app's, and the pages that are no part of its build. */
   function sources(folder: string): string[] {
@@ -83,6 +87,7 @@ describe("the fonts the app's rules name", () => {
     const files = [...sources("src/"), ...sources("public/"), "index.html", "app/index.html"];
     const named: { file: string; value: string; families: string[] }[] = [];
     for (const file of files) {
+      if (NOT_SCREENS.includes(file)) continue;
       const text = readFileSync(new URL(file, root), "utf8");
       // In a style sheet: `font-family: …;` and the shorthand `font: …;`.
       for (const found of text.matchAll(/(?:^|[\s;{])font(?:-family)?\s*:\s*([^;{}]+);/g)) {

@@ -43,7 +43,7 @@ test("the Script place opens with Notes open and Project closed; its row holds t
     "Notes",
     "Fold all",
     "Unfold all",
-    "Export script with output…",
+    "Export ▾",
     "Smaller code text",
     "Larger code text",
     "Check",

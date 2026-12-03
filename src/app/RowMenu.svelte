@@ -17,6 +17,8 @@
     actions,
     symbol = "⋯",
     words,
+    outlined = false,
+    disabled = false,
   }: {
     label: string;
     actions: RowAction[];
@@ -27,6 +29,12 @@
      * button is then a word of its bar, named by what it says, and `label` names its list.
      */
     words?: string;
+    /**
+     * Whether the worded button has an outline (release 0.3.2, step 9: **Export ▾** of
+     * Script's row, which stands among controls that have one), and whether it is unavailable.
+     */
+    outlined?: boolean;
+    disabled?: boolean;
   } = $props();
 
   let open = $state(false);
@@ -105,6 +113,8 @@
 {#if actions.length > 0}
   <button
     class={words === undefined ? "more" : "worded"}
+    class:outlined
+    {disabled}
     bind:this={button}
     aria-label={words === undefined ? label : undefined}
     title={label}
@@ -169,10 +179,34 @@
     height: 28px;
     padding: 0 9px;
   }
-  .worded:hover,
+  .worded:hover:not(:disabled),
   .worded[aria-expanded="true"] {
     background: var(--soft);
     color: var(--ink);
+  }
+  .worded:disabled {
+    color: var(--ink-3);
+    cursor: default;
+  }
+  .worded.outlined {
+    background: var(--window);
+    border: 1px solid var(--line-strong);
+    border-radius: 8px;
+    color: var(--ink);
+    cursor: pointer;
+    font: inherit;
+    font-weight: 700;
+    padding: 0 11px;
+    white-space: nowrap;
+  }
+  .worded.outlined:hover:not(:disabled),
+  .worded.outlined[aria-expanded="true"] {
+    background: var(--window);
+    border-color: var(--accent);
+  }
+  .worded.outlined:disabled {
+    color: var(--ink-3);
+    cursor: default;
   }
   .more:focus-visible,
   .worded:focus-visible,

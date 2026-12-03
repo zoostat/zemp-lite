@@ -5,7 +5,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { countRuns, expect, test, useExample } from "./support";
+import { countRuns, expect, exportScriptAs, test, useExample } from "./support";
 
 const READY = "engine Zeff 0.9.0 ready";
 /**
@@ -16,10 +16,8 @@ const PDF = "eb52760f754b5e80187f1282448ab3239f9d662674af1964826f67f68d800fd2";
 
 type Press = (target: Locator) => Promise<void>;
 
-const bar = (page: Page) =>
-  page.getByRole("toolbar", { name: "Script: its panes and its controls" });
-const command = (page: Page) =>
-  bar(page).getByRole("button", { name: "Export script with output" });
+/** **Export ▾**, "Script with output, as PDF" (the one word of the row until release 0.3.2). */
+const PDF_ITEM = "Script with output, as PDF";
 const asking = (page: Page) => page.getByRole("group", { name: "Export script with output" });
 const run = (page: Page) => page.getByRole("button", { name: "Run", exact: true });
 const digest = (bytes: Buffer) => createHash("sha256").update(bytes).digest("hex");
@@ -62,7 +60,7 @@ test("a script that has run is saved with its output as a PDF: the kept bytes, T
   await expect(page.getByRole("status")).toHaveText("done", { timeout: 30_000 });
   // Typst has not been asked for: no paper was opened.
   expect(asked).toEqual([]);
-  const first = await saved(page, () => press(command(page)));
+  const first = await saved(page, () => exportScriptAs(page, press, PDF_ITEM));
   expect(first.name).toBe("main.pdf");
   expect(first.bytes.subarray(0, 5).toString()).toBe("%PDF-");
   await expect(page.getByRole("status")).toHaveText("saved as main.pdf");
@@ -77,7 +75,7 @@ test("a script that has run is saved with its output as a PDF: the kept bytes, T
   expect(digest(first.bytes)).toBe(PDF);
   // A second time: the same bytes, and nothing more fetched.
   const before = asked.length;
-  const again = await saved(page, () => press(command(page)));
+  const again = await saved(page, () => exportScriptAs(page, press, PDF_ITEM));
   expect(digest(again.bytes)).toBe(PDF);
   expect(asked.length).toBe(before);
   // In a narrower window, where the screen prints its tables narrower: the same file, since
@@ -87,10 +85,10 @@ test("a script that has run is saved with its output as a PDF: the kept bytes, T
   const narrow = await saved(page, async () => {
     await page.keyboard.press("ControlOrMeta+k");
     const box = page.getByRole("combobox", { name: "Type a command" });
-    await box.fill("export script with output");
+    await box.fill("export: script with output, as pdf");
     await expect(
       page.getByRole("dialog", { name: "Commands" }).getByRole("option").first(),
-    ).toContainText("Export script with output");
+    ).toContainText("Export: script with output, as PDF");
     await box.press("Enter");
   });
   expect(digest(narrow.bytes)).toBe(PDF);
@@ -108,7 +106,7 @@ test("a script that has not been run is offered Run first, or is exported alone"
   // Not run: nothing is saved yet; the place asks, in a line of its own.
   let downloads = 0;
   page.on("download", () => (downloads += 1));
-  await press(command(page));
+  await exportScriptAs(page, press, PDF_ITEM);
   await expect(asking(page)).toContainText(
     "scripts/main.zeff has not been run, so it has no output to set.",
   );
@@ -118,7 +116,7 @@ test("a script that has not been run is offered Run first, or is exported alone"
   await expect(asking(page)).toHaveCount(0);
   expect(await runs()).toBe(0);
   // The script alone: a PDF of the script, with no output and no run.
-  await press(command(page));
+  await exportScriptAs(page, press, PDF_ITEM);
   const alone = await saved(page, () =>
     press(asking(page).getByRole("button", { name: "Export the script alone" })),
   );
@@ -128,7 +126,7 @@ test("a script that has not been run is offered Run first, or is exported alone"
   expect(digest(alone.bytes)).not.toBe(PDF);
   // Run, then export: the script is run, its results are on the page, and the PDF is the
   // one a run and an export give.
-  await press(command(page));
+  await exportScriptAs(page, press, PDF_ITEM);
   const both = await saved(page, () =>
     press(asking(page).getByRole("button", { name: "Run, then export" })),
   );
@@ -137,7 +135,7 @@ test("a script that has not been run is offered Run first, or is exported alone"
   expect(digest(both.bytes)).toBe(PDF);
   expect(alone.bytes.length).toBeLessThan(both.bytes.length);
   // Run once, it is not asked again.
-  const once = await saved(page, () => press(command(page)));
+  const once = await saved(page, () => exportScriptAs(page, press, PDF_ITEM));
   expect(digest(once.bytes)).toBe(PDF);
 });
 

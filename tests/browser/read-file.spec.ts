@@ -64,7 +64,7 @@ test("a table a script exported for LaTeX is opened and read: its text, that it 
   expect(await textOf(page)).toBe(before);
   await expect(page.locator("header .file")).toHaveText("/ table_iv.tex · read only");
   // It is no script: nothing of a run stands beside it, and it is not what Export sets.
-  await expect(bar(page).getByRole("button", { name: "Export script with output" })).toHaveCount(0);
+  await expect(bar(page).getByRole("button", { name: "Export ▾", exact: true })).toHaveCount(0);
   // Save a copy… is still in its row's menu.
   await press(tree(page).getByRole("button", { name: "Actions for output/table_iv.tex" }));
   await expect(

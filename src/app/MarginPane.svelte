@@ -32,6 +32,7 @@
   import type { RunKey } from "../editor/runkey";
   import CodeSizes from "./CodeSizes.svelte";
   import { isMac } from "./mac";
+  import RowMenu, { type RowAction } from "./RowMenu.svelte";
   import RunButtons from "./RunButtons.svelte";
   import { followBy } from "./follow";
 
@@ -103,6 +104,16 @@
             unfolded.includes(one.block.line),
         ),
   );
+  /**
+   * What **Export ▾** lists (release 0.3.2, step 9; open decision #263): the script with its
+   * output as a PDF or as one HTML page, and the script alone, which is the script set as a
+   * PDF with no output (the owner's answer of 3 December 2026).
+   */
+  const exporting: RowAction[] = [
+    { name: "Script with output, as PDF", run: () => void workspace.exportScript("ask", "pdf") },
+    { name: "Script with output, as HTML", run: () => void workspace.exportScript("ask", "html") },
+    { name: "The script alone", run: () => void workspace.exportScript("alone", "pdf") },
+  ];
   const margin = $derived(
     notesShown
       ? {
@@ -351,13 +362,14 @@
     >
     <span class="rule" aria-hidden="true"></span>
     {#if path.endsWith(".zeff")}
-      <button
-        class="word"
+      <!-- Export ▾ (open decision #263): a small menu in place of the one long word. -->
+      <RowMenu
+        label="Export"
+        words="Export ▾"
+        outlined
         disabled={workspace.running}
-        onclick={() => void workspace.exportScript()}
-        title="The script with what each statement printed, said and drew, as a PDF saved to this computer"
-        >Export script with output…</button
-      >
+        actions={exporting}
+      />
     {/if}
     <CodeSizes />
     <RunButtons {workspace} />

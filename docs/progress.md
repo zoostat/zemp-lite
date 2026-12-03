@@ -82,7 +82,9 @@ Opened on the owner's word, planned (`docs/releases/0.3.1.md`, 15 steps, split a
 
 **Done, step 8 `[function]`.** Where the controls sit (#263): the top bar is the mark, Projects ▾, the file, the commands and Dark in every place; the code's size, Check and Run stand at the end of Script's row, the size and Run at the end of Paper's; the run's line is the foot's alone; "Stop the run" in ⌘K.
 
-**Next.** Step 9 `[engine]`: **Export ▾**, and a script with its output as HTML (#263).
+**Done, step 9 `[engine]`.** **Export ▾** in Script's row, a menu of three: the script with its output as a PDF, as one HTML page (new: its lines, each result under its line, the figures as the engine drew them, the run at its foot; nothing fetched), and the script alone.
+
+**Next.** Step 10 `[function]`: no ellipses, and ⇧⌘E (#263; #247, K4).
 
 **For Zemp Lite 0.4, when it opens** (passed on by the coordinating session, 3 December): open decision #298, decided by the owner, the Plots and Data places keeping every script's latest run, with ‹ › on the strip (the Zeff register at aed1073c; the mockup `zemp-lite-plots-by-script-mockup.html` in the handbook folder). To be added to 0.4's checklist beside the Data place of #266; nothing of it is 0.3.2's.
 

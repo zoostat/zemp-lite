@@ -662,3 +662,18 @@ export const projectCells = (page: Page, name: string): Locator =>
       }),
     })
     .locator("td");
+
+/**
+ * Choose from **Export ▾** of Script's row (release 0.3.2, step 9; open decision #263): the
+ * menu is opened and the item pressed. Its three items are "Script with output, as PDF",
+ * "Script with output, as HTML" and "The script alone".
+ */
+export async function exportScriptAs(
+  page: Page,
+  press: (target: Locator) => Promise<void>,
+  item: string,
+): Promise<void> {
+  const row = page.getByRole("toolbar", { name: "Script: its panes and its controls" });
+  await press(row.getByRole("button", { name: "Export ▾", exact: true }));
+  await press(page.getByRole("menu", { name: "Export" }).getByRole("menuitem", { name: item }));
+}

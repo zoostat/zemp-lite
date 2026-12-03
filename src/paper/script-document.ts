@@ -86,7 +86,7 @@ export function printSize(text: string): number {
 const trimmed = (text: string) => text.replace(/\n+$/, "");
 
 /** How a statement of the script as it stands is to its last run. */
-type Standing =
+export type Standing =
   /** It has a result of this text: the run's statement that made it. */
   | { kind: "fresh"; statement: Statement }
   /** It ran, and made nothing to show. */
@@ -100,7 +100,7 @@ type Standing =
  * the run: by the engine's reading of both texts (`margin/stale.ts`), the rule the Script
  * place marks its notes by.
  */
-function standings(input: Scripted): Map<number, Standing> {
+export function standings(input: Scripted): Map<number, Standing> {
   const found = new Map<number, Standing>();
   const statements = input.ranges.filter((range) => range.kind === "statement");
   const run = input.run;

@@ -6,7 +6,15 @@
 // tests of its own for what it does; this one holds them all to one floor, state by state.
 import type { Locator, Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { chooseVariable, expect, faintText, smallestText, test, write } from "./support";
+import {
+  chooseVariable,
+  expect,
+  exportScriptAs,
+  faintText,
+  smallestText,
+  test,
+  write,
+} from "./support";
 
 const READY = "engine Zeff 0.9.0 ready";
 const SET = /^Typst 0\.15\.1 · set in \d+ ms$/;
@@ -200,7 +208,7 @@ for (const theme of ["light", "dark"] as const) {
       await scratch(page, press);
       if (theme === "dark") await press(page.getByRole("switch", { name: "Dark" }));
       // Export script with output, on a script not yet run: the line that asks.
-      await press(bar(page, "Script").getByRole("button", { name: "Export script with output" }));
+      await exportScriptAs(page, press, "Script with output, as PDF");
       await expect(page.getByRole("group", { name: "Export script with output" })).toBeVisible();
       await floor(page, "a script not run, asked about its PDF");
       await press(
