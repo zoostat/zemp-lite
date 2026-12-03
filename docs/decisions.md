@@ -4263,3 +4263,17 @@ The wait is there at the trial address every time and at the address once in fou
 **The scratch folder** holds the build of 0.3.1 made for the comparison. It is outside the repository and is left for the system to clear: nothing is deleted by a command of mine without the owner's word.
 
 **For the owner, at "Release 0.3.2":** nothing to decide. The release then sets the version to 0.3.2 in the seven places that carry it, makes the pictures that show the version again, tags `v0.3.2`, pushes, and publishes the GitHub release with the notes.
+
+## 3 December 2026: release 0.3.2
+
+**Released, on the owner's word ("Release 0.3.2").** The version is 0.3.2 in the seven places that carry it; the commit is "Release 0.3.2", tagged `v0.3.2` as `v0.3.1` was (a tag on the commit, with no message of its own), and the GitHub release carries the notes and is marked a pre-release, as every release of the preview is.
+
+**At the release.** The tree was clean and `v0.3.1` tagged; GitHub's check of the commit before (`19bb66e`) was green in both browsers and that commit had passed all 18 checks at the trial address and at the address. On the release's own tree the whole routine is green on the owner's Mac in both browsers: 754 unit tests; 1,064 browser tests passed and 4 skipped by design; the ten samples identical; the nine checks of the address passing against the built app. The routine's first run stopped at one unit test, the one that times every example of Help: one example (`export`) took 1.8 s while the Mac was busy with other work, its load three times the usual. Nothing printed wrongly. The unit tests run again alone all pass, in 7.5 s, and the browser tests, which the routine had not reached, were then run whole.
+
+**The pictures.** Made again after the version was set: eleven of the fourteen changed, for the version they show or a time of day.
+
+**The functions' catalogue** (`docs/spec/zeff_functions.csv`) has no status to update for this release: it ships no function, and the file here is a copy of the Zeff repository's.
+
+**The specification's copy** is at Zeff `f1536203`, each file taken from the commit itself and compared byte for byte.
+
+**The registers** are reviewed in the notes ("For the coordinating session: the registers"): every decision placed at this release is built; #298, #300 and #302 to #306 are decided for Zemp Lite 0.4, with P11 to P14 of #232; R4, R11 and R13 are as they were.
