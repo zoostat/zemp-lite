@@ -4285,3 +4285,7 @@ GitHub checked the release's commit (`f603efa`) twice, the branch and the tag, a
 ## 3 December 2026: after release 0.3.2: open decision #313 noted for Zemp Lite 1.0
 
 The coordinating session passed on the owner's decision #313 (larger screens, each way with Classic in Settings; the Zeff register at `dccb9d84`), with his words "Record and pass on after release of 0.12.0". It is not 0.4's: the release plan has no Zemp Lite release carrying Zeff 0.12.0, so it is built after Zeff 0.12.0 is released, for Zemp Lite 1.0. **The choice:** it is noted in `docs/progress.md` under that release and nowhere else, and nothing is built. The copy of the specification here stays at Zeff `f1536203`: no release is open, and the copy is brought forward when the next one is planned; the entry is read in the Zeff repository until then.
+
+## 10 December 2026: open decisions #377 and #376 noted for Zemp Lite 0.4
+
+The coordinating session passed on two of the owner's decisions for the editor: #377, errors and warnings on the line (the Zeff register at `3503c858`), and the part of #376 that is Zemp Lite's, indenting as one types without formatting on save (the Zeff register at `f4c94252`). Both are for Zemp Lite 0.4, the next release. **The choice:** they are noted in `docs/progress.md` under 0.4 and nowhere else, and nothing is built; the copy of the specification here is brought forward when 0.4 is planned, and the entries are read in the Zeff repository until then.
