@@ -10,6 +10,7 @@
   // script; **Try in the console** (release 0.3.1, step 11b; open decision #245) puts the
   // last of them in the console's field at the foot of the window.
   import Code from "../editor/Code.svelte";
+  import { statesOf } from "../editor/zeff";
   import { imageOf } from "../plots/figures";
   import { busy, changed, linesOf, saidOf, statusOf } from "./examples";
   import type { Item, PageRuns } from "./runs.svelte";
@@ -33,6 +34,8 @@
   const ILLUSTRATION = "the page's illustration · not run";
 
   const typed = $derived(item.held.text.split("\n"));
+  /** What each line's reader starts from: a causal graph's block opened on a line above. */
+  const states = $derived(statesOf(typed));
   const said = $derived(statusOf(item.held, page.seconds));
   // An illustration is not run as its page opens, and says so until it is run or changed.
   const status = $derived(
@@ -64,7 +67,7 @@
         class="mono under"
         aria-hidden="true">{#each typed as line, at (at)}{#if at > 0}{BREAK}{/if}<span
             class="prompt">{PROMPT}</span
-          ><Code text={line} inline />{/each}</pre>
+          ><Code text={line} state={states[at]} inline />{/each}</pre>
       <textarea
         class="mono"
         aria-label="The statements of the example, which can be changed and run"

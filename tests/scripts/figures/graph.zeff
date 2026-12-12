@@ -1,0 +1,12 @@
+// The assumptions behind a study of training, held against a model of the staff data.
+let g = dag {
+    ability -> training -> productivity
+    ability -> productivity
+    training -> tenure -> productivity
+    [age, region] -> training
+    latent ability
+}
+let staff = dataset(staff)
+let m = staff.reg(productivity ~ training + tenure + age + region)
+m.check(g, exposure: training)
+let drawn = g.plot(exposure: training, outcome: productivity)

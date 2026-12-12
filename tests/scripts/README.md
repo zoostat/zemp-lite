@@ -39,6 +39,13 @@ would add to draw it at 150.02 by 93.13 mm; `figures/diagram-figure-1.svg` is wh
 command line wrote for that text. A test of the worker holds the figure it gives for the graph's
 statement to this file, byte for byte, and a browser test draws the graph under its statement.
 
+`figures/graph.zeff` is the causal graph of the Language Reference, section 7.3, with a fit of the
+`staff` data held against it (warnings W0510 and W0511 at the check's line) and the graph drawn and
+bound as `drawn` (release 0.4, step 3). `figures/graph-one-column.svg`, `.pdf` and `.png` are what
+the released command line 0.10.0 wrote for it with `drawn.export("graph-one-column.<format>", size:
+one_column)` added, made twice to the same bytes on 12 December 2026: the file the plot viewer's
+**Save** must give for the graph, byte for byte.
+
 `figures/schooling-one-column.svg`, `.pdf` and `.png` are what the released command line wrote for the
 example with `(schooling).export("zemp-export.<format>", size: one_column)` added: the file the plot
 viewer's **Save** must give for the same plot, format and page, byte for byte.

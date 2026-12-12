@@ -11,9 +11,13 @@
 //   already calls first;
 // - inside a call: the frame's variables in the frame's order, the values of a fixed list,
 //   then the call's argument names; with nothing typed, those alone;
+// - inside a causal graph's block, where no function may stand: the graph's own nodes, and at
+//   the start of a line the block's two words, `latent` and `selected`; these the app reads
+//   from the script, the engine offering nothing of the block (release 0.4, step 3);
 // - within each: names beginning with what was typed, then names whose words begin so (`ft`
 //   finds `fisher_test`), then names used recently, then A to Z.
 import type { CompletionItem } from "../app/workspace-state.svelte";
+import type { InGraph } from "./zeff";
 
 /** Where the list is asked for: after a dot, inside a call's brackets, or anywhere else. */
 export type Place = "dot" | "call" | "start";
@@ -28,7 +32,9 @@ export type Kind =
   | "value"
   | "field"
   | "dataset"
-  | "template";
+  | "template"
+  | "keyword"
+  | "node";
 
 /** What has been used: taken from the list in this visit, and called in the script. */
 export interface Uses {
@@ -57,6 +63,32 @@ const ARGUMENT = 10;
 const DATASET = 12;
 const TEMPLATE = 15;
 const VALUE = 20;
+// And two the app gives itself, in a graph's block: 14 a word of the block, 18 a node.
+const KEYWORD = 14;
+const NODE = 18;
+
+/** What the panel says of the two words of a graph's block (Language Reference, section 7.3). */
+const GRAPH_WORDS: Record<string, string> = {
+  latent: "Declares the nodes that are not observed. They are never proposed for adjustment.",
+  selected:
+    "Declares the nodes the data are conditioned on by design (only employed workers observed, only surviving firms). They are treated as conditioned in every criterion, and never proposed for adjustment.",
+};
+
+/**
+ * What may be written at a place inside a graph's block, as rows of the engine's kind: the
+ * graph's nodes, in the order first written, then, at the start of a line, its two words.
+ */
+export function graphItems(graph: InGraph): CompletionItem[] {
+  const nodes = graph.nodes.map((label) => ({ label, kind: NODE }));
+  if (!graph.lineStart) return nodes;
+  const words = Object.entries(GRAPH_WORDS).map(([label, documentation]) => ({
+    label,
+    kind: KEYWORD,
+    detail: `${label} a, b`,
+    documentation,
+  }));
+  return [...nodes, ...words];
+}
 
 /** The functions that begin an analysis, in the order they are offered. */
 export const STARTERS: readonly string[] = ["dataset", "import", "frame"];
@@ -93,6 +125,10 @@ export function kindOf(item: CompletionItem, place: Place): Kind {
       return "template";
     case VALUE:
       return "value";
+    case KEYWORD:
+      return "keyword";
+    case NODE:
+      return "node";
     default:
       return place === "dot" ? "method" : "function";
   }
@@ -104,8 +140,10 @@ function tierOf(item: CompletionItem, place: Place): number {
       return TEMPLATES;
     case PART:
     case DATASET:
+    case NODE:
       return FIRST;
     case VALUE:
+    case KEYWORD:
       return VALUES;
     case ARGUMENT:
       return OPTIONS;
@@ -286,6 +324,8 @@ const COUNTED: Record<Kind, string> = {
   field: "field",
   dataset: "dataset",
   template: "template",
+  keyword: "keyword",
+  node: "node",
 };
 
 /**
@@ -448,5 +488,9 @@ export function toldOf(row: Row, about: About): Told {
       return { ...told, facts: detail === "" ? [] : [["Size", detail]] };
     case "template":
       return { ...told, says: detail, code: row.item.textEdit?.newText ?? "" };
+    case "keyword":
+      return { ...told, head: detail === "" ? row.name : detail };
+    case "node":
+      return { ...told, says: "A node of this graph, named on a line of its block." };
   }
 }

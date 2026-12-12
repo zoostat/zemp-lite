@@ -7,6 +7,7 @@ import {
   calledIn,
   footOf,
   found,
+  graphItems,
   inCall,
   kindOf,
   opens,
@@ -17,6 +18,7 @@ import {
   type About,
   type Uses,
 } from "./complete";
+import { graphAt } from "./zeff";
 
 const NONE: Uses = { accepted: [], called: new Set() };
 const item = (label: string, kind: number, more: Partial<CompletionItem> = {}): CompletionItem => ({
@@ -275,6 +277,75 @@ describe("the order inside a call", () => {
     const sets = [item("firms", 12), item("wages", 12)];
     expect(inCall(sets)).toBe(true);
     expect(ordered(sets, "", "call", NONE).map((row) => row.kind)).toEqual(["dataset", "dataset"]);
+  });
+});
+
+describe("inside a causal graph's block", () => {
+  const SCRIPT = [
+    "let w = dataset(wages)",
+    "let g = dag {",
+    "    ability -> training -> productivity",
+    "    [age, region] -> training",
+    "    `ad spend` -> ",
+    "    ",
+    "}",
+    "w.mean(wage)",
+  ].join("\n");
+  const at = (line: number, column: number) =>
+    SCRIPT.split("\n")
+      .slice(0, line)
+      .reduce((sum, one) => sum + one.length + 1, column);
+
+  it("knows the place is in the block, from its brace to its closing one", () => {
+    expect(graphAt(SCRIPT, at(0, 10))).toBeNull();
+    expect(graphAt(SCRIPT, at(1, 4))).toBeNull();
+    expect(graphAt(SCRIPT, at(1, 13))).not.toBeNull();
+    expect(graphAt(SCRIPT, at(5, 4))).not.toBeNull();
+    expect(graphAt(SCRIPT, at(7, 2))).toBeNull();
+    // In a block not yet closed, to the end of the script.
+    const open = "let g = dag {\n    a -> b\n    la";
+    expect(graphAt(open, open.length)?.nodes).toEqual(["a", "b"]);
+  });
+
+  it("offers the graph's nodes in the order first written, and the two words where a line begins", () => {
+    const begins = graphAt(SCRIPT, at(5, 4));
+    expect(begins).toEqual({
+      lineStart: true,
+      nodes: ["ability", "training", "productivity", "age", "region", "`ad spend`"],
+    });
+    const rows = ordered(graphItems(begins!), "", "start", NONE);
+    expect(rows.map((row) => [row.name, row.kind])).toEqual([
+      ["ability", "node"],
+      ["training", "node"],
+      ["productivity", "node"],
+      ["age", "node"],
+      ["region", "node"],
+      ["`ad spend`", "node"],
+      ["latent", "keyword"],
+      ["selected", "keyword"],
+    ]);
+    expect(names(ordered(graphItems(begins!), "la", "start", NONE))).toEqual(["latent"]);
+    // After an arrow, a node alone; the word being written is none of the nodes.
+    const after = graphAt(SCRIPT, at(4, 18));
+    expect(after?.lineStart).toBe(false);
+    expect(names(ordered(graphItems(after!), "", "start", NONE))).not.toContain("latent");
+    const typing = "let g = dag {\n    a -> b\n    b -> ca\n}";
+    expect(graphAt(typing, typing.indexOf("ca") + 2)?.nodes).toEqual(["a", "b"]);
+  });
+
+  it("says what each row is, and writes it as it is named", () => {
+    const rows = ordered(graphItems({ lineStart: true, nodes: ["ability"] }), "", "start", NONE);
+    const about: About = { frame: null, boundOn: () => null, note: () => null };
+    expect(rows.map((row) => wordOf(row))).toEqual(["node", "keyword", "keyword"]);
+    expect(toldOf(rows[0]!, about).says).toBe(
+      "A node of this graph, named on a line of its block.",
+    );
+    const latent = toldOf(rows[1]!, about);
+    expect(latent.head).toBe("latent a, b");
+    expect(latent.says).toContain("never proposed for adjustment");
+    expect(toldOf(rows[2]!, about).head).toBe("selected a, b");
+    expect(writtenBy(rows[1]!, "")).toEqual({ insert: "latent", cursor: 6, pair: false });
+    expect(footOf(rows, "", "start", rows.length)).toBe("3 names");
   });
 });
 

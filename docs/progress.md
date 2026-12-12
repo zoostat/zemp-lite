@@ -93,3 +93,13 @@ Opened on the owner's word, planned (`docs/releases/0.3.2.md`, 16 steps) and bui
 **Next.** Step 3 `[function]`, the release's methods in the app — model 2 · high. For step 27: the page "Finding help" says a few names are two functions, and `plot` is now three.
 
 **For the owner to decide.** Nothing.
+
+## 12 December 2026: release 0.4, step 3: the release's methods in the app
+
+**Done, step 3 `[function]`** (on the owner's word, "Continue with step 3"). Most of the step came with the engine: a causal graph runs, a fit checked against it warns (W0510, W0511) at the check's line, its drawing stands under its statement and in Plots and saves as any plot, completion after `g.` lists a graph's methods, and Help has the new packages with their examples run in the page. Two things are added. The editor reads a graph's block across its lines: `latent` and `selected` are coloured as the block's words, `--` as its link, its names as nodes, in the editor and in Help's examples. Inside a block the completion list offers the graph's nodes and its two words, where it offered every function, none of which can stand there.
+
+**Green.** The whole routine in both browsers: 766 unit tests; 1,080 browser tests passed and 4 skipped by design; the eleven samples identical; the nine address checks. The graph saved from Plots is, byte for byte, the file the released command line writes, in SVG, PDF and PNG.
+
+**Next.** Step 4 `[function]`, Help's methods and language from the engine — model 2 · high.
+
+**For the owner to decide.** Nothing.

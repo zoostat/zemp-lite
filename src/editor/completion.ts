@@ -20,6 +20,7 @@ import type { CompletionItem } from "../app/workspace-state.svelte";
 import {
   calledIn,
   footOf,
+  graphItems,
   inCall,
   opens,
   ordered,
@@ -31,6 +32,7 @@ import {
   type Row,
   type Uses,
 } from "./complete";
+import { graphAt } from "./zeff";
 
 /** What the editor asks of the language server, and what it knows of the script's names. */
 export interface Asks {
@@ -259,7 +261,10 @@ export function completionOf(asks: () => Asks | undefined): Extension {
     // characters of a name, and sooner only after a dot or where an argument begins.
     if (!context.explicit && typed.length < 2 && !dot && !opener) return null;
     const line = state.doc.lineAt(from);
-    let items = await asked.at(line.number - 1, from - line.from);
+    // Inside a causal graph's block no function may stand: what may, the script says.
+    const graph = dot ? null : graphAt(state.doc.toString(), from);
+    let items =
+      graph !== null ? graphItems(graph) : await asked.at(line.number - 1, from - line.from);
     if (context.aborted) return null;
     // After a name bound further down the script, which the engine cannot type where
     // it stands, it offers every function that takes a first argument, a plot's methods
@@ -267,6 +272,7 @@ export function completionOf(asks: () => Asks | undefined): Extension {
     const above = state.sliceDoc(0, line.from);
     const name = dot ? NAME_AND_DOT.exec(lead)?.[1] : undefined;
     if (
+      graph === null &&
       name !== undefined &&
       asked.later !== undefined &&
       boundIn(above, name) === null &&

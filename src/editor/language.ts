@@ -4,9 +4,11 @@
 import { HighlightStyle, StreamLanguage, syntaxHighlighting } from "@codemirror/language";
 import type { Extension } from "@codemirror/state";
 import { tags } from "@lezer/highlight";
-import { tokens, type Token } from "./zeff";
+import { start, tokens, type State, type Token } from "./zeff";
 
 interface Line {
+  /** What the lines before left open: a graph's block. */
+  state: State;
   /** The tokens of the line being read, and the next of them to give. */
   tokens: Token[];
   next: number;
@@ -14,10 +16,11 @@ interface Line {
 
 const zeff = StreamLanguage.define<Line>({
   name: "zeff",
-  startState: () => ({ tokens: [], next: 0 }),
+  startState: () => ({ state: start(), tokens: [], next: 0 }),
+  copyState: (line) => ({ state: { ...line.state }, tokens: line.tokens, next: line.next }),
   token(stream, state) {
     if (stream.sol()) {
-      state.tokens = tokens(stream.string);
+      state.tokens = tokens(stream.string, state.state);
       state.next = 0;
     }
     const token = state.tokens[state.next];

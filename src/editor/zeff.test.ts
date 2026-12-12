@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import sample from "../../docs/spec/zeff_samples.zeff?raw";
 import example from "../../tests/scripts/example/scripts/main.zeff?raw";
-import { KEYWORDS, VALUES, tokens, type Kind } from "./zeff";
+import { GRAPH_WORDS, KEYWORDS, VALUES, start, statesOf, tokens, type Kind } from "./zeff";
 
 /** A line as its tokens, each as its text and kind. */
 const read = (line: string): [string, Kind][] =>
@@ -128,8 +128,83 @@ describe("the reader of Zeff's words", () => {
     expect(operators("ab := a * b")).toEqual([":=", "*"]);
     expect(operators("x -> m -> y")).toEqual(["->", "->"]);
     expect(operators("u <-> v")).toEqual(["<->"]);
+    // Outside a graph `--` is two minus signs: `a--b` is `a - -b` (section 7.3).
+    expect(operators("let x = 3--2")).toEqual(["=", "-", "-"]);
     expect(operators('["a" => 1]')).toEqual(["=>"]);
     expect(operators("a != b")).toEqual(["!="]);
+  });
+
+  it("reads a causal graph's block from line to line: its links, its two words and its nodes", () => {
+    const lines = [
+      "let g = dag {",
+      "    ability -> training -> productivity",
+      "    demand -- season",
+      "    price <-> demand",
+      "    [age, region] -> training",
+      "    `ad spend` -> demand",
+      "    latent ability",
+      "    selected listed, `ad spend`",
+      "}",
+      "let latent = 2--1",
+    ];
+    const state = start();
+    const read = lines.map((line) =>
+      tokens(line, state).map((token) => [line.slice(token.from, token.to), token.kind]),
+    );
+    expect(read[0]).toEqual([
+      ["let", "keyword"],
+      ["g", "variable"],
+      ["=", "operator"],
+      ["dag", "keyword"],
+    ]);
+    expect(read[2]).toEqual([
+      ["demand", "variable"],
+      ["--", "operator"],
+      ["season", "variable"],
+    ]);
+    expect(read[3]?.[1]).toEqual(["<->", "operator"]);
+    expect(read[5]?.[0]).toEqual(["`ad spend`", "variable"]);
+    expect(read[6]).toEqual([
+      ["latent", "keyword"],
+      ["ability", "variable"],
+    ]);
+    expect(read[7]).toEqual([
+      ["selected", "keyword"],
+      ["listed", "variable"],
+      ["`ad spend`", "variable"],
+    ]);
+    // After the block the words are names again, and `--` two minus signs.
+    expect(read[9]).toEqual([
+      ["let", "keyword"],
+      ["latent", "variable"],
+      ["=", "operator"],
+      ["2", "number"],
+      ["-", "operator"],
+      ["-", "operator"],
+      ["1", "number"],
+    ]);
+    expect(state).toEqual(start());
+    // A word of the block is one only at the start of its line, before a name: elsewhere, or
+    // standing alone, it is a node.
+    const inside = (line: string) =>
+      tokens(line, { graph: 1, opening: false }).map((token) => [
+        line.slice(token.from, token.to),
+        token.kind,
+      ]);
+    expect(inside("    latent -> selected")).toEqual([
+      ["latent", "variable"],
+      ["->", "operator"],
+      ["selected", "variable"],
+    ]);
+    expect(inside("latent")).toEqual([["latent", "variable"]]);
+    // A block on one line, and the state each line of a text begins with.
+    expect(tokens("dag { latent a }").map((token) => token.kind)).toEqual([
+      "keyword",
+      "keyword",
+      "variable",
+    ]);
+    expect(statesOf(lines.slice(0, 3)).map((one) => one.graph)).toEqual([0, 1, 1]);
+    expect(statesOf(lines).at(-1)?.graph).toBe(0);
   });
 
   it("keeps a name in backticks a variable, whatever it holds", () => {
@@ -147,9 +222,11 @@ describe("the reader of Zeff's words", () => {
   ] as const) {
     it(`puts every word of ${name} in its category`, () => {
       const counts: Record<string, number> = {};
+      const graphWords: [string, Kind][] = [];
+      const state = start();
       for (const line of script.split("\n")) {
         let end = 0;
-        for (const token of tokens(line)) {
+        for (const token of tokens(line, state)) {
           const text = line.slice(token.from, token.to);
           counts[token.kind] = (counts[token.kind] ?? 0) + 1;
           // The tokens are in order and do not overlap.
@@ -170,7 +247,7 @@ describe("the reader of Zeff's words", () => {
               );
               break;
             case "keyword":
-              expect(KEYWORDS.has(text)).toBe(true);
+              expect(KEYWORDS.has(text) || GRAPH_WORDS.has(text)).toBe(true);
               break;
             case "option":
               expect(line[token.to]).toBe(":");
@@ -183,8 +260,11 @@ describe("the reader of Zeff's words", () => {
               expect(KEYWORDS.has(text) || VALUES.has(text)).toBe(false);
               break;
           }
+          if (GRAPH_WORDS.has(text)) graphWords.push([text, token.kind]);
         }
       }
+      // The sample's graph declares its latent node with the block's word, coloured as one.
+      if (script === sample) expect(graphWords).toContainEqual(["latent", "keyword"]);
       // Every category occurs in the specification's sample (the short example has no text).
       if (script !== sample) return;
       for (const kind of [

@@ -9,6 +9,7 @@
   // block, never broken. Every word is the engine's: nothing here writes one. A function named
   // in the prose, a related name and a code each open their own page.
   import Code from "../editor/Code.svelte";
+  import { start, tokens, type State } from "../editor/zeff";
   import Example from "./Example.svelte";
   import { pieces, suggested, type Block, type ExampleLine, type HelpDoc } from "./read";
   import { PageRuns, exampleBlocks, examplesKey, type ExampleRuns } from "./runs.svelte";
@@ -48,6 +49,19 @@
   const PROMPT = "> ";
   /** The break between two lines of code, kept as the print has it. */
   const BREAK = "\n";
+
+  /**
+   * What the reader of each line of an example starts from: a causal graph's block opened on a
+   * typed line above it, the printed lines between passed over.
+   */
+  function typedStates(lines: readonly ExampleLine[]): State[] {
+    const carried = start();
+    return lines.map((line) => {
+      const before = { ...carried };
+      if (line.typed) tokens(line.text, carried);
+      return before;
+    });
+  }
 
   // The page's examples, held while this page is shown: run as it opens, dropped as it is left.
   // They are kept for as long as the page's examples are the same lines: a page read again
@@ -122,6 +136,7 @@
 
 <!-- Statements typed and what they printed, as printed: the block scrolls, no line is broken. -->
 {#snippet example(lines: ExampleLine[])}
+  {@const states = typedStates(lines)}
   <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
   <pre
     class="mono block example"
@@ -129,7 +144,8 @@
     aria-label="Example"
     tabindex="0">{#each lines as line, at (at)}{#if at > 0}{BREAK}{/if}{#if line.typed}<span
           class="prompt">{PROMPT}</span
-        ><Code text={line.text} inline />{:else}<span class="printed">{line.text}</span
+        ><Code text={line.text} state={states[at]} inline />{:else}<span class="printed"
+          >{line.text}</span
         >{/if}{/each}</pre>
 {/snippet}
 
