@@ -52,7 +52,16 @@ const PACKAGES = [
   ["measure", 1],
   ["identify", 7],
 ] as const;
-const PANELS = ["Zeff", "Zemp Lite", "Packages", "Errors and warnings", "Using Zemp Lite"];
+// From release 0.4 (step 4) the methods and the language open the topics.
+const PANELS = [
+  "Zeff",
+  "Zemp Lite",
+  "Methods",
+  "The language",
+  "Packages",
+  "Errors and warnings",
+  "Using Zemp Lite",
+];
 
 async function open(page: Page, press: (target: Locator) => Promise<void>) {
   await scratch(page, press);
@@ -115,7 +124,7 @@ test("Home is a landing page: Zeff and Zemp Lite with their versions, and a pane
         return { left: box.left, top: box.top, bottom: box.bottom, width: box.width };
       }),
     );
-  expect(boxes).toHaveLength(5);
+  expect(boxes).toHaveLength(7);
   for (let at = 1; at < boxes.length; at++) {
     expect(boxes[at]!.top).toBeGreaterThanOrEqual(boxes[at - 1]!.bottom);
     expect(Math.abs(boxes[at]!.left - boxes[0]!.left)).toBeLessThan(1);
@@ -125,16 +134,16 @@ test("Home is a landing page: Zeff and Zemp Lite with their versions, and a pane
   const parts = onThisPage(page).getByRole("list").getByRole("button");
   await expect(parts).toHaveText(PANELS);
   await page.setViewportSize({ width: 1280, height: 420 });
-  await press(parts.nth(4));
+  await press(parts.nth(6));
   await expect(opener(page, "Using Zemp Lite 14")).toBeInViewport();
   // The last panel cannot reach the top of the page: it is marked all the same, as the one
   // gone to, until the page is moved.
-  await expect(parts.nth(4)).toHaveAttribute("aria-current", "location");
+  await expect(parts.nth(6)).toHaveAttribute("aria-current", "location");
   await page.waitForTimeout(150);
-  await expect(parts.nth(4)).toHaveAttribute("aria-current", "location");
+  await expect(parts.nth(6)).toHaveAttribute("aria-current", "location");
   await press(parts.nth(0));
   await expect(parts.nth(0)).toHaveAttribute("aria-current", "location");
-  await expect(parts.nth(4)).not.toHaveAttribute("aria-current", "location");
+  await expect(parts.nth(6)).not.toHaveAttribute("aria-current", "location");
 });
 
 test("each topic's panel opens its page, and a package's link its package", async ({
@@ -377,7 +386,7 @@ test("Home is in the look of 0.2.4's screens: each part a white card with its ic
   });
   expect(look.title).toContain("Newsreader");
   expect(look.topics).toContain("Newsreader");
-  expect(look.cards).toHaveLength(5);
+  expect(look.cards).toHaveLength(7);
   for (const card of look.cards) {
     expect(card.white).toBe(true);
     expect(card.rounded).toBeGreaterThanOrEqual(12);
@@ -388,8 +397,22 @@ test("Home is in the look of 0.2.4's screens: each part a white card with its ic
     expect(card.iconLeft).toBe(true);
   }
   // Zeff and Zemp Lite are what they are; a topic's card leads on, and says so.
-  expect(look.cards.map((card) => card.go)).toEqual([null, null, "Open →", "Open →", "Open →"]);
-  expect(look.cards.slice(2).map((card) => card.goHidden)).toEqual(["true", "true", "true"]);
+  expect(look.cards.map((card) => card.go)).toEqual([
+    null,
+    null,
+    "Open →",
+    "Open →",
+    "Open →",
+    "Open →",
+    "Open →",
+  ]);
+  expect(look.cards.slice(2).map((card) => card.goHidden)).toEqual([
+    "true",
+    "true",
+    "true",
+    "true",
+    "true",
+  ]);
   // The name is drawn in Zemp Lite's card and in the topic that names it.
   await expect(home(page).locator(".zl")).toHaveCount(2);
   // A card is still opened by its button, whose name is the topic and its count alone.

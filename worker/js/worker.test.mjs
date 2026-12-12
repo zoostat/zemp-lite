@@ -331,6 +331,33 @@ test("the codes with an explained page are given by family, without a project", 
   );
 });
 
+test("the methods and the language are given, each index and a page of each, without a project", async (t) => {
+  const { worker, next } = started(t, 0);
+  await next("ready");
+  worker.postMessage({ type: "methodsIndex", id: 8 });
+  const methods = await next("methodsIndex");
+  assert.equal(methods.id, 8);
+  assert.equal(methods.topics.length, 17);
+  assert.equal(
+    methods.topics.reduce((sum, one) => sum + one.methods.length, 0),
+    98,
+  );
+  worker.postMessage({ type: "methodPage", name: "adjustment-sets", id: 9 });
+  const method = await next("methodPage");
+  assert.equal(method.page.name, "Adjustment sets");
+  assert.equal(method.page.topic, "Causal graphs");
+  worker.postMessage({ type: "languageIndex", id: 10 });
+  const language = await next("languageIndex");
+  assert.equal(language.pages.length, 18);
+  worker.postMessage({ type: "languagePage", name: "NA", id: 11 });
+  const page = await next("languagePage");
+  assert.equal(page.page.name, "Missing values");
+  worker.postMessage({ type: "methodPage", name: "Nothing of the kind", id: 12 });
+  const none = await next("error");
+  assert.equal(none.id, 12);
+  assert.match(none.message, /no method is called/);
+});
+
 test("the prints of the last run are given again at another width, and nothing is run for them", async (t) => {
   // Release 0.3, step 6b (open decision #175, C6).
   const root = path.resolve(here, "..", "..");

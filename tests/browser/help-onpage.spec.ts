@@ -118,12 +118,14 @@ test("a code's page, a page of the app and Home have their list; a page that is 
   await expect(parts(page)).toHaveText([
     "Zeff",
     "Zemp Lite",
+    "Methods",
+    "The language",
     "Packages",
     "Errors and warnings",
     "Using Zemp Lite",
   ]);
   // A package's page, the codes by family and the list of the app's pages have no sections.
-  for (const address of ["package/regress", "codes", "using", "packages"]) {
+  for (const address of ["package/regress", "codes", "using", "packages", "methods", "language"]) {
     await page.goto(`/#/help/${address}`);
     await expect(shown(page)).toBeVisible();
     await expect(list(page), address).toHaveCount(0);

@@ -14,6 +14,10 @@ import type {
   ExampleOutcome,
   FromWorker,
   HelpIndex,
+  LanguageIndex,
+  LanguagePage,
+  MethodPage,
+  MethodsIndex,
   LaidOut,
   Needs,
   Outcome,
@@ -438,6 +442,28 @@ export class Engine {
   /** Every code with an explained page, by family, as `zeff explain` lists them. It needs no project. */
   async codes(): Promise<CodeFamily[]> {
     return expect(await this.#ask({ type: "codes" }), "codes").families;
+  }
+
+  /** The index of the methods, by topic (#211, stage 2). It needs no project. */
+  async methodsIndex(): Promise<MethodsIndex> {
+    const found = expect(await this.#ask({ type: "methodsIndex" }), "methodsIndex");
+    return { version: found.version, topics: found.topics };
+  }
+
+  /** A method's page, by its name or its file name; an error for a name no method has. */
+  async methodPage(name: string): Promise<MethodPage> {
+    return expect(await this.#ask({ type: "methodPage", name }), "methodPage").page;
+  }
+
+  /** The pages of the language, each with the words it is found by. It needs no project. */
+  async languageIndex(): Promise<LanguageIndex> {
+    const found = expect(await this.#ask({ type: "languageIndex" }), "languageIndex");
+    return { version: found.version, pages: found.pages };
+  }
+
+  /** A page of the language, by its name, its file name or a word of the language. */
+  async languagePage(name: string): Promise<LanguagePage> {
+    return expect(await this.#ask({ type: "languagePage", name }), "languagePage").page;
   }
 
   /** A code's explained page, as `zeff explain` gives it. It needs no project. */

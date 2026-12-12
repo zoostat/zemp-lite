@@ -5,7 +5,8 @@
 //
 // From the second letter typed, up to eight matches, best first, in the order #211 sets:
 //
-//   1. a name typed exactly (a function's, a package's, a dataset's, a code, a page's title);
+//   1. a name typed exactly (a function's, a package's, a dataset's, a code, a page's title,
+//      a method's, a page of the language's, or a word of the language it is found by);
 //   2. a name beginning with what is typed;
 //   3. a word beginning with it: of a name (`test` in `t_test`), then of a title or a one-line
 //      description;
@@ -28,12 +29,18 @@
 // an R or a Stata name finds, the one that has it earlier among its names comes first: `lm`
 // is the first name of `reg`, and the fifth of `anova`, which R writes `anova(lm())`. Where nothing is
 // found the answer is a sentence and the nearest names, never an empty list.
-import type { CodeFamily, ForeignName, HelpIndex } from "../engine/messages";
+import type {
+  CodeFamily,
+  ForeignName,
+  HelpIndex,
+  LanguageIndex,
+  MethodsIndex,
+} from "../engine/messages";
 import { formsOf, severalOf } from "./forms";
-import type { Stop } from "./history";
+import { untitled, type Stop } from "./history";
 
 /** What a match is. */
-export type Kind = "function" | "package" | "dataset" | "code" | "page";
+export type Kind = "function" | "package" | "dataset" | "code" | "page" | "method" | "language";
 
 /** The most matches a search gives. */
 export const MOST = 8;
@@ -68,6 +75,11 @@ export interface Entry {
   of?: string;
   /** For a function: its package's place among the engine's packages, counted from 0. */
   place?: number;
+  /**
+   * For a page of the language: the words of the language it is found by (`NA`, `for`), each
+   * found as its name is, typed exactly or begun.
+   */
+  aliases?: string[];
 }
 
 /** The rule by which a match was found, in the order of #211. */
@@ -92,7 +104,9 @@ export interface Found {
   nothing: { sentence: string; nearest: Entry[] } | null;
 }
 
-const KINDS: Kind[] = ["function", "package", "dataset", "code", "page"];
+const KINDS: Kind[] = ["function", "package", "dataset", "code", "page", "method", "language"];
+/** The kinds whose names are titles, in words: no slip of a key is forgiven in them. */
+const TITLED: Kind[] = ["page", "method", "language"];
 const lower = (text: string) => text.toLowerCase();
 
 /**
@@ -123,6 +137,8 @@ export function entriesOf(
   index: HelpIndex | null,
   families: CodeFamily[] | null,
   pages: OwnPage[] = [],
+  methods: MethodsIndex | null = null,
+  language: LanguageIndex | null = null,
 ): Entry[] {
   const entries: Entry[] = [];
   const several = severalOf(index);
@@ -187,6 +203,32 @@ export function entriesOf(
       to: page.to,
       packages: [],
       foreign: [],
+    });
+  }
+  // The methods and the pages of the language (release 0.4, step 4): by their titles, their
+  // one lines, and for the language the words it is found by; the backticks of a title or a
+  // line, which set code apart, are no part of what is searched or shown.
+  for (const topic of methods?.topics ?? []) {
+    for (const one of topic.methods) {
+      entries.push({
+        kind: "method",
+        name: untitled(one.name),
+        words: untitled(one.summary),
+        to: { kind: "method", name: one.name },
+        packages: [],
+        foreign: [],
+      });
+    }
+  }
+  for (const one of language?.pages ?? []) {
+    entries.push({
+      kind: "language",
+      name: untitled(one.name),
+      words: untitled(one.summary),
+      to: { kind: "language", name: one.name },
+      packages: [],
+      foreign: [],
+      aliases: one.words,
     });
   }
   return entries;
@@ -293,11 +335,12 @@ export function search(entries: Entry[], asked: string): Found {
       found[at]?.push(made);
       return made;
     };
-    if (name === typed) {
+    const aliases = (entry.aliases ?? []).map(lower);
+    if (name === typed || aliases.includes(typed)) {
       match(0, null, null);
       continue;
     }
-    if (name.startsWith(typed)) {
+    if (name.startsWith(typed) || aliases.some((one) => one.startsWith(typed))) {
       // A code begun is found by its own rule, after the R and Stata names.
       match(entry.kind === "code" ? 6 : 1, null, null);
       continue;
@@ -317,7 +360,7 @@ export function search(entries: Entry[], asked: string): Found {
       standing.set(match(foreign.exact ? 4 : 5, said(foreign.name), null), foreign.at);
       continue;
     }
-    if (forgiving && entry.kind !== "page" && slips(name, typed, 1) === 1) {
+    if (forgiving && !TITLED.includes(entry.kind) && slips(name, typed, 1) === 1) {
       match(7, null, null);
     }
   }
@@ -340,7 +383,7 @@ export function search(entries: Entry[], asked: string): Found {
   // is near too many names: one slip for up to four letters, two from the fifth.
   const most = [...typed].length >= 5 ? 2 : 1;
   const nearest = entries
-    .filter((entry) => entry.kind !== "page" && entry.kind !== "code")
+    .filter((entry) => !TITLED.includes(entry.kind) && entry.kind !== "code")
     .map((entry) => ({ entry, away: slips(lower(entry.name), typed, most) }))
     .filter((one) => one.away <= most)
     .sort((a, b) => a.away - b.away || byName(a.entry, b.entry))

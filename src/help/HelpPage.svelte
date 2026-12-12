@@ -11,7 +11,9 @@
   import Code from "../editor/Code.svelte";
   import { start, tokens, type State } from "../editor/zeff";
   import Example from "./Example.svelte";
-  import { pieces, suggested, type Block, type ExampleLine, type HelpDoc } from "./read";
+  import type { Stop } from "./history";
+  import { pieces, suggested, type Block, type ExampleLine, type HelpDoc, type Use } from "./read";
+  import Titled from "./Titled.svelte";
   import { PageRuns, exampleBlocks, examplesKey, type ExampleRuns } from "./runs.svelte";
 
   let {
@@ -22,8 +24,23 @@
     illustrated = false,
     onname,
     oncode,
+    onuse,
+    onopen,
+    titled = false,
   }: {
     doc: HelpDoc;
+    /**
+     * Whether the page's name is a title (a method's, a page of the language's), set in the
+     * app's type, not a name of the engine's set in the code's (release 0.4, step 4).
+     */
+    titled?: boolean;
+    /**
+     * Open the page of a function a method uses: of the one of its name it is called on, where
+     * its name has two. Without it, the page of the name.
+     */
+    onuse?: (use: Use) => void;
+    /** Open another page of Help: a method a method's page sends one on to. */
+    onopen?: (to: Stop) => void;
     /**
      * What runs the page's examples in the page (release 0.3, step 9): with it every example
      * has **Run** under it and is run as the page opens; without it the examples are shown
@@ -246,6 +263,42 @@
           </tbody>
         </table>
       </div>
+    {:else if block.kind === "uses"}
+      <dl class="arguments uses">
+        {#each block.rows as row, index (index)}
+          <dt>
+            <button
+              class="mono chip link"
+              title="Open the page of {row.on === null ? row.name : `${row.name} · ${row.on}`}"
+              onclick={() => (onuse === undefined ? onname(row.name) : onuse(row))}
+              >{row.name}</button
+            >{#if row.on !== null}<span class="on">{row.on}</span>{/if}
+          </dt>
+          <dd>
+            {@render prose(row.text)}
+            {#if row.options.length > 0}
+              <dl class="options">
+                {#each row.options as option (option.name)}
+                  <dt><code class="mono argument">{option.name}:</code></dt>
+                  <dd>{@render prose(option.text)}</dd>
+                {/each}
+              </dl>
+            {/if}
+          </dd>
+        {/each}
+      </dl>
+    {:else if block.kind === "links"}
+      <ul class="names">
+        {#each block.items as item (item.label)}
+          <li>
+            <button
+              class="chip link"
+              title="Open the page of {item.label}"
+              onclick={() => onopen?.(item.to)}><Titled text={item.label} /></button
+            >
+          </li>
+        {/each}
+      </ul>
     {:else}
       <pre class="mono block">{block.lines.join(BREAK)}</pre>
     {/if}
@@ -263,8 +316,8 @@
     <section class="entry">
       <header data-line={entry.line}>
         <h3>
-          <span class="mono">{entry.name}</span>{#if of !== undefined}<span class="of">· {of}</span
-            >{/if}
+          {#if titled}<Titled text={entry.name} />{:else}<span class="mono">{entry.name}</span
+            >{/if}{#if of !== undefined}<span class="of">· {of}</span>{/if}
         </h3>
         <p class="does">{entry.does}</p>
         {#if entry.facts.length > 0}
@@ -460,6 +513,20 @@
   }
   .arguments dd {
     margin: 3px 0 0;
+  }
+  /* What a function a method uses is called on, after its name, as a page's title has it. */
+  .uses .on {
+    color: var(--ink-2);
+  }
+  /* The options a method uses of a function, under its line. */
+  .options {
+    margin: 4px 0 0 1.2em;
+  }
+  .options dt {
+    margin-top: 4px;
+  }
+  .options dd {
+    margin: 0 0 0 1.2em;
   }
   .answers {
     align-items: baseline;

@@ -5,7 +5,8 @@
   // Under the title **Help**, a panel for Zeff (its version, what it is, its counts) and one
   // for Zemp Lite (its version, its stage, what it is); then, under **Topics**, a panel for
   // each section of the Topics pane, with its count, a sentence on what it holds and an
-  // arrow, a click opening it: **Packages**, with the packages' names as small links inside
+  // arrow, a click opening it: from release 0.4 (step 4) **Methods** and **The language**,
+  // where the engine gives them; **Packages**, with the packages' names as small links inside
   // it; **Errors and warnings**; **Using Zemp Lite**. Zeff's version and every count are the
   // engine's; the words are Zemp's (`home.ts`). The index of functions that stood here at
   // step 4 is gone: every function is reached from its package, from search and from links.
@@ -13,17 +14,22 @@
   import HexIcon, { type HexName } from "../theme/HexIcon.svelte";
   import Name from "../theme/Name.svelte";
   import Named from "../theme/Named.svelte";
-  import type { CodeFamily, HelpIndex } from "../engine/messages";
+  import type { CodeFamily, HelpIndex, LanguageIndex, MethodsIndex } from "../engine/messages";
   import type { Stop } from "./history";
   import { HOME_WORDS, countsOf, topicPanels } from "./home";
 
   let {
     index,
     families,
+    methods = null,
+    language = null,
     under,
     onopen,
   }: {
     index: HelpIndex;
+    /** The methods and the pages of the language, where the engine gives them (release 0.4). */
+    methods?: MethodsIndex | null;
+    language?: LanguageIndex | null;
     /** What stands under the page's title: the list of its panels, in a narrow window. */
     under?: Snippet;
     families: CodeFamily[] | null;
@@ -31,9 +37,15 @@
     onopen: (to: Stop) => void;
   } = $props();
 
-  const panels = $derived(topicPanels(index, families));
+  const panels = $derived(topicPanels(index, families, methods, language));
   /** The icon of each topic's card, in the look of 0.2.4's screens (open decision #220, item 9). */
-  const ICON: Record<string, HexName> = { packages: "packages", codes: "codes", using: "book" };
+  const ICON: Record<string, HexName> = {
+    methods: "bars",
+    language: "teach",
+    packages: "packages",
+    codes: "codes",
+    using: "book",
+  };
 </script>
 
 <article class="home" data-testid="help-page">
@@ -77,7 +89,13 @@
             <span class="count">{panel.count}</span>
           </button>
         </h4>
-        {#if panel.key === "packages"}
+        {#if panel.key === "methods"}
+          <p>{HOME_WORDS.methods}</p>
+          <p class="counts">{panel.counts}</p>
+        {:else if panel.key === "language"}
+          <p>{HOME_WORDS.language}</p>
+          <p class="counts">{panel.counts}</p>
+        {:else if panel.key === "packages"}
           <p>{HOME_WORDS.packages}</p>
           <ul class="packages" aria-label="The packages">
             {#each index.packages as one (one.name)}

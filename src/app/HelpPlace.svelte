@@ -25,13 +25,15 @@
   import HelpPage from "../help/HelpPage.svelte";
   import Named from "../theme/Named.svelte";
   import { onMount, tick } from "svelte";
-  import { shownOf } from "../help/forms";
+  import { formsOf, shownOf } from "../help/forms";
   import { HOME, after, before, called, here } from "../help/history";
   import HomePage from "../help/HomePage.svelte";
   import ListPage from "../help/ListPage.svelte";
   import TopicsPane from "../help/TopicsPane.svelte";
   import { homeParts } from "../help/home";
   import { chooserPage, codesPage, packagePage, packagesPage, usingList } from "../help/pages";
+  import { fromParts, languageList, methodsList } from "../help/methods";
+  import type { Use } from "../help/read";
   import { outlineOf, readPage, seeAlsoOf } from "../help/read";
   import { trailOf } from "../help/trail";
   import { headingsOf, readUsing } from "../using/read";
@@ -61,7 +63,20 @@
           ? codesPage(workspace.helpCodes)
           : shown?.kind === "using" && shown.page === null
             ? usingList()
-            : null,
+            : shown?.kind === "method" && shown.name === null
+              ? methodsList(workspace.helpMethods)
+              : shown?.kind === "language" && shown.name === null
+                ? languageList(workspace.helpLanguage)
+                : null,
+  );
+  // A method's page or a page of the language (release 0.4, step 4), set from the parts the
+  // engine gives; none where the engine had no such page, whose sentence is then the page.
+  const parted = $derived(
+    (shown?.kind === "method" || shown?.kind === "language") &&
+      shown.name !== null &&
+      workspace.help.parts !== undefined
+      ? fromParts(workspace.help.parts)
+      : null,
   );
   // A page of Using Zemp Lite, read from its text; a slip in a page is said, not hidden.
   const own = $derived.by(() => {
@@ -72,7 +87,9 @@
       return { doc: null, slip: error instanceof Error ? error.message : String(error) };
     }
   });
-  const page = $derived(listed === null && own === null ? workspace.help.page : "");
+  const page = $derived(
+    listed === null && own === null && parted === null ? workspace.help.page : "",
+  );
   // Home, the landing page, once the engine has given its index.
   const home = $derived(shown === null || shown.kind === "home" ? workspace.helpIndex : null);
   // The engine's print, read. A name with two functions (#215) has a page for each, which
@@ -91,7 +108,7 @@
       : null,
   );
   const list = $derived(listed ?? chooser);
-  const doc = $derived(named?.kind === "one" ? named.doc : read);
+  const doc = $derived(parted ?? (named?.kind === "one" ? named.doc : read));
   const of = $derived(named?.kind === "one" ? named.of.words : undefined);
   // The sections of the page open, listed as a part of the page (open decision #220, item 7,
   // which replaces the pane of #211, item 13): those of the engine's page, or of one of the
@@ -102,7 +119,9 @@
         ? []
         : headingsOf(own.doc).map((part) => ({ ...part, entry: false }))
       : home !== null
-        ? homeParts(home, workspace.helpCodes).map((title, line) => ({ line, title, entry: false }))
+        ? homeParts(home, workspace.helpCodes, workspace.helpMethods, workspace.helpLanguage).map(
+            (title, line) => ({ line, title, entry: false }),
+          )
         : list === null
           ? outlineOf(doc)
           : [],
@@ -167,6 +186,18 @@
     pane.scrollTop += part.getBoundingClientRect().top - pane.getBoundingClientRect().top;
     inView = line;
     asked = line;
+  }
+
+  /**
+   * A function a method uses, or a page of the language names, opened: where its name has
+   * two functions, the one it is called on; otherwise the page of its name.
+   */
+  function openUse(use: Use): void {
+    const forms = formsOf(workspace.helpIndex, use.name);
+    const one = forms.length > 1 ? forms.find((each) => each.words === use.on) : undefined;
+    void (one === undefined
+      ? workspace.showHelp(use.name)
+      : workspace.showHelpStop({ kind: "name", name: use.name, form: one.form }));
   }
 
   // Where Back and Forward go, and whether Home is the page shown.
@@ -344,7 +375,20 @@
             <HomePage
               index={home}
               families={workspace.helpCodes}
+              methods={workspace.helpMethods}
+              language={workspace.helpLanguage}
               {under}
+              onopen={(to) => void workspace.showHelpStop(to)}
+            />
+          {:else if parted !== null}
+            <HelpPage
+              doc={parted}
+              titled
+              {under}
+              runs={workspace.exampleRuns}
+              onname={(name) => void workspace.showHelp(name)}
+              oncode={(code) => void workspace.showCode(code)}
+              onuse={openUse}
               onopen={(to) => void workspace.showHelpStop(to)}
             />
           {:else if page === ""}

@@ -202,12 +202,14 @@ test("search, Topics and a package's page list the two functions apart", async (
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await open(page, press);
-  // Search: two matches, each saying which it is; one chosen opens its own page.
+  // Search: two matches, each saying which it is; one chosen opens its own page. After them,
+  // from release 0.4, the method whose title begins with the name.
   await field(page).fill("histogram");
-  await expect(options(page)).toHaveCount(2);
+  await expect(options(page)).toHaveCount(3);
   const said = (await options(page).allInnerTexts()).map((one) => one.replace(/\s+/g, " ").trim());
   expect(said[0]).toMatch(/^function histogram of a frame plot A histogram of a variable/);
   expect(said[1]).toMatch(/^function histogram of a plot plot A histogram layer/);
+  expect(said[2]).toMatch(/^method Histograms and densities /);
   await press(options(page).nth(1));
   await expect(title(page)).toHaveText("of a plot");
   expect(await reads(page)).toBe("Packages › plot › histogram › of a plot");

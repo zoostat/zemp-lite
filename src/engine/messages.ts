@@ -135,6 +135,79 @@ export interface CodeFamily {
 }
 
 /**
+ * The index of the methods (open decision #211, stage 2; Zeff 0.10.0): the engine's version
+ * and its topics in order, each with its methods, each by its name, its file name, its one
+ * line and the call it is written with.
+ */
+export interface MethodsIndex {
+  version: string;
+  topics: {
+    name: string;
+    slug: string;
+    methods: { name: string; slug: string; summary: string; call: string }[];
+  }[];
+}
+
+/** An example of a method's page or a language page: its statements, then what they print. */
+export interface EngineExample {
+  code: string[];
+  output: string[];
+}
+
+/** A line of a table setting Zeff beside R and Stata. */
+export interface Counterpart {
+  zeff: string;
+  r: string;
+  stata: string;
+}
+
+/** A method's page as the engine gives it, every part apart, and `text` as it prints. */
+export interface MethodPage {
+  name: string;
+  slug: string;
+  topic: string;
+  topic_slug: string;
+  summary: string;
+  call: string;
+  about: string[];
+  example: EngineExample | null;
+  /** The functions it uses, each with what it is called on, its one line and the options used. */
+  uses: {
+    function: string;
+    on: string | null;
+    summary: string;
+    options: { name: string; text: string }[];
+  }[];
+  counterparts: Counterpart[];
+  counterparts_note: string[];
+  /** Other methods, by their names. */
+  see_also: string[];
+  text: string;
+}
+
+/** The pages of the language (#211, item 8), each with the words of the language it is found by. */
+export interface LanguageIndex {
+  version: string;
+  pages: { name: string; slug: string; summary: string; words: string[] }[];
+}
+
+/** A page of the language as the engine gives it, every part apart, and `text` as it prints. */
+export interface LanguagePage {
+  name: string;
+  slug: string;
+  summary: string;
+  about: string[];
+  example: EngineExample | null;
+  rules: string[];
+  counterparts: Counterpart[];
+  counterparts_note: string[];
+  /** The functions it names, each with what it is called on and its one line. */
+  functions: { name: string; on: string | null; summary: string }[];
+  words: string[];
+  text: string;
+}
+
+/**
  * A name of R or of Stata that a function answers to for a reader coming from either: what is
  * typed (`feols`), how the engine's page or catalogue writes it (`fixest::feols()`), and
  * which of the two gave it: the page's table under Coming from R or Stata, or the
@@ -359,6 +432,10 @@ export type Request =
   | { type: "help"; name: string }
   | { type: "helpIndex" }
   | { type: "codes" }
+  | { type: "methodsIndex" }
+  | { type: "methodPage"; name: string }
+  | { type: "languageIndex" }
+  | { type: "languagePage"; name: string }
   | {
       type: "rows";
       name: string;
@@ -427,6 +504,10 @@ export type Reply =
   | { type: "help"; page: string | null; message: string }
   | ({ type: "helpIndex" } & HelpIndex)
   | { type: "codes"; families: CodeFamily[] }
+  | ({ type: "methodsIndex" } & MethodsIndex)
+  | { type: "methodPage"; page: MethodPage }
+  | ({ type: "languageIndex" } & LanguageIndex)
+  | { type: "languagePage"; page: LanguagePage }
   | ({ type: "rows" } & Omit<Rows, "filter">)
   | ({ type: "filter" } & Filtered)
   | { type: "vars"; printed: string; said: string }

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { CodeFamily, HelpIndex } from "../engine/messages";
 import { HOME, type Stop } from "./history";
 import { HOME_WORDS, codesIn, countsOf, functionsIn, homeParts, topicPanels } from "./home";
+import { LANGUAGE_INDEX, METHODS_INDEX } from "./methods-fixture";
 import { calledOn } from "./index-fixture";
 import { codesPage, packagePage, packagesPage } from "./pages";
 import { familyOf, homesOf, trailOf } from "./trail";
@@ -121,6 +122,22 @@ describe("the trail of a page of Help", () => {
   });
 });
 
+describe("the trail of a method's page and of a page of the language", () => {
+  it("puts a method under the methods, and a page of the language under the language", () => {
+    const words = (stop: Stop) =>
+      trailOf(stop, index, families).map((step) => [step.label, step.to]);
+    expect(words({ kind: "method", name: null })).toEqual([["Methods", null]]);
+    expect(words({ kind: "method", name: "Adjustment sets" })).toEqual([
+      ["Methods", { kind: "method", name: null }],
+      ["Adjustment sets", null],
+    ]);
+    expect(words({ kind: "language", name: "`for` loops" })).toEqual([
+      ["The language", { kind: "language", name: null }],
+      ["for loops", null],
+    ]);
+  });
+});
+
 describe("a package's page", () => {
   it("lists the functions the index has, in its order, each opening its page", () => {
     const page = packagePage(index, "stats")!;
@@ -186,6 +203,27 @@ describe("Home, the landing page", () => {
     ]);
     // The pages of the app there are, counted.
     expect(panels[2]?.count).toBe(14);
+  });
+
+  it("opens with the methods and the language where the engine gives them, each with its counts", () => {
+    const panels = topicPanels(index, families, METHODS_INDEX, LANGUAGE_INDEX);
+    expect(panels.map((panel) => `${panel.name} ${panel.count}`).slice(0, 3)).toEqual([
+      "Methods 3",
+      "The language 2",
+      "Packages 5",
+    ]);
+    expect(panels.slice(0, 2).map((panel) => [panel.to, panel.counts])).toEqual([
+      [{ kind: "method", name: null }, "3 methods in 2 topics"],
+      [{ kind: "language", name: null }, "2 pages"],
+    ]);
+    expect(homeParts(index, families, METHODS_INDEX, LANGUAGE_INDEX).slice(0, 4)).toEqual([
+      "Zeff",
+      "Zemp Lite",
+      "Methods",
+      "The language",
+    ]);
+    expect(HOME_WORDS.methods).not.toBe("");
+    expect(HOME_WORDS.language).not.toBe("");
   });
 
   it("lists its panels for the pane at the right, and gives a code as its example", () => {

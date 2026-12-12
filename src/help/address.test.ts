@@ -16,6 +16,10 @@ const STOPS: [string, Stop][] = [
   ["#/help/codes", { kind: "codes", family: null }],
   ["#/help/codes/Z01xx", { kind: "codes", family: "Z01xx" }],
   ["#/help/code/Z0101", { kind: "code", code: "Z0101" }],
+  ["#/help/methods", { kind: "method", name: null }],
+  ["#/help/methods/Adjustment%20sets", { kind: "method", name: "Adjustment sets" }],
+  ["#/help/language", { kind: "language", name: null }],
+  ["#/help/language/%60for%60%20loops", { kind: "language", name: "`for` loops" }],
 ];
 
 describe("an address that opens a page of Help", () => {
@@ -50,6 +54,8 @@ describe("an address that opens a page of Help", () => {
       "#/help/packages/regress",
       "#/help/code",
       "#/help/code/Z0101/more",
+      "#/help/methods/Adjustment%20sets/more",
+      "#/help/language/a/b",
       "#/help/name/%E0%A4%A",
     ]) {
       expect(stopOf(hash), hash).toEqual(HOME);

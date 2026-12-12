@@ -340,6 +340,8 @@ export function writeViews(state: ViewState): string {
 
 /** The sections of the Topics pane, by their keys; a family of codes is `codes:` and its name. */
 export const TOPICS = {
+  methods: "methods",
+  language: "language",
   packages: "packages",
   functions: "functions",
   codes: "codes",
@@ -347,14 +349,20 @@ export const TOPICS = {
 } as const;
 /** The key of a family of codes in the Topics pane. */
 export const familyTopic = (family: string) => `codes:${family}`;
+/** The key of a topic of the methods in the Topics pane (release 0.4, step 4). */
+export const methodTopic = (topic: string) => `methods:${topic}`;
 
 /**
  * Whether a section of the Topics pane is open: as the reader left it, or as it first stands:
- * the sections open, each family of codes folded to its name, and **Functions**, the long
- * list of every function by its name, folded too (release 0.3.1, step 11a).
+ * the sections open, each family of codes folded to its name, each topic of the methods to
+ * its (release 0.4, step 4), and **Functions**, the long list of every function by its name,
+ * folded too (release 0.3.1, step 11a).
  */
 export function topicOpen(state: ViewState, key: string): boolean {
-  return state.help.topics[key] ?? !(key.startsWith("codes:") || key === TOPICS.functions);
+  return (
+    state.help.topics[key] ??
+    !(key.startsWith("codes:") || key.startsWith("methods:") || key === TOPICS.functions)
+  );
 }
 
 /**

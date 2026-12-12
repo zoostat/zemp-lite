@@ -19,24 +19,31 @@
   // whose list of what was found takes the index's place while it is open. Under it **Start
   // here**: Home and two pages of the app's own. And between Packages and the codes,
   // **Functions**: every function by its name, each with its package, folded until asked for.
-  import { familyTopic, TOPICS, topicOpen } from "../app/views";
+  // From release 0.4 (step 4; #211, stage 2) the index opens with **Methods**, by topic, and
+  // **The language**, its pages, as the engine gives them; beside a method's page stand the
+  // methods of its topic, and beside a page of the language all of them.
+  import { familyTopic, methodTopic, TOPICS, topicOpen } from "../app/views";
   import Named from "../theme/Named.svelte";
   import type { Workspace } from "../app/workspace-state.svelte";
   import { aroundOf, functionsOf } from "./around";
   import { USING, USING_TITLE } from "../using/pages";
   import { CODES, type Stop } from "./history";
   import SearchField from "./SearchField.svelte";
+  import Titled from "./Titled.svelte";
+  import { LANGUAGE, METHODS, methodsIn } from "./methods";
 
   let { workspace }: { workspace: Workspace } = $props();
 
   const index = $derived(workspace.helpIndex);
   const families = $derived(workspace.helpCodes);
+  const methods = $derived(workspace.helpMethods);
+  const language = $derived(workspace.helpLanguage);
   const codes = $derived((families ?? []).reduce((sum, one) => sum + one.codes.length, 0));
   const shown = $derived(workspace.help.stop);
   const open = (key: string) => topicOpen(workspace.views, key);
 
   // What stands around the page, shown beside it until the reader asks for all the topics.
-  const around = $derived(aroundOf(shown, index, families));
+  const around = $derived(aroundOf(shown, index, families, methods, language));
   let all = $state(false);
   $effect(() => {
     void workspace.help.stop;
@@ -115,7 +122,9 @@
       title={kind === "codes" ? undefined : row.words}
       onclick={() => void workspace.showHelpStop(row.to)}
     >
-      <span class:mono={kind !== "pages"}>{row.name}</span>
+      {#if kind === "pages"}<span><Titled text={row.name} /></span>{:else}<span class="mono"
+          >{row.name}</span
+        >{/if}
       <!-- A code has its title; a function of a name that has two says which it is (#215). -->
       {#if kind === "codes"}<span class="title">{row.words}</span
         >{:else if row.of !== undefined}<span class="of">{row.of}</span>{/if}
@@ -190,6 +199,73 @@
             </li>
           {/each}
         </ul>
+      </section>
+    {/if}
+    {#if methods !== null && !beside}
+      <!-- The methods by topic, each topic folding to its methods (release 0.4, step 4). -->
+      <section aria-label={METHODS}>
+        {@render head(TOPICS.methods, METHODS, methodsIn(methods))}
+        {#if open(TOPICS.methods)}
+          <ul id="help-topic-{TOPICS.methods}" aria-label={METHODS}>
+            {#each methods.topics as topic (topic.slug)}
+              {@const key = methodTopic(topic.slug)}
+              <li>
+                <button
+                  class="row family"
+                  aria-expanded={open(key)}
+                  aria-controls="help-topic-{key}"
+                  onclick={() => workspace.toggleTopic(key)}
+                >
+                  <span class="mark" aria-hidden="true">{open(key) ? "▾" : "▸"}</span>
+                  <span class="words">{topic.name}</span>
+                  <span class="count">{topic.methods.length}</span>
+                </button>
+                {#if open(key)}
+                  <ul class="codes" id="help-topic-{key}" aria-label="The methods of {topic.name}">
+                    {#each topic.methods as one (one.slug)}
+                      {@const here = shown?.kind === "method" && shown.name === one.name}
+                      <li>
+                        <button
+                          class="row"
+                          class:on={here}
+                          aria-current={here ? "page" : undefined}
+                          title={one.summary}
+                          onclick={() =>
+                            void workspace.showHelpStop({ kind: "method", name: one.name })}
+                        >
+                          <span>{one.name}</span>
+                        </button>
+                      </li>
+                    {/each}
+                  </ul>
+                {/if}
+              </li>
+            {/each}
+          </ul>
+        {/if}
+      </section>
+    {/if}
+    {#if language !== null && !beside}
+      <section aria-label={LANGUAGE}>
+        {@render head(TOPICS.language, LANGUAGE, language.pages.length)}
+        {#if open(TOPICS.language)}
+          <ul id="help-topic-{TOPICS.language}" aria-label={LANGUAGE}>
+            {#each language.pages as one (one.slug)}
+              {@const here = shown?.kind === "language" && shown.name === one.name}
+              <li>
+                <button
+                  class="row"
+                  class:on={here}
+                  aria-current={here ? "page" : undefined}
+                  title={one.summary.replaceAll("`", "")}
+                  onclick={() => void workspace.showHelpStop({ kind: "language", name: one.name })}
+                >
+                  <span><Titled text={one.name} /></span>
+                </button>
+              </li>
+            {/each}
+          </ul>
+        {/if}
       </section>
     {/if}
     {#if index !== null && !beside}

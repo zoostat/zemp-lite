@@ -42,6 +42,8 @@ import type {
   CodeFamily,
   FrameInfo,
   HelpIndex,
+  LanguageIndex,
+  MethodsIndex,
   Outcome,
   Ranged,
   Report,
@@ -66,6 +68,7 @@ import {
 import { boundBy } from "../help/examples";
 import { askedOf, formIn, formsOf } from "../help/forms";
 import { namesFor, shownFor, type Shown as Card } from "../help/hover";
+import type { PageOfParts } from "../help/methods";
 import { once } from "../help/once";
 import { homesOf } from "../help/trail";
 import { usingText } from "../using/pages";
@@ -313,7 +316,7 @@ export class Workspace {
    * The page the Help place shows (#74, #203): a function's as `zeff help` prints it, or a
    * code's as `zeff explain` does, with the name it is known by; none until one is asked for.
    */
-  help = $state<{ title: string; page: string; stop: Stop | null }>({
+  help = $state<{ title: string; page: string; stop: Stop | null; parts?: PageOfParts }>({
     title: "",
     page: "",
     stop: null,
@@ -332,6 +335,13 @@ export class Workspace {
   helpIndex = $state<HelpIndex | null>(null);
   /** The codes by family, as the engine lists them; none until the Help place is first shown. */
   helpCodes = $state<CodeFamily[] | null>(null);
+  /**
+   * The index of the methods and the pages of the language (release 0.4, step 4; #211,
+   * stage 2), as the engine gives them; none until the Help place is first shown, or where
+   * the worker cannot give them.
+   */
+  helpMethods = $state<MethodsIndex | null>(null);
+  helpLanguage = $state<LanguageIndex | null>(null);
   /** What floats over the window about the last run: its facts, or what it said. */
   panel = $state<"facts" | "said" | null>(null);
   /** A line to be brought into view, with the cursor on it (`goTo`). */
@@ -1885,11 +1895,20 @@ export class Workspace {
    */
   async showHelp(name: string): Promise<void> {
     const index = await this.indexHelp();
-    const packaged =
-      index !== null &&
-      homesOf(index, name).length === 0 &&
-      index.packages.some((one) => one.name === name);
-    await this.#openStop(packaged ? { kind: "package", name } : { kind: "name", name });
+    const unknown = index !== null && homesOf(index, name).length === 0;
+    const packaged = unknown && index.packages.some((one) => one.name === name);
+    // A word of the language that no function has (`for`, `NA`, `while`): its page of the
+    // language, set as the others are, where the engine would print it plain (release 0.4).
+    const word = unknown
+      ? this.helpLanguage?.pages.find((one) => one.words.includes(name))
+      : undefined;
+    await this.#openStop(
+      packaged
+        ? { kind: "package", name }
+        : word !== undefined
+          ? { kind: "language", name: word.name }
+          : { kind: "name", name },
+    );
   }
 
   /**
@@ -1897,7 +1916,8 @@ export class Workspace {
    * page of what was typed where that is a name the engine or the project has, a function, a
    * package, a dataset or a function of the project's own; otherwise the first match the
    * field offers, so that a name known from R or Stata (`lm`) opens the function it found
-   * (`reg`); and where the field offers nothing, what the engine says of the name.
+   * (`reg`); and where the field offers nothing, what the engine says of the name. A method
+   * or a page of the language that the field offers first is opened (release 0.4, step 4).
    */
   async showHelpTyped(name: string, first: Stop | null): Promise<void> {
     const index = await this.indexHelp();
@@ -1905,6 +1925,8 @@ export class Workspace {
       index !== null &&
       (homesOf(index, name).length > 0 || index.packages.some((one) => one.name === name));
     if (known || first === null) return this.showHelp(name);
+    // A method or a page of the language the search put first: that page (release 0.4).
+    if (first.kind === "method" || first.kind === "language") return this.#openStop(first);
     // A function of the project's own is in no index: the engine is asked for its page.
     const found = await this.helpPage(name).catch(() => null);
     if (found !== null && found.page !== null) return this.showHelp(name);
@@ -2022,7 +2044,11 @@ export class Workspace {
   async #showStop(stop: Stop): Promise<void> {
     const asked = ++this.#helpAsked;
     const index = await this.indexHelp();
-    let shown = { title: called(stop), page: "", stop };
+    let shown: { title: string; page: string; stop: Stop; parts?: PageOfParts } = {
+      title: called(stop),
+      page: "",
+      stop,
+    };
     if (stop.kind === "home") {
       shown = { title: "", page: "", stop };
     } else if (stop.kind === "name") {
@@ -2033,6 +2059,23 @@ export class Workspace {
     } else if (stop.kind === "code") {
       const page = await this.explain(stop.code).catch((error: Error) => error.message);
       shown = { title: stop.code, page, stop };
+    } else if ((stop.kind === "method" || stop.kind === "language") && stop.name !== null) {
+      // A method's page or a page of the language: its parts as the engine gives them, set
+      // in the page (`help/methods.ts`); where the engine has no such page, what it says.
+      const name = stop.name;
+      const parts: PageOfParts | string = await (
+        stop.kind === "method"
+          ? this.#pagesEngine()
+              .methodPage(name)
+              .then((page): PageOfParts => ({ kind: "method", page }))
+          : this.#pagesEngine()
+              .languagePage(name)
+              .then((page): PageOfParts => ({ kind: "language", page }))
+      ).catch((error: Error) => error.message);
+      shown =
+        typeof parts === "string"
+          ? { title: called(stop), page: parts, stop }
+          : { title: called(stop), page: "", stop, parts };
     } else if (stop.kind === "using" && stop.page !== null) {
       // A page of the app's own: its text, a file of the app fetched when the page is opened.
       const page = await usingText(stop.page).catch(() => null);
@@ -2067,14 +2110,27 @@ export class Workspace {
    */
   async indexHelp(): Promise<HelpIndex | null> {
     try {
-      const [index, codes] = await Promise.all([this.#indexed(), this.#coded()]);
+      const [index, codes, methods, language] = await Promise.all([
+        this.#indexed(),
+        this.#coded(),
+        this.#methods(),
+        this.#language(),
+      ]);
       this.helpIndex = index;
       this.helpCodes = codes;
+      this.helpMethods = methods;
+      this.helpLanguage = language;
     } catch {
       // The worker is not there: the next call asks again.
     }
     return this.helpIndex;
   }
+  /** What gives the methods and the language: the language worker where there is one. */
+  #pagesEngine(): Pick<Engine, "methodsIndex" | "methodPage" | "languageIndex" | "languagePage"> {
+    return this.language ?? this.engine;
+  }
+  readonly #methods = once(() => this.#pagesEngine().methodsIndex());
+  readonly #language = once(() => this.#pagesEngine().languageIndex());
   readonly #indexed = once(() =>
     this.language !== null ? this.language.helpIndex() : this.engine.helpIndex(),
   );

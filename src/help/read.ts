@@ -11,6 +11,8 @@
 // which the tests hold for every page the engine has. A page the reader does not know (a
 // package's list of functions) is kept as printed.
 
+import type { Stop } from "./history";
+
 /** A page, read. */
 export interface HelpDoc {
   /** The functions of the page, or the one code: each with its sections. */
@@ -74,7 +76,22 @@ export type Block =
   | { kind: "subheading"; text: string }
   | { kind: "list"; items: string[] }
   | { kind: "table"; head: string[]; rows: string[][] }
-  | { kind: "printed"; lines: string[] };
+  | { kind: "printed"; lines: string[] }
+  /** The functions a method uses or a page of the language names (release 0.4, step 4). */
+  | { kind: "uses"; rows: Use[] }
+  /** Pages of Help by their titles: the methods a method's page sends one on to. */
+  | { kind: "links"; items: { label: string; to: Stop }[] };
+
+/**
+ * A function a method uses, or a page of the language names: its name, what it is called on
+ * where its name has two functions, its one line, and the options the method uses of it.
+ */
+export interface Use {
+  name: string;
+  on: string | null;
+  text: string;
+  options: { name: string; text: string }[];
+}
 
 export interface Argument {
   /** `data`, `fe:`, `...`. */

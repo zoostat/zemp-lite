@@ -148,16 +148,18 @@ test("Help holds the package glm and the pages of the new functions, found by th
   await press(places(page).getByRole("button", { name: "Help" }));
   const field = page.getByRole("combobox", { name: /^Search Help/ });
   const options = page.getByRole("listbox", { name: "What was found" }).getByRole("option");
-  // Stata's `logit`: Zeff's own `logit` and `inv_logit` first, then `glm`, which is Stata's,
-  // and `summary` of a result, whose page of Zeff 0.10.0 reads a `logit` of Stata too.
+  // Stata's `logit`: Zeff's own `logit` first, the method Logit model (from release 0.4,
+  // whose title begins with the word) and `inv_logit`, then `glm`, which is Stata's, and
+  // `summary` of a result, whose page of Zeff 0.10.0 reads a `logit` of Stata too.
   await field.fill("logit");
-  await expect(options).toHaveCount(4);
-  await expect(options.nth(2)).toContainText("glm");
-  await expect(options.nth(2)).toContainText("Stata logit");
-  await expect(options.nth(3)).toContainText("summary");
-  await expect(options.nth(3)).toContainText("of a result");
+  await expect(options).toHaveCount(5);
+  await expect(options.nth(1)).toContainText("Logit model");
+  await expect(options.nth(3)).toContainText("glm");
   await expect(options.nth(3)).toContainText("Stata logit");
-  await press(options.nth(2));
+  await expect(options.nth(4)).toContainText("summary");
+  await expect(options.nth(4)).toContainText("of a result");
+  await expect(options.nth(4)).toContainText("Stata logit");
+  await press(options.nth(3));
   await expect(title(page)).toHaveText("glm");
   // The page is read whole: its sections, and the table of R and Stata.
   const sections = page

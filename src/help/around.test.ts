@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { CodeFamily, HelpIndex } from "../engine/messages";
 import { aroundOf, functionsOf } from "./around";
-import { HOME } from "./history";
+import { LANGUAGE_INDEX, METHODS_INDEX } from "./methods-fixture";
+import { HOME, type Stop } from "./history";
 import { calledOn } from "./index-fixture";
 
 /** A function of the index: called on a value of the type `on`, as `data.name()` is. */
@@ -139,6 +140,46 @@ describe("what stands around a page of Help", () => {
     expect(aroundOf({ kind: "name", name: "anova" }, null, families)).toEqual([]);
     expect(aroundOf({ kind: "package", name: "stats" }, null, families)).toEqual([]);
     expect(aroundOf({ kind: "code", code: "Z0103" }, index, null)).toEqual([]);
+  });
+});
+
+describe("what stands around a method's page and a page of the language", () => {
+  it("is the methods of a method's topic, the open one marked, the methods' page to go to", () => {
+    const around = aroundOf(
+      { kind: "method", name: "Robust standard errors" },
+      index,
+      families,
+      METHODS_INDEX,
+      LANGUAGE_INDEX,
+    );
+    expect(around.map((group) => [group.name, group.kind, group.to])).toEqual([
+      ["Linear regression", "pages", { kind: "method", name: null }],
+    ]);
+    expect(names(around[0]?.rows ?? [])).toEqual([
+      "Ordinary least squares",
+      "*Robust standard errors*",
+    ]);
+  });
+
+  it("is every page of the language beside one of them, the open one marked", () => {
+    const around = aroundOf(
+      { kind: "language", name: "`for` loops" },
+      index,
+      families,
+      METHODS_INDEX,
+      LANGUAGE_INDEX,
+    );
+    expect(around.map((group) => group.name)).toEqual(["The language"]);
+    expect(names(around[0]?.rows ?? [])).toEqual(["Missing values", "*`for` loops*"]);
+  });
+
+  it("is nothing beside their lists, a title no index has, or before the indexes are given", () => {
+    const of = (stop: Stop) => aroundOf(stop, index, families, METHODS_INDEX, LANGUAGE_INDEX);
+    expect(of({ kind: "method", name: null })).toEqual([]);
+    expect(of({ kind: "language", name: null })).toEqual([]);
+    expect(of({ kind: "method", name: "No such method" })).toEqual([]);
+    expect(aroundOf({ kind: "method", name: "Adjustment sets" }, index, families)).toEqual([]);
+    expect(aroundOf({ kind: "language", name: "Missing values" }, index, families)).toEqual([]);
   });
 });
 

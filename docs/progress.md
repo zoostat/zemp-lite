@@ -103,3 +103,13 @@ Opened on the owner's word, planned (`docs/releases/0.3.2.md`, 16 steps) and bui
 **Next.** Step 4 `[function]`, Help's methods and language from the engine — model 2 · high.
 
 **For the owner to decide.** Nothing.
+
+## 12 December 2026: release 0.4, step 4: Help's methods and language from the engine
+
+**Done, step 4 `[function]`** (on the owner's word, "Continue with step 4"). Help's Home opens its topics with **Methods** (98 methods in 17 topics) and **The language** (18 pages), each a card with its count and a sentence; Topics has the two sections, the methods folding by topic. A method's page and a page of the language are the engine's, set from the parts it gives: the call, what it is, its example on a shipped dataset run in the page, what it uses (each function a link), how R and Stata write it, and the methods it leads on to; the language's pages likewise, with their rules and their functions. The search finds both, a page of the language by its words too (`while`, `NA`), and F1 on `for` in a script opens its page.
+
+**Green.** The whole routine in both browsers: 782 unit tests; 1,088 browser tests passed and 4 skipped by design; the eleven samples identical; the nine address checks. Every one of the engine's 98 methods and 18 pages of the language opens, and the example of each prints what its page says.
+
+**Next.** Step 5 `[engine]`, plots drawn in `screen` — model 1 · high. For step 27: the page "Finding help" to say that Help has the methods and the language.
+
+**For the owner to decide.** Nothing.

@@ -6,8 +6,8 @@
 use serde_json::Value;
 use std::cell::RefCell;
 use zemp_worker::{
-    Asked, Host, Shown, engine_version, explain, explained_codes, help_index, only, statements,
-    statements_json,
+    Asked, Host, Shown, engine_version, explain, explained_codes, help_index, language_index,
+    language_page, method_page, methods_index, only, statements, statements_json,
 };
 
 fn never() -> bool {
@@ -726,6 +726,48 @@ fn a_codes_explained_page_is_what_zeff_explain_prints() {
             .flat_map(|family| family["codes"].as_array().unwrap())
             .any(|code| code["code"] == "W0201")
     );
+}
+
+/// The methods and the pages of the language (#211, stage 2), as the engine gives them: the
+/// index of each, and every page of each index opened by its file name; a page found by its
+/// name and, for the language, by a word of the language; and an error for a name none has.
+#[test]
+fn the_methods_and_the_language_are_given_with_every_page() {
+    let methods: Value = serde_json::from_str(&methods_index()).unwrap();
+    assert_eq!(methods["type"], "methods");
+    assert_eq!(methods["version"], engine_version());
+    let topics = methods["topics"].as_array().unwrap();
+    let mut count = 0;
+    for topic in topics {
+        for method in topic["methods"].as_array().unwrap() {
+            let page: Value =
+                serde_json::from_str(&method_page(method["slug"].as_str().unwrap())).unwrap();
+            assert_eq!(page["type"], "method", "{method}");
+            assert_eq!(page["page"]["name"], method["name"]);
+            assert_eq!(page["page"]["topic"], topic["name"]);
+            count += 1;
+        }
+    }
+    assert_eq!((topics.len(), count), (17, 98));
+    let named: Value = serde_json::from_str(&method_page("Adjustment sets")).unwrap();
+    assert_eq!(named["page"]["slug"], "adjustment-sets");
+    let none: Value = serde_json::from_str(&method_page("Nothing of the kind")).unwrap();
+    assert_eq!(none["type"], "error");
+
+    let language: Value = serde_json::from_str(&language_index()).unwrap();
+    assert_eq!(language["type"], "language");
+    let pages = language["pages"].as_array().unwrap();
+    assert_eq!(pages.len(), 18);
+    for one in pages {
+        let page: Value =
+            serde_json::from_str(&language_page(one["slug"].as_str().unwrap())).unwrap();
+        assert_eq!(page["type"], "language_page", "{one}");
+        assert_eq!(page["page"]["name"], one["name"]);
+    }
+    let by_word: Value = serde_json::from_str(&language_page("NA")).unwrap();
+    assert_eq!(by_word["page"]["name"], "Missing values");
+    let none: Value = serde_json::from_str(&language_page("Nothing of the kind")).unwrap();
+    assert_eq!(none["type"], "error");
 }
 
 /// A message of the Language Server Protocol, as an editor sends it.

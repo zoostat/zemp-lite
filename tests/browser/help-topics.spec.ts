@@ -86,6 +86,8 @@ test("Topics holds sections that fold, each with its count, by the mouse and by 
   // Help, first opened after a start: every section closed, each with its count.
   await expect(topics(page).getByRole("heading", { level: 3 })).toHaveText([
     "Start here",
+    /^▸\s*Methods\s*98$/,
+    /^▸\s*The language\s*18$/,
     /^▸\s*Packages\s*14$/,
     /^▸\s*Functions\s*282$/,
     /^▸\s*Errors and warnings\s*154$/,
@@ -99,6 +101,8 @@ test("Topics holds sections that fold, each with its count, by the mouse and by 
   // Unfolded: the packages and the codes, each section open, with its count.
   await expect(topics(page).getByRole("heading", { level: 3 })).toHaveText([
     "Start here",
+    /^▸\s*Methods\s*98$/,
+    /^▸\s*The language\s*18$/,
     /^▾\s*Packages\s*14$/,
     /^▸\s*Functions\s*282$/,
     /^▾\s*Errors and warnings\s*154$/,
@@ -135,6 +139,23 @@ test("Topics holds sections that fold, each with its count, by the mouse and by 
   const codes = listOf(page, "The codes of Z01xx").getByRole("button");
   await expect(codes).toHaveCount(10);
   await expect(codes.first()).toHaveText(/^Z0101\s*no such name$/);
+
+  // The methods (release 0.4, step 4): the topics as the engine lists them, each folded to
+  // its name with its count; a topic unfolds to its methods.
+  await press(head(page, "Methods"));
+  const subjects = listOf(page, "Methods").locator("> li > button");
+  await expect(subjects).toHaveCount(17);
+  await expect(subjects.nth(3)).toHaveText(/^▸\s*Causal graphs\s*7$/);
+  await press(subjects.nth(3));
+  await expect(listOf(page, "The methods of Causal graphs").getByRole("button")).toHaveCount(7);
+  await press(head(page, "Methods"));
+  // The language: its pages, a title's code in the code's type.
+  await press(head(page, "The language"));
+  await expect(listOf(page, "The language").getByRole("button")).toHaveCount(18);
+  await expect(
+    listOf(page, "The language").getByRole("button", { name: "for loops" }).locator("code"),
+  ).toHaveText("for");
+  await press(head(page, "The language"));
 
   // By the keyboard: Enter and Space on a head fold and unfold it.
   await head(page, "Errors and warnings").focus();
@@ -306,6 +327,8 @@ test("beside a function's page Topics holds its package, the open function marke
   await expect(shown(page).getByRole("heading", { level: 3 })).toHaveText("t_test");
   await expect(topics(page).getByRole("heading", { level: 3 })).toHaveText([
     "Start here",
+    /^▸\s*Methods\s*98$/,
+    /^▸\s*The language\s*18$/,
     /^▾\s*Packages\s*14$/,
     /^▸\s*Functions\s*282$/,
     /^▾\s*Errors and warnings\s*154$/,

@@ -7,6 +7,7 @@
   import Named from "../theme/Named.svelte";
   import type { ListPage } from "./pages";
   import { pieces } from "./read";
+  import Titled from "./Titled.svelte";
 
   let {
     list,
@@ -52,12 +53,12 @@
                 <button
                   class="link"
                   class:title={list.titles}
-                  aria-label={called}
-                  title="Open the page of {called}"
+                  aria-label={called.replaceAll("`", "")}
+                  title="Open the page of {called.replaceAll('`', '')}"
                   onclick={() => onopen(row.to)}
-                  ><span class:mono={!list.titles}>{row.name}</span>{#if row.of !== undefined}<span
-                      class="of">{row.of}</span
-                    >{/if}</button
+                  >{#if list.titles}<span><Titled text={row.name} /></span>{:else}<span class="mono"
+                      >{row.name}</span
+                    >{/if}{#if row.of !== undefined}<span class="of">{row.of}</span>{/if}</button
                 >
               </th>
               <!-- The one line as the engine words it, what it sets between backticks as code. -->

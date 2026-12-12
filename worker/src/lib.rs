@@ -120,6 +120,33 @@ pub fn explained_codes() -> String {
     zeff_web::explained_codes()
 }
 
+/// The index of the methods (open decision #211, stage 2; Zeff 0.10.0), as a line of JSON of
+/// type `methods`: the engine's version and its topics in order, each with its methods by
+/// name, file name, one line and call; or of type `error` where the index did not build. It
+/// needs no project.
+pub fn methods_index() -> String {
+    zeff_web::methods()
+}
+
+/// The page of a method, by its name or its file name, as a line of JSON of type `method`,
+/// every part of the page apart and the page as printed; or of type `error` for a name no
+/// method has.
+pub fn method_page(name: &str) -> String {
+    zeff_web::method(name)
+}
+
+/// The pages of the language (#211, item 8), as a line of JSON of type `language`: each by
+/// name, file name, one line and the words of the language it is found by.
+pub fn language_index() -> String {
+    zeff_web::language()
+}
+
+/// A page of the language, by its name, its file name or a word of the language it is found
+/// by (`NA`, `for`), as a line of JSON of type `language_page`; or of type `error`.
+pub fn language_page(name: &str) -> String {
+    zeff_web::language_page(name)
+}
+
 /// The index of the help, as a line of JSON of type `helpIndex` (`index::help_index`): the
 /// packages shipped with their functions, each with its one-line summary and its R and Stata
 /// names, and the shipped datasets. It needs no project. Where the registry did not build,

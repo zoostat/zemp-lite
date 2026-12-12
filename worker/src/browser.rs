@@ -235,6 +235,32 @@ pub fn codes_explained() -> String {
     crate::explained_codes()
 }
 
+/// The index of the methods, as a line of JSON. Named apart from `zeff-web`'s own `methods`,
+/// which the engine's browser crate exports into the same module; so are the three below.
+#[wasm_bindgen(js_name = methodsIndex)]
+pub fn methods_index() -> String {
+    crate::methods_index()
+}
+
+/// The page of a method, by its name or its file name, as a line of JSON.
+#[wasm_bindgen(js_name = methodPage)]
+pub fn method_page(name: &str) -> String {
+    crate::method_page(name)
+}
+
+/// The pages of the language, as a line of JSON.
+#[wasm_bindgen(js_name = languageIndex)]
+pub fn language_index() -> String {
+    crate::language_index()
+}
+
+/// A page of the language, by its name, its file name or a word of the language, as a line
+/// of JSON.
+#[wasm_bindgen(js_name = languagePage)]
+pub fn language_page(name: &str) -> String {
+    crate::language_page(name)
+}
+
 /// The index of the help, as a line of JSON: the packages, their functions and the datasets.
 #[wasm_bindgen(js_name = helpIndex)]
 pub fn help_index() -> String {

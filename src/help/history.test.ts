@@ -118,5 +118,19 @@ describe("the history of the Help place", () => {
     expect(called(HOME)).toBe("Home");
     expect(called(name("t_test"))).toBe("t_test");
     expect(called(code("Z0402"))).toBe("Z0402");
+    // A method or a page of the language by its title, the backticks of its code set aside.
+    expect(called({ kind: "method", name: null })).toBe("Methods");
+    expect(called({ kind: "method", name: "Adjustment sets" })).toBe("Adjustment sets");
+    expect(called({ kind: "language", name: null })).toBe("The language");
+    expect(called({ kind: "language", name: "`for` loops" })).toBe("for loops");
+  });
+
+  it("tells a method from a page of the language of the same title, and either from its list", () => {
+    const method: Stop = { kind: "method", name: "Missing values" };
+    const page: Stop = { kind: "language", name: "Missing values" };
+    expect(same(method, page)).toBe(false);
+    expect(same(method, { kind: "method", name: "Missing values" })).toBe(true);
+    expect(same(method, { kind: "method", name: null })).toBe(false);
+    expect(same({ kind: "language", name: null }, { kind: "language", name: null })).toBe(true);
   });
 });

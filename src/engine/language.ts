@@ -8,7 +8,14 @@
 import type { Project } from "../project/projects";
 import { Session } from "../project/session";
 import type { Engine } from "./engine";
-import type { CodeFamily, HelpIndex } from "./messages";
+import type {
+  CodeFamily,
+  HelpIndex,
+  LanguageIndex,
+  LanguagePage,
+  MethodPage,
+  MethodsIndex,
+} from "./messages";
 
 /** A place in a document, as the protocol has it: lines and UTF-16 columns from 0. */
 export interface Position {
@@ -176,6 +183,30 @@ export class Language {
   async codes(): Promise<CodeFamily[]> {
     await this.start();
     return this.#engine.codes();
+  }
+
+  /** The index of the methods, from the language worker. */
+  async methodsIndex(): Promise<MethodsIndex> {
+    await this.start();
+    return this.#engine.methodsIndex();
+  }
+
+  /** A method's page, from the language worker. */
+  async methodPage(name: string): Promise<MethodPage> {
+    await this.start();
+    return this.#engine.methodPage(name);
+  }
+
+  /** The pages of the language, from the language worker. */
+  async languageIndex(): Promise<LanguageIndex> {
+    await this.start();
+    return this.#engine.languageIndex();
+  }
+
+  /** A page of the language, from the language worker. */
+  async languagePage(name: string): Promise<LanguagePage> {
+    await this.start();
+    return this.#engine.languagePage(name);
   }
 
   /** A code's explained page, from the language worker. */

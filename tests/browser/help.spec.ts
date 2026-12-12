@@ -138,6 +138,8 @@ test("the Help place has the page's outline at its left, each section gone to an
   await expect(outline(page).getByRole("button")).toHaveText([
     "Zeff",
     "Zemp Lite",
+    "Methods",
+    "The language",
     "Packages",
     "Errors and warnings",
     "Using Zemp Lite",

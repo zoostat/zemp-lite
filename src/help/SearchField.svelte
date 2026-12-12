@@ -25,7 +25,15 @@
     words: page.line,
     to: { kind: "using", page: page.slug },
   }));
-  const entries = $derived(entriesOf(workspace.helpIndex, workspace.helpCodes, own));
+  const entries = $derived(
+    entriesOf(
+      workspace.helpIndex,
+      workspace.helpCodes,
+      own,
+      workspace.helpMethods,
+      workspace.helpLanguage,
+    ),
+  );
   let typed = $state("");
   let open = $state(false);
   /** The match marked, by its place in the list; none until an arrow marks one. */
@@ -51,6 +59,8 @@
     dataset: "dataset",
     code: "code",
     page: "page",
+    method: "method",
+    language: "language",
   } as const;
 
   /** The one line of a match in three: before the word that matched, the word, and after. */
@@ -164,7 +174,11 @@
         >
           <span class="kind">{KINDS[one.kind]}</span>
           <span class="what">
-            <span class="name" class:mono={one.kind !== "page"}>{one.name}</span>
+            <span
+              class="name"
+              class:mono={one.kind !== "page" && one.kind !== "method" && one.kind !== "language"}
+              >{one.name}</span
+            >
             <!-- A function of a name that has two says which it is, before its package (#215). -->
             {#if one.of !== undefined}<span class="form">{one.of}</span>{/if}
             {#if one.packages.length > 0}

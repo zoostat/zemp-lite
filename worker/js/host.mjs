@@ -34,6 +34,11 @@
 //   { type: "codes" }                   every code with an explained page (needs no project)
 //   { type: "helpIndex" }               the index of the help: the packages shipped, their
 //                                       functions and the datasets (needs no project)
+//   { type: "methodsIndex" }            the index of the methods, by topic (needs no project)
+//   { type: "methodPage", name }        a method's page, by its name or file name
+//   { type: "languageIndex" }           the pages of the language (needs no project)
+//   { type: "languagePage", name }      a page of the language, by its name, its file name
+//                                       or a word of the language it is found by
 //   { type: "frame", name }             a frame of the last run, by the name of its binding
 //   { type: "read", path }              a file of the project: one put in, or one a run wrote
 //   { type: "remove", path }            forget a file of the project, or a folder with all it
@@ -78,6 +83,15 @@
 //                                       { name, summary, names }, each name of R or of Stata
 //                                       { of, name, shown, from }; each dataset { name, title,
 //                                       summary }
+//   { type: "methodsIndex", version, topics }   the answer to `methodsIndex`: each topic
+//                                       { name, slug, methods }, each method { name, slug,
+//                                       summary, call }
+//   { type: "methodPage", page }        the answer to `methodPage`: the page's parts, as the
+//                                       engine's `method` gives them, `text` what it prints
+//   { type: "languageIndex", version, pages }   the answer to `languageIndex`: each page
+//                                       { name, slug, summary, words }
+//   { type: "languagePage", page }      the answer to `languagePage`, as `language_page`
+//                                       gives it; a name neither has is an `error`
 //   { type: "dependencies", statements } the answer to `dependencies`:
 //                                       [{ line, makes, reads, seeds, needs }]
 //   { type: "frame", name, bytes }      the frame as an Arrow stream, in a Uint8Array whose
@@ -143,6 +157,25 @@ export function serve(engine, port, deviceBytes) {
     }
     if (said.type === "helpIndex") {
       answer(JSON.parse(engine.helpIndex()));
+      return;
+    }
+    // The methods and the language (#211, stage 2): each index, and a page of either, under
+    // a type of its own, so that a page asked for is told from the language server's answers.
+    if (said.type === "methodsIndex") {
+      answer({ ...JSON.parse(engine.methodsIndex()), type: "methodsIndex" });
+      return;
+    }
+    if (said.type === "languageIndex") {
+      answer({ ...JSON.parse(engine.languageIndex()), type: "languageIndex" });
+      return;
+    }
+    if (said.type === "methodPage" || said.type === "languagePage") {
+      const found = JSON.parse(
+        said.type === "methodPage"
+          ? engine.methodPage(String(said.name))
+          : engine.languagePage(String(said.name)),
+      );
+      answer(found.type === "error" ? found : { type: said.type, page: found.page });
       return;
     }
     if (said.type === "statements") {

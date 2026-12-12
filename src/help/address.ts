@@ -4,7 +4,8 @@
 // the page named. The address is the app's with `#/help` and, after it, the page: nothing
 // (Home); `using/<page>`; `name/<name>`, and for one function of a name with two (#215) its
 // package and what it is called on after it; `packages`; `package/<name>`; `codes` or
-// `codes/<family>`; `code/<code>`.
+// `codes/<family>`; `code/<code>`; and from release 0.4 (step 4) `methods` or
+// `methods/<method>`, `language` or `language/<page>`, a method or a page by its name.
 import { usingPage } from "../using/pages";
 import { HOME, type Stop } from "./history";
 
@@ -52,6 +53,10 @@ export function stopOf(hash: string): Stop | null {
       return only({ kind: "codes", family: first ?? null }, 1);
     case "code":
       return first === null || first === undefined ? HOME : only({ kind: "code", code: first }, 1);
+    case "methods":
+      return only({ kind: "method", name: first ?? null }, 1);
+    case "language":
+      return only({ kind: "language", name: first ?? null }, 1);
     default:
       return HOME;
   }
@@ -78,5 +83,9 @@ export function addressOf(stop: Stop): string {
       return stop.family === null ? after("codes") : after("codes", stop.family);
     case "code":
       return after("code", stop.code);
+    case "method":
+      return stop.name === null ? after("methods") : after("methods", stop.name);
+    case "language":
+      return stop.name === null ? after("language") : after("language", stop.name);
   }
 }

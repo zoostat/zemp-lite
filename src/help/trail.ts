@@ -1,14 +1,16 @@
 // The trail at the head of a page of Help (release 0.2.3, steps 3b and 9c; open decision #211,
 // part 3 and item 13): where the page stands, each step before the last a link. It stands
 // beside **Home** and begins with the first step under it: _Packages › stats › t_test_;
-// _Errors and warnings › Z01xx › Z0101_; _Using Zemp Lite › Finding help_. Home itself has no
+// _Errors and warnings › Z01xx › Z0101_; _Using Zemp Lite › Finding help_; _Methods ›
+// Adjustment sets_; _The language › for loops_. Home itself has no
 // trail: its button is marked as the page open. The steps are worked out from the index of
 // the help and the codes by family, which are the engine's; a page the index does not know (a
 // function of a later release, a name mistyped) is its own name alone.
 import type { CodeFamily, HelpIndex } from "../engine/messages";
 import { USING_TITLE, usingPage } from "../using/pages";
 import { formed } from "./forms";
-import { CODES, type Stop } from "./history";
+import { LANGUAGE, METHODS } from "./methods";
+import { CODES, untitled, type Stop } from "./history";
 
 /**
  * A step of the trail: its words; the page it opens, or none for the page shown, which is
@@ -92,6 +94,14 @@ export function trailOf(
             word(USING_TITLE, { kind: "using", page: null }),
             word(usingPage(stop.page)?.title ?? stop.page, null),
           ];
+    case "method":
+      return stop.name === null
+        ? [word(METHODS, null)]
+        : [word(METHODS, { kind: "method", name: null }), word(untitled(stop.name), null)];
+    case "language":
+      return stop.name === null
+        ? [word(LANGUAGE, null)]
+        : [word(LANGUAGE, { kind: "language", name: null }), word(untitled(stop.name), null)];
     case "code": {
       const family = familyOf(families, stop.code);
       return [

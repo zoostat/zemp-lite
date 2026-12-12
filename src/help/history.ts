@@ -6,13 +6,18 @@
 import { USING_TITLE, usingPage } from "../using/pages";
 import type { HelpIndex } from "../engine/messages";
 import { formed, sameForm, type Form } from "./forms";
+import { LANGUAGE, METHODS } from "./methods";
+
+/** A title as words alone, without the backticks it sets code between: "`for` loops", "for loops". */
+export const untitled = (title: string): string => title.replaceAll("`", "");
 
 /**
  * A page of the Help place: Home, where Help starts; what `zeff help <name>` prints for a
  * name (a function's page or a dataset's), and, where the name has two functions (#215),
  * one of them by its `form`, the bare name being the chooser of the two; a package's page, its functions listed from the
  * index of the help; the codes by family, shown from one family where one is named; a
- * code's explained page; or a page of the app's own, Using Zemp Lite.
+ * code's explained page; a page of the app's own, Using Zemp Lite; a method's page or a page
+ * of the language, or the list of either.
  */
 export type Stop =
   | { kind: "home" }
@@ -23,7 +28,14 @@ export type Stop =
   | { kind: "codes"; family: string | null }
   | { kind: "code"; code: string }
   /** A page of Using Zemp Lite, by the name of its file; or, with none, the list of them. */
-  | { kind: "using"; page: string | null };
+  | { kind: "using"; page: string | null }
+  /**
+   * A method's page, by its name; or, with none, the methods by topic (release 0.4, step 4;
+   * #211, stage 2).
+   */
+  | { kind: "method"; name: string | null }
+  /** A page of the language, by its name; or, with none, the list of them (#211, item 8). */
+  | { kind: "language"; name: string | null };
 
 /** What the page of the codes by family is called, in the trail and on its buttons. */
 export const CODES = "Errors and warnings";
@@ -61,6 +73,10 @@ export function same(a: Stop, b: Stop): boolean {
       return b.kind === "code" && a.code === b.code;
     case "using":
       return b.kind === "using" && a.page === b.page;
+    case "method":
+      return b.kind === "method" && a.name === b.name;
+    case "language":
+      return b.kind === "language" && a.name === b.name;
   }
 }
 
@@ -123,5 +139,9 @@ export function called(stop: Stop, index: HelpIndex | null = null): string {
       return stop.code;
     case "using":
       return stop.page === null ? USING_TITLE : (usingPage(stop.page)?.title ?? stop.page);
+    case "method":
+      return stop.name === null ? METHODS : untitled(stop.name);
+    case "language":
+      return stop.name === null ? LANGUAGE : untitled(stop.name);
   }
 }
