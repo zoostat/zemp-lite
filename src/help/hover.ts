@@ -55,9 +55,9 @@ export function equivalentsIn(hover: string): string | null {
 
 /**
  * What the engine's index says a function matches, written as a page writes it, for a function
- * whose page has no such sentence yet (`reg`, in Zeff 0.9.0): the names the catalogue gives
- * it, R's and then Stata's, each as the index shows it. The names a page merely mentions in
- * its examples are left out. `null` where the catalogue names none.
+ * whose page has no such sentence (`reg`, until Zeff 0.10.0, from which every page has it): the
+ * names the catalogue gives it, R's and then Stata's, each as the index shows it. The names a
+ * page merely mentions in its examples are left out. `null` where the catalogue names none.
  */
 export function equivalentsOf(names: readonly ForeignName[]): string | null {
   const of = (which: ForeignName["of"]) => [

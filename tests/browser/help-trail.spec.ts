@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import { expect, faintText, smallestText, test, useExample } from "./support";
 
-const READY = "engine Zeff 0.9.0 ready";
+const READY = "engine Zeff 0.10.0 ready";
 const file = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
 
 async function scratch(page: Page, press: (target: ReturnType<Page["locator"]>) => Promise<void>) {
@@ -58,7 +58,7 @@ const rows = async (page: Page, within = shown(page)) =>
     ),
   );
 
-/** What the released `zeff help <package>` printed: each function with its one line. */
+/** What the released `zeff help package <package>` printed: each function with its one line. */
 const printed = (name: string) =>
   file(`tests/scripts/packages/${name}.txt`)
     .split("\n")
@@ -86,7 +86,7 @@ test("the trail says where a page stands, and each step opens its page", async (
   await expect(shown(page).getByRole("heading", { level: 3 })).toHaveText("stats");
   await expect(
     shown(page).getByRole("list", { name: "Facts of stats" }).getByRole("listitem"),
-  ).toHaveText(["package · tier 1", "14 functions in Zeff 0.9.0"]);
+  ).toHaveText(["package · tier 1", "15 functions in Zeff 0.10.0"]);
   expect(await rows(page)).toEqual(printed("stats"));
   // A function of the list opens its page; the steps went into the history, one by one.
   await press(shown(page).getByRole("button", { name: "anova", exact: true }));
@@ -105,7 +105,7 @@ test("the trail says where a page stands, and each step opens its page", async (
   await expect(title(page)).toHaveText("Packages");
   await expect.poll(() => reads(page)).toBe("Packages");
   await expect(shown(page).getByRole("heading", { level: 3 })).toHaveText("Packages");
-  await expect(shown(page).getByRole("row")).toHaveCount(11);
+  await expect(shown(page).getByRole("row")).toHaveCount(14);
   await expect(onThisPage(page)).toHaveCount(0);
   await press(back(page));
   await expect(title(page)).toHaveText("t_test");
@@ -130,21 +130,30 @@ test("a package has a page of its own, apart from the function of its name", asy
   press,
 }) => {
   await scratch(page, press);
-  // `plot` typed is the name of the functions, as `zeff help plot` prints them: it names two
-  // (#215), and the chooser of the two is shown; its package is a step away.
+  // `plot` typed is the name of the functions, as `zeff help plot` prints them: it names
+  // three (#215; the third, of `identify`, from Zeff 0.10.0), and the chooser of the three is
+  // shown; each of its two packages is a step away.
   await ask(page, "plot");
-  await expect.poll(() => reads(page)).toBe("Packages › plot › plot");
-  await expect(shown(page)).toContainText("plot is two functions.");
-  await press(step(page, "plot"));
+  await expect.poll(() => reads(page)).toBe("Packages › plot · identify › plot");
+  await expect(shown(page)).toContainText(
+    "plot is three functions. Choose one by what it is called on.",
+  );
+  await press(step(page, "identify"));
+  await expect.poll(() => reads(page)).toBe("Packages › identify");
+  expect(await rows(page)).toEqual(printed("identify"));
+  await press(back(page));
+  await expect.poll(() => reads(page)).toBe("Packages › plot · identify › plot");
+  // The first step of the name `plot` is the package; the last is the page itself.
+  await press(trail(page).getByRole("button", { name: "plot", exact: true }).first());
   await expect.poll(() => reads(page)).toBe("Packages › plot");
   await expect(
     shown(page).getByRole("list", { name: "Facts of plot" }).getByRole("listitem"),
-  ).toHaveText(["package · tier 1", "35 functions in Zeff 0.9.0"]);
+  ).toHaveText(["package · tier 1", "36 functions in Zeff 0.10.0"]);
   const listed = await rows(page);
-  expect(listed).toHaveLength(35);
+  expect(listed).toHaveLength(36);
   expect(listed.map(([name]) => name)).toEqual(expect.arrayContaining(["plot", "text", "points"]));
   // Four names are listed twice, the package having two functions of each, every one a row.
-  expect(new Set(listed.map(([name]) => name)).size).toBe(31);
+  expect(new Set(listed.map(([name]) => name)).size).toBe(32);
   expect(listed.filter(([name]) => name === "plot")).toHaveLength(2);
   // One of the two functions from its package's page, and back: pages of the history.
   await press(shown(page).getByRole("button", { name: "plot · of a frame", exact: true }));
@@ -152,7 +161,7 @@ test("a package has a page of its own, apart from the function of its name", asy
   await press(back(page));
   await expect.poll(() => reads(page)).toBe("Packages › plot");
   await press(back(page));
-  await expect.poll(() => reads(page)).toBe("Packages › plot › plot");
+  await expect.poll(() => reads(page)).toBe("Packages › plot · identify › plot");
 
   // A name that is a package's alone opens the package's page from the field.
   await ask(page, "regress");
@@ -164,11 +173,12 @@ test("a package has a page of its own, apart from the function of its name", asy
   await press(step(page, "datasets"));
   await expect(
     shown(page).getByRole("list", { name: "Facts of datasets" }).getByRole("listitem"),
-  ).toHaveText(["package · tier 1", "2 functions in Zeff 0.9.0", "4 datasets"]);
+  ).toHaveText(["package · tier 1", "2 functions in Zeff 0.10.0", "5 datasets"]);
   const parts = shown(page).locator("section");
   expect((await rows(page, parts.nth(0))).map(([name]) => name)).toEqual(["dataset", "datasets"]);
   await expect(parts.nth(1).getByRole("heading", { level: 4 })).toHaveText("Datasets");
   expect((await rows(page, parts.nth(1))).map(([name]) => name)).toEqual([
+    "engagement",
     "firms",
     "sleep",
     "staff",
@@ -196,14 +206,14 @@ test("the codes by family are a page, and a code stands under its family", async
   await expect.poll(() => reads(page)).toBe("Errors and warnings");
   await expect(
     shown(page).getByRole("list", { name: "Facts of Errors and warnings" }).getByRole("listitem"),
-  ).toHaveText(["148 codes", "12 families"]);
+  ).toHaveText(["154 codes", "12 families"]);
   const families = shown(page).getByRole("heading", { level: 4 });
   await expect(families).toHaveCount(12);
   await expect(families.first()).toHaveText(/^Z00xx\s*Errors a script raises itself$/);
   await expect(families.nth(1)).toHaveText(
     /^Z01xx\s*Names: variables, bindings, functions, packages$/,
   );
-  expect(await rows(page)).toHaveLength(148);
+  expect(await rows(page)).toHaveLength(154);
   expect((await rows(page, shown(page).locator("section").nth(1)))[0]).toEqual([
     "Z0101",
     "no such name",
@@ -274,12 +284,12 @@ for (const theme of ["light", "dark"] as const) {
 
     // The two lists, as painted.
     await press(step(page, "stats"));
-    await expect(shown(page).getByRole("row")).toHaveCount(14);
+    await expect(shown(page).getByRole("row")).toHaveCount(15);
     expect(await smallestText(page)).toBeGreaterThanOrEqual(12.5);
     expect(await faintText(shown(page))).toEqual([]);
     await ask(page, "Z0101");
     await press(step(page, "Errors and warnings"));
-    await expect(shown(page).getByRole("row")).toHaveCount(148);
+    await expect(shown(page).getByRole("row")).toHaveCount(154);
     expect(await smallestText(page)).toBeGreaterThanOrEqual(12.5);
     expect(await faintText(shown(page))).toEqual([]);
 

@@ -53,9 +53,9 @@ async function opened(t, deviceBytes) {
 const bytes = (text) => new TextEncoder().encode(text);
 const text = (some) => new TextDecoder().decode(some);
 
-test("the engine in the worker is the released Zeff 0.9.0", async (t) => {
+test("the engine in the worker is the released Zeff 0.10.0", async (t) => {
   const { next } = started(t, 0);
-  assert.deepEqual(await next("ready"), { type: "ready", version: "0.9.0" });
+  assert.deepEqual(await next("ready"), { type: "ready", version: "0.10.0" });
 });
 
 test("a run tells its steps and what it prints, then its outcome", async (t) => {
@@ -106,7 +106,7 @@ test("a run tells its steps and what it prints, then its outcome", async (t) => 
   assert.equal(pieces.map((piece) => piece.stderr).join(""), done.stderr);
 });
 
-test("the example prints, in the worker, what `zeff run` 0.9.0 prints, byte for byte", async (t) => {
+test("the example prints, in the worker, what `zeff run` 0.10.0 prints, byte for byte", async (t) => {
   const example = path.resolve(here, "..", "..", "tests", "scripts", "example");
   const read = (file) => fs.readFileSync(path.join(example, file), "utf8");
   const { worker, said, next } = await opened(t, 0);
@@ -247,7 +247,7 @@ test("the index of the help is given without a project: the packages, their func
   worker.postMessage({ type: "helpIndex", id: 6 });
   const index = await next("helpIndex");
   assert.equal(index.id, 6);
-  assert.equal(index.engine, "0.9.0");
+  assert.equal(index.engine, "0.10.0");
   assert.deepEqual(
     index.packages.map((one) => one.name),
     [
@@ -260,11 +260,14 @@ test("the index of the help is given without a project: the packages, their func
       "stats",
       "plot",
       "datasets",
+      "publish",
       "regress",
       "glm",
+      "measure",
+      "identify",
     ],
   );
-  // A package's functions are those the released `zeff help stats` lists, in its order.
+  // A package's functions are those the released `zeff help package stats` lists, in its order.
   const printed = fs
     .readFileSync(path.join(root, "tests/scripts/packages/stats.txt"), "utf8")
     .split("\n")
@@ -280,15 +283,31 @@ test("the index of the help is given without a project: the packages, their func
     .find((one) => one.name === "regress")
     .functions.find((one) => one.name === "reg");
   assert.ok(reg.summary.length > 0);
+  // Its page has the table of Coming from R or Stata from Zeff 0.10.0: the page's names, in
+  // its order, then the one of the catalogue's it does not give.
   assert.deepEqual(reg.names, [
-    { of: "R", name: "lm", shown: "lm()", from: "catalogue" },
-    { of: "R", name: "feols", shown: "fixest::feols()", from: "catalogue" },
-    { of: "Stata", name: "regress", shown: "regress", from: "catalogue" },
+    { of: "R", name: "lm", shown: "lm()", from: "page" },
+    { of: "Stata", name: "regress", shown: "regress", from: "page" },
+    { of: "R", name: "vcovHC", shown: "sandwich::vcovHC()", from: "page" },
+    { of: "Stata", name: "vce", shown: "vce()", from: "page" },
+    { of: "R", name: "feols", shown: "fixest::feols()", from: "page" },
+    { of: "Stata", name: "areg", shown: "areg", from: "page" },
+    { of: "Stata", name: "absorb", shown: "absorb()", from: "page" },
     { of: "Stata", name: "reghdfe", shown: "reghdfe", from: "catalogue" },
   ]);
+  // What a function is called on, in the engine's words (Zeff 0.10.0), which tell two
+  // functions of one name apart.
+  assert.equal(reg.called, "of a frame");
+  assert.deepEqual(
+    index.packages
+      .flatMap((one) => one.functions.map((each) => [one.name, each]))
+      .filter(([, each]) => each.name === "plot")
+      .map(([home, each]) => `${home}: ${each.called}`),
+    ["plot: of a frame", "plot: of a result", "identify: of a causal graph"],
+  );
   assert.deepEqual(
     index.datasets.map((one) => one.name),
-    ["firms", "sleep", "staff", "wages"],
+    ["engagement", "firms", "sleep", "staff", "wages"],
   );
 });
 
@@ -308,7 +327,7 @@ test("the codes with an explained page are given by family, without a project", 
   });
   assert.equal(
     codes.families.reduce((sum, one) => sum + one.codes.length, 0),
-    148,
+    154,
   );
 });
 
@@ -381,6 +400,12 @@ test("a plot of the last run is laid out at a size, as export writes it, and not
       [20, "shape"],
       [21, null],
     ],
+  );
+  // The script gives none of them a theme (Zeff 0.10.0, open decision #349): each says so,
+  // and is listed with the theme `export` writes it in.
+  assert.deepEqual(
+    done.plots.map((one) => [one.theme, one.themed, one.mode]),
+    Array.from({ length: 4 }, () => ["journal", false, undefined]),
   );
   said.length = 0;
   // The size in millimetres that `export` was given for the kept figures.
@@ -464,6 +489,17 @@ test("a function's help page is given as `zeff help` prints it, or the engine's 
     found.page,
     fs.readFileSync(path.join(root, "tests/scripts/help-summary.txt"), "utf8"),
   );
+  // A name with two functions prints a chooser of them (Zeff 0.10.0); one of them is asked
+  // for by what it is called on, and its page says which it is.
+  assert.match(found.page, /^summary is two functions\. Choose one by what it is called on\.\n/);
+  worker.postMessage({ type: "help", id: 10, name: "summary of a frame" });
+  const one = await next("help");
+  assert.equal(one.id, 10);
+  assert.equal(
+    one.page,
+    fs.readFileSync(path.join(root, "tests/scripts/help-summary-of-a-frame.txt"), "utf8"),
+  );
+  assert.match(one.page, /^summary · of a frame — Table of N, missing, mean, SD, min and max {2,}/);
   worker.postMessage({ type: "help", id: 9, name: "nosuch" });
   const none = await next("help");
   assert.equal(none.page, null);

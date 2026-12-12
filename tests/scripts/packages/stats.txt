@@ -1,4 +1,4 @@
-stats · tier 1 · 14 of 15 functions in this release
+stats · tier 1 · 15 of 15 functions in this release
 
   t_test            t-tests for one mean, two groups or paired measurements
   proportion_test   Test of one or two proportions
@@ -7,6 +7,7 @@ stats · tier 1 · 14 of 15 functions in this release
   kruskal_test      Kruskal–Wallis rank-sum test across several groups
   variance_test     Test of equal variances across groups
   fisher_test       Fisher's exact test of independence in a cross-table
+  mcnemar_test      McNemar's test of two paired proportions
   shapiro_test      Shapiro–Wilk test of normality
   ks_test           Kolmogorov–Smirnov test of a variable against a distribution
   anova             Analysis of variance: one-way across groups, or factorial from a formula

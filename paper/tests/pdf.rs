@@ -10,15 +10,16 @@ use std::process::{Command, Stdio};
 use zemp_paper::Paper;
 
 /// The sample paper's PDF with no time written into it: what **Export PDF…** saves.
-const TIMELESS: &str = "0ded0ab4aadd399d60ea09196a6cc0fd89c223bfda2e5cda56ec3e8089d7ad1a";
+const TIMELESS: &str = "dd504cfd574506cc5cdbb98028b23ed741733c6ce1ca7e7b5667654c16d9daf8";
 /// The time of the comparison with the desktop Typst: 1 December 2026, 12:00 UTC.
 const AT: i64 = 1_796_126_400;
 /// The file `typst compile` 0.15.1 writes for the sample at that time, from these fonts alone
 /// (`--root examples/scratch --ignore-system-fonts --ignore-embedded-fonts --font-path
 /// paper/fonts --creation-timestamp 1796126400`), taken from the desktop Typst built from the
-/// published crate with its own lock file: on 27 November 2026, and again on 3 December 2026
-/// for the sample's figure as release 0.3.2 draws it (see-through points and the fitted line).
-const DESKTOP: &str = "872c821846be645ca5b94570a74907e67ad076c4863d9d38c00e30948768bdaa";
+/// published crate with its own lock file: on 27 November 2026, again on 3 December 2026 for
+/// the sample's figure as release 0.3.2 draws it (see-through points and the fitted line), and
+/// on 12 December 2026 for that figure in the fonts of Zeff 0.10.0 (release 0.4, step 2).
+const DESKTOP: &str = "34ef73c5c20bc2e48c7e8fb01406444a81b19e55e892a61205dbf2e30b970fe0";
 
 fn sample() -> Paper {
     let here = env!("CARGO_MANIFEST_DIR");

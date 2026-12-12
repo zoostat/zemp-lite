@@ -12,7 +12,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { expect, test } from "./support";
 
-const READY = "engine Zeff 0.9.0 ready";
+const READY = "engine Zeff 0.10.0 ready";
 const SET = /^Typst 0\.15\.1 · set in \d+ ms$/;
 const MAIN = "paper/paper.typ";
 const TABLE = "paper/table.typ";

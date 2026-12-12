@@ -25,7 +25,12 @@ const sha = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("he
 test("the build carries the engine packed beside the engine, and it is the engine, about a fifth of its size", () => {
   expect(brotliDecompressSync(packed).equals(engine)).toBe(true);
   expect(packed.length).toBeLessThan(engine.length / 4);
-  expect(packed.length).toBeLessThan(3_100_000);
+  // A line a little above the engine's own size, so that a jump is seen where it is made; the
+  // limit itself is R4's, 5 MB packed, which `npm run measure:worker` holds. The engine of
+  // Zeff 0.8.0 packed to 2,918,316 bytes and that of 0.9.0 to 3,069,812, under a line of
+  // 3,100,000; that of 0.10.0, with three packages more, packs to 3,384,521 (release 0.4,
+  // step 2), and the line is moved with it.
+  expect(packed.length).toBeLessThan(3_450_000);
   // The host's function answers for the built files, and for nothing else (release 0.3, step
   // 4: every built file, where 0.2.5 gave it the engine's address alone).
   const routes = JSON.parse(readFileSync(path.join(dist, "_routes.json"), "utf8")) as {
@@ -135,7 +140,7 @@ test.describe("a first visit", () => {
     }
     await open.click();
     await page.getByRole("button", { name: /^Scratch project/ }).click();
-    await expect(page.getByRole("status")).toHaveText("engine Zeff 0.9.0 ready", {
+    await expect(page.getByRole("status")).toHaveText("engine Zeff 0.10.0 ready", {
       timeout: 30_000,
     });
     await page.getByRole("button", { name: "Run", exact: true }).click();

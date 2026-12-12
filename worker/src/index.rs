@@ -458,10 +458,15 @@ fn names_of(homes: &[&Registered]) -> Vec<(Name, From)> {
 /// Every registered function is listed, so a name with two functions (open decision #215:
 /// `histogram` of a frame and of a plot, `min` of values and of a frame's column) is there
 /// twice, in one package or in two. What tells the two apart is the engine's own: `usage`,
-/// the line a page gives under Usage; and `first`, the value the function is called on, with
+/// the line a page gives under Usage (a constant's is its bare name, `PI`, and a block's is
+/// what the catalogue writes for it, `dag { a -> b -> c }`, as pages write them from Zeff
+/// 0.10.0); and `first`, the value the function is called on, with
 /// the `name` the usage writes it by and its `type`, which is the receiver of a method
 /// (`method` true: `data.histogram(var)`) and the first parameter of a function written before
-/// its values (`min(a, b, ...)`); `null` where a function takes no value.
+/// its values (`min(a, b, ...)`); `null` where a function takes no value. And `called`, the
+/// words by which the engine itself tells two functions of a name apart (Zeff 0.10.0): "of a
+/// frame", "of a result", as `zeff help summary` writes them in its chooser and takes them
+/// back in `zeff help summary of a frame`, which prints one function's page.
 pub fn help_index(registry: &Registry, version: &str) -> String {
     let packages: Vec<String> = registry
         .packages_shipped()
@@ -499,11 +504,12 @@ pub fn help_index(registry: &Registry, version: &str) -> String {
                     None => "null".to_string(),
                 };
                 functions.push(format!(
-                    "{{\"name\": {}, \"summary\": {}, \"usage\": {}, \"method\": {}, \"first\": {first}, \"names\": [{}]}}",
+                    "{{\"name\": {}, \"summary\": {}, \"usage\": {}, \"method\": {}, \"first\": {first}, \"called\": {}, \"names\": [{}]}}",
                     json_string(f.spec.name),
                     json_string(&f.doc.summary),
-                    json_string(&f.spec.usage()),
+                    json_string(&zeff_registry::render::usage_text(&f.spec, &f.row)),
                     f.spec.method,
+                    json_string(zeff_engine::help::called_on(&f.spec)),
                     names.join(", ")
                 ));
             }

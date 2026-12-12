@@ -8,7 +8,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, faintText, smallestText, test, useExample } from "./support";
 
-const READY = "engine Zeff 0.9.0 ready";
+const READY = "engine Zeff 0.10.0 ready";
 
 async function scratch(page: Page, press: (target: Locator) => Promise<void>) {
   await page.goto("/");
@@ -46,13 +46,18 @@ test("the field suggests from the second letter: what each match is, its one lin
   await expect(list(page)).toBeHidden();
   await field(page).pressSequentially("m");
   await expect(field(page)).toHaveAttribute("aria-expanded", "true");
-  // `reg`, whose first R name it is, before `anova`, which R also writes with `lm`, and
-  // `posthoc`, whose page writes it in R from Zeff 0.9.0.
-  await expect(options(page)).toHaveCount(3);
+  // `reg`, whose first R name it is, before `summary` of a result, `anova` and `posthoc`,
+  // whose pages write theirs in R with `lm` too (`posthoc` from Zeff 0.9.0, `summary` of a
+  // result from 0.10.0).
+  await expect(options(page)).toHaveCount(4);
   expect(await reads(options(page).first())).toBe(
     "function reg regress Linear regression by least squares, with fixed effects matched R lm()",
   );
-  expect(await reads(options(page).nth(1))).toMatch(/^function anova stats .* matched R lm\(\)$/);
+  expect(await reads(options(page).nth(1))).toBe(
+    "function summary of a result results The printed summary of a result as a table matched R lm()",
+  );
+  expect(await reads(options(page).nth(2))).toMatch(/^function anova stats .* matched R lm\(\)$/);
+  expect(await reads(options(page).nth(3))).toMatch(/^function posthoc stats .* matched R lm\(\)$/);
   // The arrow marks it, the field says which is marked, and Enter opens it.
   await expect(options(page).first()).toHaveAttribute("aria-selected", "false");
   await page.keyboard.press("ArrowDown");
@@ -101,9 +106,14 @@ test("the field suggests from the second letter: what each match is, its one lin
     /^function summary of a result results The printed summary/,
   );
   await field(page).fill("plot");
+  // The three functions of `plot` in the engine's order, those of the package `plot` before
+  // the one of `identify` (Zeff 0.10.0), and then the package of the name.
   expect(await reads(options(page).nth(0))).toMatch(/^function plot of a frame plot /);
   expect(await reads(options(page).nth(1))).toMatch(/^function plot of a result plot /);
-  expect(await reads(options(page).nth(2))).toBe("package plot 35 functions");
+  expect(await reads(options(page).nth(2))).toBe(
+    "function plot of a causal graph identify A causal graph drawn as a figure",
+  );
+  expect(await reads(options(page).nth(3))).toBe("package plot 36 functions");
   await field(page).fill("wages");
   expect(await reads(options(page).first())).toMatch(/^dataset wages Synthetic hourly wages/);
   await page.keyboard.press("ArrowDown");
@@ -315,7 +325,7 @@ for (const theme of ["light", "dark"] as const) {
     expect(await smallestText(page)).toBeGreaterThanOrEqual(12.5);
     expect(await faintText(index(page).locator(".found"))).toEqual([]);
     await field(page).fill("lm");
-    await expect(options(page)).toHaveCount(3);
+    await expect(options(page)).toHaveCount(4);
     expect(await faintText(index(page).locator(".found"))).toEqual([]);
     await page.keyboard.press("ArrowDown");
     expect(await faintText(index(page).locator(".found"))).toEqual([]);

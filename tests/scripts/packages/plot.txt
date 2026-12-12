@@ -1,0 +1,40 @@
+plot · tier 1 · 36 of 36 functions in this release
+
+  plot            Start a layered plot
+  points          Points, one for each row
+  lines           Lines through the rows, in the order of x
+  step            Step lines through the rows, in the order of x
+  area            The area between a line and zero, filled
+  ribbon          The band between two variables, filled
+  hline           Level reference lines, at a value or at each value of a variable
+  vline           Upright reference lines, at a value or at each value of a variable
+  rug             A tick at the margin of the panel for each row
+  bars            A bar from zero at each value of x: as high as y, or as the count of rows
+  tile            A filled rectangle at each row's x and y: heat maps
+  text            The label of each row written at its place
+  scale_x         The scale of the x axis: its kind, limits, breaks and labels
+  scale_y         The scale of the y axis: its kind, limits, breaks and labels
+  scale           The colours, sizes and shapes a plot shows its values as
+  legend          Where the legends of a plot stand
+  labels          The title of a plot and the titles of its axes and legend
+  theme           The theme a figure is drawn by: its type, its lines and its spacing
+  annotate        A text written at a place of the data
+  histogram       A histogram layer: the rows counted in bins along `x`
+  density         A density layer: the kernel estimate of the density of `x`, as a line
+  boxplot         A box plot layer: a box over the values of `y` for each value of `x`
+  errorbars       An interval at each row's `x`, from `low:` to `high:`, with capped ends
+  line            A line plot of a frame: `y` against `x`, the rows joined in the order of `x`
+  bar             A bar chart of a frame: a bar for each value of a variable, as high as its rows
+  scatter         A scatter plot of a frame: a point for each row, with a fitted line if asked
+  histogram       A histogram of a variable of a frame: its values counted in bins
+  density         A density plot of a variable of a frame: a smooth line over its values
+  boxplot         A box plot of a variable of a frame, with a box for each group
+  qq_plot         A quantile-quantile plot: a variable against the quantiles of a distribution
+  heatmap         A heat map of the correlations of several variables with one another
+  coef_plot       The coefficients of one fit or several, with their confidence intervals
+  residual_plot   The residuals of a fitted model, drawn to check it
+  plot            The default plot of a fitted model: its coefficients, or its event study
+  coord           The coordinates of a plot: upright, flipped, of fixed shape, or round a centre
+  facet           A plot parted into panels, one for each value of a variable, or a grid by two
+
+the rest arrive with later releases; `zeff help <name>` says when

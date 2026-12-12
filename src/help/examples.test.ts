@@ -172,7 +172,7 @@ describe("what the engine gave for an example", () => {
         statement(3, "plot · d\n\n  axis   title\n"),
         statement(4, "0.318053\n"),
       ],
-      { plots: [{ line: 3, name: null, kind: "points", theme: "light" }] },
+      { plots: [{ line: 3, name: null, kind: "points", theme: "light", themed: false }] },
     );
     const { ranges } = composed(["a\nb", "c\nd"]);
     expect(givenBy(ran, ranges)).toEqual([

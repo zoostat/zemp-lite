@@ -1,0 +1,4 @@
+publish · tier 1 · 2 of 2 functions in this release
+
+  cite     Citation details, as a table of references
+  report   Publication table of several regressions

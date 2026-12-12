@@ -19,7 +19,7 @@ import type { Run, Statement } from "../output/run";
 
 /** What the document is made from. */
 export interface Scripted {
-  /** The project's name, the script's path in it, and the engine's version (`0.9.0`). */
+  /** The project's name, the script's path in it, and the engine's version (`0.10.0`). */
   project: string;
   script: string;
   engine: string;

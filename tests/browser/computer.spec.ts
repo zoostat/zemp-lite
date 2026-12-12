@@ -7,7 +7,7 @@
 import type { Page } from "@playwright/test";
 import { expect, faintText, notWhole, scriptText, smallestText, test, useExample } from "./support";
 
-const READY = "engine Zeff 0.9.0 ready";
+const READY = "engine Zeff 0.10.0 ready";
 
 const notice = (page: Page) => page.getByTestId("computer-notice");
 const onwards = (page: Page) => page.getByRole("button", { name: "Go on anyway" });

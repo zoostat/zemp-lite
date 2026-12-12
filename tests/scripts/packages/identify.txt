@@ -1,0 +1,11 @@
+identify · tier 3 · 7 of 7 functions in this release
+
+  dag                      A causal graph, written as a block of arrows
+  adjustment_sets          Sufficient adjustment sets from a causal graph
+  check                    A fitted model held against a causal graph
+  exclusion_check          An instrument held against a causal graph
+  instruments              The instruments a causal graph allows for an effect
+  plot                     A causal graph drawn as a figure
+  implied_independencies   The independencies a causal graph implies, which data can contradict
+
+the rest arrive with later releases; `zeff help <name>` says when

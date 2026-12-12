@@ -12,11 +12,15 @@ W0209 otherwise
 W0210 as its page says
 W0211 as its page says
 W0212 otherwise
+W0213 otherwise
 W0301 otherwise
 W0302 otherwise
 W0303 otherwise
 W0401 otherwise
 W0503 otherwise
+W0510 otherwise
+W0511 otherwise
+W0512 otherwise
 W0601 otherwise
 W0602 otherwise
 W0701 otherwise
@@ -31,6 +35,7 @@ W1004 otherwise
 W1006 otherwise
 W1007 otherwise
 W1008 otherwise
+W1009 otherwise
 Z0001 as its page says
 Z0101 otherwise
 Z0102 otherwise
@@ -114,6 +119,7 @@ Z0422 otherwise
 Z0504 otherwise
 Z0505 otherwise
 Z0507 otherwise
+Z0508 as its page says
 Z0601 as its page says
 Z0602 otherwise
 Z0603 otherwise

@@ -6,7 +6,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, faintText, smallestText, test } from "./support";
 
-const READY = "engine Zeff 0.9.0 ready";
+const READY = "engine Zeff 0.10.0 ready";
 const SET = /^Typst 0\.15\.1 · set in \d+ ms$/;
 const MATHEMATICS = '#show math.equation: set text(font: "Libertinus Math")';
 

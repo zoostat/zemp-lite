@@ -160,6 +160,12 @@ export interface IndexedFunction {
   usage: string;
   method: boolean;
   first: { name: string; type: string } | null;
+  /**
+   * What the function is called on, in the engine's words: `of a frame`, `of a result`. They
+   * tell two functions of one name apart, and `zeff help summary of a frame` takes them back
+   * (Zeff 0.10.0).
+   */
+  called: string;
   names: ForeignName[];
 }
 
@@ -285,12 +291,21 @@ export type RunEvent =
   /** A piece of what the run prints (`stdout`) and says (`stderr`: warnings, notes, errors). */
   | { type: "output"; stdout: string; stderr: string };
 
-/** A plot a statement of a run made, as the engine lists it: the line, the name that binds it, its marks. */
+/**
+ * A plot a statement of a run made, as the engine lists it: the line, the name that binds it,
+ * its marks (`diagram` for a causal graph drawn, which has no marks), and its theme. From Zeff
+ * 0.10.0 (open decision #349, point 4) the list also says whether the script gives the plot a
+ * theme (`themed`: it calls `theme`), and `mode` where the theme is in its dark form; a plot
+ * its script gives no theme is listed with `journal`, the theme `export` writes it in, and is
+ * the one the app may draw in the theme `screen`, in the app's own light or dark.
+ */
 export interface PlotInfo {
   line: number;
   name: string | null;
   kind: string;
   theme: string;
+  themed: boolean;
+  mode?: "dark";
 }
 
 /**

@@ -56,7 +56,7 @@ describe("a script with its output, as a page", () => {
     expect(page).toContain("<title>scripts/main.zeff</title>");
     expect(page).toContain("<h1>scripts/main.zeff</h1>");
     expect(parts(page, "about")).toEqual([
-      "Project Scratch · Zeff 0.9.0 · 4 statements, each result of the script as it stands",
+      "Project Scratch · Zeff 0.10.0 · 4 statements, each result of the script as it stands",
     ]);
   });
 
@@ -160,7 +160,7 @@ describe("a script with its output, as a page", () => {
 
   it("sets a script that has not run as the script alone, and says so at its head and its foot", () => {
     const page = scriptHtml(input({ run: null, figures: {} }));
-    expect(parts(page, "about")).toEqual(["Project Scratch · Zeff 0.9.0 · 4 statements, not run"]);
+    expect(parts(page, "about")).toEqual(["Project Scratch · Zeff 0.10.0 · 4 statements, not run"]);
     expect(parts(page, "printed")).toEqual([]);
     expect(parts(page, "not-shown")).toEqual([]);
     expect(lines(page)).toHaveLength(7);

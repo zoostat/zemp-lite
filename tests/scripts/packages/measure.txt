@@ -1,0 +1,5 @@
+measure · tier 2 · 1 of 1 functions in this release
+
+  reliability   Cronbach's alpha of a scale, with a look at each item
+
+the rest arrive with later releases; `zeff help <name>` says when

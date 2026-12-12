@@ -524,7 +524,9 @@ impl Host {
     /// section 7, "Redraw to fit"): the engine's own layout and writer, those of `export`, so
     /// that at a size it is, byte for byte, the file `export(..., size: [width, height])`
     /// writes; the millimetres become points as `export` makes them (72 to the inch of 25.4,
-    /// multiplied before divided). The plot has the theme its script gave it.
+    /// multiplied before divided). The plot has the theme its script gave it, and the form of
+    /// that theme, light or dark, its script gave it (Zeff 0.10.0, open decision #349): the
+    /// engine's `svg_at` is asked for neither.
     ///
     /// A line of JSON of type `plot`: with `svg`, the figure; or with `svg` null and
     /// `message`, the engine's words where it will not draw the plot at that size (`of_size`
@@ -548,7 +550,7 @@ impl Host {
             return none(true);
         };
         let points = |millimetres: f64| millimetres * 72.0 / 25.4;
-        match zeff_plot::figure::svg_at(&made.plot, points(width), points(height), None) {
+        match zeff_plot::figure::svg_at(&made.plot, points(width), points(height), None, None) {
             Ok(svg) => format!(
                 "{{\"type\": \"plot\", \"line\": {line}, \"ran\": true, \"held\": true, \"svg\": {}, \"message\": \"\", \"of_size\": false}}",
                 json_string(&svg)
@@ -1210,7 +1212,10 @@ impl Host {
             .collect();
         // The plots the statements made, as the engine's own host for the browser lists them:
         // each with the line of its statement, the name that binds it where one does, its
-        // kind (the marks of its layers) and its theme.
+        // kind (the marks of its layers, or `diagram` for a plot that draws one and so has no
+        // mark) and its theme. From Zeff 0.10.0 (open decision #349, point 4) the theme is
+        // the plot's own, `journal` where its script gives none; `themed` says whether the
+        // script gives one; and the form is told where it is the dark one.
         let plots: Vec<String> = self
             .plots
             .borrow()
@@ -1223,12 +1228,21 @@ impl Host {
                         marks.push(mark);
                     }
                 }
+                if made.plot.diagram.is_some() {
+                    marks.push("diagram");
+                }
                 format!(
-                    "{{\"line\": {}, \"name\": {}, \"kind\": {}, \"theme\": {}}}",
+                    "{{\"line\": {}, \"name\": {}, \"kind\": {}, \"theme\": {},{} \"themed\": {}}}",
                     made.line,
                     made.name.as_deref().map_or("null".to_string(), json_string),
                     json_string(&marks.join(", ")),
-                    json_string(made.plot.theme.name.name())
+                    json_string(made.plot.theme.name.name()),
+                    if made.plot.theme.mode == zeff_core::value::ThemeMode::Dark {
+                        " \"mode\": \"dark\","
+                    } else {
+                        ""
+                    },
+                    made.plot.themed
                 )
             })
             .collect();

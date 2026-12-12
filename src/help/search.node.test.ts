@@ -25,7 +25,7 @@ function engine(): Built {
   return createRequire(import.meta.url)(built) as Built;
 }
 
-describe("the search, on the whole index of Zeff 0.9.0", () => {
+describe("the search, on the whole index of Zeff 0.10.0", () => {
   const built = engine();
   const index = JSON.parse(built.helpIndex()) as HelpIndex;
   const families = (JSON.parse(built.codesExplained()) as { families: CodeFamily[] }).families;
@@ -35,15 +35,16 @@ describe("the search, on the whole index of Zeff 0.9.0", () => {
 
   it("looks through every function, package, dataset and code the engine has", () => {
     const count = (kind: string) => entries.filter((one) => one.kind === kind).length;
-    expect(index.engine).toBe("0.9.0");
-    // Every function the engine registers: 257 names, nine of which name two functions (#215).
-    expect(count("function")).toBe(266);
+    expect(index.engine).toBe("0.10.0");
+    // Every function the engine registers: 272 names, nine of which name two functions (#215),
+    // and one of those, `plot`, three.
+    expect(count("function")).toBe(282);
     expect(
       new Set(entries.filter((one) => one.kind === "function").map((one) => one.name)).size,
-    ).toBe(257);
-    expect(count("package")).toBe(11);
-    expect(count("dataset")).toBe(4);
-    expect(count("code")).toBe(148);
+    ).toBe(272);
+    expect(count("package")).toBe(14);
+    expect(count("dataset")).toBe(5);
+    expect(count("code")).toBe(154);
     // The two of a name are apart, each saying which it is and opening its own page.
     const formed = entries.filter((one) => one.of !== undefined);
     expect([...new Set(formed.map((one) => one.name))].sort()).toEqual([
@@ -57,7 +58,11 @@ describe("the search, on the whole index of Zeff 0.9.0", () => {
       "quantile",
       "summary",
     ]);
-    expect(formed).toHaveLength(18);
+    expect(formed).toHaveLength(19);
+    // Each says which it is in the engine's own words (Zeff 0.10.0).
+    expect(
+      formed.filter((one) => one.name === "plot").map((one) => `${one.of}, ${one.packages}`),
+    ).toEqual(["of a frame, plot", "of a result, plot", "of a causal graph, identify"]);
     expect(
       formed.filter((one) => one.name === "histogram").map((one) => `${one.of}, ${one.packages}`),
     ).toEqual(["of a plot, plot", "of a frame, plot"]);
@@ -98,7 +103,7 @@ describe("the search, on the whole index of Zeff 0.9.0", () => {
       ["ivregress", "ivreg", "Stata ivregress"],
       ["rnorm", "dist.normal", "R rnorm()"],
       ["pbinom", "dist.binomial", "R pbinom()"],
-      ["ggplot", "plot", "R ggplot2::ggplot()"],
+      ["ggplot", "plot", "R ggplot()"],
       ["geom_point", "points", "R geom_point()"],
       ["%in%", "is_in", "R %in%"],
       ["is.na", "is_missing", "R is.na()"],
@@ -115,9 +120,12 @@ describe("the search, on the whole index of Zeff 0.9.0", () => {
     }
     // `ttest` is Stata's name and that alone: `test`, one key away, is not guessed beside it.
     expect(names("ttest")).toEqual(["t_test"]);
-    // `lm` is the first name of `reg`; `anova`, which R also writes with `lm`, comes after it.
-    // `posthoc`, whose page writes it in R from Zeff 0.9.0 (`emmeans` after `lm`), after both.
-    expect(names("lm")).toEqual(["reg", "anova", "posthoc"]);
+    // `lm` is the first name of `reg`; then the summary of a result, whose page writes it in R
+    // from Zeff 0.10.0 (`summary(lm(...))`); `anova`, which R also writes with `lm`, and
+    // `posthoc`, whose page writes it in R from Zeff 0.9.0 (`emmeans` after `lm`), after them.
+    expect(
+      search(entries, "lm").matches.map((one) => `${one.name} ${one.of ?? ""}`.trim()),
+    ).toEqual(["reg", "summary of a result", "anova", "posthoc"]);
     // Where nothing else is called so, the function is the first match.
     for (const typed of ["lm", "ttest", "t.test", "left_join", "xtset", "rnorm", "kwallis"]) {
       expect(first(typed)?.rule, typed).toBe("foreign");
@@ -135,8 +143,8 @@ describe("the search, on the whole index of Zeff 0.9.0", () => {
       "fisher_test part",
       "kruskal_test part",
       "ks_test part",
+      "mcnemar_test part",
       "proportion_test part",
-      "shapiro_test part",
     ]);
     expect(names("wilcoxon")[0]).toBe("wilcoxon_test");
     expect(search(entries, "regression").matches.map((one) => one.name)).toContain("reg");
@@ -148,9 +156,35 @@ describe("the search, on the whole index of Zeff 0.9.0", () => {
     // The functions and the package of one name, the functions first, each saying which it is.
     expect(
       search(entries, "plot")
-        .matches.slice(0, 3)
+        .matches.slice(0, 4)
         .map((one) => `${one.kind} ${one.of ?? ""}`.trim()),
-    ).toEqual(["function of a frame", "function of a result", "package"]);
+    ).toEqual([
+      // Functions of one name stand by their package, in the engine's order of its packages,
+      // which is by tier: those of `plot` before the one of `identify` (a causal graph drawn,
+      // from Zeff 0.10.0), as the engine's own chooser lists the three.
+      "function of a frame",
+      "function of a result",
+      "function of a causal graph",
+      "package",
+    ]);
+    // Every other name of several functions stands as it did, which was by its package's
+    // name: the two orders agree for each.
+    for (const [typed, wanted] of [
+      ["append", ["of a list, core", "of a frame, data"]],
+      ["max", ["of values, core", "of a frame, data"]],
+      ["quantile", ["of a frame, data", "of values, dist"]],
+      ["summary", ["of a frame, data", "of a result, results"]],
+      ["histogram", ["of a frame, plot", "of a plot, plot"]],
+      ["boxplot", ["of a frame, plot", "of a plot, plot"]],
+      ["density", ["of a frame, plot", "of a plot, plot"]],
+    ] as const) {
+      expect(
+        search(entries, typed)
+          .matches.slice(0, 2)
+          .map((one) => `${one.of}, ${one.packages}`),
+        typed,
+      ).toEqual(wanted);
+    }
     expect(
       search(entries, "min")
         .matches.slice(0, 2)
@@ -174,7 +208,7 @@ describe("the search, on the whole index of Zeff 0.9.0", () => {
   });
 
   it("answers what the engine does not have with a sentence and the nearest names", () => {
-    // A command of Stata that Zeff 0.9.0 has no function for.
+    // A command of Stata that Zeff 0.10.0 has no function for.
     const found = search(entries, "xtreg");
     expect(found.matches).toEqual([]);
     expect(found.nothing?.nearest.map((one) => one.name)).toContain("reg");

@@ -1,6 +1,7 @@
 // Which scripts of a project draw a plot (release 0.3.2, step 13; open decision #232, P6).
 import { describe, expect, it } from "vitest";
 import type { HelpIndex } from "../engine/messages";
+import { calledOn } from "../help/index-fixture";
 import { beginners, drawers, drawersLine, drawsPlot } from "./drawers";
 
 const fn = (name: string, type: string | null) => ({
@@ -9,10 +10,11 @@ const fn = (name: string, type: string | null) => ({
   usage: "",
   method: true,
   first: type === null ? null : { name: "x", type },
+  called: calledOn(type),
   names: [],
 });
 const INDEX: HelpIndex = {
-  engine: "0.9.0",
+  engine: "0.10.0",
   packages: [
     { name: "core", tier: 0, functions: [fn("print", "Any"), fn("text", "Any")] },
     {

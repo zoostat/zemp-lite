@@ -21,7 +21,10 @@
 //
 // A match is entered once, by the best rule that finds it. Within a rule the order is fixed,
 // so the same letters always give the same list: by the name, as a dictionary has it, and
-// for one name by its kind (a function before the package of its name). Among the functions
+// for one name by its kind (a function before the package of its name); the functions of one
+// name (#215) by their package, in the engine's order of its packages, which is by tier:
+// `plot` of a frame and of a result, of the package `plot`, before `plot` of a causal graph,
+// of `identify` (release 0.4, step 2). Among the functions
 // an R or a Stata name finds, the one that has it earlier among its names comes first: `lm`
 // is the first name of `reg`, and the fifth of `anova`, which R writes `anova(lm())`. Where nothing is
 // found the answer is a sentence and the nearest names, never an empty list.
@@ -63,6 +66,8 @@ export interface Entry {
   foreign: ForeignName[];
   /** Which function of its name it is, where the name has two: "of a frame" (#215). */
   of?: string;
+  /** For a function: its package's place among the engine's packages, counted from 0. */
+  place?: number;
 }
 
 /** The rule by which a match was found, in the order of #211. */
@@ -92,13 +97,17 @@ const lower = (text: string) => text.toLowerCase();
 
 /**
  * The order within a rule: by the name as a dictionary has it, then by kind; two functions
- * of one name (#215) by their package, then by what each is called on.
+ * of one name (#215) by their package, in the engine's order of its packages (by its name
+ * where an entry does not say its place), then by what each is called on.
  */
 function byName(a: Entry, b: Entry): number {
   const [x, y] = [lower(a.name), lower(b.name)];
   if (x !== y) return x < y ? -1 : 1;
   if (a.name !== b.name) return a.name < b.name ? -1 : 1;
   if (a.kind !== b.kind) return KINDS.indexOf(a.kind) - KINDS.indexOf(b.kind);
+  if (a.place !== undefined && b.place !== undefined && a.place !== b.place) {
+    return a.place - b.place;
+  }
   const [p, q] = [a.packages.join(" "), b.packages.join(" ")];
   if (p !== q) return p < q ? -1 : 1;
   const [f, g] = [a.of ?? "", b.of ?? ""];
@@ -117,7 +126,7 @@ export function entriesOf(
 ): Entry[] {
   const entries: Entry[] = [];
   const several = severalOf(index);
-  for (const one of index?.packages ?? []) {
+  for (const [place, one] of (index?.packages ?? []).entries()) {
     for (const f of one.functions) {
       const form = several.has(f.name)
         ? formsOf(index, f.name).find(
@@ -135,6 +144,7 @@ export function entriesOf(
         packages: [one.name],
         foreign: [...f.names],
         ...(form === undefined ? {} : { of: form.words }),
+        place,
       });
     }
     const count = one.functions.length;

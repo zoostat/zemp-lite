@@ -81,8 +81,8 @@ COMING FROM R OR STATA
 
     Zeff never changes a frame in place: `add` returns a new frame, and the old binding keeps the old
     columns. A definition that reuses a name replaces the variable with a note, where Stata's `generate`
-    refuses an existing name and R's `mutate` replaces silently. A reducer inside a definition needs no
-    `egen`.
+    refuses an existing name and dplyr's `mutate` replaces silently. A reducer inside a definition needs
+    none of Stata's `egen`.
 
 RELATED TASKS
     - To change values without changing a variable's type, use `update`.
@@ -91,7 +91,9 @@ RELATED TASKS
     - For one row per group with its statistics, use `aggregate`.
 
 ACCURACY
-    Exact.
+    Exact: held to its reference exactly. Compared with R 4.6.0 on 2 datasets in 62 comparisons, every one
+    in agreement. 8 edge cases are stored with what the function does on each. The 3 examples of this page
+    give the same output on every target. Not run: dplyr, Stata (generate; its script is written).
 
 SEE ALSO
     update, select, rename, aggregate

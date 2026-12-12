@@ -2,15 +2,15 @@
 // 24 November 2026): `histogram` is a layer of a plot and a plot of a frame's variable in one
 // call; `min` is of two or more values and of a frame's column. Each function has a page of
 // its own, told from the other by what it is called on: "histogram · of a frame",
-// "histogram · of a plot". The words are made from the type of the function's first value,
-// as the engine gives it in the index, so that nothing is written by hand for any name. The
-// bare name opens a short chooser of the two.
+// "histogram · of a plot". The bare name opens a short chooser of the two.
 //
-// Until the engine prints one function at a time (Zeff 0.10.0), `zeff help histogram` prints
-// both pages one after the other: the print is cut by function here, each function of the
-// index finding its own part of the print by its package and its one line.
+// The words are the engine's own (release 0.4, step 2; Zeff 0.10.0): its index gives each
+// function the words it tells it from the other by, and `zeff help histogram of a frame`
+// prints that function's page alone, under the title "histogram · of a frame". (Until then the
+// engine printed both pages one after the other; the print was cut by function here, and the
+// words were made here from the type of the function's first value.)
 import type { HelpIndex, IndexedFunction } from "../engine/messages";
-import { readPage, type Entry, type HelpDoc } from "./read";
+import { readPage, type HelpDoc } from "./read";
 
 /** Which function of a name: the package that has it, and the type of the value it is called on. */
 export interface Form {
@@ -30,25 +30,8 @@ export interface Formed {
 export const onOf = (one: IndexedFunction): string => one.first?.type ?? "";
 
 /**
- * The words for a type a function is called on: one type is named with its article, in small
- * letters and without what it holds ("of a frame", "of a list"); several types, which a
- * function written before its values takes (`min(a, b, ...)`), are "of values".
- */
-export function wordsOn(type: string): string {
-  const types = type
-    .split("|")
-    .map((one) => one.trim().replace(/<.*$/, ""))
-    .filter((one) => one !== "");
-  const [only] = [...new Set(types)];
-  if (only === undefined) return "of nothing";
-  if (new Set(types).size > 1) return "of values";
-  const word = only.toLowerCase();
-  return `of ${/^[aeiou]/.test(word) ? "an" : "a"} ${word}`;
-}
-
-/**
- * The functions of a name, in the index's order, each with its words. Where two would read
- * the same (two functions of a frame, in two packages) each says its package too.
+ * The functions of a name, in the index's order, each with the engine's words for it. Where
+ * two would read the same (two functions of a frame, in two packages) each says its package too.
  */
 export function formsOf(index: HelpIndex | null, name: string): Formed[] {
   const found: Formed[] = [];
@@ -56,16 +39,32 @@ export function formsOf(index: HelpIndex | null, name: string): Formed[] {
     for (const each of one.functions) {
       if (each.name !== name) continue;
       const on = onOf(each);
-      found.push({ form: { package: one.name, on }, function: each, words: wordsOn(on) });
+      found.push({ form: { package: one.name, on }, function: each, words: each.called });
     }
   }
   for (const one of found) {
-    const plain = wordsOn(one.form.on);
-    if (found.filter((other) => wordsOn(other.form.on) === plain).length > 1) {
+    const plain = one.function.called;
+    if (found.filter((other) => other.function.called === plain).length > 1) {
       one.words = `${plain}, in ${one.form.package}`;
     }
   }
   return found;
+}
+
+/**
+ * What the engine is asked for the page of one function of a name that has several: the name
+ * and the engine's words for it, as `zeff help summary of a frame` is written.
+ */
+export const askedFor = (one: Formed): string => `${one.function.name} ${one.function.called}`;
+
+/**
+ * What the engine is asked for the page a name of the Help place shows: the name; or, for one
+ * function of a name that has several, the name and what it is called on.
+ */
+export function askedOf(index: HelpIndex | null, name: string, form: Form | undefined): string {
+  const forms = formsOf(index, name);
+  const one = form === undefined ? undefined : forms.find((each) => sameForm(each.form, form));
+  return forms.length < 2 || one === undefined ? name : askedFor(one);
 }
 
 /** The names of the index that name several functions. */
@@ -91,23 +90,11 @@ export function formed(index: HelpIndex | null, name: string, form: Form): Forme
 }
 
 /**
- * The part of the engine's print that is one function's page: the entry of its name and its
- * package, and, where a package has two of the name, the one whose first line says what the
- * index says the function does. None where the print has no such part (a function of the
- * project's own of that name is printed in the engine's place).
- */
-export function entryOf(doc: HelpDoc, one: Formed): Entry | null {
-  const ofPackage = doc.entries.filter(
-    (entry) => entry.name === one.function.name && entry.facts[0] === one.form.package,
-  );
-  if (ofPackage.length === 1) return ofPackage[0] ?? null;
-  return ofPackage.find((entry) => entry.does === one.function.summary) ?? null;
-}
-
-/**
  * What a page of a name shows, from the engine's print and the index: the print as it is,
  * where the name is one function (or the print is not of the index's functions); one
- * function's part, where a form is asked for; or the chooser, where the bare name has several.
+ * function's page, where a form is asked for and the print is its page; or the chooser, where
+ * the bare name has several. A function of the project's own that has the name is printed in
+ * the engine's place, under the bare name, and is shown as it came.
  */
 export type Shown =
   | { kind: "whole"; doc: HelpDoc }
@@ -122,17 +109,21 @@ export function shownOf(
 ): Shown {
   const forms = formsOf(index, name);
   if (forms.length < 2) return { kind: "whole", doc };
-  const parts = forms.map((one) => entryOf(doc, one));
-  // The print is not the engine's pages of these functions: it is shown as it came.
-  if (parts.some((part) => part === null) || doc.entries.length !== forms.length) {
-    return { kind: "whole", doc };
+  const of = form === undefined ? undefined : forms.find((one) => sameForm(one.form, form));
+  if (of === undefined) {
+    // The bare name (or a function the index has not): the chooser, in the place of the
+    // engine's own; a page of that very name is the project's own function, shown as it came.
+    const own = doc.entries.some((entry) => entry.name === name && entry.of === null);
+    return own ? { kind: "whole", doc } : { kind: "chooser", forms };
   }
-  if (form === undefined) return { kind: "chooser", forms };
-  const at = forms.findIndex((one) => sameForm(one.form, form));
-  const entry = parts[at];
-  const of = forms[at];
-  if (entry === null || entry === undefined || of === undefined) return { kind: "chooser", forms };
-  return { kind: "one", doc: { ...doc, entries: [entry] }, of };
+  // One function: its page, which says in its first line which of the name it is.
+  const [entry] = doc.entries;
+  const its =
+    doc.entries.length === 1 &&
+    entry !== undefined &&
+    entry.name === name &&
+    entry.of === of.function.called;
+  return its ? { kind: "one", doc, of } : { kind: "whole", doc };
 }
 
 /**

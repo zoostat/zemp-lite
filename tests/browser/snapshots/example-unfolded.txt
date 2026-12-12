@@ -39,7 +39,7 @@ fit
 
 // Log wage against schooling in 2010, with the fitted line.
 let schooling = w2010.scatter(educ, log(wage), fit: linear)
-    | note 6 rows with NA in educ or log(wage) dropped
+    | note 6 rows with NA in log(wage) dropped
 schooling
     | plot · w2010 · log(wage) against educ
     |

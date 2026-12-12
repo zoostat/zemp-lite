@@ -78,6 +78,18 @@ Opened on the owner's word, planned (`docs/releases/0.3.2.md`, 16 steps) and bui
 
 **For the coordinating session.** Section 15 of the Zemp Specification still holds row 0.4 of #267, here and at the Zeff head: rows 0.4 to 0.9 are to be written as #361 and #366 rule them, row 0.4 with #349, #376, #377 and #384, under the freeze, logged in the Zeff repository's `docs/spec_changes.md`; until then the plan follows #361. Also for the register: #193 answered A, built at 0.5; #300's open point answered (the switch everywhere); #306 read with #266 (the shares in the card and in Variables); the Article template's face, Libertinus Serif in place of New Computer Modern (#124), whose licence the rule does not allow; #377's fix link waiting for the engine to give the replacement as data, a step of a Zeff release.
 
-**Next.** Step 2 `[engine]`, carry Zeff 0.10.0 — model 1 · xhigh.
+**For the owner to decide.** Nothing.
+
+## 12 December 2026: release 0.4, step 2: the engine of Zeff 0.10.0
+
+**Done, step 2 `[engine]`** (on the owner's word, "Continue with step 2"). The worker is on the released Zeff 0.10.0 (`v0.10.0`, commit `80a8f9f7`), carried as 0.9.0 was: the pins moved, the released command line built, every kept output made again by it and read, the tests brought to it. The app now shows 282 functions in 14 packages, 154 codes and 5 datasets. Help follows the engine, which from this release gives one page a function: a name with several functions opens a chooser (`plot` has three: of a frame, of a result, of a causal graph), the references are read line by line as the engine writes them, and most pages open with *In brief*. A causal graph drawn in a script is a figure under its statement, held byte for byte to the command line's file. The app reads no scene, so none is taken (the one thing done otherwise than the plan wrote). All of it is in `docs/decisions.md`.
+
+**Green.** The whole routine here, in both browsers: 762 unit tests; 1,068 browser tests passed and 4 skipped by design; the eleven samples identical, `causal_graph` among them; the nine address checks against the built app. Measured against R4: the engine travels as 3,384,521 bytes (3,069,812 on 0.9.0, 10 per cent more), 3,402 kB of the 5,000 allowed with its script; a cold start 61 ms of 1,000; the first start at an address on this Mac 338 ms.
+
+**For the owner to know.** (1) The engine grew by a tenth, for its three new packages; it is well inside its limit. (2) Searching Help for `plot` lists the frame's and the result's functions before the causal graph's: a name's functions are in the engine's order of packages, which leaves every order of 0.9.0 as it was. (3) Two of the engine's wordings read oddly and are shown as the engine gives them: the quantile of a distribution is "quantile · of values", as is a function of either of two fits. (4) The routine first failed twice for a reason outside the work: the Mac was on its battery at 2 per cent and had slowed itself. It ran green at once with the charger connected.
+
+**For the coordinating session.** The two wordings of "called on" (`Dist` looked for where the type is `Distribution`; a union of fits); the hover on `normal(0, 1).quantile(0.5)` giving the frame's page; the R name of `dag` still marked as from the catalogue. Section 15 and the register stand as recorded at step 1.
+
+**Next.** Step 3 `[function]`, the release's methods in the app — model 2 · high. For step 27: the page "Finding help" says a few names are two functions, and `plot` is now three.
 
 **For the owner to decide.** Nothing.

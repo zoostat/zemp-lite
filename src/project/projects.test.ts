@@ -91,11 +91,11 @@ describe("the projects of a browser", () => {
   });
 
   it("writes the manifest `zeff new` of the same engine writes, to the character, and reads the name back", () => {
-    // What the released command line of Zeff 0.9.0 writes for `zeff new demo`.
+    // What the released command line of Zeff 0.10.0 writes for `zeff new demo`.
     expect(manifest("demo")).toBe(
       "[project]\n" +
         'name = "demo"             # the project\'s name\n' +
-        'zeff = "0.9.0"            # the engine this project runs on, exactly\n' +
+        'zeff = "0.10.0"           # the engine this project runs on, exactly\n' +
         'edition = "preview"       # "2027" from Zeff 1.0.0\n',
     );
     expect(nameIn(manifest("demo"))).toBe("demo");
@@ -105,7 +105,7 @@ describe("the projects of a browser", () => {
     expect(nameIn(manifest(long))).toBe(long);
     expect(nameIn(manifest('A "quoted" name'))).toBe('A "quoted" name');
     expect(nameIn('[project]\n  name = "x"  # the name\n')).toBe("x");
-    expect(nameIn('[project]\nzeff = "0.9.0"\n')).toBeNull();
+    expect(nameIn('[project]\nzeff = "0.10.0"\n')).toBeNull();
   });
 
   it("reads the engine a manifest names, and moves a manifest to another by that line alone", () => {
@@ -117,14 +117,19 @@ describe("the projects of a browser", () => {
       'zeff = "0.8.0"            # the engine this project runs on, exactly\n' +
       'edition = "preview"       # "2027" from Zeff 1.0.0\n';
     expect(engineIn(of080)).toBe("0.8.0");
-    expect(engineIn(manifest("demo"))).toBe("0.9.0");
-    // Moved, it is the manifest this engine's `zeff new demo` writes, to the character: the
-    // version alone is rewritten, and the comment stays at its column.
-    expect(movedTo(of080, "0.9.0")).toBe(manifest("demo"));
-    // A longer version takes its room from the gap before the comment, and never all of it.
+    expect(engineIn(manifest("demo"))).toBe("0.10.0");
+    // Moved to a version as long, the version alone is rewritten: the manifest `zeff new demo`
+    // of the released 0.9.0 wrote, to the character.
+    const of090 = of080.replace('zeff = "0.8.0"            #', 'zeff = "0.9.0"            #');
+    expect(movedTo(of080, "0.9.0")).toBe(of090);
+    // A longer version takes its room from the gap before the comment, and never all of it,
+    // so that the comment stays at its column: moved to this engine, each is the manifest
+    // this engine's `zeff new demo` writes, to the character.
     expect(movedTo(of080, "0.10.0")).toBe(
       of080.replace('zeff = "0.8.0"            #', 'zeff = "0.10.0"           #'),
     );
+    expect(movedTo(of080, "0.10.0")).toBe(manifest("demo"));
+    expect(movedTo(of090, "0.10.0")).toBe(manifest("demo"));
     expect(movedTo('zeff = "0.8.0" # exactly\n', "0.10.0-rc.1")).toBe(
       'zeff = "0.10.0-rc.1" # exactly\n',
     );
@@ -155,7 +160,10 @@ describe("the projects of a browser", () => {
     const { projects } = empty();
     await projects.scratch();
     const mine = await projects.create("Wages");
-    const earlier = (toml: string) => toml.replace('"0.9.0"', '"0.8.0"');
+    // As Zemp Lite 0.3 wrote it on Zeff 0.9.0, whose version is a character shorter.
+    const earlier = (toml: string) =>
+      toml.replace('zeff = "0.10.0"           #', 'zeff = "0.9.0"            #');
+    expect(earlier(manifest("Scratch"))).toContain('zeff = "0.9.0"            # the engine');
     for (const folder of [SCRATCH, mine.folder]) {
       const project = await projects.open(folder);
       const toml = (await project!.readText("zeff.toml"))!;

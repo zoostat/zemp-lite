@@ -5,7 +5,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test, useExample, write } from "./support";
 
-const READY = "engine Zeff 0.9.0 ready";
+const READY = "engine Zeff 0.10.0 ready";
 
 /** What the browser keeps of each project's last run. */
 const ran = (page: Page) =>

@@ -7,12 +7,12 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { countRuns, expect, exportScriptAs, test, useExample } from "./support";
 
-const READY = "engine Zeff 0.9.0 ready";
+const READY = "engine Zeff 0.10.0 ready";
 /**
  * The example's script with its output, as a PDF, by its SHA-256: the digest the engine and
  * Typst give for the same script under Node (`src/paper/script-document.node.test.ts`).
  */
-const PDF = "eb52760f754b5e80187f1282448ab3239f9d662674af1964826f67f68d800fd2";
+const PDF = "406202d5f0b89adb4b6e838003d090b6b59e21b07d235b6b015ce46443de6958";
 
 type Press = (target: Locator) => Promise<void>;
 

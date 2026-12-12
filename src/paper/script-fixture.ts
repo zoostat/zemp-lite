@@ -75,7 +75,7 @@ export function ran(text = TEXT, ranges = RANGES): Run {
 export const input = (more: Partial<Scripted> = {}): Scripted => ({
   project: "Scratch",
   script: "scripts/main.zeff",
-  engine: "0.9.0",
+  engine: "0.10.0",
   text: TEXT,
   ranges: RANGES,
   run: ran(),

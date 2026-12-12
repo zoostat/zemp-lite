@@ -7,7 +7,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import type { Request } from "@playwright/test";
 import { expect, test, useExample } from "./support";
 
-const READY = "engine Zeff 0.9.0 ready";
+const READY = "engine Zeff 0.10.0 ready";
 const assets = new URL("../../dist/assets/", import.meta.url);
 /** The built files, read when a test runs: the build is made before the first of them. */
 const built = () => readdirSync(assets);

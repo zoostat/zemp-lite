@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { CodeFamily, HelpIndex } from "../engine/messages";
 import { aroundOf, functionsOf } from "./around";
 import { HOME } from "./history";
+import { calledOn } from "./index-fixture";
 
 /** A function of the index: called on a value of the type `on`, as `data.name()` is. */
 const fn = (name: string, summary = `what ${name} does`, on = "Frame") => ({
@@ -10,10 +11,11 @@ const fn = (name: string, summary = `what ${name} does`, on = "Frame") => ({
   usage: `${on === "Frame" ? "data" : on.toLowerCase()}.${name}()`,
   method: true,
   first: { name: on === "Frame" ? "data" : on.toLowerCase(), type: on },
+  called: calledOn(on),
   names: [],
 });
 const index: HelpIndex = {
-  engine: "0.9.0",
+  engine: "0.10.0",
   packages: [
     { name: "data", tier: 1, functions: [fn("summary"), fn("mean")] },
     {

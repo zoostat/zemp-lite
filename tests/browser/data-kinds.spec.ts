@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import type { Locator, Page } from "@playwright/test";
 import { chooseVariable, expect, faintText, smallestText, test, write } from "./support";
 
-const READY = "engine Zeff 0.9.0 ready";
+const READY = "engine Zeff 0.10.0 ready";
 const FEW_TEXT = "Text of few values: category() would make it a category.";
 const IDENTIFIER = "Every value is different: this looks like an identifier.";
 

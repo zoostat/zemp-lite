@@ -9,7 +9,7 @@ import { readFileSync } from "node:fs";
 import type { Locator, Page } from "@playwright/test";
 import { cursorTo, editor, expect, test, wholeScript, write } from "./support";
 
-const READY = "engine Zeff 0.9.0 ready";
+const READY = "engine Zeff 0.10.0 ready";
 const SCRIPT = readFileSync(new URL("../scripts/binary.zeff", import.meta.url), "utf8");
 type Press = (target: Locator) => Promise<void>;
 
@@ -148,11 +148,15 @@ test("Help holds the package glm and the pages of the new functions, found by th
   await press(places(page).getByRole("button", { name: "Help" }));
   const field = page.getByRole("combobox", { name: /^Search Help/ });
   const options = page.getByRole("listbox", { name: "What was found" }).getByRole("option");
-  // Stata's `logit`: Zeff's own `logit` and `inv_logit` first, then `glm`, which is Stata's.
+  // Stata's `logit`: Zeff's own `logit` and `inv_logit` first, then `glm`, which is Stata's,
+  // and `summary` of a result, whose page of Zeff 0.10.0 reads a `logit` of Stata too.
   await field.fill("logit");
-  await expect(options).toHaveCount(3);
+  await expect(options).toHaveCount(4);
   await expect(options.nth(2)).toContainText("glm");
   await expect(options.nth(2)).toContainText("Stata logit");
+  await expect(options.nth(3)).toContainText("summary");
+  await expect(options.nth(3)).toContainText("of a result");
+  await expect(options.nth(3)).toContainText("Stata logit");
   await press(options.nth(2));
   await expect(title(page)).toHaveText("glm");
   // The page is read whole: its sections, and the table of R and Stata.
@@ -171,7 +175,7 @@ test("Help holds the package glm and the pages of the new functions, found by th
   await press(options.first());
   await expect(title(page)).toHaveText("margins");
   await expect(shown(page)).toContainText("Marginal effects and adjusted predictions");
-  // The package's page lists its three functions.
+  // The package's page lists its four functions (`calibration` came with Zeff 0.10.0).
   await field.fill("confusion");
   await press(options.first());
   await expect(title(page)).toHaveText("confusion");
@@ -181,6 +185,6 @@ test("Help holds the package glm and the pages of the new functions, found by th
       .getByRole("button", { name: "glm", exact: true }),
   );
   await expect(title(page)).toHaveText("glm");
-  await expect(shown(page).getByRole("row")).toHaveCount(3);
-  await expect(shown(page)).toContainText("3 functions in Zeff 0.9.0");
+  await expect(shown(page).getByRole("row")).toHaveCount(4);
+  await expect(shown(page)).toContainText("4 functions in Zeff 0.10.0");
 });

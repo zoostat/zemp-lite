@@ -1,0 +1,16 @@
+text · tier 1 · 14 of 14 functions in this release
+
+  format        Number or date to text
+  upper         Upper case by Unicode simple case mapping, one scalar value to one
+  lower         Lower case by Unicode simple case mapping, one scalar value to one
+  trim          Remove leading and trailing Unicode white space
+  n_chars       The number of characters in a text, value by value
+  starts_with   True where text starts with the prefix
+  ends_with     True where text ends with the suffix
+  slice         Part of a string; positions start at 1 and count Unicode scalar values
+  pad           Pad text to a width
+  join          Join a list into one string
+  contains      True where text contains a text or, with regex: true, a regular expression
+  replace       Replace every occurrence of text or a pattern (Rust regex syntax, section 3.8)
+  extract       First match of a regular expression (Rust regex syntax, section 3.8)
+  split         Split text into a list

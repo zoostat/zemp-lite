@@ -151,7 +151,7 @@ export function renamed(toml: string, name: string): string {
 }
 
 /**
- * The engine a `zeff.toml` names (`zeff = "0.9.0"`), or `null` where it names none that can be
+ * The engine a `zeff.toml` names (`zeff = "0.10.0"`), or `null` where it names none that can be
  * read: the engine the project runs on, exactly (Engine Specification, section 2).
  */
 export function engineIn(toml: string): string | null {

@@ -58,7 +58,7 @@ const kept = JSON.parse(readFileSync(at(KEPT), "utf8")) as { setup: string; case
 const project = new (engine().Project)("reviews");
 project.add_file(
   "zeff.toml",
-  new TextEncoder().encode('[project]\nname = "reviews"\nzeff = "0.9.0"\nedition = "preview"\n'),
+  new TextEncoder().encode('[project]\nname = "reviews"\nzeff = "0.10.0"\nedition = "preview"\n'),
 );
 
 /** The variable as the engine describes it in the frame's header. */

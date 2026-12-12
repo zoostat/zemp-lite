@@ -7,7 +7,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { countRuns, expect, test, write } from "./support";
 
-const READY = "engine Zeff 0.9.0 ready";
+const READY = "engine Zeff 0.10.0 ready";
 const SET = /^Typst 0\.15\.1 · set in \d+ ms$/;
 
 test.use({ samplePaper: true });
@@ -183,7 +183,7 @@ test("the sample is given once: taken out of Paper, it is not put back when Pape
 });
 
 /** The sample paper's PDF with no time in it, by its SHA-256, as the module's own tests hold it. */
-const PDF = "0ded0ab4aadd399d60ea09196a6cc0fd89c223bfda2e5cda56ec3e8089d7ad1a";
+const PDF = "dd504cfd574506cc5cdbb98028b23ed741733c6ce1ca7e7b5667654c16d9daf8";
 
 test("Export PDF saves the sample paper as Typst sets it: the kept bytes, in every browser, and the same when saved again", async ({
   page,

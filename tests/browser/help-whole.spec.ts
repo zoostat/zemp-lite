@@ -4,7 +4,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, faintText, smallestText, test, useExample } from "./support";
 
-const READY = "engine Zeff 0.9.0 ready";
+const READY = "engine Zeff 0.10.0 ready";
 
 async function scratch(page: Page, press: (target: Locator) => Promise<void>) {
   await page.goto("/");
@@ -67,8 +67,9 @@ for (const theme of ["light", "dark"] as const) {
     await sound("a function");
     await ask("quantile");
     await sound("a chooser");
-    await press(shown(page).getByRole("button", { name: "quantile · of a distribution" }));
-    await expect(title(page)).toHaveText("of a distribution");
+    // The quantile of a distribution, in the engine's words for it (Zeff 0.10.0).
+    await press(shown(page).getByRole("button", { name: "quantile · of values" }));
+    await expect(title(page)).toHaveText("of values");
     await sound("one function of two");
     await press(bar(page).getByRole("button", { name: "Home" }));
     await press(panel("Errors and warnings"));

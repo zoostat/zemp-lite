@@ -64,7 +64,7 @@ import {
   type Stop,
 } from "../help/history";
 import { boundBy } from "../help/examples";
-import { formIn, formsOf } from "../help/forms";
+import { askedOf, formIn, formsOf } from "../help/forms";
 import { namesFor, shownFor, type Shown as Card } from "../help/hover";
 import { once } from "../help/once";
 import { homesOf } from "../help/trail";
@@ -2021,12 +2021,14 @@ export class Workspace {
    */
   async #showStop(stop: Stop): Promise<void> {
     const asked = ++this.#helpAsked;
-    await this.indexHelp();
+    const index = await this.indexHelp();
     let shown = { title: called(stop), page: "", stop };
     if (stop.kind === "home") {
       shown = { title: "", page: "", stop };
     } else if (stop.kind === "name") {
-      const found = await this.helpPage(stop.name);
+      // One function of a name that has two is asked for by what it is called on, as
+      // `zeff help summary of a frame` is (Zeff 0.10.0); the bare name, by the name.
+      const found = await this.helpPage(askedOf(index, stop.name, stop.form));
       shown = { title: stop.name, page: found.page ?? found.message, stop };
     } else if (stop.kind === "code") {
       const page = await this.explain(stop.code).catch((error: Error) => error.message);

@@ -16,7 +16,7 @@ import {
 test.use({ keptProfile: true });
 test.describe.configure({ mode: "serial" });
 
-const READY = "engine Zeff 0.9.0 ready";
+const READY = "engine Zeff 0.10.0 ready";
 
 test("the projects screen says that projects are kept in this browser", async ({ page }) => {
   await page.goto("/");

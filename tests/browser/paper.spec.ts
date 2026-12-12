@@ -7,7 +7,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, faintText, scriptText, smallestText, test } from "./support";
 
-const READY = "engine Zeff 0.9.0 ready";
+const READY = "engine Zeff 0.10.0 ready";
 const MATHEMATICS = '#show math.equation: set text(font: "Libertinus Math")';
 /** What the page's pane says at its foot once Typst is here and has set the paper. */
 const SET = /^Typst 0\.15\.1 · set in \d+ ms$/;

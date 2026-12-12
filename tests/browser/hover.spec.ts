@@ -6,7 +6,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { editor, expect, test, write } from "./support";
 
-const READY = "engine Zeff 0.9.0 ready";
+const READY = "engine Zeff 0.10.0 ready";
 const card = (page: Page) => page.getByTestId("hover");
 const shown = (page: Page) => page.getByTestId("help-page");
 
@@ -70,7 +70,7 @@ test("resting on a function's name shows its card: its name and what it does, it
   expect(usage.startsWith("data.reg(formula")).toBe(true);
   expect(usage.trimEnd().endsWith(")")).toBe(true);
   expect(usage.split("\n").length).toBeLessThanOrEqual(4);
-  // The page of `reg` names no equivalent in Zeff 0.9.0: the card writes them from the engine's
+  // The page of `reg` names no equivalent in Zeff 0.10.0: the card writes them from the engine's
   // index, as a page writes them.
   await expect(card(page).getByTestId("hover-equivalents")).toHaveText(
     "Equivalents: R lm(), fixest::feols(); Stata regress, reghdfe.",

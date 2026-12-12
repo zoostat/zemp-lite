@@ -8,7 +8,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, faintText, smallestText, test, useExample, write } from "./support";
 
-const READY = "engine Zeff 0.9.0 ready";
+const READY = "engine Zeff 0.10.0 ready";
 type Press = (target: Locator) => Promise<void>;
 
 async function scratch(page: Page, press: Press): Promise<void> {
@@ -125,7 +125,7 @@ test("the foot is one bar of parts set off by hairlines: the console, the run, i
     const last = (await engine(page).boundingBox())!;
     expect(last.x + last.width).toBeLessThanOrEqual(size.width);
     // The engine is named once; under 1,100 pixels its name alone.
-    await expect(engine(page)).toHaveText("Zeff 0.9.0 · in this browser");
+    await expect(engine(page)).toHaveText("Zeff 0.10.0 · in this browser");
     expect(await engine(page).locator(".where").isVisible()).toBe(size.width >= 1100);
   }
   // The console says its key at its end, and the export what stands of the project.
@@ -299,7 +299,7 @@ test("the bar is the same in every place, and nothing on a screen is said twice"
     "warned: 1 warning ›",
     "space: ",
     "kept: Not exported Export project",
-    "engine: Zeff 0.9.0 · in this browser",
+    "engine: Zeff 0.10.0 · in this browser",
   ]);
   for (const place of ["Script", "Data", "Plots", "Paper", "Help"]) {
     await press(places(page).getByRole("button", { name: place }));
@@ -336,10 +336,10 @@ test("the bar is the same in every place, and nothing on a screen is said twice"
     expect(count("the browser may clear"), `${place}: the note`).toBe(0);
     // The engine is named once in the bar.
     expect(
-      ((await foot(page).innerText()).match(/Zeff 0\.9\.0/g) ?? []).length,
+      ((await foot(page).innerText()).match(/Zeff 0\.10\.0/g) ?? []).length,
       `${place}: the engine`,
     ).toBe(1);
-    expect(count("engine Zeff 0.9.0 ready"), `${place}: the engine made ready`).toBe(0);
+    expect(count("engine Zeff 0.10.0 ready"), `${place}: the engine made ready`).toBe(0);
   }
   // What was last done is said in the bar's space while no part says it: a script formatted.
   await press(places(page).getByRole("button", { name: "Script" }));

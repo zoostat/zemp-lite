@@ -7,7 +7,7 @@ import type { Locator, Page } from "@playwright/test";
 import { mostDecimals, withDecimals } from "../../src/data/decimals";
 import { editor, expect, scriptText, test, useExample, write } from "./support";
 
-const READY = "engine Zeff 0.9.0 ready";
+const READY = "engine Zeff 0.10.0 ready";
 type Press = (target: Locator) => Promise<void>;
 
 test.beforeEach(async ({ browserName, context }) => {

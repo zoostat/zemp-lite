@@ -2,11 +2,11 @@
 // package's page, its functions each with its one line, and the codes by family. Both are
 // set from what the engine gives (the index of the help, the codes it explains): the names,
 // the one lines, the families and the titles are the engine's, in its order. `zeff help
-// <package>` prints such a list for seven of the ten packages; for `plot`, `text` and
-// `datasets` it prints the function of that name, so every package's page is set here alike.
+// package <name>` prints such a list for every package (from Zeff 0.10.0; `zeff help plot`
+// prints the function of that name), and every package's page is set here alike.
 import type { CodeFamily, HelpIndex } from "../engine/messages";
 import { USING, USING_TITLE } from "../using/pages";
-import { formsOf, onOf, severalOf, wordsOn } from "./forms";
+import { formsOf, onOf, severalOf } from "./forms";
 import { CODES, type Stop } from "./history";
 
 /**
@@ -74,7 +74,7 @@ export function packagePage(index: HelpIndex | null, name: string): ListPage | n
           name: f.name,
           words: f.summary,
           to: { kind: "name", name: f.name, form },
-          of: words ?? wordsOn(form.on),
+          of: words ?? f.called,
         };
       }),
     },

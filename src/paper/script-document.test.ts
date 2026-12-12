@@ -49,9 +49,9 @@ describe("a script with its output, as a document", () => {
     expect(made.main).toBe(".zemp/export/script.typ");
     expect(made.text).toContain('#text(size: 15pt, weight: "bold", "scripts/main.zeff")');
     expect(made.text).toContain(
-      '"Project Scratch · Zeff 0.9.0 · 4 statements, each result of the script as it stands"',
+      '"Project Scratch · Zeff 0.10.0 · 4 statements, each result of the script as it stands"',
     );
-    expect(made.text).toContain('#let foot = "scripts/main.zeff · project Scratch · Zeff 0.9.0"');
+    expect(made.text).toContain('#let foot = "scripts/main.zeff · project Scratch · Zeff 0.10.0"');
     expect(made.text).toContain('#set document(title: "scripts/main.zeff")');
     // Nothing of the day, of the hour, or of how long the run took is in it.
     expect(made.text).not.toMatch(/9:05|\bms\b|datetime/);
@@ -122,7 +122,7 @@ describe("a script with its output, as a document", () => {
 
   it("sets a script that has not run as the script alone, and says so once, at its head", () => {
     const made = scriptDocument(input({ run: null, figures: {} }));
-    expect(made.text).toContain('"Project Scratch · Zeff 0.9.0 · 4 statements, not run"');
+    expect(made.text).toContain('"Project Scratch · Zeff 0.10.0 · 4 statements, not run"');
     expect(made.text).not.toContain("#printed(");
     expect(made.text).not.toContain("#not-shown(");
     expect(made.text).toContain('#code(7, "print(w.n_rows())")');

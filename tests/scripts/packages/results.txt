@@ -1,4 +1,4 @@
-results · tier 1 · 24 of 24 functions in this release
+results · tier 1 · 23 of 23 functions in this release
 
   summary        The printed summary of a result as a table
   estimates      The estimates of a result as a frame
@@ -22,7 +22,6 @@ results · tier 1 · 24 of 24 functions in this release
   compare        Compare two nested regressions on the same rows
   derive         Nonlinear combinations of the estimates with delta-method standard errors
   margins        Marginal effects and adjusted predictions, with delta-method standard errors
-  export         Write a table, a result or a plot to a file
-  report         Publication table of several regressions
+  export         Write a table, a result, a plot or named values to a file
 
 the rest arrive with later releases; `zeff help <name>` says when

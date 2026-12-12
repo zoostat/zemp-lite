@@ -10,7 +10,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { editor, expect, faintText, scriptText, smallestText, test, write } from "./support";
 
-const READY = "engine Zeff 0.9.0 ready";
+const READY = "engine Zeff 0.10.0 ready";
 type Press = (target: Locator) => Promise<void>;
 
 /** The script of the mockup: a frame, a part of it, and one result. */
@@ -303,7 +303,12 @@ test("the panel beside the list says of the row that is marked what it is, for e
   // A dataset: its size and its line.
   await emptyLine(page);
   await page.keyboard.type("dataset(");
-  await expect(names(page).first()).toHaveText("firms");
+  // `engagement`, which came with Zeff 0.10.0, is the first of the five; `firms` the second.
+  await expect(names(page).first()).toHaveText("engagement");
+  expect((await said(page)).kind).toBe("dataset");
+  await down(page);
+  await expect(rows(page).nth(1)).toHaveAttribute("aria-selected", "true");
+  await expect(names(page).nth(1)).toHaveText("firms");
   const firms = await said(page);
   expect(firms.kind).toBe("dataset");
   expect(firms.facts).toEqual([["Size", "400 rows, 4 variables"]]);

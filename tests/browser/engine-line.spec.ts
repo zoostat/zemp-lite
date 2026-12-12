@@ -5,7 +5,7 @@
 // run in its own words (Z0710) until it is moved, and the move rewrites the one line of the
 // manifest. The Scratch project, the app's own example, is moved without the asking.
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Locator, Page } from "@playwright/test";
@@ -21,12 +21,18 @@ import {
   write,
 } from "./support";
 
-const READY = "engine Zeff 0.9.0 ready";
+const READY = "engine Zeff 0.10.0 ready";
 const kept = (name: string) =>
   readFileSync(new URL(`../scripts/pin/${name}`, import.meta.url), "utf8");
 /** The manifest `zeff new demo` of the released 0.8.0 wrote. */
 const OF_080 = kept("zeff.toml");
-/** What the released `zeff run` of 0.9.0 says of a project that holds it. */
+/**
+ * That manifest moved to this engine: the version alone rewritten, and the comment still at
+ * its column, a longer version taking its room from the gap before it. It is the manifest
+ * `zeff new demo` of the released 0.10.0 writes, to the character.
+ */
+const MOVED = OF_080.replace('zeff = "0.8.0"            #', 'zeff = "0.10.0"           #');
+/** What the released `zeff run` of 0.10.0 says of a project that holds it. */
 const REFUSAL = kept("another-engine.stderr");
 const SCRIPT = 'print("made on an earlier engine")\n';
 
@@ -35,6 +41,9 @@ test.afterAll(() => rmSync(folder, { recursive: true, force: true }));
 
 /** A project of the earlier engine as **Export project** would have written it then. */
 function zipOf080(): string {
+  // The folder is made again where it is gone: the tests of this file run side by side, and
+  // a worker given two of them apart has taken the folder away after the first.
+  mkdirSync(folder, { recursive: true });
   const path = join(folder, "demo.zip");
   const ran = spawnSync(
     "python3",
@@ -100,20 +109,20 @@ test("a project that names another engine says so, is refused a run in the engin
   await expect.poll(() => scriptText(page)).toBe(SCRIPT);
   // The line under the bar, in plain words, with the one way on.
   await expect(line(page)).toHaveText(
-    "This project names Zeff 0.8.0 in its zeff.toml, and Zemp Lite carries Zeff 0.9.0. A project runs only on the engine it names. Move to Zeff 0.9.0",
+    "This project names Zeff 0.8.0 in its zeff.toml, and Zemp Lite carries Zeff 0.10.0. A project runs only on the engine it names. Move to Zeff 0.10.0",
   );
   await expect(line(page)).toHaveAttribute("role", "note");
-  const move = line(page).getByRole("button", { name: "Move to Zeff 0.9.0", exact: true });
+  const move = line(page).getByRole("button", { name: "Move to Zeff 0.10.0", exact: true });
   await expect(move).toBeVisible();
   await expect(page.getByTestId("engine-said")).toHaveCount(0);
   // A run is refused, in the words of the command line, and nothing is printed.
   await press(run(page));
   await expect(page.getByRole("status")).toHaveText("ended with exit code 4");
   expect(await printed(page)).toBe("");
-  // The line now carries the engine's own first line, as `zeff run` of 0.9.0 writes it.
+  // The line now carries the engine's own first line, as `zeff run` of 0.10.0 writes it.
   await expect(page.getByTestId("engine-said")).toHaveText(REFUSAL.split("\n")[0]!);
   expect(REFUSAL.split("\n")[0]).toBe(
-    "error[Z0710]: this project needs Zeff 0.8.0, but this is Zeff 0.9.0",
+    "error[Z0710]: this project needs Zeff 0.8.0, but this is Zeff 0.10.0",
   );
   // The line keeps to the sizes and the contrast, in both themes.
   expect(await smallestText(page)).toBeGreaterThanOrEqual(12.5);
@@ -126,7 +135,7 @@ test("a project that names another engine says so, is refused a run in the engin
   await expect(move).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(line(page)).toHaveText(
-    "This project now names Zeff 0.9.0; it named 0.8.0. Run it to see its results on this engine. Close",
+    "This project now names Zeff 0.10.0; it named 0.8.0. Run it to see its results on this engine. Close",
   );
   expect(await faintText(line(page))).toEqual([]);
   // It runs, and prints what its script prints.
@@ -147,7 +156,8 @@ test("a project that names another engine says so, is refused a run in the engin
   // The manifest: the version alone rewritten, the comment at its column, as this engine's
   // own `zeff new demo` writes it.
   await showProject(page, press);
-  expect(await manifestOf(page, press)).toBe(OF_080.replace('"0.8.0"', '"0.9.0"'));
+  expect(MOVED).toContain('zeff = "0.10.0"           # the engine this project runs on, exactly\n');
+  expect(await manifestOf(page, press)).toBe(MOVED);
 });
 
 test("the manifest edited by hand names what it names: the line comes and goes with it, and ⌘K has the move", async ({
@@ -162,15 +172,15 @@ test("the manifest edited by hand names what it names: the line comes and goes w
   await showProject(page, press);
   await press(tree(page).getByRole("button", { name: /^zeff\.toml/ }));
   await expect.poll(() => scriptText(page)).toBe(OF_080);
-  await write(page, OF_080.replace('"0.8.0"', '"0.9.0"'));
+  await write(page, OF_080.replace('"0.8.0"', '"0.10.0"'));
   await expect(line(page)).toHaveCount(0);
   // And another engine again: it is back, and the move is a command too.
   await write(page, OF_080.replace('"0.8.0"', '"0.7.0"'));
   await expect(line(page)).toContainText("This project names Zeff 0.7.0");
-  await palette(page, "Project: move to Zeff 0.9.0");
-  await expect(line(page)).toContainText("This project now names Zeff 0.9.0; it named 0.7.0.");
+  await palette(page, "Project: move to Zeff 0.10.0");
+  await expect(line(page)).toContainText("This project now names Zeff 0.10.0; it named 0.7.0.");
   // The open tab shows the manifest as it now is.
-  await expect.poll(() => scriptText(page)).toBe(OF_080.replace('"0.8.0"', '"0.9.0"'));
+  await expect.poll(() => scriptText(page)).toBe(MOVED);
 });
 
 test("the Scratch project of an earlier visit is moved to this engine without the asking", async ({
@@ -184,10 +194,14 @@ test("the Scratch project of an earlier visit is moved to this engine without th
   // As an earlier visit left it: its manifest names the engine of that visit.
   await showProject(page, press);
   await press(tree(page).getByRole("button", { name: /^zeff\.toml/ }));
-  await expect.poll(() => scriptText(page)).toContain('zeff = "0.9.0"');
+  await expect.poll(() => scriptText(page)).toContain('zeff = "0.10.0"');
   const now = await scriptText(page);
-  await write(page, now.replace('"0.9.0"', '"0.8.0"'));
-  await expect(line(page)).toContainText("This project names Zeff 0.8.0");
+  // The Scratch project as Zemp Lite 0.3 made it, on Zeff 0.9.0: that engine's manifest,
+  // whose version is a character shorter.
+  const earlier = now.replace('zeff = "0.10.0"           #', 'zeff = "0.9.0"            #');
+  expect(earlier).toContain('zeff = "0.9.0"            # the engine this project runs on');
+  await write(page, earlier);
+  await expect(line(page)).toContainText("This project names Zeff 0.9.0");
   await expect(page.getByText("saving")).toHaveCount(0);
   // Left, and opened again from the start screen: it names this engine, and runs.
   await press(page.getByRole("button", { name: "All projects" }));

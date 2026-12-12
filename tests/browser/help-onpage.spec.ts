@@ -46,7 +46,8 @@ test("the list is beside a function's page, on the page's own ground, with no li
   await expect(list(page)).toBeVisible();
   await expect(list(page)).toHaveCount(1);
   await expect(list(page)).toContainText("On this page");
-  await expect(parts(page).first()).toHaveText("Usage");
+  // The page of `reg` is in the fuller form from Zeff 0.10.0: In brief comes first.
+  await expect(parts(page).first()).toHaveText("In brief");
   await expect(parts(page)).toContainText(["Usage", "Description", "Arguments", "Examples"]);
   const at = await placed(page);
   expect(at.rightOfText).toBe(true);

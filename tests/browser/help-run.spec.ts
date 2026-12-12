@@ -15,7 +15,7 @@ import {
   write,
 } from "./support";
 
-const READY = "engine Zeff 0.9.0 ready";
+const READY = "engine Zeff 0.10.0 ready";
 const shown = (page: Page) => page.getByTestId("help-page");
 const title = (page: Page) => page.getByTestId("help-title");
 const places = (page: Page) => page.getByRole("navigation", { name: "Places" });
@@ -153,7 +153,8 @@ test("a plot of an example is drawn by the engine in the page, light in both the
   await expect(title(page)).toHaveText("scatter");
   await allRan(page);
   const figures = shown(page).getByTestId("example-figure");
-  await expect(figures).toHaveCount(2);
+  // Four examples of the page end in a plot (two, until Zeff 0.10.0): each has its figure.
+  await expect(figures).toHaveCount(4);
   const sizes = async (figure: Locator) =>
     figure.locator("img").evaluate((node) => {
       const img = node as HTMLImageElement;

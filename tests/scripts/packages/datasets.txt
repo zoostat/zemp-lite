@@ -1,0 +1,4 @@
+datasets · tier 1 · 2 of 2 functions in this release
+
+  dataset    Load a shipped dataset by name
+  datasets   Table of the shipped datasets

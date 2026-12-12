@@ -35,6 +35,12 @@ export interface Note {
 export interface Entry {
   /** `reg`, or `W1001`. */
   name: string;
+  /**
+   * What the function is called on, where its first line says so: `of a frame` in
+   * `summary · of a frame — …`, the page of one function of a name that has two (Zeff
+   * 0.10.0); `null` on every other page.
+   */
+  of: string | null;
   /** What it does, as the first line says after the dash. */
   does: string;
   /** The facts at the right of the first line: package, tier, since, edition, accuracy. */
@@ -103,8 +109,11 @@ export interface ExampleLine {
 
 /** A heading of a page: a line of capitals begun at the first column. */
 const HEADING = /^[A-Z][A-Z ]*[A-Z]$/;
-/** The first line of a function or a code: its name, a dash and what it does. */
-const ENTRY = /^(\S+) — (.*)$/;
+/**
+ * The first line of a function or a code: its name, a dash and what it does; and, after the
+ * name, what the function is called on where its name has two (`summary · of a frame — …`).
+ */
+const ENTRY = /^(\S+)(?: · (of \S.*?))? — (.*)$/;
 /** The body of a section stands four characters in. */
 const INDENT = "    ";
 
@@ -145,9 +154,10 @@ export function readPage(page: string): HelpDoc {
     const head = ENTRY.exec(written);
     if (head !== null) {
       if (!close()) return unknown;
-      const [does = "", facts] = (head[2] ?? "").split(/\s{2,}/);
+      const [does = "", facts] = (head[3] ?? "").split(/\s{2,}/);
       entry = {
         name: head[1] ?? "",
+        of: head[2] ?? null,
         does,
         facts: facts === undefined ? [] : facts.split(" · "),
         line,
@@ -155,7 +165,7 @@ export function readPage(page: string): HelpDoc {
         notes: [],
       };
       // A first line of more than a name, what it does and its facts is not one the reader knows.
-      if ((head[2] ?? "").split(/\s{2,}/).length > 2) return unknown;
+      if ((head[3] ?? "").split(/\s{2,}/).length > 2) return unknown;
       doc.entries.push(entry);
     } else if (entry === null) {
       if (written !== "") return unknown;
@@ -222,10 +232,10 @@ function blocksOf(heading: string, body: string[]): Block[] | null {
     }
     case "VALUE":
       return lines.includes("") ? prose(lines) : [{ kind: "value", parts: valueOf(joined(lines)) }];
-    case "REFERENCES":
-      return lines.includes("")
-        ? prose(lines)
-        : [{ kind: "references", items: referencesOf(joined(lines)) }];
+    case "REFERENCES": {
+      const items = referencesOf(lines);
+      return items === null ? prose(lines) : [{ kind: "references", items }];
+    }
     case "SEE ALSO": {
       const names = joined(lines).split(", ");
       return names.every((name) => /^\S+$/.test(name)) ? [{ kind: "names", names }] : prose(lines);
@@ -323,17 +333,23 @@ function valueOf(text: string): ValuePart[] {
   return parts;
 }
 
-/** An author as a reference opens: `Davidson, R.`, `MacKinnon, J. G.`, `de Chaisemartin, C.`. */
-const AUTHOR = String.raw`(?:(?:de|van|von|der|den|la|le|di|da|del) )*\p{Lu}[\p{L}'’-]+(?: \p{Lu}[\p{L}'’-]+)*,(?: \p{Lu}\.(?:-\p{Lu}\.)?)+`;
-/** Where one reference ends and the next begins: a full stop, then authors and a year. */
-const NEXT = new RegExp(
-  String.raw`(?<=\.) (?=${AUTHOR}(?:(?:,| and|, and|,? &) ${AUTHOR})*(?:,? et al\.)? \(\d{4}[a-z]?\))`,
-  "u",
-);
-
-/** REFERENCES one by one; the whole as one where no reference is seen to begin. */
-function referencesOf(text: string): string[] {
-  return text.split(NEXT);
+/**
+ * REFERENCES one by one, as the engine prints them from Zeff 0.10.0: each from a line of its
+ * own at the section's edge, its further lines set in under it. `null` where the section is
+ * not so written (a blank line in it, or a first line set in), which is then read as prose.
+ */
+function referencesOf(lines: string[]): string[] | null {
+  const items: string[] = [];
+  for (const line of lines) {
+    if (/^\S/.test(line)) {
+      items.push(line);
+    } else {
+      const last = items.length - 1;
+      if (last < 0 || line.trim() === "") return null;
+      items[last] += ` ${line.trim()}`;
+    }
+  }
+  return items;
 }
 
 /**
@@ -517,7 +533,14 @@ export function wordsOf(doc: HelpDoc): string[] {
   for (const entry of doc.entries) {
     parts.push({
       line: entry.line,
-      say: () => said.push(entry.name, "—", entry.does, entry.facts.join(" · ")),
+      say: () =>
+        said.push(
+          entry.name,
+          ...(entry.of === null ? [] : ["·", entry.of]),
+          "—",
+          entry.does,
+          entry.facts.join(" · "),
+        ),
     });
     for (const section of entry.sections) {
       parts.push({

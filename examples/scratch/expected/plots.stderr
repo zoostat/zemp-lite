@@ -3,7 +3,7 @@ note: the panel declaration `worker × year` dropped: `aggregate` summarised the
 note: 33 of the 3,911 clusters hold one observation (line 22)
 note: the panel declaration `worker × year` dropped: `aggregate` summarised the rows (line 27)
 note: the panel declaration `worker × year` dropped: `aggregate` summarised the rows (line 38)
-note: 2 rows with NA in exper or wage dropped (line 56)
+note: 2 rows with NA in exper dropped (line 56)
 note: the panel declaration `worker × year` dropped: `aggregate` summarised the rows (line 64)
 note: the panel declaration `worker × year` dropped: `aggregate` summarised the rows (line 74)
 note: the panel declaration `worker × year` dropped: `aggregate` summarised the rows (line 91)

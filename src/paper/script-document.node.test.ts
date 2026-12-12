@@ -207,6 +207,6 @@ describe("the example the browser tests are written on, with its output", () => 
       createHash("sha256")
         .update(pdf as Uint8Array)
         .digest("hex"),
-    ).toBe("eb52760f754b5e80187f1282448ab3239f9d662674af1964826f67f68d800fd2");
+    ).toBe("406202d5f0b89adb4b6e838003d090b6b59e21b07d235b6b015ce46443de6958");
   });
 });

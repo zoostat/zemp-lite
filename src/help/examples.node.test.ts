@@ -8,8 +8,9 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import type { ExampleOutcome } from "../engine/messages";
+import type { ExampleOutcome, HelpIndex } from "../engine/messages";
 import { apartFrom, asPages, composed, examplesOf, givenBy, type PageExample } from "./examples";
+import { askedFor, formsOf, severalOf } from "./forms";
 import { readPage } from "./read";
 
 const at = (path: string) => fileURLToPath(new URL(`../../${path}`, import.meta.url));
@@ -95,12 +96,20 @@ function examplesIn(page: string): { name: string; chain: PageExample[]; apart: 
 const MOST = 1_500;
 
 describe("every example of every page of the engine, run as its page runs it", () => {
-  /** Every name of the catalogue and every dataset the engine ships, once. */
+  /**
+   * What the engine is asked for each of its pages: every name of the catalogue and every
+   * dataset it ships, once; and, for a name with two functions, each of them by what it is
+   * called on (`summary of a frame`), since the bare name prints a chooser of them and no
+   * page (Zeff 0.10.0).
+   */
   const names = (() => {
     const rows = readFileSync(at("docs/spec/zeff_functions.csv"), "utf8").split("\n").slice(1);
     const functions = rows.flatMap((row) => /^\d+,([^,]+),/.exec(row)?.[1] ?? []);
-    const index = JSON.parse(built.helpIndex()) as { datasets: { name: string }[] };
-    return [...new Set([...functions, ...index.datasets.map((one) => one.name)])].sort();
+    const index = JSON.parse(built.helpIndex()) as HelpIndex;
+    const several = severalOf(index);
+    return [...new Set([...functions, ...index.datasets.map((one) => one.name)])]
+      .sort()
+      .flatMap((name) => (several.has(name) ? formsOf(index, name).map(askedFor) : [name]));
   })();
 
   it("prints what its page says, line for line, and in time", () => {
@@ -151,8 +160,8 @@ describe("every example of every page of the engine, run as its page runs it", (
     }
     expect(differ, differ.join("\n")).toEqual([]);
     expect(slow, slow.join("\n")).toEqual([]);
-    // The engine's count at Zeff 0.9.0: every function and every dataset has a page with
-    // examples.
+    // The engine's count at Zeff 0.10.0: every function and every dataset has a page with
+    // examples (282 functions and 5 datasets).
     expect({ pages, examples }).toEqual({ pages: PAGES, examples: EXAMPLES });
     expect(slowest).toBeLessThan(MOST);
   }, 600_000);
@@ -188,5 +197,5 @@ describe("every example of every page of the engine, run as its page runs it", (
 /** Which explained codes' examples print what their page says, a line for each code. */
 const KEPT = "tests/scripts/code-examples.txt";
 /** The pages with examples and their examples, at the engine this app carries. */
-const PAGES = 270;
-const EXAMPLES = 1216;
+const PAGES = 287;
+const EXAMPLES = 1499;

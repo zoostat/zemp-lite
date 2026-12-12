@@ -13,7 +13,7 @@ import {
   useExample,
 } from "./support";
 
-const READY = "engine Zeff 0.9.0 ready";
+const READY = "engine Zeff 0.10.0 ready";
 const file = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
 
 test.use({ viewport: { width: 1280, height: 3200 } });
@@ -374,6 +374,37 @@ test("a plot that is not given a name is drawn too, and a figure stays light in 
   expect(await scriptText(page)).toBe(
     "dataset(wages)\n    .where(year == 2010)\n    .plot(x: log(wage))\n    .histogram(bins: 20) // the shape\n",
   );
+});
+
+test("a causal graph drawn is a figure under its statement, the engine's own drawing", async ({
+  page,
+  press,
+}) => {
+  // Zeff 0.10.0: a graph written as a `dag { }` block and drawn with `plot` is a plot with no
+  // marks of a layer. The interface takes it as it takes every plot.
+  const text = file("tests/scripts/figures/diagram.zeff");
+  await scratch(page, press);
+  await write(page, text);
+  await press(page.getByRole("button", { name: "Run", exact: true }));
+  await expect(page.getByRole("status")).toHaveText("done");
+  await press(page.getByRole("button", { name: "Unfold all", exact: true }));
+  expect(await printed(page)).toMatch(/^plot · causal graph · 3 nodes, 3 edges\n/);
+  expect(await saidAsWritten(page)).toBe("");
+  const drawn = await figure(page, 7);
+  // The engine's drawing: each arrow is a part of it by the names of its two ends, and each
+  // node is named in it; no figure but this one is on the page.
+  for (const edge of ["ability--training", "ability--productivity", "training--productivity"]) {
+    expect(drawn.svg).toContain(`<g id="edge-${edge}">`);
+  }
+  for (const node of ["ability", "training", "productivity"]) {
+    expect(wordsOf(drawn.svg).join(" ")).toContain(node);
+  }
+  await expect(page.locator('[data-testid="figure"] img')).toHaveCount(1);
+  // Laid out for its place, never stretched: the image is shown at the size the figure gives.
+  expect(drawn.own).not.toBeNull();
+  expect(Math.abs(drawn.shown[0]! - drawn.own![0]!)).toBeLessThanOrEqual(1);
+  expect(Math.abs(drawn.shown[1]! - drawn.own![1]!)).toBeLessThanOrEqual(1);
+  expect(await scriptText(page)).toBe(text);
 });
 
 test("a new run draws its own figures, and a script with no plot has none", async ({

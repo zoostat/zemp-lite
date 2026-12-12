@@ -6,7 +6,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test, useExample } from "./support";
 
-const READY = "engine Zeff 0.9.0 ready";
+const READY = "engine Zeff 0.10.0 ready";
 const PLACES = ["Script", "Data", "Plots", "Paper", "Help"] as const;
 
 type Press = (target: Locator) => Promise<void>;

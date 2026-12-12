@@ -7,7 +7,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, faintText, scriptText, smallestText, test, write } from "./support";
 
-const READY = "engine Zeff 0.9.0 ready";
+const READY = "engine Zeff 0.10.0 ready";
 const shown = (page: Page) => page.getByTestId("help-page");
 const title = (page: Page) => page.getByTestId("help-title");
 const places = (page: Page) => page.getByRole("navigation", { name: "Places" });

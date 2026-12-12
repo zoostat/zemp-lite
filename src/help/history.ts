@@ -4,7 +4,8 @@
 // lay forward, and the same page opened twice in a row is there once. It lasts as long as
 // the window; nothing of it is kept with the project.
 import { USING_TITLE, usingPage } from "../using/pages";
-import { sameForm, wordsOn, type Form } from "./forms";
+import type { HelpIndex } from "../engine/messages";
+import { formed, sameForm, type Form } from "./forms";
 
 /**
  * A page of the Help place: Home, where Help starts; what `zeff help <name>` prints for a
@@ -99,15 +100,21 @@ export function forward(history: History): History {
   return after(history) === null ? history : { stops: history.stops, at: history.at + 1 };
 }
 
-/** What a stop is called, for a button that goes to it: `Home`, a name, a family, or a code. */
-export function called(stop: Stop): string {
+/**
+ * What a stop is called, for a button that goes to it: `Home`, a name, a family, or a code;
+ * one function of a name that has two, with the engine's words for it from the index
+ * (`summary · of a frame`).
+ */
+export function called(stop: Stop, index: HelpIndex | null = null): string {
   switch (stop.kind) {
     case "home":
       return "Home";
     case "packages":
       return "Packages";
-    case "name":
-      return stop.form === undefined ? stop.name : `${stop.name} · ${wordsOn(stop.form.on)}`;
+    case "name": {
+      const one = stop.form === undefined ? null : formed(index, stop.name, stop.form);
+      return one === null ? stop.name : `${stop.name} · ${one.words}`;
+    }
     case "package":
       return stop.name;
     case "codes":

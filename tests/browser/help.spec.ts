@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import { cursorTo, expect, test, write, useExample } from "./support";
 
-const READY = "engine Zeff 0.9.0 ready";
+const READY = "engine Zeff 0.10.0 ready";
 const file = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
 
 async function scratch(page: Page, press: (target: ReturnType<Page["locator"]>) => Promise<void>) {
@@ -26,15 +26,16 @@ async function cursorAt(page: Page, line: number, column: number) {
 /**
  * The words of a page, in order, without what the type takes the place of: the backticks of
  * code and the asterisks of a title, the print's marks; the dash of the first line, the dots
- * between the facts and the hyphen of a list's item; the full stop, comma, colon or bracket
- * at a word's edge, which a label or a list of links does without; and the capitals of a
- * heading, which is set in sentence case.
+ * between the facts (and the one after a name that says which function of the name it is,
+ * which the page sets against the name) and the hyphen of a list's item; the full stop,
+ * comma, colon or bracket at a word's edge, which a label or a list of links does without;
+ * and the capitals of a heading, which is set in sentence case.
  */
 const wordsOf = (text: string) =>
   text
     .replaceAll("`", "")
     .split(/\s+/)
-    .map((word) => word.replace(/^[.,:;()*]+|[.,:;()*]+$/g, "").toLowerCase())
+    .map((word) => word.replace(/^[.,:;()*·]+|[.,:;()*·]+$/g, "").toLowerCase())
     .filter((word) => word !== "" && !/^[—·-]$/.test(word));
 
 /** The print's mark of a description shared with other functions, at a line's right edge. */
@@ -58,10 +59,10 @@ const shown = async (page: Page) => {
   ).toHaveCount(0);
   return page.getByTestId("help-page").evaluate((node) => {
     const marks = [...node.querySelectorAll<HTMLElement>(".shared")];
-    // What a title says of which function of its name the page is of ("· of a frame", #215)
-    // is the app's, made from the engine's type: it is not among the print's words. Nor are
-    // the buttons under an example and the line beside them (`.own`).
-    const which = [...node.querySelectorAll<HTMLElement>("h3 .of, .own")];
+    // The buttons under an example and the line beside them (`.own`) are the app's, and not
+    // among the print's words. What a title says of which function of its name the page is
+    // of ("· of a frame", #215) is the engine's from Zeff 0.10.0, in the print's first line.
+    const which = [...node.querySelectorAll<HTMLElement>(".own")];
     for (const mark of [...marks, ...which]) mark.style.display = "none";
     const text = (node as HTMLElement).innerText;
     for (const mark of [...marks, ...which]) mark.style.display = "";
@@ -107,12 +108,12 @@ test("F1 on a function's name opens the Help place at its page, every word the e
   await expect(help.getByTestId("help-title")).toHaveText("of a frame");
   const shownPage = page.getByTestId("help-page");
   await expect(shownPage.getByRole("heading", { level: 3 })).toHaveText(/^summary\s*· of a frame$/);
-  // The page is the engine's, word for word and in its order, however the place sets it: the
-  // engine prints both functions one after the other, and this is the first's part, whole.
-  const print = file("tests/scripts/help-summary.txt");
-  const second = print.indexOf("\nsummary — ", 1);
-  expect(second).toBeGreaterThan(0);
-  await holdsPrint(page, print.slice(0, second + 1));
+  // The page is the engine's, word for word and in its order, however the place sets it:
+  // what the released `zeff help summary of a frame` prints (Zeff 0.10.0), whole, its first
+  // line saying which of the two it is.
+  const print = file("tests/scripts/help-summary-of-a-frame.txt");
+  expect(print.split("\n")[0]).toMatch(/^summary · of a frame — Table of N, missing, mean, /);
+  await holdsPrint(page, print);
   await expect(shownPage.getByRole("heading", { level: 3 })).toHaveCount(1);
   await expect(shownPage.getByRole("heading", { level: 4, name: "Usage" })).toHaveCount(1);
   await press(places(page).getByRole("button", { name: "Script" }));
@@ -241,7 +242,8 @@ test("the related functions are the links of the page's own See also, and there 
   await expect(page.getByTestId("help-page")).toContainText(
     "Linear regression by least squares, with fixed effects",
   );
-  await expect(outline(page).getByRole("button").first()).toHaveText("Usage");
+  await expect(outline(page).getByRole("button").first()).toHaveText("In brief");
+  await expect(outline(page).getByRole("button").nth(1)).toHaveText("Usage");
   // A name the engine has no page for shows what the engine says, and has no sections.
   await field.fill("nosuch");
   await field.press("Enter");
@@ -412,12 +414,17 @@ test("a function named in a page, a name under See also and a code each open the
   });
   await press(also.getByRole("button", { name: "interact", exact: true }));
   await expect(title).toHaveText("interact");
-  // A reference's title is set apart, and each reference stands on its own.
+  // Each reference stands on its own, whole, as the engine prints it from a line of its own
+  // (Zeff 0.10.0, which marks no title in it: none is set apart).
   await open("reg");
   await expect(formatted.locator("ul.references li")).toHaveCount(5);
-  await expect(formatted.locator("ul.references em").first()).toHaveText(
-    "Econometric Theory and Methods",
+  await expect(formatted.locator("ul.references li").first()).toHaveText(
+    "Davidson, R. and MacKinnon, J. G. (2004), Econometric Theory and Methods, Oxford University Press, chapters 2 and 3.",
   );
+  await expect(formatted.locator("ul.references li").nth(3)).toHaveText(
+    "Correia, S. (2016), Linear models with high-dimensional fixed effects: an efficient and feasible estimator, Working paper, Duke University.",
+  );
+  await expect(formatted.locator("ul.references em")).toHaveCount(0);
 });
 
 test("a help page stays inside its place and never under 12.5 pixels, at every code size", async ({
@@ -505,7 +512,7 @@ test("a package's page is set from the engine's list, and a line the reader does
   const formatted = page.getByTestId("help-page");
   await expect(formatted.getByRole("heading", { level: 3 })).toHaveText("regress");
   await expect(formatted).toContainText("package · tier 2");
-  await expect(formatted).toContainText("10 functions in Zeff 0.9.0");
+  await expect(formatted).toContainText("11 functions in Zeff 0.10.0");
   await expect(formatted.getByRole("row").first()).toHaveText(
     /^reg\s*Linear regression by least squares, with fixed effects$/,
   );

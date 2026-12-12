@@ -8,8 +8,8 @@ import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import type { HelpIndex } from "../engine/messages";
-import { formsOf, severalOf, shownOf } from "./forms";
-import { cardIn, equivalentsIn, equivalentsOf, shownFor, usageIn } from "./hover";
+import { askedFor, formsOf, severalOf } from "./forms";
+import { cardIn, equivalentsIn, equivalentsOf, namesFor, shownFor, usageIn } from "./hover";
 import { readPage } from "./read";
 
 const at = (path: string) => fileURLToPath(new URL(`../../${path}`, import.meta.url));
@@ -29,7 +29,7 @@ function engine(): Built {
 /** A usage with its line breaks and its indents taken out, to set one beside another. */
 const flat = (usage: string) => usage.replace(/\s+/g, " ").trim();
 
-describe("the usage a hover shows, on the whole index of Zeff 0.9.0", () => {
+describe("the usage a hover shows, on the whole index of Zeff 0.10.0", () => {
   const built = engine();
   const index = JSON.parse(built.helpIndex()) as HelpIndex;
   const project = new built.Project("hover");
@@ -56,23 +56,29 @@ describe("the usage a hover shows, on the whole index of Zeff 0.9.0", () => {
   });
 
   it("is, for a name with two functions, the usage of the one the hover is the page of", () => {
+    let held = 0;
     for (const name of [...several].sort()) {
-      const whole = print(name);
-      const doc = readPage(whole);
-      const lines = whole.split("\n");
       for (const one of formsOf(index, name)) {
-        // The function's own page, as the engine's hover gives it: its part of the print.
-        const shown = shownOf(doc, index, name, one.form);
-        if (shown.kind !== "one") throw new Error(`${name} ${one.words} has no page`);
-        const from = shown.doc.entries[0]?.line ?? 0;
-        const next = doc.entries.map((entry) => entry.line).find((line) => line > from);
-        const hover = lines.slice(from, next).join("\n");
-        expect(flat(usageIn(hover) ?? ""), `${name} ${one.words}`).toBe(flat(one.function.usage));
+        // The function's own page under its name alone, as the engine's hover gives it, and
+        // as `zeff help` prints it, with what it is called on (Zeff 0.10.0).
+        const page = print(askedFor(one));
+        const hover = page.replace(`${name} · ${one.function.called} — `, `${name} — `);
+        for (const said of [hover, page]) {
+          expect(flat(usageIn(said) ?? ""), `${name} ${one.words}`).toBe(flat(one.function.usage));
+          const card = cardIn(said, one.function.names);
+          expect(card?.name, `${name} ${one.words}`).toBe(name);
+          expect(card?.does, `${name} ${one.words}`).toBe(one.function.summary);
+          // The names the index gives the function are those of this page.
+          expect(namesFor(index, said), `${name} ${one.words}`).toEqual(one.function.names);
+        }
+        held += 1;
       }
-      // The print of both at once is the page of neither: it is shown as it is.
-      expect(usageIn(whole), name).toBeNull();
-      expect(shownFor(whole), name).toEqual({ kind: "words", text: whole });
+      // The chooser of them is the page of neither: it is shown as it is.
+      const chooser = print(name);
+      expect(usageIn(chooser), name).toBeNull();
+      expect(shownFor(chooser), name).toEqual({ kind: "words", text: chooser });
     }
+    expect(held).toBe(19);
   });
 
   it("is nothing for what is not a function's page, which the card shows as it is", () => {
@@ -88,7 +94,7 @@ describe("the usage a hover shows, on the whole index of Zeff 0.9.0", () => {
   });
 
   it("names what a function matches in R and Stata, in its page's own words, where the page names any", () => {
-    // The three the mockup of the revamp draws, and what Zeff 0.9.0 says of them.
+    // The three the mockup of the revamp draws, and what Zeff 0.10.0 says of them.
     const names = (name: string) =>
       index.packages.flatMap((each) => each.functions).find((one) => one.name === name)?.names ??
       [];
@@ -98,17 +104,20 @@ describe("the usage a hover shows, on the whole index of Zeff 0.9.0", () => {
     expect(cardIn(print("dataset"), names("dataset"))?.equivalents).toBe(
       "Equivalents: R data(); Stata sysuse, webuse.",
     );
-    // (`summary` is the name of two functions: the print of both is the page of neither, and
+    // (`summary` is the name of two functions: the chooser of them is the page of neither, and
     // the language server answers with the one the call would run.)
     expect(several.has("summary")).toBe(true);
     expect(equivalentsIn(print("summary"))).toBeNull();
-    // The page of `reg` has no such section in Zeff 0.9.0: the card writes the same sentence
-    // from the names the engine's catalogue gives it, and leaves out what a page only mentions.
-    expect(equivalentsIn(print("reg"))).toBeNull();
-    expect(cardIn(print("reg"), names("reg"))?.equivalents).toBe(
-      "Equivalents: R lm(), fixest::feols(); Stata regress, reghdfe.",
+    expect(equivalentsIn(print("summary of a frame"))).toBe(
+      "Equivalents: R summary(); Stata summarize.",
     );
-    expect(cardIn(print("reg"))?.equivalents).toBeNull();
+    // The page of `reg` says it too from Zeff 0.10.0 (until then the card wrote the sentence
+    // from the names the engine's catalogue gives the function, as it still does for a page
+    // that has none: `equivalentsOf`, below).
+    const ofReg = "Equivalents: R lm(), fixest::feols(); Stata regress, reghdfe.";
+    expect(equivalentsIn(print("reg"))).toBe(ofReg);
+    expect(cardIn(print("reg"), names("reg"))?.equivalents).toBe(ofReg);
+    expect(cardIn(print("reg"))?.equivalents).toBe(ofReg);
     // What a page only mentions in its examples is not what the function matches.
     expect(equivalentsOf(names("mean"))).toBeNull();
     expect(
@@ -140,7 +149,8 @@ describe("the usage a hover shows, on the whole index of Zeff 0.9.0", () => {
         named += 1;
       }
     }
-    // The pages in the fuller form of 0.9.0 name them; the others have none to name.
-    expect(named).toBeGreaterThan(50);
+    // Every page of Zeff 0.10.0 names them (until then, the pages in the fuller form alone):
+    // the 263 functions that have their name to themselves.
+    expect(named).toBe(263);
   });
 });

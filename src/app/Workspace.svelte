@@ -343,7 +343,7 @@
       : [
           {
             name: "Help: back",
-            hint: `to ${called(helpEarlier)}; ⌘[ in Help`,
+            hint: `to ${called(helpEarlier, workspace.helpIndex)}; ⌘[ in Help`,
             run: () => {
               workspace.openHelp();
               void workspace.helpBack();
@@ -355,7 +355,7 @@
       : [
           {
             name: "Help: forward",
-            hint: `to ${called(helpLater)}; ⌘] in Help`,
+            hint: `to ${called(helpLater, workspace.helpIndex)}; ⌘] in Help`,
             run: () => {
               workspace.openHelp();
               void workspace.helpForward();

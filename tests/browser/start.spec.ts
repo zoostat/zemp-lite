@@ -363,7 +363,7 @@ test("the page: the headline with its last words in the accent, its line, three 
   // The foot: the versions, the licence, what is counted, and how to report a problem.
   const foot = page.getByRole("contentinfo");
   await expect(page.getByTestId("start-versions")).toHaveText(
-    /^Zemp\s*Lite 0\.4\S* · engine Zeff 0\.9\.0$/,
+    /^Zemp\s*Lite 0\.4\S* · engine Zeff 0\.10\.0$/,
   );
   await expect(foot).toContainText("Apache 2.0 licence");
   await expect(foot.getByRole("link", { name: "What is counted" })).toHaveAttribute(
@@ -426,7 +426,7 @@ test("the example is the kept script in the editor's colours, and its print is w
   // Run in this browser, by the engine the page has just started, the script prints the same.
   await page.keyboard.press("Enter");
   await press(page.getByRole("button", { name: /^Scratch project/ }));
-  await expect(page.getByRole("status")).toHaveText("engine Zeff 0.9.0 ready");
+  await expect(page.getByRole("status")).toHaveText("engine Zeff 0.10.0 ready");
   await write(page, kept);
   await press(page.getByRole("button", { name: "Run", exact: true }));
   await expect(page.getByRole("status")).toHaveText("done");

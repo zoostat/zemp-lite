@@ -75,12 +75,13 @@
   const page = $derived(listed === null && own === null ? workspace.help.page : "");
   // Home, the landing page, once the engine has given its index.
   const home = $derived(shown === null || shown.kind === "home" ? workspace.helpIndex : null);
-  // The engine's print, read. A name with two functions (#215) has a page for each, cut
-  // from the print, told apart in its title by what it is called on; the bare name is the
-  // chooser of the two, a list as a package's page is.
+  // The engine's print, read. A name with two functions (#215) has a page for each, which
+  // the engine prints one at a time (Zeff 0.10.0), told apart in its title by what it is
+  // called on; the bare name is the chooser of the two, a list as a package's page is, set
+  // from the index in the place of the chooser the engine prints.
   const read = $derived(readPage(page));
   const named = $derived(
-    shown?.kind === "name" && page !== "" && read.plain === null
+    shown?.kind === "name" && page !== ""
       ? shownOf(read, workspace.helpIndex, shown.name, shown.form)
       : null,
   );
@@ -257,7 +258,7 @@
     <button
       class="step"
       aria-label="Back"
-      title={earlier === null ? "Back" : `Back: ${called(earlier)}`}
+      title={earlier === null ? "Back" : `Back: ${called(earlier, workspace.helpIndex)}`}
       disabled={earlier === null}
       onclick={() => void workspace.helpBack()}
     >
@@ -266,7 +267,7 @@
     <button
       class="step"
       aria-label="Forward"
-      title={later === null ? "Forward" : `Forward: ${called(later)}`}
+      title={later === null ? "Forward" : `Forward: ${called(later, workspace.helpIndex)}`}
       disabled={later === null}
       onclick={() => void workspace.helpForward()}
     >

@@ -2,14 +2,14 @@
 // released Zeff engine run through the interface itself, and what the page shows under the
 // statements held to what the Zeff repository expects `zeff run` to print for them. The samples are those of
 // the engine's own source at the pinned commit, which cargo fetched to build the worker;
-// `tools/check-samples.mjs` runs all ten through the worker alone.
+// `tools/check-samples.mjs` runs all eleven through the worker alone.
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, placeOf, printed, saidAsWritten, test, wholeScript, write } from "./support";
 
-const READY = "engine Zeff 0.9.0 ready";
+const READY = "engine Zeff 0.10.0 ready";
 
 /** The folder of the engine's sample projects. */
 function samples(): string {
@@ -27,11 +27,13 @@ function samples(): string {
   return path.resolve(crate.manifest_path, "..", "..", "..", "samples");
 }
 
-// Four projects that need no file of their own: they run on the data shipped with the engine.
+// Five projects that need no file of their own: they run on the data shipped with the engine.
 // `binary` is the sample of Zeff 0.9.0: logit and probit, odds ratios, marginal effects, two
 // tests, the ROC curve, the classification table, and a separated fit caught with `attempt`.
-for (const name of ["regression", "simulation", "plots", "binary"]) {
-  test(`the sample project "${name}" of Zeff 0.9.0 reads in the prototype as \`zeff run\` prints it`, async ({
+// `causal_graph` is the sample of Zeff 0.10.0: a causal graph written as a `dag { }` block,
+// what it implies, a model held against it, the graph drawn, and the reliability of a scale.
+for (const name of ["regression", "simulation", "plots", "binary", "causal_graph"]) {
+  test(`the sample project "${name}" of Zeff 0.10.0 reads in the prototype as \`zeff run\` prints it`, async ({
     page,
     press,
   }) => {
@@ -57,7 +59,9 @@ for (const name of ["regression", "simulation", "plots", "binary"]) {
     await expect(page.locator(".sheet")).toHaveAttribute("data-width", "118");
     expect(await printed(page)).toBe(read("expected/stdout.txt"));
     expect(await saidAsWritten(page)).toBe(read("expected/stderr.txt"));
-    // A plot of the sample is drawn under its statement, by the engine.
+    // A plot of the sample is drawn under its statement, by the engine. (`causal_graph`
+    // saves its drawing with `export` in the statement that makes it, so it leaves no plot
+    // under a statement; a graph drawn under its statement is held in `figure.spec.ts`.)
     if (name === "plots") {
       await expect(page.locator('[data-testid="figure"] img').first()).toBeVisible({
         timeout: 30_000,
@@ -66,7 +70,7 @@ for (const name of ["regression", "simulation", "plots", "binary"]) {
   });
 }
 
-test("the specification's sample script, written for Zeff 1.0, is refused as `zeff run` 0.9.0 refuses it", async ({
+test("the specification's sample script, written for Zeff 1.0, is refused as `zeff run` 0.10.0 refuses it", async ({
   page,
   press,
 }) => {

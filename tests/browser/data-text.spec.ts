@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import type { Locator, Page } from "@playwright/test";
 import { chooseVariable, expect, faintText, smallestText, test, write } from "./support";
 
-const READY = "engine Zeff 0.9.0 ready";
+const READY = "engine Zeff 0.10.0 ready";
 
 type Press = (target: Locator) => Promise<void>;
 

@@ -15,7 +15,7 @@ import {
   useExample,
 } from "./support";
 
-const READY = "engine Zeff 0.9.0 ready";
+const READY = "engine Zeff 0.10.0 ready";
 const TABLET = { width: 1024, height: 768 };
 
 type Press = (target: Locator) => Promise<void>;

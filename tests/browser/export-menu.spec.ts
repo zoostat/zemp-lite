@@ -17,7 +17,7 @@ import {
   useExample,
 } from "./support";
 
-const READY = "engine Zeff 0.9.0 ready";
+const READY = "engine Zeff 0.10.0 ready";
 type Press = (target: Locator) => Promise<void>;
 
 const ITEMS = ["Script with output, as PDF", "Script with output, as HTML", "The script alone"];
@@ -169,7 +169,7 @@ test("the HTML page, opened, shows the script's lines, each result under its lin
   await reader.setContent(html.bytes.toString("utf8"), { waitUntil: "load" });
   await expect(reader.getByRole("heading", { level: 1 })).toHaveText("scripts/main.zeff");
   await expect(reader.locator(".about")).toHaveText(
-    "Project Scratch · Zeff 0.9.0 · 9 statements, each result of the script as it stands",
+    "Project Scratch · Zeff 0.10.0 · 9 statements, each result of the script as it stands",
   );
   // The script's lines, each once, with its number.
   const lines = EXAMPLE.split("\n").slice(0, -1);

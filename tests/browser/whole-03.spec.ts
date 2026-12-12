@@ -16,7 +16,7 @@ import {
   write,
 } from "./support";
 
-const READY = "engine Zeff 0.9.0 ready";
+const READY = "engine Zeff 0.10.0 ready";
 const SET = /^Typst 0\.15\.1 · set in \d+ ms$/;
 const DESK = { width: 1280, height: 800 };
 const TABLET = { width: 1024, height: 768 };

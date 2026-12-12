@@ -10,7 +10,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { editor, expect, scriptText, test, write } from "./support";
 
-const READY = "engine Zeff 0.9.0 ready";
+const READY = "engine Zeff 0.10.0 ready";
 type Press = (target: Locator) => Promise<void>;
 
 async function scratch(page: Page, press: Press): Promise<void> {
@@ -297,7 +297,7 @@ test("inside a call the frame's variables come first, then the argument names; a
   // Inside `dataset(` the datasets shipped with the engine.
   await emptyLine(page);
   await page.keyboard.type("dataset(");
-  await expect(names(page)).toHaveText(["firms", "sleep", "staff", "wages"]);
+  await expect(names(page)).toHaveText(["engagement", "firms", "sleep", "staff", "wages"]);
 });
 
 test("a name taken replaces the whole word, comes first the next time, and nothing is asked outside the page", async ({

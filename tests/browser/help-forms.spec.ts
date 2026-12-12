@@ -4,10 +4,14 @@
 // Enter or a link that does not say which, opens a short chooser of the two; search, Topics
 // and a package's page list the two apart; F1 from the script opens the one the call would
 // run; and On this page lists one page's sections only.
+//
+// From Zeff 0.10.0 (release 0.4, step 2) the engine does the same: what a function is called
+// on is the engine's word, each function's page is the one `zeff help <name> of …` prints,
+// and `plot` is three functions, the third the drawing of a causal graph.
 import type { Locator, Page } from "@playwright/test";
 import { cursorTo, expect, faintText, smallestText, test, useExample, write } from "./support";
 
-const READY = "engine Zeff 0.9.0 ready";
+const READY = "engine Zeff 0.10.0 ready";
 
 async function scratch(page: Page, press: (target: Locator) => Promise<void>) {
   await page.goto("/");
@@ -60,18 +64,24 @@ async function open(page: Page, press: (target: Locator) => Promise<void>) {
   await expect(page.getByTestId("help-counts")).toBeVisible();
 }
 
-/** The nine names of Zeff 0.9.0 with two functions, each by what its two are called on. */
-const NAMES: [string, string, string][] = [
+/**
+ * The nine names of Zeff 0.10.0 with more than one function, each by what its functions are
+ * called on, in the engine's words (`zeff help <name>` prints the same). `quantile` of a
+ * distribution is worded "of values" by the engine.
+ */
+const NAMES: [string, ...string[]][] = [
   ["append", "of a list", "of a frame"],
   ["boxplot", "of a plot", "of a frame"],
   ["density", "of a plot", "of a frame"],
   ["histogram", "of a plot", "of a frame"],
   ["max", "of values", "of a frame"],
   ["min", "of values", "of a frame"],
-  ["plot", "of a frame", "of a result"],
-  ["quantile", "of a frame", "of a distribution"],
+  ["plot", "of a frame", "of a result", "of a causal graph"],
+  ["quantile", "of a frame", "of values"],
   ["summary", "of a frame", "of a result"],
 ];
+/** How many functions, as the chooser's sentence says it. */
+const COUNTED = ["", "", "two", "three"];
 
 test("the bare name opens a chooser of the two functions, each with its usage and its one line", async ({
   page,
@@ -112,7 +122,8 @@ test("the bare name opens a chooser of the two functions, each with its usage an
   await expect(shown(page)).not.toContainText("A histogram layer: the rows counted in bins");
   await expect(shown(page).getByRole("heading", { level: 4, name: "Usage" })).toHaveCount(1);
   const listed = await sections(page).allInnerTexts();
-  expect(listed[0]).toBe("Usage");
+  // The page is in the fuller form (every page of `plot` is, from Zeff 0.10.0).
+  expect(listed.slice(0, 2)).toEqual(["In brief", "Usage"]);
   expect(listed).toContain("Examples");
   // Each section once, and no function named over them.
   expect(new Set(listed).size).toBe(listed.length);
@@ -138,27 +149,40 @@ test("the bare name opens a chooser of the two functions, each with its usage an
   await press(forward(page));
   await press(forward(page));
   await expect(title(page)).toHaveText("of a plot");
-  // A link of a page that names a name with two functions opens its chooser.
+  // A link of a page that names a name with several functions opens its chooser.
   await press(
     shown(page)
       .getByRole("region", { name: "See also" })
       .getByRole("button", { name: "plot", exact: true }),
   );
   await expect(title(page)).toHaveText("plot");
-  await expect(shown(page)).toContainText("plot is two functions.");
+  await expect(shown(page)).toContainText(
+    "plot is three functions. Choose one by what it is called on.",
+  );
+  await expect(shown(page).getByRole("row")).toHaveCount(3);
+  // The third is of another package, which its row says; its page is the drawing of a graph.
+  await press(row(page, "plot", "of a causal graph"));
+  await expect(title(page)).toHaveText("of a causal graph");
+  await expect(shown(page).getByRole("heading", { level: 3 })).toHaveText(
+    /^plot\s*· of a causal graph$/,
+  );
+  await expect(shown(page)).toContainText("A causal graph drawn as a figure");
+  expect(await reads(page)).toBe("Packages › identify › plot › of a causal graph");
 });
 
-test("each of the nine names with two functions has its chooser and a page for each function", async ({
+test("each of the nine names with more than one function has its chooser and a page for each function", async ({
   page,
   press,
 }) => {
   test.slow();
   await open(page, press);
-  for (const [name, first, second] of NAMES) {
+  for (const [name, ...called] of NAMES) {
     await ask(page, name);
-    await expect(shown(page)).toContainText(`${name} is two functions.`);
-    await expect(shown(page).getByRole("row")).toHaveCount(2);
-    for (const which of [first, second]) {
+    await expect(shown(page)).toContainText(
+      `${name} is ${COUNTED[called.length]} functions. Choose one by what it is called on.`,
+    );
+    await expect(shown(page).getByRole("row")).toHaveCount(called.length);
+    for (const which of called) {
       await press(row(page, name, which));
       await expect(title(page)).toHaveText(which);
       await expect(shown(page).getByRole("heading", { level: 3 })).toHaveCount(1);
@@ -191,7 +215,7 @@ test("search, Topics and a package's page list the two functions apart", async (
   // Topics, beside the page: the package's functions, the two of the name apart, the open
   // one marked and the other not.
   const beside = topics(page).getByRole("list", { name: "The functions of plot" });
-  await expect(beside.getByRole("button")).toHaveCount(35);
+  await expect(beside.getByRole("button")).toHaveCount(36);
   const both = beside.getByRole("button", { name: /^histogram/ });
   await expect(both).toHaveText([/^histogram\s*of a plot$/, /^histogram\s*of a frame$/]);
   await expect(beside.locator('[aria-current="page"]')).toHaveText(/^histogram\s*of a plot$/);
@@ -203,10 +227,10 @@ test("search, Topics and a package's page list the two functions apart", async (
   await press(step(page, "histogram"));
   await expect(beside.locator('[aria-current="page"]')).toHaveCount(2);
 
-  // The package's page: 35 functions, the two apart, each opening its own page.
+  // The package's page: 36 functions, the two apart, each opening its own page.
   await press(step(page, "plot"));
   await expect(shown(page).getByRole("list", { name: "Facts of plot" })).toContainText(
-    "35 functions in Zeff 0.9.0",
+    "36 functions in Zeff 0.10.0",
   );
   await expect(row(page, "histogram", "of a plot")).toBeVisible();
   await press(row(page, "histogram", "of a frame"));

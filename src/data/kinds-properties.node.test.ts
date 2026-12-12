@@ -63,7 +63,7 @@ const kept = JSON.parse(readFileSync(at(KEPT), "utf8")) as { setup: string; case
 const project = new (engine().Project)("kinds");
 project.add_file(
   "zeff.toml",
-  new TextEncoder().encode('[project]\nname = "kinds"\nzeff = "0.9.0"\nedition = "preview"\n'),
+  new TextEncoder().encode('[project]\nname = "kinds"\nzeff = "0.10.0"\nedition = "preview"\n'),
 );
 
 function ran(statements: string[]): { printed: string[]; exit: number; stderr: string } {

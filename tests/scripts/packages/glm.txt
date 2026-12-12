@@ -1,0 +1,8 @@
+glm · tier 2 · 4 of 4 functions in this release
+
+  glm           A generalized linear model: logistic and probit regression of a binary outcome
+  curve         The ROC or precision–recall curve of a binary model, with its area
+  confusion     The classification table of a binary model at a cutoff, with its rates
+  calibration   Observed against expected outcomes in groups of fitted probability, with a test
+
+the rest arrive with later releases; `zeff help <name>` says when

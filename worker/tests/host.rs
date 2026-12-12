@@ -31,7 +31,7 @@ fn run(host: &Host, text: &str) -> (Vec<String>, String) {
 
 #[test]
 fn the_engine_is_the_released_one() {
-    assert_eq!(engine_version(), "0.9.0");
+    assert_eq!(engine_version(), "0.10.0");
 }
 
 #[test]
@@ -83,7 +83,7 @@ fn a_file_put_into_the_project_is_read_by_a_run_and_given_back() {
     );
     // The manifest the host wrote is a file of the project like any other.
     let manifest = String::from_utf8(host.file("zeff.toml").unwrap()).unwrap();
-    assert!(manifest.contains("zeff = \"0.9.0\""), "{manifest}");
+    assert!(manifest.contains("zeff = \"0.10.0\""), "{manifest}");
 }
 
 #[test]
@@ -248,7 +248,7 @@ fn a_frame_of_the_last_run_is_given_as_an_arrow_stream() {
     assert_eq!(host.frame("n"), None);
 }
 
-/// A script of the repository and what `zeff run` of the released 0.9.0 printed and said for
+/// A script of the repository and what `zeff run` of the released 0.10.0 printed and said for
 /// it, run through the host: the two must be the same, byte for byte, as the run goes and in
 /// its outcome; the outcome is given back.
 fn prints_as_zeff_run(host: &Host, script: &str, text: &str, stdout: &str, stderr: &str) -> String {
@@ -292,7 +292,7 @@ fn the_example_prints_what_zeff_run_prints() {
 
 /// The three scripts of the Scratch project a first visitor opens (`examples/scratch/`): the
 /// returns to schooling, the engine's own sample on instrumental variables, and the showcase of
-/// plots, each printing what `zeff run` of the released 0.9.0 printed for it.
+/// plots, each printing what `zeff run` of the released 0.10.0 printed for it.
 #[test]
 fn the_scratch_projects_scripts_print_what_zeff_run_prints() {
     let host = Host::new("scratch");
@@ -1113,8 +1113,8 @@ fn a_report_of_a_failure_is_what_zeff_report_bug_writes() {
     // tests/scripts/report/: the reports the released `zeff report-bug` wrote for two scripts
     // run as a project's `scripts/main.zeff`, on this machine (`aarch64 macos`).
     for (script, written) in [
-        ("error.zeff", "main-Z0715-c20d7af0.md"),
-        ("framed.zeff", "main-Z0707-5e4b623a.md"),
+        ("error.zeff", "main-Z0715-120f5888.md"),
+        ("framed.zeff", "main-Z0707-83d5c1d2.md"),
     ] {
         let host = Host::new("demo");
         let text = read(&format!("tests/scripts/report/{script}"));
@@ -1237,7 +1237,7 @@ fn name(name: &str, shown: &str, from: &str) -> (String, String, String) {
 fn the_index_of_the_help_lists_the_packages_shipped_in_the_tiers_order_and_the_datasets() {
     let index: Value = serde_json::from_str(&help_index()).unwrap();
     assert_eq!(index["type"], "helpIndex");
-    assert_eq!(index["engine"], "0.9.0");
+    assert_eq!(index["engine"], "0.10.0");
     let packages: Vec<(String, u64)> = indexed()
         .into_iter()
         .map(|(name, tier, _)| (name, tier))
@@ -1252,8 +1252,11 @@ fn the_index_of_the_help_lists_the_packages_shipped_in_the_tiers_order_and_the_d
         ("stats", 1),
         ("plot", 1),
         ("datasets", 1),
+        ("publish", 1),
         ("regress", 2),
         ("glm", 2),
+        ("measure", 2),
+        ("identify", 3),
     ];
     assert_eq!(
         packages,
@@ -1265,7 +1268,7 @@ fn the_index_of_the_help_lists_the_packages_shipped_in_the_tiers_order_and_the_d
         .iter()
         .map(|d| d["name"].as_str().unwrap())
         .collect();
-    assert_eq!(names, ["firms", "sleep", "staff", "wages"]);
+    assert_eq!(names, ["engagement", "firms", "sleep", "staff", "wages"]);
     let host = Host::new("demo");
     for dataset in datasets {
         let name = dataset["name"].as_str().unwrap();
@@ -1282,12 +1285,13 @@ fn the_index_of_the_help_lists_the_packages_shipped_in_the_tiers_order_and_the_d
 
 #[test]
 fn each_package_s_functions_are_those_zeff_help_prints_for_it_in_its_order() {
-    // What the released `zeff help <package>` of 0.9.0 printed (`tests/scripts/packages/`).
-    // Three packages have a function of their own name (`text`, `plot`, `datasets`), whose
-    // page the command prints in place of the list: the list of those is not printed anywhere.
-    for package in [
-        "core", "time", "data", "dist", "results", "stats", "regress",
-    ] {
+    // What the released `zeff help package <package>` of 0.10.0 printed
+    // (`tests/scripts/packages/`), for every package the engine ships. (Until 0.10.0 the list
+    // of a package that has a function of its own name, `text`, `plot`, `datasets` and `glm`,
+    // was printed nowhere: `zeff help <package>` prints that function's page.)
+    let shipped: Vec<String> = indexed().into_iter().map(|(name, _, _)| name).collect();
+    assert_eq!(shipped.len(), 14);
+    for package in &shipped {
         let printed = read(&format!("tests/scripts/packages/{package}.txt"));
         let mut lines = printed.lines();
         let head = lines.next().unwrap();
@@ -1351,27 +1355,42 @@ fn the_index_holds_every_function_this_engine_runs_and_none_of_a_later_release()
                 !apart.contains(&(package.clone(), name.clone(), on.clone())),
                 "{package}.{name} of {on} is listed twice"
             );
-            assert!(
-                function["usage"]
-                    .as_str()
-                    .unwrap()
-                    .contains(&format!("{name}(")),
-                "{package}.{name}: {}",
-                function["usage"]
-            );
+            // Its usage is a call of it; a constant's is its bare name, and a block's what
+            // the catalogue writes for it, as their pages write them from Zeff 0.10.0.
+            let usage = function["usage"].as_str().unwrap();
+            let written = match row.kind.as_str() {
+                "constant" => usage == name,
+                "block" => usage.starts_with(&format!("{name} {{")),
+                _ => usage.contains(&format!("{name}(")),
+            };
+            assert!(written, "{package}.{name}: {usage}");
+            let page = found["page"].as_str().unwrap();
+            if !page.starts_with(&format!("{name} is ")) {
+                // And it is the usage its page gives, where the page fits it on one line.
+                let first = page
+                    .split("\nUSAGE\n")
+                    .nth(1)
+                    .and_then(|rest| rest.lines().next())
+                    .unwrap_or("")
+                    .trim();
+                assert!(
+                    usage.starts_with(first.trim_end_matches(',')),
+                    "{package}.{name}: `{usage}` is not the page's `{first}`"
+                );
+            }
             apart.push((package.clone(), name.clone(), on));
             ours.push((package.clone(), name));
         }
     }
-    // Every registered function is there: 266, of 262 names by package.
-    assert_eq!(apart.len(), 266);
+    // Every registered function is there: 282, of 278 names by package.
+    assert_eq!(apart.len(), 282);
     assert_eq!(
         apart.len(),
         zeff_engine::registry::registry().unwrap().functions().len()
     );
     ours.sort();
     ours.dedup();
-    assert_eq!(ours.len(), 262);
+    assert_eq!(ours.len(), 278);
     // Every function the catalogue has as implemented is there, once.
     let mut theirs: Vec<(String, String)> = catalogue
         .rows()
@@ -1383,8 +1402,15 @@ fn the_index_holds_every_function_this_engine_runs_and_none_of_a_later_release()
     theirs.dedup();
     ours.sort();
     assert_eq!(ours, theirs);
-    // Functions of Zeff 0.10.0 and of the roadmap, which the catalogue lists, are not.
-    for later in ["mcnemar_test", "reliability", "xtreg", "logit_reg"] {
+    // Functions of Zeff 0.11.0 and of the roadmap, which the catalogue lists, are not.
+    for later in ["version", "help", "het_test", "arima"] {
+        assert!(
+            catalogue
+                .rows()
+                .iter()
+                .any(|row| row.name == later && row.status != "implemented"),
+            "{later} is not a function of a later release in the catalogue"
+        );
         assert!(ours.iter().all(|(_, name)| name != later), "{later}");
     }
 }
@@ -1456,6 +1482,87 @@ fn a_name_with_two_functions_is_listed_twice_each_with_what_it_is_called_on() {
         assert_eq!(one.1, on);
         assert!(page.contains(&format!("    {}\n", one.3)), "{}", one.3);
     }
+    // The engine's own words for what each is called on (Zeff 0.10.0): the bare name prints a
+    // chooser of the two, and the name with the words prints one function's page, under a
+    // title that says which. tests/scripts/: what the released `zeff help summary`, `zeff help
+    // summary of a frame` and `zeff help summary of a result` print.
+    let print = |asked: &str| -> String {
+        let found: Value = serde_json::from_str(&host.help(asked)).unwrap();
+        found["page"]
+            .as_str()
+            .unwrap_or_else(|| panic!("`{asked}` has no page: {found}"))
+            .to_string()
+    };
+    assert_eq!(print("summary"), read("tests/scripts/help-summary.txt"));
+    for (package, words, kept) in [
+        ("data", "of a frame", "help-summary-of-a-frame.txt"),
+        ("results", "of a result", "help-summary-of-a-result.txt"),
+    ] {
+        assert_eq!(indexed_function(package, "summary")["called"], words);
+        assert_eq!(
+            print(&format!("summary {words}")),
+            read(&format!("tests/scripts/{kept}"))
+        );
+    }
+    assert_eq!(indexed_function("core", "min")["called"], "of values");
+    assert_eq!(
+        indexed_function("identify", "plot")["called"],
+        "of a causal graph"
+    );
+    // Every function has the words; those of one name differ; and each function of a name
+    // with several has its page under them, which begins with its name, the words and what
+    // the index says it does.
+    let mut by_name: std::collections::BTreeMap<String, Vec<(String, String)>> =
+        std::collections::BTreeMap::new();
+    for (_, _, functions) in indexed() {
+        for function in functions {
+            let called = function["called"].as_str().unwrap().to_string();
+            assert!(called.starts_with("of "), "{function}");
+            by_name
+                .entry(function["name"].as_str().unwrap().to_string())
+                .or_default()
+                .push((called, function["summary"].as_str().unwrap().to_string()));
+        }
+    }
+    let several: Vec<(&String, &Vec<(String, String)>)> = by_name
+        .iter()
+        .filter(|(_, forms)| forms.len() > 1)
+        .collect();
+    assert_eq!(
+        several
+            .iter()
+            .map(|(name, _)| name.as_str())
+            .collect::<Vec<_>>(),
+        [
+            "append",
+            "boxplot",
+            "density",
+            "histogram",
+            "max",
+            "min",
+            "plot",
+            "quantile",
+            "summary"
+        ]
+    );
+    for (name, forms) in several {
+        let mut words: Vec<&str> = forms.iter().map(|(called, _)| called.as_str()).collect();
+        words.sort();
+        words.dedup();
+        assert_eq!(words.len(), forms.len(), "{name}: {forms:?}");
+        assert!(
+            print(name).starts_with(&format!("{name} is ")),
+            "{name} prints no chooser"
+        );
+        for (called, summary) in forms {
+            let page = print(&format!("{name} {called}"));
+            assert!(
+                page.starts_with(&format!("{name} · {called} — {summary}  ")),
+                "{name} {called}: {}",
+                page.lines().next().unwrap_or("")
+            );
+        }
+    }
     // A function that takes no value has none.
     let (_, _, core) = indexed()
         .into_iter()
@@ -1481,23 +1588,40 @@ fn a_function_s_r_and_stata_names_come_from_its_page_and_from_the_catalogue() {
             name("level", "level()", "page")
         ]
     );
-    // A page without the table (those of `regress` wait for 0.10.0): every name is the
-    // catalogue's.
+    // The pages of `regress` have the table from Zeff 0.10.0 (until then every name of `reg`
+    // was the catalogue's): the page's names first, in its order, then the catalogue's it
+    // did not give.
     let reg = indexed_function("regress", "reg");
     assert_eq!(
         names_of(&reg, "R"),
         [
-            name("lm", "lm()", "catalogue"),
-            name("feols", "fixest::feols()", "catalogue")
+            name("lm", "lm()", "page"),
+            name("vcovHC", "sandwich::vcovHC()", "page"),
+            name("feols", "fixest::feols()", "page")
         ]
     );
     assert_eq!(
         names_of(&reg, "Stata"),
         [
-            name("regress", "regress", "catalogue"),
+            name("regress", "regress", "page"),
+            name("vce", "vce()", "page"),
+            name("areg", "areg", "page"),
+            name("absorb", "absorb()", "page"),
             name("reghdfe", "reghdfe", "catalogue")
         ]
     );
+    // No page of this engine is without the table: a function that has a name in R or in
+    // Stata has one from its own page.
+    for (package, _, functions) in indexed() {
+        for function in functions {
+            let names = function["names"].as_array().unwrap();
+            assert!(
+                names.is_empty() || names.iter().any(|name| name["from"] == "page"),
+                "{package}.{}: {names:?}",
+                function["name"]
+            );
+        }
+    }
     // A page with the table: its names first, then the catalogue's it did not give.
     let error = indexed_function("core", "error");
     assert_eq!(names_of(&error, "R"), [name("stop", "stop()", "page")]);
@@ -1525,7 +1649,7 @@ fn a_function_s_r_and_stata_names_come_from_its_page_and_from_the_catalogue() {
 #[test]
 fn a_project_that_names_another_engine_is_refused_in_the_command_lines_words() {
     // tests/scripts/pin/: the manifest `zeff new demo` of 0.8.0 wrote, and what the released
-    // `zeff run` and `zeff check` of 0.9.0 say of a project that holds it, with exit code 4.
+    // `zeff run` and `zeff check` of 0.10.0 say of a project that holds it, with exit code 4.
     let said = read("tests/scripts/pin/another-engine.stderr");
     let host = Host::new("demo");
     assert!(host.add_file("zeff.toml", read("tests/scripts/pin/zeff.toml").as_bytes()));
@@ -1563,7 +1687,7 @@ fn a_project_that_names_another_engine_is_refused_in_the_command_lines_words() {
     assert_eq!(report["ok"], false);
     assert_eq!(
         report["message"],
-        "error[Z0710]: this project needs Zeff 0.8.0, but this is Zeff 0.9.0"
+        "error[Z0710]: this project needs Zeff 0.8.0, but this is Zeff 0.10.0"
     );
     // The same project moved to this engine, by the one line of its manifest, runs.
     let moved = read("tests/scripts/pin/zeff.toml").replace("0.8.0", engine_version());
@@ -1795,14 +1919,16 @@ fn a_run_s_plots_are_laid_out_at_a_size_without_a_new_run_as_export_writes_them(
     // The outcome lists the plots the statements made: the two bound with `let`, and the two
     // statements that are those names alone, each with its line, its name, its theme and its
     // kind, which is the marks its layers are drawn with (a histogram is drawn with bars; the
-    // word of its print, `histogram`, is the layer's, and is what the interface shows).
+    // word of its print, `histogram`, is the layer's, and is what the interface shows). The
+    // script gives none of them a theme (`themed`, from Zeff 0.10.0): each is listed with
+    // `journal`, the theme `export` writes it in.
     assert_eq!(
         done["plots"],
         serde_json::json!([
-            {"line": 16, "name": "schooling", "kind": "ribbon, points, lines", "theme": "journal"},
-            {"line": 17, "name": null, "kind": "ribbon, points, lines", "theme": "journal"},
-            {"line": 20, "name": "shape", "kind": "bars", "theme": "journal"},
-            {"line": 21, "name": null, "kind": "bars", "theme": "journal"},
+            {"line": 16, "name": "schooling", "kind": "ribbon, points, lines", "theme": "journal", "themed": false},
+            {"line": 17, "name": null, "kind": "ribbon, points, lines", "theme": "journal", "themed": false},
+            {"line": 20, "name": "shape", "kind": "bars", "theme": "journal", "themed": false},
+            {"line": 21, "name": null, "kind": "bars", "theme": "journal", "themed": false},
         ])
     );
     let at = |line: u32, width: f64, height: f64| -> Value {
@@ -1853,6 +1979,108 @@ fn a_run_s_plots_are_laid_out_at_a_size_without_a_new_run_as_export_writes_them(
     .unwrap();
     assert_eq!(fresh["held"], false);
     assert_eq!(fresh["ran"], false);
+}
+
+#[test]
+fn a_run_s_plots_say_which_have_a_theme_of_their_script_s_and_a_causal_graph_drawn_is_one() {
+    // Zeff 0.10.0 (open decision #349, point 4): the list of a run's plots says whether the
+    // script gives each a theme, and the dark form of a theme where it gives that; a plot it
+    // gives none is one an application may draw in a theme of its own choosing. A causal
+    // graph drawn (`g.plot()`) is a plot with no marks, listed as a `diagram`.
+    let text = "let pay = frame(educ = [10.0, 12, 14, 16], wage = [11.0, 14, 19, 26])\n\
+                let plain = pay.scatter(educ, wage)\n\
+                let spare = pay.scatter(educ, wage).theme(minimal)\n\
+                let said = pay.scatter(educ, wage).theme(journal)\n\
+                let lit = pay.scatter(educ, wage).theme(screen)\n\
+                let dark = pay.scatter(educ, wage).theme(screen, mode: dark)\n\
+                let g = dag { educ -> wage }\n\
+                let drawn = g.plot(exposure: educ, outcome: wage)\n";
+    let host = Host::new("demo");
+    let done: Value = serde_json::from_str(&run(&host, text).1).unwrap();
+    assert_eq!(done["exit_code"], 0, "{done}");
+    assert_eq!(
+        done["plots"],
+        serde_json::json!([
+            {"line": 2, "name": "plain", "kind": "points", "theme": "journal", "themed": false},
+            {"line": 3, "name": "spare", "kind": "points", "theme": "minimal", "themed": true},
+            // The default theme, asked for by its name, is the script's all the same.
+            {"line": 4, "name": "said", "kind": "points", "theme": "journal", "themed": true},
+            {"line": 5, "name": "lit", "kind": "points", "theme": "screen", "themed": true},
+            {"line": 6, "name": "dark", "kind": "points", "theme": "screen", "mode": "dark", "themed": true},
+            {"line": 8, "name": "drawn", "kind": "diagram", "theme": "journal", "themed": false},
+        ])
+    );
+    // Each is laid out in the theme, and the form of it, that its script gave it: the host
+    // asks the engine for no other (`svg_at` with neither a theme nor a form). The dark form
+    // has a ground that the light one has not, and the diagram is a figure like any other.
+    let at = |line: u32| -> String {
+        let plot: Value =
+            serde_json::from_str(&host.plot_svg("scripts/main.zeff", text, line, 120.0, 80.0))
+                .unwrap();
+        assert_eq!(plot["held"], true, "line {line}: {plot}");
+        plot["svg"]
+            .as_str()
+            .unwrap_or_else(|| panic!("line {line} has no figure: {plot}"))
+            .to_string()
+    };
+    let figures: Vec<String> = [2, 3, 4, 5, 6, 8].into_iter().map(at).collect();
+    for figure in &figures {
+        assert!(
+            figure.starts_with("<svg") || figure.starts_with("<?xml"),
+            "{figure:.80}"
+        );
+    }
+    // The default asked for by name is the default: the same figure as with no theme.
+    assert_eq!(figures[0], figures[2]);
+    // Every other theme, and the dark form of `screen`, is a figure of its own.
+    for (one, other) in [(0, 1), (0, 3), (3, 4), (1, 3)] {
+        assert_ne!(figures[one], figures[other], "{one} and {other}");
+    }
+    assert!(figures[5].contains("educ") && figures[5].contains("wage"));
+}
+
+#[test]
+fn a_causal_graph_drawn_is_the_file_export_writes_byte_for_byte() {
+    // The app takes a causal graph's drawing as it takes every plot: the figure the engine
+    // lays out for the statement's line, at the size of its place (it takes no scene of the
+    // engine's browser interface, so the scene's version is nothing it reads). At the size
+    // `export` was given, that figure is the file the released `zeff run` of 0.10.0 wrote
+    // for the same script with the interface's `export` added
+    // (`tests/scripts/figures/diagram-with-exports.zeff`), byte for byte.
+    let text = read("tests/scripts/figures/diagram.zeff");
+    let kept = read("tests/scripts/figures/diagram-figure-1.svg");
+    let host = Host::new("demo");
+    let done: Value = serde_json::from_str(&run(&host, &text).1).unwrap();
+    assert_eq!(done["exit_code"], 0, "{done}");
+    assert!(
+        done["stdout"]
+            .as_str()
+            .unwrap()
+            .starts_with("plot · causal graph · 3 nodes, 3 edges\n"),
+        "{done}"
+    );
+    // One plot, of the statement itself (it is bound to no name), with no marks of a layer.
+    assert_eq!(
+        done["plots"],
+        serde_json::json!([
+            {"line": 7, "name": null, "kind": "diagram", "theme": "journal", "themed": false},
+        ])
+    );
+    let plot: Value =
+        serde_json::from_str(&host.plot_svg("scripts/main.zeff", &text, 7, 150.02, 93.13)).unwrap();
+    assert_eq!(plot["held"], true, "{plot}");
+    assert_eq!(plot["svg"].as_str().unwrap(), kept);
+    // And by the other way the interface has of drawing a plot, a run with the `export`
+    // added after the script: the same file.
+    let with = read("tests/scripts/figures/diagram-with-exports.zeff");
+    assert!(with.starts_with(text.as_str()));
+    let other = Host::new("demo");
+    let again: Value = serde_json::from_str(&run(&other, &with).1).unwrap();
+    assert_eq!(again["exit_code"], 0, "{again}");
+    assert_eq!(
+        String::from_utf8(other.file("output/zemp-figure-1.svg").unwrap()).unwrap(),
+        kept
+    );
 }
 
 #[test]
