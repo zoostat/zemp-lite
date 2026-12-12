@@ -2,6 +2,7 @@
   // A plot in a window of its own, which can sit on a second screen and still redraws to fit
   // (Zemp Specification, section 7, "Pop out").
   import type { Workspace } from "../app/workspace-state.svelte";
+  import { theme } from "../theme/theme.svelte";
   import Figure from "./Figure.svelte";
   import type { PlotStatement } from "./figures";
 
@@ -14,6 +15,12 @@
     const resized = () => (room = { width: view.innerWidth, height: view.innerHeight });
     view.addEventListener("resize", resized);
     return () => view.removeEventListener("resize", resized);
+  });
+
+  // The window follows the switch of the window it came out of: its figure is laid out again
+  // in the other form of `screen`, and what stands round it turns with it.
+  $effect(() => {
+    view.document.documentElement.dataset["theme"] = theme.name;
   });
 
   // The plot of the same statement in the run shown now, where it still has one.

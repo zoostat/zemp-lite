@@ -11,7 +11,8 @@
   // last of them in the console's field at the foot of the window.
   import Code from "../editor/Code.svelte";
   import { statesOf } from "../editor/zeff";
-  import { imageOf } from "../plots/figures";
+  import { GROUNDS, groundOf, imageOf } from "../plots/figures";
+  import { theme } from "../theme/theme.svelte";
   import { busy, changed, linesOf, saidOf, statusOf } from "./examples";
   import type { Item, PageRuns } from "./runs.svelte";
 
@@ -130,9 +131,14 @@
     {:else}
       {@const drawn = item.figures[place]}
       {#if drawn !== undefined && drawn.svg !== null}
-        <div class="frame" data-testid="example-figure">
+        {@const svg = theme.name === "dark" ? (drawn.dark ?? drawn.svg) : drawn.svg}
+        <div
+          class="frame"
+          data-testid="example-figure"
+          style:background={groundOf(svg) ?? GROUNDS.light}
+        >
           <img
-            src={imageOf(drawn.svg)}
+            src={imageOf(svg)}
             alt="The plot the example drew"
             width={drawn.width}
             height={drawn.height}
@@ -271,7 +277,7 @@
     text-decoration: underline;
   }
   .frame {
-    /* The engine's figures are drawn on white, for print, in both themes. */
+    /* The ground is the figure's own, set on the element: white for a theme of print. */
     background: #ffffff;
     border: 1px solid var(--line);
     border-radius: 8px;

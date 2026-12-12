@@ -21,6 +21,13 @@ import type { Block, HelpDoc } from "./read";
 /** A figure of an example: the engine's SVG, or its words where it drew none. */
 export interface Drawn {
   svg: string | null;
+  /**
+   * The figure as the app shows it in its dark theme, where that is another: a plot whose
+   * example names no theme, in the dark form of the theme `screen` (open decision #349,
+   * point 4). Both are laid out when the example has run, so that the switch turns a figure
+   * at once with nothing run and nothing asked of the engine.
+   */
+  dark?: string;
   problem: string;
   /** The size it was laid out at, in pixels of the screen. */
   width: number;

@@ -553,17 +553,56 @@ impl Host {
     /// writes; the millimetres become points as `export` makes them (72 to the inch of 25.4,
     /// multiplied before divided). The plot has the theme its script gave it, and the form of
     /// that theme, light or dark, its script gave it (Zeff 0.10.0, open decision #349): the
-    /// engine's `svg_at` is asked for neither.
-    ///
-    /// A line of JSON of type `plot`: with `svg`, the figure; or with `svg` null and
-    /// `message`, the engine's words where it will not draw the plot at that size (`of_size`
-    /// says whether the size is at fault, as a pane too small for the labels, or the plot);
-    /// or with `held` false, where the engine does not hold a plot for that statement of this
-    /// text. `ran` says which of the two it is: false where the engine's last run was not of
-    /// this text (see [`Host::holds`]), so that a run of it would bring the plot; true where
-    /// it was and the statement gave no plot of its own (as a list of plots), which the
-    /// interface draws as it did before this was there, by a run with an `export`.
+    /// engine's `svg_at` is asked for neither. It is [`Host::plot_shown`] with no form of
+    /// `screen` asked for.
     pub fn plot_svg(&self, script: &str, text: &str, line: u32, width: f64, height: f64) -> String {
+        self.plot_shown(script, text, line, width, height, None)
+    }
+
+    /// The plot the statement on `line` of the last run made, as the viewer shows it (open
+    /// decision #349, point 4; Zemp Lite 0.4, step 5): with `screen` naming a form, `light`
+    /// or `dark`, a plot whose script names no theme is laid out in the theme `screen` in
+    /// that form, and a plot whose script names a theme in that theme, as its script has it;
+    /// with no `screen`, every plot in its own theme, `journal` where its script names none,
+    /// as `export` writes it. Nothing is run: the plot the engine kept is laid out again, so
+    /// that an interface turns from light to dark and back by asking twice. In `screen` the
+    /// figure is, byte for byte, the file `.theme(screen, mode: <form>).export(..., size:)`
+    /// writes for the same plot.
+    ///
+    /// A line of JSON of type `plot`: with `svg`, the figure, `theme` the theme it is drawn
+    /// in, `dark` whether in that theme's dark form, and `themed` whether its script names a
+    /// theme; or with `svg` null and `message`, the engine's words where it will not draw the
+    /// plot at that size (`of_size` says whether the size is at fault, as a pane too small
+    /// for the labels, or the plot); or with `held` false, where the engine does not hold a
+    /// plot for that statement of this text. `ran` says which of the two it is: false where
+    /// the engine's last run was not of this text (see [`Host::holds`]), so that a run of it
+    /// would bring the plot; true where it was and the statement gave no plot of its own (as
+    /// a list of plots), which the interface draws as it did before this was there, by a run
+    /// with an `export`. A line of type `error` where `screen` names no form.
+    pub fn plot_shown(
+        &self,
+        script: &str,
+        text: &str,
+        line: u32,
+        width: f64,
+        height: f64,
+        screen: Option<&str>,
+    ) -> String {
+        use zeff_core::value::{ThemeMode, ThemeName};
+        let form = match screen {
+            None => None,
+            Some(name) => match ThemeMode::named(name) {
+                Some(form) => Some(form),
+                None => {
+                    return format!(
+                        "{{\"type\": \"error\", \"message\": {}}}",
+                        json_string(&format!(
+                            "`{name}` is no form of the theme `screen`: `light` or `dark`"
+                        ))
+                    );
+                }
+            },
+        };
         let none = |ran: bool| {
             format!(
                 "{{\"type\": \"plot\", \"line\": {line}, \"ran\": {ran}, \"held\": false, \"svg\": null, \"message\": \"\", \"of_size\": false}}"
@@ -576,14 +615,28 @@ impl Host {
         let Some(made) = plots.iter().find(|made| made.line == line) else {
             return none(true);
         };
+        // The theme and the form asked of the engine: `screen` in the form given for a plot
+        // whose script names no theme, and neither for any other, which is then its own.
+        let (theme, mode) = match form {
+            Some(form) if !made.plot.themed => (Some(ThemeName::Screen), Some(form)),
+            _ => (None, None),
+        };
+        let drawn_by = theme.unwrap_or(made.plot.theme.name);
+        let drawn_in = mode.unwrap_or(made.plot.theme.mode);
+        let about = format!(
+            "\"theme\": {}, \"dark\": {}, \"themed\": {}",
+            json_string(drawn_by.name()),
+            drawn_in == ThemeMode::Dark,
+            made.plot.themed
+        );
         let points = |millimetres: f64| millimetres * 72.0 / 25.4;
-        match zeff_plot::figure::svg_at(&made.plot, points(width), points(height), None, None) {
+        match zeff_plot::figure::svg_at(&made.plot, points(width), points(height), theme, mode) {
             Ok(svg) => format!(
-                "{{\"type\": \"plot\", \"line\": {line}, \"ran\": true, \"held\": true, \"svg\": {}, \"message\": \"\", \"of_size\": false}}",
+                "{{\"type\": \"plot\", \"line\": {line}, \"ran\": true, \"held\": true, {about}, \"svg\": {}, \"message\": \"\", \"of_size\": false}}",
                 json_string(&svg)
             ),
             Err(problem) => format!(
-                "{{\"type\": \"plot\", \"line\": {line}, \"ran\": true, \"held\": true, \"svg\": null, \"message\": {}, \"of_size\": {}}}",
+                "{{\"type\": \"plot\", \"line\": {line}, \"ran\": true, \"held\": true, {about}, \"svg\": null, \"message\": {}, \"of_size\": {}}}",
                 json_string(&problem.message),
                 problem.of_size
             ),

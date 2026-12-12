@@ -39,6 +39,16 @@ would add to draw it at 150.02 by 93.13 mm; `figures/diagram-figure-1.svg` is wh
 command line wrote for that text. A test of the worker holds the figure it gives for the graph's
 statement to this file, byte for byte, and a browser test draws the graph under its statement.
 
+`figures/example-screen.zeff` and `figures/diagram-screen.zeff` are the example and the causal
+graph with `export` lines that give each plot the theme `screen` first, in its light form and in
+its dark (`.theme(screen)`, `.theme(screen, mode: dark)`), at 150.02 by 93.13 mm:
+`figures/screen-figures.sha256` holds the SHA-256 of each file the released command line (0.10.0)
+wrote for them, and of the six files it wrote for `(schooling).theme(screen).export(…, size:
+one_column)` and `(drawn).theme(screen).export(…, size: one_column)` after the plot's statement, in
+SVG, PDF and PNG, as the viewer's **Save** writes them. Tests hold the figures the viewer shows
+(Zemp Lite 0.4, step 5: a plot whose script names no theme is shown in `screen`) and the files
+**Save** writes to these digests, in the worker's build and in both browsers.
+
 `figures/graph.zeff` is the causal graph of the Language Reference, section 7.3, with a fit of the
 `staff` data held against it (warnings W0510 and W0511 at the check's line) and the graph drawn and
 bound as `drawn` (release 0.4, step 3). `figures/graph-one-column.svg`, `.pdf` and `.png` are what

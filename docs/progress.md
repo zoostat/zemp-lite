@@ -113,3 +113,15 @@ Opened on the owner's word, planned (`docs/releases/0.3.2.md`, 16 steps) and bui
 **Next.** Step 5 `[engine]`, plots drawn in `screen` — model 1 · high. For step 27: the page "Finding help" to say that Help has the methods and the language.
 
 **For the owner to decide.** Nothing.
+
+## 12 December 2026: release 0.4, step 5: plots drawn in `screen`
+
+**Done, step 5 `[engine]`** (on the owner's word, "Continue with step 5 and immediately after that step 6 and then stop"). Every plot whose script names no theme is shown in the theme `screen`, light or dark as the app is: under its statement, in Plots and its strip, in Compare, in a popped window and under an example of Help. When the switch turns, each figure is laid out again by the engine from the plot it kept, in about 55 ms, with nothing run. A plot whose script names a theme is shown in it, on its own ground. Save offers `screen, as shown` first and `journal, for print` beside it, and its statement names the theme (`shape.theme(screen).export(…)`); a file is always the light form; `export` in a script is unchanged. After a statement run alone the figures are in `screen` too, by one run as before. The worker chooses the theme, since the engine knows whether a script names one (`docs/decisions.md`).
+
+**Green.** The whole routine in both browsers, at its first run: 788 unit tests; 1,100 browser tests passed and 4 skipped by design; the eleven samples identical; the nine address checks. The figures shown and the files saved in `screen` are, byte for byte, those the released command line 0.10.0 writes (twelve digests kept).
+
+**Shown to the owner.** Two pictures of the Plots place, light and dark, with the step's closing note.
+
+**Next.** Step 6 `[engine]`, every script's latest run kept, in Plots — model 1 · high. For step 27: the page "The Plots place" to say the theme and Save's choice.
+
+**For the owner to decide.** Nothing.

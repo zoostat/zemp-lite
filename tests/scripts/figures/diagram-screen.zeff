@@ -1,0 +1,9 @@
+// A causal graph written down and drawn: the course, what it changes, and what moves both.
+let g = dag {
+    ability -> training
+    ability -> productivity
+    training -> productivity
+}
+g.plot(exposure: training, outcome: productivity)
+g.plot(exposure: training, outcome: productivity).theme(screen).export("screen-diagram-light.svg", size: [150.02, 93.13])
+g.plot(exposure: training, outcome: productivity).theme(screen, mode: dark).export("screen-diagram-dark.svg", size: [150.02, 93.13])

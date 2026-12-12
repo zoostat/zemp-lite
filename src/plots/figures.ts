@@ -107,17 +107,71 @@ export const PAGES: Record<Page, { name: string; width: number; height: number }
 };
 
 /**
- * A figure asked for: which plot, by the line its statement begins on, and how large: the
- * size of a place on the screen, in whole pixels, or a named page.
+ * A form of the theme `screen` (Language Reference, section 7.6; open decision #349): the
+ * viewer shows a plot whose script names no theme in `screen`, in the form the app is in.
  */
-export type Wanted =
-  { line: number; width: number; height: number; page?: undefined } | { line: number; page: Page };
+export type Form = "light" | "dark";
 
-/** The name a figure asked for is kept under. */
+/**
+ * A figure asked for: which plot, by the line its statement begins on, and how large: the
+ * size of a place on the screen, in whole pixels, or a named page; and the form of `screen`
+ * it is shown in where its script names no theme, the light one where none is given.
+ */
+export type Wanted = (
+  { line: number; width: number; height: number; page?: undefined } | { line: number; page: Page }
+) & { form?: Form };
+
+/** The name a figure asked for is kept under: the light form's as it always was. */
 export const keyOf = (wanted: Wanted) =>
-  wanted.page === undefined
-    ? `${wanted.line}@${wanted.width}x${wanted.height}`
-    : `${wanted.line}@${wanted.page}`;
+  `${
+    wanted.page === undefined
+      ? `${wanted.line}@${wanted.width}x${wanted.height}`
+      : `${wanted.line}@${wanted.page}`
+  }${wanted.form === "dark" ? "@dark" : ""}`;
+
+/** The ground of each form of `screen`, as the engine paints it: what a place has until its figure comes. */
+export const GROUNDS: Record<Form, string> = { light: "#ffffff", dark: "#15171d" };
+
+/**
+ * The ground a figure of the engine's paints itself on, as its SVG says (`<g id="background">`,
+ * a rectangle over the whole page): white for a theme of print, and for `screen` the ground
+ * of its form. The place a figure stands in takes it, so that no edge of another colour shows
+ * while a figure of another size is on its way. `null` for an SVG with no ground of its own.
+ */
+export function groundOf(svg: string): string | null {
+  const found = /<g id="background">\s*<rect\b[^>]*\sfill="(#[0-9A-Fa-f]{6})"/.exec(svg);
+  return found === null ? null : (found[1] as string).toLowerCase();
+}
+
+/**
+ * What the engine says of a plot it laid out: the theme it is shown in, and whether its
+ * script names a theme.
+ */
+export interface ThemeShown {
+  theme: string;
+  themed: boolean;
+}
+
+/**
+ * The themes **Save** offers for a plot whose script names none (open decision #349, point
+ * 5): the look on the screen first, `screen` in its light form, with `journal`, the theme
+ * `export` writes where a script names none, beside it.
+ */
+export type SavedIn = "screen" | "journal";
+export const SAVED_IN: readonly SavedIn[] = ["screen", "journal"];
+
+/**
+ * The theme a saved figure is given by the statement that saves it, or none: `screen` for a
+ * plot whose script names no theme, where the look on the screen is chosen. `journal` needs
+ * no word, being what `export` writes; and a plot whose script names a theme is saved in it,
+ * as it is shown, whatever is chosen. Until the engine has said which the plot is, none.
+ */
+export function themeSaved(shown: ThemeShown | undefined, chosen: SavedIn): "screen" | null {
+  return shown !== undefined && !shown.themed && chosen === "screen" ? "screen" : null;
+}
+
+/** The call that gives a plot a theme before it is saved, written after the plot. */
+const themed = (theme: "screen" | null) => (theme === null ? "" : `.theme(${theme})`);
 
 /** The size of a figure as `export` is given it: a named page, or millimetres. */
 export const sizeArgument = (wanted: Wanted) =>
@@ -211,19 +265,21 @@ export type Format = "svg" | "pdf" | "png";
  * until then, after the script). There the plot's name still holds that plot, where a name
  * bound again further down would hold another; and the file is written before any statement
  * further down can fail. The lines below it move down, which matters to nothing: the run is
- * made for the file alone.
+ * made for the file alone. With `theme`, the plot is given that theme before it is written
+ * (`.theme(screen)`), as the statement **Save** shows has it.
  */
 export function withExport(
   text: string,
   plot: PlotStatement,
   format: Format,
   size: string,
+  theme: "screen" | null = null,
 ): { text: string; file: string } {
   const script = text.replace(/\n+$/, "");
   const lines = script === "" ? [] : script.split("\n");
   const file = `zemp-export.${format}`;
   const at = Math.min(Math.max(plot.last, 0), lines.length);
-  const added = [`(${plot.source}`, `).export("${file}", size: ${size})`];
+  const added = [`(${plot.source}`, `)${themed(theme)}.export("${file}", size: ${size})`];
   return {
     text: `${[...lines.slice(0, at), ...added, ...lines.slice(at)].join("\n")}\n`,
     file: `output/${file}`,
@@ -240,9 +296,15 @@ export function nameOf(plot: PlotStatement): string {
 /**
  * The Zeff statement that writes this plot to a file, for the user to copy into a script:
  * what the viewer's Export does, written as code (Zemp Specification, section 7, "Export").
+ * It names the theme where one is given the plot: `p.theme(screen).export(…)`.
  */
-export function exportStatement(plot: PlotStatement, format: Format, size: string): string {
+export function exportStatement(
+  plot: PlotStatement,
+  format: Format,
+  size: string,
+  theme: "screen" | null = null,
+): string {
   const source = plot.source.trim();
   const named = /^[A-Za-z_][A-Za-z0-9_]*$/.test(source);
-  return `${named ? source : `(${plot.source}\n)`}.export("output/${nameOf(plot)}.${format}", size: ${size})`;
+  return `${named ? source : `(${plot.source}\n)`}${themed(theme)}.export("output/${nameOf(plot)}.${format}", size: ${size})`;
 }

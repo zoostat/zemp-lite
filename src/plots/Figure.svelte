@@ -2,10 +2,24 @@
   // One plot of the last run, drawn by the engine at the size of the place it is shown in.
   // When the place is resized the plot is drawn afresh at the new size, once the resizing
   // has stopped: it is laid out again, never stretched. Until the new figure arrives the one
-  // before it stays, at its own size. A figure is drawn in the engine's light print theme, on
-  // a light ground in both themes of the interface.
+  // before it stays, at its own size.
+  //
+  // A plot whose script names no theme is drawn in the engine's theme `screen`, light or dark
+  // as the app is, and laid out again, with nothing run, when the app's switch turns; a plot
+  // whose script names a theme is drawn in that theme, on its own ground, white for a theme
+  // of print (open decision #349, point 4; release 0.4, step 5).
   import type { Workspace } from "../app/workspace-state.svelte";
-  import { PAGES, imageOf, pixels, type Page, type PlotStatement } from "./figures";
+  import { theme } from "../theme/theme.svelte";
+  import {
+    GROUNDS,
+    PAGES,
+    groundOf,
+    imageOf,
+    pixels,
+    type Form,
+    type Page,
+    type PlotStatement,
+  } from "./figures";
 
   let {
     workspace,
@@ -55,13 +69,17 @@
   const tall = $derived(paged?.height ?? Math.round(height ?? width * ratio));
   // What is asked of the engine, kept under a name; a place of no size asks for nothing.
   let key = $state<string | null>(null);
+  // The form of `screen` the app is in: a window popped out follows this window's switch.
+  const form = $derived<Form>(theme.name === "dark" ? "dark" : "light");
   $effect(() => {
     if (page === null && (width < 120 || tall < 80)) {
       key = null;
       return;
     }
     const mine = workspace.want(
-      page === null ? { line: plot.line, width, height: tall } : { line: plot.line, page },
+      page === null
+        ? { line: plot.line, width, height: tall, form }
+        : { line: plot.line, page, form },
     );
     key = mine;
     return () => workspace.unwant(mine);
@@ -74,10 +92,26 @@
     const svg = figure?.svg;
     if (typeof svg === "string") shown = { svg, width: wide, height: tall };
   });
+  // The place has the ground of its figure; until the first comes, that of the app's form,
+  // or white where the engine has said the plot has a theme of its script's.
+  const ground = $derived(
+    shown !== null
+      ? (groundOf(shown.svg) ?? GROUNDS.light)
+      : workspace.plotThemes[plot.line]?.themed === true
+        ? GROUNDS.light
+        : GROUNDS[form],
+  );
 </script>
 
 <div class="figure" bind:this={place} data-testid="figure" data-line={plot.line}>
-  <div class="frame" class:page={page !== null} style:height="{tall}px" style:width="{wide}px">
+  <div
+    class="frame"
+    class:page={page !== null}
+    style:height="{tall}px"
+    style:width="{wide}px"
+    style:background={ground}
+    data-ground={ground}
+  >
     {#if shown !== null}
       <img
         src={imageOf(shown.svg)}
@@ -101,7 +135,7 @@
     min-width: 0;
   }
   .frame {
-    /* The engine's figures are drawn on white, for print, in both themes. */
+    /* The ground is the figure's own, set on the element: white for a theme of print. */
     background: #ffffff;
     border: 1px solid var(--line);
     border-radius: 8px;

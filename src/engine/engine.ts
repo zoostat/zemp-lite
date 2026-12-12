@@ -27,6 +27,7 @@ import type {
   Sectioned,
   Request,
   RunEvent,
+  ScreenForm,
 } from "./messages";
 
 /** As much of a Web Worker as the interface uses, so that a test can stand in for one. */
@@ -310,9 +311,15 @@ export class Engine {
    * The plot the statement on `line` of the last example made, as an SVG on a page `width` by
    * `height` millimetres, as `plotSvg` gives a plot of the reader's run.
    */
-  async examplePlot(line: number, width: number, height: number): Promise<LaidOut> {
-    const plot = expect(await this.#ask({ type: "examplePlot", line, width, height }), "plot");
-    return { ran: plot.ran, held: plot.held, svg: plot.svg, message: plot.message };
+  async examplePlot(
+    line: number,
+    width: number,
+    height: number,
+    screen?: ScreenForm,
+  ): Promise<LaidOut> {
+    const asked: Request = { type: "examplePlot", line, width, height };
+    if (screen !== undefined) asked.screen = screen;
+    return laidOut(expect(await this.#ask(asked), "plot"));
   }
 
   /**
@@ -385,6 +392,11 @@ export class Engine {
    * `height` millimetres, laid out by the engine from what the run kept, with nothing run: at
    * a size, the file `export` writes for it, byte for byte. Not `held` where the engine's last
    * run was not of this text, or the statement gave no plot of its own.
+   *
+   * With `screen`, the app's light or dark, a plot whose script names no theme is laid out in
+   * the theme `screen` in that form, as the viewer shows it (open decision #349, point 4), and
+   * a plot whose script names a theme in that theme; without it, every plot in its own theme,
+   * as `export` writes it.
    */
   async plotSvg(
     script: string,
@@ -392,12 +404,11 @@ export class Engine {
     line: number,
     width: number,
     height: number,
+    screen?: ScreenForm,
   ): Promise<LaidOut> {
-    const plot = expect(
-      await this.#ask({ type: "plotSvg", script, text, line, width, height }),
-      "plot",
-    );
-    return { ran: plot.ran, held: plot.held, svg: plot.svg, message: plot.message };
+    const asked: Request = { type: "plotSvg", script, text, line, width, height };
+    if (screen !== undefined) asked.screen = screen;
+    return laidOut(expect(await this.#ask(asked), "plot"));
   }
 
   /** The engine's check of a text of the project, as `zeff check` makes it. */
@@ -632,6 +643,15 @@ export class Engine {
       one.reject(error);
     }
   }
+}
+
+/** A plot laid out, as the worker's answer has it; what it says of the theme only where it does. */
+function laidOut(plot: Extract<Reply, { type: "plot" }>): LaidOut {
+  const laid: LaidOut = { ran: plot.ran, held: plot.held, svg: plot.svg, message: plot.message };
+  if (plot.theme !== undefined) laid.theme = plot.theme;
+  if (plot.dark !== undefined) laid.dark = plot.dark;
+  if (plot.themed !== undefined) laid.themed = plot.themed;
+  return laid;
 }
 
 /** The reply, where it is of the kind asked for; the worker's own words as an error otherwise. */

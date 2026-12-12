@@ -18,6 +18,14 @@ const built = fileURLToPath(new URL("worker/pkg/node/zemp_worker.js", root));
 interface Project {
   run(script: string, text: string, deviceBytes: number): string;
   file(path: string): Uint8Array | undefined;
+  plot_svg(
+    script: string,
+    text: string,
+    line: number,
+    width: number,
+    height: number,
+    screen?: string,
+  ): string;
 }
 
 /** The engine's worker build, under Node, with nobody listening and nothing cancelled. */
@@ -78,5 +86,65 @@ describe("the figures the interface asks the engine for", () => {
         .digest("hex");
       expect(got, file).toBe(digest);
     }
+  });
+
+  it("as the viewer shows them, in `screen`, are the files `zeff run` 0.10.0 writes for `.theme(screen)`", () => {
+    // Open decision #349, point 4 (release 0.4, step 5): the viewer shows a plot whose
+    // script names no theme in the theme `screen`, light or dark as the app is, laid out by
+    // the engine from the plot its run kept. In each form the figure is, byte for byte, the
+    // file the released command line wrote for the same plot with `.theme(screen)` or
+    // `.theme(screen, mode: dark)` before its `export`
+    // (`tests/scripts/figures/example-screen.zeff` and `diagram-screen.zeff`; the digests in
+    // `screen-figures.sha256`): the two plots of the example, and a causal graph drawn.
+    const digests = new Map(
+      read("tests/scripts/figures/screen-figures.sha256")
+        .toString("utf8")
+        .trim()
+        .split("\n")
+        .map((line) => line.split(/\s+/).reverse() as [string, string]),
+    );
+    // Six figures as the viewer shows them, and six files as Save writes them (browser tests).
+    expect(digests.size).toBe(12);
+    const shown = (project: Project, script: string, text: string, line: number, form: string) => {
+      const plot = JSON.parse(project.plot_svg(script, text, line, 150.02, 93.13, form)) as {
+        held: boolean;
+        theme: string;
+        dark: boolean;
+        themed: boolean;
+        svg: string;
+      };
+      expect(plot.held, `line ${line}`).toBe(true);
+      expect([plot.theme, plot.dark, plot.themed]).toEqual(["screen", form === "dark", false]);
+      return createHash("sha256").update(plot.svg).digest("hex");
+    };
+    const example = new (engine().Project)("figures");
+    const main = read("tests/scripts/example/scripts/main.zeff").toString("utf8");
+    expect(
+      (JSON.parse(example.run("scripts/main.zeff", main, 0)) as { exit_code: number }).exit_code,
+    ).toBe(0);
+    const diagram = new (engine().Project)("diagram");
+    const graph = read("tests/scripts/figures/diagram.zeff").toString("utf8");
+    expect(
+      (JSON.parse(diagram.run("scripts/main.zeff", graph, 0)) as { exit_code: number }).exit_code,
+    ).toBe(0);
+    const drawn = graph.trimEnd().split("\n").length;
+    for (const form of ["light", "dark"]) {
+      expect(shown(example, "scripts/main.zeff", main, 16, form)).toBe(
+        digests.get(`screen-schooling-${form}.svg`),
+      );
+      expect(shown(example, "scripts/main.zeff", main, 21, form)).toBe(
+        digests.get(`screen-shape-${form}.svg`),
+      );
+      expect(shown(diagram, "scripts/main.zeff", graph, drawn, form)).toBe(
+        digests.get(`screen-diagram-${form}.svg`),
+      );
+    }
+    // The texts the digests were made from are the scripts with nothing but the exports added.
+    expect(
+      read("tests/scripts/figures/example-screen.zeff").toString("utf8").startsWith(main),
+    ).toBe(true);
+    expect(
+      read("tests/scripts/figures/diagram-screen.zeff").toString("utf8").startsWith(graph),
+    ).toBe(true);
   });
 });

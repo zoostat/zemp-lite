@@ -3,6 +3,7 @@
 // it, at the line of the check; its drawing in Plots, saved as any plot is; the list of
 // completions inside the block and after the graph's name; and a page of the package
 // `identify`, its example run in the page.
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import type { Locator, Page } from "@playwright/test";
 import { editor, expect, scriptText, test, write } from "./support";
@@ -13,6 +14,13 @@ type Press = (target: Locator) => Promise<void>;
 /** The step's script, kept with the figures the released command line saves of it. */
 const GRAPH = readFileSync(new URL("../scripts/figures/graph.zeff", import.meta.url), "utf8");
 const kept = (name: string) => readFileSync(new URL(`../scripts/figures/${name}`, import.meta.url));
+/** The SHA-256 of a file the released command line wrote in the theme `screen`, by its name. */
+const digestOf = (name: string) =>
+  kept("screen-figures.sha256")
+    .toString("utf8")
+    .split("\n")
+    .map((line) => line.split(/\s+/))
+    .find(([, file]) => file === name)?.[0];
 
 async function scratch(page: Page, press: Press): Promise<void> {
   await page.emulateMedia({ colorScheme: "light" });
@@ -110,15 +118,29 @@ for (const format of ["svg", "pdf", "png"] as const) {
       plots.getByRole("group", { name: "Size" }).getByRole("button", { name: "One column" }),
     );
     await plots.getByLabel("Save as").selectOption(format);
+    // The look on the screen first (open decision #349, point 5): the graph in the theme
+    // `screen`, as the released command line writes it for that statement
+    // (`tests/scripts/figures/screen-figures.sha256`); then `journal`, with no theme named.
+    await expect(plots.getByTestId("export-statement")).toHaveText(
+      `drawn.theme(screen).export("output/drawn.${format}", size: one_column)`,
+    );
+    const save = async () => {
+      const download = page.waitForEvent("download");
+      await press(plots.getByRole("button", { name: "Save" }));
+      const saved = await download;
+      expect(saved.suggestedFilename()).toBe(`drawn.${format}`);
+      return readFileSync(await saved.path());
+    };
+    expect(
+      createHash("sha256")
+        .update(await save())
+        .digest("hex"),
+    ).toBe(digestOf(`screen-graph-one-column.${format}`));
+    await plots.getByRole("combobox", { name: "In the theme" }).selectOption("journal");
     await expect(plots.getByTestId("export-statement")).toHaveText(
       `drawn.export("output/drawn.${format}", size: one_column)`,
     );
-    const download = page.waitForEvent("download");
-    await press(plots.getByRole("button", { name: "Save" }));
-    const saved = await download;
-    expect(saved.suggestedFilename()).toBe(`drawn.${format}`);
-    const bytes = readFileSync(await saved.path());
-    expect(bytes.equals(kept(`graph-one-column.${format}`))).toBe(true);
+    expect((await save()).equals(kept(`graph-one-column.${format}`))).toBe(true);
     await expect(page.getByRole("alert")).toHaveCount(0);
   });
 }

@@ -64,7 +64,18 @@ export interface LaidOut {
   held: boolean;
   svg: string | null;
   message: string;
+  /**
+   * Of a plot that is held (Zeff 0.10.0, open decision #349, point 4): the theme it is laid
+   * out in, whether in that theme's dark form, and whether its script names a theme. A plot
+   * whose script names none is laid out in `screen` where a form of it was asked for.
+   */
+  theme?: string;
+  dark?: boolean;
+  themed?: boolean;
 }
+
+/** A form of the theme `screen`: the app's own light or dark. */
+export type ScreenForm = "light" | "dark";
 
 /**
  * A section of a script as the engine reads it (open decision #178; from Zeff 0.9.0, what its
@@ -416,7 +427,7 @@ export type Request =
       limit: number;
       cancel: SharedArrayBuffer | null;
     }
-  | { type: "examplePlot"; line: number; width: number; height: number }
+  | { type: "examplePlot"; line: number; width: number; height: number; screen?: ScreenForm }
   | { type: "file"; path: string; bytes: Uint8Array }
   | { type: "remove"; path: string }
   /**
@@ -426,7 +437,16 @@ export type Request =
   | { type: "run"; script: string; text: string; width?: number; only?: number[] }
   | { type: "check"; script: string; text: string }
   | { type: "printedAt"; script: string; text: string; width: number }
-  | { type: "plotSvg"; script: string; text: string; line: number; width: number; height: number }
+  | {
+      type: "plotSvg";
+      script: string;
+      text: string;
+      line: number;
+      width: number;
+      height: number;
+      /** The form of `screen` a plot whose script names no theme is drawn in; none: its own theme. */
+      screen?: ScreenForm;
+    }
   | { type: "explain"; code: string }
   | { type: "language"; body: string }
   | { type: "help"; name: string }
@@ -495,6 +515,9 @@ export type Reply =
       line: number;
       ran: boolean;
       held: boolean;
+      theme?: string;
+      dark?: boolean;
+      themed?: boolean;
       svg: string | null;
       message: string;
       of_size: boolean;

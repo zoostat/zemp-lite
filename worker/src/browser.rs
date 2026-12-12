@@ -135,9 +135,20 @@ impl Project {
 
     /// The plot a statement of the last run made, as an SVG on a page of a size in
     /// millimetres, without a new run, as a line of JSON; not held where the last run was not
-    /// of this text.
-    pub fn plot_svg(&self, script: &str, text: &str, line: u32, width: f64, height: f64) -> String {
-        self.host.plot_svg(script, text, line, width, height)
+    /// of this text. With `screen`, `light` or `dark`, a plot whose script names no theme is
+    /// drawn in the theme `screen` in that form (open decision #349, point 4); without it,
+    /// every plot in its own theme.
+    pub fn plot_svg(
+        &self,
+        script: &str,
+        text: &str,
+        line: u32,
+        width: f64,
+        height: f64,
+        screen: Option<String>,
+    ) -> String {
+        self.host
+            .plot_shown(script, text, line, width, height, screen.as_deref())
     }
 
     /// What each statement of the last run printed, made again at another width without a
@@ -210,10 +221,16 @@ impl Example {
     }
 
     /// The plot a statement of the example made, as an SVG on a page of a size in
-    /// millimetres, as a line of JSON.
-    pub fn plot_svg(&self, line: u32, width: f64, height: f64) -> String {
-        self.host
-            .plot_svg(crate::EXAMPLES_SCRIPT, &self.text, line, width, height)
+    /// millimetres, as a line of JSON; with `screen`, as a plot of a reader's run.
+    pub fn plot_svg(&self, line: u32, width: f64, height: f64, screen: Option<String>) -> String {
+        self.host.plot_shown(
+            crate::EXAMPLES_SCRIPT,
+            &self.text,
+            line,
+            width,
+            height,
+            screen.as_deref(),
+        )
     }
 }
 

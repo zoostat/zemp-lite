@@ -4,6 +4,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import { createHash } from "node:crypto";
 import { Worker } from "node:worker_threads";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -468,6 +469,48 @@ test("a plot of the last run is laid out at a size, as export writes it, and not
   ask(5, 4);
   const none = await next("plot");
   assert.equal(none.held, false);
+  // As the viewer shows them (open decision #349, point 4): asked with a form of `screen`,
+  // a plot its script gives no theme is the file the released command line wrote for
+  // `.theme(screen)` and `.theme(screen, mode: dark)` at that size
+  // (`tests/scripts/figures/screen-figures.sha256`), with nothing run.
+  const digests = new Map(
+    read("tests/scripts/figures/screen-figures.sha256")
+      .trim()
+      .split("\n")
+      .map((line) => line.split(/\s+/).reverse()),
+  );
+  said.length = 0;
+  let id = 10;
+  for (const [line, name] of [
+    [16, "schooling"],
+    [17, "schooling"],
+    [20, "shape"],
+    [21, "shape"],
+  ]) {
+    for (const form of ["light", "dark"]) {
+      ask((id += 1), line, { screen: form });
+      const shown = await next("plot");
+      assert.equal(shown.theme, "screen");
+      assert.equal(shown.dark, form === "dark");
+      assert.equal(shown.themed, false);
+      assert.equal(
+        createHash("sha256").update(shown.svg).digest("hex"),
+        digests.get(`screen-${name}-${form}.svg`),
+        `line ${line} in ${form}`,
+      );
+    }
+  }
+  assert.deepEqual(
+    said.filter((message) => ["started", "finished", "output", "ranges"].includes(message.type)),
+    [],
+  );
+  // With no form it is in its own theme, as before; and a word that is no form is refused.
+  ask(30, 16);
+  const own = await next("plot");
+  assert.equal(own.theme, "journal");
+  assert.equal(own.dark, false);
+  ask(31, 16, { screen: "auto" });
+  assert.match((await next("error")).message, /`auto` is no form of the theme `screen`/);
   assert.equal(none.ran, true);
   assert.equal(first.ran, true);
 });
@@ -868,6 +911,13 @@ test("an example sees nothing of the reader's project and leaves the reader's ru
   assert.equal(drawn.held, true);
   assert.ok(drawn.svg.includes("<svg"));
   assert.notEqual(drawn.svg, before.plot);
+  assert.equal(drawn.theme, "journal");
+  // An example's plot as Help shows it: in `screen`, in the form asked for.
+  ask(611, { type: "examplePlot", line: 4, width: 120, height: 80, screen: "dark" });
+  const night = await next("plot");
+  assert.equal(night.theme, "screen");
+  assert.equal(night.dark, true);
+  assert.ok(night.svg.includes('fill="#15171D"'));
   ask(62, { type: "example", text: "print(own)\n", limit: 10_000 });
   const unknown = await next("exampleDone");
   assert.notEqual(unknown.exit_code, 0);

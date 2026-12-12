@@ -143,7 +143,7 @@ test("an example changed into an error shows the engine's words, its code opens 
   await expect(title(page)).toHaveText("Z0101");
 });
 
-test("a plot of an example is drawn by the engine in the page, light in both themes, and laid out again when the page is made narrower", async ({
+test("a plot of an example is drawn by the engine in the page, in `screen` light or dark as the app is, and laid out again when the page is made narrower", async ({
   page,
   press,
 }) => {
@@ -171,12 +171,26 @@ test("a plot of an example is drawn by the engine in the page, light in both the
   // At its own size: laid out for the page's width, not stretched to it.
   expect(Math.abs(wide.own - wide.shown)).toBeLessThan(1);
   expect(wide.svg).not.toBe((await sizes(figures.nth(1))).svg);
-  // The engine's figure is light, for print, in the dark theme too.
+  // The example names no theme, so its figure is in the theme `screen` (open decision #349,
+  // point 4; release 0.4, step 5): on white in the light theme, and in the dark theme in
+  // the dark form on its ground, at once and with no example run again; back, as it was.
+  const ground = (figure: Locator) =>
+    figure.evaluate((node) => getComputedStyle(node).backgroundColor);
+  expect(wide.svg).toContain('<g id="background">\n<rect x="0" y="0"');
+  expect(wide.svg).toMatch(/<g id="background">\n<rect [^>]*fill="#FFFFFF"/);
+  expect(wide.svg).toContain("#0072B2");
+  expect(await ground(figures.first())).toBe("rgb(255, 255, 255)");
+  const ranBefore = await asked("example");
   await press(page.getByRole("switch", { name: "Dark" }));
-  expect(await figures.first().evaluate((node) => getComputedStyle(node).backgroundColor)).toBe(
-    "rgb(255, 255, 255)",
-  );
+  await expect.poll(() => ground(figures.first())).toBe("rgb(21, 23, 29)");
+  const night = await sizes(figures.first());
+  expect(night.svg).toMatch(/<g id="background">\n<rect [^>]*fill="#15171D"/);
+  expect(night.svg).toContain("#56B4E9");
+  expect(Math.abs(night.own - night.shown)).toBeLessThan(1);
+  await press(page.getByRole("switch", { name: "Dark" }));
+  await expect.poll(() => ground(figures.first())).toBe("rgb(255, 255, 255)");
   expect((await sizes(figures.first())).svg).toBe(wide.svg);
+  expect(await asked("example")).toBe(ranBefore);
   // A narrower page, at a tablet's width with Topics drawn wide by the keyboard (until release
   // 0.3.1, a window of 760 pixels: open decision #243): the figures are laid out again, by a
   // run of the examples as they last ran, and are at their own size again.

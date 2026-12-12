@@ -7,18 +7,26 @@
   // saved at; two to four plots pinned side by side; a plot popped out into a window of its own; and a figure
   // saved as SVG, PDF or PNG, written by the engine's `export`, with the Zeff statement that
   // does the same offered beside it.
+  //
+  // A plot whose script names no theme is shown in the theme `screen`, light or dark as the
+  // app is (open decision #349, points 4 and 5; release 0.4, step 5). Save offers that look
+  // first, `screen` in its light form, with `journal` beside it, and the statement it shows
+  // names the theme; a plot whose script names a theme is shown and saved in that theme.
   import { tick } from "svelte";
   import type { Workspace } from "../app/workspace-state.svelte";
   import { took } from "../output/run";
   import Figure from "./Figure.svelte";
   import {
     PAGES,
+    SAVED_IN,
     exportStatement,
     millimetres,
     nameOf,
+    themeSaved,
     type Format,
     type Page,
     type PlotStatement,
+    type SavedIn,
   } from "./figures";
   import Code from "../editor/Code.svelte";
   import { paneOf } from "../app/panes";
@@ -26,6 +34,7 @@
   import { drawersLine } from "./drawers";
   import { popOut } from "./popout";
   import { MOST_PINNED } from "./viewer";
+  import { theme } from "../theme/theme.svelte";
 
   let { workspace }: { workspace: Workspace } = $props();
 
@@ -79,7 +88,12 @@
     paged ??
       `[${millimetres(Math.min(room.width, 1100))}, ${millimetres(Math.max(room.height - 8, 80))}]`,
   );
-  const statement = $derived(shown === null ? "" : exportStatement(shown, format, size));
+  /** What the engine said of the plot shown: its theme, and whether its script names one. */
+  const themeShown = $derived(shown === null ? undefined : workspace.plotThemes[shown.line]);
+  /** The theme chosen for a saved figure of a plot whose script names none: the screen's first. */
+  let savedIn = $state<SavedIn>("screen");
+  const saveTheme = $derived(themeSaved(themeShown, savedIn));
+  const statement = $derived(shown === null ? "" : exportStatement(shown, format, size, saveTheme));
   /**
    * The plot's statement as the script that ran has it, over the lines it is written on.
    * Where the statement is a name alone, which prints a plot bound before it, the statement
@@ -112,7 +126,7 @@
   async function save(plot: PlotStatement): Promise<void> {
     saving = true;
     problem = "";
-    const written = await workspace.exported(plot, format, size);
+    const written = await workspace.exported(plot, format, size, saveTheme);
     saving = false;
     if (typeof written === "string") {
       problem = written;
@@ -256,6 +270,14 @@
         <dt>Kind</dt>
         <dd>{shown.kind}</dd>
       {/if}
+      {#if themeShown !== undefined}
+        <dt>Theme</dt>
+        <dd data-testid="plot-theme">
+          <span class="mono">{themeShown.theme}</span>{themeShown.themed
+            ? ", named in the script"
+            : ", the viewer's: the script names none"}
+        </dd>
+      {/if}
       <dt>Export size</dt>
       <dd>{sized}</dd>
     </dl>
@@ -354,6 +376,24 @@
                   >Save</button
                 >
               </div>
+              {#if themeShown?.themed === false}
+                <!-- The look of the file (open decision #349, point 5): the screen's first. -->
+                <div class="saving look">
+                  <label class="about" for="plot-theme">In the theme</label>
+                  <select id="plot-theme" bind:value={savedIn}>
+                    {#each SAVED_IN as one (one)}
+                      <option value={one}
+                        >{one === "screen" ? "screen, as shown" : "journal, for print"}</option
+                      >
+                    {/each}
+                  </select>
+                </div>
+                {#if savedIn === "screen" && theme.name === "dark"}
+                  <p class="about saves" data-testid="save-form">
+                    A file is written in the light form of <span class="mono">screen</span>.
+                  </p>
+                {/if}
+              {/if}
               <p class="about saves">The statement that saves this figure:</p>
               <code class="mono" data-testid="export-statement">{statement}</code>
               <p class="copying">
@@ -417,6 +457,9 @@
     display: flex;
     gap: 8px;
     padding: 0 14px;
+  }
+  .saving.look {
+    margin-top: 8px;
   }
   .saves {
     margin: 12px 14px 4px;
@@ -566,7 +609,7 @@
   .word:disabled {
     opacity: 0.55;
   }
-  /* The plot stands on a white ground in both themes: the engine draws it for print. */
+  /* The plot stands on its own ground: `screen`'s, light or dark as the app is, or white. */
   .stage {
     flex: 1;
     min-height: 0;

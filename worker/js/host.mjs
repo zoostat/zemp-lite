@@ -50,8 +50,15 @@
 //                                       the reader's project. `limit` is the milliseconds
 //                                       after which it is stopped before its next step;
 //                                       `cancel` a flag of its own, as `open` has one
-//   { type: "examplePlot", line, width, height }   the plot a statement of the last example
-//                                       made, on a page of a size in millimetres
+//   { type: "examplePlot", line, width, height, screen }   the plot a statement of the last
+//                                       example made, on a page of a size in millimetres;
+//                                       `screen` as `plotSvg` has it
+//   { type: "plotSvg", script, text, line, width, height, screen }   the plot the statement on
+//                                       `line` of the last run made, laid out on a page of a
+//                                       size in millimetres with nothing run; with `screen`,
+//                                       "light" or "dark", a plot whose script names no theme
+//                                       is drawn in the theme `screen` in that form (#349),
+//                                       and without it every plot in its own theme
 // Messages out:
 //   { type: "ready", version }          once, when the engine is loaded: the engine's version
 //   { type: "opened", name }
@@ -105,7 +112,10 @@
 //                                       outcome, as `done` has it; `stopped` is "slow" where
 //                                       it ran beyond its limit, "asked" where the interface
 //                                       stopped it, and null where it ran to its end
-//   { type: "plot", ... }               the answer to `examplePlot`, as to `plotSvg`
+//   { type: "plot", line, ran, held, theme, dark, themed, svg, message, of_size }   the
+//                                       answer to `plotSvg` and to `examplePlot`: the figure,
+//                                       the theme it is drawn in, whether in its dark form,
+//                                       and whether the script names a theme
 //   { type: "error", message }          a message the worker could not act on
 //
 // A run is cancelled by the interface writing 1 into the flag: a worker that is computing
@@ -114,6 +124,9 @@
 
 // The script an example of Help is run as: the name the engine's own pages were made under.
 const EXAMPLES_SCRIPT = "examples.zeff";
+
+/** The form of the theme `screen` a message asks for, or none: the engine refuses another word. */
+const screenOf = (screen) => (screen === undefined || screen === null ? undefined : String(screen));
 
 export function serve(engine, port, deviceBytes) {
   let project = null;
@@ -217,7 +230,9 @@ export function serve(engine, port, deviceBytes) {
         refuse("a plot of an example was asked for before an example was run");
         return;
       }
-      answer(JSON.parse(example.plot_svg(said.line, said.width, said.height)));
+      answer(
+        JSON.parse(example.plot_svg(said.line, said.width, said.height, screenOf(said.screen))),
+      );
       return;
     }
     if (
@@ -326,6 +341,7 @@ export function serve(engine, port, deviceBytes) {
               Number(said.line) || 0,
               Number(said.width) || 0,
               Number(said.height) || 0,
+              screenOf(said.screen),
             ),
           ),
         );

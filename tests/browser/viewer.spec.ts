@@ -1,11 +1,19 @@
 // The plot viewer (release 0.1, step 12): the gallery strip, compare, pop out, the journal
 // sizes, and a figure saved by the engine's `export`.
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import type { Locator, Page } from "@playwright/test";
 import { expect, test, useExample } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 const kept = (name: string) => readFileSync(new URL(`../scripts/figures/${name}`, import.meta.url));
+/** The SHA-256 of a file the released command line wrote in the theme `screen`, by its name. */
+const digestOf = (name: string) =>
+  kept("screen-figures.sha256")
+    .toString("utf8")
+    .split("\n")
+    .map((line) => line.split(/\s+/))
+    .find(([, file]) => file === name)?.[0];
 
 /** Run the example and open the plot viewer, which is the Plots place, in a window of `width`. */
 async function viewer(
@@ -163,16 +171,35 @@ for (const format of ["svg", "pdf", "png"] as const) {
       plots.getByRole("group", { name: "Size" }).getByRole("button", { name: "One column" }),
     );
     await plots.getByLabel("Save as").selectOption(format);
-    // The statement that does the same is offered beside it.
+    // Save offers the look on the screen first (open decision #349, point 5; release 0.4,
+    // step 5): the script names no theme, so the statement beside it gives the plot the
+    // theme `screen`, and the file is the one the released command line wrote for that
+    // statement (`tests/scripts/figures/screen-figures.sha256`).
+    const theme = plots.getByRole("combobox", { name: "In the theme" });
+    await expect(theme).toHaveValue("screen");
+    await expect(theme.locator("option")).toHaveText(["screen, as shown", "journal, for print"]);
+    await expect(plots.getByTestId("export-statement")).toHaveText(
+      `schooling.theme(screen).export("output/schooling.${format}", size: one_column)`,
+    );
+    const save = async () => {
+      const download = page.waitForEvent("download");
+      await press(plots.getByRole("button", { name: "Save" }));
+      const saved = await download;
+      expect(saved.suggestedFilename()).toBe(`schooling.${format}`);
+      return readFileSync(await saved.path());
+    };
+    expect(
+      createHash("sha256")
+        .update(await save())
+        .digest("hex"),
+    ).toBe(digestOf(`screen-schooling-one-column.${format}`));
+    // With `journal` beside it: the statement names no theme, as `export` needs none for
+    // it, and the file is the one the command line writes for a script that names none.
+    await theme.selectOption("journal");
     await expect(plots.getByTestId("export-statement")).toHaveText(
       `schooling.export("output/schooling.${format}", size: one_column)`,
     );
-    const download = page.waitForEvent("download");
-    await press(plots.getByRole("button", { name: "Save" }));
-    const saved = await download;
-    expect(saved.suggestedFilename()).toBe(`schooling.${format}`);
-    const bytes = readFileSync(await saved.path());
-    expect(bytes.equals(kept(`schooling-one-column.${format}`))).toBe(true);
+    expect((await save()).equals(kept(`schooling-one-column.${format}`))).toBe(true);
     await expect(page.getByRole("alert")).toHaveCount(0);
   });
 }
@@ -226,6 +253,21 @@ test("a plot pops out into a window of its own, which redraws it to fit when res
   expect(await popup.evaluate(() => getComputedStyle(document.body).fontFamily)).toContain(
     "Atkinson Hyperlegible Next",
   );
+  // It follows this window's switch (release 0.4, step 5): its plot, which the script gives
+  // no theme, is laid out again in the dark form of `screen`, and its own ground turns too.
+  const ground = () =>
+    image.evaluate((node) => {
+      const src = (node as HTMLImageElement).src;
+      const svg = decodeURIComponent(src.slice(src.indexOf(",") + 1));
+      return /<g id="background">\s*<rect[^>]*\sfill="(#[0-9A-F]{6})"/.exec(svg)?.[1];
+    });
+  expect(await ground()).toBe("#FFFFFF");
+  expect(await popup.evaluate(() => document.documentElement.dataset["theme"])).toBe("light");
+  await press(page.getByRole("switch", { name: "Dark" }));
+  await expect.poll(ground, { timeout: 10_000 }).toBe("#15171D");
+  expect(await popup.evaluate(() => document.documentElement.dataset["theme"])).toBe("dark");
+  await press(page.getByRole("switch", { name: "Dark" }));
+  await expect.poll(ground, { timeout: 10_000 }).toBe("#FFFFFF");
   // It closes with the project.
   const closed = popup.waitForEvent("close");
   await press(page.getByRole("button", { name: "All projects" }));
@@ -365,10 +407,13 @@ test("the Plots place: the plots of the run as a strip of its row, the plot in t
   await expect(about.getByRole("combobox", { name: "Save as" })).toHaveValue("svg");
   await expect(about.getByRole("button", { name: "Save" })).toBeVisible();
   await expect(about.getByTestId("export-statement")).toHaveText(
-    /^shape\.export\("output\/shape\.svg", size: \[[\d.]+, [\d.]+\]\)$/,
+    /^shape\.theme\(screen\)\.export\("output\/shape\.svg", size: \[[\d.]+, [\d.]+\]\)$/,
   );
   await expect(about.getByRole("button", { name: "Copy as Zeff" })).toBeVisible();
-  // The plot stands on a white ground, in the dark theme too: the engine draws it for print.
+  // The plot's facts name the theme it is shown in, the viewer's where the script names none.
+  await expect(about.getByTestId("plot-theme")).toHaveText(
+    "screen, the viewer's: the script names none",
+  );
   // The panel's word closes and opens it; closed, the plot has the place's whole width.
   await press(aboutLink);
   await expect(about).toHaveCount(0);

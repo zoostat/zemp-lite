@@ -2082,6 +2082,124 @@ fn a_run_s_plots_say_which_have_a_theme_of_their_script_s_and_a_causal_graph_dra
 }
 
 #[test]
+fn a_plot_its_script_gives_no_theme_is_shown_in_screen_in_the_form_asked_with_nothing_run() {
+    // Open decision #349, point 4 (Zemp Lite 0.4, step 5): the viewer shows every plot whose
+    // script names no theme in the theme `screen`, light or dark as the app is, and a plot
+    // whose script names a theme in that theme; turning from light to dark is asking again,
+    // with nothing run.
+    let text = "let pay = frame(educ = [10.0, 12, 14, 16], wage = [11.0, 14, 19, 26])\n\
+                let plain = pay.scatter(educ, wage)\n\
+                let spare = pay.scatter(educ, wage).theme(minimal)\n\
+                let said = pay.scatter(educ, wage).theme(journal)\n\
+                let lit = pay.scatter(educ, wage).theme(screen)\n\
+                let dark = pay.scatter(educ, wage).theme(screen, mode: dark)\n\
+                let g = dag { educ -> wage }\n\
+                let drawn = g.plot(exposure: educ, outcome: wage)\n";
+    let host = Host::new("demo");
+    let done: Value = serde_json::from_str(&run(&host, text).1).unwrap();
+    assert_eq!(done["exit_code"], 0, "{done}");
+    let at = |line: u32, screen: Option<&str>| -> Value {
+        let plot: Value = serde_json::from_str(&host.plot_shown(
+            "scripts/main.zeff",
+            text,
+            line,
+            120.0,
+            80.0,
+            screen,
+        ))
+        .unwrap();
+        assert_eq!(plot["held"], true, "line {line}: {plot}");
+        plot
+    };
+    let ground = |plot: &Value| -> String {
+        let svg = plot["svg"].as_str().unwrap();
+        let from = svg.find("<g id=\"background\">").expect("a ground");
+        let fill = svg[from..].find("fill=\"").unwrap() + from + 6;
+        svg[fill..fill + 7].to_string()
+    };
+    // A plot with no theme of its script's (line 2), and a causal graph drawn (line 8): in
+    // `screen`, in the form asked for, on the ground of that form.
+    for line in [2, 8] {
+        let light = at(line, Some("light"));
+        assert_eq!(light["theme"], "screen", "line {line}");
+        assert_eq!(light["dark"], false);
+        assert_eq!(light["themed"], false);
+        assert_eq!(ground(&light), "#FFFFFF");
+        let dark = at(line, Some("dark"));
+        assert_eq!(dark["theme"], "screen");
+        assert_eq!(dark["dark"], true);
+        assert_eq!(dark["themed"], false);
+        assert_eq!(ground(&dark), "#15171D");
+        assert_ne!(light["svg"], dark["svg"]);
+        // With no form asked for it is in its own theme, `journal`, as `export` writes it.
+        let own = at(line, None);
+        assert_eq!(own["theme"], "journal");
+        assert_eq!(own["dark"], false);
+        assert_ne!(own["svg"], light["svg"]);
+        assert_eq!(
+            own["svg"],
+            serde_json::from_str::<Value>(&host.plot_svg(
+                "scripts/main.zeff",
+                text,
+                line,
+                120.0,
+                80.0
+            ))
+            .unwrap()["svg"]
+        );
+    }
+    // The plot the script gives `screen` (line 5) is the figure the viewer draws of the plot
+    // it gives no theme, in light; and the one it gives the dark form (line 6), in dark.
+    assert_eq!(at(2, Some("light"))["svg"], at(5, None)["svg"]);
+    assert_eq!(at(2, Some("dark"))["svg"], at(6, None)["svg"]);
+    // A plot whose script names a theme is shown in it whatever form the app is in: `minimal`
+    // and `journal` on white, `screen` in the form its script gave.
+    for (line, theme, dark) in [
+        (3, "minimal", false),
+        (4, "journal", false),
+        (5, "screen", false),
+        (6, "screen", true),
+    ] {
+        let own = at(line, None);
+        for form in ["light", "dark"] {
+            let shown = at(line, Some(form));
+            assert_eq!(shown["theme"], theme, "line {line} in {form}");
+            assert_eq!(shown["dark"], dark, "line {line} in {form}");
+            assert_eq!(shown["themed"], true);
+            assert_eq!(shown["svg"], own["svg"], "line {line} in {form}");
+        }
+        assert_eq!(ground(&own), if dark { "#15171D" } else { "#FFFFFF" });
+    }
+    // A word that is no form is refused, and a size too small says so with the theme.
+    let refused: Value = serde_json::from_str(&host.plot_shown(
+        "scripts/main.zeff",
+        text,
+        2,
+        120.0,
+        80.0,
+        Some("auto"),
+    ))
+    .unwrap();
+    assert_eq!(refused["type"], "error");
+    assert!(refused["message"].as_str().unwrap().contains("`auto`"));
+    let small = at(2, Some("dark"));
+    assert!(small["svg"].is_string());
+    let tiny: Value = serde_json::from_str(&host.plot_shown(
+        "scripts/main.zeff",
+        text,
+        2,
+        8.0,
+        6.0,
+        Some("dark"),
+    ))
+    .unwrap();
+    assert_eq!(tiny["svg"], Value::Null);
+    assert_eq!(tiny["of_size"], true);
+    assert_eq!(tiny["theme"], "screen");
+    assert_eq!(tiny["dark"], true);
+}
+
+#[test]
 fn a_causal_graph_drawn_is_the_file_export_writes_byte_for_byte() {
     // The app takes a causal graph's drawing as it takes every plot: the figure the engine
     // lays out for the statement's line, at the size of its place (it takes no scene of the

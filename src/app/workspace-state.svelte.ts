@@ -102,6 +102,7 @@ import {
   withExports,
   type Format,
   type PlotStatement,
+  type ThemeShown,
   type Wanted,
   sizeIn,
 } from "../plots/figures";
@@ -250,17 +251,30 @@ export class Workspace {
           ms = performance.now() - (from ?? asked);
           for (const plot of ran.plots) {
             try {
+              // As the viewer shows a plot of a run: in the theme `screen` where the example
+              // names no theme, in its light form and, for the app's dark theme, its dark.
               const laid = await this.engine.examplePlot(
                 plot.line,
                 millimetres(width),
                 millimetres(height),
+                "light",
               );
-              figures[plot.line] = {
+              const drawn: Drawn = {
                 svg: laid.svg,
                 problem: laid.svg === null ? laid.message || "The engine drew no figure." : "",
                 width,
                 height,
               };
+              if (laid.svg !== null && laid.themed === false) {
+                const night = await this.engine.examplePlot(
+                  plot.line,
+                  millimetres(width),
+                  millimetres(height),
+                  "dark",
+                );
+                if (night.svg !== null) drawn.dark = night.svg;
+              }
+              figures[plot.line] = drawn;
             } catch (error) {
               figures[plot.line] = { svg: null, problem: (error as Error).message, width, height };
             }
@@ -367,6 +381,13 @@ export class Workspace {
    * `problem` holds the engine's words where it could not be drawn.
    */
   figures = $state<Record<string, { svg: string | null; problem: string }>>({});
+  /**
+   * What the engine said of each plot of the last run it has laid out, by the line of the
+   * plot's statement: the theme it is shown in and whether its script names a theme (open
+   * decision #349, point 4). The viewer says it beside the plot, and **Save** offers the
+   * look on the screen for a plot whose script names none.
+   */
+  plotThemes = $state<Record<number, ThemeShown>>({});
   /** How long the last drawing of figures took, in milliseconds. */
   drawMs = $state<number | null>(null);
   /**
@@ -1424,6 +1445,7 @@ export class Workspace {
       for (const tell of this.#beforeRun) tell();
       // The figures of the run before are not this run's.
       this.figures = {};
+      this.plotThemes = {};
       this.#wanted.clear();
       this.drawMs = null;
       this.refusal = null;
@@ -1732,6 +1754,7 @@ export class Workspace {
       end(fresh, outcome, performance.now());
       this.refusal = null;
       this.figures = {};
+      this.plotThemes = {};
       this.#wanted.clear();
       this.lastRun =
         previous !== null && previous.script === script ? merged(previous, fresh) : fresh;
@@ -2187,10 +2210,11 @@ export class Workspace {
    * is kept under.
    */
   want(asked: Wanted): string {
-    const wanted: Wanted =
+    const sized: Wanted =
       asked.page === undefined
         ? { line: asked.line, width: Math.round(asked.width), height: Math.round(asked.height) }
-        : asked;
+        : { line: asked.line, page: asked.page };
+    const wanted: Wanted = asked.form === "dark" ? { ...sized, form: "dark" } : sized;
     const key = keyOf(wanted);
     if (!this.#wanted.has(key)) {
       this.#wanted.set(key, wanted);
@@ -2214,11 +2238,19 @@ export class Workspace {
    * Draw the figures wanted and not yet drawn. The engine lays each out from the plots its
    * last run kept, at the size of its place, with nothing run: the engine's own layout and
    * writer, so that the figure is the file `export` would write at that size (open decision
-   * #197; release 0.3, step 7b). Where the engine's last run was not the page's, the page's
-   * text is run again once and the engine asked again. Only where the page shows results of
-   * more than one run (after a statement run alone) is a figure drawn as it was until then:
-   * the interface runs the text with an `export` added for it (see `plots/figures.ts`) and
-   * reads the file written.
+   * #197; release 0.3, step 7b). A plot whose script names no theme is laid out in the theme
+   * `screen`, in the form the figure was asked for in, the app's light or dark; a plot whose
+   * script names a theme in that theme (open decision #349, point 4; release 0.4, step 5).
+   *
+   * Where the engine's last run was not the page's, the page's text is run again once and
+   * the engine asked again. So it is where the page shows results of more than one run (after
+   * a statement run alone: the engine's last run was then of the text with the other
+   * statements blanked, which is another text), whose figures until release 0.4 were drawn
+   * by a run with an `export` after the script, and so in the theme of a file. Only a plot
+   * the engine holds none of its own for (a statement that printed one it did not make) is
+   * still drawn that way: the interface runs the text with an `export` added for it (see
+   * `plots/figures.ts`) and reads the file written, which is in the plot's own theme,
+   * `journal` where the script names none.
    */
   async #draw(): Promise<void> {
     const before = this.#busy;
@@ -2236,54 +2268,55 @@ export class Workspace {
       }
       for (const one of wanted) this.figures[keyOf(one)] = { svg: null, problem: "" };
       const started = performance.now();
-      let byRun: Wanted[] = wanted;
+      const byRun: Wanted[] = [];
       let ranAgain = false;
-      if (oneRun(run)) {
-        byRun = [];
-        const ask = async (one: Wanted): Promise<LaidOut | null> => {
-          const size = sizeIn(one);
+      const ask = async (one: Wanted): Promise<LaidOut | null> => {
+        const size = sizeIn(one);
+        try {
+          return await this.engine.plotSvg(
+            run.script,
+            run.text,
+            one.line,
+            size.width,
+            size.height,
+            one.form ?? "light",
+          );
+        } catch {
+          // The engine is not there to ask.
+          return null;
+        }
+      };
+      for (const one of wanted) {
+        let laid = await ask(one);
+        // A run begun meanwhile has taken the figures of this one off the page.
+        if (this.lastRun !== run) return;
+        if ((laid === null || !laid.ran) && !ranAgain) {
+          // The engine's last run was of another text (a line of the console after the
+          // script was edited, a plot saved as a file, a worker started afresh): the text
+          // of the page's run is run again, once, with nothing told, and the engine then
+          // holds its plots, each by its own statement.
+          ranAgain = true;
           try {
-            return await this.engine.plotSvg(
-              run.script,
-              run.text,
-              one.line,
-              size.width,
-              size.height,
-            );
+            await this.#saving;
+            await this.session.run(run.script, run.text, undefined, run.width);
           } catch {
-            // The engine is not there to ask.
-            return null;
+            // Said under the figure, below.
           }
-        };
-        for (const one of wanted) {
-          let laid = await ask(one);
-          // A run begun meanwhile has taken the figures of this one off the page.
           if (this.lastRun !== run) return;
-          if ((laid === null || !laid.ran) && !ranAgain) {
-            // The engine's last run was of another text (a line of the console after the
-            // script was edited, a plot saved as a file, a worker started afresh): the text
-            // of the page's run is run again, once, with nothing told, and the engine then
-            // holds its plots, each by its own statement.
-            ranAgain = true;
-            try {
-              await this.#saving;
-              await this.session.run(run.script, run.text, undefined, run.width);
-            } catch {
-              // Said under the figure, below.
-            }
-            if (this.lastRun !== run) return;
-            laid = await ask(one);
-            if (this.lastRun !== run) return;
-          }
-          if (laid === null || !laid.held) {
-            // The engine holds no plot of this statement's own (a list of plots, say): it is
-            // drawn by a run with an `export`, below, as it was until then.
-            byRun.push(one);
-          } else {
-            this.figures[keyOf(one)] =
-              laid.svg !== null
-                ? { svg: laid.svg, problem: "" }
-                : { svg: null, problem: laid.message || "The engine drew no figure." };
+          laid = await ask(one);
+          if (this.lastRun !== run) return;
+        }
+        if (laid === null || !laid.held) {
+          // The engine holds no plot of this statement's own (a list of plots, say): it is
+          // drawn by a run with an `export`, below, as it was until then.
+          byRun.push(one);
+        } else {
+          this.figures[keyOf(one)] =
+            laid.svg !== null
+              ? { svg: laid.svg, problem: "" }
+              : { svg: null, problem: laid.message || "The engine drew no figure." };
+          if (laid.theme !== undefined && laid.themed !== undefined) {
+            this.plotThemes[one.line] = { theme: laid.theme, themed: laid.themed };
           }
         }
       }
@@ -2346,9 +2379,15 @@ export class Workspace {
   /**
    * Save a plot of the last run as a file the engine writes: the script is run with one
    * `export` of the format and size chosen, and the bytes of the file are given back for the
-   * browser to save. The engine's words are given where it could not.
+   * browser to save. The engine's words are given where it could not. With `theme`, the plot
+   * is given that theme before it is written, as the statement the viewer shows has it.
    */
-  async exported(plot: PlotStatement, format: Format, size: string): Promise<Uint8Array | string> {
+  async exported(
+    plot: PlotStatement,
+    format: Format,
+    size: string,
+    theme: "screen" | null = null,
+  ): Promise<Uint8Array | string> {
     const before = this.#busy;
     let result: Uint8Array | string = "No run to save a plot of.";
     const work = (async () => {
@@ -2357,7 +2396,7 @@ export class Workspace {
       if (run === null || run.state === "running") {
         return;
       }
-      const sent = withExport(run.text, plot, format, size);
+      const sent = withExport(run.text, plot, format, size, theme);
       const told = consoleRun(run.script, sent.text);
       try {
         const outcome = await this.session.run(run.script, sent.text, told.hear);
@@ -3174,6 +3213,7 @@ export class Workspace {
       this.lastRun = null;
       this.refusal = null;
       this.figures = {};
+      this.plotThemes = {};
       this.#wanted.clear();
     }
   }

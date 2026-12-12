@@ -326,7 +326,7 @@ test("a plot is drawn where a statement further down the script fails", async ({
   expect(await runs()).toBe(1);
 });
 
-test("after a statement run alone, the figures are drawn by a run of the script, as before", async ({
+test("after a statement run alone, the figures are drawn by a run of the script", async ({
   page,
   press,
 }) => {
@@ -351,7 +351,7 @@ test("after a statement run alone, the figures are drawn by a run of the script,
   await expect(page.getByTestId("draw-time")).toHaveText(/^drawn by a run of the script in \d/);
 });
 
-test("a plot that is not given a name is drawn too, and a figure stays light in the dark theme", async ({
+test("a plot that is not given a name is drawn too, and its figure turns with the theme", async ({
   page,
   press,
 }) => {
@@ -366,11 +366,14 @@ test("a plot that is not given a name is drawn too, and a figure stays light in 
   await press(page.getByRole("button", { name: "Unfold all", exact: true }));
   const drawn = await figure(page, 1);
   expect(drawn.svg).toContain("<svg");
-  await press(page.getByRole("switch", { name: "Dark" }));
+  // The script names no theme: the figure is in `screen`, on white in the light theme and,
+  // once the switch is turned, in the dark form on its ground (release 0.4, step 5).
   const frame = page.locator('[data-testid="figure"] .frame');
-  expect(await frame.evaluate((node) => getComputedStyle(node).backgroundColor)).toBe(
-    "rgb(255, 255, 255)",
-  );
+  const ground = () => frame.evaluate((node) => getComputedStyle(node).backgroundColor);
+  expect(await ground()).toBe("rgb(255, 255, 255)");
+  await press(page.getByRole("switch", { name: "Dark" }));
+  await expect.poll(ground).toBe("rgb(21, 23, 29)");
+  expect((await figure(page, 1)).svg).toContain('fill="#15171D"');
   expect(await scriptText(page)).toBe(
     "dataset(wages)\n    .where(year == 2010)\n    .plot(x: log(wage))\n    .histogram(bins: 20) // the shape\n",
   );

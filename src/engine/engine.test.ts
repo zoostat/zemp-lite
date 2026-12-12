@@ -614,6 +614,67 @@ describe("rows of a frame", () => {
       of_size: false,
     });
     expect(await plot).toEqual({ ran: true, held: true, svg: "<svg/>", message: "" });
+    // As Help shows it: asked in a form of the theme `screen`, and told the theme it is in.
+    const night = made.examplePlot(1, 120, 80, "dark");
+    await settle();
+    expect(worker.last).toMatchObject({ type: "examplePlot", line: 1, screen: "dark" });
+    worker.answer({
+      type: "plot",
+      line: 1,
+      ran: true,
+      held: true,
+      theme: "screen",
+      dark: true,
+      themed: false,
+      svg: "<svg/>",
+      message: "",
+      of_size: false,
+    });
+    expect(await night).toEqual({
+      ran: true,
+      held: true,
+      svg: "<svg/>",
+      message: "",
+      theme: "screen",
+      dark: true,
+      themed: false,
+    });
+  });
+
+  it("asks for a plot of the run in the app's form of `screen`, or in its own theme", async () => {
+    // Open decision #349, point 4: the viewer asks with the app's light or dark, and the
+    // worker draws a plot whose script names no theme in `screen` in that form; what is made
+    // for a page of print (the script with its output) asks with none.
+    const { engine: made, worker } = await opened();
+    const shown = made.plotSvg("scripts/main.zeff", "p\n", 1, 120, 80, "light");
+    await settle();
+    expect(worker.last).toMatchObject({ type: "plotSvg", line: 1, screen: "light" });
+    worker.answer({
+      type: "plot",
+      line: 1,
+      ran: true,
+      held: true,
+      theme: "slide",
+      dark: false,
+      themed: true,
+      svg: "<svg/>",
+      message: "",
+      of_size: false,
+    });
+    expect(await shown).toMatchObject({ theme: "slide", dark: false, themed: true });
+    const own = made.plotSvg("scripts/main.zeff", "p\n", 1, 120, 80);
+    await settle();
+    expect(worker.last).not.toHaveProperty("screen");
+    worker.answer({
+      type: "plot",
+      line: 1,
+      ran: false,
+      held: false,
+      svg: null,
+      message: "",
+      of_size: false,
+    });
+    expect(await own).toEqual({ ran: false, held: false, svg: null, message: "" });
   });
 
   it("stops an example through a flag of its own, and when the reader begins a run", async () => {
