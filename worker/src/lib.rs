@@ -16,7 +16,7 @@
 //! The functions here are plain Rust and are tested natively; `browser` binds them for
 //! WebAssembly, and `js/` holds the worker script that carries the messages.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::path::{Component, Path, PathBuf};
 use zeff_diagnostics::json_string;
 use zeff_diagnostics::{Diagnostic, Severity, Source, Sources};
@@ -257,13 +257,52 @@ pub fn only(script: &str, text: &str, lines: &[u32]) -> String {
 }
 
 /// How a run is asked for: the memory the device reports, where it reports any; the width
-/// tables are printed at, 0 for the engine's own; and the lines of the statements to run
-/// alone, where only some are to run.
+/// tables are printed at, 0 for the engine's own; the lines of the statements to run alone,
+/// where only some are to run; and whether the run is made aside, for the plots of its script
+/// alone (see [`Host::run`]).
 #[derive(Debug, Clone, Copy, Default)]
 pub struct Asked<'a> {
     pub device_bytes: Option<u64>,
     pub width: usize,
     pub only: Option<&'a [u32]>,
+    pub aside: bool,
+}
+
+/// The plots of the latest run of one script (open decision #298; Zemp Lite 0.4, step 6): the
+/// script, the text that ran, the plots its statements made, and which run of the host's it
+/// was, counted from 1, so that the oldest is known.
+struct KeptPlots {
+    script: String,
+    text: String,
+    plots: Vec<PlotMade>,
+    run: u64,
+}
+
+/// The share of a browser's default memory budget for a run that the plots kept of every
+/// script's latest run may hold, by the measure of [`held_by`]: a quarter.
+const KEPT_SHARE: u64 = 4;
+
+/// What the plots of some runs hold in memory, as a measure for the budget of the plots kept:
+/// eight bytes for each cell of each frame they are drawn from, a frame that several plots
+/// share counted once. It is no count of the true bytes (a text is more than eight, a flag
+/// less); it is the same on every machine, which a budget must be.
+fn held_by<'a>(kept: impl Iterator<Item = &'a KeptPlots>) -> u64 {
+    let mut seen: Vec<*const ()> = Vec::new();
+    let mut bytes = 0u64;
+    for made in kept.flat_map(|one| one.plots.iter()) {
+        let table = &made.plot.frame.table;
+        let place = std::rc::Rc::as_ptr(table).cast::<()>();
+        if seen.contains(&place) {
+            continue;
+        }
+        seen.push(place);
+        bytes = bytes.saturating_add(
+            (table.rows() as u64)
+                .saturating_mul(table.names().len() as u64)
+                .saturating_mul(8),
+        );
+    }
+    bytes
 }
 
 /// How the data viewer shows a frame (#75): sorted by a variable (`true` for descending) or
@@ -314,10 +353,16 @@ pub struct Host {
     /// it printed and their places in it: what its print is made again from at another width,
     /// without a new run (open decision #175, C6; from Zeff 0.9.0).
     prints: RefCell<Vec<Printed>>,
-    /// The plots the statements of the last run made, each with the line of its statement and
-    /// the name that binds it where one does: what a figure is laid out from at the size of
-    /// its place, without a new run (open decision #197; from Zeff 0.9.0).
-    plots: RefCell<Vec<PlotMade>>,
+    /// The plots the statements of each script's latest run made, each with the line of its
+    /// statement and the name that binds it where one does: what a figure is laid out from at
+    /// the size of its place, without a new run (open decision #197; from Zeff 0.9.0). From
+    /// Zemp Lite 0.4 the plots of every script's latest run are kept, not those of the last
+    /// run alone (open decision #298), within a budget (see [`Host::keep_plots`]).
+    plots: RefCell<Vec<KeptPlots>>,
+    /// How many runs this host has made, so that each kept run knows its turn.
+    runs: Cell<u64>,
+    /// The budget of the plots kept, where a test sets one; the share of the run's otherwise.
+    plots_budget: Cell<Option<u64>>,
     /// The viewer's frame kept to the rows of a condition, until the next run.
     filtered: RefCell<Option<Filtered>>,
     /// The rows of the viewer's last view, by what made them, so that a scroll does not put
@@ -366,6 +411,8 @@ impl Host {
             last: RefCell::default(),
             prints: RefCell::default(),
             plots: RefCell::default(),
+            runs: Cell::new(0),
+            plots_budget: Cell::new(None),
             filtered: RefCell::default(),
             kept: RefCell::default(),
             bars: RefCell::default(),
@@ -406,8 +453,13 @@ impl Host {
     /// project's folder: the reader renamed, moved or deleted it in the project, and it must
     /// be gone from the engine's copy too. The frames of the last run are kept. Whether there
     /// was one to forget; `false` also for a path that would leave the project, and for the
-    /// manifest, without which there is no project.
+    /// manifest, without which there is no project. The plots kept of a script that is gone,
+    /// or that lay in a folder that is, go with it (open decision #298, point 4).
     pub fn remove(&self, path: &str) -> bool {
+        let gone = path.trim_matches('/');
+        self.plots
+            .borrow_mut()
+            .retain(|kept| kept.script != gone && !kept.script.starts_with(&format!("{gone}/")));
         match inside(path) {
             Some(place) if place != Path::new(ROOT).join("zeff.toml") => self.fs.forget(&place),
             _ => false,
@@ -441,6 +493,15 @@ impl Host {
     /// where it is 0. With `asked.only`, only the statements that begin on those lines run, in
     /// the order of the script, and the outcome lists them alone. What comes back is the outcome, as a line of
     /// JSON of type `done`.
+    ///
+    /// The plots the run made are kept as those of its script's latest run, beside the plots
+    /// of every other script's (open decision #298), within a budget (see
+    /// [`Host::keep_plots`]). A run made aside (`asked.aside`) keeps its plots and nothing
+    /// else: the frames, the prints and the text the host holds as its last run's are left as
+    /// they were, and the outcome lists no frame. It is how an interface brings back the
+    /// plots of a script that is not the one its page shows the results of (they were let go
+    /// for the budget, or the worker was started afresh) without taking that page's frames
+    /// and prints from under it.
     pub fn run(
         &self,
         script: &str,
@@ -453,6 +514,7 @@ impl Host {
             device_bytes,
             width,
             only: chosen,
+            aside,
         } = *asked;
         // What this run writes is noted from here (see [`Recording`]).
         self.fs.begin();
@@ -468,10 +530,14 @@ impl Host {
         let project = match Project::open(&self.fs, Path::new(ROOT)) {
             Ok(project) => project,
             Err(_) => {
-                self.frames.borrow_mut().clear();
-                self.prints.borrow_mut().clear();
-                self.plots.borrow_mut().clear();
+                if !aside {
+                    self.frames.borrow_mut().clear();
+                    self.prints.borrow_mut().clear();
+                }
+                self.plots.borrow_mut().retain(|kept| kept.script != script);
                 return self.done(
+                    script,
+                    aside,
                     1,
                     "",
                     "error[Z0709]: the project's `zeff.toml` could not be read\n",
@@ -480,16 +546,18 @@ impl Host {
             }
         };
         if let Some(said) = another_engine(&project) {
-            self.frames.borrow_mut().clear();
-            self.prints.borrow_mut().clear();
-            self.plots.borrow_mut().clear();
+            if !aside {
+                self.frames.borrow_mut().clear();
+                self.prints.borrow_mut().clear();
+            }
+            self.plots.borrow_mut().retain(|kept| kept.script != script);
             // Told as the engine tells what its check says before the first statement, so
             // that the interface has it as a run the engine refused.
             tell(&format!(
                 "{{\"type\": \"output\", \"stdout\": \"\", \"stderr\": {}}}",
                 json_string(&said)
             ));
-            return self.done(4, "", &said, "[]");
+            return self.done(script, aside, 4, "", &said, "[]");
         }
         let defaults = RunOptions::default();
         let options = RunOptions {
@@ -513,25 +581,93 @@ impl Host {
             Some(&listener),
         );
         let each = self.each(&project, script, text, &outcome.output);
-        *self.frames.borrow_mut() = showing.frames;
-        *self.plots.borrow_mut() = showing.plots;
-        *self.prints.borrow_mut() = outcome
-            .output
-            .statements
-            .iter()
-            .zip(showing.prints)
-            .map(|(statement, shown)| (statement.line, statement.stdout.clone(), shown))
-            .collect();
-        *self.last.borrow_mut() = Some((script.to_string(), text.to_string()));
-        self.filtered.borrow_mut().take();
-        self.kept.borrow_mut().take();
-        self.bars.borrow_mut().take();
+        self.keep_plots(script, text, showing.plots, default_budget(device_bytes));
+        if !aside {
+            *self.frames.borrow_mut() = showing.frames;
+            *self.prints.borrow_mut() = outcome
+                .output
+                .statements
+                .iter()
+                .zip(showing.prints)
+                .map(|(statement, shown)| (statement.line, statement.stdout.clone(), shown))
+                .collect();
+            *self.last.borrow_mut() = Some((script.to_string(), text.to_string()));
+            self.filtered.borrow_mut().take();
+            self.kept.borrow_mut().take();
+            self.bars.borrow_mut().take();
+        }
         self.done(
+            script,
+            aside,
             outcome.exit_code,
             &outcome.output.stdout,
             &outcome.output.stderr,
             &each,
         )
+    }
+
+    /// Keep the plots a run of `script` made as those of the script's latest run, in place of
+    /// those of its run before, and let go what the budget does not hold (open decision #298:
+    /// "what is let go first when it is reached, is the build's to decide and record").
+    ///
+    /// The budget is a quarter of the memory budget a browser gives a run by default on this
+    /// device (`memory`: the smaller of 3.5 GB and half the device's memory), whatever the
+    /// project's own `memory` says, by the measure of [`held_by`]. Where the plots
+    /// kept of all the scripts come to more, the plots of the script whose latest run is the
+    /// oldest are let go first, then the next oldest, and so on until what is kept is within
+    /// it; the plots of the run just made are never let go, whatever they come to. A script
+    /// whose plots were let go is as one whose text the host has not run: asked for one of
+    /// its figures, the host says so (`ran` false), and a run of that text brings them back.
+    fn keep_plots(&self, script: &str, text: &str, plots: Vec<PlotMade>, memory: u64) {
+        let run = self.runs.get() + 1;
+        self.runs.set(run);
+        let mut kept = self.plots.borrow_mut();
+        kept.retain(|one| one.script != script);
+        kept.push(KeptPlots {
+            script: script.to_string(),
+            text: text.to_string(),
+            plots,
+            run,
+        });
+        let budget = self.plots_budget.get().unwrap_or(memory / KEPT_SHARE);
+        while kept.len() > 1 && held_by(kept.iter()) > budget {
+            // The oldest of those that are not the run just made, which stands last.
+            let oldest = kept[..kept.len() - 1]
+                .iter()
+                .enumerate()
+                .min_by_key(|(_, one)| one.run)
+                .map(|(at, _)| at);
+            match oldest {
+                Some(at) => {
+                    kept.remove(at);
+                }
+                None => break,
+            }
+        }
+    }
+
+    /// Set the budget of the plots kept, by the measure of [`held_by`], in place of the share
+    /// of the run's memory budget: for a test of what is let go first.
+    pub fn set_plots_budget(&self, bytes: Option<u64>) {
+        self.plots_budget.set(bytes);
+    }
+
+    /// What the plots kept hold, by the measure of the budget (see [`held_by`]).
+    pub fn plots_held(&self) -> u64 {
+        held_by(self.plots.borrow().iter())
+    }
+
+    /// The scripts whose plots the host keeps, in the order of their latest runs, the oldest
+    /// first.
+    pub fn plots_kept(&self) -> Vec<String> {
+        let mut kept: Vec<(u64, String)> = self
+            .plots
+            .borrow()
+            .iter()
+            .map(|one| (one.run, one.script.clone()))
+            .collect();
+        kept.sort();
+        kept.into_iter().map(|(_, script)| script).collect()
     }
 
     /// Whether the engine's last run was of this text: the text itself, or the text with lines
@@ -608,11 +744,16 @@ impl Host {
                 "{{\"type\": \"plot\", \"line\": {line}, \"ran\": {ran}, \"held\": false, \"svg\": null, \"message\": \"\", \"of_size\": false}}"
             )
         };
-        if !self.holds(script, text) {
+        // The plots of this script's latest run, where that run was of this text: the text
+        // itself, or the text with lines after it (see [`Host::holds`]).
+        let kept = self.plots.borrow();
+        let Some(of_script) = kept
+            .iter()
+            .find(|one| one.script == script && one.text.starts_with(text))
+        else {
             return none(false);
-        }
-        let plots = self.plots.borrow();
-        let Some(made) = plots.iter().find(|made| made.line == line) else {
+        };
+        let Some(made) = of_script.plots.iter().find(|made| made.line == line) else {
             return none(true);
         };
         // The theme and the form asked of the engine: `screen` in the form given for a plot
@@ -1276,11 +1417,20 @@ impl Host {
     /// The outcome of a run as a line of JSON, with each statement (see [`Host::each`]) and
     /// the frames its bindings hold: each by name with its rows and variables, which is what
     /// an interface lists before it asks for one.
-    fn done(&self, exit_code: i32, stdout: &str, stderr: &str, statements: &str) -> String {
-        let frames: Vec<String> = self
-            .frames
-            .borrow()
+    fn done(
+        &self,
+        script: &str,
+        aside: bool,
+        exit_code: i32,
+        stdout: &str,
+        stderr: &str,
+        statements: &str,
+    ) -> String {
+        // A run made aside kept no frame: it lists none.
+        let held = self.frames.borrow();
+        let frames: Vec<String> = held
             .iter()
+            .filter(|_| !aside)
             .map(|(name, frame)| {
                 format!(
                     "{{\"name\": {}, \"rows\": {}, \"variables\": {}}}",
@@ -1296,10 +1446,11 @@ impl Host {
         // mark) and its theme. From Zeff 0.10.0 (open decision #349, point 4) the theme is
         // the plot's own, `journal` where its script gives none; `themed` says whether the
         // script gives one; and the form is told where it is the dark one.
-        let plots: Vec<String> = self
-            .plots
-            .borrow()
+        let kept = self.plots.borrow();
+        let plots: Vec<String> = kept
             .iter()
+            .filter(|one| one.script == script)
+            .flat_map(|one| one.plots.iter())
             .map(|made| {
                 let mut marks: Vec<&str> = Vec::new();
                 for layer in &made.plot.layers {

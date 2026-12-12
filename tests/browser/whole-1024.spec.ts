@@ -172,24 +172,28 @@ for (const theme of ["light", "dark"] as const) {
         if (place === "Paper") {
           await expect(page.getByRole("region", { name: "No paper is open" })).toBeVisible();
         }
-        await whole(page, `${place}, as it opens`);
+        // An arrow of the strip of Plots has faded where no plot lies further that way (open
+        // decision #298, point 2): it cannot be pressed, and is faint on purpose. Only the
+        // arrows that cannot be pressed as the screen stands are named.
+        const faded = () => page.locator("button.arr:disabled").allTextContents();
+        await whole(page, `${place}, as it opens`, await faded());
         await openPanes(page, press, place);
-        await whole(page, `${place}, every pane open`);
+        await whole(page, `${place}, every pane open`, await faded());
         if (place === "Plots") {
           // Plots (step 9): the strip with its sizes, the plot and its panel; two plots
           // compared; a slide's size; and the panel closed.
-          const strip = page.getByRole("list", { name: "Plots of the last run" });
+          const strip = page.getByRole("list", { name: "Plots of each script's latest run" });
           await expect(page.getByRole("complementary", { name: "The plot" })).toBeVisible();
           for (const box of await strip.getByRole("checkbox", { name: "Compare" }).all()) {
             await press(box);
           }
           await expect(page.getByTestId("comparing")).toBeVisible();
-          await whole(page, "Plots, two plots compared");
+          await whole(page, "Plots, two plots compared", await faded());
           await press(bar(page, "Plots").getByRole("button", { name: "Unpin all" }));
           await press(bar(page, "Plots").getByRole("button", { name: "Slide", exact: true }));
-          await whole(page, "Plots, at a slide's size");
+          await whole(page, "Plots, at a slide's size", await faded());
           await press(bar(page, "Plots").getByRole("button", { name: "The plot", exact: true }));
-          await whole(page, "Plots, the plot's panel closed");
+          await whole(page, "Plots, the plot's panel closed", await faded());
         }
         if (place === "Data") {
           // Data's row (step 8a): the frames' menu open, and Variables in the grid's place,

@@ -68,7 +68,7 @@ test("the viewer shows a plot drawn to fit, and the strip holds every plot of th
   expect(main.shown[1]).toBeGreaterThan(stage.height - 80);
   expect(Math.abs(main.own[0] - main.shown[0])).toBeLessThan(1);
 
-  const strip = plots.getByRole("list", { name: "Plots of the last run" });
+  const strip = plots.getByRole("list", { name: "Plots of each script's latest run" });
   const thumbs = strip.getByRole("listitem");
   await expect(thumbs).toHaveCount(2);
   await expect(thumbs.nth(0)).toContainText("w2010 · log(wage) against educ");
@@ -92,7 +92,7 @@ test("the thumbnails are reordered with the keyboard, and by dragging one to ano
   browserName,
 }) => {
   const plots = await viewer(page, press);
-  const strip = plots.getByRole("list", { name: "Plots of the last run" });
+  const strip = plots.getByRole("list", { name: "Plots of each script's latest run" });
   const names = () => strip.locator(".name").allTextContents();
   expect(await names()).toEqual(["w2010 · log(wage) against educ", "w2010 · log(wage)"]);
   await strip.getByRole("button", { name: "Show the plot w2010 · log(wage) against educ" }).focus();
@@ -291,7 +291,7 @@ test("the viewer is opened with ⌘K too, as the Plots place, and Script goes ba
   const plots = page.getByTestId("plots");
   await expect(plots.locator(".stage img")).toBeVisible();
   await expect(
-    plots.getByRole("list", { name: "Plots of the last run" }).getByRole("listitem"),
+    plots.getByRole("list", { name: "Plots of each script's latest run" }).getByRole("listitem"),
   ).toHaveCount(2);
   // The viewer is the Plots place, and the top bar says so.
   const places = page.getByRole("navigation", { name: "Places" });
@@ -344,7 +344,7 @@ test("the Plots place: the plots of the run as a strip of its row, the plot in t
   await expect(page.getByRole("button", { name: "Plots of the run" })).toHaveCount(0);
   const aboutLink = bar.getByRole("button", { name: "The plot", exact: true });
   await expect(aboutLink).toHaveAttribute("aria-pressed", "true");
-  const list = page.getByRole("list", { name: "Plots of the last run" });
+  const list = page.getByRole("list", { name: "Plots of each script's latest run" });
   await expect(list).toBeVisible();
   // Each plot by its name, its line and its kind, as the engine's table of what it drew names it.
   await expect(list).toContainText("w2010 · log(wage) against educ");
@@ -371,7 +371,8 @@ test("the Plots place: the plots of the run as a strip of its row, the plot in t
   await expect(facts).toContainText(/Export size\s*[\d.]+ × [\d.]+ mm, one column/);
   await press(bar.getByRole("button", { name: "Fit", exact: true }));
   // The line is a link to the statement in the script, and Plots comes back as it was left.
-  await press(facts.getByRole("button", { name: "line 21" }));
+  // The pane names the script and the line, a link to it (open decision #298, point 5).
+  await press(facts.getByRole("button", { name: "scripts/main.zeff, line 21" }));
   await expect(places.getByRole("button", { name: "Script" })).toHaveAttribute(
     "aria-current",
     "page",

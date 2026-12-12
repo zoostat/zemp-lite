@@ -144,7 +144,7 @@ const SCREENS: Record<
     await run(page, press);
     await see();
     await press(places(page).getByRole("button", { name: "Plots" }));
-    const strip = page.getByRole("list", { name: "Plots of the last run" });
+    const strip = page.getByRole("list", { name: "Plots of each script's latest run" });
     await expect(strip).toBeVisible();
     await see();
     // Two plots compared, for what is offered then.

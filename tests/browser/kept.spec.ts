@@ -250,7 +250,7 @@ test("the order of the strip, the plots pinned and the page chosen are kept with
     page.getByRole("navigation", { name: "Places" }).getByRole("button", { name: "Plots" }),
   );
   const plots = page.getByTestId("plots");
-  const strip = plots.getByRole("list", { name: "Plots of the last run" });
+  const strip = plots.getByRole("list", { name: "Plots of each script's latest run" });
   await strip.getByRole("button", { name: "Show the plot w2010 · log(wage) against educ" }).focus();
   await page.keyboard.press("Alt+ArrowRight");
   await press(plots.getByRole("checkbox", { name: "Compare" }).nth(0));
@@ -280,6 +280,56 @@ test("the order of the strip, the plots pinned and the page chosen are kept with
     "aria-pressed",
     "true",
   );
+});
+
+test("the script whose plots the Plots place shows alone is kept with the project", async ({
+  page,
+  press,
+}) => {
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await page.goto("/");
+  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await expect(page.getByRole("status")).toHaveText(READY);
+  await useExample(page);
+  await press(page.getByRole("button", { name: "Run", exact: true }));
+  await expect(page.getByRole("status")).toHaveText("done");
+  const toPlots = () =>
+    press(page.getByRole("navigation", { name: "Places" }).getByRole("button", { name: "Plots" }));
+  await toPlots();
+  const plots = page.getByTestId("plots");
+  const which = plots.locator('button[aria-haspopup="menu"]').filter({ hasText: /▾$/ });
+  const menu = page.getByRole("menu", { name: "The scripts whose plots are shown" });
+  // A project opens on every script's plots (open decision #298, point 3).
+  await expect(which).toHaveText("Every script ▾");
+  await press(which);
+  await press(menu.getByRole("menuitem", { name: /^main\.zeff · 2 plots · ran / }));
+  await expect(which).toHaveText("main.zeff ▾");
+  await page.waitForTimeout(1500);
+
+  await page.reload();
+  await expect(page.getByRole("status")).toHaveText(READY);
+  // The runs are the window's: before any, the place has no plot, and holds the choice.
+  await toPlots();
+  await expect(which).toHaveCount(0);
+  await page.keyboard.press("ControlOrMeta+1");
+  await press(page.getByRole("button", { name: "Run", exact: true }));
+  await expect(page.getByRole("status")).toHaveText("done");
+  await toPlots();
+  await expect(which).toHaveText("main.zeff ▾");
+  await expect(
+    plots.getByRole("list", { name: "Plots of each script's latest run" }).getByRole("listitem"),
+  ).toHaveCount(2);
+  // Every script again, and that is kept in its turn.
+  await press(which);
+  await press(menu.getByRole("menuitem", { name: /^Every script · 2 plots$/ }));
+  await expect(which).toHaveText("Every script ▾");
+  await page.waitForTimeout(1500);
+  await page.reload();
+  await expect(page.getByRole("status")).toHaveText(READY);
+  await press(page.getByRole("button", { name: "Run", exact: true }));
+  await expect(page.getByRole("status")).toHaveText("done");
+  await toPlots();
+  await expect(which).toHaveText("Every script ▾");
 });
 
 test("the data viewer's sort and condition are kept with the project, and nothing else is", async ({

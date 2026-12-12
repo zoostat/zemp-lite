@@ -2199,6 +2199,186 @@ fn a_plot_its_script_gives_no_theme_is_shown_in_screen_in_the_form_asked_with_no
     assert_eq!(tiny["dark"], true);
 }
 
+/// A run of a script of the project by its path, its outcome read as JSON.
+fn run_of(host: &Host, script: &str, text: &str, aside: bool) -> Value {
+    let asked = Asked {
+        aside,
+        ..Asked::default()
+    };
+    serde_json::from_str(&host.run(script, text, &asked, never, &|_| {})).unwrap()
+}
+
+/// The plot of a statement of a script, as the viewer asks for it.
+fn shown(host: &Host, script: &str, text: &str, line: u32) -> Value {
+    serde_json::from_str(&host.plot_shown(script, text, line, 120.0, 80.0, Some("light"))).unwrap()
+}
+
+#[test]
+fn the_plots_of_every_script_s_latest_run_are_kept_each_replaced_by_its_own_script_s_run_alone() {
+    // Open decision #298, point 1 (Zemp Lite 0.4, step 6): the plots of each script's latest
+    // run are there to be laid out, not those of the last run alone.
+    let first = "let d = frame(x = [1.0, 2, 3], y = [2.0, 4, 7])\nlet p = d.scatter(x, y)\n";
+    let second = "let e = frame(u = [1.0, 2, 3, 4], v = [1.0, 0, 1, 0])\n\
+                  let q = e.scatter(u, v)\nlet r = e.plot(x: u).histogram(bins: 2)\n";
+    let host = Host::new("demo");
+    let ran = run_of(&host, "scripts/first.zeff", first, false);
+    assert_eq!(ran["exit_code"], 0, "{ran}");
+    let ran = run_of(&host, "scripts/second.zeff", second, false);
+    assert_eq!(ran["exit_code"], 0, "{ran}");
+    // The outcome of a run lists the plots of its own script.
+    assert_eq!(
+        ran["plots"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|one| one["name"].as_str().unwrap().to_string())
+            .collect::<Vec<_>>(),
+        ["q", "r"]
+    );
+    assert_eq!(
+        host.plots_kept(),
+        ["scripts/first.zeff", "scripts/second.zeff"]
+    );
+    // Both scripts' plots are held, each by its script, its text and its line.
+    let p = shown(&host, "scripts/first.zeff", first, 2);
+    assert_eq!(
+        (&p["ran"], &p["held"]),
+        (&Value::Bool(true), &Value::Bool(true)),
+        "{p}"
+    );
+    assert!(p["svg"].is_string());
+    for line in [2, 3] {
+        let plot = shown(&host, "scripts/second.zeff", second, line);
+        assert_eq!(plot["held"], true, "line {line}");
+    }
+    assert_ne!(
+        p["svg"],
+        shown(&host, "scripts/second.zeff", second, 2)["svg"]
+    );
+    // A script's plots are its own: the other's text under its name is not held, nor is a
+    // script that never ran.
+    assert_eq!(shown(&host, "scripts/first.zeff", second, 2)["ran"], false);
+    assert_eq!(shown(&host, "scripts/third.zeff", first, 2)["ran"], false);
+    // A run of the first script again, edited, replaces its plots alone: its old text is
+    // held no more, its new one is, and the second script's are as they were.
+    let edited = "let d = frame(x = [1.0, 2, 3], y = [9.0, 4, 7])\nlet p = d.scatter(x, y)\n";
+    let before = shown(&host, "scripts/second.zeff", second, 3);
+    assert_eq!(
+        run_of(&host, "scripts/first.zeff", edited, false)["exit_code"],
+        0
+    );
+    assert_eq!(shown(&host, "scripts/first.zeff", first, 2)["ran"], false);
+    let again = shown(&host, "scripts/first.zeff", edited, 2);
+    assert_eq!(again["held"], true);
+    assert_ne!(again["svg"], p["svg"]);
+    assert_eq!(shown(&host, "scripts/second.zeff", second, 3), before);
+    assert_eq!(
+        host.plots_kept(),
+        ["scripts/second.zeff", "scripts/first.zeff"]
+    );
+    // A script that is gone takes its plots with it; so does a folder with what lay in it.
+    assert!(!host.remove("scripts/second.zeff"));
+    assert_eq!(host.plots_kept(), ["scripts/first.zeff"]);
+    assert_eq!(shown(&host, "scripts/second.zeff", second, 3)["ran"], false);
+    host.remove("scripts");
+    assert!(host.plots_kept().is_empty());
+}
+
+#[test]
+fn a_run_made_aside_keeps_its_plots_and_leaves_the_last_run_s_frames_and_prints_as_they_were() {
+    // The interface brings back the plots of a script that is not the one its page shows the
+    // results of by a run made aside: nothing of the last run is taken from under the page.
+    let shown_script = "let e = frame(u = [1.0, 2, 3, 4], v = [1.0, 0, 1, 0])\ne\n";
+    let other = "let d = frame(x = [1.0, 2, 3], y = [2.0, 4, 7])\nlet p = d.scatter(x, y)\n";
+    let host = Host::new("demo");
+    assert_eq!(
+        run_of(&host, "scripts/main.zeff", shown_script, false)["exit_code"],
+        0
+    );
+    let prints = host.printed_at("scripts/main.zeff", shown_script, 60);
+    assert!(host.frame("e").is_some());
+    let aside = run_of(&host, "scripts/other.zeff", other, true);
+    assert_eq!(aside["exit_code"], 0, "{aside}");
+    // It lists its plots and no frame, and its plots are held.
+    assert_eq!(aside["frames"], serde_json::json!([]));
+    assert_eq!(aside["plots"][0]["name"], "p");
+    assert_eq!(shown(&host, "scripts/other.zeff", other, 2)["held"], true);
+    // The last run is still the page's: its frame, its prints at a width, and no frame of
+    // the run made aside.
+    assert!(host.frame("e").is_some());
+    assert!(host.frame("d").is_none());
+    assert_eq!(
+        host.printed_at("scripts/main.zeff", shown_script, 60),
+        prints
+    );
+    assert!(prints.contains("\"statements\": ["));
+    // The same run not made aside takes the last run's place, as every run did.
+    assert_eq!(
+        run_of(&host, "scripts/other.zeff", other, false)["exit_code"],
+        0
+    );
+    assert!(host.frame("d").is_some());
+    assert!(host.frame("e").is_none());
+    assert!(
+        host.printed_at("scripts/main.zeff", shown_script, 60)
+            .contains("\"statements\": null")
+    );
+}
+
+#[test]
+fn the_plots_of_the_script_run_longest_ago_are_let_go_first_and_those_just_made_never() {
+    // What is let go first when the budget of the plots kept is reached (open decision #298:
+    // the build's to decide and record): the plots of the script whose latest run is the
+    // oldest, then the next oldest; never those of the run just made.
+    let text = |seed: u32| {
+        format!(
+            "let d = frame(x = [1.0, 2, 3, {seed}], y = [2.0, 4, 7, 9])\nlet p = d.scatter(x, y)\n"
+        )
+    };
+    let script = |at: u32| format!("scripts/s{at}.zeff");
+    let host = Host::new("demo");
+    assert_eq!(host.plots_held(), 0);
+    assert_eq!(run_of(&host, &script(1), &text(1), false)["exit_code"], 0);
+    // The measure: eight bytes for each cell of the frame a plot is drawn from.
+    let one = host.plots_held();
+    assert!(one >= 4 * 2 * 8, "{one}");
+    // Room for two scripts' plots, and a third is run: the first run's are let go.
+    host.set_plots_budget(Some(2 * one));
+    assert_eq!(run_of(&host, &script(2), &text(2), false)["exit_code"], 0);
+    assert_eq!(host.plots_kept(), [script(1), script(2)]);
+    assert_eq!(run_of(&host, &script(3), &text(3), false)["exit_code"], 0);
+    assert_eq!(host.plots_kept(), [script(2), script(3)]);
+    assert_eq!(host.plots_held(), 2 * one);
+    // Let go, a script is as one that has not run: the host says so, and a run brings its
+    // plots back, made aside or not, letting the oldest go in its turn.
+    assert_eq!(shown(&host, &script(1), &text(1), 2)["ran"], false);
+    assert_eq!(shown(&host, &script(2), &text(2), 2)["held"], true);
+    // The second script run again is the newest: the third is now the oldest.
+    assert_eq!(run_of(&host, &script(2), &text(2), false)["exit_code"], 0);
+    assert_eq!(host.plots_kept(), [script(3), script(2)]);
+    assert_eq!(run_of(&host, &script(1), &text(1), true)["exit_code"], 0);
+    assert_eq!(host.plots_kept(), [script(2), script(1)]);
+    assert_eq!(shown(&host, &script(1), &text(1), 2)["held"], true);
+    assert_eq!(shown(&host, &script(3), &text(3), 2)["ran"], false);
+    // With room for none, the plots of the run just made are kept all the same.
+    host.set_plots_budget(Some(0));
+    assert_eq!(run_of(&host, &script(3), &text(3), false)["exit_code"], 0);
+    assert_eq!(host.plots_kept(), [script(3)]);
+    assert_eq!(shown(&host, &script(3), &text(3), 2)["held"], true);
+    // Two plots drawn from one frame count that frame once.
+    let two = "let d = frame(x = [1.0, 2, 3, 3], y = [2.0, 4, 7, 9])\n\
+               let p = d.scatter(x, y)\nlet q = d.scatter(y, x)\n";
+    assert_eq!(run_of(&host, &script(4), two, false)["exit_code"], 0);
+    assert_eq!(host.plots_kept(), [script(4)]);
+    assert_eq!(host.plots_held(), one);
+    // By default the budget is a quarter of the run's: these small plots are all kept.
+    host.set_plots_budget(None);
+    for at in 5..9 {
+        assert_eq!(run_of(&host, &script(at), &text(at), false)["exit_code"], 0);
+    }
+    assert_eq!(host.plots_kept().len(), 5);
+}
+
 #[test]
 fn a_causal_graph_drawn_is_the_file_export_writes_byte_for_byte() {
     // The app takes a causal graph's drawing as it takes every plot: the figure the engine

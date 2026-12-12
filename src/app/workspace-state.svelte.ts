@@ -95,9 +95,12 @@ import {
   oneRun,
 } from "../output/run";
 import {
+  figureKey,
   keyOf,
   millimetres,
+  ofScript,
   plotsOf,
+  themeKey,
   withExport,
   withExports,
   type Format,
@@ -106,7 +109,20 @@ import {
   type Wanted,
   sizeIn,
 } from "../plots/figures";
-import { compared, moved, ordered, toggled } from "../plots/viewer";
+import {
+  compared,
+  grouped,
+  keptAfter,
+  keyAfter,
+  listed,
+  moved,
+  narrowed,
+  pathAfter,
+  renamed,
+  toggled,
+  type Group,
+  type Listed,
+} from "../plots/viewer";
 import { NOT_BEGUN, Session } from "../project/session";
 import {
   CONSOLE_HELP,
@@ -303,6 +319,14 @@ export class Workspace {
   /** The last run, as the page shows it, or `null` before the first and after Clear. */
   lastRun = $state<Run | null>(null);
   /**
+   * The latest run of each script in this window, by the script's path (open decision #298;
+   * release 0.4, step 6): what the Plots place shows the plots of, grouped by script. A run
+   * takes its script's place here when it ends, so that the plots of the run before it stay
+   * in the strip while it goes; a script the engine's check refused keeps the run it had; a
+   * check alone is no run. A script renamed keeps its run, and a script deleted takes it.
+   */
+  runsBy = $state<Record<string, Run>>({});
+  /**
    * The last press of Run, where the engine's check refused the script and the results of
    * the run before it were kept on the page: nothing ran, so those are still the latest.
    */
@@ -376,18 +400,19 @@ export class Workspace {
   problem = $state("");
 
   /**
-   * The figures drawn for the last run, each under the name of what was asked for: a plot,
-   * by the line of its statement, at a size. `svg` is `null` while it is being drawn;
-   * `problem` holds the engine's words where it could not be drawn.
+   * The figures drawn for the latest run of each script, each under the name of what was
+   * asked for (`figureKey`): a plot, by its script and the line of its statement, at a size.
+   * `svg` is `null` while it is being drawn; `problem` holds the engine's words where it
+   * could not be drawn.
    */
   figures = $state<Record<string, { svg: string | null; problem: string }>>({});
   /**
-   * What the engine said of each plot of the last run it has laid out, by the line of the
-   * plot's statement: the theme it is shown in and whether its script names a theme (open
-   * decision #349, point 4). The viewer says it beside the plot, and **Save** offers the
-   * look on the screen for a plot whose script names none.
+   * What the engine said of each plot it has laid out, by the plot's script and the line of
+   * its statement (`themeKey`): the theme it is shown in and whether its script names a
+   * theme (open decision #349, point 4). The viewer says it beside the plot, and **Save**
+   * offers the look on the screen for a plot whose script names none.
    */
-  plotThemes = $state<Record<number, ThemeShown>>({});
+  plotThemes = $state<Record<string, ThemeShown>>({});
   /** How long the last drawing of figures took, in milliseconds. */
   drawMs = $state<number | null>(null);
   /**
@@ -398,7 +423,7 @@ export class Workspace {
   drawnBy = $state<"engine" | "run">("engine");
   // What is wanted is a plain list, never shown: nothing on the screen follows it.
   // eslint-disable-next-line svelte/prefer-svelte-reactivity
-  readonly #wanted = new Map<string, Wanted>();
+  readonly #wanted = new Map<string, { script: string; wanted: Wanted }>();
   #drawing: ReturnType<typeof setTimeout> | null = null;
 
   /** The console: what was typed there in this window, with what came of each line. */
@@ -1443,10 +1468,6 @@ export class Workspace {
       // A pane that keeps its reader's place notes it now, while the results of the run
       // before are still on the page.
       for (const tell of this.#beforeRun) tell();
-      // The figures of the run before are not this run's.
-      this.figures = {};
-      this.plotThemes = {};
-      this.#wanted.clear();
       this.drawMs = null;
       this.refusal = null;
       this.lastRun = fresh;
@@ -1502,6 +1523,9 @@ export class Workspace {
       } else {
         end(run, outcome, performance.now());
       }
+      // The run is its script's latest from here, and the figures of the run before are not
+      // its own: in the same breath as it ends, before any figure of it can be asked for.
+      if (shown) this.#latest(script, run);
       // How the run went is remembered for the project's row of the projects screen (release
       // 0.3.1, step 12a); a run the reader stopped says nothing of how the script goes.
       const counted = countedOf(shown ? run : fresh);
@@ -1515,6 +1539,7 @@ export class Workspace {
         this.views.tabs = [...this.views.tabs, PLOTS];
         this.#keep();
       }
+      if (shown) this.#bringRun(run);
       this.status = outcome.stopped
         ? "stopped"
         : outcome.exitCode === 0
@@ -1753,11 +1778,21 @@ export class Workspace {
       }
       end(fresh, outcome, performance.now());
       this.refusal = null;
-      this.figures = {};
-      this.plotThemes = {};
-      this.#wanted.clear();
       this.lastRun =
         previous !== null && previous.script === script ? merged(previous, fresh) : fresh;
+      // The script's latest run is the page where the page was this script's. Where another
+      // script ran in between, the statements run now join the run kept of this script, so
+      // that a statement run alone replaces its own plot in its script's group of the Plots
+      // place and takes none of the others away (open decision #298, point 1).
+      const earlier = this.runsBy[script];
+      this.#latest(
+        script,
+        previous !== null && previous.script === script
+          ? this.lastRun
+          : earlier === undefined || earlier.state === "running"
+            ? this.lastRun
+            : merged(earlier, fresh),
+      );
       this.frames = outcome.frames;
       await this.#keepWritten(outcome, script, text);
       // A run of part of the script unfolds the outputs of the statements asked for, and
@@ -1768,6 +1803,7 @@ export class Workspace {
         ...(this.views.script.unfolded[script] ?? []),
         ...openable(this.lastRun).filter((line) => asked.includes(line)),
       ]);
+      this.#bringRun(this.runsBy[script] ?? this.lastRun);
       this.status = outcome.stopped
         ? "stopped"
         : outcome.exitCode === 0
@@ -2204,29 +2240,79 @@ export class Workspace {
   }
 
   /**
-   * A figure is wanted: a plot, by the line its statement begins on, at the size of a place on
-   * the screen or at a named page. It is drawn a moment after the last thing asked for, so
-   * that a pane being resized is drawn once, when the resizing has stopped. Gives the name it
-   * is kept under.
+   * A run is its script's latest: it takes the place of the run kept of that script, and the
+   * figures drawn for that run are let go, since they are not this run's. The figures of
+   * every other script are left as they are (open decision #298, point 1: "Run on a script
+   * replaces that script's group alone").
    */
-  want(asked: Wanted): string {
+  #latest(script: string, run: Run): void {
+    this.#forgetFigures(script);
+    this.runsBy[script] = run;
+  }
+
+  /** Let go the figures drawn for a script's run, and what the engine said of its plots. */
+  #forgetFigures(script: string): void {
+    const others = <T>(kept: Record<string, T>) =>
+      Object.fromEntries(Object.entries(kept).filter(([key]) => !ofScript(key, script)));
+    this.figures = others(this.figures);
+    this.plotThemes = others(this.plotThemes);
+    for (const key of [...this.#wanted.keys()]) {
+      if (ofScript(key, script)) this.#wanted.delete(key);
+    }
+  }
+
+  /**
+   * After a run that drew a plot, the Plots place is on that run's plots: where the plot
+   * shown is another script's, the first plot of this run is shown in its place; and where
+   * the menu holds another script alone, it turns to this one. A run that drew no plot
+   * changes nothing of what the place shows.
+   */
+  #bringRun(run: Run): void {
+    if (run.state === "running") return;
+    const plots = plotsOf(run);
+    if (plots.length === 0) return;
+    const chosen = this.views.plots.script;
+    if (chosen !== null && chosen !== run.script) this.views.plots.script = run.script;
+    const shown = this.shownPlot;
+    if (shown === null || shown.script !== run.script) {
+      const first = this.strip.find((plot) => plot.script === run.script);
+      if (first !== undefined) this.views.plots.shown = first.id;
+    }
+    this.#keep();
+  }
+
+  /** The engine's word on the theme of a plot it has laid out, where it has. */
+  themeOf(plot: PlotStatement): ThemeShown | undefined {
+    return this.plotThemes[themeKey(plot.script, plot.line)];
+  }
+
+  /**
+   * A figure is wanted: a plot, by its script and the line its statement begins on, at the
+   * size of a place on the screen or at a named page. It is drawn a moment after the last
+   * thing asked for, so that a pane being resized is drawn once, when the resizing has
+   * stopped. Gives the name it is kept under.
+   */
+  want(script: string, asked: Wanted): string {
     const sized: Wanted =
       asked.page === undefined
         ? { line: asked.line, width: Math.round(asked.width), height: Math.round(asked.height) }
         : { line: asked.line, page: asked.page };
     const wanted: Wanted = asked.form === "dark" ? { ...sized, form: "dark" } : sized;
-    const key = keyOf(wanted);
+    const key = figureKey(script, wanted);
     if (!this.#wanted.has(key)) {
-      this.#wanted.set(key, wanted);
+      this.#wanted.set(key, { script, wanted });
     }
-    if (this.figures[key] === undefined) {
-      if (this.#drawing !== null) clearTimeout(this.#drawing);
-      this.#drawing = setTimeout(() => {
-        this.#drawing = null;
-        void this.#draw();
-      }, 250);
-    }
+    if (this.figures[key] === undefined) this.#drawSoon();
     return key;
+  }
+
+  /** Draw what is wanted a moment from now, once: a moment after the last thing asked for. */
+  #drawSoon(): void {
+    if (this.#drawing !== null) clearTimeout(this.#drawing);
+    this.#drawing = setTimeout(() => {
+      this.#drawing = null;
+      void this.#draw();
+    }, 250);
   }
 
   /** A figure is wanted no longer: its place was resized or closed. */
@@ -2235,152 +2321,217 @@ export class Workspace {
   }
 
   /**
-   * Draw the figures wanted and not yet drawn. The engine lays each out from the plots its
-   * last run kept, at the size of its place, with nothing run: the engine's own layout and
-   * writer, so that the figure is the file `export` would write at that size (open decision
-   * #197; release 0.3, step 7b). A plot whose script names no theme is laid out in the theme
-   * `screen`, in the form the figure was asked for in, the app's light or dark; a plot whose
-   * script names a theme in that theme (open decision #349, point 4; release 0.4, step 5).
+   * Draw the figures wanted and not yet drawn. The engine lays each out from the plots it
+   * keeps of its script's latest run, at the size of its place, with nothing run: the
+   * engine's own layout and writer, so that the figure is the file `export` would write at
+   * that size (open decision #197; release 0.3, step 7b). A plot whose script names no theme
+   * is laid out in the theme `screen`, in the form the figure was asked for in, the app's
+   * light or dark; a plot whose script names a theme in that theme (open decision #349, point
+   * 4; release 0.4, step 5).
    *
-   * Where the engine's last run was not the page's, the page's text is run again once and
-   * the engine asked again. So it is where the page shows results of more than one run (after
-   * a statement run alone: the engine's last run was then of the text with the other
-   * statements blanked, which is another text), whose figures until release 0.4 were drawn
-   * by a run with an `export` after the script, and so in the theme of a file. Only a plot
-   * the engine holds none of its own for (a statement that printed one it did not make) is
-   * still drawn that way: the interface runs the text with an `export` added for it (see
-   * `plots/figures.ts`) and reads the file written, which is in the plot's own theme,
-   * `journal` where the script names none.
+   * The engine keeps the plots of every script's latest run (open decision #298; release 0.4,
+   * step 6). Where it does not hold those of a script's run (its last run of that script was
+   * of another text: a statement run alone, whose text has the other statements blanked; a
+   * line of the console after the script was edited; a plot saved as a file; or the plots
+   * were let go for the memory budget, or the worker started afresh), the text of that run
+   * is run again once and the engine asked again. For the script whose results the page
+   * shows that is a run as any other; for every other script it is a run made aside, which
+   * keeps its plots and leaves the frames and the prints of the page's run as they were.
+   *
+   * Only a plot the engine holds none of its own for (a statement that printed one it did
+   * not make) is drawn as all were until release 0.3: the interface runs the text with an
+   * `export` added for it (see `plots/figures.ts`) and reads the file written, which is in
+   * the plot's own theme, `journal` where the script names none.
    */
   async #draw(): Promise<void> {
     const before = this.#busy;
     const work = (async () => {
       await before;
-      const run = this.lastRun;
-      if (run === null || run.state === "running") {
-        return;
+      // The engine does one thing at a time: what is wanted is drawn when the run has ended.
+      if (this.running) return;
+      const scripts: string[] = [];
+      for (const [key, { script }] of this.#wanted) {
+        if (this.figures[key] === undefined && !scripts.includes(script)) scripts.push(script);
       }
-      const wanted = [...this.#wanted.values()].filter(
-        (one) => this.figures[keyOf(one)] === undefined,
-      );
-      if (wanted.length === 0) {
-        return;
-      }
-      for (const one of wanted) this.figures[keyOf(one)] = { svg: null, problem: "" };
+      // The figures of the script the page shows first: they are the ones being looked at
+      // in Script, and a run for them is the page's own.
+      const page = this.lastRun?.script ?? null;
+      scripts.sort((a, b) => Number(b === page) - Number(a === page));
       const started = performance.now();
-      const byRun: Wanted[] = [];
-      let ranAgain = false;
-      const ask = async (one: Wanted): Promise<LaidOut | null> => {
-        const size = sizeIn(one);
-        try {
-          return await this.engine.plotSvg(
-            run.script,
-            run.text,
-            one.line,
-            size.width,
-            size.height,
-            one.form ?? "light",
-          );
-        } catch {
-          // The engine is not there to ask.
-          return null;
-        }
-      };
-      for (const one of wanted) {
-        let laid = await ask(one);
-        // A run begun meanwhile has taken the figures of this one off the page.
-        if (this.lastRun !== run) return;
-        if ((laid === null || !laid.ran) && !ranAgain) {
-          // The engine's last run was of another text (a line of the console after the
-          // script was edited, a plot saved as a file, a worker started afresh): the text
-          // of the page's run is run again, once, with nothing told, and the engine then
-          // holds its plots, each by its own statement.
-          ranAgain = true;
-          try {
-            await this.#saving;
-            await this.session.run(run.script, run.text, undefined, run.width);
-          } catch {
-            // Said under the figure, below.
-          }
-          if (this.lastRun !== run) return;
-          laid = await ask(one);
-          if (this.lastRun !== run) return;
-        }
-        if (laid === null || !laid.held) {
-          // The engine holds no plot of this statement's own (a list of plots, say): it is
-          // drawn by a run with an `export`, below, as it was until then.
-          byRun.push(one);
-        } else {
-          this.figures[keyOf(one)] =
-            laid.svg !== null
-              ? { svg: laid.svg, problem: "" }
-              : { svg: null, problem: laid.message || "The engine drew no figure." };
-          if (laid.theme !== undefined && laid.themed !== undefined) {
-            this.plotThemes[one.line] = { theme: laid.theme, themed: laid.themed };
-          }
+      let drew = false;
+      let byEngine = true;
+      for (const script of scripts) {
+        const run = this.runsBy[script];
+        if (run === undefined || run.state === "running") continue;
+        const made = await this.#drawOf(script, run);
+        if (made !== null) {
+          drew = true;
+          byEngine = byEngine && made;
         }
       }
-      this.drawnBy = byRun.length === 0 && !ranAgain ? "engine" : "run";
-      // The engine ends a run at its first error. A figure it refuses (a plot of twelve panels
-      // on a page as small as a thumbnail's) would so take with it every figure asked for
-      // after it in the same run, the one a reader is looking at among them. So where a
-      // figure is refused, those after it are asked for again, without it: a refused figure
-      // costs itself and one more run of the script, never its neighbours.
-      let asking = byRun;
-      for (let rounds = 0; asking.length > 0 && rounds <= byRun.length; rounds += 1) {
-        const sent = withExports(run.text, plotsOf(run), asking);
-        const told = consoleRun(run.script, sent.text);
-        const again: Wanted[] = [];
-        try {
-          const outcome = await this.session.run(run.script, sent.text, told.hear);
-          told.end(outcome);
-          // What the engine said of the lines the interface added, each under its own figure.
-          const said = blocks(told.run).flatMap((block) => block.said);
-          let refused = false;
-          for (const [index, figure] of sent.figures.entries()) {
-            const next = sent.figures[index + 1]?.line ?? Infinity;
-            // A figure is this run's only where its own statement ended in this run: a file
-            // of its name may be left from a drawing before, and a run that ended earlier
-            // never wrote this one.
-            const wrote = told.run.statements.some(
-              (one) => one.line === figure.line && one.state === "done",
-            );
-            const bytes = outcome.stopped || !wrote ? null : await this.engine.read(figure.file);
-            const problem = said
-              .filter((one) => one.line !== null && one.line >= figure.line && one.line < next)
-              .filter((one) => one.kind === "error")
-              .map((one) => one.sentence)
-              .join(" ");
-            const one = asking.find((candidate) => keyOf(candidate) === figure.key);
-            if (bytes === null && problem === "" && refused && one !== undefined) {
-              // Not reached: the run had ended at a figure before it.
-              again.push(one);
-              continue;
-            }
-            if (bytes === null && problem !== "") refused = true;
-            this.figures[figure.key] = {
-              svg: bytes === null ? null : new TextDecoder().decode(bytes),
-              problem: bytes === null ? problem || "The engine wrote no figure." : "",
-            };
-          }
-        } catch (error) {
-          for (const figure of sent.figures) {
-            this.figures[figure.key] = { svg: null, problem: (error as Error).message };
-          }
-        }
-        asking = again;
+      if (drew) {
+        this.drawnBy = byEngine ? "engine" : "run";
+        this.drawMs = performance.now() - started;
       }
-      this.drawMs = performance.now() - started;
     })();
     this.#busy = work;
     await work;
   }
 
   /**
-   * Save a plot of the last run as a file the engine writes: the script is run with one
-   * `export` of the format and size chosen, and the bytes of the file are given back for the
-   * browser to save. The engine's words are given where it could not. With `theme`, the plot
-   * is given that theme before it is written, as the statement the viewer shows has it.
+   * Draw the figures wanted of one script's latest run. Gives whether the engine laid all of
+   * them out with nothing run, or `null` where none was drawn.
+   */
+  async #drawOf(script: string, run: Run): Promise<boolean | null> {
+    const wanted = [...this.#wanted.entries()]
+      .filter(([key, one]) => one.script === script && this.figures[key] === undefined)
+      .map(([key, one]) => ({ key, wanted: one.wanted }));
+    if (wanted.length === 0) return null;
+    for (const one of wanted) this.figures[one.key] = { svg: null, problem: "" };
+    // A run for the figures of the script the page shows the results of is the page's own
+    // run made again; for any other script it is made aside.
+    const last = this.lastRun;
+    const aside = !(last !== null && last.script === script && last.text === run.text);
+    // A run begun meanwhile, or the script deleted, has taken these figures off the page.
+    const gone = () => this.runsBy[run.script] !== run;
+    const byRun: { key: string; wanted: Wanted }[] = [];
+    let ranAgain = false;
+    const ask = async (one: Wanted): Promise<LaidOut | null> => {
+      const size = sizeIn(one);
+      try {
+        return await this.engine.plotSvg(
+          run.script,
+          run.text,
+          one.line,
+          size.width,
+          size.height,
+          one.form ?? "light",
+        );
+      } catch {
+        // The engine is not there to ask.
+        return null;
+      }
+    };
+    for (const { key, wanted: one } of wanted) {
+      let laid = await ask(one);
+      if (gone()) return null;
+      if ((laid === null || !laid.ran) && !ranAgain) {
+        // The engine does not hold the plots of this run: its text is run again, once, with
+        // nothing told, and the engine then holds its plots, each by its own statement.
+        ranAgain = true;
+        try {
+          await this.#saving;
+          await this.session.run(
+            run.script,
+            run.text,
+            undefined,
+            run.width,
+            undefined,
+            undefined,
+            aside,
+          );
+        } catch {
+          // Said under the figure, below.
+        }
+        if (gone()) return null;
+        laid = await ask(one);
+        if (gone()) return null;
+      }
+      if (laid === null || !laid.held) {
+        // The engine holds no plot of this statement's own (a list of plots, say): it is
+        // drawn by a run with an `export`, below, as it was until then.
+        byRun.push({ key, wanted: one });
+      } else {
+        this.figures[key] =
+          laid.svg !== null
+            ? { svg: laid.svg, problem: "" }
+            : { svg: null, problem: laid.message || "The engine drew no figure." };
+        if (laid.theme !== undefined && laid.themed !== undefined) {
+          this.plotThemes[themeKey(script, one.line)] = {
+            theme: laid.theme,
+            themed: laid.themed,
+          };
+        }
+      }
+    }
+    // The engine ends a run at its first error. A figure it refuses (a plot of twelve panels
+    // on a page as small as a thumbnail's) would so take with it every figure asked for
+    // after it in the same run, the one a reader is looking at among them. So where a
+    // figure is refused, those after it are asked for again, without it: a refused figure
+    // costs itself and one more run of the script, never its neighbours.
+    let asking = byRun;
+    for (let rounds = 0; asking.length > 0 && rounds <= byRun.length; rounds += 1) {
+      const sent = withExports(
+        run.text,
+        plotsOf(run),
+        asking.map((one) => one.wanted),
+      );
+      const told = consoleRun(run.script, sent.text);
+      const again: typeof byRun = [];
+      // The figures the run was asked for, each under the name the window keeps it by.
+      const keyed = sent.figures.map((figure) => ({
+        ...figure,
+        asked: asking.find((one) => keyOf(one.wanted) === figure.key),
+      }));
+      try {
+        const outcome = await this.session.run(
+          run.script,
+          sent.text,
+          told.hear,
+          0,
+          undefined,
+          undefined,
+          aside,
+        );
+        told.end(outcome);
+        // What the engine said of the lines the interface added, each under its own figure.
+        const said = blocks(told.run).flatMap((block) => block.said);
+        let refused = false;
+        for (const [index, figure] of keyed.entries()) {
+          if (figure.asked === undefined) continue;
+          const next = keyed[index + 1]?.line ?? Infinity;
+          // A figure is this run's only where its own statement ended in this run: a file
+          // of its name may be left from a drawing before, and a run that ended earlier
+          // never wrote this one.
+          const wrote = told.run.statements.some(
+            (one) => one.line === figure.line && one.state === "done",
+          );
+          const bytes = outcome.stopped || !wrote ? null : await this.engine.read(figure.file);
+          const problem = said
+            .filter((one) => one.line !== null && one.line >= figure.line && one.line < next)
+            .filter((one) => one.kind === "error")
+            .map((one) => one.sentence)
+            .join(" ");
+          if (bytes === null && problem === "" && refused) {
+            // Not reached: the run had ended at a figure before it.
+            again.push(figure.asked);
+            continue;
+          }
+          if (bytes === null && problem !== "") refused = true;
+          this.figures[figure.asked.key] = {
+            svg: bytes === null ? null : new TextDecoder().decode(bytes),
+            problem: bytes === null ? problem || "The engine wrote no figure." : "",
+          };
+        }
+      } catch (error) {
+        for (const figure of keyed) {
+          if (figure.asked === undefined) continue;
+          this.figures[figure.asked.key] = { svg: null, problem: (error as Error).message };
+        }
+      }
+      if (gone()) return null;
+      asking = again;
+    }
+    return byRun.length === 0 && !ranAgain;
+  }
+
+  /**
+   * Save a plot of its script's latest run as a file the engine writes: the text of that run
+   * is run with one `export` of the format and size chosen, and the bytes of the file are
+   * given back for the browser to save. The engine's words are given where it could not.
+   * With `theme`, the plot is given that theme before it is written, as the statement the
+   * viewer shows has it. For a script other than the one the page shows the results of, the
+   * run is made aside, so that the page's frames and prints stay the engine's.
    */
   async exported(
     plot: PlotStatement,
@@ -2392,14 +2543,24 @@ export class Workspace {
     let result: Uint8Array | string = "No run to save a plot of.";
     const work = (async () => {
       await before;
-      const run = this.lastRun;
-      if (run === null || run.state === "running") {
+      const run = this.runsBy[plot.script];
+      if (run === undefined || run.state === "running" || this.running) {
         return;
       }
+      const last = this.lastRun;
+      const aside = !(last !== null && last.script === run.script && last.text === run.text);
       const sent = withExport(run.text, plot, format, size, theme);
       const told = consoleRun(run.script, sent.text);
       try {
-        const outcome = await this.session.run(run.script, sent.text, told.hear);
+        const outcome = await this.session.run(
+          run.script,
+          sent.text,
+          told.hear,
+          0,
+          undefined,
+          undefined,
+          aside,
+        );
         told.end(outcome);
         const bytes = outcome.stopped ? null : await this.engine.read(sent.file);
         result =
@@ -2421,15 +2582,81 @@ export class Workspace {
 
   // The plot viewer: what it shows is view state, kept with the project.
 
-  /** The plots of the last run in the order of the gallery strip. */
+  /** The scripts of the project in the order of the Project pane. */
+  get scripts(): string[] {
+    const paths: string[] = [];
+    const walk = (nodes: TreeNode[]) => {
+      for (const node of nodes) {
+        if (node.kind === "folder") walk(node.children);
+        else if (node.path.endsWith(".zeff")) paths.push(node.path);
+      }
+    };
+    walk(this.tree);
+    return paths;
+  }
+
+  /**
+   * The plots of every script's latest run, grouped by script in the order of the Project
+   * pane (open decision #298, point 1).
+   */
+  get plotGroups(): Group[] {
+    return grouped(this.scripts, this.runsBy, this.views.plots.order);
+  }
+
+  /** The groups the strip shows: every script's, or those of the script the menu holds alone. */
+  get stripGroups(): Group[] {
+    return narrowed(this.plotGroups, this.plotsScript);
+  }
+
+  /**
+   * The script whose plots the strip shows alone, or `null` for every script's (point 3). A
+   * choice of a script that is no longer in the project is no choice.
+   */
+  get plotsScript(): string | null {
+    const chosen = this.views.plots.script;
+    if (chosen === null) return null;
+    return this.scripts.includes(chosen) || this.runsBy[chosen] !== undefined ? chosen : null;
+  }
+
+  /** The lines of the menu **Every script ▾**: every script, with its plots and its run. */
+  get plotsMenu(): Listed[] {
+    return listed(this.scripts, this.runsBy);
+  }
+
+  /** Show the plots of one script alone, or of every script (`null`). */
+  choosePlotsScript(script: string | null): void {
+    this.views.plots.script = script;
+    this.#keep();
+  }
+
+  /** Whether a script has been edited since its latest run: its plots are then not the script's as it stands. */
+  editedSince(script: string): boolean {
+    const run = this.runsBy[script];
+    if (run === undefined || run.state === "running") return false;
+    const buffer = this.buffers[script];
+    return buffer !== undefined && buffer.loaded && buffer.text !== run.text;
+  }
+
+  /** Every plot kept, of every script, whatever the menu holds. */
+  get everyPlot(): PlotStatement[] {
+    return this.plotGroups.flatMap((group) => group.plots);
+  }
+
+  /** The plots of the strip, group after group, each group in its own order. */
   get strip(): PlotStatement[] {
-    return ordered(this.plots, this.views.plots.order);
+    return this.stripGroups.flatMap((group) => group.plots);
   }
 
   /** The plot the viewer shows: the one chosen, or the first of the strip. */
   get shownPlot(): PlotStatement | null {
     const strip = this.strip;
-    return strip.find((plot) => plot.id === this.views.plots.shown) ?? strip[0] ?? null;
+    const chosen = this.views.plots.shown;
+    return (
+      strip.find((plot) => plot.id === chosen) ??
+      strip.find((plot) => plot.bare === chosen) ??
+      strip[0] ??
+      null
+    );
   }
 
   /** The plots pinned side by side; none where fewer than two are pinned. */
@@ -2442,25 +2669,43 @@ export class Workspace {
     this.#keep();
   }
 
-  /** Open the Plots place on the plot the statement on `line` drew, where it drew one. */
+  /** Open the Plots place on the plot the statement on `line` of the last run drew, where it drew one. */
   openPlotAt(line: number): void {
     const plot = this.plots.find((one) => one.line === line);
-    if (plot !== undefined) this.views.plots.shown = plot.id;
+    if (plot !== undefined) {
+      this.views.plots.shown = plot.id;
+      // The strip shows the plot's script, where it showed another alone.
+      const chosen = this.views.plots.script;
+      if (chosen !== null && chosen !== plot.script) this.views.plots.script = plot.script;
+    }
     this.openPlots();
   }
 
-  /** Move the plot at `from` in the strip to stand at `to`. */
+  /**
+   * Move the plot at `from` in the strip to stand at `to`: within its own script's group,
+   * which is where a plot belongs (a plot dropped on another script's is left where it was).
+   */
   movePlot(from: number, to: number): void {
-    this.views.plots.order = moved(
-      this.strip.map((plot) => plot.id),
-      from,
-      to,
-    );
+    const strip = this.strip;
+    const moving = strip[from];
+    const target = strip[to];
+    if (moving === undefined || target === undefined || moving.script !== target.script) return;
+    // The order kept names every plot the window knows, of every script, as it is known now.
+    const every = this.everyPlot;
+    const known = renamed(this.views.plots.order, every);
+    const ids = [...known, ...every.map((plot) => plot.id).filter((id) => !known.includes(id))];
+    this.views.plots.order = moved(ids, ids.indexOf(moving.id), ids.indexOf(target.id));
     this.#keep();
   }
 
+  /** Whether a plot is pinned for comparing. */
+  pinnedPlot(plot: PlotStatement): boolean {
+    const pinned = this.views.plots.pinned;
+    return pinned.includes(plot.id) || pinned.includes(plot.bare);
+  }
+
   pinPlot(plot: PlotStatement): void {
-    this.views.plots.pinned = toggled(this.views.plots.pinned, plot.id);
+    this.views.plots.pinned = toggled(renamed(this.views.plots.pinned, this.everyPlot), plot.id);
     this.#keep();
   }
 
@@ -3207,15 +3452,25 @@ export class Workspace {
     if (!this.engine.cancel()) this.engine.stop();
   }
 
-  /** Take the last run's results off the page. A run that is going is left to show. */
+  /**
+   * Take the last run's results off the page, and its plots with them. A run that is going is
+   * left to show. The plots of the other scripts' latest runs stay in the Plots place.
+   */
   clear(): void {
     if (!this.running) {
+      const script = this.lastRun?.script;
       this.lastRun = null;
       this.refusal = null;
-      this.figures = {};
-      this.plotThemes = {};
-      this.#wanted.clear();
+      if (script !== undefined) this.#dropRun(script);
     }
+  }
+
+  /** Let go the run kept of a script, with its figures. */
+  #dropRun(script: string): void {
+    this.#forgetFigures(script);
+    this.runsBy = Object.fromEntries(
+      Object.entries(this.runsBy).filter(([path]) => path !== script),
+    );
   }
 
   /** Whether the script has been edited since the run the panel shows: its output is then not the script's. */
@@ -3400,11 +3655,39 @@ export class Workspace {
       (this.views.active !== null && tabPath(this.views.active) === null
         ? this.views.active
         : (this.views.tabs.find((one) => tabPath(one) !== null) ?? null));
-    for (const run of [this.lastRun, this.refusal]) {
+    for (const run of [this.lastRun, this.refusal, ...Object.values(this.runsBy)]) {
       if (run !== null && hit(run.script)) {
         const now = at(run.script);
         if (now !== null) run.script = now;
       }
+    }
+    // The run kept of each script follows its script, with its figures and what the Plots
+    // place keeps of its plots; a script that is gone takes them with it (open decision
+    // #298, point 4).
+    const keys = <T>(kept: Record<string, T>): Record<string, T> =>
+      Object.fromEntries(
+        Object.entries(kept).flatMap(([key, value]) => {
+          const now = keyAfter(key, from, to);
+          return now === null ? [] : [[now, value]];
+        }),
+      );
+    const names = (ids: string[]) => ids.flatMap((id) => keyAfter(id, from, to) ?? []);
+    this.runsBy = keptAfter(this.runsBy, from, to);
+    this.figures = keys(this.figures);
+    this.plotThemes = keys(this.plotThemes);
+    for (const [key, one] of [...this.#wanted.entries()]) {
+      const now = pathAfter(one.script, from, to);
+      if (now === one.script) continue;
+      this.#wanted.delete(key);
+      if (now !== null) this.#wanted.set(figureKey(now, one.wanted), { ...one, script: now });
+    }
+    this.views.plots.order = names(this.views.plots.order);
+    this.views.plots.pinned = names(this.views.plots.pinned);
+    if (this.views.plots.shown !== null) {
+      this.views.plots.shown = keyAfter(this.views.plots.shown, from, to);
+    }
+    if (this.views.plots.script !== null) {
+      this.views.plots.script = pathAfter(this.views.plots.script, from, to);
     }
     if (to === null) {
       // The results of a script that is gone go with it.

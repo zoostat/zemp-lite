@@ -14,13 +14,21 @@ import { boundPlots, type Run } from "../output/run";
  * it binds a name to a plot, which prints nothing.
  */
 export interface PlotStatement {
+  /** The script whose run drew it, by its path in the project. */
+  script: string;
   /**
    * What the viewer knows it by from one run to the next (the plot shown, the pins, the order
-   * of the strip): its `source`, which stays the same where lines are added above it; and for
-   * the second plot of a run with the same source (a name bound to a plot and bound again, a
-   * name printed twice), the source with ` · 2` after it, and so on.
+   * of the strip): its script and its `bare` name. From release 0.4 the strip holds the plots
+   * of every script's latest run (open decision #298), and two scripts may both draw `shape`.
    */
   id: string;
+  /**
+   * Its name within its script, which was its whole `id` until release 0.4 and is what a view
+   * file of 0.3.2 holds: its `source`, which stays the same where lines are added above it;
+   * and for the second plot of a run with the same source (a name bound to a plot and bound
+   * again, a name printed twice), the source with ` · 2` after it, and so on.
+   */
+  bare: string;
   /** The lines it begins and ends on, counted from 1. */
   line: number;
   last: number;
@@ -60,6 +68,12 @@ export function kindOf(printed: string): string {
 /** The first words of what the engine prints for a statement that ends in a plot. */
 const HEAD = "plot · ";
 
+/**
+ * What a plot is known by: its script, then its name within the script, on a line of its
+ * own. A path holds no line break, so the two parts never run together.
+ */
+export const idOf = (script: string, bare: string) => `${script}\n${bare}`;
+
 /** The statements of a run that ended in a plot, in the order of the script. */
 export function plotsOf(run: Run): PlotStatement[] {
   const lines = linesOf(run);
@@ -71,7 +85,9 @@ export function plotsOf(run: Run): PlotStatement[] {
       if (statement.printed.startsWith(HEAD)) {
         return [
           {
+            script: run.script,
             id: "",
+            bare: "",
             line: statement.line,
             last,
             source: lines.slice(statement.line - 1, last).join("\n"),
@@ -84,14 +100,26 @@ export function plotsOf(run: Run): PlotStatement[] {
       const name = bound.get(statement.line);
       return name === undefined
         ? []
-        : [{ id: "", line: statement.line, last, source: name, title: name, kind: "" }];
+        : [
+            {
+              script: run.script,
+              id: "",
+              bare: "",
+              line: statement.line,
+              last,
+              source: name,
+              title: name,
+              kind: "",
+            },
+          ];
     });
   // Each is known by its source, and a second of the same source by its count after it.
   const seen = new Map<string, number>();
   for (const plot of found) {
     const count = (seen.get(plot.source) ?? 0) + 1;
     seen.set(plot.source, count);
-    plot.id = count === 1 ? plot.source : `${plot.source} · ${count}`;
+    plot.bare = count === 1 ? plot.source : `${plot.source} · ${count}`;
+    plot.id = idOf(run.script, plot.bare);
   }
   return found;
 }
@@ -120,6 +148,18 @@ export type Form = "light" | "dark";
 export type Wanted = (
   { line: number; width: number; height: number; page?: undefined } | { line: number; page: Page }
 ) & { form?: Form };
+
+/**
+ * The name a figure of a script is kept under by the window: the script, then what was asked
+ * for. The figures of every script's latest run are kept side by side (open decision #298).
+ */
+export const figureKey = (script: string, wanted: Wanted) => `${script}\n${keyOf(wanted)}`;
+
+/** The name the engine's word on a plot's theme is kept under: the script and the line. */
+export const themeKey = (script: string, line: number) => `${script}\n${line}`;
+
+/** Whether a name of `figureKey` or of `themeKey` is one of this script's. */
+export const ofScript = (key: string, script: string) => key.startsWith(`${script}\n`);
 
 /** The name a figure asked for is kept under: the light form's as it always was. */
 export const keyOf = (wanted: Wanted) =>

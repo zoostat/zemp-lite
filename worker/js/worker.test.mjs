@@ -660,6 +660,82 @@ test("the bug report of a failure is built in the worker, and nothing to report 
   assert.equal(none.message, "the script ran without an error: there is nothing to report");
 });
 
+test("the plots of every script's latest run are kept, and a run made aside keeps its plots and leaves the last run's frames as they were", async (t) => {
+  // Open decision #298 (Zemp Lite 0.4, step 6): the Plots place shows the plots of each
+  // script's latest run, so the engine keeps them by script; and the interface brings back
+  // the plots of a script that is not the one its page shows by a run made aside.
+  const { worker, said, next } = await opened(t, 0);
+  const first = "let d = frame(x = [1.0, 2, 3], y = [2.0, 4, 7])\nlet p = d.scatter(x, y)\n";
+  const second = "let e = frame(u = [1.0, 2, 3, 4], v = [1.0, 0, 1, 0])\nlet q = e.scatter(u, v)\n";
+  const run = (id, script, text, more = {}) =>
+    worker.postMessage({ type: "run", id, script, text, ...more });
+  const plot = (id, script, text, line) =>
+    worker.postMessage({
+      type: "plotSvg",
+      id,
+      script,
+      text,
+      line,
+      width: 120,
+      height: 80,
+      screen: "light",
+    });
+  run(1, "scripts/first.zeff", first);
+  assert.equal((await next("done")).exit_code, 0);
+  run(2, "scripts/second.zeff", second);
+  const last = await next("done");
+  assert.equal(last.exit_code, 0);
+  assert.deepEqual(
+    last.plots.map((one) => one.name),
+    ["q"],
+  );
+  assert.deepEqual(
+    last.frames.map((one) => one.name),
+    ["e"],
+  );
+  // Both scripts' plots are held, with nothing run.
+  said.length = 0;
+  plot(3, "scripts/first.zeff", first, 2);
+  const kept = await next("plot");
+  assert.equal(kept.ran, true);
+  assert.equal(kept.held, true);
+  assert.ok(kept.svg.startsWith("<svg") || kept.svg.startsWith("<?xml"));
+  plot(4, "scripts/second.zeff", second, 2);
+  assert.equal((await next("plot")).held, true);
+  assert.deepEqual(
+    said.filter((message) => ["started", "finished", "output", "ranges"].includes(message.type)),
+    [],
+  );
+  // The first script edited and run aside: its plots are those of the new text, and the
+  // frame of the last run is still the second script's.
+  const edited = first.replace("2.0, 4, 7", "9.0, 4, 7");
+  run(5, "scripts/first.zeff", edited, { aside: true });
+  const aside = await next("done");
+  assert.equal(aside.exit_code, 0);
+  assert.deepEqual(aside.frames, []);
+  assert.deepEqual(
+    aside.plots.map((one) => one.name),
+    ["p"],
+  );
+  plot(6, "scripts/first.zeff", edited, 2);
+  const again = await next("plot");
+  assert.equal(again.held, true);
+  assert.notEqual(again.svg, kept.svg);
+  plot(7, "scripts/first.zeff", first, 2);
+  assert.equal((await next("plot")).ran, false);
+  worker.postMessage({ type: "rows", id: 8, name: "e", offset: 0, limit: 2 });
+  const rows = await next("rows");
+  assert.equal(rows.total, 4);
+  // The frame the run made aside bound is none of the last run's.
+  worker.postMessage({ type: "rows", id: 9, name: "d", offset: 0, limit: 2 });
+  assert.match((await next("error")).message, /no frame called `d` in the last run/);
+  // A script removed from the project takes its plots with it.
+  worker.postMessage({ type: "remove", id: 10, path: "scripts/second.zeff" });
+  await next("removed");
+  plot(11, "scripts/second.zeff", second, 2);
+  assert.equal((await next("plot")).ran, false);
+});
+
 test("a file a run wrote is given back, and passed to the interface, not copied", async (t) => {
   const { worker, said, next } = await opened(t, 0);
   const script =

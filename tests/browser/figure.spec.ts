@@ -263,7 +263,7 @@ test("a name bound to a plot and bound again is drawn at each statement, each pl
   );
   const plots = page.getByTestId("plots");
   await expect(
-    page.getByRole("list", { name: "Plots of the last run" }).getByRole("listitem"),
+    page.getByRole("list", { name: "Plots of each script's latest run" }).getByRole("listitem"),
   ).toHaveCount(2);
   const large = await figure(page, 2, plots.locator(".stage"));
   expect(wordsOf(large.svg)).toContain("Years of schooling");

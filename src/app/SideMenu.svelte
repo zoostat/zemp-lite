@@ -37,7 +37,8 @@
     holds({
       script: workspace.scriptPath,
       frames: workspace.frames.length,
-      plots: workspace.plots.length,
+      plots: workspace.everyPlot.length,
+      drew: workspace.plotGroups.length,
       ran: workspace.lastRun !== null && workspace.lastRun.state !== "running",
       paper: workspace.paperShown.kind === "none" ? null : workspace.paperShown.path,
       papers: workspace.paperFiles.length,

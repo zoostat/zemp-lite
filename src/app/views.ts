@@ -92,7 +92,7 @@ export interface ViewState {
   active: string | null;
   /** The folders folded away in the project tree, by path. */
   folded: string[];
-  /** The plot viewer: each plot is named by the text of its statement. */
+  /** The plot viewer: each plot is named by its script and the text of its statement (until 0.4, by the text alone). */
   plots: {
     /** The order of the gallery strip. */
     order: string[];
@@ -100,6 +100,11 @@ export interface ViewState {
     pinned: string[];
     /** The plot shown, or `null` for the first of the strip. */
     shown: string | null;
+    /**
+     * The script whose plots the strip shows alone, by its path, or `null` for the plots of
+     * every script (open decision #298, point 3; from release 0.4).
+     */
+    script: string | null;
     /** The size plots are drawn at: to fit the pane, or a page of a journal or a slide. */
     page: "fit" | "one_column" | "two_column" | "slide";
   };
@@ -181,7 +186,7 @@ export function usual(): ViewState {
     tabs: [fileTab("scripts/main.zeff")],
     active: fileTab("scripts/main.zeff"),
     folded: [],
-    plots: { order: [], pinned: [], shown: null, page: "fit" },
+    plots: { order: [], pinned: [], shown: null, script: null, page: "fit" },
   };
 }
 
@@ -324,6 +329,7 @@ export function readViews(text: string | null): ViewState {
     state.plots.order = texts(plots["order"]) ?? [];
     state.plots.pinned = (texts(plots["pinned"]) ?? []).slice(0, 4);
     if (typeof plots["shown"] === "string") state.plots.shown = plots["shown"];
+    if (typeof plots["script"] === "string") state.plots.script = plots["script"];
     const page = plots["page"];
     if (page === "fit" || page === "one_column" || page === "two_column" || page === "slide") {
       state.plots.page = page;

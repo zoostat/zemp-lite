@@ -1,5 +1,6 @@
 <script lang="ts">
-  // One plot of the last run, drawn by the engine at the size of the place it is shown in.
+  // One plot of its script's latest run, drawn by the engine at the size of the place it is
+  // shown in.
   // When the place is resized the plot is drawn afresh at the new size, once the resizing
   // has stopped: it is laid out again, never stretched. Until the new figure arrives the one
   // before it stays, at its own size.
@@ -77,6 +78,7 @@
       return;
     }
     const mine = workspace.want(
+      plot.script,
       page === null
         ? { line: plot.line, width, height: tall, form }
         : { line: plot.line, page, form },
@@ -97,7 +99,7 @@
   const ground = $derived(
     shown !== null
       ? (groundOf(shown.svg) ?? GROUNDS.light)
-      : workspace.plotThemes[plot.line]?.themed === true
+      : workspace.themeOf(plot)?.themed === true
         ? GROUNDS.light
         : GROUNDS[form],
   );

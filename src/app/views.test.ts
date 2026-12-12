@@ -38,6 +38,7 @@ describe("the view state of a project", () => {
       order: ["shape", "schooling"],
       pinned: ["shape", "schooling"],
       shown: "shape",
+      script: "scripts/second.zeff",
       page: "slide",
     };
     state.data = {
@@ -347,9 +348,32 @@ describe("the view state of a project", () => {
       order: ["a", "b"],
       pinned: ["a", "b", "c", "d"],
       shown: null,
+      script: null,
       page: "fit",
     });
     expect(read.panes.plots).toEqual({ about: true });
+  });
+
+  it("reads the script whose plots the strip shows alone; a view file of 0.3.2 has none, and shows every script's", () => {
+    // Open decision #298, point 3 (release 0.4, step 6): the choice of **Every script ▾**.
+    const kept = readViews(
+      JSON.stringify({
+        plots: { order: [], pinned: [], shown: null, script: "scripts/plots.zeff" },
+      }),
+    );
+    expect(kept.plots.script).toBe("scripts/plots.zeff");
+    // As 0.3.2 wrote it: its plots named by their statements alone, and no script chosen.
+    const before = readViews(
+      JSON.stringify({ plots: { order: ["shape"], pinned: [], shown: "shape", page: "slide" } }),
+    );
+    expect(before.plots).toEqual({
+      order: ["shape"],
+      pinned: [],
+      shown: "shape",
+      script: null,
+      page: "slide",
+    });
+    expect(readViews(JSON.stringify({ plots: { script: 7 } })).plots.script).toBeNull();
   });
 
   it("drops a tab written twice and one of no known kind, and shows a tab that is open", () => {

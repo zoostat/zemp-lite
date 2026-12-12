@@ -1,12 +1,21 @@
 <script lang="ts">
   // The plot viewer (Zemp Specification, section 7), with what the released engine allows:
-  // the plot shown redrawn to fit, or at a page of a journal or a slide; at its left the pane
-  // **Plots of the run** (open decision #203; the margin editor's design, section 10), every
-  // plot of the last run as a thumbnail, clicked to show and dragged to reorder; at its right
-  // the pane **The plot**, with the plot's statement, its line, its kind and the size it is
-  // saved at; two to four plots pinned side by side; a plot popped out into a window of its own; and a figure
-  // saved as SVG, PDF or PNG, written by the engine's `export`, with the Zeff statement that
-  // does the same offered beside it.
+  // the plot shown redrawn to fit, or at a page of a journal or a slide; in its row the strip,
+  // every plot kept as a thumbnail, clicked to show and dragged to reorder; at its right the
+  // pane **The plot**, with the plot's statement, its script and line, the run that drew it,
+  // its kind and the size it is saved at; two to four plots pinned side by side; a plot
+  // popped out into a window of its own; and a figure saved as SVG, PDF or PNG, written by
+  // the engine's `export`, with the Zeff statement that does the same offered beside it.
+  //
+  // From release 0.4 (step 6; open decision #298, points 1 to 5) the strip holds the plots of
+  // every script's latest run in the window, grouped by script in the order of the Project
+  // pane, each group headed by its script and the time of its run, the head held at the
+  // strip's left edge while its group scrolls past. **‹** and **›** stand at the strip's
+  // ends and move it by its width less one picture, each fading where nothing lies further.
+  // **Every script ▾**, at the strip's left, shows every script's plots or one script's
+  // alone. A script edited since its run has its group hatched and marked *edited*, and its
+  // plot, when shown, faded under a line that says so with a button that runs the script; the
+  // plot is never taken away.
   //
   // A plot whose script names no theme is shown in the theme `screen`, light or dark as the
   // app is (open decision #349, points 4 and 5; release 0.4, step 5). Save offers that look
@@ -33,8 +42,9 @@
   import Place from "../app/Place.svelte";
   import { drawersLine } from "./drawers";
   import { popOut } from "./popout";
-  import { MOST_PINNED } from "./viewer";
+  import { MOST_PINNED, countOf, lineOf } from "./viewer";
   import { theme } from "../theme/theme.svelte";
+  import RowMenu, { type RowAction } from "../app/RowMenu.svelte";
 
   let { workspace }: { workspace: Workspace } = $props();
 
@@ -51,17 +61,40 @@
     return () => watch.disconnect();
   });
 
-  const strip = $derived(workspace.strip);
+  // The strip: the groups it shows, every script's or one script's alone, and their plots.
+  const groups = $derived(workspace.stripGroups);
+  const strip = $derived(groups.flatMap((group) => group.plots));
+  /** How many plots are kept, of every script, whatever the menu holds. */
+  const kept = $derived(workspace.everyPlot.length);
+  /** The script the menu holds alone, or `null` for every script. */
+  const alone = $derived(workspace.plotsScript);
+  const scriptsMenu = $derived<RowAction[]>([
+    { name: `Every script · ${countOf(kept)}`, run: () => workspace.choosePlotsScript(null) },
+    ...workspace.plotsMenu.map((one) => ({
+      name: lineOf(one),
+      run: () => workspace.choosePlotsScript(one.script),
+    })),
+  ]);
+  /** The script held alone as the menu lists it, where it has no plot to show. */
+  const aloneListed = $derived(
+    alone === null ? null : (workspace.plotsMenu.find((one) => one.script === alone) ?? null),
+  );
   // With no plot to show: the scripts of the project that draw one, other than the script
   // whose run drew none, looked for once the place is shown empty (open decision #232, P6).
   const ranScript = $derived(workspace.lastRun?.script ?? null);
   const elsewhere = $derived((workspace.plotScripts ?? []).filter((path) => path !== ranScript));
   $effect(() => {
-    if (strip.length > 0) return;
+    if (kept > 0) return;
     void workspace.lastRun?.startedAt;
     void workspace.findPlotScripts();
   });
   const shown = $derived(workspace.shownPlot);
+  /** The group of the plot shown: its script's name, and the run that drew it. */
+  const shownGroup = $derived(
+    shown === null ? null : (groups.find((group) => group.script === shown.script) ?? null),
+  );
+  /** Whether the script of the plot shown has been edited since the run that drew it. */
+  const shownEdited = $derived(shown !== null && workspace.editedSince(shown.script));
   const pinned = $derived(workspace.comparedPlots);
   const page = $derived(workspace.views.plots.page);
   const paged = $derived<Page | null>(page === "fit" ? null : page);
@@ -89,7 +122,7 @@
       `[${millimetres(Math.min(room.width, 1100))}, ${millimetres(Math.max(room.height - 8, 80))}]`,
   );
   /** What the engine said of the plot shown: its theme, and whether its script names one. */
-  const themeShown = $derived(shown === null ? undefined : workspace.plotThemes[shown.line]);
+  const themeShown = $derived(shown === null ? undefined : workspace.themeOf(shown));
   /** The theme chosen for a saved figure of a plot whose script names none: the screen's first. */
   let savedIn = $state<SavedIn>("screen");
   const saveTheme = $derived(themeSaved(themeShown, savedIn));
@@ -100,8 +133,8 @@
    * that bound the name stands over it: that is where the plot is written.
    */
   const written = $derived.by(() => {
-    const run = workspace.lastRun;
-    if (shown === null || run === null) return "";
+    const run = shown === null ? undefined : workspace.runsBy[shown.script];
+    if (shown === null || run === undefined) return "";
     const lines = run.text.split("\n");
     const own = lines.slice(shown.line - 1, shown.last).join("\n");
     const name = /^[A-Za-z_][A-Za-z0-9_]*$/.test(own.trim()) ? own.trim() : null;
@@ -155,17 +188,69 @@
     }
   }
 
-  // Dragging a thumbnail to another's place.
+  // Dragging a thumbnail to another's place, within its own script's group.
   let dragged = $state<number | null>(null);
 
   let list = $state<HTMLElement | null>(null);
 
+  // The arrows at the strip's ends (open decision #298, point 2): each fades where nothing
+  // lies further its way.
+  let ends = $state({ start: true, end: true });
+  function measure(): void {
+    if (list === null) return;
+    ends = {
+      start: list.scrollLeft <= 1,
+      end: list.scrollLeft + list.clientWidth >= list.scrollWidth - 1,
+    };
+  }
+  $effect(() => {
+    if (list === null) return;
+    // Measured again when the strip's plots change, and when the row gives it another width.
+    void groups;
+    const watch = new ResizeObserver(measure);
+    watch.observe(list);
+    measure();
+    return () => watch.disconnect();
+  });
+  /** Move the strip by its width less one picture, towards its start (-1) or its end (1). */
+  function step(towards: -1 | 1): void {
+    if (list === null) return;
+    const picture = list.querySelector<HTMLElement>(".one")?.offsetWidth ?? 120;
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    list.scrollBy({
+      left: towards * Math.max(list.clientWidth - picture, picture),
+      behavior: calm ? "auto" : "smooth",
+    });
+  }
+  // The picture of the plot shown is brought into view, clear of its group's head, which is
+  // held at the strip's left edge: when another plot is shown, and when the strip changes.
+  $effect(() => {
+    void shown?.id;
+    void groups;
+    if (list === null) return;
+    const item = list
+      .querySelector<HTMLElement>('button.thumb[aria-current="true"]')
+      ?.closest<HTMLElement>(".one");
+    if (item === null || item === undefined) return;
+    const room = list.getBoundingClientRect();
+    const at = item.getBoundingClientRect();
+    const head =
+      item.closest("li.grp")?.querySelector(".gname")?.getBoundingClientRect().width ?? 0;
+    // Where the strip is too narrow to show a picture whole beside the head, the picture's
+    // start is what is shown: the first picture of the first group then leaves the strip at
+    // its start, where a reader expects it.
+    const clear = room.left + head + 6;
+    if (at.left < clear || at.width > room.right - 6 - clear) list.scrollLeft -= clear - at.left;
+    else if (at.right > room.right - 6) list.scrollLeft += at.right - (room.right - 6);
+    measure();
+  });
+
   async function key(event: KeyboardEvent, at: number): Promise<void> {
-    // Alt and an arrow moves a thumbnail along the strip, for those who use the keyboard alone.
+    // Alt and an arrow moves a thumbnail along its group, for those who use the keyboard alone.
     if (event.altKey && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
       event.preventDefault();
       const to = at + (event.key === "ArrowLeft" ? -1 : 1);
-      if (to < 0 || to >= strip.length) return;
+      if (to < 0 || to >= strip.length || strip[to]?.script !== strip[at]?.script) return;
       workspace.movePlot(at, to);
       // The thumbnail keeps the keyboard where it now stands, so that it can be moved on.
       await tick();
@@ -175,55 +260,107 @@
 </script>
 
 {#snippet row()}
-  <!-- The row of Plots (release 0.3.1, step 9; open decision #245): the plots of the run as a
-       strip of thumbnails, each with its Compare, and at the strip's end the sizes a plot is
-       drawn at and Pop out: every way of laying out the place had as two panes and a bar. -->
-  <ul class="strip" aria-label="Plots of the last run" bind:this={list}>
-    {#each strip as plot, at (plot.id)}
+  <!-- The row of Plots (release 0.3.1, step 9; open decision #245): the plots as a strip of
+       thumbnails, each with its Compare, and at the strip's end the sizes a plot is drawn at
+       and Pop out. From release 0.4 (open decision #298) the strip holds the plots of every
+       script's latest run, group by group; the menu at its left shows every script's or one
+       script's alone; and the arrows at its ends move it. -->
+  <RowMenu
+    label="The scripts whose plots are shown"
+    words="{aloneListed?.name ?? 'Every script'} ▾"
+    actions={scriptsMenu}
+    outlined
+    wide
+  />
+  <button
+    class="arr"
+    aria-label="Earlier plots"
+    title="Earlier plots"
+    disabled={ends.start}
+    onclick={() => step(-1)}>‹</button
+  >
+  <ul
+    class="strip"
+    aria-label="Plots of each script's latest run"
+    bind:this={list}
+    onscroll={measure}
+  >
+    {#each groups as group (group.script)}
+      {@const edited = workspace.editedSince(group.script)}
+      <!-- A group is no item of the list: its plots are, and its head is words among them. -->
       <li
-        class:on={pinned.length === 0 && shown?.id === plot.id}
-        class:over={dragged !== null && dragged !== at}
-        draggable="true"
-        ondragstart={(event) => {
-          dragged = at;
-          event.dataTransfer?.setData("text/plain", String(at));
-        }}
-        ondragover={(event) => event.preventDefault()}
-        ondrop={(event) => {
-          event.preventDefault();
-          if (dragged !== null) workspace.movePlot(dragged, at);
-          dragged = null;
-        }}
-        ondragend={() => (dragged = null)}
+        class="grp"
+        class:stale={edited}
+        role="none"
+        data-testid="plots-group"
+        data-script={group.script}
       >
-        <button
-          class="thumb"
-          onclick={() => workspace.showPlot(plot)}
-          onkeydown={(event) => void key(event, at)}
-          aria-label="Show the plot {plot.title}"
-          aria-current={shown?.id === plot.id}
+        <span class="gname mono" title="{group.script}, run {group.number} at {group.clock}"
+          ><b>{group.name}</b> · {group.clock}{#if edited}<span class="tag">edited</span>{/if}</span
         >
-          <span class="small"><Figure {workspace} {plot} most={440} /></span>
-          <span class="name">{plot.title}</span>
-          <span class="about-plot"
-            ><span class="mono">line {plot.line}</span>{plot.kind === ""
-              ? ""
-              : ` · ${plot.kind}`}</span
-          >
-        </button>
-        <label class="pin">
-          <input
-            type="checkbox"
-            checked={workspace.views.plots.pinned.includes(plot.id)}
-            disabled={!workspace.views.plots.pinned.includes(plot.id) &&
-              workspace.views.plots.pinned.length >= MOST_PINNED}
-            onchange={() => workspace.pinPlot(plot)}
-          />
-          Compare
-        </label>
+        <!-- Each plot is an item of the strip's list, whatever group it stands in. -->
+        <div class="of">
+          {#each group.plots as plot (plot.id)}
+            {@const at = strip.findIndex((one) => one.id === plot.id)}
+            <div
+              class="one"
+              role="listitem"
+              class:on={pinned.length === 0 && shown?.id === plot.id}
+              class:over={dragged !== null &&
+                dragged !== at &&
+                strip[dragged]?.script === plot.script}
+              title="{plot.script}, line {plot.line}"
+              draggable="true"
+              ondragstart={(event) => {
+                dragged = at;
+                event.dataTransfer?.setData("text/plain", String(at));
+              }}
+              ondragover={(event) => event.preventDefault()}
+              ondrop={(event) => {
+                event.preventDefault();
+                if (dragged !== null) workspace.movePlot(dragged, at);
+                dragged = null;
+              }}
+              ondragend={() => (dragged = null)}
+            >
+              <button
+                class="thumb"
+                onclick={() => workspace.showPlot(plot)}
+                onkeydown={(event) => void key(event, at)}
+                aria-label="Show the plot {plot.title}"
+                aria-current={shown?.id === plot.id}
+              >
+                <span class="small"><Figure {workspace} {plot} most={440} /></span>
+                <span class="name">{plot.title}</span>
+                <span class="about-plot"
+                  ><span class="mono">line {plot.line}</span>{plot.kind === ""
+                    ? ""
+                    : ` · ${plot.kind}`}</span
+                >
+              </button>
+              <label class="pin">
+                <input
+                  type="checkbox"
+                  checked={workspace.pinnedPlot(plot)}
+                  disabled={!workspace.pinnedPlot(plot) &&
+                    workspace.views.plots.pinned.length >= MOST_PINNED}
+                  onchange={() => workspace.pinPlot(plot)}
+                />
+                Compare
+              </label>
+            </div>
+          {/each}
+        </div>
       </li>
     {/each}
   </ul>
+  <button
+    class="arr"
+    aria-label="Later plots"
+    title="Later plots"
+    disabled={ends.end}
+    onclick={() => step(1)}>›</button
+  >
   <span class="gap"></span>
   <span class="group" role="group" aria-label="Size">
     {#each ["fit", "one_column", "two_column", "slide"] as const as one (one)}
@@ -254,18 +391,27 @@
   {:else}
     <div class="written"><Code text={written} /></div>
     <dl class="facts" data-testid="plot-facts">
-      <dt>Line</dt>
+      <!-- The script and the line, a link to it, and the run that drew the plot (open
+           decision #298, point 5). -->
+      <dt>Script</dt>
       <dd>
         <button
-          class="word"
+          class="word place"
           title="Go to the statement in the script"
-          onclick={() =>
-            void workspace.goTo(workspace.lastRun?.script ?? workspace.scriptPath, shown.line)}
-          >{shown.last > shown.line
+          onclick={() => void workspace.goTo(shown.script, shown.line)}
+          >{shown.script}, {shown.last > shown.line
             ? `lines ${shown.line} to ${shown.last}`
             : `line ${shown.line}`}</button
         >
       </dd>
+      {#if shownGroup !== null}
+        <dt>Drawn</dt>
+        <dd data-testid="plot-run">
+          {`run ${shownGroup.number} · ${shownGroup.clock}${shownEdited ? " · " : ""}`}{#if shownEdited}<span
+              class="since">script edited since</span
+            >{/if}
+        </dd>
+      {/if}
       {#if shown.kind !== ""}
         <dt>Kind</dt>
         <dd>{shown.kind}</dd>
@@ -289,9 +435,28 @@
     {workspace}
     name="Plots"
     right={strip.length === 0 ? [] : [paneOf(workspace, "plots", "about", null)]}
-    bar={strip.length === 0 ? null : row}
+    bar={kept === 0 ? null : row}
   >
-    {#if strip.length === 0}
+    {#if kept > 0 && strip.length === 0}
+      <!-- The menu holds one script alone, and that script has no plot to show. -->
+      <div class="empty" data-testid="plots-none-of-script">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 20h16M7 16.5v-5M11.5 16.5V7M16 16.5v-8" />
+        </svg>
+        {#if aloneListed === null || aloneListed.plots === null}
+          <p class="said">{aloneListed?.name ?? "This script"} has not run in this window.</p>
+          <p>Run it to see its plots here.</p>
+        {:else}
+          <p class="said">{aloneListed.name} drew no plot.</p>
+          <p>Its latest run, at {aloneListed.clock}, ended in none.</p>
+        {/if}
+        <p class="open">
+          <button class="word" onclick={() => workspace.choosePlotsScript(null)}
+            >Show every script</button
+          >
+        </p>
+      </div>
+    {:else if strip.length === 0}
       <!-- One empty state in the middle of the place (open decision #232, P6): the plot's
            picture, that the run drew no plot, and which scripts of the project draw one. -->
       <div class="empty" data-testid="plots-empty">
@@ -327,8 +492,14 @@
                 minmax(0, 1fr))"
               >
                 {#each pinned as plot (plot.id)}
-                  <div class="cell">
-                    <h2><span class="mono">line {plot.line}</span> {plot.title}</h2>
+                  {@const group = groups.find((one) => one.script === plot.script)}
+                  <div class="cell" class:faded={workspace.editedSince(plot.script)}>
+                    <h2>
+                      <span class="mono">{group?.name ?? plot.script} · line {plot.line}</span>
+                      {plot.title}{#if workspace.editedSince(plot.script)}<span class="tag"
+                          >edited</span
+                        >{/if}
+                    </h2>
                     <Figure
                       {workspace}
                       {plot}
@@ -342,16 +513,39 @@
                 {/each}
               </div>
             {:else if shown !== null}
-              <h2><span class="mono">line {shown.line}</span> {shown.title}</h2>
-              {#key shown.id}
-                <Figure
-                  {workspace}
-                  plot={shown}
-                  page={paged}
-                  most={1100}
-                  height={paged === null ? Math.max(room.height - 40, 160) : null}
-                />
-              {/key}
+              <h2>
+                <span class="mono">{shownGroup?.name ?? shown.script} · line {shown.line}</span>
+                {shown.title}
+              </h2>
+              {#if shownEdited}
+                <!-- The script has been edited since its run (open decision #298, point 4):
+                     the plot stays, faded, under a line that says so and runs the script. -->
+                <div class="banner" role="note" data-testid="plot-edited">
+                  <span
+                    ><b class="mono">{shown.script}</b> has changed since this plot was drawn at
+                    {shownGroup?.clock ?? "its run"}.</span
+                  >
+                  <button
+                    class="word"
+                    disabled={workspace.running}
+                    onclick={() => void workspace.run(shown.script)}
+                    >Run {shownGroup?.name ?? shown.script}</button
+                  >
+                </div>
+              {/if}
+              <div class:faded={shownEdited}>
+                {#key shown.id}
+                  <Figure
+                    {workspace}
+                    plot={shown}
+                    page={paged}
+                    most={1100}
+                    height={paged === null
+                      ? Math.max(room.height - (shownEdited ? 92 : 40), 160)
+                      : null}
+                  />
+                {/key}
+              </div>
             {/if}
           </div>
 
@@ -660,19 +854,76 @@
     margin: 0;
     padding: 0 18px 8px;
   }
-  /* The strip: the plots of the run side by side, each a small picture with its name and its
-     line, and its Compare; it scrolls sideways where the run drew more than the row holds. */
+  /* The strip: the plots kept side by side, each a small picture with its name and its line,
+     and its Compare, group by group, a script's plots after its name. It moves sideways where
+     there are more than the row holds: by the arrows at its ends, by the wheel, and to the
+     picture of the plot shown. It draws no bar of its own to move by. */
   .strip {
     display: flex;
     flex: 0 1000 auto;
-    gap: 6px;
+    gap: 10px;
     list-style: none;
     margin: 0;
     min-width: 0;
     overflow-x: auto;
     padding: 5px 0;
+    scrollbar-width: none;
   }
-  .strip li {
+  .strip::-webkit-scrollbar {
+    display: none;
+  }
+  /* A script's group: its head, held at the strip's left edge while its plots go past. */
+  .grp {
+    align-items: center;
+    border-radius: 8px;
+    display: flex;
+    flex: none;
+    gap: 6px;
+    padding: 0 4px 0 0;
+  }
+  /* Edited since its run: hatched, as a result that is no longer the script's is marked. */
+  .grp.stale {
+    background: repeating-linear-gradient(
+      135deg,
+      transparent 0 6px,
+      color-mix(in srgb, var(--warning) 14%, transparent) 6px 8px
+    );
+  }
+  .gname {
+    align-self: stretch;
+    align-items: center;
+    background: var(--window);
+    color: var(--ink-3);
+    display: flex;
+    flex: none;
+    font-size: 12.5px;
+    gap: 0.5ch;
+    left: 0;
+    padding: 0 8px 0 4px;
+    position: sticky;
+    white-space: nowrap;
+    z-index: 1;
+  }
+  .gname b {
+    color: var(--ink);
+    font-weight: 500;
+  }
+  .grp.stale .gname {
+    background: var(--warning-soft);
+    border-radius: 8px 0 0 8px;
+  }
+  .tag {
+    color: var(--warning);
+    font-family: "Atkinson Hyperlegible Next", sans-serif;
+    font-size: 12.5px;
+    font-weight: 600;
+    margin-left: 6px;
+  }
+  .of {
+    display: flex;
+    gap: 6px;
+  }
+  .strip .one {
     align-items: center;
     background: var(--window);
     border: 1px solid var(--line);
@@ -682,12 +933,72 @@
     gap: 8px;
     padding: 4px 8px 4px 4px;
   }
-  .strip li.on {
+  .strip .one.on {
     background: var(--accent-soft);
     border-color: color-mix(in srgb, var(--accent) 45%, transparent);
   }
-  .strip li.over {
+  .strip .one.over {
     border-style: dashed;
+  }
+  /* The arrows at the strip's ends: each fades where nothing lies further its way. */
+  .arr {
+    align-items: center;
+    background: var(--window);
+    border: 1px solid var(--line-strong);
+    border-radius: 7px;
+    color: var(--ink-2);
+    display: inline-flex;
+    flex: none;
+    font-size: 16px;
+    font-weight: 600;
+    height: 26px;
+    justify-content: center;
+    line-height: 1;
+    padding: 0;
+    width: 26px;
+  }
+  .arr:hover:not(:disabled) {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .arr:disabled {
+    cursor: default;
+    opacity: 0.35;
+  }
+  .arr:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+  /* A plot whose script has been edited since its run: faded, under a line that says so. */
+  .faded :global(.figure img) {
+    opacity: 0.55;
+  }
+  .banner {
+    align-items: center;
+    background: var(--warning-soft);
+    border: 1px solid color-mix(in srgb, var(--warning) 45%, transparent);
+    border-radius: 8px;
+    color: var(--ink);
+    display: flex;
+    font-size: 13px;
+    gap: 12px;
+    margin: 8px 0 0;
+    max-width: 760px;
+    padding: 7px 12px;
+  }
+  .banner .word {
+    border-color: var(--accent);
+    color: var(--accent);
+    margin-left: auto;
+  }
+  .since {
+    color: var(--warning);
+  }
+  /* The script and the line, a link: on as many lines as the pane's width asks. */
+  .facts .word.place {
+    overflow-wrap: anywhere;
+    text-align: left;
+    white-space: normal;
   }
   .thumb {
     align-items: center;

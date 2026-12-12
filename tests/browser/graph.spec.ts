@@ -112,7 +112,8 @@ for (const format of ["svg", "pdf", "png"] as const) {
     const plots = page.getByTestId("plots");
     await expect(plots.locator(".stage img")).toBeVisible();
     await expect(plots.locator(".stage").getByRole("heading", { level: 2 })).toHaveText(
-      /^line 12\s+drawn$/,
+      // The heading names the script too, from release 0.4 (open decision #298, point 5).
+      /^main\.zeff · line 12\s+drawn$/,
     );
     await press(
       plots.getByRole("group", { name: "Size" }).getByRole("button", { name: "One column" }),

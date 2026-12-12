@@ -88,7 +88,7 @@ test("the plots of the Scratch project's first script are shown in `screen`, and
     "screen, the viewer's: the script names none",
   );
   // The strip's small pictures are in it too.
-  const thumbs = plots.locator("ul.strip li");
+  const thumbs = plots.locator("ul.strip .one");
   await expect(thumbs).toHaveCount(2);
   for (const at of [0, 1]) await inForm(thumbs.nth(at), LIGHT);
   const runs = await asked("run");
@@ -138,7 +138,7 @@ test("the 21 plots of the Scratch project's showcase: twenty in `screen` in both
   await expect.poll(() => scriptText(page)).toMatch(/^\/\/ Plots in Zeff, from one line/);
   await run(page, press);
   const plots = await toPlots(page, press);
-  const thumbs = plots.locator("ul.strip li");
+  const thumbs = plots.locator("ul.strip .one");
   await expect(thumbs).toHaveCount(21);
   /**
    * Each plot of the strip, in its order, shown large: the ground its figure paints itself

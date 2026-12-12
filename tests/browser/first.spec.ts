@@ -87,14 +87,16 @@ test("the showcase of plots prints what `zeff run` prints, and its 21 plots are 
   );
   const plots = page.getByTestId("plots");
   await expect(
-    plots.getByRole("list", { name: "Plots of the last run" }).getByRole("listitem"),
+    plots.getByRole("list", { name: "Plots of each script's latest run" }).getByRole("listitem"),
   ).toHaveCount(21);
   await expect(plots.locator('[data-testid="figure"] img').first()).toBeVisible();
   // Each is drawn, the one shown at its full size among them: found at 0.2.1, a plot of
   // twelve panels, which the engine will not draw as small as a thumbnail, ended the run that
   // drew the thumbnails, and every figure after it was never written, the one shown too. A
   // figure the engine refuses now costs itself alone, and says what the engine said.
-  const thumbs = plots.getByRole("list", { name: "Plots of the last run" }).getByRole("listitem");
+  const thumbs = plots
+    .getByRole("list", { name: "Plots of each script's latest run" })
+    .getByRole("listitem");
   await expect(plots.locator(".stage img")).toBeVisible({ timeout: 30_000 });
   await expect(thumbs.locator("img")).toHaveCount(20, { timeout: 30_000 });
   const refused = thumbs.filter({ hasText: "too small for the 12 panels" });
@@ -159,7 +161,7 @@ test("the two plots the returns to schooling binds with `let` are drawn under th
   );
   const places = page.getByRole("navigation", { name: "Places" });
   await press(places.getByRole("button", { name: "Plots" }));
-  const list = page.getByRole("list", { name: "Plots of the last run" });
+  const list = page.getByRole("list", { name: "Plots of each script's latest run" });
   await expect(list).toContainText("shape");
   await expect(list).toContainText("schooling");
 });

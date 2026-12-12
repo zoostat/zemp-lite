@@ -37,9 +37,13 @@ export function keyOf(place: Keyed, mac: boolean): string {
 export interface Held {
   /** The script shown in Script, by its path, or `null`. */
   script: string | null;
-  /** The frames and the plots the last run made. */
+  /**
+   * The frames the last run made; the plots kept, of every script's latest run, and how many
+   * scripts drew them (open decision #298).
+   */
   frames: number;
   plots: number;
+  drew?: number;
   /** Whether the script has been run. */
   ran: boolean;
   /** The paper open in Paper, by its path, or `null`; and how many papers the project has. */
@@ -58,7 +62,12 @@ export function holds(held: Held): Record<Keyed, string> {
     data: held.ran
       ? `${counted(held.frames, "frame", "frames")} of the run`
       : "the frames of a run",
-    plots: held.ran ? `${counted(held.plots, "plot", "plots")} of the run` : "the plots of a run",
+    plots:
+      (held.drew ?? 0) > 1
+        ? `${counted(held.plots, "plot", "plots")} of ${held.drew} scripts`
+        : held.ran || held.plots > 0
+          ? `${counted(held.plots, "plot", "plots")} of the run`
+          : "the plots of a run",
     paper:
       held.paper !== null
         ? name(held.paper)

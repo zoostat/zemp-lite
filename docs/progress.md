@@ -125,3 +125,15 @@ Opened on the owner's word, planned (`docs/releases/0.3.2.md`, 16 steps) and bui
 **Next.** Step 6 `[engine]`, every script's latest run kept, in Plots — model 1 · high. For step 27: the page "The Plots place" to say the theme and Save's choice.
 
 **For the owner to decide.** Nothing.
+
+## 13 December 2026: release 0.4, step 6: every script's latest run kept, in Plots
+
+**Done, step 6 `[engine]`** (on the same word of the owner's as step 5). The Plots place holds the plots of every script's latest run in the window (#298, points 1 to 5): the strip in groups, one for each script in the Project pane's order, each headed by its script and the time of its run, the head held at the strip's left edge; **Run** on a script replaces its group alone; **‹** and **›** at the strip's ends, each fading where nothing lies further; **Every script ▾**, its choice kept with the project. A script edited since its run is hatched and marked *edited*, its plot faded under a line with the time and **Run main.zeff**, and never taken away; a script renamed keeps its plots and a script deleted takes them. The pane names the script (a link to the statement), the line and the run. The plots themselves are kept by the worker within a quarter of a run's default memory budget; past it the script run longest ago is let go first, the run just made never, and what was let go is made again by a run aside when next asked for (`docs/decisions.md`, 13 December, step 6).
+
+**Green.** The whole routine in both browsers: 805 unit tests; 1,116 browser tests passed and 4 skipped by design; 51 native tests of the worker and 29 under Node; the eleven samples identical; the nine address checks. One older test of the Data place failed once in WebKit on a press lost while the row was being drawn (the race of 3 December); its tests now wait until the place is ready.
+
+**Shown to the owner.** Three pictures of the Plots place (two scripts' plots, the menu, a script edited since its run), with the step's closing note.
+
+**Next.** Step 7 `[function]`, Data: the values (with #298, point 6, Data's frames by script, and the view file's version) — model 2 · high. For step 27: the page "The Plots place" to say the groups, the arrows, the menu and *edited*.
+
+**For the owner to decide.** Nothing.

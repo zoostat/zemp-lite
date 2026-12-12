@@ -182,6 +182,7 @@ export class Engine {
     listener?: (event: RunEvent) => void,
     width = 0,
     only?: number[],
+    aside = false,
   ): Promise<Outcome> {
     if (this.#running !== null) {
       return Promise.reject(new EngineError("a run is already going in this window"));
@@ -219,6 +220,7 @@ export class Engine {
       };
       const asked: Request = { type: "run", script, text, width };
       if (only !== undefined) asked.only = only;
+      if (aside) asked.aside = true;
       this.#ask(asked).then(
         (reply) => {
           over();

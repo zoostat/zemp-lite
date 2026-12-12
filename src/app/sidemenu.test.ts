@@ -74,4 +74,14 @@ describe("what each place holds, said under its name", () => {
     expect(holds({ ...held, frames: 1, plots: 0 }).data).toBe("1 frame of the run");
     expect(holds({ ...held, frames: 1, plots: 0 }).plots).toBe("0 plots of the run");
   });
+
+  it("counts the plots kept of every script's latest run, and the scripts that drew them", () => {
+    // Open decision #298: Plots holds the plots of each script's latest run.
+    expect(holds({ ...held, plots: 23, drew: 2 }).plots).toBe("23 plots of 2 scripts");
+    // One script's plots are the plots of its run, as before.
+    expect(holds({ ...held, plots: 2, drew: 1 }).plots).toBe("2 plots of the run");
+    expect(holds({ ...held, plots: 2 }).plots).toBe("2 plots of the run");
+    // The page's script has not run in this window, and another's plots are kept.
+    expect(holds({ ...held, ran: false, plots: 21, drew: 1 }).plots).toBe("21 plots of the run");
+  });
 });

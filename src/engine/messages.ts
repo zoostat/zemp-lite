@@ -433,8 +433,17 @@ export type Request =
   /**
    * `width`: the characters tables are printed at; 0 or none for the engine's own, 118.
    * `only`: the lines of the statements to run alone, the others blanked.
+   * `aside`: a run for the plots of its script alone (open decision #298): the engine keeps
+   * them, and leaves the frames and the prints of the last run as they were.
    */
-  | { type: "run"; script: string; text: string; width?: number; only?: number[] }
+  | {
+      type: "run";
+      script: string;
+      text: string;
+      width?: number;
+      only?: number[];
+      aside?: boolean;
+    }
   | { type: "check"; script: string; text: string }
   | { type: "printedAt"; script: string; text: string; width: number }
   | {

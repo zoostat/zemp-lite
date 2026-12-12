@@ -80,7 +80,7 @@ test("a plot's note folds and unfolds its figure, and the arrow at its end opens
   await expect(shown(page, "Plots")).toBeVisible();
   const title = page
     .locator('[data-place="Plots"] h2')
-    .filter({ hasText: /^line \d+/ })
+    .filter({ hasText: /^main\.zeff · line \d+/ })
     .first();
   await expect(title).toContainText("line 21");
   await page.keyboard.press("ControlOrMeta+1");

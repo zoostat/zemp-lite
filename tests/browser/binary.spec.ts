@@ -93,7 +93,7 @@ test("the ROC curve is drawn under its statement and stands in the Plots place, 
   await expect(figure).toBeVisible({ timeout: 30_000 });
   expect(await figure.getAttribute("src")).toMatch(/^data:image\/svg\+xml/);
   await press(places(page).getByRole("button", { name: "Plots" }));
-  const list = page.getByRole("list", { name: "Plots of the last run" });
+  const list = page.getByRole("list", { name: "Plots of each script's latest run" });
   await expect(list.getByRole("listitem")).toHaveCount(1);
   const large = page.getByTestId("plots").locator(".stage img");
   await expect(large).toBeVisible({ timeout: 30_000 });

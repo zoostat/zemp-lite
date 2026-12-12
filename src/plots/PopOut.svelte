@@ -23,13 +23,16 @@
     view.document.documentElement.dataset["theme"] = theme.name;
   });
 
-  // The plot of the same statement in the run shown now, where it still has one.
-  const now = $derived(workspace.plots.find((one) => one.id === plot.id) ?? null);
+  // The plot of the same statement in its script's latest run, where that still has one.
+  const now = $derived(workspace.everyPlot.find((one) => one.id === plot.id) ?? null);
 </script>
 
 <main>
   {#if now !== null}
-    <h1><span class="mono">line {now.line}</span> {now.title}</h1>
+    <h1>
+      <span class="mono">{now.script.split("/").at(-1)} · line {now.line}</span>
+      {now.title}
+    </h1>
     <Figure
       {workspace}
       plot={now}
@@ -37,7 +40,10 @@
       height={Math.max(room.height - 64, 120)}
     />
   {:else}
-    <p>The last run has no such plot any more. Run the script again, or close this window.</p>
+    <p>
+      The latest run of its script has no such plot any more. Run the script again, or close this
+      window.
+    </p>
   {/if}
 </main>
 

@@ -13,6 +13,9 @@
 //                                       printed at `width` characters (0 or none: 118)
 //                                       with `only`, a list of lines, the statements that begin
 //                                       on them run alone, the others blanked
+//                                       with `aside: true`, a run for the plots of its script
+//                                       alone: the engine keeps them, and leaves the frames
+//                                       and the prints of the last run as they were
 //   { type: "statements", script, text } the statements of a text, without running it
 //   { type: "check", script, text }     the engine's check of a text, as `zeff check` makes it
 //   { type: "dependencies", script, text }  what each statement of a text needs
@@ -295,7 +298,18 @@ export function serve(engine, port, deviceBytes) {
           port.postMessage({ type: "ranges", statements: ranges.statements });
           const width = Number.isInteger(said.width) && said.width > 0 ? said.width : 0;
           const only = Array.isArray(said.only) ? new Uint32Array(said.only) : undefined;
-          answer(JSON.parse(project.run(said.script, said.text, deviceBytes ?? 0, width, only)));
+          answer(
+            JSON.parse(
+              project.run(
+                said.script,
+                said.text,
+                deviceBytes ?? 0,
+                width,
+                only,
+                said.aside === true,
+              ),
+            ),
+          );
         }
         break;
       }

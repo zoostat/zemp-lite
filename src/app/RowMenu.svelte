@@ -25,6 +25,7 @@
     words,
     outlined = false,
     disabled = false,
+    wide = false,
   }: {
     label: string;
     actions: RowAction[];
@@ -41,6 +42,11 @@
      */
     outlined?: boolean;
     disabled?: boolean;
+    /**
+     * Whether the list is wide enough for a line of several facts (release 0.4, step 6: the
+     * scripts of **Every script ▾**, each with its count of plots and the time of its run).
+     */
+    wide?: boolean;
   } = $props();
 
   let open = $state(false);
@@ -64,7 +70,7 @@
   function show(): void {
     if (button === null) return;
     const at = button.getBoundingClientRect();
-    const left = Math.max(8, Math.min(at.left, window.innerWidth - 228));
+    const left = Math.max(8, Math.min(at.left, window.innerWidth - (wide ? 368 : 228)));
     // The room the list needs: its items, each about 32 pixels, and its own edge.
     const needs = actions.length * 32 + 12;
     const below = window.innerHeight - at.bottom - 12;
@@ -144,6 +150,7 @@
     <!-- svelte-ignore a11y_interactive_supports_focus -->
     <div
       class="list"
+      class:wide
       role="menu"
       aria-label={label}
       bind:this={list}
@@ -247,6 +254,9 @@
     width: max-content;
     max-width: 220px;
     z-index: 30;
+  }
+  .list.wide {
+    max-width: 360px;
   }
   .list button {
     flex: none;
