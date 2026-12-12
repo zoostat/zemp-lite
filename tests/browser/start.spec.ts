@@ -363,7 +363,7 @@ test("the page: the headline with its last words in the accent, its line, three 
   // The foot: the versions, the licence, what is counted, and how to report a problem.
   const foot = page.getByRole("contentinfo");
   await expect(page.getByTestId("start-versions")).toHaveText(
-    /^Zemp\s*Lite 0\.3\S* · engine Zeff 0\.9\.0$/,
+    /^Zemp\s*Lite 0\.4\S* · engine Zeff 0\.9\.0$/,
   );
   await expect(foot).toContainText("Apache 2.0 licence");
   await expect(foot.getByRole("link", { name: "What is counted" })).toHaveAttribute(

@@ -4297,3 +4297,30 @@ The coordinating session passed on the owner's decision #383 (the Zeff register 
 ## 11 December 2026: open decision #384 noted for Zemp Lite 0.4 and 0.5
 
 The coordinating session passed on the owner's decision #384 (the Zeff register at `fe8deeef`), with his words "Yes, record it": the app loads what a start needs first and the rest quietly afterwards. **For 0.4:** once the app has started and is idle, the Paper module and its fonts are fetched in the background, checked against the build's digests as now, and kept, so that opening Paper is immediate; nothing is fetched when the browser says the user is saving data or the connection is metered. **For 0.5, on Zeff 0.11.0:** the engine's browser build leaves the full help pages and the sample datasets out of its file, as files of the same build named with its version and digest; the app fetches them after the start, refuses one whose digest does not match the carried engine, keeps them for working offline, and a page asked for before its file has arrived says it is on its way. The messages, one lines, usages and names stay in the engine's file. Measured on 0.3.2: about 0.5 MB of the engine's 3.07 MB packed.
+
+## 12 December 2026: release 0.4, step 1: the release opened
+
+**The plan.** On the owner's word ("Start release zemp-lite 0.4. Show the plan first"), after the reading the rule for starting a release asks: `docs/releases/0.4.md`, 28 steps, committed as 6bc1da5 before any code. What the reading found and what it corrected in the coordinating session's draft are in the plan itself ("What the reading found", findings 1 to 9).
+
+**The owner's answers ("Go", 12 December 2026).** A on all four questions of the plan.
+
+1. **The Article template's face** is Libertinus Serif, with Libertinus Math, both carried by Paper under the Open Font Licence. New Computer Modern, which #124 names, is not shipped: it is under the GUST Font Licence, which the licence rule does not allow (recorded at release 0.3, step 2). The rest of #124's look stands.
+2. **The theme's button on the front page and on the projects screen** becomes the same wordless sun-and-moon switch as the top bar's (#300, the point it left to this release).
+3. **A variable's shares** (#306) stand in its card and in the summary column of Variables; the line under Data's grid counts the rows, as #266 has it.
+4. **#193:** Copy as Zeff gives a diagram's dragged positions as `layout:` or `at:`, built with dragging at Zemp Lite 0.5 (#350); nothing at 0.4.
+
+**His way of working through this release** (12 December 2026): "Every step to be done as per my instruction as I select the engine". Each step is begun on his word, after he picks the model its line recommends.
+
+**Done, step 1.** Version `0.4.0-dev` in the seven places that carry it (the two package files, the two crates' manifests and lock files, and the Paper module's list of dependencies). `docs/spec/` is the copy at the Zeff repository's commit 1d87c1c4, each of its ten files taken from the commit itself and compared byte for byte; five had changed since the copy of 0.3.2 (the two volumes, the catalogue, the register and the risk register). Nothing of the app changes.
+
+**Choices, mine to take.**
+
+1. **The version is `0.4.0-dev`, and the release's tag will be `v0.4.0`:** a crate's version must have three numbers, and every tag of this repository has them (`v0.3.0`). The plan's `0.4-dev` is corrected. The notes keep the name `0.4-notes.md`, as `0.3-notes.md` did.
+2. **Zeff 0.10.0 is carried at step 2,** not after the app's own work as the draft had it: the engine is tagged, so every screen is built once, on the prints, help pages and plot calls that ship (the plan, finding 9.1).
+3. **The engineering choices of the plan** (finding 9): #377's fix link is not shown until the engine gives the replacement as data, which the language server and the browser build of 0.10.0 do not; nothing formats a whole script in this release, the formatter's new rules being Zeff 0.11.0's; spelling's word lists are settled at step 23, and put to the owner there if none can ship; the memory budget of several runs at step 6; an edit's statement goes after the last statement that makes or replaces the frame the row shows, before any statement that reads it, with its tests at step 9; the habits of 0.3.2 kept (the address checked here before each commit, GitHub's check read before the next step, each green push sent to the trial address and then to the address).
+
+**For the coordinating session** (also in the progress record). Section 15 of the Zemp Specification still holds row 0.4 of #267, here and at the Zeff head; #361, #366, #349 (as amended), #376, #377 and #384 say it is amended at this opening, under the freeze and logged in the Zeff repository's `docs/spec_changes.md`, which a Zemp session does not edit. Until it is written the plan follows #361. For the register: the four answers above (#193 decided; #300's open point; #306 read with #266; the Article template's face, an amendment of #124); and #377's fix link, whose engine part is a step of a Zeff release.
+
+**The progress record** has release 0.3.2 folded into one paragraph, with what is carried from it.
+
+**The routine.** Its first run stopped at one unit test, and the browser tests, run next, at three more in each engine: the four tests that hold the version on screen and in the build to the release's series (`version.test.ts`; `first`, `page` and `start` among the browser tests). Each named 0.3 and now names 0.4, as each was moved at the opening of 0.3 (08bc9f0); nothing else in them changes. Run again whole: 754 unit tests; 1,064 browser tests passed in both engines and 4 skipped by design; the ten samples identical; the nine checks of the address pass against the built app. The engine is still Zeff 0.9.0, so no measure changes.
