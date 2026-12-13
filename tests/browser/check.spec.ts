@@ -1,6 +1,7 @@
 // Check (release 0.2, step 4): the engine's check of the script as `zeff check` makes it,
-// with nothing run. What it finds stands under the lines it names, as a refused run's
-// findings do, the results on the page stay, and the status gives the engine's last line.
+// with nothing run. An error it finds turns its line red (release 0.4, step 12; open decision
+// #377), as a refused run's does, and opens nothing by itself; the results on the page stay,
+// and the status gives the engine's last line.
 import { readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import { expect, printed, test, write, useExample } from "./support";
@@ -28,7 +29,7 @@ test("Check says what `zeff check` says of a script with no problems, and runs n
   await expect(page.getByTestId("foot-run")).toHaveText("Not run yet");
 });
 
-test("what Check finds stands under its line, and the results of the run before stay", async ({
+test("what Check finds turns its line red and opens nothing, and the results of the run before stay", async ({
   page,
   press,
 }) => {
@@ -46,15 +47,21 @@ test("what Check finds stands under its line, and the results of the run before 
   await write(page, file("tests/scripts/example/scripts/main.zeff") + "let z = nosuch(3)\n");
   await press(page.getByRole("button", { name: "Check" }));
   await expect(page.getByTestId("foot-run")).toHaveText("Not run · 1 error found by the check");
-  // What the check found is the one block more, under the line it names, the last of the script.
-  await expect(page.getByTestId("block")).toHaveCount(8);
-  const found = page.getByTestId("block").last();
-  await expect(found).toContainText("no function is called `nosuch`");
+  // What the check found is on the line it names, the last of the script: no block more opens
+  // by itself, and **Show error** says it under the line.
+  await expect(page.getByTestId("block")).toHaveCount(7);
+  const red = page.locator(".cm-line.cm-zemp-error-line");
+  await expect(red).toHaveCount(1);
+  await expect(red).toContainText("let z = nosuch(3)");
+  await expect(page.getByTestId("error-block")).toHaveCount(0);
+  await press(page.getByTestId("show-error"));
+  const found = page.getByTestId("error-block");
+  await expect(found).toContainText("no function is called nosuch");
   await expect(found).toHaveAttribute("data-line", "22");
   expect(await printed(page)).toBe(before);
 });
 
-test("a script Check refuses before any run shows what it found under its line", async ({
+test("a script Check refuses before any run shows what it found on its line", async ({
   page,
   press,
 }) => {
@@ -65,8 +72,11 @@ test("a script Check refuses before any run shows what it found under its line",
   await expect(page.getByTestId("foot-run")).toHaveText(
     "Checked · scripts/main.zeff: 1 error, 0 warnings",
   );
-  await expect(page.getByTestId("block")).toHaveCount(1);
-  await expect(page.getByTestId("block")).toHaveAttribute("data-line", "2");
+  await expect(page.getByTestId("block")).toHaveCount(0);
+  await expect(page.locator(".cm-line.cm-zemp-error-line")).toHaveCount(1);
+  await expect(page.getByTestId("error-block")).toHaveCount(0);
+  await press(page.getByTestId("show-error"));
+  await expect(page.getByTestId("error-block")).toHaveAttribute("data-line", "2");
   expect(await printed(page)).toBe("");
 });
 

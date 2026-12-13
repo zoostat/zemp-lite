@@ -148,7 +148,7 @@ Step 2 `[engine]` carried the released Zeff 0.10.0 (`v0.10.0`, `80a8f9f7`): 282 
 
 ## 13 December 2026: release 0.4, step 11: indenting as one types
 
-**Done, step 11 `[function]`** (#376, rule 10; the owner: "Continue with step 11", on Opus 5.5 at high effort, which he kept). After Return, a new line in a script is indented as the line above asks: one level deeper after an opening bracket, a comma, an operator or `=`; a dot typed at a line's start puts it one level in as the next step of a chain, and a closing bracket typed there takes it back to the line that opened the bracket; otherwise the line above's indentation is kept. Only the line being typed is indented: nothing formats the script by itself, and a pasted text is left as pasted. The help page Keyboard shortcuts says it. Decisions: four points in `docs/decisions.md`.
+**Done, step 11 `[function]`** (#376, rule 10; the owner: "Continue with step 11", on model 2 at high effort, which he kept). After Return, a new line in a script is indented as the line above asks: one level deeper after an opening bracket, a comma, an operator or `=`; a dot typed at a line's start puts it one level in as the next step of a chain, and a closing bracket typed there takes it back to the line that opened the bracket; otherwise the line above's indentation is kept. Only the line being typed is indented: nothing formats the script by itself, and a pasted text is left as pasted. The help page Keyboard shortcuts says it. Decisions: four points in `docs/decisions.md`.
 
 **Green.** The whole routine in both browsers: 858 unit tests; 1,154 browser tests passed and 4 skipped by design; the eleven samples identical; the nine address checks.
 
@@ -156,3 +156,14 @@ Step 2 `[engine]` carried the released Zeff 0.10.0 (`v0.10.0`, `80a8f9f7`): 282 
 
 **For the owner to decide.** Nothing.
 
+## 13 December 2026: release 0.4, step 12: errors on the line
+
+**Done, step 12 `[engine]`** (#377, rules 1 to 3, 5, 6 and 8; the owner: "Continue with step 12", on model 1 at high effort). A line with an error of the engine's check is tinted faint red across its width, with a red dot before its number and a wavy underline at the engine's place; **Show error** stands in the notes column and opens, under the line, the engine's message, its help and a link to the code's page in Help, and reads **Fold** while open. Nothing opens by itself after Check, a refused Run or while typing: the block that used to open is gone. A line being edited fades, its dot and link step aside, and the script is checked again 900 ms after typing pauses, by the language worker. The run key is not shown on a red line. New: `src/editor/errors.ts` and `errorlines.ts`, the token `error-line`, the section "A line with an error" of the help page on running a script. Decisions: eleven points of this day.
+
+**Green.** The whole routine in both browsers, at its third run: 871 unit tests; 1,174 browser tests passed and 4 skipped by design; the eleven samples identical; the nine address checks. The first two runs each had one WebKit test fail under load, on battery, a different one each time and both of earlier steps (`result-stays.spec.ts`, a new line under a result; `kept.spec.ts`, a suggested kind after a reload); each passes when run again, alone and with others beside it. Read as timing, not proved: if either fails again on mains power, it is to be looked into as its own fault.
+
+**Corrected in passing.** The entry of step 11 above named a model by its name; it now gives the level, as the standing instructions ask. The name still stands in that entry as commit 8801380 holds it: history is not rewritten.
+
+**Next.** Step 13 `[function]`, warnings on the line, the foot's count and F8 — model 2 · high.
+
+**For the owner to decide.** Whether a statement that fails during a run should be shown on its line as well (decisions, point 9); today it keeps its block under it.

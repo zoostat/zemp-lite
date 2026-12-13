@@ -1,0 +1,139 @@
+// Errors on the line (release 0.4, step 12; open decision #377, rule 1): where an error of the
+// engine's check stands in the script, from the engine's own record of it. The engine gives a
+// finding's place as a line and a column counted from 1 in characters, with the end not
+// included; the editor counts from 0 in the units of its text (UTF-16), in which a character
+// outside the basic plane is two. This module turns the one into the other, and reads nothing
+// of the script's meaning: every word and every place is the engine's.
+
+/** An error of the check on a line of the script. */
+export interface LineError {
+  /** The line it is on, counted from 1: where its place begins. */
+  line: number;
+  /** Where the underline begins in that line, in the editor's units from 0. */
+  from: number;
+  /** The line the underline ends on, and where in it, the end not included. */
+  endLine: number;
+  to: number;
+  /** The engine's code, as `Z0103`; `null` where it gives none. */
+  code: string | null;
+  /** The engine's one sentence. */
+  message: string;
+  /** What the engine writes at the place itself ("expected one of classical, robust"); "" for none. */
+  label: string;
+  /** The engine's advice, each line of it. */
+  help: string[];
+}
+
+const record = (value: unknown): Record<string, unknown> | null =>
+  typeof value === "object" && value !== null && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+
+const whole = (value: unknown): number | null =>
+  typeof value === "number" && Number.isInteger(value) && value >= 1 ? value : null;
+
+/**
+ * Where the character counted `column` from 1 begins in a line, in the editor's units from 0.
+ * A column past the line's end is the line's end.
+ */
+export function unitsAt(line: string, column: number): number {
+  let units = 0;
+  let characters = 1;
+  for (const character of line) {
+    if (characters >= column) break;
+    units += character.length;
+    characters += 1;
+  }
+  return units;
+}
+
+/**
+ * The errors of the engine's check that stand on lines of a script, in the order of its lines:
+ * of `findings`, those that are errors, name the file `path` (or none) and give a place in
+ * `text`. A place that is empty, or lies past its line's end, is given the one character at it,
+ * or the last of the line, so that there is always something to underline; a line with no
+ * character has an empty place, and is marked by its tint alone.
+ */
+export function errorsOf(
+  findings: readonly Record<string, unknown>[],
+  path: string,
+  text: string,
+): LineError[] {
+  const lines = text.split("\n");
+  const found: LineError[] = [];
+  for (const finding of findings) {
+    if (finding["severity"] !== "error") continue;
+    const file = finding["file"];
+    if (typeof file === "string" && file !== path) continue;
+    const span = record(finding["span"]);
+    const line = whole(span?.["line"]);
+    const column = whole(span?.["column"]);
+    if (span === null || line === null || column === null || line > lines.length) continue;
+    const first = lines[line - 1] as string;
+    const endLine = Math.min(Math.max(whole(span["end_line"]) ?? line, line), lines.length);
+    const last = lines[endLine - 1] as string;
+    let from = unitsAt(first, column);
+    let to = unitsAt(last, whole(span["end_column"]) ?? column);
+    if (endLine === line && to <= from) {
+      // An empty place: the character at it, or the line's last where it is at the end.
+      if (from >= first.length) from = Math.max(0, first.length - lastLength(first));
+      to = Math.min(first.length, from + (firstLength(first.slice(from)) || 1));
+    }
+    const labels = Array.isArray(finding["labels"]) ? (finding["labels"] as unknown[]) : [];
+    const primary =
+      labels.map(record).find((label) => label !== null && label["primary"] === true) ?? null;
+    const help = Array.isArray(finding["help"]) ? (finding["help"] as unknown[]) : [];
+    found.push({
+      line,
+      from,
+      endLine,
+      to,
+      code: typeof finding["code"] === "string" ? finding["code"] : null,
+      message: typeof finding["message"] === "string" ? finding["message"] : "",
+      label: typeof primary?.["text"] === "string" ? primary["text"] : "",
+      help: help.filter((one): one is string => typeof one === "string"),
+    });
+  }
+  return found.sort((a, b) => a.line - b.line || a.from - b.from);
+}
+
+/** The units of the first character of a text; 0 for an empty one. */
+const firstLength = (text: string): number => [...text][0]?.length ?? 0;
+/** The units of the last character of a text; 0 for an empty one. */
+const lastLength = (text: string): number => [...text].at(-1)?.length ?? 0;
+
+/** A piece of the engine's sentence: words, or code it wrote between backticks. */
+export interface Piece {
+  code: boolean;
+  text: string;
+}
+
+/**
+ * The engine's sentence in pieces, the code it writes between backticks apart from its words,
+ * so that code is set as code and the backticks are not shown. A name that itself holds a
+ * backtick is written by the engine between two (`` `let` ``), and is read so.
+ */
+export function pieces(sentence: string): Piece[] {
+  const found: Piece[] = [];
+  const words = (text: string) => {
+    if (text !== "") found.push({ code: false, text });
+  };
+  let at = 0;
+  while (at < sentence.length) {
+    const open = sentence.indexOf("`", at);
+    if (open < 0) break;
+    const fence = sentence.startsWith("``", open) ? "``" : "`";
+    const close = sentence.indexOf(fence, open + fence.length);
+    if (close < 0) break;
+    words(sentence.slice(at, open));
+    const inside = sentence.slice(open + fence.length, close);
+    found.push({ code: true, text: fence === "``" ? inside.trim() : inside });
+    at = close + fence.length;
+  }
+  words(sentence.slice(at));
+  return found;
+}
+
+/** The first line of an error as it is read out: the message, and the label after a colon. */
+export const sentenceOf = (error: Pick<LineError, "message" | "label">): string =>
+  error.label === "" ? error.message : `${error.message}: ${error.label}`;

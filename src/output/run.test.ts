@@ -33,6 +33,7 @@ describe("what a run said", () => {
         code: "W0201",
         sentence: "6 rows with NA in wage, 1 with NA in exper and 1 with NA in hours were skipped",
         line: 8,
+        file: null,
         help: [],
         detail: "",
         raw: "warning[W0201]: 6 rows with NA in wage, 1 with NA in exper and 1 with NA in hours were skipped (line 8)\n",
@@ -42,6 +43,7 @@ describe("what a run said", () => {
         code: null,
         sentence: "33 of the 3,911 clusters hold one observation",
         line: 12,
+        file: null,
         help: [],
         detail: "",
         raw: "note: 33 of the 3,911 clusters hold one observation (line 12)\n",
@@ -75,6 +77,7 @@ describe("what a run said", () => {
       code: "Z0715",
       sentence: "no file `data/none.csv` in the project",
       line: 3,
+      file: "scripts/main.zeff",
       help: [
         "put the file in the project and write its path from the project folder, as in `data/none.csv`",
       ],

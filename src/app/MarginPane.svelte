@@ -15,7 +15,7 @@
   import { marks } from "../margin/stale";
   import { trailOf } from "../margin/trail";
   import type { Note } from "../margin/notes";
-  import { placed } from "../output/place";
+  import { offLines, placed } from "../output/place";
   import PlotViewer from "../plots/PlotViewer.svelte";
   import { sectionAt } from "../editor/sections";
   import OutlinePane from "./OutlinePane.svelte";
@@ -99,7 +99,7 @@
   const blocks = $derived(
     ours === null
       ? []
-      : placed(ours).filter(
+      : offLines(placed(ours), path).filter(
           (one) =>
             one.block.line === null ||
             one.block.state === "failed" ||
@@ -142,7 +142,7 @@
     refusal !== null && refusal.script === path
       ? {
           basis: String(refusal.startedAt),
-          placed: placed(refusal),
+          placed: offLines(placed(refusal), path),
           edited: workspace.refusalEdited,
         }
       : null,
@@ -194,6 +194,26 @@
     measure();
     return () => watch.disconnect();
   });
+
+  // The errors of the engine's check on the script's lines (open decision #377): the lines
+  // are checked when the script is shown, and again when typing in it pauses.
+  $effect(() => {
+    if (workspace.ready && buffer?.loaded && !buffer.readOnly) {
+      workspace.wantLineErrors(path, buffer.text);
+    }
+  });
+  const explain = (code: string, line: number) => void workspace.explainLine(path, code, line);
+  const errors = $derived.by(() => {
+    const found = workspace.lineErrors[path];
+    return found === undefined || buffer?.readOnly === true
+      ? null
+      : { text: found.text, errors: found.errors, onpage: explain };
+  });
+  // The language server's errors are those same errors, told at every key: they are shown by
+  // the lines above, after a pause, and only what else it says is underlined as it comes.
+  const underlined = $derived(
+    (workspace.diagnostics[path] ?? []).filter((one) => one.severity !== 1),
+  );
 
   // The engine's reading of the script as it stands, for the marks and for Run to here.
   $effect(() => {
@@ -460,7 +480,8 @@
                 reveal={workspace.reveal?.path === path ? workspace.reveal : null}
                 inserting={workspace.inserting?.path === path ? workspace.inserting : null}
                 oninserted={(count) => workspace.inserted(count)}
-                diagnostics={workspace.diagnostics[path] ?? []}
+                diagnostics={underlined}
+                {errors}
                 onhover={(line, character) => workspace.hoverCard(path, line, character)}
                 oncomplete={(line, character) => workspace.complete(path, line, character)}
                 onlater={(name, line) => workspace.completeLater(path, name, line)}

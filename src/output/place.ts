@@ -29,6 +29,35 @@ export function endOf(ranges: readonly Ranged[] | null, line: number): number {
   return holding === undefined ? line : holding.end;
 }
 
+/**
+ * The blocks to draw under the lines of a script, of those placed: an error the check found
+ * on a line of the script is shown on that line itself (open decision #377), so it is left
+ * out of its block, and a block left with nothing to say is left out whole. What the check
+ * found elsewhere stays as it was: a warning, an error with no line, one in another file.
+ */
+export function offLines(all: readonly Placed[], script: string): Placed[] {
+  return all.flatMap((one): Placed[] => {
+    const { block } = one;
+    if (block.check !== true) return [one];
+    const kept = block.said.filter(
+      (said) =>
+        said.kind !== "error" || said.line === null || (said.file !== null && said.file !== script),
+    );
+    if (kept.length === block.said.length) return [one];
+    if (kept.length === 0) return [];
+    return [
+      {
+        after: one.after,
+        block: {
+          ...block,
+          said: kept,
+          state: kept.some((said) => said.kind === "error") ? "failed" : "done",
+        },
+      },
+    ];
+  });
+}
+
 /** The blocks of a run, each with the line it stands under. */
 export function placed(run: Run): Placed[] {
   const last = Math.max(linesOf(run).length, 1);

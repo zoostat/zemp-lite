@@ -104,6 +104,14 @@ const SCREENS: Record<
     await scratch(page, press);
     await run(page, press);
     await see();
+    // A line with an error, for Show error; and its error opened, for Fold.
+    await write(page, "let d = dataset(wages)\nd.discribe()\n");
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("show-error")).toHaveText("Show error");
+    await see();
+    await press(page.getByTestId("show-error"));
+    await expect(page.getByTestId("show-error")).toHaveText("Fold");
+    await see();
   },
   "the-notes": async (page, press, see) => {
     await scratch(page, press);

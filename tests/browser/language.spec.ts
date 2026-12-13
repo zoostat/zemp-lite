@@ -13,13 +13,15 @@ async function scratch(page: Page, press: (target: ReturnType<Page["locator"]>) 
   await useExample(page);
 }
 
-test("the language server's diagnostics are underlined as one types, and go when mended", async ({
+test("an error is underlined on its line when typing pauses, and goes when mended", async ({
   page,
   press,
 }) => {
   await scratch(page, press);
   await write(page, "let w = dataset(wages)\nlet z = nosuch(3)\n");
-  const error = page.locator(".cm-lintRange-error");
+  // (From release 0.4, step 12, the underline is that of the errors on the line, open
+  // decision #377: the engine's check, made by the language worker when typing pauses.)
+  const error = page.locator(".cm-zemp-error-span");
   await expect(error).toHaveCount(1);
   await expect(error).toHaveText("nosuch");
   await write(page, "let w = dataset(wages)\nlet z = sqrt(3)\n");
@@ -55,11 +57,12 @@ test("the language server answers while a long run goes", async ({ page, press }
   );
   await press(page.getByRole("button", { name: "Run", exact: true }));
   await expect(page.locator('[data-testid="note"][data-line="1"]')).toContainText("running…");
-  // A mistake typed while the run goes is underlined at once: the run does not hold it up.
+  // A mistake typed while the run goes is underlined when the typing pauses: the run does
+  // not hold it up.
   await editor(page).focus();
   await page.keyboard.press("ControlOrMeta+End");
   await page.keyboard.insertText("let q = nosuch(2)\n");
-  await expect(page.locator(".cm-lintRange-error")).toHaveCount(1);
+  await expect(page.locator(".cm-zemp-error-span")).toHaveCount(1);
   await expect(page.locator('[data-testid="note"][data-line="1"]')).toContainText("running…");
   await press(page.getByRole("button", { name: "Stop", exact: true }));
 });

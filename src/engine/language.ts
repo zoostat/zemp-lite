@@ -9,6 +9,7 @@ import type { Project } from "../project/projects";
 import { Session } from "../project/session";
 import type { Engine } from "./engine";
 import type {
+  Checked,
   CodeFamily,
   HelpIndex,
   LanguageIndex,
@@ -164,6 +165,15 @@ export class Language {
   /** Tell the server something it does not answer. */
   async notify(method: string, params: unknown): Promise<void> {
     await this.#send({ jsonrpc: "2.0", method, params });
+  }
+
+  /**
+   * The engine's check of a text, from the language worker, which a run never holds up: the
+   * findings as the engine records them, for the errors shown on a script's lines.
+   */
+  async check(path: string, text: string): Promise<Checked> {
+    await this.start();
+    return this.#session.check(path, text);
   }
 
   /** The help page of a function, from the language worker, which a run never holds up. */

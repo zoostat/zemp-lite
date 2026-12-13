@@ -374,6 +374,32 @@ test("the data viewer's sort and condition are kept with the project, and nothin
   await expect.poll(() => scriptText(page)).toBe("let wages = dataset(wages)\n");
 });
 
+test("a script kept with an error is red when the page is loaded again, with nothing opened", async ({
+  page,
+  press,
+}) => {
+  // (Release 0.4, step 12; open decision #377, rules 1 and 3.) The lines are checked when the
+  // script is shown, not only when it is typed in.
+  await page.goto("/");
+  await press(page.getByRole("button", { name: "New project" }));
+  await page.getByLabel("The name of the new project").fill("Red line");
+  await press(page.getByRole("button", { name: "Create" }));
+  await expect(page).toHaveURL(/#\/p\/red-line$/);
+  await write(page, "let d = dataset(wages)\nd.discribe()\n");
+  await expect(page.getByText("saving")).toHaveCount(0);
+  const red = page.locator(".cm-line.cm-zemp-error-line");
+  await expect(red).toHaveCount(1);
+  await page.waitForTimeout(1500);
+
+  await page.reload();
+  await expect(page.getByRole("status")).toHaveText(READY);
+  await expect(red).toHaveCount(1);
+  await expect(red).toContainText("d.discribe()");
+  await expect(page.locator(".cm-zemp-error-span")).toHaveText("discribe");
+  await expect(page.getByTestId("show-error")).toHaveText("Show error");
+  await expect(page.getByTestId("error-block")).toHaveCount(0);
+});
+
 test("a suggested kind put off by Not now is kept with the project: after a reload and a run it is still put off, and the others stand", async ({
   page,
   press,

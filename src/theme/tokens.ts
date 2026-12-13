@@ -41,6 +41,10 @@ export const TOKENS = {
   // interface's own, held to the same contrast.
   error: { light: "#b3261e", dark: "#f2a39b" },
   "error-soft": { light: "#fcf0ef", dark: "#2a1715" },
+  // The ground of a line with an error, and of the block under it (open decision #377, rule
+  // 8): the soft red, a shade lighter in the light theme, where a function's teal measured
+  // 4.47 to 1 on the soft red itself; on this every colour of code keeps 4.5 to 1.
+  "error-line": { light: "#fdf2f1", dark: "#2a1715" },
   // The logo and its watermark.
   "logo-stroke": { light: "#2448a8", dark: "#9db2ff" },
   "logo-centre": { light: "#142a66", dark: "#e3e9ff" },
@@ -101,25 +105,35 @@ export const OLD_COLOURS = [
 
 /** The text colours, each with the grounds it is written on. */
 export const TEXT_ON: Partial<Record<Token, Token[]>> = {
-  ink: ["window", "soft", "softer", "tint", "page", "accent-soft", "warning-soft", "error-soft"],
-  "ink-2": ["window", "soft", "softer", "tint", "page", "warning-soft", "error-soft"],
+  ink: [
+    "window",
+    "soft",
+    "softer",
+    "tint",
+    "page",
+    "accent-soft",
+    "warning-soft",
+    "error-soft",
+    "error-line",
+  ],
+  "ink-2": ["window", "soft", "softer", "tint", "page", "warning-soft", "error-soft", "error-line"],
   "ink-3": ["window", "soft", "softer", "tint"],
-  accent: ["window", "soft", "softer", "accent-soft"],
+  accent: ["window", "soft", "softer", "accent-soft", "error-line"],
   "accent-hover": ["window", "soft", "softer", "accent-soft"],
   "button-ink": ["button", "accent-hover"],
   "deep-ink": ["deep"],
   "deep-muted": ["deep"],
   warning: ["window", "soft", "softer", "warning-soft"],
   ok: ["window", "soft", "ok-soft"],
-  error: ["window", "soft", "softer", "error-soft"],
-  "code-keyword": ["window", "soft", "tint"],
-  "code-function": ["window", "soft", "tint"],
-  "code-option": ["window", "soft", "tint"],
-  "code-operator": ["window", "soft", "tint"],
-  "code-text": ["window", "soft", "tint"],
-  "code-number": ["window", "soft", "tint"],
-  "code-comment": ["window", "soft", "tint"],
-  "code-variable": ["window", "soft", "tint"],
+  error: ["window", "soft", "softer", "error-soft", "error-line"],
+  "code-keyword": ["window", "soft", "tint", "error-line"],
+  "code-function": ["window", "soft", "tint", "error-line"],
+  "code-option": ["window", "soft", "tint", "error-line"],
+  "code-operator": ["window", "soft", "tint", "error-line"],
+  "code-text": ["window", "soft", "tint", "error-line"],
+  "code-number": ["window", "soft", "tint", "error-line"],
+  "code-comment": ["window", "soft", "tint", "error-line"],
+  "code-variable": ["window", "soft", "tint", "error-line"],
 };
 
 /** The style sheet of the tokens: `--window` and the rest, for each theme. */

@@ -37,6 +37,7 @@ import {
   type Shown,
 } from "../paper/place";
 import { Language, type Diagnostic, type Range } from "../engine/language";
+import { errorsOf, type LineError } from "../editor/errors";
 import type {
   Checked,
   CodeFamily,
@@ -190,6 +191,13 @@ export const SAMPLE_GIVEN = "zemp-scratch-paper";
 
 /** The project's manifest, which names the engine it runs on. */
 const MANIFEST = "zeff.toml";
+/**
+ * How long typing in a script pauses before the script is checked again for the errors on
+ * its lines, in milliseconds (open decision #377, rule 5; the pause of the owner's mockup).
+ */
+export const LINE_PAUSE = 900;
+/** In place of the time a run started, where there has been none. */
+const NO_RUN = -1;
 const MAIN = "scripts/main.zeff";
 
 /** A file open in the editor. */
@@ -460,6 +468,24 @@ export class Workspace {
   readonly language: Language | null;
   /** What the language server says of each file, as it says it, by path. */
   diagnostics = $state<Record<string, Diagnostic[]>>({});
+  /**
+   * The errors of the engine's check on the lines of each script, with the text the check
+   * read (open decision #377): from Check, from a run the check refused, and from the check
+   * made when typing pauses. The editor shows them only while the script is that text.
+   */
+  lineErrors = $state<Record<string, { text: string; errors: LineError[] }>>({});
+  /** The check that waits for typing in a script to pause, and the text each was last asked of. */
+  #lineWaits: Record<string, ReturnType<typeof setTimeout>> = {};
+  #lineAsked: Record<string, string> = {};
+  /** The check of a script that waits for typing to pause is given up: a newer one is made. */
+  #lineNoWait(path: string): void {
+    const waiting = this.#lineWaits[path];
+    if (waiting === undefined) return;
+    clearTimeout(waiting);
+    this.#lineWaits = Object.fromEntries(
+      Object.entries(this.#lineWaits).filter(([one]) => one !== path),
+    );
+  }
   #telling: ReturnType<typeof setTimeout> | null = null;
 
   /** What the browser does with the projects: kept for good, or it may clear them. */
@@ -571,6 +597,43 @@ export class Workspace {
       };
     }
     void this.#begin();
+  }
+
+  /** The errors a check found, kept for the script's lines while the script is the text checked. */
+  #lineFound(path: string, text: string, findings: readonly Record<string, unknown>[]): void {
+    this.#lineAsked[path] = text;
+    if (this.buffers[path]?.text !== text) return;
+    this.lineErrors = {
+      ...this.lineErrors,
+      [path]: { text, errors: errorsOf(findings, path, text) },
+    };
+  }
+
+  /**
+   * Check a script as it stands, for the errors on its lines: by the language worker, which a
+   * run never holds up; or, where there is none and the engine is `idle`, by the engine itself.
+   */
+  async #lineCheck(path: string, idle = false): Promise<void> {
+    this.#lineNoWait(path);
+    const text = this.buffers[path]?.text;
+    const checker = this.language ?? (idle ? this.session : null);
+    if (text === undefined || checker === null || !path.endsWith(".zeff")) return;
+    this.#lineAsked[path] = text;
+    try {
+      this.#lineFound(path, text, (await checker.check(path, text)).findings);
+    } catch {
+      // The worker is not there: the lines stay as they are, and Check still says what it finds.
+    }
+  }
+
+  /**
+   * The editor shows a script: its lines are checked, where the text as it stands has not
+   * been. A script being typed in is checked when the typing pauses, not here.
+   */
+  wantLineErrors(path: string, text: string): void {
+    if (!path.endsWith(".zeff") || this.#lineWaits[path] !== undefined) return;
+    if (this.lineErrors[path]?.text === text || this.#lineAsked[path] === text) return;
+    void this.#lineCheck(path);
   }
 
   /** Tell the language server the text of a script as it stands. */
@@ -1299,6 +1362,12 @@ export class Workspace {
       this.#telling = null;
       this.#tell(path, text);
     }, 150);
+    // The script is checked again when typing pauses, for the errors on its lines (open
+    // decision #377, rule 5): a line being corrected is left quiet meanwhile.
+    if (path.endsWith(".zeff")) {
+      this.#lineNoWait(path);
+      this.#lineWaits[path] = setTimeout(() => void this.#lineCheck(path), LINE_PAUSE);
+    }
     // The engine reads the script as it now stands, a moment after the last keystroke. A
     // paper is not the engine's to read: Typst sets it.
     if (!isPaper(path)) {
@@ -1580,6 +1649,8 @@ export class Workspace {
       } else {
         end(run, outcome, performance.now());
       }
+      // A script the check refused: its errors are shown on their lines (open decision #377).
+      if (refused(shown ? run : fresh)) void this.#lineCheck(script, true);
       // The run is its script's latest from here, and the figures of the run before are not
       // its own: in the same breath as it ends, before any figure of it can be asked for.
       if (shown) this.#latest(script, run);
@@ -2090,12 +2161,28 @@ export class Workspace {
    * the statement, which the page links back to (release 0.3.1, step 6b; open decision #245).
    * `null` once the reader has gone back, or where the code was raised at no line of a script.
    */
-  raised = $state<{ code: string; path: string; line: number; run: number } | null>(null);
+  raised = $state<{
+    code: string;
+    path: string;
+    line: number;
+    run: number;
+    /** Set where the check found it on a line of a script, and no run said it. */
+    checked?: true;
+  } | null>(null);
 
   /** Where the code was raised, while the run that raised it is still the last run. */
-  get raisedNow(): { code: string; path: string; line: number } | null {
+  get raisedNow(): { code: string; path: string; line: number; checked?: true } | null {
     const at = this.raised;
-    return at !== null && this.lastRun?.startedAt === at.run ? at : null;
+    return at !== null && (this.lastRun?.startedAt ?? NO_RUN) === at.run ? at : null;
+  }
+
+  /**
+   * The page of an error shown on a line of a script (open decision #377, rule 2), and the
+   * way back to that line, which stands until a run is made.
+   */
+  async explainLine(path: string, code: string, line: number): Promise<void> {
+    this.raised = { code, path, line, run: this.lastRun?.startedAt ?? NO_RUN, checked: true };
+    await this.showCode(code);
   }
 
   /** Explain, under a statement or in what the run said: the code's page, and the way back. */
@@ -2265,6 +2352,9 @@ export class Workspace {
    * results on the page kept; or, where there are none, as the page itself.
    */
   #showChecked(script: string, text: string, checked: Checked): void {
+    // Its errors are shown on their lines (open decision #377): nothing opens by itself.
+    this.#lineNoWait(script);
+    this.#lineFound(script, text, checked.findings);
     // The findings, as a run that the check refused: under the lines they name.
     const run = begin(script, text, performance.now(), clockOf(Date.now()));
     run.checkOnly = true;
@@ -3759,6 +3849,7 @@ export class Workspace {
       );
     this.buffers = keyed(this.buffers);
     this.diagnostics = keyed(this.diagnostics);
+    this.lineErrors = keyed(this.lineErrors);
     this.#told = Object.fromEntries(Object.entries(this.#told).filter(([path]) => !hit(path)));
     this.views.script.unfolded = keyed(this.views.script.unfolded);
     this.views.folded = this.views.folded.flatMap((path) => (hit(path) ? (at(path) ?? []) : path));

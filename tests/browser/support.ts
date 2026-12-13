@@ -404,6 +404,93 @@ export async function saidAsWritten(page: Page): Promise<string> {
 }
 
 /**
+ * What the engine's check wrote of the errors it found (`zeff check`, `zeff run`), as the
+ * page shows it on the lines (open decision #377, rule 2): for each line with an error, the
+ * line's number and what the engine's carets stand under; then each error's kind, code and
+ * sentence, what the engine writes at the place, and its advice. The copy of the line and its
+ * marks are not shown, so they are read here only for the place.
+ */
+export function asOnLines(written: string): string {
+  const lines = new Map<number, { under: string[]; said: string[] }>();
+  for (const one of written.split(/^(?=error(?:\[\w+\])?: )/m)) {
+    const head = /^error(\[\w+\])?: (.*)$/m.exec(one);
+    const place = /^\s*--> .*:(\d+):\d+$/m.exec(one);
+    if (head === null || place === null) continue;
+    const rows = one.split("\n");
+    const excerpt = rows.findIndex((row) => /^\s*\d+ \|/.exec(row) !== null);
+    const code = (rows[excerpt] ?? "").replace(/^\s*\d+ \| ?/, "");
+    const marks = /^\s*\| ?( *)(\^+)(?: (.*))?$/.exec(rows[excerpt + 1] ?? "");
+    const label = marks?.[3] ?? "";
+    const under =
+      marks === null
+        ? ""
+        : [...code].slice(marks[1]!.length, marks[1]!.length + marks[2]!.length).join("");
+    const help = rows.flatMap((row) => {
+      const advice = /^\s*= help: (.*)$/.exec(row);
+      return advice === null ? [] : [`  = help: ${advice[1]}\n`];
+    });
+    const line = Number(place[1]);
+    const held = lines.get(line) ?? { under: [], said: [] };
+    held.under.push(under);
+    held.said.push(
+      `error${head[1] ?? ""}: ${head[2]}${label === "" ? "" : `: ${label}`}\n${help.join("")}`,
+    );
+    lines.set(line, held);
+  }
+  return [...lines.entries()]
+    .sort(([a], [b]) => a - b)
+    .map(([line, held]) => `line ${line} [${held.under.join("")}]\n${held.said.join("")}`)
+    .join("");
+}
+
+/**
+ * What the page shows of the errors on its lines, written as `asOnLines` writes what the
+ * engine wrote: every error still folded is opened by its **Show error** first.
+ */
+export async function errorsOnLines(
+  page: Page,
+  press: (target: Locator) => Promise<void>,
+): Promise<string> {
+  const folded = page.locator('[data-testid="show-error"][aria-expanded="false"]');
+  for (let left = await folded.count(); left > 0; left -= 1) await press(folded.first());
+  await expect(folded).toHaveCount(0);
+  return page.getByTestId("error-block").evaluateAll((blocks) =>
+    blocks
+      .map((block) => {
+        // The engine's words, its code between backticks again.
+        const written = (part: Element) =>
+          [...part.childNodes]
+            .map((node) =>
+              node instanceof Element && node.classList.contains("cm-zemp-error-code")
+                ? `\`${node.textContent}\``
+                : node instanceof Element && node.tagName === "B"
+                  ? `${node.textContent}:`
+                  : (node.textContent ?? ""),
+            )
+            .join("");
+        let line = block.parentElement?.previousElementSibling ?? null;
+        while (line !== null && !line.classList.contains("cm-line")) {
+          line = line.previousElementSibling;
+        }
+        const under = [...(line?.querySelectorAll(".cm-zemp-error-span") ?? [])]
+          // A mark is drawn in pieces where the code's colours change: the outermost only.
+          .filter((span) => span.parentElement?.closest(".cm-zemp-error-span") == null)
+          .map((span) => span.textContent)
+          .join("");
+        const said = [...block.querySelectorAll(".cm-zemp-error-one")].map((one) => {
+          const message = one.querySelector('[data-testid="error-message"]');
+          const help = [...one.querySelectorAll('[data-testid="error-help"]')].map(
+            (advice) => `  = ${written(advice)}\n`,
+          );
+          return `${message === null ? "" : written(message)}\n${help.join("")}`;
+        });
+        return `line ${block.getAttribute("data-line")} [${under}]\n${said.join("")}`;
+      })
+      .join(""),
+  );
+}
+
+/**
  * What the blocks of a run show, as text, in the order they stand in: what each printed, the
  * figure it carries, by its name, and what the engine said of it. The times are left out,
  * which differ from run to run.

@@ -9,6 +9,8 @@ import {
   blocksAsText,
   editor,
   expect,
+  asOnLines,
+  errorsOnLines,
   printed,
   saidAsWritten,
   scriptText,
@@ -192,7 +194,7 @@ test("the example with every output unfolded is the text kept for it", async ({ 
   expect(`${text}\n`).toMatchSnapshot("example-unfolded.txt");
 });
 
-test("an error and a refused script are shown under their lines, and Fold all leaves an error open", async ({
+test("a refused script's error is on its line and a failed statement's under it, and Fold all leaves that one open", async ({
   page,
   press,
 }) => {
@@ -200,8 +202,15 @@ test("an error and a refused script are shown under their lines, and Fold all le
   // A script the check refuses, in a project with no results yet: only what the check found.
   await write(page, file("tests/scripts/refused.zeff"));
   await press(page.getByRole("button", { name: "Run", exact: true }));
-  await expect.poll(() => under(page)).toEqual(["let z = nosuch(3)"]);
-  expect(await saidAsWritten(page)).toBe(file("tests/scripts/refused.stderr"));
+  // (From release 0.4, step 12, what the check found is on the line itself, open decision
+  // #377: the line is red, nothing opens under it by itself, and Show error says the
+  // engine's words.)
+  const red = page.locator(".cm-line.cm-zemp-error-line");
+  await expect(red).toHaveCount(1);
+  await expect(red).toContainText("let z = nosuch(3)");
+  expect(await under(page)).toEqual([]);
+  await expect(page.getByTestId("error-block")).toHaveCount(0);
+  expect(await errorsOnLines(page, press)).toBe(asOnLines(file("tests/scripts/refused.stderr")));
 
   await write(page, file("tests/scripts/error.zeff"));
   await press(page.getByRole("button", { name: "Run", exact: true }));
@@ -243,16 +252,16 @@ test("when the check refuses a script, the results of the run before stay on the
   await page.keyboard.insertText("let z = nosuch(3)\n");
   await press(page.getByRole("button", { name: "Run", exact: true }));
   await expect(page.getByTestId("foot-run")).toHaveText("Not run · 1 error found by the check");
-  // The error stands under the line it names, as the engine writes it.
-  const error = page.getByTestId("block").filter({ hasText: "no function is called `nosuch`" });
+  // The error is on the line it names, which is red; nothing opens by itself (#377).
+  const error = page.locator(".cm-line.cm-zemp-error-line");
   await expect(error).toHaveCount(1);
-  expect((await under(page)).at(-1)).toBe("let z = nosuch(3)");
-  await expect(error).not.toContainText("edited · not run");
+  await expect(error).toContainText("let z = nosuch(3)");
+  await expect(page.getByTestId("error-block")).toHaveCount(0);
   // The results of the run before are all still there, figures too; a line added at the end
   // reads nothing they made, so none of them is marked.
   expect(await printed(page)).toBe(before);
   await expect(page.locator('[data-testid="figure"] img')).toHaveCount(2);
-  await expect(page.getByTestId("block")).toHaveCount(blocks + 1);
+  await expect(page.getByTestId("block")).toHaveCount(blocks);
   await expect(page.getByTestId("block").filter({ hasText: "edited · not run" })).toHaveCount(0);
   await expect(page.getByTestId("block").filter({ hasText: "stale" })).toHaveCount(0);
 
@@ -260,7 +269,8 @@ test("when the check refuses a script, the results of the run before stay on the
   await page.keyboard.insertText("// a note\n");
   await expect(page.getByTestId("foot-run")).toHaveAttribute("data-state", "edited");
   await expect(page.getByTestId("warnings")).toHaveCount(0);
-  await expect(error).toContainText("edited · not run");
+  // The line that is wrong was not touched, and is still red.
+  await expect(error).toHaveCount(1);
 
   // The slip mended: the script runs, and the page is the run's own again.
   await write(page, file("tests/scripts/example/scripts/main.zeff"));
@@ -398,7 +408,12 @@ test("⌘↵ in a script the check refuses runs nothing, and shows what the chec
   await editor(page).focus();
   await page.keyboard.press("ControlOrMeta+Home");
   await page.keyboard.press("ControlOrMeta+Enter");
-  await expect(page.getByTestId("block").first()).toContainText("no function is called `nosuch`");
+  // What the check found is on its line, which is red (#377); nothing ran, and nothing opened.
+  const red = page.locator(".cm-line.cm-zemp-error-line");
+  await expect(red).toHaveCount(1);
+  await expect(red).toContainText("let z = nosuch(3)");
+  await expect(page.getByTestId("block")).toHaveCount(0);
+  await expect(page.getByTestId("error-block")).toHaveCount(0);
   expect(await printed(page)).toBe("");
 });
 
@@ -608,7 +623,7 @@ test("a run of part of the script unfolds the outputs of the statements asked fo
   await expect.poll(async () => (await under(page)).length).toBe(7);
 });
 
-test("Unfold all is every output under its statement; Fold all folds all but an error", async ({
+test("Unfold all is every output under its statement; neither it nor Fold all touches an error on a line", async ({
   page,
   press,
 }) => {
@@ -617,12 +632,19 @@ test("Unfold all is every output under its statement; Fold all folds all but an 
   await expect(page.locator(".cm-zemp-output")).toHaveCount(7);
   await press(page.getByRole("button", { name: "Fold all", exact: true }));
   await expect(page.locator(".cm-zemp-output")).toHaveCount(0);
-  // An error found by the check is never folded.
+  // An error found by the check is on its line (#377): Unfold all opens no error by itself,
+  // and one the reader has opened is folded by its own link, not by Fold all.
   await write(page, file("tests/scripts/refused.zeff"));
   await press(page.getByRole("button", { name: "Run", exact: true }));
-  await expect.poll(() => under(page)).toEqual(["let z = nosuch(3)"]);
+  await expect(page.locator(".cm-line.cm-zemp-error-line")).toHaveCount(1);
+  await press(page.getByRole("button", { name: "Unfold all", exact: true }));
+  await expect(page.getByTestId("error-block")).toHaveCount(0);
+  await press(page.getByTestId("show-error"));
+  await expect(page.getByTestId("error-block")).toHaveCount(1);
   await press(page.getByRole("button", { name: "Fold all", exact: true }));
-  expect(await under(page)).toEqual(["let z = nosuch(3)"]);
+  await expect(page.getByTestId("error-block")).toHaveCount(1);
+  await press(page.getByTestId("show-error"));
+  await expect(page.getByTestId("error-block")).toHaveCount(0);
 });
 
 test("Notes hides and shows the notes, and changes nothing else", async ({ page, press }) => {

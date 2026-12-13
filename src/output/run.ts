@@ -14,6 +14,8 @@ export interface Said {
   sentence: string;
   /** The line of the script it speaks of, where it names one. */
   line: number | null;
+  /** The file its place is in, where it shows one (`--> scripts/main.zeff:2:3`). */
+  file: string | null;
   /** The engine's advice, each `= help:` line of it. */
   help: string[];
   /** What an error shows of the script: the place, and the line with its mark. */
@@ -53,6 +55,7 @@ export function said(text: string): Said[] {
         code: code ?? null,
         sentence: at === null ? rest : (at[1] as string),
         line: at === null ? null : Number(at[2]),
+        file: null,
         help: [],
         detail: "",
         raw: `${line}\n`,
@@ -60,11 +63,12 @@ export function said(text: string): Said[] {
     } else if (current !== null) {
       if (line !== "" || detail.length > 0) current.raw += `${line}\n`;
       const help = /^\s*= help: (.*)$/.exec(line);
-      const place = /^\s*--> .*:(\d+):\d+$/.exec(line);
+      const place = /^\s*--> (.*):(\d+):\d+$/.exec(line);
       if (help !== null) {
         current.help.push(help[1] as string);
       } else {
-        if (place !== null && current.line === null) current.line = Number(place[1]);
+        if (place !== null && current.file === null) current.file = place[1] as string;
+        if (place !== null && current.line === null) current.line = Number(place[2]);
         detail.push(line);
       }
     }
@@ -307,6 +311,8 @@ export interface Block {
   mark?: "edited" | "stale";
   /** The passes of a loop the engine reported. */
   passes: Pass[];
+  /** What the engine's check found before the run, and not a statement's own output. */
+  check?: true;
   /**
    * Where the statement stopped the run: the engine's own record of the error, as fields
    * (its code, its place, its chain of calls and passes), once the run has ended.
@@ -336,6 +342,7 @@ export function blocks(run: Run): Block[] {
       ms: null,
       pass: null,
       passes: [],
+      check: true,
     });
   }
   for (const statement of run.statements) {

@@ -14,7 +14,9 @@ A dot before the note has the colour of what was made: plum for a frame, olive f
 
 A note with something to show is a button. Press it to unfold what the statement printed, under the statement; press it again to fold it. <kbd>⌥↵</kbd> does the same for the statement the cursor is in.
 
-**Fold all** and **Unfold all**, in the row over the script, act on every statement at once. An error stays unfolded. **Notes**, at the left of that row beside **Project** and **Outline**, hides the notes and shows them again.
+**Fold all** and **Unfold all**, in the row over the script, act on every statement at once. The error of a statement that failed in a run stays unfolded. **Notes**, at the left of that row beside **Project** and **Outline**, hides the notes and shows them again.
+
+A line with an error has no note: a link to its error stands in the note's place, as [Running a script](running-a-script) says.
 
 An unfolded output has a line of its own at its head: the name of what the statement made, its line, how long it took, **Copy as text**, which copies what was printed, and **Fold**.
 

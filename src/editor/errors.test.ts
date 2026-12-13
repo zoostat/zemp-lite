@@ -1,0 +1,213 @@
+// Errors on the line (release 0.4, step 12; open decision #377): the place and the span of
+// the underline, from the engine's own record of a finding. The findings below are what the
+// engine of Zeff 0.10.0 gives for these scripts, copied from its answers to `check`.
+import { describe, expect, it } from "vitest";
+import { errorsOf, pieces, sentenceOf, unitsAt } from "./errors";
+
+const PATH = "scripts/main.zeff";
+
+/** A finding as the engine records it. */
+function finding(
+  code: string,
+  message: string,
+  span: [number, number, number, number],
+  label = "",
+  help: string[] = [],
+  more: Record<string, unknown> = {},
+): Record<string, unknown> {
+  const [line, column, end_line, end_column] = span;
+  const place = { line, column, end_line, end_column };
+  return {
+    code,
+    severity: "error",
+    message,
+    file: PATH,
+    span: place,
+    labels: label === "" ? [] : [{ text: label, primary: true, ...place }],
+    help,
+    mark: null,
+    fixes: [],
+    ...more,
+  };
+}
+
+const under = (text: string, error: { line: number; from: number; to: number }) =>
+  (text.split("\n")[error.line - 1] as string).slice(error.from, error.to);
+
+describe("errors on the line (#377, rule 1): the place of the underline", () => {
+  it("places a misspelt function where the engine names it, with its words", () => {
+    const text = "let d = dataset(wages)\nd.discribe()\n";
+    const [error, ...rest] = errorsOf(
+      [
+        finding(
+          "Z0103",
+          "no function is called `discribe`",
+          [2, 3, 2, 11],
+          "not a function of Zeff",
+          ["did you mean `describe`?"],
+        ),
+      ],
+      PATH,
+      text,
+    );
+    expect(rest).toEqual([]);
+    expect(error).toEqual({
+      line: 2,
+      from: 2,
+      endLine: 2,
+      to: 10,
+      code: "Z0103",
+      message: "no function is called `discribe`",
+      label: "not a function of Zeff",
+      help: ["did you mean `describe`?"],
+    });
+    expect(under(text, error!)).toBe("discribe");
+  });
+
+  it("counts the engine's columns in characters: an accent, a wide letter and a letter of two units before the place", () => {
+    // The engine says column 16 of `print("é𝒳日", d.discribe())`: the 16th character. The
+    // letter 𝒳 is two of the editor's units, so the underline begins at unit 16, not 15.
+    const text = 'let d = dataset(wages)\nprint("é𝒳日", d.discribe())\n';
+    const [error] = errorsOf(
+      [finding("Z0103", "no function is called `discribe`", [2, 16, 2, 24])],
+      PATH,
+      text,
+    );
+    expect([error!.from, error!.to]).toEqual([16, 24]);
+    expect(under(text, error!)).toBe("discribe");
+    expect(unitsAt('print("é𝒳日", d', 1)).toBe(0);
+    expect(unitsAt('print("é𝒳日", d', 9)).toBe(8);
+    expect(unitsAt('print("é𝒳日", d', 10)).toBe(10);
+    // A column past the line's end is the line's end.
+    expect(unitsAt("abc", 9)).toBe(3);
+  });
+
+  it("places an error on a later line of its statement, on that line", () => {
+    const text = "let m = d.reg(wage ~ educ,\n    se: robustt)\n";
+    const [error] = errorsOf(
+      [
+        finding(
+          "Z0402",
+          "`robustt` is not one of the allowed words",
+          [2, 9, 2, 16],
+          "expected one of classical, robust, hc2, hc3",
+          ["did you mean `robust`?"],
+        ),
+      ],
+      PATH,
+      text,
+    );
+    expect(error!.line).toBe(2);
+    expect(under(text, error!)).toBe("robustt");
+    expect(sentenceOf(error!)).toBe(
+      "`robustt` is not one of the allowed words: expected one of classical, robust, hc2, hc3",
+    );
+  });
+
+  it("keeps a place of several lines, and gives an empty place the character at it", () => {
+    const text = "let q = (1 +\n    2\nprint(q\n";
+    const errors = errorsOf(
+      [
+        finding("Z0302", "this `(` is never closed", [1, 9, 1, 10], "opened here"),
+        finding("Z0399", "a place of two lines", [1, 9, 2, 6]),
+        // An empty place in a line, and one at a line's end.
+        finding("Z0398", "an empty place", [3, 6, 3, 6]),
+        finding("Z0397", "an empty place at the end", [3, 8, 3, 8]),
+        finding("Z0396", "an empty place past the end", [3, 40, 3, 40]),
+      ],
+      PATH,
+      text,
+    );
+    expect(errors.map((one) => [one.code, one.line, one.from, one.endLine, one.to])).toEqual([
+      ["Z0302", 1, 8, 1, 9],
+      ["Z0399", 1, 8, 2, 5],
+      ["Z0398", 3, 5, 3, 6],
+      ["Z0397", 3, 6, 3, 7],
+      ["Z0396", 3, 6, 3, 7],
+    ]);
+    expect(under(text, errors[2]!)).toBe("(");
+    expect(under(text, errors[3]!)).toBe("q");
+  });
+
+  it("marks an empty line by its tint alone, and passes over a place the script does not have", () => {
+    const errors = errorsOf(
+      [
+        finding("Z0301", "an error on an empty line", [2, 1, 2, 1]),
+        finding("Z0301", "a line past the last", [9, 1, 9, 4]),
+        finding("Z0301", "no place at all", [1, 1, 1, 2], "", [], { span: null }),
+      ],
+      PATH,
+      "let a = 1\n\nlet b = 2",
+    );
+    expect(errors.map((one) => [one.line, one.from, one.to])).toEqual([[2, 0, 0]]);
+  });
+
+  it("takes errors alone, of this script alone, in the order of its lines", () => {
+    const errors = errorsOf(
+      [
+        finding("Z0101", "no variable `edu` in `d`", [3, 8, 3, 11]),
+        finding("W0201", "a warning of the check", [1, 1, 1, 4], "", [], { severity: "warning" }),
+        finding("Z0103", "in a file it uses", [1, 1, 1, 4], "", [], { file: "scripts/lib.zeff" }),
+        finding("Z0103", "no function is called `discribe`", [2, 3, 2, 11]),
+        // Two on one line stand in the order of their places.
+        finding("Z0103", "no function is called `nosuch`", [3, 13, 3, 19]),
+      ],
+      PATH,
+      "let d = dataset(wages)\nd.discribe()\nd.mean(edu, nosuch(1))\n",
+    );
+    expect(errors.map((one) => [one.line, one.code, one.from])).toEqual([
+      [2, "Z0103", 2],
+      [3, "Z0101", 7],
+      [3, "Z0103", 12],
+    ]);
+  });
+
+  it("reads a record that is not as expected as nothing, never as an error of its own", () => {
+    expect(
+      errorsOf([{}, { severity: "error" }, { severity: "error", span: [] }], PATH, "a"),
+    ).toEqual([]);
+    const [bare] = errorsOf([{ severity: "error", span: { line: 1, column: 1 } }], PATH, "ab");
+    expect(bare).toEqual({
+      line: 1,
+      from: 0,
+      endLine: 1,
+      to: 1,
+      code: null,
+      message: "",
+      label: "",
+      help: [],
+    });
+  });
+});
+
+describe("the engine's sentence in pieces: its code apart from its words", () => {
+  it("sets what stands between backticks as code, without the backticks", () => {
+    expect(pieces("no variable `edu` in `d`")).toEqual([
+      { code: false, text: "no variable " },
+      { code: true, text: "edu" },
+      { code: false, text: " in " },
+      { code: true, text: "d" },
+    ]);
+    expect(pieces("did you mean `describe`?")).toEqual([
+      { code: false, text: "did you mean " },
+      { code: true, text: "describe" },
+      { code: false, text: "?" },
+    ]);
+    expect(pieces("no backticks at all")).toEqual([{ code: false, text: "no backticks at all" }]);
+    expect(pieces("")).toEqual([]);
+  });
+
+  it("reads a name written between two backticks, which itself holds one", () => {
+    expect(pieces("written in backticks: `` `let` ``; any other name needs none")).toEqual([
+      { code: false, text: "written in backticks: " },
+      { code: true, text: "`let`" },
+      { code: false, text: "; any other name needs none" },
+    ]);
+  });
+
+  it("leaves a backtick that is never closed as the engine wrote it", () => {
+    expect(pieces("this ` is never closed")).toEqual([
+      { code: false, text: "this ` is never closed" },
+    ]);
+  });
+});

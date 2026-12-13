@@ -8,6 +8,7 @@ import type { Rect } from "@codemirror/view";
 import { textEnd } from "./apart";
 import { StateEffect, StateField, type EditorState, type Extension } from "@codemirror/state";
 import { Decoration, EditorView, WidgetType, type DecorationSet } from "@codemirror/view";
+import { errorOn, errorsTold } from "./errorlines";
 import { runs, statementAt, type Lines } from "./statement-at";
 
 /** What the editor needs to offer the key. */
@@ -200,6 +201,8 @@ interface Shown {
 function drawn(state: EditorState, key: RunKey | null): DecorationSet {
   if (key === null || key.running) return Decoration.none;
   const line = state.doc.lineAt(state.selection.main.head);
+  // A line with an error has no key: its statement cannot run (open decision #377, rule 6).
+  if (errorOn(state, line.from)) return Decoration.none;
   const statement = statementAt(key.statements, state.doc.toString().split("\n"), line.number);
   if (statement === null) return Decoration.none;
   return Decoration.set([
@@ -219,7 +222,14 @@ const field = StateField.define<Shown>({
       key = effect.value;
       told = true;
     }
-    if (!told && !transaction.docChanged && transaction.selection === undefined) return shown;
+    if (
+      !told &&
+      !transaction.docChanged &&
+      transaction.selection === undefined &&
+      !errorsTold(transaction)
+    ) {
+      return shown;
+    }
     return { key, drawn: drawn(transaction.state, key) };
   },
   provide: (self) => [

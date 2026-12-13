@@ -213,6 +213,8 @@ class NoteWidget extends WidgetType {
 interface Shown {
   basis: string;
   notes: DecorationSet;
+  /** Whether the notes' column is shown at all. */
+  on: boolean;
 }
 
 function placed(
@@ -239,7 +241,7 @@ function placed(
 }
 
 const field = StateField.define<Shown>({
-  create: () => ({ basis: "", notes: Decoration.none }),
+  create: () => ({ basis: "", notes: Decoration.none, on: false }),
   update(shown, transaction) {
     // A note stays on its statement's line: Return at the line's end leaves it there.
     let now: Shown = {
@@ -251,8 +253,9 @@ const field = StateField.define<Shown>({
       const margin = effect.value;
       now =
         margin === null
-          ? { basis: "", notes: Decoration.none }
+          ? { basis: "", notes: Decoration.none, on: false }
           : {
+              on: true,
               basis: margin.basis,
               notes: placed(
                 transaction.state.doc,
@@ -263,7 +266,13 @@ const field = StateField.define<Shown>({
     }
     return now;
   },
-  provide: (self) => EditorView.decorations.from(self, (shown) => shown.notes),
+  provide: (self) => [
+    EditorView.decorations.from(self, (shown) => shown.notes),
+    // With the column closed, what would stand in it stands at the line's end (`errorlines.ts`).
+    EditorView.editorAttributes.from(self, (shown) => ({
+      class: shown.on ? "" : "cm-zemp-nonotes",
+    })),
+  ],
 });
 
 /**

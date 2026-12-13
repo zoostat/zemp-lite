@@ -8,7 +8,15 @@ Press **Run**, at the right end of the row over the script, or <kbd>⌘⇧↵</k
 
 The keys run the script from Data, Plots and Help too. Those places have no **Run** of their own: there a run is ended with `Stop the run`, in the list of commands.
 
-**Check**, beside **Run**, looks the script over as Zeff does before it runs it, and runs nothing: a misspelt name or a wrong argument is said with its line.
+**Check**, beside **Run**, looks the script over as Zeff does before it runs it, and runs nothing: a misspelt name or a wrong argument turns its line red, and the foot counts what was found.
+
+## A line with an error
+
+A line that Zeff cannot accept is tinted faint red, with a red dot before its number and a wavy line under the place Zeff means. The script is looked over a moment after you stop typing, and again on **Check** and on **Run**. A script with a red line does not run.
+
+**Show error**, in the notes beside the line, opens what Zeff says under the line: the error with its code, what to do about it, and a link to the page of that code in Help. While it is open the link reads **Fold**, which closes it. Nothing opens by itself.
+
+While you type in a red line it fades, and its dot and its link step aside, so that the list of names has a quiet place. When you pause, the line is looked over again, and is red only if it is still wrong. The key that runs a statement is not shown on a red line.
 
 ## One statement at a time
 

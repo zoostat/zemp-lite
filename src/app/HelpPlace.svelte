@@ -54,6 +54,12 @@
   const raised = $derived(
     shown?.kind === "code" && workspace.raisedNow?.code === shown.code ? workspace.raisedNow : null,
   );
+  // What said it, after the way back: a run, or the check that found it on a line (#377).
+  const raisedBy = $derived(
+    raised === null
+      ? ""
+      : `, where the ${raised.checked === true ? "check found" : "run said"} ${raised.code}.`,
+  );
   const listed = $derived(
     shown?.kind === "package"
       ? packagePage(workspace.helpIndex, shown.name)
@@ -360,7 +366,7 @@
             <p class="raised" data-testid="help-raised">
               <button onclick={() => void workspace.backToRaised()}
                 >Back to line {raised.line} of {raised.path.split("/").at(-1)}</button
-              >, where the run said {raised.code}.
+              >{raisedBy}
             </p>
           {/if}
           {#if list !== null}

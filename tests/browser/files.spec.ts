@@ -290,12 +290,12 @@ test("by the keyboard alone a folder is made and files are added into it, which 
   await press(page.getByRole("button", { name: "Run", exact: true }));
   await expect(page.getByRole("status")).toHaveText("done");
   await expect(page.getByTestId("printed")).toHaveText("24.5833\n");
-  // The language engine has the file too: a variable it does not hold is underlined as it is
-  // typed, and one it holds is not.
+  // The language engine has the file too: a variable it does not hold is underlined when
+  // typing pauses, and one it holds is not.
   await write(page, 'let pay = import("survey/pay.csv")\nprint(pay.mean(wge))\n');
-  await expect(page.locator(".cm-lintRange-error")).toHaveText(["wge"]);
+  await expect(page.locator(".cm-zemp-error-span")).toHaveText(["wge"]);
   await write(page, 'let pay = import("survey/pay.csv")\nprint(pay.mean(wage))\n');
-  await expect(page.locator(".cm-lintRange-error")).toHaveCount(0);
+  await expect(page.locator(".cm-zemp-error-span")).toHaveCount(0);
   // A second file of a name already there is refused, in a sentence, and the first is kept.
   const [again] = await Promise.all([
     page.waitForEvent("filechooser"),
@@ -515,7 +515,7 @@ test("a data file is moved to another folder: the line of a script that names it
   await expect(page.getByRole("status")).toHaveText("done");
   await expect(page.getByTestId("printed")).toHaveText("24.5833\n");
   await write(page, script.replace("data/pay.csv", "survey/pay.csv").replace("wage)", "wge)"));
-  await expect(page.locator(".cm-lintRange-error")).toHaveText(["wge"]);
+  await expect(page.locator(".cm-zemp-error-span")).toHaveText(["wge"]);
   await press(named.getByRole("button", { name: "Dismiss" }));
   await expect(named).toHaveCount(0);
   // Moved back into the project's own folder by ⌘K's way to the row; a place taken is refused.

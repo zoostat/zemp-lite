@@ -7,7 +7,17 @@ import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { expect, placeOf, printed, saidAsWritten, test, wholeScript, write } from "./support";
+import {
+  asOnLines,
+  errorsOnLines,
+  expect,
+  placeOf,
+  printed,
+  saidAsWritten,
+  test,
+  wholeScript,
+  write,
+} from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 
@@ -83,7 +93,12 @@ test("the specification's sample script, written for Zeff 1.0, is refused as `ze
   await press(page.getByRole("button", { name: "Run", exact: true }));
   await expect(page.getByRole("status")).toHaveText("ended with exit code 1");
   await wholeScript(page);
-  // Nothing runs, and the engine's finding stands under the line it names, in its words.
+  // Nothing runs, and the engine's finding is on the line it names, in its words (from
+  // release 0.4, step 12, on the line itself and without its copy of the line: #377).
   expect(await printed(page)).toBe("");
-  expect(await saidAsWritten(page)).toBe(file("tests/scripts/specification-sample.stderr"));
+  // The run stops at the first thing it cannot accept and says that one; the check of the
+  // lines goes on, and marks the two lines more that Zeff 0.10.0 cannot accept either.
+  const shown = await errorsOnLines(page, press);
+  expect(shown.startsWith(asOnLines(file("tests/scripts/specification-sample.stderr")))).toBe(true);
+  expect(shown.match(/^line \d+ /gm)).toEqual(["line 17 ", "line 46 ", "line 135 "]);
 });

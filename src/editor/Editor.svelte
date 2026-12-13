@@ -29,6 +29,7 @@
   import { functionAt, wordAt } from "./at";
   import { wrappedComments } from "./comments";
   import { completionOf } from "./completion";
+  import { errorLines, showErrors, type ErrorLines } from "./errorlines";
   import { inlineOutput, showOutput, type InlineOutput } from "./inline";
   import { marginNotes, showNotes, showRunTo, type MarginNotes, type RunTo } from "./margin";
   import { zeffLanguage } from "./language";
@@ -54,6 +55,7 @@
     inserting = null,
     oninserted,
     diagnostics = [],
+    errors = null,
     onhover,
     oncomplete,
     onlater,
@@ -109,6 +111,12 @@
     oninserted?: (count: number) => void;
     /** What the language server says of the text, as it says it: underlined where it says. */
     diagnostics?: Diagnostic[];
+    /**
+     * The errors of the engine's check, shown on their lines (open decision #377): the line
+     * red, the place underlined, **Show error** in the notes' column. They are shown only
+     * while the text is the one the check read; `null` where none are shown.
+     */
+    errors?: ErrorLines | null;
     /** What the language server knows of the word at a place (lines and columns from 0). */
     onhover?: (line: number, character: number) => Promise<Shown | null>;
     /** What the language server offers at a place (lines and columns from 0). */
@@ -561,6 +569,7 @@
                 tall,
                 inlineOutput(),
                 marginNotes(),
+                errorLines(),
                 runKey(),
                 EditorView.lineWrapping,
                 // A wrapped comment is continued under its own text (open decision #232, P2).
@@ -698,6 +707,16 @@
       };
     });
     view.dispatch(setDiagnostics(view.state, marked));
+  });
+
+  // The errors of the engine's check, on their lines: taken when the text is the one that was
+  // checked. A check of an earlier text is passed over, and the lines shown follow the
+  // script as it is edited until the check of the text as it stands comes.
+  $effect(() => {
+    const told = errors;
+    if (view === null) return;
+    if (told !== null && told.text !== view.state.doc.toString()) return;
+    view.dispatch({ effects: showErrors.of(told) });
   });
 
   // What is said of the text's lines, each time it changes.

@@ -4,7 +4,9 @@
 import { readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import {
+  asOnLines,
   blocksAsText,
+  errorsOnLines,
   expect,
   placeOf,
   printed,
@@ -111,6 +113,15 @@ for (const name of ["plain", "warning", "error", "refused", "binary"]) {
     await expect(page.getByRole("status")).toHaveText(failing ? "ended with exit code 1" : "done");
     await expect(page.locator(".sheet")).toHaveAttribute("data-width", "118");
     expect(await printed(page)).toBe(file(`tests/scripts/${name}.stdout`));
+    if (name === "refused") {
+      // What the check found is on the line it names (release 0.4, step 12; open decision
+      // #377): the engine's words, without its copy of the line.
+      expect(await saidAsWritten(page)).toBe("");
+      expect(await errorsOnLines(page, press)).toBe(
+        asOnLines(file(`tests/scripts/${name}.stderr`)),
+      );
+      return;
+    }
     expect(await saidAsWritten(page)).toBe(file(`tests/scripts/${name}.stderr`));
   });
 }
@@ -143,7 +154,7 @@ test("an error sits under its line, with its excerpt and advice, and the run is 
   await expect(warning).toContainText("test the divisor first");
 });
 
-test("what the engine's check refuses is shown under the line it names, and nothing runs", async ({
+test("what the engine's check refuses is shown on the line it names, and nothing runs", async ({
   page,
   press,
 }) => {
@@ -151,9 +162,15 @@ test("what the engine's check refuses is shown under the line it names, and noth
   await write(page, file("tests/scripts/refused.zeff"));
   await press(page.getByRole("button", { name: "Run", exact: true }));
   await expect(page.getByRole("status")).toHaveText("ended with exit code 1");
-  expect(await lines(page)).toEqual(["2"]);
+  expect(await lines(page)).toEqual([]);
   expect(await printed(page)).toBe("");
-  await expect(page.getByTestId("said")).toContainText("no function is called `nosuch`");
+  const red = page.locator(".cm-line.cm-zemp-error-line");
+  await expect(red).toHaveCount(1);
+  await expect(red).toContainText("let z = nosuch(3)");
+  await expect(page.locator(".cm-zemp-error-span")).toHaveText("nosuch");
+  await press(page.getByTestId("show-error"));
+  await expect(page.getByTestId("error-block")).toHaveAttribute("data-line", "2");
+  await expect(page.getByTestId("error-message")).toContainText("no function is called nosuch");
 });
 
 test("a refused script leaves the results of the run before, and the run's facts, as they were", async ({
@@ -172,13 +189,13 @@ test("a refused script leaves the results of the run before, and the run's facts
   await write(page, file("tests/scripts/example/scripts/main.zeff") + "let z = nosuch(3)\n");
   await press(page.getByRole("button", { name: "Run", exact: true }));
   await expect(page.getByTestId("foot-run")).toHaveText("Not run · 1 error found by the check");
-  // What the check found stands under the line it names, the last of the script, and is not
-  // marked as a result that is no longer the script's.
-  await expect(page.getByTestId("block")).toHaveCount(8);
-  const found = page.getByTestId("block").last();
-  await expect(found).toHaveAttribute("data-line", "22");
-  await expect(found).toContainText("no function is called `nosuch`");
-  await expect(found).not.toHaveClass(/edited/);
+  // What the check found is on the line it names, the last of the script (#377): no block
+  // more, and none of the run's results is marked as no longer the script's.
+  await expect(page.getByTestId("block")).toHaveCount(7);
+  const found = page.locator(".cm-line.cm-zemp-error-line");
+  await expect(found).toHaveCount(1);
+  await expect(found).toContainText("let z = nosuch(3)");
+  await expect(page.locator('[data-testid="block"].edited')).toHaveCount(0);
   // The results are those of the run before. The foot says what the check found (from
   // release 0.3.2 the run's part of the bar is one sentence); pressed, it still opens the
   // facts of the run the results are of.
