@@ -202,8 +202,9 @@ test("brackets, after ⌘↵, completion and the run key: each control does what
   const runKey = place(page).getByRole("switch", { name: "The run key on the cursor's line" });
   await press(runKey);
   await expect(runKey).toHaveAttribute("aria-checked", "false");
+  // (The key is named as the computer names it: ⌘K on a Mac, Ctrl K elsewhere.)
   await expect(place(page)).toContainText(
-    "Either way, ⌘K has the other: Run the statement and move on.",
+    /Either way, (⌘K|Ctrl K) has the other: Run the statement and move on\./,
   );
 
   await page.keyboard.press("ControlOrMeta+1");

@@ -334,17 +334,26 @@ test("after a statement run alone, the figures are drawn by a run of the script"
   page,
   press,
 }) => {
+  const runs = await countRuns(page);
   await scratch(page, press);
   await press(page.getByRole("button", { name: "Run", exact: true }));
   await expect(page.getByRole("status")).toHaveText("done");
   await expect(page.getByTestId("foot-run")).toHaveText(/^Run 1 · /);
+  const ran = await runs();
   // The statement of line 17 alone: the page then shows results of two runs of the engine's,
   // which holds the plots of the last only.
   await cursorTo(page, 17);
   await page.keyboard.press("ControlOrMeta+Enter");
   await expect(page.getByTestId("foot-run")).toHaveText(/^Run 2 · /);
   await expect(page.getByRole("status")).toHaveText("done");
-  // The Plots place, in a window of an ordinary height.
+  // The Script place asks for the figures under its statements again: one run of the script,
+  // made by the interface, brings the engine its plots. (Waited for here, so that the test
+  // reads the same on a quick machine and a slow one: whichever place asks first has its
+  // figures drawn by that run, and until release 0.4, step 18, this test opened Plots at once
+  // and held that Plots was the first, which GitHub's machines did not bear out.)
+  await expect.poll(runs).toBe(ran + 2);
+  // The Plots place, in a window of an ordinary height: its figure, of another size, is laid
+  // out by the engine from the plots that run left it, and nothing more is run.
   await page.setViewportSize({ width: 1280, height: 900 });
   await press(
     page.getByRole("navigation", { name: "Places" }).getByRole("button", { name: "Plots" }),
@@ -352,7 +361,8 @@ test("after a statement run alone, the figures are drawn by a run of the script"
   const plots = page.getByTestId("plots");
   const large = await steady(page, plots.locator(".stage"), () => true);
   expect(large.svg).toContain("<svg");
-  await expect(page.getByTestId("draw-time")).toHaveText(/^drawn by a run of the script in \d/);
+  await expect(page.getByTestId("draw-time")).toHaveText(/^laid out by the engine in \d/);
+  expect(await runs()).toBe(ran + 2);
 });
 
 test("a plot that is not given a name is drawn too, and its figure turns with the theme", async ({

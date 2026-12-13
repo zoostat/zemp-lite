@@ -37,6 +37,13 @@ async function finishFromPalette(page: Page, press: Press, name: string): Promis
   await expect(band(page)).toBeVisible();
 }
 
+/**
+ * The name a download is given. The app gives a project's zip the project's name, a space in
+ * it kept (the band's list of the zips, which the first test reads, says the name as the app
+ * gave it); WebKit on Linux hands the name on with each space as an underscore, which is that
+ * browser's doing, so here an underscore is read as the space it stands for.
+ */
+const named = (download: Download) => download.suggestedFilename().replace(/_/g, " ");
 const bodySize = (page: Page) => page.evaluate(() => getComputedStyle(document.body).fontSize);
 const kept = (page: Page, key: string) => page.evaluate((name) => localStorage.getItem(name), key);
 
@@ -76,10 +83,7 @@ test("three projects, two ticked: saved as zips, only then removed, the third un
   await press(band(page).getByRole("button", { name: "Save 2 projects" }));
   await expect(band(page).getByTestId("finish-zips")).toHaveText(/Homework 2\.zip\s*Week 3\.zip/);
   await expect.poll(() => downloads.length).toBe(2);
-  expect(downloads.map((one) => one.suggestedFilename()).sort()).toEqual([
-    "Homework 2.zip",
-    "Week 3.zip",
-  ]);
+  expect(downloads.map(named).sort()).toEqual(["Homework 2.zip", "Week 3.zip"]);
   await expect(remove).toBeEnabled();
 
   // A third ticked after the others were saved withholds Remove until it is saved too.
@@ -129,7 +133,7 @@ test("without the settings' box the settings stay, and the closing line says so"
     page.waitForEvent("download"),
     press(band(page).getByRole("button", { name: "Save 1 project" })),
   ]);
-  expect(download.suggestedFilename()).toBe("Homework 2.zip");
+  expect(named(download)).toBe("Homework 2.zip");
   await press(band(page).getByRole("button", { name: "Remove 1 project" }));
   await expect(band(page).getByTestId("finish-done")).toContainText(
     "Nothing of yours is left in this browser but the settings.",

@@ -308,21 +308,26 @@ test("after a statement run alone the figures are in `screen` still, drawn by on
   await useExample(page);
   await run(page, press);
   await expect(page.getByTestId("foot-run")).toHaveText(/^Run 1 · /);
+  const ran = await asked("run");
   // The statement of line 17 alone: the page then shows results of two runs of the engine's.
   await cursorTo(page, 17);
   await page.keyboard.press("ControlOrMeta+Enter");
   await expect(page.getByTestId("foot-run")).toHaveText(/^Run 2 · /);
   await expect(page.getByRole("status")).toHaveText("done");
-  const before = await asked("run");
+  // One run of the script, made by the interface for the figures under the Script place's
+  // statements, brings the engine its plots. (Waited for, so that the test reads the same on
+  // a quick machine and a slow one: whichever place asks first has its figures drawn by that
+  // run, and until release 0.4, step 18, this test held that Plots, opened at once, was first.)
+  await expect.poll(() => asked("run")).toBe(ran + 2);
   const plots = await toPlots(page, press);
   const light = await inForm(plots.locator(".stage"), LIGHT);
   expect(light.svg).toContain(LIGHT.blue);
-  await expect(page.getByTestId("draw-time")).toHaveText(/^drawn by a run of the script in \d/);
-  // One run of the script brought the engine its plots; the switch then needs none.
-  expect(await asked("run")).toBe(before + 1);
+  // Plots' own figure is laid out by the engine from what that run left; the switch needs none.
+  await expect(page.getByTestId("draw-time")).toHaveText(/^laid out by the engine in \d/);
+  expect(await asked("run")).toBe(ran + 2);
   await press(page.getByRole("switch", { name: "Dark" }));
   expect((await inForm(plots.locator(".stage"), DARK)).svg).toContain(DARK.blue);
-  expect(await asked("run")).toBe(before + 1);
+  expect(await asked("run")).toBe(ran + 2);
 });
 
 test("at 1,024 by 768 the plot, its facts and Save with its theme are whole, in both themes", async ({
