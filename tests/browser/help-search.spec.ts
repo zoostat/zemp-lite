@@ -259,8 +259,12 @@ test("no request leaves the page while one types and opens what was found", asyn
   press,
 }) => {
   await scratch(page, press);
+  // (The keeper's own script, which the app asks for once when it has started and come to
+  // rest, release 0.4, step 18, is no part of a search, and may fall here.)
   const asked: string[] = [];
-  page.on("request", (request) => asked.push(request.url()));
+  page.on("request", (request) => {
+    if (new URL(request.url()).pathname !== "/sw.js") asked.push(request.url());
+  });
   for (const word of ["regression", "lm", "W02", "xtreg", "sumnary"]) {
     await field(page).fill("");
     await field(page).pressSequentially(word);

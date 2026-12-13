@@ -42,6 +42,9 @@
   import RowMenu from "./RowMenu.svelte";
   import { exportedWords, exportedZip, exportedZips } from "./export-all";
   import { ENGINE } from "./version";
+  import NetworkNote from "./NetworkNote.svelte";
+  import { keptBytes } from "./offline.svelte";
+  import { withoutTheApp } from "./offline";
   import { mayRemove, namesOf, projectsWord, toRemove, unsaved, type Pass } from "./finish";
   import { usualSettings } from "./finish.svelte";
 
@@ -97,7 +100,10 @@
   let used = $state<ReturnType<typeof usedOf>>(null);
   async function measured(): Promise<void> {
     try {
-      used = usedOf(await navigator.storage?.estimate?.());
+      // The browser's figure is for the whole site: what the keeper holds of the app itself
+      // (release 0.4, step 18) is not the projects', and is taken off.
+      const [estimate, app] = await Promise.all([navigator.storage?.estimate?.(), keptBytes()]);
+      used = usedOf(withoutTheApp(estimate, app));
     } catch {
       used = null;
     }
@@ -823,6 +829,7 @@
   <footer class="bottom">
     <span class="state">No project open</span>
     <span class="gap"></span>
+    <NetworkNote />
     <a class="counted" href="/counted.html">What is counted</a>
     <span class="engine">engine Zeff {ENGINE} · in this browser</span>
   </footer>

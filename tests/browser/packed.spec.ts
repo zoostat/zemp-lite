@@ -69,9 +69,21 @@ test("the function the build writes for the host carries the headers of the head
   const answer = await worker.fetch(asked, env);
   expect(answer.headers.get("content-encoding")).toBe("br");
   expect(answer.headers.get("content-type")).toBe("application/wasm");
-  // Every header of the headers file, for every answer and for a built file.
+  // Every header the headers file gives every answer (its block `/*`) and a built file (its
+  // block `/assets/*`). The file's third block is the keeper's (release 0.4, step 18), which
+  // the function does not answer.
   const headers = readFileSync(path.resolve("public/_headers"), "utf8");
-  const named = [...headers.matchAll(/^\s+([A-Za-z-]+):\s*(.+)$/gm)];
+  const blocks = new Map<string, string>();
+  let block = "";
+  for (const line of headers.split("\n")) {
+    if (line.trim() === "" || line.trimStart().startsWith("#")) continue;
+    if (!/^\s/.test(line)) block = line.trim();
+    else blocks.set(block, `${blocks.get(block) ?? ""}${line}\n`);
+  }
+  expect([...blocks.keys()]).toEqual(["/*", "/assets/*", "/sw.js"]);
+  const named = [
+    ...`${blocks.get("/*")}${blocks.get("/assets/*")}`.matchAll(/^\s+([A-Za-z-]+):\s*(.+)$/gm),
+  ];
   expect(named.length).toBeGreaterThan(5);
   // Kept as a built file is, by the browser alone.
   for (const [, name, value] of named) {

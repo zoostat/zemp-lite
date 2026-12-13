@@ -157,74 +157,84 @@ test("New paper asks a name, makes the paper in the folder paper with its first 
   await expect.poll(() => sourceText(page)).toContain("= Paper");
 });
 
-test("Typst is fetched the first time a paper is opened, its size said and how far it has come, and once in a visit", async ({
-  page,
-  press,
-}) => {
-  test.slow();
-  const asked = askedOfTypst(page);
-  // The module's file is held back, so that the fetching can be seen.
-  let release: () => void = () => {};
-  const held = new Promise<void>((resolve) => (release = resolve));
-  await page.route(/zemp_paper_bg.*\.wasm$/, async (route) => {
-    await held;
-    await route.continue();
-  });
-  await scratch(page, press);
-  await make(page, press);
-  await expect(typst(page)).toHaveText(
-    /^Fetching Typst, 7\.5 MB: 0%\. This browser keeps it afterwards\.$/,
-  );
-  const progress = thePage(page).getByRole("progressbar", {
-    name: "How much of Typst has been fetched",
-  });
-  await expect(progress).toHaveAttribute("value", "0");
-  // The paper can be written while Typst comes.
-  await source(page).focus();
-  await page.keyboard.press("ControlOrMeta+End");
-  await page.keyboard.insertText("Written while Typst was being fetched.");
-  await expect.poll(() => sourceText(page)).toContain("Written while Typst was being fetched.");
-  release();
-  await expect(typst(page)).toHaveText(SET, { timeout: 60_000 });
-  await expect(progress).toHaveCount(0);
-  // The module and each of the nine fonts were asked for, the fonts once each; a browser is
-  // told to keep each as never changing.
-  const fonts = asked.filter((path) => /\.(otf|ttf)$/.test(path));
-  expect(fonts).toHaveLength(9);
-  expect(new Set(fonts).size).toBe(9);
-  expect(asked.filter((path) => path.endsWith(".wasm")).length).toBeGreaterThan(0);
-  const kept = await page.request.get(fonts[0] as string);
-  expect(kept.headers()["cache-control"]).toBe("private, max-age=31536000, immutable");
-  // A second paper, and the first opened again: nothing more is fetched.
-  const before = asked.length;
-  await make(page, press, "second");
-  await expect(typst(page)).toHaveText(SET);
-  await press(bar(page).getByRole("button", { name: "Close", exact: true }));
-  await press(none(page).getByRole("button", { name: "paper/paper.typ" }));
-  await expect(typst(page)).toHaveText(SET);
-  expect(asked.length).toBe(before);
-});
+// The next two tests answer for the host themselves: one holds the module's file back, the
+// other answers 503 in its place. A test can do that only for what the page itself asks of
+// the host, and from release 0.4, step 18, the page's requests pass through the keeper, which
+// asks the host in its turn, out of the test's reach. So these two run in a browser that
+// has no keeper, as a private window may be; that a paper's files arrive through the keeper,
+// are kept, and set a paper with the network cut is held in `offline.spec.ts`.
+test.describe("in a browser with no keeper", () => {
+  test.use({ serviceWorkers: "block" });
 
-test("where Typst cannot be fetched the page's pane says so, and Try again fetches it", async ({
-  page,
-  press,
-}) => {
-  test.slow();
-  let failing = true;
-  await page.route(/zemp_paper_bg.*\.wasm$/, async (route) => {
-    if (failing) await route.fulfill({ status: 503, body: "not yet" });
-    else await route.continue();
+  test("Typst is fetched the first time a paper is opened, its size said and how far it has come, and once in a visit", async ({
+    page,
+    press,
+  }) => {
+    test.slow();
+    const asked = askedOfTypst(page);
+    // The module's file is held back, so that the fetching can be seen.
+    let release: () => void = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route(/zemp_paper_bg.*\.wasm$/, async (route) => {
+      await held;
+      await route.continue();
+    });
+    await scratch(page, press);
+    await make(page, press);
+    await expect(typst(page)).toHaveText(
+      /^Fetching Typst, 7\.5 MB: 0%\. This browser keeps it afterwards\.$/,
+    );
+    const progress = thePage(page).getByRole("progressbar", {
+      name: "How much of Typst has been fetched",
+    });
+    await expect(progress).toHaveAttribute("value", "0");
+    // The paper can be written while Typst comes.
+    await source(page).focus();
+    await page.keyboard.press("ControlOrMeta+End");
+    await page.keyboard.insertText("Written while Typst was being fetched.");
+    await expect.poll(() => sourceText(page)).toContain("Written while Typst was being fetched.");
+    release();
+    await expect(typst(page)).toHaveText(SET, { timeout: 60_000 });
+    await expect(progress).toHaveCount(0);
+    // The module and each of the nine fonts were asked for, the fonts once each; a browser is
+    // told to keep each as never changing.
+    const fonts = asked.filter((path) => /\.(otf|ttf)$/.test(path));
+    expect(fonts).toHaveLength(9);
+    expect(new Set(fonts).size).toBe(9);
+    expect(asked.filter((path) => path.endsWith(".wasm")).length).toBeGreaterThan(0);
+    const kept = await page.request.get(fonts[0] as string);
+    expect(kept.headers()["cache-control"]).toBe("private, max-age=31536000, immutable");
+    // A second paper, and the first opened again: nothing more is fetched.
+    const before = asked.length;
+    await make(page, press, "second");
+    await expect(typst(page)).toHaveText(SET);
+    await press(bar(page).getByRole("button", { name: "Close", exact: true }));
+    await press(none(page).getByRole("button", { name: "paper/paper.typ" }));
+    await expect(typst(page)).toHaveText(SET);
+    expect(asked.length).toBe(before);
   });
-  await scratch(page, press);
-  await make(page, press);
-  await expect(typst(page)).toHaveText(
-    /^Typst could not be fetched: zemp_paper_bg\.wasm could not be fetched: the host answered 503$/,
-  );
-  // The paper is written and saved all the same.
-  await expect(page.locator("header .file")).toHaveText("/ paper.typ · saved");
-  failing = false;
-  await press(thePage(page).getByRole("button", { name: "Try again" }));
-  await expect(typst(page)).toHaveText(SET, { timeout: 60_000 });
+
+  test("where Typst cannot be fetched the page's pane says so, and Try again fetches it", async ({
+    page,
+    press,
+  }) => {
+    test.slow();
+    let failing = true;
+    await page.route(/zemp_paper_bg.*\.wasm$/, async (route) => {
+      if (failing) await route.fulfill({ status: 503, body: "not yet" });
+      else await route.continue();
+    });
+    await scratch(page, press);
+    await make(page, press);
+    await expect(typst(page)).toHaveText(
+      /^Typst could not be fetched: zemp_paper_bg\.wasm could not be fetched: the host answered 503$/,
+    );
+    // The paper is written and saved all the same.
+    await expect(page.locator("header .file")).toHaveText("/ paper.typ · saved");
+    failing = false;
+    await press(thePage(page).getByRole("button", { name: "Try again" }));
+    await expect(typst(page)).toHaveText(SET, { timeout: 60_000 });
+  });
 });
 
 test("the Project pane lists a paper and marks the one open; a paper pressed there opens in Paper, a script in Script", async ({

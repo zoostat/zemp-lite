@@ -13,3 +13,8 @@
 # The built files are named by what they hold, so they never change under their name.
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
+
+# The keeper, which keeps the app for a visit with no network (release 0.4, step 18), is asked
+# for afresh at each visit: a new release is a new copy of it, and must never wait on an old one.
+/sw.js
+  Cache-Control: no-cache

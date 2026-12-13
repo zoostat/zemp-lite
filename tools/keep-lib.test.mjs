@@ -1,0 +1,562 @@
+// The release's list and the keeper (release 0.4, step 18; open decision #247, K2; risk R13),
+// run here under Node with a browser of this test's making: what is kept and what is left out,
+// each file kept only when its digest is the list's, a release kept whole or not at all, a
+// window's release left alone while it is held, and what the keeper answers.
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+import { addressOf, filesOf, keeperOf, KINDS, releaseOf, writeKeeper } from "./keep-lib.mjs";
+
+const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
+const PAGE = '<!doctype html><meta name="zemp-release" content="" /><p>the app</p>';
+const HEADERS = {
+  "Cross-Origin-Opener-Policy": "same-origin",
+  "Cross-Origin-Embedder-Policy": "require-corp",
+};
+
+/** A small release's files, by address. */
+function files(changes = {}) {
+  const made = new Map([
+    ["/", Buffer.from(PAGE)],
+    ["/app/", Buffer.from("<!doctype html><p>moved</p>")],
+    ["/counted.html", Buffer.from("<!doctype html><p>counted</p>")],
+    ["/favicon.svg", Buffer.from("<svg/>")],
+    ["/assets/app-1.js", Buffer.from("console.log('app')")],
+    ["/assets/worker-1.js", Buffer.from("console.log('worker')")],
+    ["/assets/zemp_worker_bg-1.wasm", Buffer.from("the engine")],
+    ["/assets/zemp_paper_bg-1.wasm", Buffer.from("typst")],
+    ["/assets/paper-Serif-1.otf", Buffer.from("a font of a paper")],
+    ["/assets/Sans-1.woff2", Buffer.from("a font of the app")],
+  ]);
+  for (const [address, bytes] of Object.entries(changes)) {
+    if (bytes === null) made.delete(address);
+    else made.set(address, Buffer.from(bytes));
+  }
+  return made;
+}
+
+test("a built file's address: a folder's page is asked for by the folder", () => {
+  assert.equal(addressOf("index.html"), "/");
+  assert.equal(addressOf(path.join("app", "index.html")), "/app/");
+  assert.equal(addressOf("counted.html"), "/counted.html");
+  assert.equal(addressOf(path.join("assets", "app-1.js")), "/assets/app-1.js");
+});
+
+test("the files of a built folder are the app's: not the host's own, the keeper, or a packed copy", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "zemp-keep-"));
+  try {
+    fs.mkdirSync(path.join(dir, "assets"));
+    fs.mkdirSync(path.join(dir, "app"));
+    for (const [name, text] of [
+      ["index.html", PAGE],
+      ["app/index.html", "moved"],
+      ["_headers", "/*"],
+      ["_routes.json", "{}"],
+      ["_worker.js", "export default {}"],
+      ["sw.js", "old keeper"],
+      ["assets/app-1.js", "app"],
+      ["assets/zemp_worker_bg-1.wasm", "engine"],
+      ["assets/zemp_worker_bg-1.wasm.br", "packed"],
+    ]) {
+      fs.writeFileSync(path.join(dir, name), text);
+    }
+    assert.deepEqual([...filesOf(dir).keys()].sort(), [
+      "/",
+      "/app/",
+      "/assets/app-1.js",
+      "/assets/zemp_worker_bg-1.wasm",
+    ]);
+    // The folder made a release: its page told the id, the keeper written with the list.
+    const release = writeKeeper(dir, { version: "9.9.9", headers: HEADERS });
+    const page = fs.readFileSync(path.join(dir, "index.html"), "utf8");
+    assert.ok(page.includes(`<meta name="zemp-release" content="${release.id}" />`));
+    const keeper = fs.readFileSync(path.join(dir, "sw.js"), "utf8");
+    assert.ok(keeper.includes(`"id":"${release.id}"`));
+    assert.ok(keeper.includes('"version":"9.9.9"'));
+    // Made again from the folder as it now is, it is the same release.
+    assert.deepEqual(writeKeeper(dir, { version: "9.9.9", headers: HEADERS }), release);
+  } finally {
+    fs.rmSync(dir, { recursive: true });
+  }
+});
+
+test("a release lists every file with its size and digest, the page as it is told its id", () => {
+  const { release, page } = releaseOf(files(), "1.2.3");
+  assert.match(release.id, /^[0-9a-f]{16}$/);
+  assert.equal(release.version, "1.2.3");
+  assert.equal(page.toString(), PAGE.replace('content=""', `content="${release.id}"`));
+  assert.deepEqual(
+    release.files.map((file) => file.path),
+    [...files().keys()].sort(),
+  );
+  for (const file of release.files) {
+    const bytes = file.path === "/" ? page : files().get(file.path);
+    assert.equal(file.bytes, bytes.length, file.path);
+    assert.equal(file.sha256, sha256(bytes), file.path);
+  }
+});
+
+test("the Paper module and a paper's fonts are kept when asked for; everything else at the start", () => {
+  const { release } = releaseOf(files(), "1.2.3");
+  assert.deepEqual(
+    release.files.filter((file) => !file.start).map((file) => file.path),
+    ["/assets/paper-Serif-1.otf", "/assets/zemp_paper_bg-1.wasm"],
+  );
+});
+
+test("two releases that differ in one byte, or one file, are two releases", () => {
+  const id = (changes) => releaseOf(files(changes), "1.2.3").release.id;
+  const first = id();
+  assert.equal(id(), first);
+  assert.notEqual(id({ "/assets/app-1.js": "console.log('app!')" }), first);
+  assert.notEqual(id({ "/": `${PAGE}<p>more</p>` }), first);
+  assert.notEqual(id({ "/favicon.svg": null }), first);
+  assert.notEqual(id({ "/assets/more-1.js": "more" }), first);
+  // The version is said, and is not what makes a release.
+  assert.equal(releaseOf(files(), "9.9.9").release.id, first);
+});
+
+test("a release made from another's files is told its own id", () => {
+  const first = releaseOf(files(), "1.2.3");
+  const again = releaseOf(files({ "/": first.page.toString() }), "1.2.3");
+  assert.deepEqual(again.release, first.release);
+  const newer = releaseOf(
+    files({ "/": first.page.toString(), "/assets/app-1.js": "newer" }),
+    "1.2.4",
+  );
+  assert.notEqual(newer.release.id, first.release.id);
+  assert.ok(newer.page.toString().includes(`content="${newer.release.id}"`));
+});
+
+test("a build is refused where a file is of an unknown kind, or the page has no place for the id", () => {
+  assert.throws(
+    () => releaseOf(files({ "/assets/data.bin": "x" }), "1"),
+    /kind the keeper does not know/,
+  );
+  assert.throws(() => releaseOf(files({ "/": "<p>no place</p>" }), "1"), /no one place/);
+  assert.throws(() => releaseOf(files({ "/": null }), "1"), /no page at its root/);
+});
+
+test("the keeper answers every kind of file the build lets into a release", () => {
+  const source = fs.readFileSync(fileURLToPath(new URL("./keeper.js", import.meta.url)), "utf8");
+  const types = /const TYPES = \{([^}]*)\}/.exec(source);
+  const kinds = [...types[1].matchAll(/^\s*(\w+):/gm)].map((found) => found[1]);
+  assert.deepEqual(kinds.sort(), [...KINDS].sort());
+});
+
+// A browser of this test's making, in which a keeper runs.
+
+/** The host: each address with what it answers, and a note of every asking. */
+function host(answers) {
+  const asked = [];
+  const fetch = async (what, given = {}) => {
+    const address = typeof what === "string" ? what : new URL(what.url).pathname;
+    asked.push(`${address} ${given.cache ?? "passed on"}`);
+    let answer = answers.get(address);
+    if (typeof answer === "function") answer = answer(given.cache ?? "passed on");
+    if (answer === undefined) return new Response("no such file", { status: 503 });
+    if (answer instanceof Response) return answer;
+    return new Response(answer, { status: 200 });
+  };
+  return { asked, fetch };
+}
+
+/** What the browser keeps for a site: releases by name, each a set of answers by address. */
+function storage() {
+  const kept = new Map();
+  const cacheOf = (name) => {
+    if (!kept.has(name)) kept.set(name, new Map());
+    const mine = kept.get(name);
+    return {
+      match: async (address) => mine.get(address)?.clone(),
+      matchAll: async () => [...mine.values()].map((one) => one.clone()),
+      put: async (address, answer) => void mine.set(address, answer),
+      keys: async () =>
+        [...mine.keys()].map((address) => ({ url: `https://lite.example${address}` })),
+    };
+  };
+  return {
+    kept,
+    caches: {
+      open: async (name) => cacheOf(name),
+      keys: async () => [...kept.keys()],
+      delete: async (name) => kept.delete(name),
+    },
+  };
+}
+
+/** The browser's locks: what is held now, by name. */
+function locks() {
+  const holding = [];
+  return {
+    holding,
+    locks: {
+      request: async (name, _how, work) => {
+        holding.push(name);
+        try {
+          return await work();
+        } finally {
+          holding.splice(holding.indexOf(name), 1);
+        }
+      },
+      query: async () => ({ held: holding.map((name) => ({ name })) }),
+    },
+  };
+}
+
+/** A keeper of this release, started in a browser with this host and this storage. */
+function keeperIn({ release, answers, store = storage(), locking = locks() }) {
+  const hosted = host(answers);
+  const heard = new Map();
+  const said = { skipped: 0, claimed: 0 };
+  const self = {
+    addEventListener: (name, hears) => heard.set(name, hears),
+    skipWaiting: async () => void (said.skipped += 1),
+    clients: { claim: async () => void (said.claimed += 1) },
+    location: { origin: "https://lite.example" },
+    navigator: locking === null ? {} : { locks: locking.locks },
+  };
+  // The keeper's own waiting never holds this test's process open.
+  const later = (work, ms) => setTimeout(work, ms).unref();
+  new Function("self", "caches", "fetch", "setTimeout", keeperOf(release, HEADERS))(
+    self,
+    store.caches,
+    hosted.fetch,
+    later,
+  );
+  /** Send the keeper an event and wait for what it asks to be waited for. */
+  const send = async (name, event = {}) => {
+    const waited = [];
+    let answer;
+    heard.get(name)({
+      ...event,
+      waitUntil: (work) => waited.push(work),
+      respondWith: (work) => (answer = work),
+    });
+    const answered = answer === undefined ? undefined : await answer;
+    await Promise.all(waited);
+    return answered;
+  };
+  const asking = (address, more = {}) => ({
+    request: new Request(`https://lite.example${address}`, more),
+  });
+  /** Ask the keeper something as a page does, and hear its answer. */
+  const ask = async (what) => {
+    let told;
+    await send("message", {
+      data: { zemp: what },
+      ports: [{ postMessage: (one) => (told = one) }],
+    });
+    return told;
+  };
+  return {
+    ...hosted,
+    store,
+    said,
+    send,
+    asking,
+    ask,
+    locking,
+    name: `zemp-lite-kept-${release.id}`,
+  };
+}
+
+/** A release of the small files, with a host that answers each as it is. */
+function made(changes = {}, version = "1.2.3") {
+  const { release, page } = releaseOf(files(changes), version);
+  const answers = new Map(files(changes));
+  answers.set("/", page);
+  return { release, page, answers };
+}
+
+test("a release is kept at the start: every file but a paper's, each with the host's headers and its type", async () => {
+  const { release, page, answers } = made();
+  const keeper = keeperIn({ release, answers });
+  await keeper.send("install");
+  const kept = keeper.store.kept.get(keeper.name);
+  assert.deepEqual(
+    [...kept.keys()].sort(),
+    release.files.filter((file) => file.start).map((file) => file.path),
+  );
+  assert.equal(keeper.said.skipped, 1);
+  const root = kept.get("/");
+  assert.equal(await root.clone().text(), page.toString());
+  assert.equal(root.headers.get("Content-Type"), "text/html; charset=utf-8");
+  assert.equal(root.headers.get("Cross-Origin-Opener-Policy"), "same-origin");
+  assert.equal(root.headers.get("Cross-Origin-Embedder-Policy"), "require-corp");
+  assert.equal(kept.get("/app/").headers.get("Content-Type"), "text/html; charset=utf-8");
+  assert.equal(
+    kept.get("/assets/zemp_worker_bg-1.wasm").headers.get("Content-Type"),
+    "application/wasm",
+  );
+  assert.equal(
+    kept.get("/assets/app-1.js").headers.get("Content-Type"),
+    "text/javascript; charset=utf-8",
+  );
+  assert.equal(kept.get("/assets/Sans-1.woff2").headers.get("Content-Length"), "17");
+  // Each was asked for once, as the browser usually asks.
+  assert.ok(keeper.asked.every((one) => one.endsWith(" default")));
+  assert.equal(keeper.asked.length, kept.size);
+  await keeper.send("activate");
+  assert.equal(keeper.said.claimed, 1);
+});
+
+test("the release's lock is held while it is kept, and until the keeper answers for the site", async () => {
+  const { release, answers } = made();
+  const keeper = keeperIn({ release, answers });
+  const lock = `zemp-lite-release-${release.id}`;
+  let during = null;
+  answers.set("/assets/app-1.js", () => {
+    during = [...keeper.locking.holding];
+    return files().get("/assets/app-1.js");
+  });
+  await keeper.send("install");
+  assert.deepEqual(during, [lock]);
+  assert.deepEqual(keeper.locking.holding, [lock]);
+  await keeper.send("activate");
+  await new Promise((done) => setTimeout(done, 5));
+  assert.deepEqual(keeper.locking.holding, []);
+});
+
+test("a wrong file the browser had kept is asked for afresh, and the right one kept", async () => {
+  const { release, answers } = made();
+  const right = files().get("/assets/Sans-1.woff2");
+  answers.set("/assets/Sans-1.woff2", (how) => (how === "reload" ? right : PAGE));
+  const keeper = keeperIn({ release, answers });
+  await keeper.send("install");
+  const kept = keeper.store.kept.get(keeper.name).get("/assets/Sans-1.woff2");
+  assert.equal(await kept.clone().text(), right.toString());
+  assert.deepEqual(
+    keeper.asked.filter((one) => one.startsWith("/assets/Sans-1.woff2")),
+    ["/assets/Sans-1.woff2 default", "/assets/Sans-1.woff2 reload"],
+  );
+  assert.equal(keeper.said.skipped, 1);
+});
+
+test("a file answered with the app's page is refused, and the keeper is not installed", async () => {
+  const { release, answers } = made();
+  answers.set("/assets/worker-1.js", PAGE);
+  const keeper = keeperIn({ release, answers });
+  await assert.rejects(
+    keeper.send("install"),
+    /\/assets\/worker-1\.js is not the file of this release/,
+  );
+  assert.equal(keeper.said.skipped, 0);
+  // Nothing of the release is left, and each of the other files was let arrive first.
+  assert.equal(keeper.store.kept.has(keeper.name), false);
+  assert.deepEqual(keeper.locking.holding, []);
+});
+
+test("a keeping that fails leaves a release that was already kept as it was", async () => {
+  const { release, answers } = made();
+  const store = storage();
+  await keeperIn({ release, answers, store }).send("install");
+  // The browser lost one file of it; a keeper of the same release is installed again, and
+  // the host does not send the file.
+  store.kept.get(`zemp-lite-kept-${release.id}`).delete("/assets/Sans-1.woff2");
+  answers.delete("/assets/Sans-1.woff2");
+  const keeper = keeperIn({ release, answers, store });
+  await assert.rejects(keeper.send("install"), /could not be fetched/);
+  assert.equal(
+    store.kept.get(keeper.name).size,
+    release.files.filter((file) => file.start).length - 1,
+  );
+});
+
+test("a file that was fetched and is not found where it was put fails the keeping", async () => {
+  const { release, answers } = made();
+  const store = storage();
+  const open = store.caches.open;
+  // A browser that says a file is kept and does not keep it.
+  store.caches.open = async (name) => {
+    const cache = await open(name);
+    return {
+      ...cache,
+      put: async (address, answer) =>
+        address === "/favicon.svg" ? undefined : cache.put(address, answer),
+    };
+  };
+  const keeper = keeperIn({ release, answers, store });
+  await assert.rejects(keeper.send("install"), /\/favicon\.svg was fetched and is not kept/);
+  assert.equal(keeper.said.skipped, 0);
+  assert.equal(store.kept.has(keeper.name), false);
+});
+
+test("a file the host does not send stops the keeping", async () => {
+  const { release, answers } = made();
+  answers.delete("/assets/zemp_worker_bg-1.wasm");
+  const keeper = keeperIn({ release, answers });
+  await assert.rejects(keeper.send("install"), /could not be fetched: the host answered 503/);
+  assert.equal(keeper.said.skipped, 0);
+});
+
+test("a file an older release keeps, checked then, is taken from it and not fetched again", async () => {
+  const older = made();
+  const store = storage();
+  await keeperIn({ ...older, store }).send("install");
+  const newer = made({ "/assets/app-1.js": "console.log('newer')", "/": older.page.toString() });
+  const keeper = keeperIn({ ...newer, store });
+  await keeper.send("install");
+  // Only what changed was asked of the host: the page, told a new id, and the script.
+  assert.deepEqual(keeper.asked.sort(), ["/ default", "/assets/app-1.js default"]);
+  const kept = store.kept.get(keeper.name);
+  assert.equal(await kept.get("/assets/zemp_worker_bg-1.wasm").clone().text(), "the engine");
+  assert.equal(await kept.get("/assets/app-1.js").clone().text(), "console.log('newer')");
+  // Both releases are kept, each whole.
+  assert.equal(store.kept.size, 2);
+  assert.equal(
+    await store.kept
+      .get(`zemp-lite-kept-${older.release.id}`)
+      .get("/assets/app-1.js")
+      .clone()
+      .text(),
+    "console.log('app')",
+  );
+});
+
+test("what is kept is answered from what is kept: the page, a page without its ending, a worker asked for under its own address", async () => {
+  const { release, page, answers } = made();
+  const keeper = keeperIn({ release, answers });
+  await keeper.send("install");
+  keeper.asked.length = 0;
+  for (const address of ["/", "/index.html", "/?from=a-link"]) {
+    const answer = await keeper.send("fetch", keeper.asking(address));
+    assert.equal(await answer.text(), page.toString(), address);
+    assert.equal(answer.headers.get("Cross-Origin-Embedder-Policy"), "require-corp", address);
+  }
+  assert.equal(
+    await (await keeper.send("fetch", keeper.asking("/app/index.html"))).text(),
+    "<!doctype html><p>moved</p>",
+  );
+  assert.equal(
+    await (await keeper.send("fetch", keeper.asking("/counted"))).text(),
+    "<!doctype html><p>counted</p>",
+  );
+  const worker = await keeper.send("fetch", keeper.asking("/assets/worker-1.js?worker=abc-1"));
+  assert.equal(await worker.text(), "console.log('worker')");
+  assert.equal(worker.headers.get("Cross-Origin-Embedder-Policy"), "require-corp");
+  assert.deepEqual(keeper.asked, []);
+});
+
+test("what is not the app's is left to the browser", async () => {
+  const { release, answers } = made();
+  const keeper = keeperIn({ release, answers });
+  await keeper.send("install");
+  keeper.asked.length = 0;
+  assert.equal(await keeper.send("fetch", keeper.asking("/empty-the-storage")), undefined);
+  assert.equal(await keeper.send("fetch", keeper.asking("/sw.js")), undefined);
+  assert.equal(await keeper.send("fetch", keeper.asking("/", { method: "POST" })), undefined);
+  assert.equal(
+    await keeper.send(
+      "fetch",
+      keeper.asking("/assets/app-1.js", { headers: { Range: "bytes=0-9" } }),
+    ),
+    undefined,
+  );
+  assert.equal(
+    await keeper.send("fetch", {
+      request: new Request("https://elsewhere.example/assets/app-1.js"),
+    }),
+    undefined,
+  );
+  assert.deepEqual(keeper.asked, []);
+});
+
+test("a paper's file is passed on from the host the first time, kept if it is the file, and answered from what is kept after", async () => {
+  const { release, answers } = made();
+  const keeper = keeperIn({ release, answers });
+  await keeper.send("install");
+  keeper.asked.length = 0;
+  const first = await keeper.send("fetch", keeper.asking("/assets/zemp_paper_bg-1.wasm"));
+  assert.equal(await first.text(), "typst");
+  assert.deepEqual(keeper.asked, ["/assets/zemp_paper_bg-1.wasm passed on"]);
+  const kept = keeper.store.kept.get(keeper.name).get("/assets/zemp_paper_bg-1.wasm");
+  assert.equal(kept.headers.get("Content-Type"), "application/wasm");
+  const second = await keeper.send("fetch", keeper.asking("/assets/zemp_paper_bg-1.wasm"));
+  assert.equal(await second.text(), "typst");
+  assert.equal(keeper.asked.length, 1);
+});
+
+test("a paper's file that is not the file is passed on as the host sent it, and never kept", async () => {
+  const { release, answers } = made();
+  answers.set("/assets/paper-Serif-1.otf", PAGE);
+  const keeper = keeperIn({ release, answers });
+  await keeper.send("install");
+  const answer = await keeper.send("fetch", keeper.asking("/assets/paper-Serif-1.otf"));
+  assert.equal(await answer.text(), PAGE);
+  assert.equal(keeper.store.kept.get(keeper.name).has("/assets/paper-Serif-1.otf"), false);
+  // Nor is an answer that is not a file.
+  answers.delete("/assets/zemp_paper_bg-1.wasm");
+  assert.equal(
+    (await keeper.send("fetch", keeper.asking("/assets/zemp_paper_bg-1.wasm"))).status,
+    503,
+  );
+  assert.equal(keeper.store.kept.get(keeper.name).has("/assets/zemp_paper_bg-1.wasm"), false);
+});
+
+test("a window still open on an older release is answered with that release's files; a file of no release, by the host", async () => {
+  const older = made({ "/assets/old-1.js": "console.log('old')" });
+  const store = storage();
+  await keeperIn({ ...older, store }).send("install");
+  const newer = made({ "/assets/app-1.js": "console.log('newer')" });
+  const keeper = keeperIn({ ...newer, store });
+  await keeper.send("install");
+  keeper.asked.length = 0;
+  const old = await keeper.send("fetch", keeper.asking("/assets/old-1.js?worker=x"));
+  assert.equal(await old.text(), "console.log('old')");
+  assert.deepEqual(keeper.asked, []);
+  // The same address in both is this release's.
+  assert.equal(
+    await (await keeper.send("fetch", keeper.asking("/assets/app-1.js"))).text(),
+    "console.log('newer')",
+  );
+  assert.equal((await keeper.send("fetch", keeper.asking("/assets/nothing-1.js"))).status, 503);
+  assert.deepEqual(keeper.asked, ["/assets/nothing-1.js passed on"]);
+});
+
+test("tidying removes a release no window holds, and never this one or one that is held", async () => {
+  const store = storage();
+  const locking = locks();
+  const releases = [];
+  for (const text of ["one", "two", "three"]) {
+    const next = made({ "/assets/app-1.js": text });
+    releases.push(next.release.id);
+    await keeperIn({ ...next, store, locking }).send("install");
+  }
+  const newest = made({ "/assets/app-1.js": "four" });
+  const keeper = keeperIn({ ...newest, store, locking });
+  await keeper.send("install");
+  await keeper.send("activate");
+  await new Promise((done) => setTimeout(done, 5));
+  const before = await keeper.ask("state");
+  assert.equal(before.release, newest.release.id);
+  assert.deepEqual(before.releases.sort(), [...releases, newest.release.id].sort());
+  const startBytes = (release) =>
+    release.files.filter((file) => file.start).reduce((sum, file) => sum + file.bytes, 0);
+  assert.ok(before.bytes > startBytes(newest.release));
+  // A window is open on the second release.
+  locking.holding.length = 0;
+  locking.holding.push(`zemp-lite-release-${releases[1]}`);
+  const after = await keeper.ask("tidy");
+  assert.deepEqual(after.releases.sort(), [releases[1], newest.release.id].sort());
+  // It is closed: its release goes at the next tidying, and this one stays.
+  locking.holding.length = 0;
+  assert.deepEqual((await keeper.ask("tidy")).releases, [newest.release.id]);
+  assert.equal((await keeper.ask("state")).bytes, startBytes(newest.release));
+});
+
+test("a browser without locks removes nothing when asked to tidy, and the older releases when a keeper takes over", async () => {
+  const store = storage();
+  const older = made();
+  await keeperIn({ ...older, store, locking: null }).send("install");
+  const newer = made({ "/assets/app-1.js": "newer" });
+  const keeper = keeperIn({ ...newer, store, locking: null });
+  await keeper.send("install");
+  assert.equal((await keeper.ask("tidy")).releases.length, 2);
+  await keeper.send("activate");
+  assert.deepEqual((await keeper.ask("state")).releases, [newer.release.id]);
+});

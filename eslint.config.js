@@ -45,6 +45,13 @@ export default ts.config(
     },
   },
   {
+    // The keeper runs beside the page, as a service worker of the browser.
+    files: ["tools/keeper.js"],
+    languageOptions: {
+      globals: { ...globals.serviceworker },
+    },
+  },
+  {
     files: ["**/*.svelte", "**/*.svelte.ts"],
     languageOptions: {
       parserOptions: {

@@ -12,6 +12,7 @@
   import { browserStorage } from "../theme/theme.svelte";
   import ComputerNotice from "./ComputerNotice.svelte";
   import { goOn, tabStorage, tooNarrow, wentOn } from "./narrow";
+  import { keepApp } from "./offline.svelte";
   import Start from "./Start.svelte";
   import { ENGINE_SHA256, VERSION } from "./version";
   import Welcome, { type Asking } from "./Welcome.svelte";
@@ -78,6 +79,13 @@
     }
     started = true;
   }
+
+  // Once the app has started the browser is asked to keep it, so that it opens with no
+  // network (release 0.4, step 18; open decision #247, K2): not before, since a first visit
+  // is then still fetching the engine, which the keeping would fetch beside it.
+  $effect(() => {
+    if (started) keepApp();
+  });
 
   let project = $state<Project | null>(null);
   let ready = $state(false);

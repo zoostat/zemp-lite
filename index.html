@@ -9,6 +9,23 @@
     <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
     <link rel="icon" href="/favicon-16.png" sizes="16x16" type="image/png" />
     <link rel="icon" href="/favicon.svg" sizes="any" type="image/svg+xml" />
+    <!-- The release this page is of (release 0.4, step 18; open decision #247, K2): the
+         build puts its id here. While the window is open it holds a lock of the browser's
+         under that id, so that the files of its release are kept until it is closed or
+         loaded again, however many newer releases arrive meanwhile (`tools/keeper.js`). -->
+    <meta name="zemp-release" content="" />
+    <script>
+      (function () {
+        var told = document.querySelector('meta[name="zemp-release"]');
+        var id = told && told.getAttribute("content");
+        if (!id || !navigator.locks) return;
+        navigator.locks
+          .request("zemp-lite-release-" + id, { mode: "shared" }, function () {
+            return new Promise(function () {});
+          })
+          .catch(function () {});
+      })();
+    </script>
     <meta
       name="description"
       content="Zeff in your browser. Write a script, run it and read the results, with nothing to install and nothing uploaded."

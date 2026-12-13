@@ -501,3 +501,74 @@ test("a project is exported at the address as a zip, and the zip opened there ag
   await page.getByRole("button", { name: "Run", exact: true }).click();
   await expect(page.getByRole("status")).toHaveText("done", { timeout: 30_000 });
 });
+
+test("with the network cut the address opens from what the browser keeps: the app is isolated, the Scratch project runs, and Help is read", async ({
+  page,
+  context,
+}) => {
+  test.slow();
+  // A first visit, with the network: the app starts, and the browser keeps the release
+  // (release 0.4, step 18; open decision #247, K2). The keeper answers for the site with the
+  // release the page is of, and nothing more of it is arriving.
+  const from = Date.now();
+  await page.goto("/");
+  await page.getByRole("button", { name: "Start", exact: true }).click({ timeout: 60_000 });
+  await expect(page.getByRole("button", { name: /^Scratch project/ })).toBeVisible();
+  const standing = () =>
+    page.evaluate(async () => {
+      const registration = await navigator.serviceWorker.getRegistration("/");
+      const mine =
+        document.querySelector('meta[name="zemp-release"]')?.getAttribute("content") ?? "";
+      const arriving = (registration?.installing ?? registration?.waiting ?? null) !== null;
+      const kept = (await caches.keys()).includes(`zemp-lite-kept-${mine}`);
+      return `${registration?.active?.state ?? "no keeper"}, ${arriving ? "arriving" : "at rest"}, ${
+        navigator.serviceWorker.controller === null ? "not answered by it" : "answered by it"
+      }, ${kept && mine !== "" ? "this release kept" : "this release not kept"}`;
+    });
+  await expect
+    .poll(standing, { timeout: 90_000 })
+    .toBe("activated, at rest, answered by it, this release kept");
+  const kept = Date.now() - from;
+  test.info().annotations.push({
+    type: "kept",
+    description: `${kept} ms from the first request to the release kept in the browser`,
+  });
+  console.log(`kept for a visit with no network: ${kept} ms after the first request`);
+  // The network is cut, and the address visited again.
+  await context.setOffline(true);
+  await page.goto("/");
+  expect(await page.evaluate(() => window.crossOriginIsolated)).toBe(true);
+  await expect(page.getByTestId("no-network")).toHaveText("No network");
+  await page.getByRole("button", { name: /^Scratch project/ }).click();
+  await expect(page.getByRole("status")).toHaveText(READY, { timeout: 30_000 });
+  await page.getByRole("button", { name: "Run", exact: true }).click();
+  await expect(page.getByRole("status")).toHaveText("done", { timeout: 30_000 });
+  await expect(page.locator(".cm-zemp-output").first()).toBeVisible();
+  // Help: a function's page, from the engine, and a page of the app with its picture.
+  await page
+    .getByRole("navigation", { name: "Places" })
+    .getByRole("button", { name: "Help" })
+    .click();
+  const left = page.getByRole("complementary", { name: "Help: the left pane" });
+  await left
+    .getByRole("heading", { level: 3 })
+    .getByRole("button", { name: /Using Zemp Lite/ })
+    .click();
+  await left
+    .getByRole("region", { name: "Topics" })
+    .getByRole("list", { name: "Using Zemp Lite", exact: true })
+    .getByRole("button", { name: "Getting started" })
+    .click();
+  await expect(page.getByTestId("help-title")).toHaveText("Getting started");
+  const picture = page.getByTestId("help-page").getByRole("img");
+  await picture.scrollIntoViewIfNeeded();
+  await expect
+    .poll(() => picture.evaluate((node: HTMLImageElement) => node.naturalWidth))
+    .toBe(1200);
+  await page.getByRole("combobox", { name: /^Search Help/ }).pressSequentially("lm");
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("help-title")).toHaveText("reg");
+  // What is counted, a page of its own, opens too.
+  await page.goto("/counted.html");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("counted");
+});

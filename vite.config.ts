@@ -5,6 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { brotliDecompressSync } from "node:zlib";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
+import { KEEPER, writeKeeper } from "./tools/keep-lib.mjs";
 import { packedOf } from "./tools/paper-lib.mjs";
 import type { Plugin } from "vite";
 import { defineConfig } from "vitest/config";
@@ -27,6 +28,11 @@ if (isolation["Cross-Origin-Embedder-Policy"] !== "require-corp") {
 // browser keeps the engine here as it does at the address, and the loading screen's "already
 // in this browser" is seen by the tests as a visitor sees it (open decision #220, item 10).
 const kept = hostHeaders(headersFile, "/assets/*");
+// The keeper is asked for afresh at each visit (the block of `/sw.js`; release 0.4, step 18).
+const keeperHeaders = hostHeaders(headersFile, `/${KEEPER}`);
+if (!/no-cache/.test(keeperHeaders["Cache-Control"] ?? "")) {
+  throw new Error("public/_headers lets a browser keep the keeper, which must be asked for afresh");
+}
 
 /** The headers of one block of a headers file of the host: `/*`, for every path, or another. */
 function hostHeaders(text: string, block: string): Record<string, string> {
@@ -65,6 +71,9 @@ const asAtTheHost: Plugin = {
       const asked = (request.url ?? "").split("?")[0] ?? "";
       if (asked.startsWith("/assets/")) {
         for (const [name, value] of Object.entries(kept)) response.setHeader(name, value);
+      }
+      if (asked === `/${KEEPER}`) {
+        for (const [name, value] of Object.entries(keeperHeaders)) response.setHeader(name, value);
       }
       const asks = request.method === "GET" || request.method === "HEAD";
       if (asks && asked.startsWith("/assets/") && !existsSync(path.join(out, asked))) {
@@ -185,6 +194,10 @@ function enginePacked(): Plugin {
           .replace("/* global __HOST_HEADERS__ */\n", "")
           .replace(put, `const HEADERS = ${JSON.stringify({ ...isolation, ...kept }, null, 2)};`),
       );
+      // Last, when every file is as it will be served: the release's list, each file with its
+      // digest; the page told the release's id; and the keeper written with both (release
+      // 0.4, step 18; open decision #247, K2), which keeps the app for a visit with no network.
+      writeKeeper(out, { version: manifest.version, headers: isolation });
     },
   };
 }

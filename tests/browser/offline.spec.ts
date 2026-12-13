@@ -1,0 +1,499 @@
+// Working with no network once loaded (release 0.4, step 18; open decision #247, K2; risk
+// R13). The browser keeps the release's own files, each only when its digest is the one the
+// build's list gives; a visit with the network cut opens the app, runs a script and reads
+// Help from what is kept; a newer release replaces the old whole, a window that is open
+// keeping its own until it is loaded again; a browser that holds the files of 0.3.2, which had
+// no keeper, takes up this release; and a file answered with the app's page is refused. Each
+// test has a host of its own (`release-host.ts`), which changes what it serves and can be cut.
+import type { Locator, Page } from "@playwright/test";
+import { expect, printed, test, useExample } from "./support";
+import {
+  anotherBuild,
+  beforeTheKeeper,
+  built,
+  Host,
+  releaseFrom,
+  VERSION,
+  type Served,
+} from "./release-host";
+
+// A first visitor's browser, which opens on the Start screen and holds nothing of the app.
+test.use({ firstVisit: true });
+
+const READY = "engine Zeff 0.10.0 ready";
+type Press = (target: Locator) => Promise<void>;
+
+let host: Host | null = null;
+async function hosting(served: Served): Promise<Host> {
+  host = await Host.start(served);
+  return host;
+}
+test.afterEach(async () => {
+  await host?.close();
+  host = null;
+});
+
+/** What the browser keeps of the app, as a page of it sees. */
+interface Now {
+  /** The release the page is of. */
+  mine: string;
+  /** Whether a keeper answers for the site, and whether this page is answered by it. */
+  active: string | null;
+  controlled: boolean;
+  /** Whether a keeper is still at work. */
+  arriving: boolean;
+  /** The release the keeper answers a new page with; `null` where no keeper answers. */
+  release: string | null;
+  /** Every release kept, by its id, with the addresses kept of it. */
+  kept: Record<string, string[]>;
+}
+
+function now(page: Page): Promise<Now> {
+  return page.evaluate(async () => {
+    const registration = await navigator.serviceWorker.getRegistration("/");
+    const active = registration?.active ?? null;
+    const arriving = (registration?.installing ?? registration?.waiting ?? null) !== null;
+    // As the page does, the keeper is asked nothing while a newer one is arriving.
+    const said =
+      active === null || arriving
+        ? null
+        : await new Promise<{ release?: string } | null>((done) => {
+            const channel = new MessageChannel();
+            channel.port1.onmessage = (event) => done(event.data as { release?: string });
+            setTimeout(() => done(null), 3000);
+            active.postMessage({ zemp: "state" }, [channel.port2]);
+          });
+    const kept: Record<string, string[]> = {};
+    for (const name of await caches.keys()) {
+      const addresses = (await (await caches.open(name)).keys()).map(
+        (request) => new URL(request.url).pathname,
+      );
+      kept[name.replace("zemp-lite-kept-", "")] = addresses.sort();
+    }
+    return {
+      mine: document.querySelector('meta[name="zemp-release"]')?.getAttribute("content") ?? "",
+      active: active?.state ?? null,
+      controlled: navigator.serviceWorker.controller !== null,
+      arriving,
+      release: said?.release ?? null,
+      kept,
+    };
+  });
+}
+
+/** Wait until the keeper answers for the site with this release, and for this page. */
+async function keptIs(page: Page, served: Served): Promise<Now> {
+  const id = served.release?.id ?? "no release";
+  await expect
+    .poll(
+      async () => {
+        const at = await now(page);
+        return at.active === "activated" && at.controlled && !at.arriving ? at.release : "not yet";
+      },
+      { timeout: 30_000 },
+    )
+    .toBe(id);
+  return now(page);
+}
+
+/** The digest and the type of every file kept of a release, by its address. */
+function keptFiles(
+  page: Page,
+  id: string,
+): Promise<Record<string, { sha256: string; type: string }>> {
+  return page.evaluate(async (name) => {
+    const found: Record<string, { sha256: string; type: string }> = {};
+    const cache = await caches.open(name);
+    for (const request of await cache.keys()) {
+      const answer = await cache.match(request);
+      if (answer === undefined) continue;
+      const digest = await crypto.subtle.digest("SHA-256", await answer.arrayBuffer());
+      found[new URL(request.url).pathname] = {
+        sha256: [...new Uint8Array(digest)]
+          .map((byte) => byte.toString(16).padStart(2, "0"))
+          .join(""),
+        type: answer.headers.get("Content-Type") ?? "",
+      };
+    }
+    return found;
+  }, `zemp-lite-kept-${id}`);
+}
+
+/** A first visit: the Start screen, the engine fetched, and on to the projects. */
+async function start(page: Page, press: Press, address: string): Promise<void> {
+  await page.goto(address);
+  await press(page.getByRole("button", { name: "Start", exact: true }));
+  await expect(page.getByRole("button", { name: /^Scratch project/ })).toBeVisible();
+}
+
+/** Open the Scratch project, put the tests' example in it and run it: its results are printed. */
+async function runsScratch(page: Page, press: Press): Promise<void> {
+  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await expect(page.getByRole("status")).toHaveText(READY);
+  await useExample(page);
+  await press(page.getByRole("button", { name: "Run", exact: true }));
+  await expect(page.getByRole("status")).toHaveText("done");
+  await expect(page.locator(".cm-zemp-output").first()).toContainText("summary · by female");
+  expect((await printed(page)).length).toBeGreaterThan(200);
+}
+
+/** Read Help: a function's page, found by R's name for it, and a page of the app with its picture. */
+async function readsHelp(page: Page, press: Press): Promise<void> {
+  await press(
+    page.getByRole("navigation", { name: "Places" }).getByRole("button", { name: "Help" }),
+  );
+  await expect(page.getByTestId("help-counts")).toBeVisible();
+  const left = page.getByRole("complementary", { name: "Help: the left pane" });
+  await press(
+    left.getByRole("heading", { level: 3 }).getByRole("button", { name: /Using Zemp Lite/ }),
+  );
+  await press(
+    left
+      .getByRole("region", { name: "Topics" })
+      .getByRole("list", { name: "Using Zemp Lite", exact: true })
+      .getByRole("button", { name: "Getting started" }),
+  );
+  await expect(page.getByTestId("help-title")).toHaveText("Getting started");
+  const picture = page.getByTestId("help-page").getByRole("img");
+  await picture.scrollIntoViewIfNeeded();
+  await expect
+    .poll(() =>
+      picture.evaluate((node: HTMLImageElement) => `${node.naturalWidth}×${node.naturalHeight}`),
+    )
+    .toBe("1200×750");
+  const field = page.getByRole("combobox", { name: /^Search Help/ });
+  await field.pressSequentially("lm");
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("help-title")).toHaveText("reg");
+}
+
+/** The line of Settings that says whether the browser keeps the app itself. */
+async function settingsSay(page: Page, press: Press): Promise<Locator> {
+  await press(
+    page.getByRole("navigation", { name: "Places" }).getByRole("button", { name: "Settings" }),
+  );
+  return page.getByTestId("settings-app");
+}
+
+test("a first visit: the release is kept whole, each file with the digest the build gives it, and Settings says so", async ({
+  page,
+  press,
+}) => {
+  test.slow();
+  const served = releaseFrom(built());
+  const release = served.release!;
+  const at = await hosting(served);
+  // Until the app has started the keeper is not asked for: the engine is fetched first.
+  await page.goto(at.address);
+  await expect(page.getByRole("button", { name: "Start", exact: true })).toBeEnabled();
+  expect(at.times("/sw.js")).toBe(0);
+  await press(page.getByRole("button", { name: "Start", exact: true }));
+  await expect(page.getByRole("button", { name: /^Scratch project/ })).toBeVisible();
+  const kept = await keptIs(page, served);
+  expect(kept.mine).toBe(release.id);
+  // One release is kept, under its id: every file the app starts with, and nothing of Paper's.
+  expect(Object.keys(kept.kept)).toEqual([release.id]);
+  const starting = release.files.filter((file) => file.start);
+  expect(kept.kept[release.id]).toEqual(starting.map((file) => file.path).sort());
+  expect(starting.length).toBe(release.files.length - 10);
+  expect(at.asked.filter((one) => /zemp_paper_bg|\/paper-/.test(one))).toEqual([]);
+  // Each is the file of the build: its digest is the list's, and it is answered as its type.
+  const files = await keptFiles(page, release.id);
+  for (const file of starting) {
+    expect(files[file.path]?.sha256, file.path).toBe(file.sha256);
+  }
+  expect(files["/"]?.type).toBe("text/html; charset=utf-8");
+  expect(files[starting.find((file) => file.path.endsWith(".wasm"))!.path]?.type).toBe(
+    "application/wasm",
+  );
+  // The page is still isolated, and says nothing of the network while there is one.
+  expect(await page.evaluate(() => crossOriginIsolated)).toBe(true);
+  await expect(page.getByTestId("no-network")).toHaveCount(0);
+  await expect(page.getByTestId("newer-version")).toHaveCount(0);
+  // Settings, This browser: the app itself is kept, with its size.
+  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await expect(page.getByRole("status")).toHaveText(READY);
+  const said = await settingsSay(page, press);
+  await expect(said).toHaveAttribute("data-kept", "kept");
+  await expect(said).toHaveText(
+    /^Kept in this browser: it opens and runs with no network \(\d+(\.\d)? MB\)$/,
+  );
+});
+
+test("a second visit with the network cut: the app opens, isolated, the Scratch project runs, Help is read, and the foot says there is no network", async ({
+  page,
+  context,
+  press,
+}) => {
+  test.slow();
+  await page.setViewportSize({ width: 1024, height: 768 });
+  const served = releaseFrom(built());
+  const at = await hosting(served);
+  await start(page, press, at.address);
+  await keptIs(page, served);
+  // The network is cut: the browser is told so, and the host answers nothing.
+  at.cut();
+  await context.setOffline(true);
+  at.asked.length = 0;
+  await page.goto(at.address);
+  expect(await page.evaluate(() => crossOriginIsolated)).toBe(true);
+  expect((await now(page)).controlled).toBe(true);
+  // The projects' screen, with its foot saying so.
+  await expect(page.getByRole("button", { name: /^Scratch project/ })).toBeVisible();
+  await expect(page.getByTestId("no-network")).toHaveText("No network");
+  await runsScratch(page, press);
+  // The workspace's foot says it too, and at 1,024 pixels nothing of the foot is pushed out.
+  const note = page.getByTestId("no-network");
+  await expect(note).toHaveText("No network");
+  const engine = await page.getByTestId("foot-engine").boundingBox();
+  expect(engine!.x + engine!.width).toBeLessThanOrEqual(1024);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1024);
+  await readsHelp(page, press);
+  // What is counted, a page of its own, is kept too.
+  await page.goto(`${at.address}counted.html`);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("counted");
+  // Nothing of the app was asked of the host: all of it came from what is kept.
+  expect(at.asked.filter((one) => one !== "/sw.js")).toEqual([]);
+  // The network comes back: the foot says nothing more of it.
+  at.mend();
+  await context.setOffline(false);
+  await page.goto(at.address);
+  await expect(page.getByRole("button", { name: /^Scratch project/ })).toBeVisible();
+  await expect(page.getByTestId("no-network")).toHaveCount(0);
+});
+
+test("a newer build replaces the old whole: a window that is open keeps its own until it is loaded again, and the old release then goes", async ({
+  page,
+  context,
+  press,
+}) => {
+  test.slow();
+  const older = releaseFrom(built());
+  const newer = releaseFrom(anotherBuild(built(), "0.4.1-dev"), "0.4.1-dev");
+  expect(newer.release!.id).not.toBe(older.release!.id);
+  const scriptOf = (served: Served) =>
+    served.release!.files.find((file) => /^\/assets\/app-.*\.js$/.test(file.path))!.path;
+  const at = await hosting(older);
+  await start(page, press, at.address);
+  await keptIs(page, older);
+  await runsScratch(page, press);
+  // A newer release is published. A second window, opened then, is still the release kept;
+  // the browser sees the new keeper, which keeps the new release beside the old one.
+  at.served = newer;
+  const second = await context.newPage();
+  await second.goto(at.address);
+  await expect(second.getByRole("button", { name: /^Scratch project/ })).toBeVisible();
+  expect((await now(second)).mine).toBe(older.release!.id);
+  const both = await keptIs(second, newer);
+  expect(Object.keys(both.kept).sort()).toEqual([older.release!.id, newer.release!.id].sort());
+  expect(both.kept[newer.release!.id]).toEqual(
+    newer
+      .release!.files.filter((file) => file.start)
+      .map((file) => file.path)
+      .sort(),
+  );
+  // Both windows go on with their own release, and each says a newer one is ready.
+  for (const window of [page, second]) {
+    expect((await now(window)).mine).toBe(older.release!.id);
+    await expect(window.getByTestId("newer-version")).toHaveText("Newer version ready: load again");
+  }
+  // The first window's own files are still answered, though the host no longer holds them.
+  const askedBefore = at.times(scriptOf(older));
+  const own = await page.evaluate(async (address) => {
+    const answer = await fetch(address);
+    return { status: answer.status, text: await answer.text() };
+  }, scriptOf(older));
+  expect(own.status).toBe(200);
+  expect(own.text).toContain(VERSION);
+  expect(at.times(scriptOf(older))).toBe(askedBefore);
+  await press(page.getByRole("button", { name: "Run", exact: true }));
+  await expect(page.getByRole("status")).toHaveText("done");
+  const said = await settingsSay(page, press);
+  await expect(said).toContainText(
+    "Kept in this browser. A newer version has arrived: load the page again to use it",
+  );
+  // The second window is loaded again: it is the newer release, whole. It says the newer
+  // version, and every built file it loaded is a file of the newer release's list.
+  await second.reload();
+  await expect(second.getByTestId("start-versions")).toContainText("Zemp Lite 0.4.1-dev");
+  expect((await now(second)).mine).toBe(newer.release!.id);
+  const loaded = await second.evaluate(() =>
+    performance
+      .getEntriesByType("resource")
+      .map((entry) => new URL(entry.name).pathname)
+      .filter((address) => address.startsWith("/assets/")),
+  );
+  const listed = new Set(newer.release!.files.map((file) => file.path));
+  expect(loaded).toContain(scriptOf(newer));
+  expect(loaded.filter((address) => !listed.has(address))).toEqual([]);
+  await expect(second.getByTestId("newer-version")).toHaveCount(0);
+  // The first window is still open on the old release, which is therefore still kept.
+  expect(Object.keys((await now(second)).kept).sort()).toEqual(
+    [older.release!.id, newer.release!.id].sort(),
+  );
+  // It is loaded again from its foot: the newer release there too, and the old one goes.
+  await press(page.getByTestId("newer-version"));
+  await expect(page.getByTestId("start-versions")).toContainText("Zemp Lite 0.4.1-dev");
+  await press(page.getByRole("button", { name: "Start", exact: true }));
+  // On to the app: the project it had open, where the browser kept it, or the projects.
+  await expect(page.getByRole("button", { name: "Start", exact: true })).toHaveCount(0);
+  await expect.poll(async () => Object.keys((await now(page)).kept)).toEqual([newer.release!.id]);
+  // With the network cut, the newer release opens.
+  at.cut();
+  await context.setOffline(true);
+  await page.goto(at.address);
+  await expect(page.getByRole("button", { name: /^Scratch project/ })).toBeVisible();
+  expect((await now(page)).mine).toBe(newer.release!.id);
+});
+
+test("the update from 0.3.2's files: a browser that holds a release from before the keeper, one file of it wrong, takes up this release and keeps it right", async ({
+  page,
+  context,
+  press,
+}) => {
+  test.slow();
+  const files = built();
+  const before = beforeTheKeeper(anotherBuild(files, "0.3.2"));
+  const served = releaseFrom(files);
+  // A font both releases name, which the host once answered with its own page, to be kept for
+  // a year (R13): the browser keeps that by itself, under the font's address.
+  const font = [...files.keys()].find((address) =>
+    /\/AtkinsonHyperlegibleNext-wght-[^/]+\.woff2$/.test(address),
+  )!;
+  const at = await hosting(before);
+  at.wrong.set(font, files.get("/")!);
+  await start(page, press, at.address);
+  await expect(page.getByTestId("version")).toContainText("0.3.2");
+  await expect.poll(() => at.times(font)).toBeGreaterThan(0);
+  // 0.3.2 had no keeper: nothing is kept, and no keeper is asked for.
+  const held = await now(page);
+  expect(held.active).toBeNull();
+  expect(held.kept).toEqual({});
+  expect(at.times("/sw.js")).toBe(0);
+  // This release is published, and the page loaded again.
+  at.wrong.clear();
+  at.served = served;
+  const asked = at.times(font);
+  await page.reload();
+  await expect(page.getByTestId("start-versions")).toContainText(
+    `Zemp Lite ${VERSION.replace(/\.0(-|$)/, "$1")}`,
+  );
+  await press(page.getByRole("button", { name: "Start", exact: true }));
+  await expect(page.getByRole("button", { name: /^Scratch project/ })).toBeVisible();
+  const kept = await keptIs(page, served);
+  expect(Object.keys(kept.kept)).toEqual([served.release!.id]);
+  // Every file kept is this release's, the font among them: what the browser had kept by
+  // itself was not the font, so the host was asked for it afresh.
+  const now032 = await keptFiles(page, served.release!.id);
+  for (const file of served.release!.files.filter((one) => one.start)) {
+    expect(now032[file.path]?.sha256, file.path).toBe(file.sha256);
+  }
+  expect(at.times(font)).toBeGreaterThan(asked);
+  // And with the network cut it opens and runs.
+  at.cut();
+  await context.setOffline(true);
+  await page.goto(at.address);
+  await expect(page.getByTestId("no-network")).toHaveText("No network");
+  await runsScratch(page, press);
+});
+
+test("a file answered with the app's page is refused: nothing of the release is used until the host sends the file", async ({
+  page,
+  context,
+  press,
+}) => {
+  test.slow();
+  const served = releaseFrom(built());
+  const release = served.release!;
+  // A picture of Help, which the app's start does not ask for: the host answers its address
+  // with the app's page, as a built file, however it is asked.
+  const picture = release.files.find((file) => file.path.endsWith(".webp"))!.path;
+  const at = await hosting(served);
+  at.wrong.set(picture, served.files.get("/")!);
+  await start(page, press, at.address);
+  // The keeper asks for it twice, the second time past what the browser kept, and gives up.
+  await expect.poll(() => at.times(picture), { timeout: 30_000 }).toBe(2);
+  await expect
+    .poll(async () => {
+      const at = await now(page);
+      return `${at.active} ${at.arriving} ${at.controlled}`;
+    })
+    .toBe("null false false");
+  // Nothing of the release is left in the browser's keeping.
+  expect((await now(page)).kept).toEqual({});
+  // The app works as it did, from the host; Settings says it is not kept.
+  await runsScratch(page, press);
+  const said = await settingsSay(page, press);
+  await expect(said).toHaveAttribute("data-kept", "not");
+  await expect(said).toContainText("Not kept: a file of it did not arrive");
+  // With the network cut it does not open: what was fetched of the release is not used.
+  at.cut();
+  await context.setOffline(true);
+  await expect(page.goto(at.address)).rejects.toThrow();
+  // The host sends the file again: the next visit keeps the release, and it opens with no network.
+  at.mend();
+  await context.setOffline(false);
+  at.wrong.clear();
+  await page.goto(at.address);
+  await expect(page.getByRole("button", { name: /^Scratch project/ })).toBeVisible();
+  const kept = await keptIs(page, served);
+  expect(kept.kept[release.id]).toContain(picture);
+  expect((await keptFiles(page, release.id))[picture]?.sha256).toBe(
+    release.files.find((file) => file.path === picture)!.sha256,
+  );
+  at.cut();
+  await context.setOffline(true);
+  await page.goto(at.address);
+  await expect(page.getByRole("button", { name: /^Scratch project/ })).toBeVisible();
+  await expect(page.getByTestId("no-network")).toHaveText("No network");
+});
+
+test("a paper's files are kept as they are first fetched, each by its digest, and a paper is then set with the network cut", async ({
+  page,
+  context,
+  press,
+}) => {
+  test.slow();
+  const served = releaseFrom(built());
+  const release = served.release!;
+  const at = await hosting(served);
+  await start(page, press, at.address);
+  await keptIs(page, served);
+  const places = page.getByRole("navigation", { name: "Places" });
+  const set = page.getByTestId("paper-typst");
+  /** Go to Paper and make a paper of this name: its page is set by Typst. */
+  const paper = async (name: string) => {
+    await press(page.getByRole("button", { name: /^Scratch project/ }));
+    await expect(page.getByRole("status")).toHaveText(READY);
+    await press(places.getByRole("button", { name: "Paper" }));
+    await press(
+      page
+        .getByRole("toolbar", { name: "Paper: its panes and its controls" })
+        .getByRole("button", { name: "New paper" }),
+    );
+    const field = page.getByRole("textbox", { name: "The new paper's name" });
+    await field.fill(name);
+    await field.press("Enter");
+    await expect(set).toHaveText(/^Typst 0\.15\.1 · set in \d+ ms$/, { timeout: 60_000 });
+  };
+  // The first paper: Typst and its fonts are asked of the host, through the keeper.
+  const later = release.files.filter((file) => !file.start);
+  expect(later.length).toBe(10);
+  await paper("first");
+  for (const file of later) expect(at.times(file.path), file.path).toBeGreaterThan(0);
+  // Each is kept as it arrives, with the list's digest: the release is now kept entire.
+  await expect
+    .poll(async () => Object.keys(await keptFiles(page, release.id)).length)
+    .toBe(release.files.length);
+  const files = await keptFiles(page, release.id);
+  for (const file of later) expect(files[file.path]?.sha256, file.path).toBe(file.sha256);
+  // The network is cut and the address visited again: another paper is set all the same,
+  // and nothing was asked of the host for it.
+  at.cut();
+  await context.setOffline(true);
+  at.asked.length = 0;
+  await page.goto(at.address);
+  await expect(page.getByTestId("no-network")).toHaveText("No network");
+  await paper("second");
+  expect(at.asked.filter((one) => one !== "/sw.js")).toEqual([]);
+});

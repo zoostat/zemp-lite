@@ -30,6 +30,12 @@ async function empty(page: Page): Promise<void> {
     for await (const name of root.keys()) names.push(name);
     for (const name of names) await root.removeEntry(name, { recursive: true });
     localStorage.clear();
+    // And what the browser keeps of the app itself (release 0.4, step 18): a profile on disk
+    // would otherwise open the next test on the build an earlier run had kept.
+    for (const keeper of (await navigator.serviceWorker?.getRegistrations()) ?? []) {
+      await keeper.unregister();
+    }
+    for (const name of await caches.keys()) await caches.delete(name);
   });
   await page.unroute("**/empty-the-storage");
 }

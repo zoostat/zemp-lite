@@ -150,3 +150,14 @@ Step 6 `[engine]` kept every script's latest run in Plots, in groups by script, 
 
 **For the owner to decide.** Nothing.
 
+## 13 December 2026: release 0.4, step 18: working with no network once loaded
+
+**Done, step 18 `[engine]`** (#247, K2; R13; the owner: "Continue with step 18", on model 1 at high effort). Once Zemp Lite has been opened in a browser it opens there again with no network: the browser keeps the release's own files, each only when it is the file the build lists by its digest, and a file that is wrong is asked for afresh and otherwise refused, with nothing of that release used. A newer release is fetched in the background and replaces the old one whole; a window that is open keeps its own until it is loaded again, and the foot then offers **Newer version ready: load again**. With no network the foot says **No network**, and running a script, Help and its pictures go on working; Paper does once a paper has been opened (step 19 fetches it beforehand). Settings, This browser, has a line **Zemp Lite itself**. The checks of the address are ten, the tenth with the network cut, and the check after a deployment compares every file at the address with the list.
+
+**Beside the step.** The machine's `wasm-bindgen` had become 0.2.130 (the Zeff repository's); the pinned 0.2.129 is installed in a folder of its own and the two builds look there too (its own commit).
+
+**Green.** The whole routine in both browsers, at its third run: 909 unit tests; 1,282 browser tests passed and 4 skipped by design; 94 native tests; the eleven samples identical; the tools' own tests, the keeper's 23 among them. (The first run stopped at the binding tool; the second passed 1,274 browser tests and failed 6 older ones that watch or answer the page's requests, mended with their reasons beside them, decisions point 14.) The new tests repeated four times in each browser: 48 of 48. The address checks against the build served on this machine: ten of ten in Chromium, the new one, with the network cut, in WebKit too; the two that measure files as they travel cannot pass in WebKit over a plain local connection, as before, and are for the addresses.
+
+**Next.** Step 19 `[engine]`, the Paper module fetched in the background — model 2 · high.
+
+**For the owner to decide.** Nothing. To know: after a deployment a browser that already holds Zemp Lite shows the release it holds once more, and the new one from the next loading of the page; the foot says so.

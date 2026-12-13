@@ -1,0 +1,244 @@
+// A host of the tests' own, for the tests of working with no network (release 0.4, step 18).
+// The preview the other tests are served by holds one build and is always there; these tests
+// need a host that changes what it serves (a newer release, a release from before the keeper,
+// a file answered with something else) and that can be cut off. It answers as the host does:
+// every answer with the isolation headers of `public/_headers`, a built file as never
+// changing, an address under `/assets/` that holds no file as "not yet", any other address
+// that holds no file with the app's page, and the keeper to be asked for afresh.
+import { readFileSync } from "node:fs";
+import http from "node:http";
+import type { AddressInfo, Socket } from "node:net";
+import { fileURLToPath } from "node:url";
+import { filesOf, keeperOf, releaseOf, type Release } from "../../tools/keep-lib.mjs";
+
+const root = (path: string) => fileURLToPath(new URL(`../../${path}`, import.meta.url));
+
+/** The version the build says, as `package.json` has it. */
+export const VERSION = (
+  JSON.parse(readFileSync(root("package.json"), "utf8")) as { version: string }
+).version;
+
+/** The headers of one block of the host's headers file. */
+function hostHeaders(block: string): Record<string, string> {
+  const headers: Record<string, string> = {};
+  let inBlock = false;
+  for (const line of readFileSync(root("public/_headers"), "utf8").split("\n")) {
+    if (line.trim() === "" || line.trimStart().startsWith("#")) continue;
+    if (!/^\s/.test(line)) {
+      inBlock = line.trim() === block;
+      continue;
+    }
+    const at = line.indexOf(":");
+    if (inBlock && at > 0) headers[line.slice(0, at).trim()] = line.slice(at + 1).trim();
+  }
+  return headers;
+}
+
+const ISOLATION = hostHeaders("/*");
+const BUILT = hostHeaders("/assets/*");
+const KEEPER = hostHeaders("/sw.js");
+
+const TYPES: Record<string, string> = {
+  html: "text/html; charset=utf-8",
+  js: "text/javascript",
+  css: "text/css",
+  wasm: "application/wasm",
+  woff2: "font/woff2",
+  otf: "font/otf",
+  ttf: "font/ttf",
+  webp: "image/webp",
+  png: "image/png",
+  svg: "image/svg+xml",
+};
+const typeOf = (address: string) =>
+  TYPES[address.endsWith("/") ? "html" : address.slice(address.lastIndexOf(".") + 1)] ??
+  "application/octet-stream";
+
+/** What a host serves: the files by address, and the keeper, where the release has one. */
+export interface Served {
+  files: Map<string, Buffer>;
+  keeper: string | null;
+  /** The release as its keeper lists it; `null` for a release from before the keeper. */
+  release: Release | null;
+}
+
+let read: Map<string, Buffer> | null = null;
+
+/** The files of the build the tests run against, by address, read once. */
+export function built(): Map<string, Buffer> {
+  read ??= filesOf(root("dist"));
+  return new Map(read);
+}
+
+/** These files as a release a browser can keep: the page told its id, the keeper with its list. */
+export function releaseFrom(files: Map<string, Buffer>, version: string = VERSION): Served {
+  const { release, page } = releaseOf(files, version);
+  const told = new Map(files);
+  told.set("/", page);
+  return { files: told, keeper: keeperOf(release, ISOLATION), release };
+}
+
+/** These files as a release from before the keeper (0.3.2): the page told no id, and no keeper. */
+export function beforeTheKeeper(files: Map<string, Buffer>): Served {
+  const page = files.get("/");
+  if (page === undefined) throw new Error("the build has no page at its root");
+  const untold = page
+    .toString("utf8")
+    .replace(
+      /<meta name="zemp-release" content="[0-9a-f]*" \/>/,
+      '<meta name="zemp-release" content="" />',
+    );
+  const told = new Map(files);
+  told.set("/", Buffer.from(untold, "utf8"));
+  return { files: told, keeper: null, release: null };
+}
+
+/**
+ * Another build of the same app, which says another version: the app's script says it, so the
+ * script is another file under another name, and so is every script and page that names it,
+ * as a build would have made them. Every other file is the same file under the same name.
+ */
+export function anotherBuild(files: Map<string, Buffer>, version: string): Map<string, Buffer> {
+  const page = files.get("/")?.toString("utf8");
+  const entry = page === undefined ? null : /src="(\/assets\/app-[^"]+\.js)"/.exec(page);
+  if (page === undefined || entry === null) throw new Error("the page names no script of the app");
+  const base = (address: string) => address.slice(address.lastIndexOf("/") + 1);
+  const again = (address: string) => address.replace(/\.js$/, `-${version.replace(/\W/g, "")}.js`);
+  const texts = new Map<string, string>();
+  for (const [address, bytes] of files) {
+    if (address.endsWith(".js") && address.startsWith("/assets/")) {
+      texts.set(address, bytes.toString("utf8"));
+    }
+  }
+  // The app's script changes; then whatever names a script that changed changes too.
+  const renamed = new Map<string, string>([[entry[1] as string, again(entry[1] as string)]]);
+  for (let grew = true; grew;) {
+    grew = false;
+    for (const [address, text] of texts) {
+      if (renamed.has(address)) continue;
+      if ([...renamed.keys()].some((old) => text.includes(base(old)))) {
+        renamed.set(address, again(address));
+        grew = true;
+      }
+    }
+  }
+  const renaming = (text: string) =>
+    [...renamed].reduce((now, [old, next]) => now.split(base(old)).join(base(next)), text);
+  const made = new Map<string, Buffer>();
+  for (const [address, bytes] of files) {
+    if (address === "/") {
+      made.set(address, Buffer.from(renaming(page), "utf8"));
+    } else if (renamed.has(address)) {
+      let text = renaming(texts.get(address) as string);
+      if (address === entry[1]) {
+        if (!text.includes(VERSION)) throw new Error("the app's script does not say its version");
+        text = text.split(VERSION).join(version);
+      }
+      made.set(renamed.get(address) as string, Buffer.from(text, "utf8"));
+    } else {
+      made.set(address, bytes);
+    }
+  }
+  return made;
+}
+
+/** A host that serves a release at an address of its own, until it is closed. */
+export class Host {
+  /** What is served now. */
+  served: Served;
+  /** Addresses answered with other bytes than the file's, as the host sends a built file. */
+  readonly wrong = new Map<string, Buffer>();
+  /** Every address asked for, in order, whether or not it was answered. */
+  readonly asked: string[] = [];
+  #cut = false;
+  readonly #server: http.Server;
+  readonly #sockets = new Set<Socket>();
+
+  private constructor(served: Served) {
+    this.served = served;
+    this.#server = http.createServer((request, response) => {
+      const asked = new URL(request.url ?? "/", "http://host").pathname;
+      this.asked.push(asked);
+      if (this.#cut) {
+        request.socket.destroy();
+        return;
+      }
+      this.#answer(asked, request.method === "HEAD", response);
+    });
+    this.#server.on("connection", (socket) => {
+      this.#sockets.add(socket);
+      socket.on("close", () => this.#sockets.delete(socket));
+    });
+  }
+
+  static async start(served: Served): Promise<Host> {
+    const host = new Host(served);
+    await new Promise<void>((done) => host.#server.listen(0, "127.0.0.1", done));
+    return host;
+  }
+
+  /** The address of the app at this host. */
+  get address(): string {
+    return `http://127.0.0.1:${(this.#server.address() as AddressInfo).port}/`;
+  }
+
+  /** Cut the host off: nothing asked of it is answered, and what was being sent stops. */
+  cut(): void {
+    this.#cut = true;
+    for (const socket of this.#sockets) socket.destroy();
+  }
+
+  /** Bring the host back. */
+  mend(): void {
+    this.#cut = false;
+  }
+
+  /** How often an address has been asked for. */
+  times(address: string): number {
+    return this.asked.filter((one) => one === address).length;
+  }
+
+  async close(): Promise<void> {
+    for (const socket of this.#sockets) socket.destroy();
+    await new Promise((done) => this.#server.close(done));
+  }
+
+  #answer(asked: string, head: boolean, response: http.ServerResponse): void {
+    const send = (status: number, headers: Record<string, string>, body: Buffer | string) => {
+      response.writeHead(status, {
+        ...ISOLATION,
+        ...headers,
+        "Content-Length": Buffer.byteLength(body),
+      });
+      response.end(head ? undefined : body);
+    };
+    const { files, keeper } = this.served;
+    if (asked === "/sw.js" && keeper !== null) {
+      send(200, { ...KEEPER, "Content-Type": "text/javascript" }, keeper);
+      return;
+    }
+    const address = files.has(asked)
+      ? asked
+      : asked.endsWith("/index.html") && files.has(asked.slice(0, -"index.html".length))
+        ? asked.slice(0, -"index.html".length)
+        : files.has(`${asked}.html`)
+          ? `${asked}.html`
+          : null;
+    const built = asked.startsWith("/assets/") ? BUILT : {};
+    const other = this.wrong.get(asked);
+    if (other !== undefined) {
+      send(200, { ...built, "Content-Type": typeOf(asked) }, other);
+    } else if (address !== null) {
+      send(200, { ...built, "Content-Type": typeOf(address) }, files.get(address) as Buffer);
+    } else if (asked.startsWith("/assets/")) {
+      send(
+        503,
+        { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" },
+        "This file is not at this place of the host yet.\n",
+      );
+    } else {
+      // An address that holds no file: the host answers with the app's page.
+      send(200, { "Content-Type": TYPES["html"] as string }, files.get("/") as Buffer);
+    }
+  }
+}

@@ -27,6 +27,7 @@
   import Watermark from "../theme/Watermark.svelte";
   import { FACTS, megabytes } from "./facts";
   import FrontBar from "./FrontBar.svelte";
+  import NetworkNote from "./NetworkNote.svelte";
   import { came, glided, marked, reached, type Came, type State } from "./start";
   import { ENGINE, ENGINE_BYTES, ENGINE_SHA256, VERSION, shown as versionShown } from "./version";
 
@@ -313,6 +314,7 @@
     >
     <span>Apache 2.0 licence</span>
     <a class="counted" href="/counted.html">What is counted</a>
+    <NetworkNote />
     <span class="gap"></span>
     <span class="report">Something wrong? In a project, ⌘K → <b>Report a problem</b></span>
   </footer>

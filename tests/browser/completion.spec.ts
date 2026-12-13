@@ -307,8 +307,12 @@ test("a name taken replaces the whole word, comes first the next time, and nothi
   await scratch(page, press);
   await newLine(page);
   // From here on, nothing is fetched: the names are the engine's, which is in the browser.
+  // (The keeper's own script, which the app asks for once when it has started and come to
+  // rest, release 0.4, step 18, is no part of completing a name, and may fall here.)
   const fetched: string[] = [];
-  page.on("request", (request) => fetched.push(request.url()));
+  page.on("request", (request) => {
+    if (new URL(request.url()).pathname !== "/sw.js") fetched.push(request.url());
+  });
   // Asked for in the middle of a word, the list is of the place; the name taken replaces
   // the word whole, with its letters after the cursor.
   await page.keyboard.type("wages.xx");

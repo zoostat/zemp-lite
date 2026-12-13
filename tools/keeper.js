@@ -1,0 +1,322 @@
+// The keeper: the part of Zemp Lite that the browser runs beside the page (a service worker),
+// so that the app works with no network once loaded (release 0.4, step 18; open decision
+// #247, K2; risk R13). The build writes this file out as `/sw.js` with the release's list put
+// in (`tools/keep-lib.mjs`): every file of the release by its address, with its size and its
+// SHA-256, and the headers of `public/_headers`, which make the page cross-origin isolated.
+//
+// What it keeps. When a browser first has this file, the keeper fetches every file the app
+// needs to start, run a script and show Help, and keeps each only when its digest is the one
+// the list gives: a file the host answered with something else (its own page in place of a
+// file, R13) is asked for once more, past whatever the browser had kept by itself, and if it
+// is wrong again nothing of this release is used: the keeper is not installed, and the browser
+// tries again at a later visit. The Paper module and its fonts are large and are not fetched
+// here; they are kept, checked in the same way, when a paper first asks for them.
+//
+// A release is kept whole, under a name of its own, and never mixed with another. A newer
+// release is a newer copy of this file: the browser sees that it has changed, the new keeper
+// keeps the new release beside the old one and then answers for the site. A window that is
+// open goes on with the release it was opened with, each of whose files is still kept; a page
+// loaded after that is the new release. A window says which release it holds by a lock of the
+// browser's that it keeps while it is open (`index.html`), and a release that no window holds,
+// other than the newest, is removed when a page asks for the tidying.
+//
+// What it answers. The app's page and every file of a kept release, from what is kept, with
+// the host's headers; a file of the list that is not yet kept is fetched from the host and
+// passed on as it comes, and kept if it is the right file; anything else is left to the
+// browser as if the keeper were not there.
+
+/* global __RELEASE__, __HOST_HEADERS__ */
+const RELEASE = __RELEASE__;
+const HEADERS = __HOST_HEADERS__;
+
+/** The name a release is kept under: this prefix, then the release's id. */
+const PREFIX = "zemp-lite-kept-";
+const NAME = PREFIX + RELEASE.id;
+/** The lock a window, or a keeper at work, holds for its release: this prefix, then the id. */
+const LOCK = "zemp-lite-release-";
+/** The header a kept file carries: the digest it was checked against. */
+const CHECKED = "X-Zemp-Sha256";
+
+/** The type each kind of file is answered as. The build refuses a file of any other kind. */
+const TYPES = {
+  html: "text/html; charset=utf-8",
+  js: "text/javascript; charset=utf-8",
+  css: "text/css; charset=utf-8",
+  wasm: "application/wasm",
+  woff2: "font/woff2",
+  otf: "font/otf",
+  ttf: "font/ttf",
+  webp: "image/webp",
+  png: "image/png",
+  svg: "image/svg+xml",
+};
+
+const FILES = new Map(RELEASE.files.map((file) => [file.path, file]));
+
+/** How many files are fetched at a time while a release is kept. */
+const AT_ONCE = 4;
+
+const hex = (digest) =>
+  [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+
+/** The type of the file at an address: a folder's address is its page. */
+function typeOf(path) {
+  const ending = path.endsWith("/") ? "html" : path.slice(path.lastIndexOf(".") + 1);
+  return TYPES[ending];
+}
+
+/**
+ * The file of the list an address asks for, or `null`. A folder is asked for by its own
+ * address or as its `index.html`; a page, as the host also answers it, without its ending.
+ */
+function listed(pathname) {
+  if (FILES.has(pathname)) return pathname;
+  if (pathname.endsWith("/index.html")) {
+    const folder = pathname.slice(0, -"index.html".length);
+    if (FILES.has(folder)) return folder;
+  }
+  if (FILES.has(`${pathname}.html`)) return `${pathname}.html`;
+  return null;
+}
+
+/** A kept file as it is answered: the bytes that were checked, with the host's headers. */
+function answerOf(file, bytes) {
+  const headers = new Headers(HEADERS);
+  headers.set("Content-Type", typeOf(file.path));
+  headers.set("Content-Length", String(bytes.byteLength));
+  headers.set(CHECKED, file.sha256);
+  return new Response(bytes, { status: 200, headers });
+}
+
+/** Whether these bytes are the file: the digest the list gives, and no other. */
+async function isFile(file, bytes) {
+  return hex(await crypto.subtle.digest("SHA-256", bytes)) === file.sha256;
+}
+
+/** The file as a release already kept has it, checked when it was kept; or `null`. */
+async function keptElsewhere(file) {
+  for (const name of await caches.keys()) {
+    if (!name.startsWith(PREFIX) || name === NAME) continue;
+    const found = await (await caches.open(name)).match(file.path);
+    if (found !== undefined && found.headers.get(CHECKED) === file.sha256) return found;
+  }
+  return null;
+}
+
+/**
+ * The file from the host, if what the host sends is the file: `how` is the browser's own
+ * keeping used as usual, or passed over. Throws where the host does not answer with a file.
+ */
+async function fromHost(file, how) {
+  const answer = await fetch(file.path, { cache: how });
+  if (!answer.ok) {
+    throw new Error(`${file.path} could not be fetched: the host answered ${answer.status}`);
+  }
+  const bytes = await answer.arrayBuffer();
+  return (await isFile(file, bytes)) ? bytes : null;
+}
+
+/** Keep one file of this release, unless it is kept already. */
+async function keep(cache, file) {
+  const have = await cache.match(file.path);
+  if (have !== undefined && have.headers.get(CHECKED) === file.sha256) return;
+  const elsewhere = await keptElsewhere(file);
+  if (elsewhere !== null) {
+    await cache.put(file.path, elsewhere);
+    return;
+  }
+  // What the browser kept by itself may be the wrong file, told to be kept for a year (R13):
+  // the host is asked once more, past it.
+  const bytes = (await fromHost(file, "default")) ?? (await fromHost(file, "reload"));
+  if (bytes === null) {
+    throw new Error(`${file.path} is not the file of this release: its digest differs`);
+  }
+  await cache.put(file.path, answerOf(file, bytes));
+}
+
+/**
+ * Keep every file the app starts with, a few at a time. Throws where one cannot be kept, and
+ * then nothing of the release is left: the fetching in hand is first let end, so that nothing
+ * is written after the keeper has given up (WebKit was seen to lose track of files written so),
+ * and what this try kept is removed, unless the release was already kept before it. Last,
+ * every file is looked for where it was put: a release is kept whole, or the keeping fails.
+ */
+async function keepAll() {
+  const before = (await caches.keys()).includes(NAME);
+  const cache = await caches.open(NAME);
+  const wanted = RELEASE.files.filter((file) => file.start);
+  let next = 0;
+  let failed = null;
+  const one = async () => {
+    while (next < wanted.length && failed === null) {
+      const file = wanted[next];
+      next += 1;
+      try {
+        await keep(cache, file);
+      } catch (error) {
+        failed = failed ?? error;
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: AT_ONCE }, one));
+  if (failed === null) {
+    const have = new Set((await cache.keys()).map((request) => new URL(request.url).pathname));
+    const missing = wanted.find((file) => !have.has(file.path));
+    if (missing !== undefined) failed = new Error(`${missing.path} was fetched and is not kept`);
+  }
+  if (failed !== null) {
+    if (!before) await caches.delete(NAME);
+    throw failed;
+  }
+}
+
+/** Do `work` holding this release's lock, where the browser has locks. */
+function holding(work) {
+  const locks = self.navigator && self.navigator.locks;
+  return locks ? locks.request(LOCK + RELEASE.id, { mode: "shared" }, work) : work();
+}
+
+/** The releases a window, or a keeper at work, holds; `null` where the browser cannot say. */
+async function held() {
+  const locks = self.navigator && self.navigator.locks;
+  if (!locks) return null;
+  try {
+    const names = (await locks.query()).held.map((lock) => lock.name);
+    return new Set(names.filter((name) => name.startsWith(LOCK)));
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Remove every kept release that is not this one and that no window holds. Where the browser
+ * cannot say what is held, nothing is removed here: the next keeper removes it as it takes over.
+ */
+async function tidy() {
+  const holds = await held();
+  if (holds === null) return;
+  for (const name of await caches.keys()) {
+    if (!name.startsWith(PREFIX) || name === NAME) continue;
+    if (!holds.has(LOCK + name.slice(PREFIX.length))) await caches.delete(name);
+  }
+}
+
+/** What is kept: this release's id, every release kept, and the bytes they hold. */
+async function state() {
+  const releases = [];
+  let bytes = 0;
+  for (const name of await caches.keys()) {
+    if (!name.startsWith(PREFIX)) continue;
+    releases.push(name.slice(PREFIX.length));
+    for (const kept of await (await caches.open(name)).matchAll()) {
+      bytes += Number(kept.headers.get("Content-Length")) || 0;
+    }
+  }
+  return { release: RELEASE.id, version: RELEASE.version, releases, bytes };
+}
+
+/** A file of this release that is not kept yet: passed on as it comes, and kept if it is right. */
+async function passedOn(file, request, event) {
+  const answer = await fetch(request);
+  if (answer.ok && answer.status === 200) {
+    const copy = answer.clone();
+    event.waitUntil(
+      (async () => {
+        const bytes = await copy.arrayBuffer();
+        if (!(await isFile(file, bytes))) return;
+        await (await caches.open(NAME)).put(file.path, answerOf(file, bytes));
+      })().catch(() => {}),
+    );
+  }
+  return answer;
+}
+
+/** The answer for a file of this release: what is kept, or the host's. */
+async function ofThisRelease(file, request, event) {
+  const kept = await (await caches.open(NAME)).match(file.path);
+  if (kept !== undefined && kept.headers.get(CHECKED) === file.sha256) return kept;
+  return passedOn(file, request, event);
+}
+
+/** The answer for a built file of another release: a window still open on it asks. */
+async function ofAnotherRelease(pathname, request) {
+  for (const name of await caches.keys()) {
+    if (!name.startsWith(PREFIX) || name === NAME) continue;
+    const kept = await (await caches.open(name)).match(pathname);
+    if (kept !== undefined) return kept;
+  }
+  return fetch(request);
+}
+
+let nowActive = () => {};
+const active = new Promise((done) => {
+  nowActive = done;
+});
+const soon = (ms) => new Promise((done) => setTimeout(done, ms));
+
+self.addEventListener("install", (event) => {
+  // The release's lock is held from the first file kept until this keeper answers for the
+  // site, so that the keeper before it, asked to tidy meanwhile, leaves the new release alone.
+  event.waitUntil(
+    new Promise((done, failed) => {
+      Promise.resolve(
+        holding(async () => {
+          try {
+            await keepAll();
+            await self.skipWaiting();
+          } catch (error) {
+            failed(error);
+            return;
+          }
+          done();
+          await Promise.race([active, soon(15000)]);
+        }),
+      ).catch(failed);
+    }),
+  );
+});
+
+self.addEventListener("activate", (event) => {
+  nowActive();
+  // A window already open is answered from here on: one opened before anything was kept can
+  // then go on with no network, and one of an older release finds its files where they are.
+  event.waitUntil(
+    (async () => {
+      // A browser without locks cannot say which windows are open: there the keeper before
+      // this one is replaced with everything it kept.
+      if (!(self.navigator && self.navigator.locks)) {
+        for (const name of await caches.keys()) {
+          if (name.startsWith(PREFIX) && name !== NAME) await caches.delete(name);
+        }
+      }
+      await self.clients.claim();
+    })(),
+  );
+});
+
+self.addEventListener("fetch", (event) => {
+  const request = event.request;
+  if (request.method !== "GET" || request.headers.has("range")) return;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
+  const path = listed(url.pathname);
+  if (path !== null) {
+    event.respondWith(ofThisRelease(FILES.get(path), request, event));
+  } else if (url.pathname.startsWith("/assets/")) {
+    event.respondWith(ofAnotherRelease(url.pathname, request));
+  }
+});
+
+self.addEventListener("message", (event) => {
+  const asked = event.data && event.data.zemp;
+  const port = event.ports && event.ports[0];
+  if (asked === "state") {
+    event.waitUntil(state().then((said) => port && port.postMessage(said)));
+  } else if (asked === "tidy") {
+    event.waitUntil(
+      tidy()
+        .then(state)
+        .then((said) => port && port.postMessage(said)),
+    );
+  }
+});

@@ -8,6 +8,7 @@ import { startTheme } from "./theme/theme.svelte";
 import { startClosing } from "./theme/brackets.svelte";
 import { startEditing } from "./theme/editing.svelte";
 import { startTextSize } from "./theme/textsize.svelte";
+import { startNetwork } from "./app/offline.svelte";
 
 const target = document.getElementById("app");
 if (target === null) {
@@ -19,5 +20,6 @@ startCodeSize();
 startClosing();
 startEditing();
 startTextSize();
+startNetwork();
 
 export default mount(App, { target });

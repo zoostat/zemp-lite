@@ -23,7 +23,9 @@
   import { exportedWords, exportedZips } from "./export-all";
   import { isMac } from "./mac";
   import { SCRATCH } from "../project/projects";
-  import { usedOf } from "./projects-list";
+  import { keptWords as appWords, withoutTheApp } from "./offline";
+  import { keptBytes, offline } from "./offline.svelte";
+  import { sizeOf, usedOf } from "./projects-list";
   import { ENGINE, VERSION, shown } from "./version";
   import type { Workspace } from "./workspace-state.svelte";
 
@@ -126,12 +128,17 @@
       kept = null;
     }
     try {
-      used = usedOf(await navigator.storage?.estimate?.());
+      // What the keeper holds of the app itself is said on a line of its own (step 18).
+      const [estimate, app] = await Promise.all([navigator.storage?.estimate?.(), keptBytes()]);
+      used = usedOf(withoutTheApp(estimate, app));
     } catch {
       used = null;
     }
   }
   void measure();
+
+  // Zemp Lite itself: whether the browser keeps it, so that it opens with no network.
+  const app = $derived(appWords(offline.kept, offline.newer));
 
   const keptWords = $derived.by(() => {
     if (kept === null) return "";
@@ -446,6 +453,15 @@
                   <span class="dot warn" aria-hidden="true"></span>The browser has not agreed to
                   keep them, and may clear them when the computer runs short of room
                 {/if}
+              </dd>
+            </div>
+            <div>
+              <dt>Zemp Lite itself</dt>
+              <dd data-testid="settings-app" data-kept={offline.kept}>
+                <span class="dot" class:ok={app.good} class:warn={!app.good} aria-hidden="true"
+                ></span>{app.words}{offline.kept === "kept" && offline.bytes > 0
+                  ? ` (${sizeOf(offline.bytes)})`
+                  : ""}
               </dd>
             </div>
           </dl>

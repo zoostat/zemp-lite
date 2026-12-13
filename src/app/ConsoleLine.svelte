@@ -16,6 +16,8 @@
   import { isMac } from "./mac";
   import { narrowed, onOneLine } from "./ranlist";
   import { typedIn } from "./pairs";
+  import NetworkNote from "./NetworkNote.svelte";
+  import { offline } from "./offline.svelte";
   import type { Workspace } from "./workspace-state.svelte";
 
   let { workspace }: { workspace: Workspace } = $props();
@@ -365,6 +367,9 @@
         <button class="export" onclick={() => void workspace.exportProject()}>Export project</button
         >
       </span>
+    {/if}
+    {#if !offline.network || offline.newer}
+      <span class="part net"><NetworkNote before={() => workspace.settle()} /></span>
     {/if}
     <span class="part engine" data-testid="foot-engine"
       ><span>Zeff {workspace.engineVersion ?? "…"}</span><span class="where"

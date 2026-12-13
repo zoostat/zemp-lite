@@ -333,6 +333,59 @@ async function look() {
     packedSaid += `; the ${fonts.length} fonts of a paper as ${fontsPacked} bytes packed of ${fontsWhole}`;
   }
 
+  // The keeper, which keeps the app for a visit with no network (release 0.4, step 18; open
+  // decision #247, K2; risk R13). It is a script at the root, with the isolation headers, to
+  // be asked for afresh at each visit and never kept as a built file is; the release it lists
+  // is the one the app's page says it is of; and every file of its list is at its address and
+  // is that file, by its size and its digest. A file that differed (a page the host rewrote
+  // as it sent it, a file of another build) would stop every visitor's browser keeping the
+  // release: the app would go on needing the network, and nothing would say so.
+  let keptSaid = "";
+  const keeper = await fetched(new URL("sw.js", base));
+  const keeperText = await keeper.text();
+  const listed = /^const RELEASE = (\{.*\});$/m.exec(keeperText);
+  if (keeper.status !== 200) {
+    problems.push(`the keeper (sw.js) answered ${keeper.status}, not 200`);
+  } else if (!/javascript/.test(keeper.headers.get("content-type") ?? "") || listed === null) {
+    problems.push(
+      `the keeper (sw.js) was not answered with the keeper's script (it was sent as \`${keeper.headers.get("content-type")}\`)`,
+    );
+  } else {
+    holds("the keeper", keeper);
+    const how = keeper.headers.get("cache-control") ?? "";
+    if (!/\bno-cache\b/.test(how) || /immutable/.test(how)) {
+      problems.push(
+        `the keeper: a browser may keep it and not ask afresh (\`cache-control\` is ${how === "" ? "missing" : `\`${how}\``}, not \`no-cache\`)`,
+      );
+    }
+    const release = JSON.parse(listed[1]);
+    const told = /<meta name="zemp-release" content="([0-9a-f]*)"/.exec(appHtml)?.[1] ?? "";
+    if (told !== release.id) {
+      problems.push(
+        `the app's page says it is of release \`${told}\`, and the keeper lists release \`${release.id}\``,
+      );
+    }
+    let right = 0;
+    for (const file of release.files) {
+      const answer = await fetched(new URL(file.path.slice(1), base));
+      const bytes = Buffer.from(await answer.arrayBuffer());
+      checked += 1;
+      if (answer.status !== 200) {
+        problems.push(`${file.path}, which the keeper lists: answered ${answer.status}, not 200`);
+      } else if (
+        bytes.length !== file.bytes ||
+        createHash("sha256").update(bytes).digest("hex") !== file.sha256
+      ) {
+        problems.push(
+          `${file.path}, which the keeper lists: what the host sends is not the file of the list (${bytes.length} bytes, where the list has ${file.bytes}): no browser would keep the release`,
+        );
+      } else {
+        right += 1;
+      }
+    }
+    keptSaid = `; the keeper lists the ${release.files.length} files of release ${release.id}, ${right} of them at their addresses with the list's digests`;
+  }
+
   // Every answer that carries a tag (`etag` or `last-modified`), asked for again as a browser
   // that has it asks: it must be answered "not modified", and that answer too must carry the
   // isolation headers, which is what a host can get wrong. An answer with no tag is fetched
@@ -352,7 +405,7 @@ async function look() {
   return {
     problems,
     whole: engines.length > 0 && papers.length > 0 && fonts.length > 0 && worker.length > 0,
-    said: `${checked} answers, the app's page and the page at app/ that goes on to it, ${seen.size} files (the workers, the engine's WebAssembly, the Paper module's and its fonts among them) and ${revalidated} answered "not modified" when asked again${pageTagged ? "" : " (the page carries no tag, so it is fetched whole each time)"}, each with the isolation headers; ${absent} addresses under assets/ that hold no file answered as no file, not to be kept${packedSaid}`,
+    said: `${checked} answers, the app's page and the page at app/ that goes on to it, ${seen.size} files (the workers, the engine's WebAssembly, the Paper module's and its fonts among them) and ${revalidated} answered "not modified" when asked again${pageTagged ? "" : " (the page carries no tag, so it is fetched whole each time)"}, each with the isolation headers; ${absent} addresses under assets/ that hold no file answered as no file, not to be kept${packedSaid}${keptSaid}`,
   };
 }
 
