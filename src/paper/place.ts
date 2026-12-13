@@ -103,6 +103,7 @@ export const megabytes = (bytes: number): string => `${(bytes / 1_000_000).toFix
 export type Fetching =
   | { state: "waiting" }
   | { state: "fetching"; progress: Progress | null }
+  | { state: "starting" }
   | { state: "ready"; typst: string }
   | { state: "failed"; message: string };
 
@@ -120,6 +121,8 @@ export function fetchingWords(fetching: Fetching, travels: number | null): strin
       const done = fetching.progress === null ? 0 : share(fetching.progress);
       return `Fetching Typst${size}: ${done}%. This browser keeps it afterwards.`;
     }
+    case "starting":
+      return "Starting Typst, which this browser already has.";
     case "ready":
       return `Typst ${fetching.typst} is ready.`;
     case "failed":

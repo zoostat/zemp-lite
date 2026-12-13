@@ -254,27 +254,34 @@ test("the arrows move through the list, Enter opens the marked or the name as ty
   await expect(field(page)).toHaveValue("");
 });
 
-test("no request leaves the page while one types and opens what was found", async ({
-  page,
-  press,
-}) => {
-  await scratch(page, press);
-  // (The keeper's own script, which the app asks for once when it has started and come to
-  // rest, release 0.4, step 18, is no part of a search, and may fall here.)
-  const asked: string[] = [];
-  page.on("request", (request) => {
-    if (new URL(request.url()).pathname !== "/sw.js") asked.push(request.url());
+test.describe("in a browser saving data", () => {
+  // In a browser saving data: the app then fetches nothing of its own accord once it has
+  // started (the Paper module is fetched ahead otherwise, release 0.4, step 19, held in
+  // `paper-ahead.spec.ts`), so that whatever this test hears asked is its own subject's.
+  test.use({ saveData: true });
+
+  test("no request leaves the page while one types and opens what was found", async ({
+    page,
+    press,
+  }) => {
+    await scratch(page, press);
+    // (The keeper's own script, which the app asks for once when it has started and come to
+    // rest, release 0.4, step 18, is no part of a search, and may fall here.)
+    const asked: string[] = [];
+    page.on("request", (request) => {
+      if (new URL(request.url()).pathname !== "/sw.js") asked.push(request.url());
+    });
+    for (const word of ["regression", "lm", "W02", "xtreg", "sumnary"]) {
+      await field(page).fill("");
+      await field(page).pressSequentially(word);
+      await expect(list(page)).toBeVisible();
+    }
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("Enter");
+    // The first found is one of the two functions `summary` names: its own page.
+    await expect(title(page)).toHaveText("of a frame");
+    expect(asked).toEqual([]);
   });
-  for (const word of ["regression", "lm", "W02", "xtreg", "sumnary"]) {
-    await field(page).fill("");
-    await field(page).pressSequentially(word);
-    await expect(list(page)).toBeVisible();
-  }
-  await page.keyboard.press("ArrowDown");
-  await page.keyboard.press("Enter");
-  // The first found is one of the two functions `summary` names: its own page.
-  await expect(title(page)).toHaveText("of a frame");
-  expect(asked).toEqual([]);
 });
 
 for (const theme of ["light", "dark"] as const) {

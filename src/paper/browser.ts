@@ -34,6 +34,37 @@ export const FILES: Carried[] = [
 
 let started = 0;
 
+/** What the keeper keeps a release under, and the header of a file it checked (`tools/keeper.js`). */
+const KEPT = "zemp-lite-kept-";
+const CHECKED = "X-Zemp-Sha256";
+
+/**
+ * Whether the keeper keeps every file of the module with this page's release, each checked
+ * against the build's digest when it was kept: then nothing need be fetched ahead. Nothing is
+ * opened where the release is not kept, so that nothing is made in the browser's store.
+ */
+export async function keptAlready(): Promise<boolean> {
+  if (typeof caches === "undefined") return false;
+  const id = document.querySelector('meta[name="zemp-release"]')?.getAttribute("content") ?? "";
+  if (id === "" || !(await caches.has(KEPT + id))) return false;
+  const cache = await caches.open(KEPT + id);
+  for (const file of FILES) {
+    const kept = await cache.match(new URL(file.url, location.href).pathname);
+    if (file.sha256 === null || kept?.headers.get(CHECKED) !== file.sha256) return false;
+  }
+  return true;
+}
+
+/**
+ * Fetch the module and its fonts ahead of a paper (release 0.4, step 19): each checked against
+ * the build's digest, and kept by the browser; nothing is started. Where the keeper keeps them
+ * already, nothing is fetched. Throws where a file does not arrive or is not the build's.
+ */
+export async function fetchAhead(tell?: (progress: Progress) => void): Promise<void> {
+  if (await keptAlready()) return;
+  await fetchAll(FILES, (url) => fetch(url), tell);
+}
+
 /**
  * Fetch the module and its fonts, telling how far the fetching has gone, check each against
  * the build's digest, start the worker and give it the fonts. The browser has the module's

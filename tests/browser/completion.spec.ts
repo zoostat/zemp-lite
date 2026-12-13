@@ -300,47 +300,54 @@ test("inside a call the frame's variables come first, then the argument names; a
   await expect(names(page)).toHaveText(["engagement", "firms", "sleep", "staff", "wages"]);
 });
 
-test("a name taken replaces the whole word, comes first the next time, and nothing is asked outside the page", async ({
-  page,
-  press,
-}) => {
-  await scratch(page, press);
-  await newLine(page);
-  // From here on, nothing is fetched: the names are the engine's, which is in the browser.
-  // (The keeper's own script, which the app asks for once when it has started and come to
-  // rest, release 0.4, step 18, is no part of completing a name, and may fall here.)
-  const fetched: string[] = [];
-  page.on("request", (request) => {
-    if (new URL(request.url()).pathname !== "/sw.js") fetched.push(request.url());
+test.describe("in a browser saving data", () => {
+  // In a browser saving data: the app then fetches nothing of its own accord once it has
+  // started (the Paper module is fetched ahead otherwise, release 0.4, step 19, held in
+  // `paper-ahead.spec.ts`), so that whatever this test hears asked is its own subject's.
+  test.use({ saveData: true });
+
+  test("a name taken replaces the whole word, comes first the next time, and nothing is asked outside the page", async ({
+    page,
+    press,
+  }) => {
+    await scratch(page, press);
+    await newLine(page);
+    // From here on, nothing is fetched: the names are the engine's, which is in the browser.
+    // (The keeper's own script, which the app asks for once when it has started and come to
+    // rest, release 0.4, step 18, is no part of completing a name, and may fall here.)
+    const fetched: string[] = [];
+    page.on("request", (request) => {
+      if (new URL(request.url()).pathname !== "/sw.js") fetched.push(request.url());
+    });
+    // Asked for in the middle of a word, the list is of the place; the name taken replaces
+    // the word whole, with its letters after the cursor.
+    await page.keyboard.type("wages.xx");
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("ArrowLeft");
+    await page.keyboard.press("ArrowLeft");
+    await page.keyboard.press("Control+Space");
+    await expect(names(page).first()).toHaveText("add");
+    await page.keyboard.type("sk");
+    await expect(names(page)).toHaveText(["skewness"]);
+    await take(page);
+    await expect.poll(() => lastLine(page)).toBe("wages.skewness()");
+    await expect(list(page)).toHaveCount(0);
+    // Taken once, it comes before the methods the script calls and the others.
+    await emptyLine(page);
+    await page.keyboard.type("wages.s");
+    await expect(names(page).first()).toHaveText("skewness");
+    expect((await shown(page)).slice(1, 3)).toEqual(["scatter", "summary"]);
+    // The arrows move the mark, and Return takes the row that is marked.
+    await page.keyboard.type("a");
+    await expect(names(page)).toHaveText(["sample", "save"]);
+    // (The arrow is pressed as a person presses it, a moment after the list is drawn, and the
+    // mark is seen on the second row before Return is pressed: on GitHub's WebKit the arrow
+    // pressed at once fell in the list's first moments, in which it takes no key.)
+    await page.waitForTimeout(200);
+    await page.keyboard.press("ArrowDown");
+    await expect(list(page).getByRole("option").nth(1)).toHaveAttribute("aria-selected", "true");
+    await take(page);
+    await expect.poll(() => lastLine(page)).toBe("wages.save()");
+    expect(fetched).toEqual([]);
   });
-  // Asked for in the middle of a word, the list is of the place; the name taken replaces
-  // the word whole, with its letters after the cursor.
-  await page.keyboard.type("wages.xx");
-  await page.keyboard.press("Escape");
-  await page.keyboard.press("ArrowLeft");
-  await page.keyboard.press("ArrowLeft");
-  await page.keyboard.press("Control+Space");
-  await expect(names(page).first()).toHaveText("add");
-  await page.keyboard.type("sk");
-  await expect(names(page)).toHaveText(["skewness"]);
-  await take(page);
-  await expect.poll(() => lastLine(page)).toBe("wages.skewness()");
-  await expect(list(page)).toHaveCount(0);
-  // Taken once, it comes before the methods the script calls and the others.
-  await emptyLine(page);
-  await page.keyboard.type("wages.s");
-  await expect(names(page).first()).toHaveText("skewness");
-  expect((await shown(page)).slice(1, 3)).toEqual(["scatter", "summary"]);
-  // The arrows move the mark, and Return takes the row that is marked.
-  await page.keyboard.type("a");
-  await expect(names(page)).toHaveText(["sample", "save"]);
-  // (The arrow is pressed as a person presses it, a moment after the list is drawn, and the
-  // mark is seen on the second row before Return is pressed: on GitHub's WebKit the arrow
-  // pressed at once fell in the list's first moments, in which it takes no key.)
-  await page.waitForTimeout(200);
-  await page.keyboard.press("ArrowDown");
-  await expect(list(page).getByRole("option").nth(1)).toHaveAttribute("aria-selected", "true");
-  await take(page);
-  await expect.poll(() => lastLine(page)).toBe("wages.save()");
-  expect(fetched).toEqual([]);
 });

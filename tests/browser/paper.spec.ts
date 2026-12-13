@@ -61,47 +61,53 @@ function askedOfTypst(page: Page): string[] {
   return asked;
 }
 
-test("Paper stands after Plots in the side menu; with no paper the place says what Paper is, and fetches nothing", async ({
-  page,
-  press,
-}) => {
-  const asked = askedOfTypst(page);
-  await scratch(page, press);
-  // The side menu's entries are icons, each with its name for a screen reader (open decision
-  // #245; #33 amended for this menu alone).
-  expect(
-    await places(page)
-      .getByRole("button")
-      .evaluateAll((all) => all.map((one) => one.getAttribute("aria-label"))),
-  ).toEqual(["Script", "Data", "Plots", "Paper", "Help", "Settings", "All projects"]);
-  const word = places(page).getByRole("button", { name: "Paper" });
-  await expect(word).not.toHaveAttribute("aria-current", "page");
-  await press(word);
-  await expect(word).toHaveAttribute("aria-current", "page");
-  // What Paper is, that the project has none, and the offer of one.
-  await expect(none(page).getByRole("heading", { name: "Paper", level: 2 })).toBeVisible();
-  await expect(none(page)).toContainText("A paper is written here as a Typst file (.typ)");
-  await expect(none(page)).toContainText("This project has no paper yet.");
-  await expect(none(page).getByRole("button", { name: "New paper" })).toBeVisible();
-  await expect(source(page)).toHaveCount(0);
-  // The frame of the place: Project and Outline at the left, closed; the page at the right, open.
-  const project = bar(page).getByRole("button", { name: "Project", exact: true });
-  const outline = bar(page).getByRole("button", { name: "Outline", exact: true });
-  const pageLink = bar(page).getByRole("button", { name: "Page", exact: true });
-  await expect(project).toHaveAttribute("aria-pressed", "false");
-  await expect(outline).toHaveAttribute("aria-pressed", "false");
-  await expect(pageLink).toHaveAttribute("aria-pressed", "true");
-  await expect(pageLink).toHaveAttribute("title", "Show or hide the page as Typst sets it");
-  const at = async (target: Locator) => (await target.boundingBox())!.x;
-  expect(await at(project)).toBeLessThan(await at(outline));
-  expect(await at(outline)).toBeLessThan(await at(newPaper(page)));
-  expect(await at(newPaper(page))).toBeLessThan(await at(pageLink));
-  // The top bar names no file, and Typst is not fetched until a paper is open.
-  await expect(page.locator("header .file")).toHaveCount(0);
-  expect(asked).toEqual([]);
-  // Back to the script, as it was.
-  await press(places(page).getByRole("button", { name: "Script" }));
-  await expect.poll(() => scriptText(page)).toMatch(/wages/);
+test.describe("in a browser saving data", () => {
+  // In a browser saving data, where nothing of Paper is fetched until a paper is opened, as
+  // before release 0.4, step 19; the fetching ahead is held in `paper-ahead.spec.ts`.
+  test.use({ saveData: true });
+
+  test("Paper stands after Plots in the side menu; with no paper the place says what Paper is, and fetches nothing", async ({
+    page,
+    press,
+  }) => {
+    const asked = askedOfTypst(page);
+    await scratch(page, press);
+    // The side menu's entries are icons, each with its name for a screen reader (open decision
+    // #245; #33 amended for this menu alone).
+    expect(
+      await places(page)
+        .getByRole("button")
+        .evaluateAll((all) => all.map((one) => one.getAttribute("aria-label"))),
+    ).toEqual(["Script", "Data", "Plots", "Paper", "Help", "Settings", "All projects"]);
+    const word = places(page).getByRole("button", { name: "Paper" });
+    await expect(word).not.toHaveAttribute("aria-current", "page");
+    await press(word);
+    await expect(word).toHaveAttribute("aria-current", "page");
+    // What Paper is, that the project has none, and the offer of one.
+    await expect(none(page).getByRole("heading", { name: "Paper", level: 2 })).toBeVisible();
+    await expect(none(page)).toContainText("A paper is written here as a Typst file (.typ)");
+    await expect(none(page)).toContainText("This project has no paper yet.");
+    await expect(none(page).getByRole("button", { name: "New paper" })).toBeVisible();
+    await expect(source(page)).toHaveCount(0);
+    // The frame of the place: Project and Outline at the left, closed; the page at the right, open.
+    const project = bar(page).getByRole("button", { name: "Project", exact: true });
+    const outline = bar(page).getByRole("button", { name: "Outline", exact: true });
+    const pageLink = bar(page).getByRole("button", { name: "Page", exact: true });
+    await expect(project).toHaveAttribute("aria-pressed", "false");
+    await expect(outline).toHaveAttribute("aria-pressed", "false");
+    await expect(pageLink).toHaveAttribute("aria-pressed", "true");
+    await expect(pageLink).toHaveAttribute("title", "Show or hide the page as Typst sets it");
+    const at = async (target: Locator) => (await target.boundingBox())!.x;
+    expect(await at(project)).toBeLessThan(await at(outline));
+    expect(await at(outline)).toBeLessThan(await at(newPaper(page)));
+    expect(await at(newPaper(page))).toBeLessThan(await at(pageLink));
+    // The top bar names no file, and Typst is not fetched until a paper is open.
+    await expect(page.locator("header .file")).toHaveCount(0);
+    expect(asked).toEqual([]);
+    // Back to the script, as it was.
+    await press(places(page).getByRole("button", { name: "Script" }));
+    await expect.poll(() => scriptText(page)).toMatch(/wages/);
+  });
 });
 
 test("New paper asks a name, makes the paper in the folder paper with its first lines, and refuses a name taken", async ({
@@ -165,6 +171,9 @@ test("New paper asks a name, makes the paper in the folder paper with its first 
 // are kept, and set a paper with the network cut is held in `offline.spec.ts`.
 test.describe("in a browser with no keeper", () => {
   test.use({ serviceWorkers: "block" });
+  // In a browser saving data, where nothing of Paper is fetched until a paper is opened, as
+  // before release 0.4, step 19; the fetching ahead is held in `paper-ahead.spec.ts`.
+  test.use({ saveData: true });
 
   test("Typst is fetched the first time a paper is opened, its size said and how far it has come, and once in a visit", async ({
     page,

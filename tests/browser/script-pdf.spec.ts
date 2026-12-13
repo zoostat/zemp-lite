@@ -49,51 +49,57 @@ function askedOfTypst(page: Page): string[] {
   return asked;
 }
 
-test("a script that has run is saved with its output as a PDF: the kept bytes, Typst fetched the first time and not the second", async ({
-  page,
-  press,
-}) => {
-  test.slow();
-  const asked = askedOfTypst(page);
-  await opened(page, press);
-  await press(run(page));
-  await expect(page.getByRole("status")).toHaveText("done", { timeout: 30_000 });
-  // Typst has not been asked for: no paper was opened.
-  expect(asked).toEqual([]);
-  const first = await saved(page, () => exportScriptAs(page, press, PDF_ITEM));
-  expect(first.name).toBe("main.pdf");
-  expect(first.bytes.subarray(0, 5).toString()).toBe("%PDF-");
-  await expect(page.getByRole("status")).toHaveText("saved as main.pdf");
-  // The first use fetched Typst and its nine fonts.
-  expect(asked.filter((path) => /\.(otf|ttf)$/.test(path))).toHaveLength(9);
-  expect(asked.some((path) => path.endsWith(".wasm"))).toBe(true);
-  // No time is in the file; the script's name is its title.
-  const text = first.bytes.toString("latin1");
-  expect(text).not.toContain("/CreationDate");
-  expect(text).toContain("Typst 0.15.1");
-  test.info().annotations.push({ type: "pdf", description: digest(first.bytes) });
-  expect(digest(first.bytes)).toBe(PDF);
-  // A second time: the same bytes, and nothing more fetched.
-  const before = asked.length;
-  const again = await saved(page, () => exportScriptAs(page, press, PDF_ITEM));
-  expect(digest(again.bytes)).toBe(PDF);
-  expect(asked.length).toBe(before);
-  // In a narrower window, where the screen prints its tables narrower: the same file, since
-  // the document holds each print as `zeff run` prints it.
-  await page.setViewportSize({ width: 1000, height: 800 });
-  await expect(page.getByRole("status")).toHaveText("saved as main.pdf");
-  const narrow = await saved(page, async () => {
-    await page.keyboard.press("ControlOrMeta+k");
-    const box = page.getByRole("combobox", { name: "Type a command" });
-    await box.fill("export: script with output, as pdf");
-    await expect(
-      page.getByRole("dialog", { name: "Commands" }).getByRole("option").first(),
-    ).toContainText("Export: script with output, as PDF");
-    await box.press("Enter");
+test.describe("in a browser saving data", () => {
+  // In a browser saving data, where nothing of Paper is fetched until a paper is opened, as
+  // before release 0.4, step 19; the fetching ahead is held in `paper-ahead.spec.ts`.
+  test.use({ saveData: true });
+
+  test("a script that has run is saved with its output as a PDF: the kept bytes, Typst fetched the first time and not the second", async ({
+    page,
+    press,
+  }) => {
+    test.slow();
+    const asked = askedOfTypst(page);
+    await opened(page, press);
+    await press(run(page));
+    await expect(page.getByRole("status")).toHaveText("done", { timeout: 30_000 });
+    // Typst has not been asked for: no paper was opened.
+    expect(asked).toEqual([]);
+    const first = await saved(page, () => exportScriptAs(page, press, PDF_ITEM));
+    expect(first.name).toBe("main.pdf");
+    expect(first.bytes.subarray(0, 5).toString()).toBe("%PDF-");
+    await expect(page.getByRole("status")).toHaveText("saved as main.pdf");
+    // The first use fetched Typst and its nine fonts.
+    expect(asked.filter((path) => /\.(otf|ttf)$/.test(path))).toHaveLength(9);
+    expect(asked.some((path) => path.endsWith(".wasm"))).toBe(true);
+    // No time is in the file; the script's name is its title.
+    const text = first.bytes.toString("latin1");
+    expect(text).not.toContain("/CreationDate");
+    expect(text).toContain("Typst 0.15.1");
+    test.info().annotations.push({ type: "pdf", description: digest(first.bytes) });
+    expect(digest(first.bytes)).toBe(PDF);
+    // A second time: the same bytes, and nothing more fetched.
+    const before = asked.length;
+    const again = await saved(page, () => exportScriptAs(page, press, PDF_ITEM));
+    expect(digest(again.bytes)).toBe(PDF);
+    expect(asked.length).toBe(before);
+    // In a narrower window, where the screen prints its tables narrower: the same file, since
+    // the document holds each print as `zeff run` prints it.
+    await page.setViewportSize({ width: 1000, height: 800 });
+    await expect(page.getByRole("status")).toHaveText("saved as main.pdf");
+    const narrow = await saved(page, async () => {
+      await page.keyboard.press("ControlOrMeta+k");
+      const box = page.getByRole("combobox", { name: "Type a command" });
+      await box.fill("export: script with output, as pdf");
+      await expect(
+        page.getByRole("dialog", { name: "Commands" }).getByRole("option").first(),
+      ).toContainText("Export: script with output, as PDF");
+      await box.press("Enter");
+    });
+    expect(digest(narrow.bytes)).toBe(PDF);
+    // The page is as it was: the run's results are still the script's.
+    await expect(page.getByTestId("foot-run")).toContainText("Run 1");
   });
-  expect(digest(narrow.bytes)).toBe(PDF);
-  // The page is as it was: the run's results are still the script's.
-  await expect(page.getByTestId("foot-run")).toContainText("Run 1");
 });
 
 test("a script that has not been run is offered Run first, or is exported alone", async ({

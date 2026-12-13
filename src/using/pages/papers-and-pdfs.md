@@ -10,7 +10,7 @@ A paper is a Typst file of the project. Press **Paper** to write one: its source
 
 **New paper** asks for a name and makes the paper in the folder `paper` of the project; **Make** makes it, and **Cancel** leaves without one. A paper is saved as you type, as a script is. **Close** closes the paper and leaves its file; with no paper open, the place lists the papers of the project.
 
-Typst is fetched the first time a paper is opened. The page's pane says how large it is and how far it has come, and this browser keeps it afterwards.
+Typst is fetched quietly once Zemp Lite has started, so that a paper opens at once, and this browser keeps it afterwards. Where the browser is set to save data, or is on a mobile network, it is fetched only when a paper is first opened, and the page's pane then says how large it is and how far it has come.
 
 ## The page
 

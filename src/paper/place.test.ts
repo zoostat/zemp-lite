@@ -119,6 +119,10 @@ describe("what the page's pane says of Typst", () => {
     expect(fetchingWords({ state: "fetching", progress: progress(3_765_550) }, 7_531_100)).toBe(
       "Fetching Typst, 7.5 MB: 50%. This browser keeps it afterwards.",
     );
+    // Fetched ahead (release 0.4, step 19): nothing to fetch, only Typst to start.
+    expect(fetchingWords({ state: "starting" }, 7_531_100)).toBe(
+      "Starting Typst, which this browser already has.",
+    );
     // Never 100 before every byte has come.
     expect(fetchingWords({ state: "fetching", progress: progress(7_531_099) }, 7_531_100)).toBe(
       "Fetching Typst, 7.5 MB: 99%. This browser keeps it afterwards.",

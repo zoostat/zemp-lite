@@ -3458,7 +3458,9 @@ export class Workspace {
           return;
         }
         const size = PAPER_TRAVELS === null ? "" : `, ${megabytes(PAPER_TRAVELS)}`;
-        if (!this.papers?.ready) this.status = `fetching Typst${size}: 0%`;
+        if (!this.papers?.ready) {
+          this.status = this.papers?.here ? "starting Typst" : `fetching Typst${size}: 0%`;
+        }
         const module = await (this.papers as Papers).module((progress) => {
           this.status = `fetching Typst${size}: ${share(progress)}%`;
         });
@@ -3558,13 +3560,30 @@ export class Workspace {
   /**
    * Fetch Typst, the first time a paper is opened (open decision #172): once in a window,
    * however many papers are opened, and again only where the fetching failed and is asked for
-   * again. The page's pane says how far it has gone.
+   * again. The page's pane says how far it has gone; where the files were fetched ahead
+   * (release 0.4, step 19), that Typst is being started, with no bar.
    */
   fetchPaper(): void {
     const now = this.paperFetching.state;
-    if (this.papers === null || now === "fetching" || now === "ready") return;
-    this.paperFetching = { state: "fetching", progress: null };
-    this.papers
+    const papers = this.papers;
+    if (papers === null || now === "fetching" || now === "starting" || now === "ready") return;
+    if (this.#lookingForTypst) return;
+    this.#lookingForTypst = true;
+    void papers.lookForKept().then((here) => {
+      this.#lookingForTypst = false;
+      const then = this.paperFetching.state;
+      if (then !== "waiting" && then !== "failed") return;
+      this.#fetchTypst(papers, here);
+    });
+  }
+
+  /** Whether the browser is being looked in for Typst's files, before they are fetched. */
+  #lookingForTypst = false;
+
+  /** Start Typst, fetching its files first where they are not here. */
+  #fetchTypst(papers: Papers, here: boolean): void {
+    this.paperFetching = here ? { state: "starting" } : { state: "fetching", progress: null };
+    papers
       .module((progress) => {
         if (this.paperFetching.state === "fetching") {
           this.paperFetching = { state: "fetching", progress };

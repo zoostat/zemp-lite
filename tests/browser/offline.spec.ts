@@ -192,15 +192,18 @@ test("a first visit: the release is kept whole, each file with the digest the bu
   await expect(page.getByRole("button", { name: /^Scratch project/ })).toBeVisible();
   const kept = await keptIs(page, served);
   expect(kept.mine).toBe(release.id);
-  // One release is kept, under its id: every file the app starts with, and nothing of Paper's.
+  // One release is kept, under its id: every file the app starts with; and then, fetched
+  // ahead once that is done (release 0.4, step 19), the ten of Paper's, so the release whole.
   expect(Object.keys(kept.kept)).toEqual([release.id]);
   const starting = release.files.filter((file) => file.start);
-  expect(kept.kept[release.id]).toEqual(starting.map((file) => file.path).sort());
   expect(starting.length).toBe(release.files.length - 10);
-  expect(at.asked.filter((one) => /zemp_paper_bg|\/paper-/.test(one))).toEqual([]);
+  for (const file of starting) expect(kept.kept[release.id], file.path).toContain(file.path);
+  await expect
+    .poll(async () => (await now(page)).kept[release.id])
+    .toEqual(release.files.map((file) => file.path).sort());
   // Each is the file of the build: its digest is the list's, and it is answered as its type.
   const files = await keptFiles(page, release.id);
-  for (const file of starting) {
+  for (const file of release.files) {
     expect(files[file.path]?.sha256, file.path).toBe(file.sha256);
   }
   expect(files["/"]?.type).toBe("text/html; charset=utf-8");
@@ -232,6 +235,10 @@ test("a second visit with the network cut: the app opens, isolated, the Scratch 
   const at = await hosting(served);
   await start(page, press, at.address);
   await keptIs(page, served);
+  // Kept whole, Paper's files fetched ahead with the rest (release 0.4, step 19).
+  await expect
+    .poll(async () => (await now(page)).kept[served.release!.id]?.length)
+    .toBe(served.release!.files.length);
   // The network is cut: the browser is told so, and the host answers nothing.
   at.cut();
   await context.setOffline(true);

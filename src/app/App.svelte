@@ -3,6 +3,7 @@
   // shows the welcome screen; the project it has open is named in its address, after `#/p/`,
   // so that a reload comes back to the same project and a second tab can hold another.
   import { browserEngine } from "../engine/browser";
+  import { aheadOf, answeredByKeeper, lineOf, whenIdle } from "../paper/ahead";
   import { Papers } from "../paper/lazy";
   import { stopOf } from "../help/address";
   import type { Stop } from "../help/history";
@@ -12,7 +13,7 @@
   import { browserStorage } from "../theme/theme.svelte";
   import ComputerNotice from "./ComputerNotice.svelte";
   import { goOn, tabStorage, tooNarrow, wentOn } from "./narrow";
-  import { keepApp } from "./offline.svelte";
+  import { keepApp, offline } from "./offline.svelte";
   import Start from "./Start.svelte";
   import { ENGINE_SHA256, VERSION } from "./version";
   import Welcome, { type Asking } from "./Welcome.svelte";
@@ -49,7 +50,8 @@
   const engine = browserEngine();
   // The engine's language server runs in a worker of its own, so that typing never waits on a run.
   const language = browserEngine();
-  // The Paper module: not fetched until a paper is opened, then one for the window.
+  // The Paper module: its files fetched ahead once the app has started, or when a paper is
+  // first opened; then one module for the window.
   const papers = new Papers();
 
   /** The folder the address names, or `null`. */
@@ -85,6 +87,21 @@
   // is then still fetching the engine, which the keeping would fetch beside it.
   $effect(() => {
     if (started) keepApp();
+  });
+
+  // And once the browser has done keeping it, the Paper module's files are fetched ahead, when
+  // the page is at rest, unless the browser is saving data (release 0.4, step 19; open decision
+  // #384, point 1): they pass through the keeper, which keeps them with the rest.
+  let ahead = false;
+  $effect(() => {
+    const kept = offline.kept;
+    if (ahead || aheadOf(started, kept, lineOf(navigator)) !== "fetch") return;
+    ahead = true;
+    void (async () => {
+      await answeredByKeeper(kept);
+      await whenIdle();
+      await papers.fetchAhead();
+    })();
   });
 
   let project = $state<Project | null>(null);

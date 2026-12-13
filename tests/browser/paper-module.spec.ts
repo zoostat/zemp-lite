@@ -58,6 +58,9 @@ test("the build carries the module and its fonts, each with its packed file besi
 
 test.describe("a first visit", () => {
   test.use({ firstVisit: true });
+  // In a browser saving data, where nothing of Paper is fetched until a paper is opened, as
+  // before release 0.4, step 19; the fetching ahead is held in `paper-ahead.spec.ts`.
+  test.use({ saveData: true });
 
   test("the app's start fetches no byte of the Paper module: not at the loading screen, in a project, at a run, or in Help", async ({
     page,

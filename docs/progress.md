@@ -169,3 +169,13 @@ Step 6 `[engine]` kept every script's latest run in Plots, in groups by script, 
 **Next.** Step 19 `[engine]`, the Paper module fetched in the background — model 2 · high.
 
 **For the owner to decide.** Nothing. To know: after a deployment a browser that already holds Zemp Lite shows the release it holds once more, and the new one from the next loading of the page; the foot says so. GitHub's check of a step is to be read before the next step is committed, as from 0.3.1: steps 13 to 17 were red there and went unread. Three tests fail there now and then in WebKit and never here (`indenting.spec.ts`, a closing bracket; `result-stays.spec.ts`, Return at a statement's end; `first.spec.ts`, the two scripts): to steady, in a short task of its own.
+
+## 14 December 2026: release 0.4, step 19: the Paper module fetched in the background
+
+**Done, step 19 `[engine]`** (#384, point 1; the owner: "Continue with step 19", on model 2 at high effort). Once the app has started and the browser has kept it, the Paper module and its fonts are fetched quietly, checked by their digests and kept with step 18's files: a paper then opens at once, with no bar, and with no network. Nothing is fetched where the browser saves data or is on a mobile network; Paper then loads when opened, with its bar, as before. The start is measured no slower (decisions, point 6). Help's page "Papers and PDFs" says so.
+
+**Green.** The whole routine in both browsers, on the charger: 919 unit tests (909 at step 18); 1,290 browser tests passed and 4 skipped by design (1,284); 94 native tests; the eleven samples identical. The run before it, on a battery at 17 per cent, passed 1,287 and failed one in WebKit, a test of the kept profile whose checks passed and whose clearing of the browser's store afterwards ran past its time (the file run again three times, one test after another: 57 of 57); not seen again. The step's own tests repeated twice in each browser: 12 of 12.
+
+**Next.** Step 20 `[engine]`, Paper: the settings file and the Article template — model 1 · high.
+
+**For the owner to decide.** Nothing.

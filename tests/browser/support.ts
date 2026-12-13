@@ -74,6 +74,12 @@ interface Each {
    * the reader has taken it out, so that Paper opens with no paper.
    */
   samplePaper: boolean;
+  /**
+   * Whether the browser says that its user is saving data (`navigator.connection.saveData`):
+   * the Paper module is then not fetched ahead, and is fetched when a paper is first opened, as
+   * before release 0.4, step 19.
+   */
+  saveData: boolean;
   /** Press a button or a control: with the mouse where it works, by its click event where not. */
   press: (target: Locator) => Promise<void>;
 }
@@ -82,6 +88,7 @@ export const test = base.extend<Each, Shared>({
   keptProfile: [false, { option: true }],
   firstVisit: [false, { option: true }],
   samplePaper: [false, { option: true }],
+  saveData: [false, { option: true }],
   // WebKit gives a page no private file system in the short-lived profile a test normally
   // gets, which behaves as a private window does: there the interface keeps projects for the
   // life of the tab, and most tests run so. A test of projects that are kept asks for
@@ -99,6 +106,7 @@ export const test = base.extend<Each, Shared>({
       keptProfile,
       firstVisit,
       samplePaper,
+      saveData,
     },
     use,
     testInfo,
@@ -116,6 +124,15 @@ export const test = base.extend<Each, Shared>({
             // A page that is given no storage opens on the Start screen.
           }
         }, STARTED);
+      }
+      // A browser saving data, as a person may set theirs.
+      if (saveData) {
+        await context.addInitScript(() => {
+          Object.defineProperty(navigator, "connection", {
+            configurable: true,
+            value: { saveData: true, type: "wifi" },
+          });
+        });
       }
       // A visitor who was given the sample paper before, unless the test is of its giving.
       if (!samplePaper) {

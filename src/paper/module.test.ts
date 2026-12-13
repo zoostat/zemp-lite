@@ -216,3 +216,146 @@ describe("the Paper module as the app holds it", () => {
     expect(loads).toBe(2);
   });
 });
+
+describe("the Paper module's files fetched ahead (release 0.4, step 19)", () => {
+  /** A fetching ahead that waits until the test lets it end, telling how far it has gone. */
+  function heldAhead() {
+    let end: (ok: boolean) => void = () => {};
+    let told:
+      | ((progress: { received: number; of: number; files: number; among: number }) => void)
+      | undefined;
+    let times = 0;
+    const ahead = (tell?: typeof told) => {
+      times += 1;
+      told = tell;
+      return new Promise<void>((done, failed) => {
+        end = (ok) => (ok ? done() : failed(new Error("zemp_paper_bg.wasm is not the build's")));
+      });
+    };
+    return {
+      ahead,
+      end: (ok: boolean) => end(ok),
+      tell: (received: number) => told?.({ received, of: 10, files: 0, among: 10 }),
+      get times() {
+        return times;
+      },
+    };
+  }
+
+  it("fetches the files once, starts nothing, and then a paper opens with nothing told", async () => {
+    const { module } = await started();
+    const told: (number | null)[] = [];
+    const held = heldAhead();
+    const papers = new Papers((tell) => {
+      told.push(tell === undefined ? null : 1);
+      return Promise.resolve(module);
+    }, held.ahead);
+    expect(papers.here).toBe(false);
+    const first = papers.fetchAhead();
+    const second = papers.fetchAhead();
+    expect(held.times).toBe(1);
+    held.end(true);
+    expect(await first).toBe(true);
+    expect(await second).toBe(true);
+    expect(papers.here).toBe(true);
+    // Nothing was started: the module is started when a paper asks for it.
+    expect(papers.ready).toBe(false);
+    expect(told).toEqual([]);
+    // A paper opened: the module is started, and nothing is told of a fetching.
+    expect(await papers.module(() => told.push(2))).toBe(module);
+    expect(told).toEqual([null]);
+    expect(papers.ready).toBe(true);
+    // Asked again in the window, the files are not fetched again.
+    papers.close();
+    expect(await papers.fetchAhead()).toBe(true);
+    expect(held.times).toBe(1);
+    expect(papers.here).toBe(true);
+  });
+
+  it("a paper opened while the files are fetched ahead hears that fetching, waits for it, and fetches no more", async () => {
+    const { module } = await started();
+    const loads: boolean[] = [];
+    const held = heldAhead();
+    const papers = new Papers((tell) => {
+      loads.push(tell !== undefined);
+      return Promise.resolve(module);
+    }, held.ahead);
+    void papers.fetchAhead();
+    held.tell(2);
+    const heard: number[] = [];
+    const opened = papers.module((progress) => heard.push(progress.received));
+    await Promise.resolve();
+    held.tell(6);
+    held.tell(10);
+    expect(loads).toEqual([]);
+    held.end(true);
+    expect(await opened).toBe(module);
+    // It heard how far the fetching ahead went from when it asked, and then started the module.
+    expect(heard).toEqual([6, 10]);
+    expect(loads).toEqual([false]);
+  });
+
+  it("where the fetching ahead fails, nothing is said, and a paper opened fetches the files as before", async () => {
+    const { module } = await started();
+    const loads: boolean[] = [];
+    const held = heldAhead();
+    const papers = new Papers((tell) => {
+      loads.push(tell !== undefined);
+      return Promise.resolve(module);
+    }, held.ahead);
+    const ahead = papers.fetchAhead();
+    held.end(false);
+    expect(await ahead).toBe(false);
+    expect(papers.here).toBe(false);
+    expect(await papers.module(() => {})).toBe(module);
+    expect(loads).toEqual([true]);
+  });
+
+  it("files the browser keeps from before are looked for once, and then a paper opens with nothing told", async () => {
+    const { module } = await started();
+    const loads: boolean[] = [];
+    let looked = 0;
+    let kept = false;
+    const papers = new Papers(
+      (tell) => {
+        loads.push(tell !== undefined);
+        return Promise.resolve(module);
+      },
+      () => Promise.reject(new Error("not fetched ahead in this test")),
+      () => {
+        looked += 1;
+        return Promise.resolve(kept);
+      },
+    );
+    // Not kept: looked for, not here, and a paper fetches the files as before.
+    expect(await papers.lookForKept()).toBe(false);
+    expect(papers.here).toBe(false);
+    // Kept: here, and found once.
+    kept = true;
+    expect(await papers.lookForKept()).toBe(true);
+    expect(await papers.lookForKept()).toBe(true);
+    expect(looked).toBe(2);
+    expect(await papers.module(() => {})).toBe(module);
+    expect(loads).toEqual([false]);
+  });
+
+  it("where the browser's store cannot be read, the files are not here", async () => {
+    const papers = new Papers(
+      () => Promise.reject(new Error("unused")),
+      () => Promise.reject(new Error("unused")),
+      () => Promise.reject(new Error("the store is closed")),
+    );
+    expect(await papers.lookForKept()).toBe(false);
+    expect(papers.here).toBe(false);
+  });
+
+  it("asked for after a paper has asked for the module, nothing more is fetched", async () => {
+    const { module } = await started();
+    const held = heldAhead();
+    const papers = new Papers(() => Promise.resolve(module), held.ahead);
+    const opened = papers.module();
+    expect(await papers.fetchAhead()).toBe(true);
+    expect(await opened).toBe(module);
+    expect(held.times).toBe(0);
+  });
+});

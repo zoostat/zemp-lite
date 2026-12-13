@@ -49,7 +49,7 @@
     project: Project;
     engine: Engine;
     language?: Engine | null;
-    /** The Paper module of this window, fetched the first time a paper is opened. */
+    /** The Paper module of this window: its files fetched ahead, or when a paper is first opened. */
     papers?: Papers | null;
     /** What the browser does with the projects, for the reminder to export. */
     keeping?: Keeping;
