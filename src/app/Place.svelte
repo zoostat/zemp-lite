@@ -270,7 +270,7 @@
   }
   .block h2 {
     color: var(--ink-3);
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
     font-weight: 500;
     letter-spacing: 0.05em;
     margin: 0;
@@ -282,7 +282,7 @@
     border-radius: 5px;
     color: var(--ink-3);
     cursor: pointer;
-    font-size: 16px;
+    font-size: calc(16px * var(--ui-scale, 1));
     height: 22px;
     line-height: 1;
     width: 22px;

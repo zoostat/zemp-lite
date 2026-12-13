@@ -469,7 +469,7 @@ const runToLook = EditorView.theme({
     borderRadius: "6px",
     color: "var(--accent)",
     fontFamily: '"Atkinson Hyperlegible Next", system-ui, sans-serif',
-    fontSize: "12.5px",
+    fontSize: "calc(12.5px * var(--ui-scale, 1))",
     left: "52px",
     padding: "1px 8px",
     position: "absolute",

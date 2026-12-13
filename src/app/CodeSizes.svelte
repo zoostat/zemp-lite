@@ -50,7 +50,7 @@
   }
   span span {
     color: var(--ink-3);
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
     font-variant-numeric: tabular-nums;
     min-width: 20px;
     text-align: center;

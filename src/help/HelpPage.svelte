@@ -391,7 +391,7 @@
     border: 1px solid var(--line);
     border-radius: 20px;
     color: var(--ink-2);
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
     line-height: 1.5;
     padding: 1px 10px;
   }
@@ -507,7 +507,7 @@
     border: 1px solid var(--line-strong);
     border-radius: 10px;
     color: var(--ink-3);
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
     line-height: 1.4;
     padding: 0 7px;
   }
@@ -568,7 +568,7 @@
   .badge {
     border-radius: 5px;
     display: inline-block;
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
     padding: 1px 7px;
   }
   .badge.note {

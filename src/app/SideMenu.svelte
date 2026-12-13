@@ -231,7 +231,7 @@
     border-radius: 8px;
     box-shadow: 0 16px 48px -16px rgb(0 0 0 / 40%);
     color: var(--window);
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
     left: 46px;
     line-height: 1.35;
     padding: 6px 10px;
@@ -246,7 +246,7 @@
   }
   .tip b {
     display: block;
-    font-size: 13.5px;
+    font-size: calc(13.5px * var(--ui-scale, 1));
   }
   .tip kbd {
     font: inherit;

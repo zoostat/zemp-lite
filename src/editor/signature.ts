@@ -96,7 +96,7 @@ const look = EditorView.theme({
   ".cm-zemp-usage": { maxWidth: "640px", padding: "6px 10px" },
   ".cm-zemp-usage-line": {
     fontFamily: '"JetBrains Mono", ui-monospace, Menlo, monospace',
-    fontSize: "12.5px",
+    fontSize: "calc(12.5px * var(--ui-scale, 1))",
   },
   ".cm-zemp-usage-now": {
     color: "var(--accent)",
@@ -106,7 +106,7 @@ const look = EditorView.theme({
   },
   ".cm-zemp-usage-summary": {
     color: "var(--ink-2)",
-    fontSize: "12.5px",
+    fontSize: "calc(12.5px * var(--ui-scale, 1))",
     marginTop: "2px",
   },
 });

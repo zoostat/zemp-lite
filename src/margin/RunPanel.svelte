@@ -215,7 +215,7 @@
     border-radius: 12px;
     box-shadow: 0 8px 30px color-mix(in srgb, var(--ink) 14%, transparent);
     color: var(--ink);
-    font-size: 13.5px;
+    font-size: calc(13.5px * var(--ui-scale, 1));
     max-height: min(70vh, 620px);
     max-width: min(720px, calc(100vw - 32px));
     overflow: auto;
@@ -242,7 +242,7 @@
   }
   h3 {
     color: var(--ink-2);
-    font-size: 13.5px;
+    font-size: calc(13.5px * var(--ui-scale, 1));
     font-weight: 500;
     margin: 14px 0 4px;
   }
@@ -275,7 +275,7 @@
     color: var(--ink-3);
   }
   .small {
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
     margin-top: 12px;
   }
   .kind {

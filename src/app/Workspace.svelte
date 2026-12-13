@@ -96,6 +96,7 @@
   const SETTING_ROWS: [string, string, string][] = [
     ["theme", "Theme", "Appearance"],
     ["code-size", "Code size", "Appearance"],
+    ["text-size", "Interface text size", "Appearance"],
     ["brackets", "Close brackets and quotes", "Editing"],
     ["after-run", `After ${mac ? "⌘↵" : "Ctrl ↵"}`, "Editing"],
     ["completion", "Completion opens", "Editing"],

@@ -158,7 +158,7 @@
   .problem {
     background: color-mix(in srgb, #ffffff 85%, transparent);
     border-radius: 6px;
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
     margin: 0;
     padding: 2px 8px;
     position: absolute;

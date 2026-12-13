@@ -126,20 +126,20 @@
     justify-content: flex-start;
   }
   h2 {
-    font-size: 15px;
+    font-size: calc(15px * var(--ui-scale, 1));
     font-weight: 600;
     margin: 0;
   }
   .about {
     color: var(--ink-2);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale, 1));
     margin: 0;
   }
   .text {
     background: var(--soft);
     border-radius: 8px;
     flex: 1;
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
     margin: 0;
     min-height: 120px;
     overflow: auto;
@@ -153,7 +153,7 @@
     color: var(--ink-2);
     cursor: pointer;
     font: inherit;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale, 1));
     padding: 2px 6px;
   }
   .word:hover {
@@ -166,7 +166,7 @@
     color: var(--window);
     cursor: pointer;
     font: inherit;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale, 1));
     padding: 5px 12px;
   }
 </style>

@@ -179,14 +179,14 @@
   }
   .version {
     color: var(--ink-2);
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
     font-weight: 400;
   }
   .stage {
     border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
     border-radius: 999px;
     color: var(--accent);
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
     font-weight: 400;
     line-height: 1.5;
     padding: 0 8px;

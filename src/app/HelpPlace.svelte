@@ -438,7 +438,7 @@
   /* The trail: one line, the steps before the last links; a long one is cut at its end. */
   .trail {
     flex: 0 1 auto;
-    font-size: 13.5px;
+    font-size: calc(13.5px * var(--ui-scale, 1));
     min-width: 0;
   }
   .trail ol {
@@ -506,7 +506,7 @@
     cursor: pointer;
     display: inline-flex;
     font: inherit;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale, 1));
     gap: 6px;
     height: 28px;
     justify-content: center;
@@ -589,7 +589,7 @@
     text-decoration: underline;
   }
   .otp {
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale, 1));
   }
   /* Beside the text the list, with See also under it, stays in view as the page is read. */
   .right {
@@ -609,13 +609,13 @@
   .also b {
     color: var(--ink-3);
     display: block;
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
     font-weight: 600;
     margin: 0 0 6px;
   }
   /* See also: the names the page gives, each a small link in the code's face. */
   .also {
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale, 1));
     margin: 20px 0 0;
   }
   .also ul {
@@ -632,7 +632,7 @@
     border-radius: 6px;
     color: var(--accent);
     cursor: pointer;
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
     padding: 2px 7px;
   }
   .also button:hover {

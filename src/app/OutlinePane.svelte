@@ -54,7 +54,7 @@
 <style>
   .none {
     color: var(--ink-3);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale, 1));
     margin: 0;
     padding: 4px 14px 14px;
   }
@@ -105,7 +105,7 @@
   .line {
     color: var(--ink-3);
     flex: none;
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
     font-weight: 400;
   }
   .run {
@@ -115,7 +115,7 @@
     color: var(--accent);
     cursor: pointer;
     flex: none;
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
     opacity: 0;
     padding: 4px 9px;
   }

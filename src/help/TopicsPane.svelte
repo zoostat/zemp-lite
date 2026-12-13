@@ -397,7 +397,7 @@
     display: none;
   }
   h3 {
-    font-size: 13.5px;
+    font-size: calc(13.5px * var(--ui-scale, 1));
     margin: 6px 0 0;
   }
   /* A heading that folds nothing: the same words, set where a section's own stand. */
@@ -444,7 +444,7 @@
   /* All topics: the way from a page's neighbours back to the sections. */
   .all {
     color: var(--accent);
-    font-size: 13.5px;
+    font-size: calc(13.5px * var(--ui-scale, 1));
     margin-top: 4px;
   }
   /* The holder of the neighbours, where it is the page open: a heading, not a link. */
@@ -460,7 +460,7 @@
     align-items: baseline;
     color: var(--ink-2);
     display: flex;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale, 1));
     font-weight: 600;
     margin: 4px 0 0;
     padding: 5px 8px 5px 26px;
@@ -481,12 +481,12 @@
   .count {
     color: var(--ink-3);
     flex: none;
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
     font-weight: 400;
     margin-left: auto;
   }
   .row {
-    font-size: 13.5px;
+    font-size: calc(13.5px * var(--ui-scale, 1));
     padding-left: 26px;
   }
   .row.family {
@@ -495,20 +495,20 @@
   /* Which function of its name a row is: smaller, after the name. */
   .row .of {
     color: var(--ink-3);
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
   }
   .row.family .mono {
     color: var(--ink-2);
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
     margin-right: 4px;
   }
   .row.code {
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale, 1));
     padding-left: 26px;
   }
   .row.code .mono {
     flex: none;
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
   }
   .row.code .title {
     color: var(--ink-2);

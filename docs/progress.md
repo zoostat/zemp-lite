@@ -130,3 +130,13 @@ Step 6 `[engine]` kept every script's latest run in Plots, in groups by script, 
 
 **For the owner to decide.** Nothing that holds the work; the place is shown to him in pictures.
 
+## 13 December 2026: release 0.4, step 16: the interface's text size
+
+**Done, step 16 `[function]`** (#300, point 2; #33; on the same word as step 14, on model 2 at high effort). Settings, Appearance, has **Interface text size**: Standard (13.5 px), Large (15) and Larger (16.5), never smaller; menus, rows, labels, the foot, the panes and Help grow with it, in proportion, while the code keeps its own size. At Large and Larger the Data place's row keeps to a window of 1,024 pixels by moving "Keep rows where" into its field and shortening **Columns** to "Columns ▾".
+
+**Green.** The whole routine in both browsers: 896 unit tests; 1,264 browser tests passed and 4 skipped by design (the whole-screen suite now five rounds: both themes at the standard size, Large in the light, Larger in both); the eleven samples identical; the nine address checks.
+
+**Next.** Step 17 `[function]`, Zemp Lite on a shared computer — model 2 · high.
+
+**For the owner to decide.** Nothing.
+

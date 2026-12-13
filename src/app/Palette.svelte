@@ -99,7 +99,7 @@
     border: 0;
     border-bottom: 1px solid var(--line);
     box-sizing: border-box;
-    font-size: 15px;
+    font-size: calc(15px * var(--ui-scale, 1));
     outline: none;
     padding: 14px 16px;
     width: 100%;
@@ -123,7 +123,7 @@
   }
   li em {
     color: var(--ink-3);
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
     font-style: normal;
   }
   li.none {

@@ -378,7 +378,7 @@
   /* ⌃R's list, over the line: about eight rows in view, the rest by scrolling. */
   .ranlist {
     border-bottom: 1px solid var(--line);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale, 1));
     max-width: 760px;
   }
   .ranlist ul {
@@ -407,7 +407,7 @@
   }
   .ranlist .more {
     color: var(--ink-3);
-    font-size: 11.5px;
+    font-size: calc(11.5px * var(--ui-scale, 1));
     margin-left: 10px;
   }
   .ranlist .none,
@@ -418,7 +418,7 @@
   }
   .ranlist .keys {
     border-top: 1px solid var(--line);
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
   }
   .bottom {
     background: var(--softer);
@@ -432,7 +432,7 @@
     align-items: stretch;
     box-sizing: border-box;
     display: flex;
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
     height: 26px;
     overflow: hidden;
     white-space: nowrap;
@@ -483,7 +483,7 @@
     border: 0;
     color: var(--ink);
     flex: 1 1 0;
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
     min-width: 0;
     outline: none;
     padding: 0;
@@ -493,7 +493,7 @@
   }
   .console kbd {
     color: var(--ink-3);
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
   }
   /* The run: its light, a few words in bold, and the rest. */
   .part.run {
@@ -551,7 +551,7 @@
     text-decoration: underline;
   }
   .act kbd {
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
     font-weight: 400;
   }
   /* The run's warnings and its error: buttons that go to the line. */
@@ -654,7 +654,7 @@
   .apart {
     color: var(--ink-3);
     font-family: "Atkinson Hyperlegible Next", sans-serif;
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
     margin-left: 10px;
   }
   .said,

@@ -219,7 +219,7 @@
     cursor: pointer;
     flex: none;
     font: inherit;
-    font-size: 15px;
+    font-size: calc(15px * var(--ui-scale, 1));
     line-height: 1;
     padding: 4px 7px;
   }
@@ -302,14 +302,14 @@
     color: var(--ink);
     cursor: pointer;
     font: inherit;
-    font-size: 13.5px;
+    font-size: calc(13.5px * var(--ui-scale, 1));
     padding: 6px 10px;
     text-align: left;
   }
   /* The heading of a group of items: a script and the time of its run. */
   .ghead {
     color: var(--ink-3);
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
     padding: 6px 12px 2px;
   }
   .ghead.stale {
@@ -340,7 +340,7 @@
   .list button[data-keys]::after {
     color: var(--ink-3);
     content: attr(data-keys);
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
     white-space: nowrap;
   }
 </style>

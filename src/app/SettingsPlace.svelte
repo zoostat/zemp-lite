@@ -7,7 +7,7 @@
   // (brackets, after ⌘↵, when completion opens, the run key); Keys; This browser; About; and
   // at the foot, in small print, where the settings are kept. A setting with a quick control
   // elsewhere says where under its words, and the two change together: both read the same
-  // state. The interface's text size joins Appearance at step 16.
+  // state. The interface's text size (step 16; #300, point 2) is in Appearance too.
   import { tick } from "svelte";
   import Code from "../editor/Code.svelte";
   import type { Keeping } from "../project/keeping";
@@ -18,6 +18,8 @@
   import { chooseEditing, editing } from "../theme/editing.svelte";
   import type { ThemeChoice } from "../theme/theme";
   import { chooseTheme, theme } from "../theme/theme.svelte";
+  import type { TextSize } from "../theme/textsize";
+  import { chooseTextSize, textSize } from "../theme/textsize.svelte";
   import { exportedWords, exportedZips } from "./export-all";
   import { isMac } from "./mac";
   import { SCRATCH } from "../project/projects";
@@ -101,6 +103,12 @@
     { value: "light", words: "Light" },
     { value: "dark", words: "Dark" },
     { value: "computer", words: "As the computer" },
+  ];
+
+  const TEXT: { value: TextSize; words: string }[] = [
+    { value: "standard", words: "Standard" },
+    { value: "large", words: "Large" },
+    { value: "larger", words: "Larger" },
   ];
 
   /** The few lines of code shown at the sizes chosen, with the brackets as chosen. */
@@ -244,6 +252,28 @@
                 disabled={codeSize.px >= (CODE_SIZES.at(-1) ?? 22)}
                 onclick={codeLarger}>A+</button
               >
+            </div>
+          </div>
+          <div class="row" data-setting="text-size">
+            <div class="words">
+              <h4 id="set-text-size">Interface text size</h4>
+              <p>
+                Menus, rows, labels and Help. Never smaller than the standard size; the code keeps
+                its own.
+              </p>
+            </div>
+            <div class="segments" role="radiogroup" aria-labelledby="set-text-size">
+              {#each TEXT as one (one.value)}
+                <label class:on={textSize.size === one.value}>
+                  <input
+                    type="radio"
+                    name="text-size"
+                    value={one.value}
+                    checked={textSize.size === one.value}
+                    onchange={() => chooseTextSize(one.value)}
+                  />{one.words}
+                </label>
+              {/each}
             </div>
           </div>
           <div

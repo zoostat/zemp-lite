@@ -151,6 +151,39 @@ test("the code's size in Settings and in Script's row change together", async ({
   await expect(sizes).toContainText("13");
 });
 
+test("the interface's text size: menus, rows, labels and Help grow, the code keeps its own size, and it is kept", async ({
+  page,
+  press,
+}) => {
+  await scratch(page, press);
+  const bodySize = () => page.evaluate(() => getComputedStyle(document.body).fontSize);
+  const footSize = () =>
+    page.getByTestId("foot-run").evaluate((foot) => getComputedStyle(foot).fontSize);
+  const codeSize = () =>
+    page.locator(".cm-content").evaluate((code) => getComputedStyle(code).fontSize);
+  expect(await bodySize()).toBe("13.5px");
+  const foot = await footSize();
+  const code = await codeSize();
+  await press(gear(page));
+  const radio = (name: string) => place(page).getByRole("radio", { name, exact: true });
+  await expect(radio("Standard")).toBeChecked();
+  await press(radio("Large"));
+  await expect.poll(bodySize).toBe("15px");
+  await press(radio("Larger"));
+  await expect.poll(bodySize).toBe("16.5px");
+  await page.keyboard.press("ControlOrMeta+1");
+  expect(parseFloat(await footSize())).toBeCloseTo(parseFloat(foot) * (16.5 / 13.5), 1);
+  expect(await codeSize()).toBe(code);
+  await reload(page, press);
+  expect(await bodySize()).toBe("16.5px");
+  expect(await page.evaluate(() => localStorage.getItem("zemp-text-size"))).toBe("larger");
+  // Back to the standard size, found by its name in ⌘K.
+  await palette(page, "Settings: interface text size");
+  await expect(radio("Larger")).toBeFocused();
+  await press(radio("Standard"));
+  await expect.poll(bodySize).toBe("13.5px");
+});
+
 test("brackets, after ⌘↵, completion and the run key: each control does what it says, and is kept", async ({
   page,
   press,

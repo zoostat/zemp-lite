@@ -3,7 +3,8 @@
 // small laptop): the computer's layout with nothing hidden, cut or overlapping, no sideways
 // scroll, nothing under 12.5 pixels and nothing fainter than 4.5 to 1, in both themes. Each
 // screen has tests of its own for what it does; this one takes every place through its states
-// at that size, and each step of the release adds the screen it draws.
+// at that size, and each step of the release adds the screen it draws. From release 0.4, step
+// 16, it does so at each of the interface's text sizes too.
 import type { Locator, Page } from "@playwright/test";
 import {
   chooseVariable,
@@ -57,10 +58,32 @@ async function scratch(page: Page, press: Press): Promise<void> {
 
 test.use({ viewport: TABLET });
 
-for (const theme of ["light", "dark"] as const) {
-  test.describe(`at 1,024 by 768 in the ${theme} theme`, () => {
+/**
+ * The rounds: both themes at the standard text size, and the interface's larger sizes (release
+ * 0.4, step 16; open decision #300, point 2), Larger in both themes.
+ */
+const ROUNDS = [
+  ["light", "standard"],
+  ["dark", "standard"],
+  ["light", "large"],
+  ["light", "larger"],
+  ["dark", "larger"],
+] as const;
+
+for (const [theme, size] of ROUNDS) {
+  const named = size === "standard" ? "" : `, the interface's text ${size}`;
+  test.describe(`at 1,024 by 768 in the ${theme} theme${named}`, () => {
     test.beforeEach(async ({ page }) => {
       await page.emulateMedia({ colorScheme: theme });
+      if (size !== "standard") {
+        await page.addInitScript((chosen: string) => {
+          try {
+            localStorage.setItem("zemp-text-size", chosen);
+          } catch {
+            // A page given no storage is at the standard size.
+          }
+        }, size);
+      }
     });
 
     test.describe("a first visit", () => {

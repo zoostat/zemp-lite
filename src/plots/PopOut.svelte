@@ -53,13 +53,13 @@
   }
   h1 {
     color: var(--ink);
-    font-size: 13.5px;
+    font-size: calc(13.5px * var(--ui-scale, 1));
     font-weight: 500;
     margin: 0;
   }
   h1 span {
     color: var(--ink-3);
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
     font-weight: 400;
     margin-right: 8px;
   }

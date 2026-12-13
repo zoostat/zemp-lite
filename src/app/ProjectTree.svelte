@@ -381,7 +381,7 @@
     border-radius: 6px;
     color: var(--ink);
     flex: 1;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale, 1));
     min-width: 0;
     padding: 3px 7px;
   }
@@ -397,7 +397,7 @@
     cursor: pointer;
     flex: none;
     font: inherit;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale, 1));
     padding: 3px 6px;
   }
   .word:hover {
@@ -413,7 +413,7 @@
     color: var(--ink);
     flex: 1;
     font: inherit;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale, 1));
     min-width: 0;
     padding: 3px 4px;
   }
@@ -432,7 +432,7 @@
   .confirm p {
     color: var(--ink);
     flex: 1 1 100%;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale, 1));
     line-height: 1.4;
     margin: 0 0 2px;
     overflow-wrap: anywhere;
@@ -444,7 +444,7 @@
   .named {
     border-top: 1px solid var(--line);
     color: var(--ink-2);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale, 1));
     line-height: 1.45;
     margin: 6px 8px 0;
     padding: 10px 8px 12px;
@@ -463,7 +463,7 @@
   }
   .refused {
     color: var(--warning);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale, 1));
     line-height: 1.4;
     margin: 0;
     padding: 0 8px 6px 26px;
@@ -472,7 +472,7 @@
     align-items: center;
     color: var(--ink-3);
     display: flex;
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
     font-weight: 600;
     justify-content: space-between;
     letter-spacing: 0.06em;
@@ -536,7 +536,7 @@
   }
   .row em {
     color: var(--ink-3);
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
     font-style: normal;
     font-weight: 400;
     margin-left: auto;

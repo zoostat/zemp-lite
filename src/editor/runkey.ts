@@ -270,7 +270,7 @@ const look = EditorView.theme({
   ".cm-zemp-runkey kbd": {
     font: "inherit",
     fontFamily: '"Atkinson Hyperlegible Next", sans-serif',
-    fontSize: "12.5px",
+    fontSize: "calc(12.5px * var(--ui-scale, 1))",
     fontWeight: "600",
     whiteSpace: "nowrap",
   },

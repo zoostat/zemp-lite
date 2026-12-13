@@ -376,7 +376,7 @@
     box-shadow: 0 8px 24px -10px color-mix(in srgb, var(--button) 70%, transparent);
     color: var(--button-ink);
     flex: none;
-    font-size: 17px;
+    font-size: calc(17px * var(--ui-scale, 1));
     font-weight: 700;
     padding: 13px 34px;
   }
@@ -391,14 +391,14 @@
   }
   .hint {
     color: var(--ink-3);
-    font-size: 13.5px;
+    font-size: calc(13.5px * var(--ui-scale, 1));
     margin: 0;
   }
   kbd {
     border: 1px solid var(--line-strong);
     border-radius: 4px;
     font: inherit;
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
     padding: 0 5px;
   }
   .facts {
@@ -415,14 +415,14 @@
   }
   .facts b {
     display: block;
-    font-size: 15px;
+    font-size: calc(15px * var(--ui-scale, 1));
     margin-bottom: 3px;
   }
   .facts span {
     color: var(--ink-2);
     /* A block of its own, so that its rows are evened out (below). */
     display: block;
-    font-size: 13.5px;
+    font-size: calc(13.5px * var(--ui-scale, 1));
     line-height: 1.45;
   }
   /* Short lines wrap evenly, never one word alone on the last row (open decision #232, P8). */
@@ -445,14 +445,14 @@
   }
   h2 {
     font: inherit;
-    font-size: 15px;
+    font-size: calc(15px * var(--ui-scale, 1));
     font-weight: 700;
     margin: 0;
   }
   .barnote {
     color: var(--ink-2);
     display: flex;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale, 1));
     gap: 14px;
     margin: 0;
   }
@@ -536,13 +536,13 @@
   }
   .t b {
     display: block;
-    font-size: 14.5px;
+    font-size: calc(14.5px * var(--ui-scale, 1));
     font-weight: 600;
   }
   .t span {
     color: var(--ink-3);
     display: block;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale, 1));
   }
   .waiting .t b {
     color: var(--ink-3);
@@ -550,7 +550,7 @@
   }
   .steps em {
     color: var(--ink-3);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale, 1));
     font-style: normal;
     white-space: nowrap;
   }
@@ -567,7 +567,7 @@
   .problem {
     border-top: 1px solid var(--line);
     color: var(--error);
-    font-size: 13.5px;
+    font-size: calc(13.5px * var(--ui-scale, 1));
     margin: 0;
     padding: 12px 18px;
   }
@@ -587,7 +587,7 @@
   }
   .peek figcaption {
     color: var(--ink-3);
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
     font-weight: 600;
     letter-spacing: 0.06em;
     margin-bottom: 6px;
@@ -596,7 +596,7 @@
   /* The three lines fit the card at every width the page is laid out for; were a window
      narrower still, a line would be broken, not cut. */
   .peek pre {
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale, 1));
     line-height: 1.6;
     margin: 0;
     overflow-wrap: anywhere;
@@ -613,7 +613,7 @@
     display: flex;
     flex: none;
     flex-wrap: wrap;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale, 1));
     gap: 6px 22px;
     padding: 11px 28px;
   }
@@ -642,7 +642,7 @@
       font-size: 50px;
     }
     .lede {
-      font-size: 17px;
+      font-size: calc(17px * var(--ui-scale, 1));
     }
   }
 </style>

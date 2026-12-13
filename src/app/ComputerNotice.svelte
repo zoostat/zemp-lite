@@ -91,7 +91,7 @@
   }
   /* The badge beside a name of this size is 11 pixels (the design guide, "The name drawn"). */
   .name :global(.lite) {
-    font-size: 11px;
+    font-size: calc(11px * var(--ui-scale, 1));
     top: -0.4em;
   }
   /* The heading in the headline's face: its last words in italic and in the accent. */
@@ -109,7 +109,7 @@
   }
   p {
     color: var(--ink-2);
-    font-size: 16px;
+    font-size: calc(16px * var(--ui-scale, 1));
     line-height: 1.55;
     margin: 0 0 14px;
   }
@@ -117,7 +117,7 @@
     background: var(--window);
     border: 1px solid var(--line-strong);
     border-radius: 8px;
-    font-size: 16px;
+    font-size: calc(16px * var(--ui-scale, 1));
     font-weight: 600;
     margin-top: 10px;
     min-height: 44px;

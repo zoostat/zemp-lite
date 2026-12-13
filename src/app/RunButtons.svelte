@@ -80,7 +80,7 @@
     color: var(--button-ink);
   }
   .filled kbd {
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
     font-weight: 400;
     opacity: 0.85;
   }

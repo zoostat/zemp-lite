@@ -588,7 +588,7 @@
     border-bottom: 1px solid var(--line-strong);
     color: var(--ink-2);
     flex: none;
-    font-size: 13.5px;
+    font-size: calc(13.5px * var(--ui-scale, 1));
     margin: 0;
     padding: 8px 18px;
   }
@@ -600,13 +600,13 @@
     display: flex;
     flex: none;
     flex-wrap: wrap;
-    font-size: 13.5px;
+    font-size: calc(13.5px * var(--ui-scale, 1));
     gap: 8px;
     padding: 8px 14px;
   }
   .copied {
     color: var(--ok);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale, 1));
   }
   /* Fold all and Unfold all, at the row's right end: words as the others are. */
   .view {

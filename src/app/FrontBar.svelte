@@ -62,12 +62,12 @@
   }
   /* The badge in a bar is 11 pixels (the design guide, "The name drawn"). */
   .name :global(.lite) {
-    font-size: 11px;
+    font-size: calc(11px * var(--ui-scale, 1));
     top: -0.4em;
   }
   .version {
     color: var(--ink-3);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale, 1));
     font-weight: 500;
   }
   .gap {
@@ -78,7 +78,7 @@
     border-bottom: 1px solid var(--line);
     color: var(--ink);
     flex: none;
-    font-size: 13.5px;
+    font-size: calc(13.5px * var(--ui-scale, 1));
     margin: 0;
     padding: 8px 32px;
   }
@@ -88,7 +88,7 @@
     border-radius: 999px;
     color: var(--accent);
     display: inline-block;
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
     font-weight: 600;
     margin-right: 6px;
     padding: 0 9px;

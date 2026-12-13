@@ -216,7 +216,7 @@
     box-sizing: border-box;
     color: var(--ink);
     font: inherit;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale, 1));
     height: 30px;
     min-width: 0;
     padding: 4px 30px 4px 9px;
@@ -235,7 +235,7 @@
     border-radius: 4px;
     color: var(--ink-3);
     font: inherit;
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
     line-height: 1.2;
     padding: 0 5px;
     pointer-events: none;
@@ -248,7 +248,7 @@
   }
   .nothing {
     color: var(--ink-2);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale, 1));
     margin: 0;
     padding: 6px 8px 4px;
   }
@@ -267,29 +267,29 @@
   }
   .kind {
     color: var(--ink-3);
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
     margin-right: 6px;
   }
   .name {
     color: var(--ink);
-    font-size: 13.5px;
+    font-size: calc(13.5px * var(--ui-scale, 1));
     font-weight: 600;
   }
   .of {
     color: var(--ink-3);
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
     margin-left: 6px;
   }
   /* Which function of its name: said beside the name, before the package. */
   .form {
     color: var(--ink-2);
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
     margin-left: 6px;
   }
   .words {
     color: var(--ink-2);
     display: block;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale, 1));
   }
   .words b {
     color: var(--ink);
@@ -298,7 +298,7 @@
   .why {
     color: var(--accent);
     display: block;
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
   }
   li.on .kind,
   li.on .of {

@@ -150,7 +150,7 @@
   }
   .search kbd {
     color: var(--ink-3);
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
   }
   .search:hover,
   .search:focus-visible {

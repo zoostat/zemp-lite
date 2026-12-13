@@ -222,7 +222,7 @@
     align-items: center;
     display: flex;
     flex-wrap: wrap;
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
     gap: 6px 8px;
     line-height: 1.4;
     margin: 8px 0 2px;
@@ -293,7 +293,7 @@
   }
   .problem {
     color: var(--ink-2);
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
     margin: 6px 0 0;
   }
 </style>

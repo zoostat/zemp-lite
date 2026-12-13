@@ -9,7 +9,7 @@ body {
   background: var(--window);
   color: var(--ink);
   font:
-    13.5px / 1.5 "Atkinson Hyperlegible Next",
+    calc(13.5px * var(--ui-scale, 1)) / 1.5 "Atkinson Hyperlegible Next",
     -apple-system,
     BlinkMacSystemFont,
     "Segoe UI",
@@ -80,7 +80,7 @@ h6 {
   border-radius: 9px;
   box-shadow: 0 14px 40px -14px rgb(0 0 0 / 35%);
   color: var(--ink-2);
-  font-size: 13px;
+  font-size: calc(13px * var(--ui-scale, 1));
   line-height: 1.45;
   max-width: min(520px, calc(100vw - 32px));
   overflow-wrap: anywhere;
@@ -90,7 +90,7 @@ h6 {
 }
 .zemp-note-tip b {
   color: var(--ink);
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--ui-scale, 1));
   font-weight: 500;
 }
 .zemp-runkey-tip {
@@ -99,7 +99,7 @@ h6 {
   border-radius: 9px;
   box-shadow: 0 14px 40px -14px rgb(0 0 0 / 35%);
   color: var(--ink-2);
-  font-size: 13px;
+  font-size: calc(13px * var(--ui-scale, 1));
   line-height: 1.45;
   max-width: 340px;
   padding: 8px 12px;

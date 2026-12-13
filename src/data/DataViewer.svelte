@@ -12,6 +12,7 @@
   // frame: an edit made in Variables (release 0.4, step 9) is the statement it writes, shown
   // first and put into the script only when asked.
   import { tick, untrack } from "svelte";
+  import { textSize } from "../theme/textsize.svelte";
   import { decimalsIn, withDecimals } from "./decimals";
   import { frameKey, type KeptFrame } from "./frames";
   import {
@@ -1718,7 +1719,10 @@
     <h2 class="facts" data-testid="frame-header" title={first?.header ?? frame.name}>
       <span class="said-apart">{facts.name}</span>{facts.rest}
     </h2>
-    <span class="about line" data-testid="frame-line"
+    <span
+      class="about line"
+      data-testid="frame-line"
+      title="{scriptName}{frame.line === null ? '' : `, line ${frame.line}`}"
       >· {scriptName}{frame.line === null ? "" : `, line ${frame.line}`}</span
     >
   {/if}
@@ -1735,13 +1739,17 @@
     >
   </span>
   {#if frame !== null}
+    <!-- At the interface's larger text sizes the words before the field go into it, as its
+         example, so that the row keeps to the window (release 0.4, step 16). -->
     <label class="where">
-      <span>Keep rows where</span>
+      {#if textSize.size === "standard"}<span>Keep rows where</span>{/if}
       <input
         class="mono"
         type="text"
         spellcheck="false"
-        placeholder="year >= 2010"
+        placeholder={textSize.size === "standard"
+          ? "year >= 2010"
+          : "Keep rows where: year >= 2010"}
         aria-label="Keep rows where"
         bind:value={condition}
         onkeydown={(event) => {
@@ -1781,7 +1789,10 @@
           event.stopPropagation();
           if (columnsOpen) columnsOpen = false;
           else openColumns();
-        }}>Columns {counted(shown.length)} of {counted(first.variables.length)} ▾</button
+        }}
+        >{textSize.size === "standard"
+          ? `Columns ${counted(shown.length)} of ${counted(first.variables.length)} ▾`
+          : "Columns ▾"}</button
       >
     {/if}
     <button
@@ -2025,7 +2036,7 @@
     min-height: 0;
   }
   .one h3 {
-    font-size: 15px;
+    font-size: calc(15px * var(--ui-scale, 1));
     font-weight: 600;
     margin: 4px 14px 0;
   }
@@ -2036,7 +2047,7 @@
   .about {
     color: var(--ink-3);
     display: block;
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
   }
   .main {
     display: flex;
@@ -2046,7 +2057,7 @@
     min-width: 0;
   }
   h2 {
-    font-size: 13.5px;
+    font-size: calc(13.5px * var(--ui-scale, 1));
     font-weight: 500;
     margin: 0;
   }
@@ -2055,7 +2066,7 @@
   h2.facts {
     color: var(--ink-3);
     flex: 0 1000 auto;
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
     font-weight: 400;
     min-width: 0;
     overflow: hidden;
@@ -2070,10 +2081,16 @@
     white-space: nowrap;
     width: 1px;
   }
+  /* The script and line that made the frame give way after the frame's facts, where the row
+     is short of room (the interface's larger text sizes, release 0.4, step 16): its whole is
+     in its title. */
   .about.line {
     display: inline;
-    flex: none;
+    flex: 0 1 auto;
     margin-left: -8px;
+    min-width: 5.5em;
+    overflow: hidden;
+    text-overflow: ellipsis;
     white-space: nowrap;
   }
   /* What the place shows: Data, the rows of the frame, or Variables. Two words in one box,
@@ -2109,7 +2126,7 @@
     border-radius: 7px;
     color: var(--ink);
     flex: none;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale, 1));
     font-weight: 600;
     height: 27px;
     padding: 0 10px;
@@ -2141,7 +2158,7 @@
     color: var(--ink-2);
     cursor: pointer;
     font: inherit;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale, 1));
     padding: 2px 6px;
   }
   .word:hover {
@@ -2149,7 +2166,7 @@
   }
   .grid {
     flex: 1;
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
     min-height: 0;
     overflow: auto;
     position: relative;
@@ -2242,7 +2259,7 @@
   .vfacts {
     color: var(--ink-3);
     font-family: "Atkinson Hyperlegible Next", sans-serif;
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
     font-weight: 400;
   }
   .miss {
@@ -2254,7 +2271,7 @@
     border-radius: 6px;
     color: var(--ink);
     font: inherit;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale, 1));
     padding: 3px 8px;
     width: 100%;
   }
@@ -2266,7 +2283,7 @@
     display: flex;
     flex: 1;
     font: inherit;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale, 1));
     gap: 8px;
     justify-content: space-between;
     padding: 2px 0;
@@ -2283,7 +2300,7 @@
   }
   .facts {
     display: grid;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale, 1));
     gap: 3px 14px;
     grid-template-columns: auto 1fr;
     margin: 4px 0 8px;
@@ -2298,7 +2315,7 @@
   }
   .one h4 {
     color: var(--ink-3);
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
     font-weight: 500;
     letter-spacing: 0.05em;
     margin: 14px 14px 6px;
@@ -2316,14 +2333,14 @@
   /* A sentence the pane says of a variable, in words: what kind it looks like. */
   .saying {
     color: var(--ink-2);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale, 1));
     line-height: 1.45;
     margin: 8px 0;
   }
   /* The first values of a text, each in full and wrapped; an empty one said to be so. */
   .texts {
     color: var(--ink);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale, 1));
     line-height: 1.45;
     margin: 0 0 10px;
     padding: 0 0 0 22px;
@@ -2344,13 +2361,13 @@
   .ends {
     color: var(--ink-3);
     display: flex;
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
     justify-content: space-between;
     margin: 2px 14px 0;
   }
   .stats {
     border-collapse: collapse;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale, 1));
     margin: 0 14px;
     width: calc(100% - 28px);
   }
@@ -2367,7 +2384,7 @@
   }
   .stats thead th {
     color: var(--ink-3);
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
   }
   .stats thead th + th {
     padding-left: 10px;
@@ -2380,7 +2397,7 @@
     color: var(--ink-2);
   }
   .summary {
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
     margin: 8px 0 0;
     overflow: auto;
     padding: 6px 14px 8px;
@@ -2401,7 +2418,7 @@
     color: var(--ink-3);
     display: flex;
     flex: 1.3 1 200px;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale, 1));
     gap: 6px;
     height: 27px;
     min-width: 170px;
@@ -2417,8 +2434,8 @@
     border: 0;
     color: var(--ink);
     flex: 1;
-    font-size: 12.5px;
-    min-width: 60px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
+    min-width: 40px;
     outline: none;
     padding: 0;
   }
@@ -2429,7 +2446,7 @@
     box-sizing: border-box;
     flex: 1 1 130px;
     height: 27px;
-    min-width: 96px;
+    min-width: 64px;
     outline: none;
     padding: 0 9px;
     width: auto;
@@ -2449,7 +2466,7 @@
   }
   .said {
     color: var(--ink-2);
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
     margin: 0;
     padding: 4px 14px;
     white-space: pre-wrap;
@@ -2523,7 +2540,7 @@
     flex: 1;
   }
   .card-tools .close {
-    font-size: 16px;
+    font-size: calc(16px * var(--ui-scale, 1));
     line-height: 1;
   }
   /* The line under the grid: the rows, the statement that keeps them, the columns. */
@@ -2534,7 +2551,7 @@
     display: flex;
     flex: none;
     flex-wrap: wrap;
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
     gap: 4px 10px;
     margin: 0;
     padding: 6px 14px;
@@ -2621,7 +2638,7 @@
     color: var(--ink-2);
     cursor: pointer;
     font: inherit;
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
     padding: 2px 9px;
   }
   .chip b {
@@ -2644,14 +2661,14 @@
   }
   .dict table {
     border-collapse: collapse;
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
     width: 100%;
   }
   .dict thead th {
     background: var(--window);
     border-bottom: 1px solid var(--line);
     color: var(--ink-3);
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
     font-weight: 600;
     padding: 7px 8px;
     position: sticky;
@@ -2674,7 +2691,7 @@
   }
   .dict .no {
     color: var(--ink-3);
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
     text-align: right;
     width: 26px;
   }
@@ -2689,7 +2706,7 @@
     text-align: left;
   }
   .dict .vn {
-    font-size: 13.5px;
+    font-size: calc(13.5px * var(--ui-scale, 1));
     font-weight: 500;
   }
   .dict .vl {
@@ -2721,7 +2738,7 @@
     border: 1px solid var(--line);
     border-radius: 4px;
     color: var(--ink-2);
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
     padding: 1px 7px;
   }
   .dash {
@@ -2772,7 +2789,7 @@
     border-radius: 4px;
     color: var(--accent);
     display: inline-block;
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
     font-weight: 600;
     margin-top: 2px;
     padding: 0 6px;
@@ -2785,7 +2802,7 @@
     color: var(--ink);
     display: inline-block;
     flex: none;
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
     font-weight: 600;
     padding: 0 6px;
     white-space: nowrap;
@@ -2810,7 +2827,7 @@
     color: var(--ink-2);
     display: flex;
     flex: none;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale, 1));
     gap: 10px;
     line-height: 1.4;
     margin: 0;
@@ -2830,7 +2847,7 @@
   }
   .suggested p {
     color: var(--ink-2);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale, 1));
     line-height: 1.45;
     margin: 0 0 8px;
   }
@@ -2856,7 +2873,7 @@
     align-items: center;
     display: flex;
     flex: 1;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale, 1));
     gap: 6px;
     min-width: 0;
   }
@@ -2870,7 +2887,7 @@
     box-sizing: border-box;
     color: var(--ink);
     font: inherit;
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale, 1));
     height: 28px;
     min-width: 0;
     padding: 0 7px;
@@ -2905,14 +2922,14 @@
   }
   .pencil {
     color: var(--accent);
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
     font-weight: 600;
   }
   .edits {
     align-items: center;
     display: flex;
     flex-wrap: wrap;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale, 1));
     gap: 2px;
     margin: 4px 14px 8px;
   }
@@ -2940,7 +2957,7 @@
   .edit fieldset {
     border: 0;
     display: block;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale, 1));
     margin: 0;
     min-width: 0;
     padding: 0;
@@ -2949,7 +2966,7 @@
   .edit legend {
     color: var(--ink-2);
     display: block;
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
     margin-bottom: 3px;
     padding: 0;
   }
@@ -2961,7 +2978,7 @@
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
     box-sizing: border-box;
     color: var(--ink);
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale, 1));
     height: 30px;
     padding: 0 8px;
     width: 100%;
@@ -2992,7 +3009,7 @@
     align-items: center;
     border-bottom: 1px solid var(--line);
     display: flex;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale, 1));
     gap: 2px;
     padding: 1px 0;
   }
@@ -3010,7 +3027,7 @@
     background: var(--soft);
     border: 1px solid var(--line);
     border-radius: 6px;
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
     margin: 0;
     overflow-wrap: anywhere;
     padding: 8px 10px;
@@ -3045,15 +3062,15 @@
     width: 80px;
   }
   .shares {
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
     margin: 4px 0;
   }
   .examples {
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
     margin: 0;
   }
   .in-script p {
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
     margin: 2px 0;
   }
   .line-link {
@@ -3082,7 +3099,7 @@
   }
   .stats[data-testid="variable-statistics"] th {
     color: var(--ink-3);
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
     font-weight: 400;
   }
 </style>

@@ -114,7 +114,7 @@
     border: 1px solid var(--line);
     border-radius: 20px;
     color: var(--ink-2);
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
     line-height: 1.5;
     padding: 1px 10px;
   }

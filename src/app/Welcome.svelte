@@ -599,7 +599,7 @@
   }
   .report {
     color: var(--ink-3);
-    font-size: 13.5px;
+    font-size: calc(13.5px * var(--ui-scale, 1));
   }
   .report b {
     color: var(--ink-2);
@@ -625,7 +625,7 @@
   .over {
     color: var(--ink-3);
     font: inherit;
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
     font-weight: 500;
     letter-spacing: 0.06em;
     margin: 0 0 6px;
@@ -647,13 +647,13 @@
   }
   .what {
     display: block;
-    font-size: 14.5px;
+    font-size: calc(14.5px * var(--ui-scale, 1));
     font-weight: 700;
   }
   .about {
     color: var(--ink-2);
     display: block;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale, 1));
     line-height: 1.4;
     /* A short line wraps evenly, never one word alone on its last row (#232, P8). */
     text-wrap: balance;
@@ -681,7 +681,7 @@
   .tag {
     border: 1px dashed var(--line-strong);
     border-radius: 999px;
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
     font-weight: 400;
     margin-left: 4px;
     padding: 1px 8px;
@@ -696,7 +696,7 @@
   }
   .naming label {
     display: block;
-    font-size: 14.5px;
+    font-size: calc(14.5px * var(--ui-scale, 1));
     font-weight: 700;
     margin-bottom: 8px;
   }
@@ -712,7 +712,7 @@
     box-sizing: border-box;
     color: var(--ink);
     font: inherit;
-    font-size: 15px;
+    font-size: calc(15px * var(--ui-scale, 1));
     margin-bottom: 8px;
     min-width: 0;
     padding: 5px 9px;
@@ -721,7 +721,7 @@
   .filled,
   .plain {
     border-radius: 7px;
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale, 1));
     padding: 5px 13px;
   }
   .filled {
@@ -743,7 +743,7 @@
   }
   .problem {
     color: var(--warning);
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale, 1));
     margin: 8px 0 0;
   }
   /* Where the work is kept, at the foot of the column. */
@@ -754,7 +754,7 @@
   }
   .store p {
     color: var(--ink-2);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale, 1));
     line-height: 1.5;
     margin: 0;
   }
@@ -782,7 +782,7 @@
     border-radius: 5px;
     color: var(--accent);
     font: inherit;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale, 1));
     font-weight: 600;
     padding: 2px 3px;
   }
@@ -817,7 +817,7 @@
   }
   .sub {
     color: var(--ink-2);
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale, 1));
     margin: 0;
   }
   .find {
@@ -828,7 +828,7 @@
     color: var(--ink);
     flex: 0 1 300px;
     font: inherit;
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale, 1));
     height: 32px;
     min-width: 150px;
     padding: 0 10px;
@@ -842,13 +842,13 @@
   }
   table {
     border-collapse: collapse;
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale, 1));
     width: 100%;
   }
   thead th {
     border-bottom: 1px solid var(--line-strong);
     color: var(--ink-3);
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
     font-weight: 600;
     letter-spacing: 0.05em;
     padding: 8px 12px;
@@ -899,17 +899,17 @@
     white-space: nowrap;
   }
   .name b {
-    font-size: 15.5px;
+    font-size: calc(15.5px * var(--ui-scale, 1));
     font-weight: 600;
   }
   .name small {
     color: var(--ink-3);
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
   }
   .chip {
     border-radius: 999px;
     display: inline-block;
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
     font-weight: 600;
     padding: 2px 9px;
   }
@@ -960,7 +960,7 @@
     color: var(--ink);
     flex: 1;
     font: inherit;
-    font-size: 15px;
+    font-size: calc(15px * var(--ui-scale, 1));
     min-width: 0;
     padding: 6px 10px;
   }
@@ -969,7 +969,7 @@
     outline: 1px solid var(--accent);
   }
   .confirm p {
-    font-size: 15px;
+    font-size: calc(15px * var(--ui-scale, 1));
     line-height: 1.45;
     margin: 0 0 8px;
   }
@@ -980,7 +980,7 @@
   }
   .said {
     color: var(--ink-2);
-    font-size: 14px;
+    font-size: calc(14px * var(--ui-scale, 1));
     margin: 8px 12px 0;
     min-height: 1.45em;
   }
@@ -1011,18 +1011,18 @@
   }
   .card b {
     display: block;
-    font-size: 14.5px;
+    font-size: calc(14.5px * var(--ui-scale, 1));
     margin-bottom: 2px;
   }
   .card > span {
     color: var(--ink-2);
     display: block;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale, 1));
     line-height: 1.45;
   }
   .card .k {
     color: var(--accent);
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
     font-weight: 700;
     letter-spacing: 0.07em;
     margin-bottom: 6px;
@@ -1044,7 +1044,7 @@
     color: var(--ink-3);
     display: flex;
     flex: none;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale, 1));
     gap: 18px;
     padding: 9px 32px;
   }

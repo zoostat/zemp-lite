@@ -589,7 +589,7 @@
   .count,
   .percent {
     color: var(--ink-3);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale, 1));
     font-variant-numeric: tabular-nums;
   }
   .percent {
@@ -603,7 +603,7 @@
     color: var(--ink-2);
     cursor: pointer;
     font: inherit;
-    font-size: 13.5px;
+    font-size: calc(13.5px * var(--ui-scale, 1));
     padding: 3px 6px;
     text-decoration: underline dashed var(--line-strong);
     text-underline-offset: 4px;
@@ -637,7 +637,7 @@
     border-top: 1px solid var(--line);
     color: var(--ink-3);
     flex: none;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale, 1));
     margin: 0;
     padding: 6px 18px;
   }
@@ -649,7 +649,7 @@
   }
   .standing {
     color: var(--ink-2);
-    font-size: 13.5px;
+    font-size: calc(13.5px * var(--ui-scale, 1));
     margin: 0 0 8px;
   }
   .standing.refused {
@@ -659,7 +659,7 @@
   .lacking {
     border-left: 3px solid var(--accent);
     color: var(--ink);
-    font-size: 13.5px;
+    font-size: calc(13.5px * var(--ui-scale, 1));
     margin: 0 0 8px;
     padding: 2px 0 2px 10px;
   }
@@ -676,7 +676,7 @@
   }
   /* What Typst says, each thing with where it is; its own line of the source is gone to. */
   .told {
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale, 1));
     list-style: none;
     margin: 0 0 12px;
     max-height: 132px;
@@ -726,7 +726,7 @@
     cursor: pointer;
     display: flex;
     font: inherit;
-    font-size: 13.5px;
+    font-size: calc(13.5px * var(--ui-scale, 1));
     gap: 8px;
     padding: 4px 12px 4px 14px;
     text-align: left;
@@ -759,7 +759,7 @@
   .go .line {
     color: var(--ink-3);
     flex: none;
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
     font-weight: 400;
   }
   /* A page: always the light print theme, whichever theme the window is in. */
@@ -795,7 +795,7 @@
     background: var(--error-soft);
     border-radius: 0 0 0 6px;
     color: var(--error);
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
     padding: 2px 8px;
     position: absolute;
     right: 0;
@@ -815,7 +815,7 @@
   }
   .none h3 {
     color: var(--ink-3);
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
     font-weight: 500;
     letter-spacing: 0.05em;
     margin: 22px 0 6px;
@@ -837,7 +837,7 @@
     border-radius: 6px;
     color: var(--accent);
     cursor: pointer;
-    font-size: 13.5px;
+    font-size: calc(13.5px * var(--ui-scale, 1));
     padding: 4px 6px;
     text-align: left;
   }
@@ -851,7 +851,7 @@
   }
   .quiet {
     color: var(--ink-3);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale, 1));
   }
   p.quiet {
     margin: 0;
@@ -860,7 +860,7 @@
   /* The paper's path gives way where the bar is narrow: its end is cut, not its neighbours. */
   .path {
     color: var(--ink-2);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale, 1));
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -878,7 +878,7 @@
     flex: none;
     font: inherit;
     white-space: nowrap;
-    font-size: 13.5px;
+    font-size: calc(13.5px * var(--ui-scale, 1));
     padding: 3px 8px;
   }
   .word:hover:not(:disabled) {
@@ -900,11 +900,11 @@
   }
   .naming label {
     color: var(--ink-2);
-    font-size: 13.5px;
+    font-size: calc(13.5px * var(--ui-scale, 1));
   }
   .naming .in {
     color: var(--ink-3);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale, 1));
     margin-right: -4px;
   }
   .naming input {
@@ -912,14 +912,14 @@
     border: 1px solid var(--line-strong);
     border-radius: 6px;
     color: var(--ink);
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale, 1));
     padding: 4px 8px;
     width: 220px;
   }
   .says {
     color: var(--ink-3);
     flex-basis: 100%;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale, 1));
     min-height: 18px;
   }
   .problem {

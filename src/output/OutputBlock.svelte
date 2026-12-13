@@ -238,7 +238,7 @@
   }
   .name {
     color: var(--ink);
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
     font-weight: 700;
   }
   /* The line and the time read as one: "line 10 · 9 ms". */
@@ -264,7 +264,7 @@
     align-items: baseline;
     color: var(--ink-3);
     display: flex;
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
     gap: 10px;
   }
   .gap {
@@ -308,7 +308,7 @@
     border: 1px solid var(--line-strong);
     border-radius: 7px;
     color: var(--ink-2);
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
     padding: 2px 10px;
   }
   pre {
@@ -319,7 +319,7 @@
   }
   .said {
     border-radius: 8px;
-    font-size: 13.5px;
+    font-size: calc(13.5px * var(--ui-scale, 1));
     line-height: 1.5;
     margin-top: 8px;
     padding: 7px 12px;
@@ -369,7 +369,7 @@
     color: var(--ink-2);
   }
   .code {
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
     margin: 0 2px;
   }
   .detail {
@@ -393,7 +393,7 @@
     color: var(--ink-2);
     cursor: pointer;
     font: inherit;
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
     padding: 1px 6px;
   }
   .act:hover {
@@ -426,7 +426,7 @@
   }
   .passes table {
     border-collapse: collapse;
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
     margin-top: 4px;
   }
   .passes th {
@@ -452,7 +452,7 @@
     color: var(--ink-3);
   }
   .small {
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
   }
   .trail-head {
     color: var(--ink-2);
@@ -466,6 +466,6 @@
     margin: 2px 0;
   }
   .trail .given {
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
   }
 </style>

@@ -4670,3 +4670,15 @@ Open decision #300, points 1 and 3 to 9, as the mockup kept outside the reposito
 **12. Not in this step.** The interface's text size (#300, point 2; #33) is step 16's; the Appearance group gains its row there.
 
 **For the coordinating session.** #300 says section 5 of the Zemp Specification (the top bar's table, the side menu, what ⌘K and the foot reach) and section 9 of the design guide are amended at the step that builds it. Under the freeze the copy here is not edited: they should gain the Settings place and its gear, ⌘,, and the switch in place of **Dark**.
+
+## 13 December 2026: release 0.4, step 16: the interface's text size
+
+Open decision #300, point 2 (#33's larger type, at the sizes #300 gives).
+
+**1. The sizes.** Standard, 13.5 pixels, the design guide's; Large, 15; Larger, 16.5; never smaller. Chosen in Settings, Appearance, under the code's size, and found in ⌘K as "Settings: Interface text size"; kept in this browser under `zemp-text-size` (`standard`, `large`, `larger`), the standard where nothing is kept.
+
+**2. How the interface follows it.** Every size of the interface's text up to 17 pixels, 221 of them in the styles and the editor's own boxes (the usage under a line, the run key, Run to here), is drawn at its size times a scale (`--ui-scale`: 1, 15/13.5 or 16.5/13.5), the body's text with them; so menus, rows, labels, the foot, the panes and Help grow together, and in proportion, from the 12.5-pixel floor up. The code keeps its own size (`--code-size`, Code size in Settings): the script, its outputs, the notes and the console line. The six display headings of 18 pixels and over (the front page's, the projects screen's) keep theirs, being large already. The bars keep their heights, which hold the larger text.
+
+**3. The Data place's row at the larger sizes.** At 1,024 by 768 it is the one row that ran past the window: there, at Large and Larger, the words "Keep rows where" go into the field as its example ("Keep rows where: year >= 2010"; the field keeps its name for a screen reader), **Columns** shows "Columns ▾" (its name still says how many are shown), the script and line that made the frame give way after the frame's facts down to a short width with the whole in their title, and the two fields may narrow a little more. At the standard size the row is as before.
+
+**4. The tests.** The whole-screen suite at 1,024 by 768 now runs at the standard size in both themes, at Large in the light, and at Larger in both: every place, nothing cut or overlapping, nothing under 12.5 pixels, nothing fainter than 4.5 to 1.

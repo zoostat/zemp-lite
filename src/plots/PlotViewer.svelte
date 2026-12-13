@@ -640,7 +640,7 @@
   }
   .side h3 {
     color: var(--ink-3);
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
     font-weight: 500;
     letter-spacing: 0.05em;
     margin: 10px 14px 6px;
@@ -673,7 +673,7 @@
   }
   .facts {
     display: grid;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale, 1));
     gap: 4px 14px;
     grid-template-columns: auto 1fr;
     margin: 0;
@@ -692,7 +692,7 @@
   .about-plot {
     color: var(--ink-3);
     display: block;
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -730,7 +730,7 @@
   }
   .empty .said {
     color: var(--ink);
-    font-size: 16px;
+    font-size: calc(16px * var(--ui-scale, 1));
     font-weight: 600;
   }
   .empty .open {
@@ -750,7 +750,7 @@
   .about {
     color: var(--ink-3);
     flex: none;
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
     white-space: nowrap;
   }
   /* The sizes, and the words after them, keep their room in the row: the strip gives way to
@@ -766,7 +766,7 @@
     background: transparent;
     border: 0;
     color: var(--ink-2);
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
     padding: 3px 11px;
   }
   .group button + button {
@@ -823,7 +823,7 @@
   }
   h2 {
     color: var(--ink);
-    font-size: 13.5px;
+    font-size: calc(13.5px * var(--ui-scale, 1));
     font-weight: 500;
     margin: 10px 0 0;
     overflow: hidden;
@@ -832,7 +832,7 @@
   }
   h2 span {
     color: var(--ink-3);
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
     font-weight: 400;
     margin-right: 8px;
   }
@@ -843,7 +843,7 @@
     border-radius: 8px;
     color: var(--ink);
     display: block;
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
     margin: 0 12px;
     overflow-wrap: anywhere;
     padding: 8px 10px;
@@ -896,7 +896,7 @@
     color: var(--ink-3);
     display: flex;
     flex: none;
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
     gap: 0.5ch;
     left: 0;
     padding: 0 8px 0 4px;
@@ -915,7 +915,7 @@
   .tag {
     color: var(--warning);
     font-family: "Atkinson Hyperlegible Next", sans-serif;
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
     font-weight: 600;
     margin-left: 6px;
   }
@@ -949,7 +949,7 @@
     color: var(--ink-2);
     display: inline-flex;
     flex: none;
-    font-size: 16px;
+    font-size: calc(16px * var(--ui-scale, 1));
     font-weight: 600;
     height: 26px;
     justify-content: center;
@@ -980,7 +980,7 @@
     border-radius: 8px;
     color: var(--ink);
     display: flex;
-    font-size: 13px;
+    font-size: calc(13px * var(--ui-scale, 1));
     gap: 12px;
     margin: 8px 0 0;
     max-width: 760px;
@@ -1032,7 +1032,7 @@
     align-self: end;
     color: var(--ink);
     display: block;
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
     font-weight: 600;
     max-width: 170px;
     overflow: hidden;
@@ -1048,7 +1048,7 @@
     color: var(--ink-3);
     display: flex;
     flex: none;
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--ui-scale, 1));
     gap: 5px;
   }
 </style>
