@@ -30,7 +30,9 @@ export type Key =
   // A text of few values (step 21): its first and its last value in the order of the rows,
   // shown where every value differs.
   | "firstRow"
-  | "lastRow";
+  | "lastRow"
+  // The card's five examples (open decision #265; release 0.4, step 8), asked by the card.
+  | "examples";
 
 /**
  * The frame the pane has the engine make for a text of many values, and its column of each

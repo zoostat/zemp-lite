@@ -147,3 +147,15 @@ Opened on the owner's word, planned (`docs/releases/0.3.2.md`, 16 steps) and bui
 **Next.** Step 8 `[function]`, Variables: the dictionary, and the card — model 2 · high.
 
 **For the owner to decide.** Nothing.
+
+## 13 December 2026: release 0.4, step 8: Variables, the dictionary, and the card
+
+**Done, step 8 `[function]`** (on the same word of the owner's as step 7). The Variables tab is the frame's dictionary: one row a variable, with its name and its label and unit under it, its type, its value labels or levels, its missing values (count and a small bar), its measure and its part in a panel, a sketch of its distribution and a summary; **Find a variable or a label** over names and labels; chips for all, the numbers, the labelled, the categories and those with missing values. A row pressed opens the card at the right, the same card as Data's, with **Show in Data ›**. The card gains the shares of a variable with value labels or of two values (by label in the order of the codes, then the missing count: `male 51.7% · female 48.3% · no NA`), the five examples of #265, the missing values in words, and the statement that made the frame and those that read the variable, each line a link to it; its numbers are tiles. Every figure is a cell of the engine's own print (`docs/decisions.md`, 13 December, step 8). The page "The Data place" says all this.
+
+**Green.** The whole routine in both browsers: 819 unit tests; 1,130 browser tests passed and 4 skipped by design; the eleven samples identical; the nine address checks. The check of names stopped the first run on two cut texts written so that it could not see the cut; they are written as it reads them.
+
+**Shown to the owner.** Pictures of both tabs: Data with a card open, and Variables with the dictionary and `female`'s card.
+
+**Next.** Step 9 `[engine]`, edits in Variables written as statements — model 1 · high.
+
+**For the owner to decide.** Nothing.

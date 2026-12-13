@@ -13,6 +13,20 @@
   import { tick, untrack } from "svelte";
   import { decimalsIn, withDecimals } from "./decimals";
   import { frameKey, type KeptFrame } from "./frames";
+  import {
+    byShares,
+    dictionaryAsked,
+    examplesAsked,
+    examplesOf,
+    hasLabels,
+    largestOf,
+    panelOf,
+    readersOf,
+    sharesOf,
+    sortOf,
+    summaryRows,
+    type Said,
+  } from "./dictionary";
   import type { Workspace } from "../app/workspace-state.svelte";
   import type { Bars, Rows, Variable } from "../engine/messages";
   import { counted } from "../margin/notes";
@@ -177,12 +191,119 @@
       .map((variable, at) => ({ variable, at }))
       .filter(({ variable }) => !hidden.includes(variable.name)),
   );
+  // The dictionary (#266, the row Variables): Find over names and labels, and the chips.
   let finding = $state("");
+  type Chip = "all" | "number" | "labelled" | "category" | "missing";
+  let chip = $state<Chip>("all");
+  const inChip = (one: Variable, which: Chip) =>
+    which === "all" || (which === "missing" ? one.missing > 0 : sortOf(one) === which);
+  const chips = $derived(
+    (
+      [
+        ["all", "All"],
+        ["number", "Numbers"],
+        ["labelled", "Labelled"],
+        ["category", "Categories"],
+        ["missing", "With missing"],
+      ] as [Chip, string][]
+    ).map(([which, words]) => ({
+      which,
+      words,
+      count: (first?.variables ?? []).filter((one) => inChip(one, which)).length,
+    })),
+  );
+  const found = (text: string) => text.toLowerCase().includes(finding.trim().toLowerCase());
   const listed = $derived(
-    (first?.variables ?? []).filter((one) =>
-      one.name.toLowerCase().includes(finding.trim().toLowerCase()),
+    (first?.variables ?? []).filter(
+      (one) => inChip(one, chip) && (found(one.name) || found(one.label)),
     ),
   );
+  /** A name or a label cut where Find matched it, for the match to be marked. */
+  function marked(text: string): [string, string, string] {
+    const wanted = finding.trim().toLowerCase();
+    const at = wanted === "" ? -1 : text.toLowerCase().indexOf(wanted);
+    return at < 0
+      ? [text, "", ""]
+      : [text.slice(0, at), text.slice(at, at + wanted.length), text.slice(at + wanted.length)];
+  }
+  /** The panel the frame is, from its header: its unit and its time, for the role of each. */
+  const panel = $derived(panelOf(first?.header ?? ""));
+  const roleOf = (name: string) =>
+    panel?.unit === name ? "panel unit" : panel?.time === name ? "panel time" : "";
+  /** The type as the engine names it, with `· labels` where its values carry labels. */
+  const typeShown = (one: Variable) => `${one.type}${hasLabels(one) ? " · labels" : ""}`;
+  /** The values column: a labelled variable's codes and labels, a category's count of levels. */
+  function valuesOf(one: Variable): string {
+    if (hasLabels(one))
+      return (one.codes ?? []).map((code) => `${code.code} ${code.shown}`).join(" · ");
+    if (/^Category\b/.test(one.type) && one.bars?.levels !== undefined)
+      return `${counted(one.bars.levels.length)} levels`;
+    return "";
+  }
+
+  // The summary column (#266; #306 and the owner's answer of 12 December 2026 for the shares):
+  // what the engine prints for a few statements of the whole frame as the view keeps it.
+  let summaries = $state<Record<string, string> | null>(null);
+  const dictionaryAsking = $derived(
+    frame === null || first === null || !variablesShown
+      ? null
+      : JSON.stringify([
+          frame.name,
+          first.filter?.ok === false ? "" : view.where,
+          frame.script,
+          madeAt,
+          first.variables.length,
+        ]),
+  );
+  $effect(() => {
+    const now = dictionaryAsking;
+    summaries = null;
+    if (now === null) return;
+    const [of, where, script] = JSON.parse(now) as [string, string, string];
+    const variables = untrack(() => first?.variables ?? []);
+    const base = viewAsZeff(of, { where, sort: null }) ?? named(of);
+    const asked = dictionaryAsked(base, variables);
+    const statements = [
+      ...(asked.numbers === null ? [] : [asked.numbers]),
+      ...asked.each.flatMap((one) => one.statements),
+    ];
+    let old = false;
+    void workspace
+      .askAfter(statements, script)
+      .then((answer) => {
+        if (old) return;
+        const printed = [...answer.printed];
+        const said: Record<string, string> = {};
+        const numbers = asked.numbers === null ? {} : summaryRows(printed.shift() ?? "");
+        for (const [name, cells] of Object.entries(numbers)) {
+          said[name] = `mean ${cells["mean"] ?? ""} sd ${cells["sd"] ?? ""}`;
+        }
+        for (const one of asked.each) {
+          const got = one.statements.map(() => printed.shift() ?? "");
+          const variable = variables.find((each) => each.name === one.name);
+          if (one.how === "shares" && variable !== undefined) {
+            said[one.name] = sharesOf(got[0] ?? "", variable)?.line ?? "";
+          } else if (one.how === "largest") {
+            const largest = largestOf(got[0] ?? "");
+            said[one.name] = largest === null ? "" : `largest ${largest.value} ${largest.share}%`;
+          } else if (one.how === "range") {
+            const [least, greatest] = got.map((cell) => printedValues(cell)[0] ?? "");
+            said[one.name] = least && greatest ? `${least} to ${greatest}` : "";
+          } else {
+            const distinct = printedValues(got[0] ?? "")[0] ?? "";
+            said[one.name] = distinct === "" ? "" : `distinct ${distinct}`;
+          }
+        }
+        summaries = said;
+      })
+      .catch(() => {
+        if (old) return;
+        summaries = {};
+      });
+    return () => {
+      old = true;
+    };
+  });
   function hide(name: string, hide: boolean): void {
     if (frame === null) return;
     workspace.setHidden(frame, hide ? [...hidden, name] : hidden.filter((one) => one !== name));
@@ -235,11 +356,15 @@
       string,
     ];
     const base = viewAsZeff(of, { where, sort: null }) ?? named(of);
-    const statements = statementsOf(base, {
-      name,
-      type,
-      bars: few ? { counts: [], levels: [] } : null,
-    });
+    const statements = [
+      ...statementsOf(base, {
+        name,
+        type,
+        bars: few ? { counts: [], levels: [] } : null,
+      }),
+      // Its five examples, by #265's rule (release 0.4, step 8).
+      { key: "examples" as Key, statement: examplesAsked(base, name) },
+    ];
     let old = false;
     void workspace
       .askAfter(
@@ -280,6 +405,47 @@
     };
   });
   const kind = $derived(inspected === null ? null : kindOf(inspected));
+  /** The heading of the card's table of values: a category's levels, or the value labels. */
+  const valuesHeading = $derived(
+    inspected === null
+      ? "Values"
+      : /^Category\b/.test(inspected.type)
+        ? "Levels"
+        : hasLabels(inspected)
+          ? "Value labels"
+          : "Values",
+  );
+  const examples = $derived(answers?.examples ? examplesOf(answers.examples) : null);
+  const shares = $derived(
+    inspected !== null && byShares(inspected) && answers?.values
+      ? sharesOf(answers.values, inspected)
+      : null,
+  );
+  /** The statements of the frame's script, each by its first line and its text. */
+  const said = $derived.by((): Said[] => {
+    const run = frame === null ? null : workspace.framesBy[frame.script]?.run;
+    if (run === undefined || run === null) return [];
+    const lines = run.text.split("\n");
+    return run.info.map((one) => ({
+      line: one.line,
+      text: lines.slice(one.line - 1, one.end).join("\n"),
+    }));
+  });
+  const madeBy = $derived(
+    frame === null || frame.line === null
+      ? null
+      : (said.find((one) => one.line === frame.line) ?? null),
+  );
+  const readers = $derived(
+    inspected === null || frame === null || frame.line === null
+      ? []
+      : readersOf(said, inspected.name, frame.line),
+  );
+  /** A statement on one line, cut where it is long. */
+  const brief = (text: string) => {
+    const line = text.replace(/\s+/g, " ").trim();
+    return line.length > 44 ? `${[line.slice(0, 42), " "].join("")}…` : line;
+  };
   const summary = $derived(answers?.summary ? summaryCells(answers.summary) : null);
   const quartiles = $derived(answers?.quartiles ? printedValues(answers.quartiles) : []);
   const absent = $derived(answers?.missing ? missingCells(answers.missing) : null);
@@ -530,50 +696,154 @@
 />
 
 {#snippet variables()}
-  {#if first === null}
-    <p class="quiet">No frame is shown.</p>
-  {:else if inspected === null}
-    <!-- The list of the frame's variables: each shown in the grid or hidden, and chosen by its name. -->
-    <div class="vars-head">
-      <span>Variables</span>
-      <span class="about" data-testid="shown-count"
-        >{counted(shown.length)} of {counted(first.variables.length)} shown</span
-      >
-    </div>
-    <div class="vars-tools">
+  <!-- The dictionary (#266, the row Variables): one row a variable, as a statistician's
+       codebook has it, with a sketch of its distribution and a summary; a row pressed opens the
+       variable's card at the right, the same card as Data's. -->
+  {#if first !== null}
+    <div class="dict-tools">
       <input
         class="find"
         type="search"
-        placeholder="Find a variable"
-        aria-label="Find a variable"
+        placeholder="Find a variable or a label"
+        aria-label="Find a variable or a label"
         bind:value={finding}
       />
-      <button class="word" onclick={() => hideAll(false)}>Show all</button>
-      <button class="word" onclick={() => hideAll(true)}>Hide all</button>
-    </div>
-    <ul class="vars">
-      {#each listed as variable (variable.name)}
-        <li>
-          <input
-            type="checkbox"
-            checked={!hidden.includes(variable.name)}
-            aria-label="Show {variable.name} in the grid"
-            onchange={(event) => hide(variable.name, !event.currentTarget.checked)}
-          />
-          <button class="vpick" onclick={() => workspace.chooseVariable(variable.name)}
-            ><span class="mono">{variable.name}</span>
-            <span class="about">{variable.type}</span></button
+      <span class="chips" role="group" aria-label="Which variables">
+        {#each chips as one (one.which)}
+          <button class="chip" aria-pressed={chip === one.which} onclick={() => (chip = one.which)}
+            ><b>{one.words}</b> {one.count}</button
           >
-        </li>
-      {/each}
-    </ul>
-  {:else}
-    <!-- One variable, in place of the list (open decision #203): looked at, never changed here. -->
-    <div class="one" data-testid="inspector">
-      <button class="word back" onclick={() => workspace.chooseVariable(null)}
-        >‹ All variables</button
-      >
-      {@render card(inspected)}
+        {/each}
+      </span>
+    </div>
+    <div class="dict-and-card">
+      <div class="dict">
+        <table aria-label="The variables of {first.name}" data-testid="dictionary">
+          <thead>
+            <tr>
+              <th scope="col" aria-label="Number"></th>
+              <th scope="col">Variable and label</th>
+              <th scope="col">Type</th>
+              <th scope="col">Values</th>
+              <th scope="col">Missing</th>
+              <th scope="col">Measure</th>
+              <th scope="col">Distribution</th>
+              <th scope="col">Summary</th>
+            </tr>
+          </thead>
+          <tbody>
+            {#each listed as variable (variable.name)}
+              {@const at = (first?.variables ?? []).indexOf(variable)}
+              {@const [nb, nm, na] = marked(variable.name)}
+              {@const [lb, lm, la] = marked(variable.label)}
+              <tr
+                class:sel={variable.name === inspected?.name}
+                data-testid="dictionary-row"
+                data-name={variable.name}
+              >
+                <td class="no">{at + 1}</td>
+                <td>
+                  <button
+                    class="vpick"
+                    aria-pressed={variable.name === inspected?.name}
+                    onclick={() => workspace.selectVariable(variable.name)}
+                    ><span class="vn mono"
+                      >{nb}{#if nm !== ""}<mark>{nm}</mark>{/if}{na}</span
+                    ></button
+                  >
+                  <span class="vl"
+                    >{#if variable.label === ""}<span class="dash">no label</span
+                      >{:else}{lb}{#if lm !== ""}<mark>{lm}</mark
+                        >{/if}{la}{/if}{#if variable.unit !== ""}<span class="u">
+                        &nbsp;· {variable.unit}</span
+                      >{/if}</span
+                  >
+                </td>
+                <td><span class="ty mono">{typeShown(variable)}</span></td>
+                <td class="vals">
+                  {#if valuesOf(variable) === ""}<span class="dash">—</span>{:else}{valuesOf(
+                      variable,
+                    )}{/if}
+                </td>
+                <td>
+                  {#if variable.missing === 0}
+                    <span class="dash">none</span>
+                  {:else}
+                    {@const share = (100 * variable.missing) / Math.max(first?.kept ?? 1, 1)}
+                    <span class="miss-cell"
+                      ><b>{counted(variable.missing)}</b><svg
+                        width="30"
+                        height="6"
+                        aria-hidden="true"
+                        ><rect width="30" height="6" rx="3" class="track" /><rect
+                          width={Math.min(30, Math.max(3, share * 3))}
+                          height="6"
+                          rx="3"
+                          class="fill"
+                        /></svg
+                      ></span
+                    >
+                  {/if}
+                </td>
+                <td>
+                  <span class="meas"
+                    >{variable.measure === ""
+                      ? "—"
+                      : variable.measure}{#if roleOf(variable.name) !== ""}<span class="role"
+                        >{roleOf(variable.name)}</span
+                      >{/if}</span
+                  >
+                </td>
+                <td>
+                  {#if variable.bars !== null}
+                    {@const bars = variable.bars}
+                    <svg
+                      class="sketch"
+                      viewBox="0 0 {bars.counts.length} 12"
+                      preserveAspectRatio="none"
+                      role="img"
+                      aria-label={described(bars)}
+                      >{#each bars.counts as count, bin (bin)}<rect
+                          x={bin + 0.1}
+                          width="0.8"
+                          y={12 - (12 * count) / most(bars)}
+                          height={(12 * count) / most(bars)}
+                        />{/each}</svg
+                    >
+                  {/if}
+                </td>
+                <td class="sum" data-testid="dictionary-summary">
+                  {#if summaries === null}<span class="dash">…</span>{:else}{summaries[
+                      variable.name
+                    ] ?? ""}{/if}
+                </td>
+              </tr>
+            {/each}
+          </tbody>
+        </table>
+        {#if listed.length === 0}
+          <p class="quiet">No variable is named or labelled so.</p>
+        {/if}
+      </div>
+      {#if inspected !== null}
+        <aside class="card" aria-label="The variable {inspected.name}" data-testid="variable-card">
+          <div class="card-tools">
+            <button class="word" onclick={() => workspace.setPane("data", "variables", false)}
+              >Show in Data ›</button
+            >
+            <span class="gap"></span>
+            <button
+              class="word close"
+              aria-label="Close the card"
+              title="Close the card"
+              onclick={() => workspace.selectVariable(inspected.name)}>×</button
+            >
+          </div>
+          <div class="one">
+            {@render card(inspected)}
+          </div>
+        </aside>
+      {/if}
     </div>
   {/if}
 {/snippet}
@@ -608,6 +878,7 @@
   <!-- The variable's card (#266): the same in the Data tab, at the grid's right, and in the
        Variables tab; looked at, never changed here. -->
   <h3 class="mono">{inspected.name}</h3>
+  {#if roleOf(inspected.name) !== ""}<span class="role">{roleOf(inspected.name)}</span>{/if}
   <p class="label" data-testid="variable-label">
     {#if inspected.label === ""}<span class="quiet-word">no label</span
       >{:else}{inspected.label}{/if}
@@ -632,9 +903,6 @@
           : ` · ${absent.share} %`}{/if}
     </dd>
   </dl>
-  <button class="word" onclick={() => hide(inspected.name, !hidden.includes(inspected.name))}
-    >{hidden.includes(inspected.name) ? "Show in the grid" : "Hide from the grid"}</button
-  >
   {#if inspected.bars !== null && !identifier}
     {@const bars = inspected.bars}
     <h4>Distribution</h4>
@@ -682,7 +950,7 @@
     <p class="quiet" data-testid="variable-asking">…</p>
   {:else}
     {#if statistics.length > 0}
-      <h4>Descriptive statistics</h4>
+      <h4>Numbers</h4>
       <table class="stats" data-testid="variable-statistics">
         <tbody>
           {#each statistics as [name, cell] (name)}
@@ -702,8 +970,12 @@
         </table>
       {/if}
     {/if}
+    {#if shares !== null}
+      <!-- The shares (#306): by label in the order of the codes, then the missing count. -->
+      <p class="shares mono" data-testid="variable-shares">{shares.line}</p>
+    {/if}
     {#if values !== null && !identifier}
-      <h4>Values</h4>
+      <h4>{valuesHeading}</h4>
       <table class="stats" data-testid="variable-values">
         <thead>
           <tr><th scope="col">value</th><th scope="col">N</th><th scope="col">%</th></tr>
@@ -756,6 +1028,44 @@
         </table>
       {/if}
     {/if}
+    {#if examples !== null && examples.values.length > 0}
+      <h4>Examples</h4>
+      <p class="examples mono" data-testid="variable-examples">
+        {[...examples.values, ...(examples.more ? [""] : [])].join(", ")}{examples.more ? "…" : ""}
+      </p>
+    {/if}
+    {#if absent !== null}
+      <h4>Missing values</h4>
+      <p class="saying" data-testid="variable-missing">
+        {#if absent.missing === "0"}No value is missing.{:else}{absent.missing} of {absent.rows}
+          values are missing{absent.share === null ? "" : `, ${absent.share} %`}: read as NA.{/if}
+      </p>
+    {/if}
+    <h4>In the script</h4>
+    <div class="in-script" data-testid="variable-script">
+      {#if madeBy !== null}
+        <p>
+          Made by <button
+            class="word line-link"
+            onclick={() => frame !== null && void workspace.goTo(frame.script, madeBy.line)}
+            >line {madeBy.line}</button
+          > <span class="mono">{brief(madeBy.text)}</span>
+        </p>
+      {/if}
+      {#if readers.length === 0}
+        <p class="quiet-words">Not read by the script after that.</p>
+      {:else}
+        {#each readers as reader, at (reader.line)}
+          <p>
+            {at === 0 ? "Read by " : ""}<button
+              class="word line-link"
+              onclick={() => frame !== null && void workspace.goTo(frame.script, reader.line)}
+              >line {reader.line}</button
+            > <span class="mono">{brief(reader.text)}</span>
+          </p>
+        {/each}
+      {/if}
+    </div>
     <!-- What the engine said where it gave no table: its own sentence, never a blank. -->
     {#if unread !== "" || refused !== ""}
       <pre class="mono summary" data-testid="variable-said">{unread !== "" ? unread : refused}</pre>
@@ -1182,12 +1492,13 @@
     border-color: var(--accent);
   }
   /* The variables of the frame, in place of the grid: a column of their own at the left. */
+  /* The Variables tab: the dictionary's tools over it, and the card at its right. */
   .variables {
+    display: flex;
     flex: 1;
-    max-width: 520px;
+    flex-direction: column;
     min-height: 0;
-    overflow: auto;
-    padding-top: 6px;
+    min-width: 0;
   }
   @media (pointer: coarse) {
     .shows button,
@@ -1309,20 +1620,6 @@
   .miss {
     color: var(--warning);
   }
-  .vars-head {
-    border-top: 1px solid var(--line);
-    color: var(--ink-2);
-    display: flex;
-    font-size: 13px;
-    justify-content: space-between;
-    padding: 8px 14px 4px;
-  }
-  .vars-tools {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-    padding: 0 10px 4px 14px;
-  }
   .find {
     background: var(--soft);
     border: 0;
@@ -1332,19 +1629,6 @@
     font-size: 13px;
     padding: 3px 8px;
     width: 100%;
-  }
-  .vars {
-    flex: 1;
-    list-style: none;
-    margin: 0;
-    min-height: 0;
-    overflow-y: auto;
-    padding: 0 10px 12px 14px;
-  }
-  .vars li {
-    align-items: center;
-    display: flex;
-    gap: 6px;
   }
   .vpick {
     background: none;
@@ -1692,5 +1976,222 @@
   .columns label .about {
     display: inline;
     margin-left: auto;
+  }
+  /* The dictionary of Variables (#266): one row a variable, the card at its right. */
+  .dict-tools {
+    align-items: center;
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    flex: none;
+    gap: 10px;
+    padding: 6px 14px;
+  }
+  .dict-tools .find {
+    width: 250px;
+  }
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .chip {
+    background: none;
+    border: 1px solid var(--line-strong);
+    border-radius: 12px;
+    color: var(--ink-2);
+    cursor: pointer;
+    font: inherit;
+    font-size: 12.5px;
+    padding: 2px 9px;
+  }
+  .chip b {
+    font-weight: 600;
+  }
+  .chip[aria-pressed="true"] {
+    background: var(--accent-soft);
+    border-color: color-mix(in srgb, var(--accent) 40%, transparent);
+    color: var(--accent);
+  }
+  .dict-and-card {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+  }
+  .dict {
+    flex: 1;
+    min-width: 0;
+    overflow: auto;
+  }
+  .dict table {
+    border-collapse: collapse;
+    font-size: 12.5px;
+    width: 100%;
+  }
+  .dict thead th {
+    background: var(--window);
+    border-bottom: 1px solid var(--line);
+    color: var(--ink-3);
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 7px 8px;
+    position: sticky;
+    text-align: left;
+    top: 0;
+    white-space: nowrap;
+    z-index: 1;
+  }
+  .dict tbody td {
+    border-bottom: 1px solid var(--line);
+    padding: 6px 8px;
+    vertical-align: middle;
+    white-space: nowrap;
+  }
+  .dict tr.sel td {
+    background: var(--accent-soft);
+  }
+  .dict tr.sel td:first-child {
+    box-shadow: inset 3px 0 0 var(--accent);
+  }
+  .dict .no {
+    color: var(--ink-3);
+    font-size: 12.5px;
+    text-align: right;
+    width: 26px;
+  }
+  .dict .vpick {
+    background: none;
+    border: 0;
+    color: var(--ink);
+    cursor: pointer;
+    display: block;
+    font: inherit;
+    padding: 0;
+    text-align: left;
+  }
+  .dict .vn {
+    font-size: 13.5px;
+    font-weight: 500;
+  }
+  .dict .vl {
+    color: var(--ink-3);
+    display: block;
+    max-width: 190px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .dict mark {
+    background: color-mix(in srgb, var(--warning) 35%, transparent);
+    border-radius: 2px;
+    color: inherit;
+  }
+  .ty {
+    background: var(--soft);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    color: var(--ink-2);
+    font-size: 12.5px;
+    padding: 1px 7px;
+  }
+  .dash {
+    color: var(--ink-3);
+  }
+  .dict .vals,
+  .dict .sum {
+    color: var(--ink-2);
+  }
+  .dict .sum {
+    min-width: 150px;
+    white-space: normal;
+  }
+  /* The card's parts keep their own height; the card scrolls. */
+  .card > .one {
+    flex: none;
+  }
+  .card .shares,
+  .card .examples,
+  .card .in-script,
+  .card [data-testid="variable-missing"] {
+    margin-left: 14px;
+    margin-right: 14px;
+  }
+  .miss-cell {
+    align-items: center;
+    display: inline-flex;
+    gap: 7px;
+  }
+  .miss-cell b {
+    color: var(--warning);
+    font-weight: 600;
+  }
+  .miss-cell .track {
+    fill: var(--soft);
+  }
+  .miss-cell .fill {
+    fill: var(--warning);
+  }
+  .meas {
+    color: var(--ink-2);
+    display: flex;
+    flex-direction: column;
+    line-height: 1.25;
+  }
+  .role {
+    background: var(--accent-soft);
+    border-radius: 4px;
+    color: var(--accent);
+    display: inline-block;
+    font-size: 12.5px;
+    font-weight: 600;
+    margin-top: 2px;
+    padding: 0 6px;
+    width: max-content;
+  }
+  .sketch {
+    display: block;
+    fill: var(--accent);
+    height: 22px;
+    opacity: 0.6;
+    width: 80px;
+  }
+  .shares {
+    font-size: 12.5px;
+    margin: 4px 0;
+  }
+  .examples {
+    font-size: 12.5px;
+    margin: 0;
+  }
+  .in-script p {
+    font-size: 12.5px;
+    margin: 2px 0;
+  }
+  .line-link {
+    color: var(--accent);
+    font-family: "JetBrains Mono", monospace;
+    padding: 0;
+  }
+  /* The numbers, as tiles: three to a row. */
+  .stats[data-testid="variable-statistics"] tbody {
+    display: grid;
+    gap: 6px;
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .stats[data-testid="variable-statistics"] tr {
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    display: flex;
+    flex-direction: column;
+    padding: 5px 8px;
+  }
+  .stats[data-testid="variable-statistics"] th,
+  .stats[data-testid="variable-statistics"] td {
+    border: 0;
+    padding: 0;
+    text-align: left;
+  }
+  .stats[data-testid="variable-statistics"] th {
+    color: var(--ink-3);
+    font-size: 12.5px;
+    font-weight: 400;
   }
 </style>

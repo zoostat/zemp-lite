@@ -617,16 +617,15 @@ export async function chooseVariable(
     if ((await link.getAttribute("aria-pressed")) !== "true") await press(link);
     await expect(view).toBeVisible({ timeout: 2_000 });
   }).toPass({ timeout: 15_000 });
-  // One variable may be shown in the list's place: back to the list first.
-  const back = view.getByRole("button", { name: "‹ All variables" });
-  const listed = view.locator("button.vpick").filter({
-    has: page.locator("span.mono").getByText(name, { exact: true }),
-  });
-  await expect(back.or(listed).first()).toBeVisible();
-  if ((await back.count()) > 0) await press(back);
-  await press(listed);
-  await expect(view.getByRole("heading", { name, exact: true })).toBeVisible();
-  await expect(view.getByTestId("variable-asking")).toHaveCount(0);
+  // A row of the dictionary pressed opens the variable's card at its right (release 0.4,
+  // step 8); pressed again it would close it, so it is pressed only while another is shown.
+  const card = view.getByTestId("variable-card");
+  const heading = card.getByRole("heading", { name, exact: true });
+  const row = view.locator(`[data-testid="dictionary-row"][data-name="${name}"]`);
+  await expect(row).toBeVisible();
+  if ((await heading.count()) === 0) await press(row.getByRole("button").first());
+  await expect(heading).toBeVisible();
+  await expect(card.getByTestId("variable-asking")).toHaveCount(0);
   return view;
 }
 

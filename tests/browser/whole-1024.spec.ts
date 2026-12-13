@@ -217,7 +217,7 @@ for (const theme of ["light", "dark"] as const) {
           const variables = await chooseVariable(page, press, "wage");
           await expect(variables.getByTestId("variable-statistics")).toBeVisible();
           await whole(page, "Data, a variable in the grid's place");
-          await press(variables.getByRole("button", { name: "‹ All variables" }));
+          await press(variables.getByRole("button", { name: "Close the card" }));
           await whole(page, "Data, the variables in the grid's place");
         }
       });

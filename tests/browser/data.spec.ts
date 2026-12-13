@@ -330,32 +330,16 @@ test("a missing value is written NA, never blank", async ({ page, press }) => {
   expect(await grid.getByRole("gridcell", { name: "", exact: true }).count()).toBe(0);
 });
 
-test("a variable is hidden and shown by its box, by the keyboard, and from its header", async ({
+test("Columns ▾ hides and shows a variable by its box and by the keyboard; Hide all and Show all act on every one; hiding is kept for each frame", async ({
   page,
   press,
 }) => {
+  // Release 0.4, steps 7 and 8 (open decision #266): the boxes of the Variables list, and the ×
+  // of a head, moved to **Columns ▾**; the Variables tab is the dictionary.
   await ran(page, press);
   const grid = page.getByRole("grid");
   const educ = grid.getByRole("columnheader", { name: "educ", exact: true });
   await expect(educ).toBeVisible();
-  // In Variables, which takes the grid's place (release 0.3.1), by its box.
-  await press(variablesLink(page));
-  const box = variablesPane(page).getByRole("checkbox", { name: "Show educ in the grid" });
-  await box.uncheck();
-  await expect(page.getByTestId("shown-count")).toHaveText("10 of 11 shown");
-  await press(dataLink(page));
-  await expect(page.getByTestId("data-foot")).toContainText("10 of 11 columns");
-  await expect(grid.getByRole("columnheader", { name: "wage", exact: true })).toBeVisible();
-  await expect(educ).toHaveCount(0);
-  // By the keyboard, the focus staying on the box.
-  await press(variablesLink(page));
-  await box.focus();
-  await page.keyboard.press("Space");
-  await expect(box).toBeChecked();
-  await expect(box).toBeFocused();
-  await press(dataLink(page));
-  await expect(educ).toBeVisible();
-  // From **Columns ▾** in the row (release 0.4, step 7): a head has no × of its own.
   await expect(grid.getByRole("button", { name: "Hide educ" })).toHaveCount(0);
   const columns = page.getByTestId("columns-button");
   const list = page.getByRole("dialog", { name: "Columns shown" });
@@ -367,102 +351,127 @@ test("a variable is hidden and shown by its box, by the keyboard, and from its h
   await expect(
     list.getByRole("listitem").filter({ has: page.locator(".mono", { hasText: /^wage$/ }) }),
   ).toContainText("decimal");
-  await list.getByRole("checkbox", { name: "Show educ in the grid" }).uncheck();
+  const box = list.getByRole("checkbox", { name: "Show educ in the grid" });
+  await box.uncheck();
   await expect(educ).toHaveCount(0);
   await expect(page.getByTestId("columns-count")).toHaveText("10 of 11 shown");
   await expect(columns).toHaveText("Columns 10 of 11 ▾");
-  // Escape closes it, the focus back on its button; a press elsewhere closes it too.
+  await expect(page.getByTestId("data-foot")).toContainText("10 of 11 columns");
+  // By the keyboard, the focus staying on the box.
+  await box.focus();
+  await page.keyboard.press("Space");
+  await expect(box).toBeChecked();
+  await expect(box).toBeFocused();
+  await expect(educ).toBeVisible();
+  // Escape closes it, the focus back on its button.
   await page.keyboard.press("Escape");
   await expect(list).toHaveCount(0);
   await expect(columns).toBeFocused();
+  // Hide all; another frame keeps its own; Show all.
   await press(columns);
   await press(list.getByRole("button", { name: "Hide all" }));
   await expect(grid.getByRole("columnheader")).toHaveCount(1);
-  await press(list.getByRole("button", { name: "Show all" }));
-  await expect(educ).toBeVisible();
   await press(page.getByTestId("data-foot"));
   await expect(list).toHaveCount(0);
-});
-
-test("Hide all and Show all act on every variable, and hiding is kept for each frame", async ({
-  page,
-  press,
-}) => {
-  await ran(page, press);
-  await press(variablesLink(page));
-  await press(variablesPane(page).getByRole("button", { name: "Hide all" }));
-  await expect(page.getByTestId("shown-count")).toHaveText("0 of 11 shown");
-  await press(dataLink(page));
-  await expect(page.getByRole("grid").getByRole("columnheader")).toHaveCount(1);
-  await press(variablesLink(page));
-  // Another frame keeps its own: every variable of w2010 is shown.
   await chooseFrame(page, press, "w2010");
-  await expect(page.getByTestId("shown-count")).toHaveText("11 of 11 shown");
+  await expect(columns).toHaveText("Columns 11 of 11 ▾");
   await chooseFrame(page, press, "wages");
-  await expect(page.getByTestId("shown-count")).toHaveText("0 of 11 shown");
-  await press(variablesPane(page).getByRole("button", { name: "Show all", exact: true }));
-  await expect(page.getByTestId("shown-count")).toHaveText("11 of 11 shown");
+  await expect(columns).toHaveText("Columns 0 of 11 ▾");
+  await press(columns);
+  await press(list.getByRole("button", { name: "Show all" }));
+  await expect(educ).toBeVisible();
+  await expect(columns).toHaveText("Columns 11 of 11 ▾");
 });
 
-test("Variables takes the grid's place: the list, or one variable in its place once a variable is chosen", async ({
+test("Variables is the dictionary: one row a variable, Find over names and labels, the chips, and a row pressed opens the card at the right", async ({
   page,
   press,
 }) => {
-  // Release 0.3.1, step 8a (open decision #245): until then the variables were a pane at the
-  // grid's right, with a × of its own.
+  // Release 0.4, step 8 (open decision #266, the rows Variables and The card). From 0.3.1 to
+  // 0.3.2 Variables was a list of names, one variable shown in its place.
   await ran(page, press);
   const grid = page.getByRole("grid");
   const pane = variablesPane(page);
-  const find = pane.getByRole("searchbox", { name: "Find a variable" });
-  await expect(pane).toHaveCount(0);
-  await expect(grid).toBeVisible();
-  // Variables: the list of the frame's variables, in the grid's place and at the place's left.
   await press(variablesLink(page));
   await expect(variablesLink(page)).toHaveAttribute("aria-pressed", "true");
-  await expect(dataLink(page)).toHaveAttribute("aria-pressed", "false");
   await expect(grid).toHaveCount(0);
-  await expect(pane.getByRole("checkbox", { name: /^Show .* in the grid$/ })).toHaveCount(11);
+  const rows = pane.getByTestId("dictionary-row");
+  await expect(rows).toHaveCount(11);
   expect((await pane.boundingBox())!.x).toBe(52);
-  // A name in it opens that variable in the list's place: no list.
-  await press(pane.getByRole("button", { name: /^wage/ }));
-  const inspector = pane.getByTestId("inspector");
-  await expect(inspector.getByRole("heading", { name: "wage", exact: true })).toBeVisible();
-  await expect(find).toHaveCount(0);
-  await expect(pane.getByRole("checkbox")).toHaveCount(0);
-  // With what the engine says of it (its properties are held below, cell by cell).
-  await expect(inspector.getByTestId("variable-facts")).toContainText(/Type\s*Float/);
-  await expect(inspector.getByTestId("variable-statistics")).toContainText("mean");
-  // Hidden from here, the variable leaves the grid and stays the one shown.
-  await press(inspector.getByRole("button", { name: "Hide from the grid" }));
-  await press(dataLink(page));
-  await expect(grid.getByRole("columnheader", { name: "educ", exact: true })).toBeVisible();
-  await expect(grid.getByRole("columnheader", { name: "wage", exact: true })).toHaveCount(0);
-  await press(variablesLink(page));
-  await expect(inspector.getByRole("heading", { name: "wage", exact: true })).toBeVisible();
-  await press(inspector.getByRole("button", { name: "Show in the grid" }));
-  await press(dataLink(page));
-  await expect(grid.getByRole("columnheader", { name: "wage", exact: true })).toBeVisible();
-  await press(variablesLink(page));
-  // Back to the list, which Find narrows; a name in it opens that variable in the list's place.
-  await press(pane.getByRole("button", { name: "‹ All variables" }));
-  await expect(inspector).toHaveCount(0);
-  await expect(pane.getByRole("checkbox", { name: /^Show .* in the grid$/ })).toHaveCount(11);
-  await find.fill("ex");
-  await expect(pane.getByRole("checkbox", { name: /^Show .* in the grid$/ })).toHaveCount(1);
-  await expect(pane.getByRole("checkbox", { name: "Show exper in the grid" })).toBeVisible();
-  await press(pane.getByRole("button", { name: /^exper/ }));
-  await expect(inspector.getByRole("heading", { name: "exper", exact: true })).toBeVisible();
-  await expect(find).toHaveCount(0);
-  // Data shows the grid again; Variables comes back on the variable it showed. Pressed while
-  // it is shown, Variables goes back to the grid too.
-  await press(dataLink(page));
-  await expect(pane).toHaveCount(0);
-  await expect(variablesLink(page)).toHaveAttribute("aria-pressed", "false");
+  const row = (name: string) => pane.locator(`[data-testid="dictionary-row"][data-name="${name}"]`);
+  const cells = async (name: string) =>
+    (await row(name).getByRole("cell").allInnerTexts()).map((one) =>
+      one.replace(/\s+/g, " ").trim(),
+    );
+  // A number: its name and label, its type, no values, its missing, its measure, its summary.
+  await expect(row("wage").getByTestId("dictionary-summary")).toHaveText(/^mean \S+ sd \S+$/);
+  const wage = await cells("wage");
+  expect(wage[1]).toMatch(/^wage /);
+  expect(wage[2]).toBe("Float");
+  expect(wage[3]).toBe("—");
+  expect(wage[4]).toBe("211");
+  // A labelled variable: its codes and labels, and its shares as the engine's tabulate gives them.
+  const union = await cells("union");
+  expect(union[2]).toBe("Int · labels");
+  expect(union[3]).toBe("0 no · 1 yes");
+  expect(union[4]).toBe("none");
+  expect(union[7]).toBe("no 68.2% · yes 31.8% · no NA");
+  // A category: its levels counted, and its largest level.
+  await expect(row("industry").getByTestId("dictionary-summary")).toHaveText(
+    /^largest \S+ [\d.]+%$/,
+  );
+  // Find, over names and labels.
+  const find = pane.getByRole("searchbox", { name: "Find a variable or a label" });
+  await find.fill("hour");
+  await expect(rows).toHaveCount(2);
+  await expect(row("hours")).toHaveCount(1);
+  await expect(row("wage")).toHaveCount(1);
+  await expect(row("wage").locator("mark")).toHaveText("Hour");
+  await find.fill("");
+  // The chips: all, the numbers, the labelled, the categories, those with missing values.
+  const chips = pane.getByRole("group", { name: "Which variables" }).getByRole("button");
+  await expect(chips).toHaveText([
+    /^All\s*11$/,
+    /^Numbers\s*8$/,
+    /^Labelled\s*2$/,
+    /^Categories\s*1$/,
+    /^With missing\s*3$/,
+  ]);
+  for (const [at, count] of [
+    [1, 8],
+    [2, 2],
+    [3, 1],
+    [4, 3],
+    [0, 11],
+  ] as const) {
+    await press(chips.nth(at));
+    await expect(chips.nth(at)).toHaveAttribute("aria-pressed", "true");
+    await expect(rows).toHaveCount(count);
+  }
+  // A row pressed: the card at the right, the same card as Data's.
+  const card = pane.getByTestId("variable-card");
+  await expect(card).toHaveCount(0);
+  await press(row("wage").getByRole("button").first());
+  await expect(card.getByRole("heading", { name: "wage", exact: true })).toBeVisible();
+  await expect(row("wage")).toHaveClass(/sel/);
+  await expect(card.getByTestId("variable-statistics")).toContainText("mean");
+  const [table, beside] = [
+    (await pane.locator(".dict").boundingBox())!,
+    (await card.boundingBox())!,
+  ];
+  // The dictionary scrolls within its own width, at the card's left.
+  expect(beside.x).toBeGreaterThanOrEqual(table.x + table.width - 1);
+  expect(beside.x + beside.width).toBe(page.viewportSize()!.width);
+  // **Show in Data**: the grid, the same card at its right.
+  await press(card.getByRole("button", { name: "Show in Data ›" }));
   await expect(grid).toBeVisible();
+  await expect(
+    page.getByTestId("variable-card").getByRole("heading", { name: "wage", exact: true }),
+  ).toBeVisible();
   await press(variablesLink(page));
-  await expect(inspector.getByRole("heading", { name: "exper", exact: true })).toBeVisible();
-  await press(variablesLink(page));
-  await expect(grid).toBeVisible();
+  await expect(card.getByRole("heading", { name: "wage", exact: true })).toBeVisible();
+  await press(card.getByRole("button", { name: "Close the card" }));
+  await expect(card).toHaveCount(0);
 });
 
 // Step 14b: the view kept to a condition, sorted and searched by the engine; the headers'
@@ -833,9 +842,13 @@ test("the Variables pane is for looking: nothing in it changes a variable or off
     await expect(pane.getByRole("combobox")).toHaveCount(0);
     await expect(pane.getByRole("textbox")).toHaveCount(0);
     await expect(pane.getByRole("button", { name: /copy/i })).toHaveCount(0);
-    // What it does offer: the way back to the list, and the grid's column. (Until release
-    // 0.3.1 the pane had a × of its own too; Data, in the row, shows the grid again.)
-    await expect(pane.getByRole("button")).toHaveText(["‹ All variables", "Hide from the grid"]);
+    // What it does offer: the way to Data and the card's ×, and the lines of the script.
+    const card = pane.getByTestId("variable-card");
+    await expect(card.getByRole("button").nth(0)).toHaveText("Show in Data ›");
+    await expect(card.getByRole("button", { name: "Close the card" })).toHaveCount(1);
+    await expect(
+      card.getByRole("button").filter({ hasNotText: /^(Show in Data ›|×|line \d+)$/ }),
+    ).toHaveCount(0);
   }
   // The script is as it was: the place wrote nothing into it.
   await press(

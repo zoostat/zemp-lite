@@ -140,8 +140,8 @@ const SCREENS: Record<
     await expect(variables).toBeVisible();
     await see();
     // The list of the variables, in the place of the one selected.
-    await press(variables.getByRole("button", { name: "‹ All variables" }));
-    await expect(variables.getByRole("button", { name: "Hide all" })).toBeVisible();
+    await press(variables.getByRole("button", { name: "Close the card" }));
+    await expect(variables.getByTestId("dictionary")).toBeVisible();
     await see();
   },
   "the-plots-place": async (page, press, see) => {
