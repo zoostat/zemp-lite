@@ -140,3 +140,13 @@ Step 6 `[engine]` kept every script's latest run in Plots, in groups by script, 
 
 **For the owner to decide.** Nothing.
 
+## 13 December 2026: release 0.4, step 17: Zemp Lite on a shared computer
+
+**Done, step 17 `[function]`** (#304, points 1 to 3; on the same word as step 14, on model 2 at high effort). The projects screen has a second note: projects belong to the browser, not to a person, with **Finish on a shared computer** and **How to keep work apart ›** (for now the page "Where the work is kept", which gains a short section; step 27 writes the page of its own). **Finish on a shared computer**, also in ⌘K, opens a band above the table with a box on each row: save the projects ticked as zips; only then **Remove** them, with a box to put the settings back; then the closing line. A private window's second note says it is the safest way. Shown to the owner in pictures.
+
+**Green.** The whole routine in both browsers: 901 unit tests; 1,268 browser tests passed, 4 skipped by design, and 2 failed at its first run, one older test in each browser that measured the note on where the work is kept against the column's foot, where the second note now stands; mended, it and the related suites (155 tests) pass in both browsers; the eleven samples identical; the nine address checks.
+
+**Next.** Step 18 `[engine]`, working with no network once loaded — model 1 · high.
+
+**For the owner to decide.** Nothing.
+

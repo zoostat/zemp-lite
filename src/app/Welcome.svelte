@@ -16,7 +16,13 @@
   // first, each with its scripts, how its last run went, its size, when it was opened and
   // exported, and **Open**, **Export** and ⋯ at its end. A field over the table keeps the
   // rows whose name or script holds what is typed. Under it three cards lead to a first
-  // analysis and into Help. The watermark stands faint behind.
+  // analysis and into Help. The watermark stands faint behind. On a shared computer (release
+  // 0.4, step 17; open decision #304) a second note under the first says that projects
+  // belong to the browser, not to a person, with **Finish on a shared computer**: a band
+  // above the table, a box on each row, and three steps, to save the projects ticked, then
+  // remove them, then a closing line. A private window's second note says it is the safest
+  // way.
+  import { tick } from "svelte";
   import { limitsFor, projectOf } from "../project/from-zip";
   import type { Keeping } from "../project/keeping";
   import { ZipError, readZip } from "../project/zip";
@@ -36,6 +42,8 @@
   import RowMenu from "./RowMenu.svelte";
   import { exportedWords, exportedZip, exportedZips } from "./export-all";
   import { ENGINE } from "./version";
+  import { mayRemove, namesOf, projectsWord, toRemove, unsaved, type Pass } from "./finish";
+  import { usualSettings } from "./finish.svelte";
 
   let {
     projects,
@@ -45,6 +53,7 @@
     onopen,
     onmade,
     ask = null,
+    finishing: finishAsked = false,
   }: {
     projects: Projects;
     /** Whether the screen opens asking for a new project's name. */
@@ -58,6 +67,8 @@
     onmade: () => void;
     /** A question about a project the screen opens with: asked from ⌘K in that project. */
     ask?: Asking | null;
+    /** Whether the screen opens with the band of a shared computer: asked from ⌘K. */
+    finishing?: boolean;
   } = $props();
 
   let recent = $state<ProjectRow[]>([]);
@@ -277,12 +288,121 @@
     node.focus();
   }
 
-  /** A press on a row opens its project, unless it is on a control of the row. */
+  /**
+   * A press on a row opens its project, unless it is on a control of the row; while finishing
+   * on a shared computer, it ticks the row or takes its tick off.
+   */
   function rowPressed(event: MouseEvent, folder: string): void {
     const at = event.target as HTMLElement | null;
     if (at?.closest("button, a, input, form, [role='menu']") !== null) return;
-    onopen(folder);
+    if (finishing) tickOne(folder, !ticked.includes(folder));
+    else onopen(folder);
   }
+
+  // Finishing on a shared computer (#304, point 2): the band, the projects ticked in the table
+  // by their folders, the zips saved in this pass, and, once removed, the names removed.
+  // svelte-ignore state_referenced_locally
+  let finishing = $state(finishAsked);
+  let ticked = $state<string[]>([]);
+  let saved = $state<Record<string, string>>({});
+  let settingsBack = $state(false);
+  let working = $state(false);
+  let removedNow = $state<string[] | null>(null);
+  let settingsWent = $state(false);
+  const pass: Pass = $derived({
+    ticked: new Set(ticked),
+    saved: new Map(Object.entries(saved)),
+  });
+  /** Every project of this browser, in the table's order, whatever the field keeps. */
+  const order = $derived(recent.map((project) => project.folder));
+  const nameOf = (folder: string) =>
+    recent.find((project) => project.folder === folder)?.name ?? folder;
+  const tickedNames = $derived(order.filter((folder) => ticked.includes(folder)).map(nameOf));
+  const toSave = $derived(unsaved(pass, order));
+  const savedZips = $derived(
+    order.flatMap((folder) =>
+      ticked.includes(folder) && folder in saved ? [saved[folder] ?? ""] : [],
+    ),
+  );
+
+  /** The band's heading takes the focus, where a reader of the screen hears it. */
+  const toBand = () => void tick().then(() => document.getElementById("finish-heading")?.focus());
+  // Asked from ⌘K: the screen opens with the band (the screen is made anew for each asking).
+  // svelte-ignore state_referenced_locally
+  if (finishAsked) toBand();
+
+  function startFinishing(): void {
+    finishing = true;
+    toBand();
+  }
+
+  function stopFinishing(): void {
+    finishing = false;
+    ticked = [];
+    saved = {};
+    removedNow = null;
+  }
+
+  function tickOne(folder: string, on: boolean): void {
+    removedNow = null;
+    ticked = on ? [...ticked, folder] : ticked.filter((one) => one !== folder);
+  }
+
+  /** Step 1: each project ticked and not yet saved, as a zip as Export project writes it. */
+  async function saveTicked(): Promise<void> {
+    if (working) return;
+    working = true;
+    try {
+      for (const folder of toSave) {
+        const info = recent.find((project) => project.folder === folder);
+        if (info === undefined) continue;
+        said = `Saving ${info.name} as a zip`;
+        const name = await exportedZip(projects, info);
+        if (name === null) {
+          said = `${info.name} could not be saved: it is no longer in this browser`;
+          return;
+        }
+        saved = { ...saved, [folder]: name };
+      }
+      said = `Saved: ${namesOf(savedZips)}`;
+      await refresh();
+    } catch (error) {
+      said = error instanceof Error ? error.message : String(error);
+    } finally {
+      working = false;
+    }
+  }
+
+  /** Step 2: the projects ticked and saved in this pass, off this browser; no other. */
+  async function removeTicked(): Promise<void> {
+    const going = toRemove(pass, order);
+    if (working || going.length === 0) return;
+    working = true;
+    const names: string[] = [];
+    try {
+      for (const folder of going) {
+        const name = nameOf(folder);
+        if (folder === SCRATCH) await projects.removeScratch();
+        else await projects.remove(folder);
+        names.push(name);
+      }
+      settingsWent = settingsBack;
+      if (settingsBack) usualSettings();
+      said = `${projectsWord(names.length)} removed from this browser: ${namesOf(names)}`;
+    } catch (error) {
+      said = error instanceof Error ? error.message : String(error);
+    } finally {
+      ticked = [];
+      saved = {};
+      removedNow = names;
+      working = false;
+      await refresh();
+    }
+  }
+
+  // **How to keep work apart ›**: the page of Help on where the work is kept, until the page
+  // "On a shared computer" is written (step 27).
+  const APART = addressOf({ kind: "using", page: "where-the-work-is-kept" });
 
   // The three cards under the table: into the Scratch project, and into Help, which opens
   // in the Scratch project (Help is a place inside a project).
@@ -347,6 +467,91 @@
     </div>
   {/if}
   {#if refusal}<p class="problem" role="alert">{refusal}</p>{/if}
+{/snippet}
+
+<!-- Finish on a shared computer (#304, point 2): in the page, above the table, not a dialog.
+     Three steps: save the projects ticked; only then remove them, with the settings' box; and
+     the closing line. -->
+{#snippet band()}
+  {@const count = ticked.length}
+  {@const done = removedNow !== null && count === 0}
+  <section class="finish" aria-labelledby="finish-heading">
+    <div class="finish-head">
+      <h3 id="finish-heading" tabindex="-1">Finish on a shared computer</h3>
+      <button class="link" onclick={stopFinishing}>Close</button>
+    </div>
+    <p class="finish-about">
+      Tick your own projects in the table, save them, then take them off this browser so the next
+      person does not see them. Nothing is removed until it has been saved.
+    </p>
+    <ol class="steps">
+      <li class="step" class:now={!done && (count === 0 || toSave.length > 0)}>
+        <h4><i>{count > 0 && toSave.length === 0 ? "✓" : "1"}</i>Save your projects</h4>
+        {#if count === 0}
+          <p>
+            {recent.length === 0
+              ? "This browser keeps no project."
+              : "Tick yours in the table: the browser cannot tell whose is whose."}
+          </p>
+        {:else}
+          {#if savedZips.length > 0}
+            <p>Saved as {savedZips.length === 1 ? "a zip" : `${savedZips.length} zips`}:</p>
+            <ul class="zips" data-testid="finish-zips">
+              {#each savedZips as zip (zip)}<li class="mono">{zip}</li>{/each}
+            </ul>
+          {/if}
+          {#if toSave.length > 0}
+            <p>
+              {count} ticked: {namesOf(tickedNames)}. Each is saved as a zip, to your USB stick,
+              drive or downloads.
+            </p>
+            <button class="filled" disabled={working} onclick={() => void saveTicked()}
+              >Save {projectsWord(toSave.length)}</button
+            >
+          {/if}
+        {/if}
+      </li>
+      <li class="step" class:now={mayRemove(pass)}>
+        <h4><i>{done ? "✓" : "2"}</i>Take them off this browser</h4>
+        <p>
+          {count === 0 ? "The projects ticked are" : `The ${projectsWord(count)} ticked are`} removed
+          from this browser. The zips you saved keep them.
+        </p>
+        <label class="check">
+          <input type="checkbox" bind:checked={settingsBack} disabled={working} />
+          Also put the settings back to the usual ones
+        </label>
+        {#if done}
+          <p class="removed" data-testid="finish-removed">
+            Removed: {namesOf(removedNow ?? [])}
+          </p>
+        {:else}
+          <button
+            class="plain danger"
+            disabled={!mayRemove(pass) || working}
+            title={mayRemove(pass)
+              ? "Remove the projects ticked from this browser"
+              : "Save the projects ticked first: nothing is removed until it has been saved"}
+            onclick={() => void removeTicked()}
+            >{count === 0 ? "Remove" : `Remove ${projectsWord(count)}`}</button
+          >
+        {/if}
+      </li>
+      <li class="step" class:now={done}>
+        <h4><i>3</i>Done</h4>
+        {#if done}
+          <p data-testid="finish-done">
+            <b>Nothing of yours is left in this browser{settingsWent ? "" : " but the settings"}.</b
+            >
+            You can close the tab. Next time, open your zip with
+            <b>Open project</b>, here or on any computer.
+          </p>
+        {:else}
+          <p>Close the tab when this says so.</p>
+        {/if}
+      </li>
+    </ol>
+  </section>
 {/snippet}
 
 <div class="screen">
@@ -437,6 +642,26 @@
           onclick={() => void exportAll()}>Export all projects</button
         >
       </div>
+      {#if lasting}
+        <div class="shared" data-testid="shared-note">
+          <p>
+            <b>A shared computer?</b> Projects belong to this browser, not to a person: anyone who uses
+            it sees them.
+          </p>
+          <button class="link" aria-pressed={finishing} onclick={startFinishing}
+            >Finish on a shared computer</button
+          >
+          <a class="link quiet" href={APART}>How to keep work apart ›</a>
+        </div>
+      {:else}
+        <div class="shared private" data-testid="shared-note">
+          <p>
+            <b>On a shared computer</b> a private window is the safest way: nothing is left behind.
+            Export your project before you close the tab, and open its zip next time with
+            <b>Open project</b>.
+          </p>
+        </div>
+      {/if}
     </section>
 
     <section class="main" aria-label="Your projects">
@@ -465,9 +690,13 @@
           spellcheck="false"
         />
       </div>
-      <table class="projects">
+      {#if finishing}
+        {@render band()}
+      {/if}
+      <table class="projects" class:finishing>
         <thead>
           <tr>
+            {#if finishing}<th scope="col" class="tick"><span class="hid">Ticked</span></th>{/if}
             <th scope="col">Project</th>
             <th scope="col" class="scripts">Scripts</th>
             <th scope="col">Last run</th>
@@ -482,6 +711,7 @@
             <!-- The list is being read: nothing yet. -->
           {:else if first}
             <tr class="project" data-testid="first-visit" onclick={() => void scratch()}>
+              {#if finishing}<td class="tick"></td>{/if}
               <th scope="row">
                 <button class="name" onclick={() => void scratch()}>
                   <b>Scratch</b>
@@ -503,7 +733,22 @@
             {#each rows as project (project.folder)}
               {@const ran = lastRun(project.ran)}
               <!-- The keyboard opens a project by its name or by Open; the row answers the pointer. -->
-              <tr class="project" onclick={(event) => rowPressed(event, project.folder)}>
+              <tr
+                class="project"
+                class:sel={finishing && ticked.includes(project.folder)}
+                onclick={(event) => rowPressed(event, project.folder)}
+              >
+                {#if finishing}
+                  <td class="tick">
+                    <input
+                      type="checkbox"
+                      aria-label="Tick {project.name}"
+                      checked={ticked.includes(project.folder)}
+                      disabled={working}
+                      onchange={(event) => tickOne(project.folder, event.currentTarget.checked)}
+                    />
+                  </td>
+                {/if}
                 <th scope="row">
                   <button class="name" onclick={() => onopen(project.folder)}>
                     <b>{project.name}</b>
@@ -533,13 +778,13 @@
               </tr>
               {#if asking !== null && asking.folder === project.folder}
                 <tr class="asked">
-                  <td colspan="7">{@render question(project, asking)}</td>
+                  <td colspan={finishing ? 8 : 7}>{@render question(project, asking)}</td>
                 </tr>
               {/if}
             {/each}
             {#if rows.length === 0}
               <tr class="nothing">
-                <td colspan="7" data-testid="none-found"
+                <td colspan={finishing ? 8 : 7} data-testid="none-found"
                   >No project is called “{finding.trim()}”, and none has a script of that name.</td
                 >
               </tr>
@@ -794,6 +1039,157 @@
   }
   .store .link {
     margin: 6px 0 0 -3px;
+  }
+  /* The second note: a shared computer (#304, points 1 and 3). */
+  .shared {
+    background: var(--accent-soft);
+    border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    margin-top: 10px;
+    padding: 9px 10px;
+  }
+  .shared.private {
+    background: var(--warning-soft);
+    border-color: color-mix(in srgb, var(--warning) 45%, transparent);
+  }
+  .shared p {
+    color: var(--ink-2);
+    font-size: calc(12.5px * var(--ui-scale, 1));
+    line-height: 1.45;
+    margin: 0;
+  }
+  .shared b {
+    color: var(--ink);
+  }
+  .shared .link {
+    font-size: calc(12.5px * var(--ui-scale, 1));
+    margin: 5px 0 0 -3px;
+    text-align: left;
+    text-decoration: none;
+  }
+  .shared .link.quiet {
+    font-weight: 400;
+    margin-top: 2px;
+  }
+  /* The band of Finish on a shared computer, above the table. */
+  .finish {
+    background: var(--accent-soft);
+    border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+    border-radius: 10px;
+    margin: 0 0 14px;
+    padding: 12px 16px 14px;
+  }
+  .finish-head {
+    align-items: baseline;
+    display: flex;
+    justify-content: space-between;
+  }
+  .finish h3 {
+    font-size: calc(15px * var(--ui-scale, 1));
+    font-weight: 600;
+    margin: 0 0 4px;
+  }
+  .finish h3:focus {
+    outline: none;
+  }
+  .finish-about {
+    color: var(--ink-2);
+    margin: 0 0 10px;
+  }
+  .steps {
+    display: grid;
+    gap: 12px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .step {
+    background: var(--window);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    padding: 10px 12px;
+  }
+  .step.now {
+    border-color: var(--accent);
+  }
+  .step h4 {
+    align-items: center;
+    display: flex;
+    font-size: calc(13px * var(--ui-scale, 1));
+    gap: 8px;
+    margin: 0;
+  }
+  .step h4 i {
+    border: 1.5px solid var(--line-strong);
+    border-radius: 50%;
+    display: inline-grid;
+    flex: none;
+    font-size: calc(12.5px * var(--ui-scale, 1));
+    font-style: normal;
+    height: 20px;
+    place-items: center;
+    width: 20px;
+  }
+  .step.now h4 i {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--button-ink);
+  }
+  .step p {
+    color: var(--ink-2);
+    font-size: calc(12.5px * var(--ui-scale, 1));
+    line-height: 1.45;
+    margin: 0;
+  }
+  .step p b {
+    color: var(--ink);
+  }
+  .zips {
+    font-size: calc(12.5px * var(--ui-scale, 1));
+    margin: 0;
+    padding-left: 18px;
+  }
+  .check {
+    align-items: center;
+    color: var(--ink-2);
+    display: flex;
+    font-size: calc(12.5px * var(--ui-scale, 1));
+    gap: 6px;
+  }
+  .step .removed {
+    color: var(--ok);
+    font-weight: 600;
+  }
+  .step .filled,
+  .step .plain {
+    font-size: calc(13px * var(--ui-scale, 1));
+    padding: 4px 12px;
+  }
+  .step .plain.danger:disabled {
+    color: var(--ink-3);
+    font-weight: 400;
+  }
+  th.tick,
+  td.tick {
+    padding-right: 0;
+    width: 28px;
+  }
+  td.tick input {
+    height: 16px;
+    margin: 0;
+    width: 16px;
+  }
+  /* A row ticked: a bar of the accent at its left, which leaves every word as legible. */
+  tr.project.sel > td.tick {
+    box-shadow: inset 3px 0 0 var(--accent);
   }
   .main {
     box-sizing: border-box;

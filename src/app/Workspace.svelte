@@ -44,6 +44,7 @@
     onhelp = () => {},
     onclose,
     onask = () => {},
+    onfinish = () => {},
   }: {
     project: Project;
     engine: Engine;
@@ -61,6 +62,8 @@
     onclose: () => void;
     /** A question about this project, which the start screen asks in the project's row. */
     onask?: (kind: "rename" | "duplicate" | "delete" | "reset") => void;
+    /** Finish on a shared computer: the project is closed and the projects screen opens with its band. */
+    onfinish?: () => void;
   } = $props();
 
   // One project to a window: this component is made anew for each project it shows.
@@ -441,6 +444,15 @@
       name: "Close brackets and quotes as typed",
       hint: closing.on ? "now on" : "now off",
       run: switchClosing,
+    },
+    // On a shared computer (open decision #304, point 2): the band of the projects screen.
+    {
+      name: "Finish on a shared computer",
+      hint: "save your projects, then remove them",
+      run: () => {
+        closePopOuts();
+        void workspace.settle().then(onfinish);
+      },
     },
     // Settings, and each setting by its name (open decision #300, point 1).
     { name: "Settings", hint: mac ? "⌘," : "Ctrl ,", run: () => workspace.openSettings() },

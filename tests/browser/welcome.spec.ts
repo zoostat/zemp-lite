@@ -147,10 +147,15 @@ test("the screen: the name in the bar, a column of what can be done, and the pro
       (document.querySelector(query) as HTMLElement).getBoundingClientRect();
     return {
       note: box('[data-testid="kept"]').bottom,
+      second: box('[data-testid="shared-note"]'),
       side: box('section[aria-label="Start"]').bottom,
     };
   });
-  expect(foot.side - foot.note).toBeLessThan(24);
+  // The note stands at the column's foot, with the second note, on a shared computer (release
+  // 0.4, step 17), just under it.
+  expect(foot.side - foot.second.bottom).toBeLessThan(24);
+  expect(foot.second.top - foot.note).toBeGreaterThanOrEqual(0);
+  expect(foot.second.top - foot.note).toBeLessThanOrEqual(16);
   // The watermark stands behind, at half the strength it had.
   const mark = page.locator(".watermark");
   await expect(mark).toHaveClass(/faint/);

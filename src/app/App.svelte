@@ -127,6 +127,7 @@
 
   function open(folder: string): void {
     asked = null;
+    finishAsked = false;
     window.location.hash = `#/p/${encodeURIComponent(folder)}`;
   }
 
@@ -135,6 +136,13 @@
    * the project is closed and the start screen opens with the question in its row.
    */
   let asked = $state<Asking | null>(null);
+  /** Finish on a shared computer, asked from ⌘K in a project (open decision #304, point 2). */
+  let finishAsked = $state(false);
+  function finish(): void {
+    asked = null;
+    finishAsked = true;
+    window.location.hash = "";
+  }
   function ask(kind: Asking["kind"]): void {
     if (project === null) return;
     asked = { kind, folder: project.info.folder };
@@ -159,6 +167,7 @@
       {keeping}
       {naming}
       ask={asked}
+      finishing={finishAsked}
       onopen={open}
       onmade={() => void made()}
     />
@@ -176,8 +185,10 @@
       help={helpAsked}
       onhelp={() => (helpAsked = null)}
       onask={ask}
+      onfinish={finish}
       onclose={() => {
         asked = null;
+        finishAsked = false;
         window.location.hash = "";
       }}
     />

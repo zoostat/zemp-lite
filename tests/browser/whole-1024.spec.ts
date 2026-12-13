@@ -124,6 +124,22 @@ for (const [theme, size] of ROUNDS) {
       await recent.getByRole("searchbox", { name: "Find a project" }).fill("no such project");
       await expect(page.getByTestId("none-found")).toBeVisible();
       await whole(page, "the projects screen, no row found");
+      // Finish on a shared computer (0.4, step 17): the band, a row ticked and saved.
+      await recent.getByRole("searchbox", { name: "Find a project" }).fill("");
+      await press(recent.getByRole("button", { name: "Open Seven", exact: true }));
+      await expect(page.getByRole("status")).toHaveText(READY);
+      await page.keyboard.press("ControlOrMeta+k");
+      await page.getByRole("combobox", { name: "Type a command" }).fill("finish on a shared");
+      await page.keyboard.press("Enter");
+      const finish = page.getByRole("region", { name: "Finish on a shared computer" });
+      await press(recent.getByRole("checkbox", { name: "Tick Seven" }));
+      await whole(page, "the projects screen, finishing on a shared computer");
+      await Promise.all([
+        page.waitForEvent("download"),
+        press(finish.getByRole("button", { name: "Save 1 project" })),
+      ]);
+      await expect(finish.getByRole("button", { name: "Remove 1 project" })).toBeEnabled();
+      await whole(page, "the projects screen, a project saved on a shared computer");
     });
 
     test("Script: as it opens, run, with every pane open, the commands, the largest code", async ({

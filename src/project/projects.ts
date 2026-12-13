@@ -582,13 +582,21 @@ export class Projects {
    * made again with its examples (the owner's answer to question 4: in place of a deletion).
    */
   async resetScratch(): Promise<ProjectInfo> {
+    await this.removeScratch();
+    return this.scratch();
+  }
+
+  /**
+   * Take the Scratch project off this browser, as a first visit finds it: not yet made, its
+   * examples given afresh when it is (release 0.4, step 17: **Remove** on a shared computer).
+   */
+  async removeScratch(): Promise<void> {
     await this.remove(SCRATCH);
     try {
       this.#kept.setItem(GIVEN, "[]");
     } catch {
       // The examples are given again all the same, the project being made anew.
     }
-    return this.scratch();
   }
 
   /** How many files a project holds, the interface's and the engine's own not counted. */
