@@ -11,11 +11,12 @@ The sign ⌃ is the Control key itself, on every computer.
 - <kbd>⌘↵</kbd>: run. Outside the script it runs the whole script; with the cursor in the script, the statement at the cursor.
 - <kbd>⇧⌘E</kbd>: export the project as a zip. Edge, and Firefox on Windows and Linux, keep these keys for a thing of their own: there the app does not take them, and `Project: export` in the list of commands does the same.
 - <kbd>⌃`</kbd>: put the cursor in the console line, at the foot of the window.
+- <kbd>⌘,</kbd>: open Settings, as the gear at the foot of the icons down the left does. A browser may keep these keys for its own settings; the gear and the list of commands remain.
 - <kbd>F8</kbd>: go to the next line of the script with an error or a warning, and open what is said of it; <kbd>⇧F8</kbd> goes to the one before. The foot counts them.
 
 ## In the script
 
-- <kbd>⌘↵</kbd>: run the statement the cursor is in, with the statements it needs, and move the cursor to the next statement. After the last statement the cursor goes to a new empty line under it. The key stands at the right end of the cursor's line, and can be pressed there.
+- <kbd>⌘↵</kbd>: run the statement the cursor is in, with the statements it needs, and move the cursor to the next statement. After the last statement the cursor goes to a new empty line under it. Settings can have the cursor stay instead; either way the list of commands has the other. The key stands at the right end of the cursor's line, and can be pressed there.
 - <kbd>⌘⇧↵</kbd>: run the whole script.
 - <kbd>⌥↵</kbd>: unfold, or fold, the output of the statement the cursor is in.
 - <kbd>F1</kbd>: open Help at the page of the function the cursor is on.
@@ -31,8 +32,8 @@ A bracket or a quote typed in the script, or in the console line, is closed afte
 - <kbd>↵</kbd>: run the statement typed. It sees what the script made, and changes nothing in the script.
 - <kbd>⌘↵</kbd>: copy the line into the script, at the cursor.
 - <kbd>↑</kbd>: bring back the statement typed last in the console line; pressed again, the one before it. <kbd>↓</kbd> goes forward again.
-- <kbd>Tab</kbd>: complete a name.
 - <kbd>⌃R</kbd>: open the list of the statements run in this project, the newest first: those typed in the console line and those run from the script. Typing narrows the list, as it narrows the list of names; <kbd>↵</kbd> puts the statement chosen on the line, <kbd>⌘↵</kbd> copies it into the script, and <kbd>Esc</kbd> closes the list and leaves the line as it was. `History`, in the list of commands, opens the same list.
+- <kbd>Tab</kbd>: complete a name.
 
 ![The console line at the foot of the window, grown into a drawer over the script: a statement that was typed, and under it what the statement printed.](the-console-line)
 

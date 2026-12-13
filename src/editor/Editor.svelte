@@ -21,6 +21,7 @@
   } from "@codemirror/view";
   import { onMount } from "svelte";
   import { closing } from "../theme/brackets.svelte";
+  import { editing } from "../theme/editing.svelte";
   import type { Place } from "../app/steady";
   import type { CompletionItem } from "../app/workspace-state.svelte";
   import type { Diagnostic } from "../engine/language";
@@ -552,6 +553,7 @@
                     return null;
                   },
                   closing: () => closing.on,
+                  onKey: () => editing.onKey,
                 },
           ),
           usageOfCalls(async (line, character) =>

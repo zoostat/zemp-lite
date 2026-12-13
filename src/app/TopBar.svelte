@@ -1,12 +1,13 @@
 <script lang="ts">
   // The top bar of a project (release 0.3.1, step 4; open decision #245): one bar of 38 pixels
   // with the mark, **Projects ▾** (all projects, export, rename, report a problem), the project
-  // and its file with whether it is saved, the field of ⌘K, and Dark. The places are the side
+  // and its file with whether it is saved, the field of ⌘K, and the theme's sun-and-moon switch
+  // (release 0.4, step 15; open decision #300, point 8, in place of the word Dark). The places are the side
   // menu (`SideMenu.svelte`). From release 0.3.2, step 8 (open decision #263) the size of code
   // text, Check and Run are no longer here: they stand in the rows of the places that edit
-  // code, Script and Paper. Every control is a word.
+  // code, Script and Paper. Every control is a word but the theme's switch.
   import Logo from "../theme/Logo.svelte";
-  import { switchTheme, theme } from "../theme/theme.svelte";
+  import ThemeSwitch from "../theme/ThemeSwitch.svelte";
   import { exportKeys } from "./keys";
   import RowMenu, { type RowAction } from "./RowMenu.svelte";
   import { PAPER } from "./views";
@@ -77,13 +78,7 @@
     title="Every command of the window"
     ><span>Search or run a command</span><kbd class="mono">{mac ? "⌘K" : "Ctrl K"}</kbd></button
   >
-  <button
-    class="word"
-    role="switch"
-    aria-checked={theme.name === "dark"}
-    title="The dark theme, for this browser"
-    onclick={switchTheme}>Dark</button
-  >
+  <span class="switch"><ThemeSwitch /></span>
 </header>
 
 <style>
@@ -162,34 +157,16 @@
     border-color: var(--line-strong);
     color: var(--ink-2);
   }
-  .word {
-    background: transparent;
-    border: 0;
-    border-radius: 7px;
-    color: var(--ink-2);
-    font-weight: 600;
-    height: 28px;
-    padding: 0 7px;
-  }
-  .word {
-    padding: 0 9px;
-  }
-  .word:hover {
-    background: var(--soft);
-    color: var(--ink);
-  }
-  /* Dark, when it is on. */
-  .word[aria-checked="true"] {
-    background: var(--accent-soft);
-    color: var(--accent);
+  .switch {
+    display: inline-flex;
+    margin: 0 4px 0 8px;
   }
   /* Where the pointer is a finger the bar's controls are taller than the bar is drawn for. */
   @media (pointer: coarse) {
     .top {
       height: 44px;
     }
-    .search,
-    .word {
+    .search {
       height: 32px;
     }
   }

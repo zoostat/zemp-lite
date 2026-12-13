@@ -50,12 +50,14 @@ test("⌘K opens the palette, typing narrows it, the arrows choose, Escape close
     /Code text: larger/,
     /Code text: smaller/,
     /Code text: default size/,
+    // The setting by its name (release 0.4, step 15).
+    /Settings: Code size/,
   ]);
   await page.keyboard.press("ArrowDown");
   await expect(options.nth(1)).toHaveAttribute("aria-selected", "true");
   await page.keyboard.press("ArrowUp");
   await page.keyboard.press("ArrowUp");
-  await expect(options.nth(2)).toHaveAttribute("aria-selected", "true");
+  await expect(options.nth(3)).toHaveAttribute("aria-selected", "true");
   await box.fill("no such thing");
   await expect(palette).toContainText("No command of that name.");
   await page.keyboard.press("Escape");

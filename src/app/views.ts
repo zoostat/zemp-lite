@@ -172,6 +172,11 @@ export const DATA = "view:data";
 export const HELP = "view:help";
 /** The tab of the Paper place. */
 export const PAPER = "view:paper";
+/**
+ * The tab of the Settings place (release 0.4, step 15; open decision #300): a place of its
+ * own, apart from the places of the work, reached by the gear at the foot of the side menu.
+ */
+export const SETTINGS = "view:settings";
 
 /** The tab of a file of the project. */
 export const fileTab = (path: string) => `file:${path}`;

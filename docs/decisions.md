@@ -4640,3 +4640,33 @@ Open decision #302, points 1 to 5.
 **For the coordinating session.** #302 says section 5 of the Zemp Specification, the console line's paragraph, is amended at the step that builds it and the change logged. Under the freeze the copy here is not edited: the paragraph should gain ⌃R, the list, its keys and **History** in ⌘K, as point 1 to 5 of #302 and this entry say.
 
 **7. The mark of more lines.** A statement of several lines is listed on its first line with a faint "+1 line" or "+3 lines" after it, not an ellipsis: an ellipsis in the app says only work going on or a value not yet known (the names check holds that), and the count says more.
+
+## 13 December 2026: release 0.4, step 15: the Settings place, and the sun-and-moon switch
+
+Open decision #300, points 1 and 3 to 9, as the mockup kept outside the repositories draws it (`zemp-lite-settings-mockup.html`), and the owner's answer A to the release's question 2: the same switch on the front page and the projects screen.
+
+**1. The place.** A place of its own (`view:settings`), drawn in the window's main pane as the other places are, with the side menu beside it: the gear above **All projects** marks it, and no place of the work is marked while it is shown. Reached by the gear, by ⌘, (where the browser leaves the key to the page), and from ⌘K, as **Settings** and as each setting by its name ("Settings: Theme", "Settings: Completion opens", …), which brings the row into view and gives its control the keyboard. At the left the five groups, each a link to its part; the one at the top of the page is marked, and at the page's foot, where the last groups cannot reach the top, the one chosen stays marked.
+
+**2. Where each setting is kept.** In this browser's storage for the site, for every project, under the names the app already used: the theme under `zeff-theme` (the website's), the code's size under `zemp-code-size`, the brackets under `zemp-close-brackets`; so nothing chosen before is lost. The theme "as the computer" is the key taken away, as before any choice, so the website reads it as it always has. The new ones: `zemp-after-run` (`move-on` or `stay`), `zemp-completion` (`two-letters` or `on-key`) and `zemp-run-key` (`on` or `off`); where nothing is kept each is as before Settings.
+
+**3. The theme as the computer** follows the computer's setting while the window is open, and changes when it does; a theme chosen stays whatever the computer does.
+
+**4. After ⌘↵, Stay.** ⌘↵ and the run key then leave the cursor on the statement, and ⌘K offers the other way, "Run the statement and move on", in place of "Run the statement and stay".
+
+**5. Completion only on ⌃Space.** The list then opens by itself only after a dot, as #300 says ("at once after a dot either way"); not after two letters, and not where an argument of a call begins.
+
+**6. The run key not shown.** Nothing is drawn, and every line keeps the room the key would take, so that no line's words and no red line's link move when the choice is changed.
+
+**7. Quick controls.** The switch in the top bar, **A− 14 A+** in Script's row and Paper's, and **Close brackets and quotes as typed** in ⌘K read and change the same state as Settings, so each shows the other's change at once; under each setting that has one, a line says where it is.
+
+**8. The sun-and-moon switch.** A pill of 50 by 26 pixels: a sun at the left in the warning's amber, a moon at the right, the knob over the one not in use; the track in the theme's soft ground, so it darkens with the dark theme. It replaces the word **Dark** in the top bar and the round button of the front page and the projects screen (that component is removed). A screen reader hears "Dark theme, switch, on" or "off"; resting the pointer says which theme is on and what a click does.
+
+**9. This browser.** The number of projects kept (with "the Scratch project among them" where it is), the space the browser says the site uses with its share of what it allows, and whether the browser has agreed to keep them, in the projects screen's words; **Export all projects** gives each a zip of its own, by the same code as the projects screen's (`src/app/export-all.ts`, which step 17 uses too), after what is typed in the open project is saved.
+
+**10. About.** The version as the projects screen shows it, the engine carried, the licence (Apache 2.0, the repository's), **What is counted, and what never is ›** to the page the front page links, and **Report a problem**.
+
+**11. The footer** is #300's paragraph word for word; each clause is true of this build (nothing of the settings is sent, they are in the site's storage, which an update of the app leaves as it is and clearing the site's data empties). It links to "Where the work is kept", which gains a sentence on the settings; "Keyboard shortcuts" gains ⌘, and the choice after ⌘↵.
+
+**12. Not in this step.** The interface's text size (#300, point 2; #33) is step 16's; the Appearance group gains its row there.
+
+**For the coordinating session.** #300 says section 5 of the Zemp Specification (the top bar's table, the side menu, what ⌘K and the foot reach) and section 9 of the design guide are amended at the step that builds it. Under the freeze the copy here is not edited: they should gain the Settings place and its gear, ⌘,, and the switch in place of **Dark**.

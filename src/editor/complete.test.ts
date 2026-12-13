@@ -380,6 +380,14 @@ describe("where a place is, and when the list opens by itself", () => {
     expect(opens("e", "call", false)).toBe(false);
     expect(opens("ed", "call", false)).toBe(true);
   });
+
+  it("opens by itself only after a dot, where the reader chose it only on ⌃Space", () => {
+    expect(opens("", "dot", false, true)).toBe(true);
+    expect(opens("su", "dot", false, true)).toBe(true);
+    expect(opens("re", "start", false, true)).toBe(false);
+    expect(opens("", "call", true, true)).toBe(false);
+    expect(opens("ed", "call", false, true)).toBe(false);
+  });
 });
 
 describe("the names a script calls", () => {

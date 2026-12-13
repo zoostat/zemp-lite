@@ -47,6 +47,11 @@ export interface Asks {
   note?: (name: string) => string | null;
   /** Whether brackets are closed as they are typed (release 0.3.2, step 3). */
   closing?: () => boolean;
+  /**
+   * Whether the list opens only on ⌃Space, and by itself at once after a dot alone (release
+   * 0.4, step 15; open decision #300, point 3).
+   */
+  onKey?: () => boolean;
 }
 
 /** The names taken from the list in this visit, the latest first. */
@@ -260,6 +265,8 @@ export function completionOf(asks: () => Asks | undefined): Extension {
     // Asked for by ⌃Space, the list always opens. By itself it opens after two
     // characters of a name, and sooner only after a dot or where an argument begins.
     if (!context.explicit && typed.length < 2 && !dot && !opener) return null;
+    const onKey = asked.onKey?.() ?? false;
+    if (!context.explicit && onKey && !dot) return null;
     const line = state.doc.lineAt(from);
     // Inside a causal graph's block no function may stand: what may, the script says.
     const graph = dot ? null : graphAt(state.doc.toString(), from);
@@ -286,7 +293,7 @@ export function completionOf(asks: () => Asks | undefined): Extension {
     // the row the reader has marked stays marked while it is still in the list.
     const options = new Map<CompletionItem, Completion>();
     const place: Place = dot ? "dot" : inCall(items) ? "call" : "start";
-    if (!context.explicit && !opens(typed, place, opener)) return null;
+    if (!context.explicit && !opens(typed, place, opener, onKey)) return null;
     const called = calledIn(state.doc.toString());
     const uses: Uses = {
       accepted: accepted.slice(),
@@ -337,7 +344,7 @@ export function completionOf(asks: () => Asks | undefined): Extension {
           const written = now.state.sliceDoc(start, now.pos);
           if (!ONLY_WORD.test(written) || NUMBER.test(written)) return null;
           // Deleted back to where the list would not have opened, it goes.
-          if (!explicit && !opens(written, place, opener)) return null;
+          if (!explicit && !opens(written, place, opener, onKey)) return null;
           return build(written, start);
         },
       };

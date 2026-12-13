@@ -1,0 +1,806 @@
+<script lang="ts">
+  // The Settings place (release 0.4, step 15; open decision #300, points 1 and 3 to 9, as the
+  // mockup kept outside the repositories draws it): a line at the top saying where the
+  // settings are kept; at the left the groups, each a link to its part; at the right the
+  // groups one under another, each row a name, what it does, and its control at the right.
+  // Appearance (the theme, the code's size, a few lines of code shown at them); Editing
+  // (brackets, after ⌘↵, when completion opens, the run key); Keys; This browser; About; and
+  // at the foot, in small print, where the settings are kept. A setting with a quick control
+  // elsewhere says where under its words, and the two change together: both read the same
+  // state. The interface's text size joins Appearance at step 16.
+  import { tick } from "svelte";
+  import Code from "../editor/Code.svelte";
+  import type { Keeping } from "../project/keeping";
+  import type { ProjectInfo, Projects } from "../project/projects";
+  import { closing, switchClosing } from "../theme/brackets.svelte";
+  import { CODE_SIZES } from "../theme/codesize";
+  import { codeLarger, codeSize, codeSmaller } from "../theme/codesize.svelte";
+  import { chooseEditing, editing } from "../theme/editing.svelte";
+  import type { ThemeChoice } from "../theme/theme";
+  import { chooseTheme, theme } from "../theme/theme.svelte";
+  import { exportedWords, exportedZips } from "./export-all";
+  import { isMac } from "./mac";
+  import { SCRATCH } from "../project/projects";
+  import { usedOf } from "./projects-list";
+  import { ENGINE, VERSION, shown } from "./version";
+  import type { Workspace } from "./workspace-state.svelte";
+
+  let {
+    workspace,
+    projects = null,
+    lasting = true,
+    keeping = "may-clear",
+  }: {
+    workspace: Workspace;
+    projects?: Projects | null;
+    lasting?: boolean;
+    keeping?: Keeping;
+  } = $props();
+
+  const mac = isMac();
+  const mod = mac ? "⌘" : "Ctrl ";
+
+  /** The groups, in order, each with the id of its part. */
+  const GROUPS = [
+    { id: "appearance", name: "Appearance" },
+    { id: "editing", name: "Editing" },
+    { id: "keys", name: "Keys" },
+    { id: "browser", name: "This browser" },
+    { id: "about", name: "About" },
+  ] as const;
+
+  let body = $state<HTMLElement | null>(null);
+  let inView = $state<string>("appearance");
+
+  /** Bring a group or a row into view, and give it the keyboard where it is a row. */
+  async function reveal(id: string, focus: boolean): Promise<void> {
+    await tick();
+    const target = body?.querySelector<HTMLElement>(`[data-setting="${id}"]`);
+    if (target === null || target === undefined) return;
+    target.scrollIntoView({ block: "start" });
+    if (focus) {
+      const control =
+        target.querySelector<HTMLElement>("input:checked") ??
+        target.querySelector<HTMLElement>("input, button, a");
+      control?.focus({ preventScroll: true });
+    }
+  }
+
+  // A row asked for from ⌘K: brought into view, its control given the keyboard.
+  let revealed = 0;
+  $effect(() => {
+    const asked = workspace.settingsAt;
+    if (asked.count === revealed) return;
+    revealed = asked.count;
+    void reveal(asked.row ?? "appearance", asked.row !== null);
+  });
+
+  /**
+   * Which group is at the top of the body, for the mark at the left. At the foot of the page
+   * the last groups cannot reach the top: there a group chosen at the left stays marked while
+   * its heading is in view.
+   */
+  function scrolled(): void {
+    if (body === null) return;
+    const box = body.getBoundingClientRect();
+    if (body.scrollTop + body.clientHeight >= body.scrollHeight - 2) {
+      const marked = body.querySelector<HTMLElement>(`[data-setting="${inView}"]`);
+      const at = marked?.getBoundingClientRect().top ?? -1;
+      if (at >= box.top && at < box.bottom) return;
+    }
+    const top = box.top + 24;
+    let current: string = GROUPS[0].id;
+    for (const group of GROUPS) {
+      const at = body.querySelector<HTMLElement>(`[data-setting="${group.id}"]`);
+      if (at !== null && at.getBoundingClientRect().top <= top) current = group.id;
+    }
+    inView = current;
+  }
+
+  const THEMES: { value: ThemeChoice; words: string }[] = [
+    { value: "light", words: "Light" },
+    { value: "dark", words: "Dark" },
+    { value: "computer", words: "As the computer" },
+  ];
+
+  /** The few lines of code shown at the sizes chosen, with the brackets as chosen. */
+  const SAMPLE = "// a sample, at the size chosen\nlet d = dataset(wages)\nd.variables()";
+
+  // This browser: the projects kept, the space they use, whether the browser agreed to keep them.
+  let kept = $state<ProjectInfo[] | null>(null);
+  let used = $state<ReturnType<typeof usedOf>>(null);
+  let said = $state("");
+  let exporting = $state(false);
+  async function measure(): Promise<void> {
+    try {
+      kept = projects === null ? null : await projects.list();
+    } catch {
+      kept = null;
+    }
+    try {
+      used = usedOf(await navigator.storage?.estimate?.());
+    } catch {
+      used = null;
+    }
+  }
+  void measure();
+
+  const keptWords = $derived.by(() => {
+    if (kept === null) return "";
+    const scratch = kept.some((one) => one.folder === SCRATCH);
+    const count = kept.length === 1 ? "1" : String(kept.length);
+    return kept.length === 0
+      ? "none yet"
+      : scratch
+        ? kept.length === 1
+          ? "1, the Scratch project"
+          : `${count}, the Scratch project among them`
+        : count;
+  });
+
+  /** **Export all projects**: each project of this browser as a zip of its own. */
+  async function exportAll(): Promise<void> {
+    if (exporting || projects === null || kept === null) return;
+    exporting = true;
+    try {
+      await workspace.settle();
+      const names = await exportedZips(projects, kept, (words) => (said = words));
+      said = exportedWords([...names.values()]);
+    } catch (error) {
+      said = error instanceof Error ? error.message : String(error);
+    } finally {
+      exporting = false;
+    }
+  }
+
+  const KEYS: { keys: string; words: string }[] = [
+    { keys: `${mod}↵`, words: "Run the statement at the cursor, with the statements it needs" },
+    { keys: `${mod}⇧↵`, words: "Run the whole script" },
+    {
+      keys: mac ? "⌥↵" : "Alt ↵",
+      words: "Fold or unfold the output of the statement at the cursor",
+    },
+    { keys: "F1 · ⇧F1", words: "Help at the function's page; the function's card" },
+    { keys: `${mod}K`, words: "The list of commands" },
+    { keys: `${mod}1 to ${mod}5`, words: "Script, Data, Plots, Paper, Help" },
+    { keys: `${mod},`, words: "Settings" },
+    { keys: "⌃`", words: "The console line" },
+  ];
+</script>
+
+<section class="settings" aria-label="Settings">
+  <header class="head">
+    <h2>Settings</h2>
+    <p>
+      Kept in this browser on this computer, for every project. Nothing here changes a script or a
+      result.
+    </p>
+  </header>
+  <div class="split">
+    <nav class="groups" aria-label="Groups of settings">
+      {#each GROUPS as group (group.id)}
+        <a
+          href="#{group.id}"
+          class:on={inView === group.id}
+          aria-current={inView === group.id ? "true" : undefined}
+          onclick={(event) => {
+            event.preventDefault();
+            inView = group.id;
+            void reveal(group.id, false);
+          }}>{group.name}</a
+        >
+      {/each}
+    </nav>
+    <div class="body" bind:this={body} onscroll={scrolled}>
+      <div class="column">
+        <!-- Appearance -->
+        <section class="group" data-setting="appearance" aria-labelledby="set-appearance">
+          <h3 id="set-appearance">Appearance</h3>
+          <p class="about">
+            How the window looks. Exported tables and plots always use the light print theme,
+            whatever is chosen here.
+          </p>
+          <div class="row" data-setting="theme">
+            <div class="words">
+              <h4 id="set-theme">Theme</h4>
+              <p>
+                <i>As the computer</i> follows the computer's own setting, and changes when it does.
+              </p>
+              <p class="also">
+                Also the sun-and-moon switch in the top bar, which shows the theme in use.
+              </p>
+            </div>
+            <div class="segments" role="radiogroup" aria-labelledby="set-theme">
+              {#each THEMES as one (one.value)}
+                <label class:on={theme.choice === one.value}>
+                  <input
+                    type="radio"
+                    name="theme"
+                    value={one.value}
+                    checked={theme.choice === one.value}
+                    onchange={() => chooseTheme(one.value)}
+                  />{one.words}
+                </label>
+              {/each}
+            </div>
+          </div>
+          <div class="row" data-setting="code-size">
+            <div class="words">
+              <h4 id="set-code-size">Code size</h4>
+              <p>The script, its outputs, the notes and the console line. 12 to 22.</p>
+              <p class="also">Also <b>A− 14 A+</b> in Script's row and Paper's.</p>
+            </div>
+            <div class="sizes" role="group" aria-labelledby="set-code-size">
+              <button
+                aria-label="Smaller code text"
+                disabled={codeSize.px <= CODE_SIZES[0]}
+                onclick={codeSmaller}>A−</button
+              >
+              <output class="mono" aria-live="polite" data-testid="settings-code-size"
+                >{codeSize.px}</output
+              >
+              <button
+                aria-label="Larger code text"
+                disabled={codeSize.px >= (CODE_SIZES.at(-1) ?? 22)}
+                onclick={codeLarger}>A+</button
+              >
+            </div>
+          </div>
+          <div
+            class="sample"
+            data-testid="settings-sample"
+            aria-label="A sample of code, at the size chosen"
+          >
+            <ol class="mono">
+              {#each SAMPLE.split("\n") as line, at (at)}
+                <li><Code text={line} inline /></li>
+              {/each}
+            </ol>
+          </div>
+        </section>
+
+        <!-- Editing -->
+        <section class="group" data-setting="editing" aria-labelledby="set-editing">
+          <h3 id="set-editing">Editing</h3>
+          <p class="about">How the script answers as you type and run.</p>
+          <div class="row" data-setting="brackets">
+            <div class="words">
+              <h4 id="set-brackets">Close brackets and quotes</h4>
+              <p>
+                Typing <code>(</code>, <code>[</code>, <code>{"{"}</code> or <code>"</code> writes its
+                closing half, which is stepped over when typed.
+              </p>
+              <p class="also">
+                Also in {mac ? "⌘K" : "Ctrl K"}, as <b>Close brackets and quotes as typed</b>.
+              </p>
+            </div>
+            <button
+              class="toggle"
+              role="switch"
+              aria-checked={closing.on}
+              aria-labelledby="set-brackets"
+              onclick={switchClosing}><span></span></button
+            >
+          </div>
+          <div class="row" data-setting="after-run">
+            <div class="words">
+              <h4 id="set-after-run">After {mod}↵</h4>
+              <p>
+                Where the cursor goes when a statement has run. On the last statement, <i>Move on</i
+                > opens a new empty line under it.
+              </p>
+              <p class="also">
+                Either way, {mac ? "⌘K" : "Ctrl K"} has the other:
+                <b
+                  >{editing.stay
+                    ? "Run the statement and move on"
+                    : "Run the statement and stay"}</b
+                >.
+              </p>
+            </div>
+            <div class="segments" role="radiogroup" aria-labelledby="set-after-run">
+              <label class:on={!editing.stay}
+                ><input
+                  type="radio"
+                  name="after-run"
+                  checked={!editing.stay}
+                  onchange={() => chooseEditing("stay", false)}
+                />Move on</label
+              >
+              <label class:on={editing.stay}
+                ><input
+                  type="radio"
+                  name="after-run"
+                  checked={editing.stay}
+                  onchange={() => chooseEditing("stay", true)}
+                />Stay</label
+              >
+            </div>
+          </div>
+          <div class="row" data-setting="completion">
+            <div class="words">
+              <h4 id="set-completion">Completion opens</h4>
+              <p>The list of names. At once after a dot, either way.</p>
+            </div>
+            <div class="segments" role="radiogroup" aria-labelledby="set-completion">
+              <label class:on={!editing.onKey}
+                ><input
+                  type="radio"
+                  name="completion"
+                  checked={!editing.onKey}
+                  onchange={() => chooseEditing("onKey", false)}
+                />After two letters</label
+              >
+              <label class:on={editing.onKey}
+                ><input
+                  type="radio"
+                  name="completion"
+                  checked={editing.onKey}
+                  onchange={() => chooseEditing("onKey", true)}
+                />Only on ⌃Space</label
+              >
+            </div>
+          </div>
+          <div class="row" data-setting="run-key">
+            <div class="words">
+              <h4 id="set-run-key">The run key on the cursor's line</h4>
+              <p>The small {mod}↵ at the right end of the line the cursor is on.</p>
+            </div>
+            <button
+              class="toggle"
+              role="switch"
+              aria-checked={editing.runKey}
+              aria-labelledby="set-run-key"
+              onclick={() => chooseEditing("runKey", !editing.runKey)}><span></span></button
+            >
+          </div>
+        </section>
+
+        <!-- Keys -->
+        <section class="group" data-setting="keys" aria-labelledby="set-keys">
+          <h3 id="set-keys">Keys</h3>
+          <p class="about">
+            The keys are fixed, so that a script's instructions read the same for everyone.{mac
+              ? " On Windows and Linux, Ctrl takes the place of ⌘."
+              : ""}
+          </p>
+          <dl class="keys">
+            {#each KEYS as one (one.keys)}
+              <div>
+                <dt><kbd class="mono">{one.keys}</kbd></dt>
+                <dd>{one.words}</dd>
+              </div>
+            {/each}
+          </dl>
+          <p class="more">
+            <button
+              class="link"
+              onclick={() =>
+                void workspace.showHelpStop({ kind: "using", page: "keyboard-shortcuts" })}
+              >Every key, in Help: Keyboard shortcuts ›</button
+            >
+          </p>
+        </section>
+
+        <!-- This browser -->
+        <section class="group" data-setting="browser" aria-labelledby="set-browser">
+          <h3 id="set-browser">This browser</h3>
+          <p class="about">
+            Your projects are kept in this browser on this computer, and nowhere else. Another
+            browser, or another computer, does not see them.
+          </p>
+          <dl class="facts">
+            <div>
+              <dt>Projects</dt>
+              <dd data-testid="settings-projects">{keptWords}</dd>
+            </div>
+            {#if used !== null}
+              <div>
+                <dt>Space used</dt>
+                <dd data-testid="settings-space">
+                  {used.words.replace(/ used$/, "")}{used.share === null
+                    ? ""
+                    : `, ${Math.max(1, Math.round(used.share * 100))} per cent of what this browser allows the site`}
+                </dd>
+              </div>
+            {/if}
+            <div>
+              <dt>Kept</dt>
+              <dd data-testid="settings-kept">
+                {#if !lasting}
+                  <span class="dot warn" aria-hidden="true"></span>Not kept: this browser gives a
+                  page no private storage, so a project lasts only until this tab is closed
+                {:else if keeping === "kept"}
+                  <span class="dot ok" aria-hidden="true"></span>The browser has agreed to keep them
+                {:else}
+                  <span class="dot warn" aria-hidden="true"></span>The browser has not agreed to
+                  keep them, and may clear them when the computer runs short of room
+                {/if}
+              </dd>
+            </div>
+          </dl>
+          <div class="row last">
+            <div class="words">
+              <h4>Export all projects</h4>
+              <p>A zip of every project, to keep elsewhere or open in another browser.</p>
+              {#if said !== ""}<p class="said" role="status">{said}</p>{/if}
+            </div>
+            <button
+              class="plain"
+              disabled={exporting || kept === null || kept.length === 0}
+              onclick={() => void exportAll()}>Export all projects</button
+            >
+          </div>
+        </section>
+
+        <!-- About -->
+        <section class="group" data-setting="about" aria-labelledby="set-about">
+          <h3 id="set-about">About</h3>
+          <dl class="facts">
+            <div>
+              <dt>Zemp Lite</dt>
+              <dd data-testid="settings-version">{shown(VERSION)}</dd>
+            </div>
+            <div>
+              <dt>Engine</dt>
+              <dd>
+                Zeff {ENGINE}, carried by this release; a project names its engine in
+                <code>zeff.toml</code>
+              </dd>
+            </div>
+            <div>
+              <dt>Licence</dt>
+              <dd>Apache 2.0</dd>
+            </div>
+            <div>
+              <dt>Counted</dt>
+              <dd>
+                <a href="/counted.html" target="_blank" rel="noopener"
+                  >What is counted, and what never is ›</a
+                >
+              </dd>
+            </div>
+          </dl>
+          <p class="more">
+            <button class="plain" onclick={() => void workspace.reportProblem()}
+              >Report a problem</button
+            >
+          </p>
+        </section>
+
+        <!-- Where the settings are kept: every clause true of this build (#300, point 9). -->
+        <footer class="kept" data-testid="settings-footer">
+          <p>
+            <b>Where these settings are kept.</b> In this browser, on this computer, and nowhere
+            else: they are not part of any project and are never sent anywhere. Here they stay as
+            you left them, also after Zemp Lite is updated. Another browser, another profile of this
+            one, or another computer starts with the usual settings, so set them there too; a
+            private window forgets them when it is closed, and clearing this site's data in the
+            browser resets them and removes your projects. A project opened elsewhere uses the
+            settings of the browser it is opened in.
+            <button
+              class="link"
+              onclick={() =>
+                void workspace.showHelpStop({ kind: "using", page: "where-the-work-is-kept" })}
+              >Where the work is kept ›</button
+            >
+          </p>
+        </footer>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .settings {
+    background: var(--window);
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    min-width: 0;
+  }
+  .head {
+    align-items: baseline;
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    flex: none;
+    gap: 12px;
+    padding: 10px 16px;
+  }
+  .head h2 {
+    color: var(--ink);
+    font-family: var(--serif, inherit);
+    font-size: 18px;
+    font-weight: 600;
+    margin: 0;
+  }
+  .head p {
+    color: var(--ink-3);
+    margin: 0;
+  }
+  .split {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+  }
+  .groups {
+    border-right: 1px solid var(--line);
+    box-sizing: border-box;
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: 2px;
+    padding: 12px 8px;
+    width: 210px;
+  }
+  .groups a {
+    border-radius: 7px;
+    color: var(--ink-2);
+    padding: 6px 10px;
+    text-decoration: none;
+  }
+  .groups a:hover {
+    background: var(--soft);
+  }
+  .groups a.on {
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .body {
+    flex: 1;
+    min-width: 0;
+    overflow-y: auto;
+    scroll-padding-top: 12px;
+  }
+  .column {
+    box-sizing: border-box;
+    max-width: 860px;
+    padding: 18px 28px 28px;
+  }
+  .group {
+    margin-bottom: 26px;
+  }
+  h3 {
+    color: var(--ink);
+    font-size: 1.05em;
+    margin: 0 0 4px;
+  }
+  .about {
+    border-bottom: 1px solid var(--line);
+    color: var(--ink-2);
+    margin: 0;
+    padding-bottom: 10px;
+  }
+  .row {
+    align-items: flex-start;
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    gap: 24px;
+    justify-content: space-between;
+    padding: 12px 0;
+  }
+  .row.last {
+    border-bottom: 0;
+  }
+  .words {
+    min-width: 0;
+  }
+  h4 {
+    color: var(--ink);
+    font-size: 1em;
+    margin: 0 0 3px;
+  }
+  .words p {
+    color: var(--ink-2);
+    margin: 0 0 3px;
+  }
+  .words p.also {
+    color: var(--ink-3);
+  }
+  .words p.said {
+    color: var(--ink-3);
+    margin-top: 4px;
+  }
+  .segments {
+    border: 1px solid var(--line-strong);
+    border-radius: 7px;
+    display: inline-flex;
+    flex: none;
+    overflow: hidden;
+  }
+  .segments label {
+    border-left: 1px solid var(--line-strong);
+    color: var(--ink-2);
+    cursor: pointer;
+    padding: 5px 12px;
+    white-space: nowrap;
+  }
+  .segments label:first-child {
+    border-left: 0;
+  }
+  .segments label.on {
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .segments label:has(input:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+  .segments input {
+    height: 1px;
+    margin: 0;
+    opacity: 0;
+    overflow: hidden;
+    position: absolute;
+    width: 1px;
+  }
+  .sizes {
+    align-items: center;
+    display: inline-flex;
+    flex: none;
+    gap: 8px;
+  }
+  .sizes button,
+  .plain {
+    background: var(--window);
+    border: 1px solid var(--line-strong);
+    border-radius: 7px;
+    color: var(--ink-2);
+    cursor: pointer;
+    flex: none;
+    font: inherit;
+    padding: 4px 9px;
+  }
+  .sizes button:hover:not(:disabled),
+  .plain:hover:not(:disabled) {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .sizes button:disabled,
+  .plain:disabled {
+    cursor: default;
+    opacity: 0.5;
+  }
+  .sizes output {
+    color: var(--ink);
+    min-width: 2ch;
+    text-align: center;
+  }
+  .sample {
+    background: var(--softer);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    margin: 12px 0 0;
+    padding: 10px 0;
+  }
+  /* Numbered as the editor numbers its lines: a figure, no stop. */
+  .sample ol {
+    counter-reset: line;
+    font-size: var(--code-size, 14px);
+    line-height: 1.6;
+    list-style: none;
+    margin: 0;
+    padding: 0 0 0 1em;
+  }
+  .sample li {
+    counter-increment: line;
+  }
+  .sample li::before {
+    color: var(--ink-3);
+    content: counter(line);
+    display: inline-block;
+    margin-right: 1.2em;
+    text-align: right;
+    width: 1.5em;
+  }
+  .toggle {
+    background: var(--line-strong);
+    border: 0;
+    border-radius: 999px;
+    cursor: pointer;
+    flex: none;
+    height: 22px;
+    padding: 0;
+    position: relative;
+    width: 38px;
+  }
+  .toggle[aria-checked="true"] {
+    background: var(--accent);
+  }
+  .toggle span {
+    background: var(--window);
+    border-radius: 50%;
+    height: 16px;
+    left: 3px;
+    position: absolute;
+    top: 3px;
+    transition: left 0.15s;
+    width: 16px;
+  }
+  .toggle[aria-checked="true"] span {
+    left: 19px;
+  }
+  .toggle:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .keys,
+  .facts {
+    margin: 0;
+  }
+  .keys div,
+  .facts div {
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    gap: 16px;
+    padding: 7px 0;
+  }
+  .keys dt {
+    flex: none;
+    width: 120px;
+  }
+  .facts dt {
+    color: var(--ink);
+    flex: none;
+    font-weight: 600;
+    width: 120px;
+  }
+  .keys dd,
+  .facts dd {
+    color: var(--ink-2);
+    margin: 0;
+  }
+  kbd {
+    color: var(--ink);
+  }
+  .dot {
+    border-radius: 50%;
+    display: inline-block;
+    height: 8px;
+    margin-right: 7px;
+    width: 8px;
+  }
+  .dot.ok {
+    background: var(--ok);
+  }
+  .dot.warn {
+    background: var(--warning);
+  }
+  .more {
+    margin: 10px 0 0;
+  }
+  .link {
+    background: none;
+    border: 0;
+    color: var(--accent);
+    cursor: pointer;
+    font: inherit;
+    padding: 0;
+  }
+  .link:hover {
+    text-decoration: underline;
+  }
+  a {
+    color: var(--accent);
+  }
+  .kept {
+    border-top: 1px solid var(--line);
+    color: var(--ink-3);
+    font-size: 0.92em;
+    padding-top: 12px;
+  }
+  .kept p {
+    margin: 0;
+  }
+  .kept b {
+    color: var(--ink-2);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .toggle span {
+      transition: none;
+    }
+  }
+</style>

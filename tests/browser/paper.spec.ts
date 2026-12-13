@@ -73,7 +73,7 @@ test("Paper stands after Plots in the side menu; with no paper the place says wh
     await places(page)
       .getByRole("button")
       .evaluateAll((all) => all.map((one) => one.getAttribute("aria-label"))),
-  ).toEqual(["Script", "Data", "Plots", "Paper", "Help", "All projects"]);
+  ).toEqual(["Script", "Data", "Plots", "Paper", "Help", "Settings", "All projects"]);
   const word = places(page).getByRole("button", { name: "Paper" });
   await expect(word).not.toHaveAttribute("aria-current", "page");
   await press(word);

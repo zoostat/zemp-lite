@@ -34,6 +34,7 @@ const HELD: Record<string, [string, string]> = {
     "palette",
     "the console recalls what was typed, grows into a drawer, shrinks with Escape, and is emptied",
   ],
+  "⌘,": ["settings", "the gear, ⌘, and ⌘K open Settings, and ⌘K finds each setting by its name"],
   "⌃R": [
     "history",
     "⌃R lists the statements run three ways, the newest first, none twice, one of several lines on its first",

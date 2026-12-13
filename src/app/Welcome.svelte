@@ -17,7 +17,6 @@
   // exported, and **Open**, **Export** and ⋯ at its end. A field over the table keeps the
   // rows whose name or script holds what is typed. Under it three cards lead to a first
   // analysis and into Help. The watermark stands faint behind.
-  import { exportProject } from "../project/export";
   import { limitsFor, projectOf } from "../project/from-zip";
   import type { Keeping } from "../project/keeping";
   import { ZipError, readZip } from "../project/zip";
@@ -35,7 +34,7 @@
   import FrontBar from "./FrontBar.svelte";
   import { filtered, lastRun, scriptsLine, sizeOf, usedOf } from "./projects-list";
   import RowMenu from "./RowMenu.svelte";
-  import { saveToComputer } from "./save";
+  import { exportedWords, exportedZip, exportedZips } from "./export-all";
   import { ENGINE } from "./version";
 
   let {
@@ -209,14 +208,7 @@
   }
 
   /** Give a project to the computer as a zip, without opening it: the zip's name, or none. */
-  async function exported(info: ProjectInfo): Promise<string | null> {
-    const project = await projects.peek(info.folder);
-    if (project === null) return null;
-    const made = await exportProject(project, Date.now());
-    saveToComputer(made.name, made.bytes, "application/zip");
-    project.noteExported();
-    return made.name;
-  }
+  const exported = (info: ProjectInfo) => exportedZip(projects, info);
 
   /** **Export** of a row, and **Export project** of its menu. */
   async function exportOne(info: ProjectInfo): Promise<void> {
@@ -237,17 +229,9 @@
   async function exportAll(): Promise<void> {
     if (exporting) return;
     exporting = true;
-    const names: string[] = [];
     try {
-      for (const info of recent) {
-        said = `Exporting ${info.name}…`;
-        const name = await exported(info);
-        if (name !== null) names.push(name);
-      }
-      said =
-        names.length === 1
-          ? `1 project exported: ${names[0]}`
-          : `${names.length} projects exported: ${names.join(", ")}`;
+      const names = await exportedZips(projects, recent, (words) => (said = words));
+      said = exportedWords([...names.values()]);
       await refresh();
     } catch (error) {
       said = error instanceof Error ? error.message : String(error);

@@ -171,6 +171,8 @@
       {language}
       {papers}
       {keeping}
+      {projects}
+      {lasting}
       help={helpAsked}
       onhelp={() => (helpAsked = null)}
       onask={ask}

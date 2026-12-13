@@ -5,10 +5,11 @@
   import { fixed } from "../project/files";
   import type { Keeping } from "../project/keeping";
   import { browserStorage } from "../theme/theme.svelte";
-  import { SCRATCH, type Project } from "../project/projects";
+  import { SCRATCH, type Project, type Projects } from "../project/projects";
   import { closePopOuts } from "../plots/popout";
   import type { TreeNode } from "../project/projects";
   import { closing, switchClosing } from "../theme/brackets.svelte";
+  import { editing } from "../theme/editing.svelte";
   import { codeLarger, codeSize, codeSmaller, codeUsual } from "../theme/codesize.svelte";
   import { switchTheme, theme } from "../theme/theme.svelte";
   import { sectionAt } from "../editor/sections";
@@ -25,7 +26,8 @@
   import { paneCommand } from "./panes";
   import ReportWindow from "./ReportWindow.svelte";
   import TopBar from "./TopBar.svelte";
-  import { fileTab } from "./views";
+  import { SETTINGS, fileTab } from "./views";
+  import SettingsPlace from "./SettingsPlace.svelte";
   import type { Papers } from "../paper/lazy";
   import { isPaper } from "../paper/place";
   import { Workspace, editable } from "./workspace-state.svelte";
@@ -36,6 +38,8 @@
     language = null,
     papers = null,
     keeping = "may-clear",
+    projects = null,
+    lasting = true,
     help = null,
     onhelp = () => {},
     onclose,
@@ -48,6 +52,9 @@
     papers?: Papers | null;
     /** What the browser does with the projects, for the reminder to export. */
     keeping?: Keeping;
+    /** The projects of this browser, and whether it keeps them, for Settings' This browser. */
+    projects?: Projects | null;
+    lasting?: boolean;
     /** A page of Help the address asked for: shown once, and `onhelp` then says it was. */
     help?: Stop | null;
     onhelp?: () => void;
@@ -85,6 +92,18 @@
   let side = $state<ReturnType<typeof SideMenu> | null>(null);
   // The keys as this computer writes them.
   const mac = /Mac|iPhone|iPad/.test(navigator.platform);
+  /** Each setting found by its name in ⌘K: its row of Settings, its name, and its group. */
+  const SETTING_ROWS: [string, string, string][] = [
+    ["theme", "Theme", "Appearance"],
+    ["code-size", "Code size", "Appearance"],
+    ["brackets", "Close brackets and quotes", "Editing"],
+    ["after-run", `After ${mac ? "⌘↵" : "Ctrl ↵"}`, "Editing"],
+    ["completion", "Completion opens", "Editing"],
+    ["run-key", "The run key on the cursor's line", "Editing"],
+    ["keys", "Keys", "the keys of Zemp Lite"],
+    ["browser", "This browser", "projects kept, space used, Export all projects"],
+    ["about", "About", "the version, the engine, the licence"],
+  ];
 
   /**
    * A question about the project as a whole (to rename, duplicate, delete or reset it): it is
@@ -374,12 +393,19 @@
             hint: "⌘↵ in the script",
             run: () => void workspace.runStatement(workspace.cursor?.line ?? 1),
           },
-          // The same, the cursor left where it is (open decision #257).
-          {
-            name: "Run the statement and stay",
-            hint: "the cursor does not move on",
-            run: () => void workspace.runStatement(workspace.cursor?.line ?? 1, true),
-          },
+          // The same, the cursor left where it is (open decision #257); where Settings has
+          // the cursor stay after ⌘↵, the other: the cursor moved on (#300, point 3).
+          editing.stay
+            ? {
+                name: "Run the statement and move on",
+                hint: "the cursor goes to the next statement",
+                run: () => void workspace.runStatement(workspace.cursor?.line ?? 1, false),
+              }
+            : {
+                name: "Run the statement and stay",
+                hint: "the cursor does not move on",
+                run: () => void workspace.runStatement(workspace.cursor?.line ?? 1, true),
+              },
           ...(atSection === null
             ? []
             : [
@@ -415,6 +441,13 @@
       hint: closing.on ? "now on" : "now off",
       run: switchClosing,
     },
+    // Settings, and each setting by its name (open decision #300, point 1).
+    { name: "Settings", hint: mac ? "⌘," : "Ctrl ,", run: () => workspace.openSettings() },
+    ...SETTING_ROWS.map(([row, name, group]) => ({
+      name: `Settings: ${name}`,
+      hint: group,
+      run: () => workspace.openSettings(row),
+    })),
     { name: "Console: type a statement", hint: "⌃`", run: () => console_?.focus() },
     // The statements run, searchable (release 0.4, step 14; open decision #302, point 4).
     { name: "History: the statements run", hint: "⌃R", run: () => workspace.openHistory() },
@@ -460,6 +493,12 @@
       event.preventDefault();
       palette = false;
       void workspace.nextProblem(event.shiftKey);
+    } else if (command && event.key === "," && !event.altKey && !event.shiftKey) {
+      // ⌘,: Settings (open decision #300, point 1). Where a browser keeps the key for its own
+      // settings, the gear and ⌘K remain.
+      event.preventDefault();
+      palette = false;
+      workspace.openSettings();
     } else if (event.ctrlKey && event.key === "`") {
       event.preventDefault();
       console_?.focus();
@@ -489,7 +528,11 @@
 <div class="work">
   <SideMenu {workspace} onclose={() => void close()} bind:this={side} />
   <div class="held">
-    <MarginPane {workspace} />
+    {#if workspace.views.active === SETTINGS}
+      <SettingsPlace {workspace} {projects} {lasting} {keeping} />
+    {:else}
+      <MarginPane {workspace} />
+    {/if}
   </div>
 </div>
 

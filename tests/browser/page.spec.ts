@@ -67,7 +67,7 @@ test("the welcome screen opens, names the release and says where projects are ke
   expect(errors).toEqual([]);
 });
 
-test("the light and dark button switches the theme, and the choice is remembered", async ({
+test("the sun-and-moon switch switches the theme, and the choice is remembered", async ({
   page,
   press,
 }) => {
@@ -76,12 +76,14 @@ test("the light and dark button switches the theme, and the choice is remembered
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   const ground = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   expect(await ground()).toBe("rgb(255, 255, 255)");
-  await press(page.getByRole("button", { name: "Switch to the dark theme" }));
+  const theSwitch = page.getByRole("switch", { name: "Dark theme" });
+  await expect(theSwitch).toHaveAttribute("aria-checked", "false");
+  await press(theSwitch);
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   expect(await ground()).toBe("rgb(13, 14, 18)");
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  await expect(page.getByRole("button", { name: "Switch to the light theme" })).toBeVisible();
+  await expect(theSwitch).toHaveAttribute("aria-checked", "true");
 });
 
 test("with no choice made, the theme is the system's", async ({ page }) => {

@@ -2,6 +2,7 @@
 // panes show, the scripts being edited, and the last run. Every screen of
 // the workspace reads this one object and changes it through its methods.
 import { tick } from "svelte";
+import { editing } from "../theme/editing.svelte";
 import { beginners, drawers } from "../plots/drawers";
 import { EXAMPLE_LIMIT, type Engine } from "../engine/engine";
 import { Examples } from "../engine/examples";
@@ -152,6 +153,7 @@ import {
   DATA,
   HELP,
   PAPER,
+  SETTINGS,
   PLOTS,
   fileTab,
   leftWidth,
@@ -1859,7 +1861,7 @@ export class Workspace {
    * is left where it is (**Run the statement and stay**). While something runs nothing is
    * run and the cursor does not move: no statement is passed over unrun.
    */
-  async runStatement(line: number, stay = false): Promise<void> {
+  async runStatement(line: number, stay = editing.stay): Promise<void> {
     if (this.running || this.#stepping) return;
     this.#stepping = true;
     try {
@@ -2413,6 +2415,18 @@ export class Workspace {
   }
 
   /** Show the Help place, on the page it last showed; on Home where none was opened yet. */
+  /**
+   * Settings (release 0.4, step 15; open decision #300): its place, at a row where one is
+   * named (a setting found by its name in ⌘K), which is brought into view and given the
+   * keyboard.
+   */
+  settingsAt = $state<{ row: string | null; count: number }>({ row: null, count: 0 });
+  openSettings(row: string | null = null): void {
+    Object.assign(this.views, withTab(this.views, SETTINGS));
+    this.#keep();
+    this.settingsAt = { row, count: this.settingsAt.count + 1 };
+  }
+
   openHelp(): void {
     Object.assign(this.views, withTab(this.views, HELP));
     this.#keep();

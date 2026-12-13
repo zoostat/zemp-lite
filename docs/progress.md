@@ -120,3 +120,13 @@ Step 6 `[engine]` kept every script's latest run in Plots, in groups by script, 
 
 **For the owner to decide.** Nothing.
 
+## 13 December 2026: release 0.4, step 15: the Settings place, and the sun-and-moon switch
+
+**Done, step 15 `[function]`** (#300, points 1 and 3 to 9; the owner's answer A to question 2; on the same word as step 14, on model 2 at high effort). **Settings** is a place of its own, by the gear above **All projects**, ⌘, and ⌘K, where each setting is found by its name. Appearance: the theme light, dark or as the computer (which follows the computer's setting as it changes), the code's size, and three lines of code at that size. Editing: brackets closed as typed; after ⌘↵ move on or stay; completion after two letters or only on ⌃Space; the run key shown or not. Keys, with a link to Keyboard shortcuts; This browser (projects kept, space used, whether the browser agreed to keep them, **Export all projects**); About; and the paragraph on where the settings are kept. Every choice is kept in this browser under the names used before, so nothing chosen is lost. The word **Dark** is now a wordless sun-and-moon switch, in the top bar, on the front page and on the projects screen.
+
+**Green.** The whole routine in both browsers: 894 unit tests; 1,206 browser tests passed, 4 skipped by design, and 8 failed at its first run, four older tests in each browser that still described the side menu without the gear, the round theme button, and ⌘K's list before the settings joined it; mended, those and the new ones (83) pass in both browsers; the eleven samples identical; the nine address checks.
+
+**Next.** Step 16 `[function]`, the interface's text size — model 2 · high.
+
+**For the owner to decide.** Nothing that holds the work; the place is shown to him in pictures.
+

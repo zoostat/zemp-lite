@@ -31,6 +31,7 @@
   import { readOnlyWords } from "../project/text";
   import type { Workspace } from "./workspace-state.svelte";
   import type { RunKey } from "../editor/runkey";
+  import { editing } from "../theme/editing.svelte";
   import CodeSizes from "./CodeSizes.svelte";
   import { isMac } from "./mac";
   import RowMenu, { type RowAction } from "./RowMenu.svelte";
@@ -271,6 +272,7 @@
       mac,
       needs: readBefore,
       onrun: runStatement,
+      hidden: !editing.runKey,
     };
   });
 

@@ -10,6 +10,8 @@ What you type is saved as you type it. The line at the top of a project says `sa
 
 ![The screen of projects on a first visit: at the left a column with Scratch project, New project, Open project and Open folder, and at its foot the note that says where projects are kept, with Export all projects under it; at the right the table of projects, with the Scratch project alone in it, and three cards under the table.](the-screen-of-projects)
 
+The settings (the theme, the code's size, how the script answers as you type) are kept in this browser too, for every project, and are not part of any project. Another browser, or another computer, starts with the usual settings; Settings, the gear at the foot of the icons down the left, says so at its foot.
+
 ## What can remove it
 
 - Clearing the site's data in the browser removes every project.

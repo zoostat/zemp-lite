@@ -292,9 +292,12 @@ export function ordered(
 /**
  * Whether the list opens by itself at a place (it always opens on ⌃Space): after two
  * characters of a name; and with one character or none, only straight after a dot, or inside
- * a call's brackets where the engine expects a variable, a value or an argument.
+ * a call's brackets where the engine expects a variable, a value or an argument. Where the
+ * reader has chosen the list only on ⌃Space (`onKey`, Settings), it opens by itself only
+ * after a dot (open decision #300, point 3).
  */
-export function opens(typed: string, place: Place, opener: boolean): boolean {
+export function opens(typed: string, place: Place, opener: boolean, onKey = false): boolean {
+  if (onKey) return place === "dot";
   if (typed.length >= 2) return true;
   if (place === "dot") return true;
   return place === "call" && opener;

@@ -23,6 +23,11 @@ export interface RunKey {
   needs: (line: number) => Promise<number[] | null>;
   /** Run the statement the line is in, as ⌘↵ does. */
   onrun: (line: number) => void;
+  /**
+   * Whether the reader has chosen not to see the key (release 0.4, step 15; open decision #300,
+   * point 3): nothing is drawn, and every line keeps its room, so that nothing else moves.
+   */
+  hidden?: boolean;
 }
 
 /** Offer the key; `null` offers none (a paper, a file shown to be read). */
@@ -199,7 +204,7 @@ interface Shown {
 }
 
 function drawn(state: EditorState, key: RunKey | null): DecorationSet {
-  if (key === null || key.running) return Decoration.none;
+  if (key === null || key.running || key.hidden === true) return Decoration.none;
   const line = state.doc.lineAt(state.selection.main.head);
   // A line with an error has no key: its statement cannot run (open decision #377, rule 6).
   if (errorOn(state, line.from)) return Decoration.none;

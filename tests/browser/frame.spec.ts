@@ -46,12 +46,13 @@ test("the side menu stands at the left of every place, 52 pixels wide, under a t
     await expect(marked).toHaveAccessibleName(place);
     await expect(marked).toHaveClass(/\bon\b/);
   }
-  // Its entries, in order: the four places, Help, and All projects at its foot.
+  // Its entries, in order: the four places, Help, and at its foot Settings (release 0.4, step
+  // 15) and All projects.
   expect(
     await side(page)
       .getByRole("button")
       .evaluateAll((all) => all.map((one) => one.getAttribute("aria-label"))),
-  ).toEqual([...PLACES, "All projects"]);
+  ).toEqual([...PLACES, "Settings", "All projects"]);
   const last = (await side(page).getByRole("button", { name: "All projects" }).boundingBox())!;
   const menu = (await side(page).boundingBox())!;
   expect(menu.y + menu.height - (last.y + last.height)).toBeLessThan(16);

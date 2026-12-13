@@ -38,7 +38,7 @@ test("the top bar is the same in every place, and the code's size, Check and Run
   press,
 }) => {
   await scratch(page, press);
-  const bar = ["Projects ▾", "Commands", "Dark"];
+  const bar = ["Projects ▾", "Commands", "Dark theme"];
   // Script: the three panes' words; then Fold all, Unfold all, the export, the size, Check, Run.
   expect(await controls(top(page))).toEqual(bar);
   expect(await controls(row(page, "Script"))).toEqual([

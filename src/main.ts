@@ -6,6 +6,7 @@ import "./theme/base.css";
 import { startCodeSize } from "./theme/codesize.svelte";
 import { startTheme } from "./theme/theme.svelte";
 import { startClosing } from "./theme/brackets.svelte";
+import { startEditing } from "./theme/editing.svelte";
 
 const target = document.getElementById("app");
 if (target === null) {
@@ -15,5 +16,6 @@ if (target === null) {
 startTheme();
 startCodeSize();
 startClosing();
+startEditing();
 
 export default mount(App, { target });

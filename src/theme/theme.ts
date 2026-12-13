@@ -1,7 +1,9 @@
 // Light and dark (the design guide, section 5): the reader's system setting until a choice is
 // made, and then the choice, kept in the browser under `zeff-theme`, the key the website
 // uses, so that the choice is shared by every page and by Zemp Lite. It is remembered for the
-// user, not for a project (Zemp Specification, section 5, "Themes and access").
+// user, not for a project (Zemp Specification, section 5, "Themes and access"). From release
+// 0.4, step 15 (open decision #300, point 2) Settings can also choose "as the computer" again,
+// which is the key taken away: nothing kept is the computer's setting, as it always was.
 import { tokensCss, type ThemeName } from "./tokens";
 
 const KEY = "zeff-theme";
@@ -10,6 +12,28 @@ const KEY = "zeff-theme";
 export interface Kept {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
+  removeItem?(key: string): void;
+}
+
+/** What the reader chose: a theme, or the computer's own, which follows it as it changes. */
+export type ThemeChoice = ThemeName | "computer";
+
+/** The choice kept: a theme, or the computer's where none is kept. */
+export function keptChoice(kept: Kept): ThemeChoice {
+  return read(kept) ?? "computer";
+}
+
+/** Keep a choice: the computer's is the key taken away, as before any choice was made. */
+export function keepChoice(kept: Kept, choice: ThemeChoice): void {
+  if (choice !== "computer") {
+    keep(kept, choice);
+    return;
+  }
+  try {
+    kept.removeItem?.(KEY);
+  } catch {
+    // The choice holds for this visit.
+  }
 }
 
 /** The theme to show: the one chosen, or the system's where none was. */

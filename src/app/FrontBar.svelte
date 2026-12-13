@@ -1,11 +1,12 @@
 <script lang="ts">
   // The top bar of the loading and project screens (the design guide, section 9; open
   // decision #220, items 3 and 4): the mark and the drawn name with the version, what a screen
-  // puts at the right, and the theme button; under it the alpha notice, as a thin strip.
+  // puts at the right, and the theme's sun-and-moon switch (release 0.4, step 15); under it the
+  // alpha notice, as a thin strip.
   import type { Snippet } from "svelte";
   import Logo from "../theme/Logo.svelte";
   import Name from "../theme/Name.svelte";
-  import ThemeButton from "../theme/ThemeButton.svelte";
+  import ThemeSwitch from "../theme/ThemeSwitch.svelte";
   import { ENGINE, VERSION, shown } from "./version";
 
   let {
@@ -30,7 +31,7 @@
   </span>
   <span class="gap"></span>
   {@render children?.()}
-  <ThemeButton />
+  <ThemeSwitch />
 </header>
 <p class="alphabar">
   <span class="pill" data-testid="alpha">alpha</span>

@@ -1,30 +1,33 @@
 <script lang="ts">
   // The side menu of a project (release 0.3.1, step 4; open decision #245): a column of 52
   // pixels at the left of every place, with Script, Data, Plots and Paper, then Help after a
-  // rule, and All projects at its foot. These are icons, the one set of controls of Zemp Lite
+  // rule, and at its foot Settings (release 0.4, step 15) and All projects. These are icons, the one set of controls of Zemp Lite
   // that is not a word (#33 as amended on 27 November 2026 for this menu alone): each shows
   // its name, what it holds and its key when it is pointed at and when the keyboard is on it,
   // and each carries its name, with those words as its description, for a screen reader. The
   // place shown is marked in the accent, with a bar at the window's edge.
   import Named from "../theme/Named.svelte";
   import { KEYED, holds, keyOf, type Keyed } from "./sidemenu";
-  import { DATA, HELP, PAPER, PLOTS, fileTab } from "./views";
+  import { DATA, HELP, PAPER, PLOTS, SETTINGS, fileTab } from "./views";
   import type { Workspace } from "./workspace-state.svelte";
 
   let { workspace, onclose }: { workspace: Workspace; onclose: () => void } = $props();
 
   const mac = /Mac|iPhone|iPad/.test(navigator.platform);
 
-  const shown = $derived<Keyed>(
-    workspace.views.active === PLOTS
-      ? "plots"
-      : workspace.views.active === DATA
-        ? "data"
-        : workspace.views.active === HELP
-          ? "help"
-          : workspace.views.active === PAPER
-            ? "paper"
-            : "script",
+  // In Settings no place of the work is marked: the gear is.
+  const shown = $derived<Keyed | null>(
+    workspace.views.active === SETTINGS
+      ? null
+      : workspace.views.active === PLOTS
+        ? "plots"
+        : workspace.views.active === DATA
+          ? "data"
+          : workspace.views.active === HELP
+            ? "help"
+            : workspace.views.active === PAPER
+              ? "paper"
+              : "script",
   );
   const NAMES: Record<Keyed, string> = {
     script: "Script",
@@ -60,7 +63,7 @@
   }
 </script>
 
-{#snippet icon(place: Keyed | "projects")}
+{#snippet icon(place: Keyed | "projects" | "settings")}
   <svg viewBox="0 0 24 24" aria-hidden="true">
     {#if place === "script"}
       <path d="M7 7l-4 5 4 5M17 7l4 5-4 5M14 5l-4 14" />
@@ -75,6 +78,11 @@
     {:else if place === "help"}
       <circle cx="12" cy="12" r="8.5" />
       <path d="M9.6 9.6a2.5 2.5 0 114 2c-.9.6-1.6 1.1-1.6 2.2M12 17v.2" />
+    {:else if place === "settings"}
+      <circle cx="12" cy="12" r="3" />
+      <path
+        d="M12 3.5l1.4 2.2 2.5-.7.6 2.6 2.5.8-.6 2.5 1.9 1.8-1.9 1.8.6 2.5-2.5.8-.6 2.6-2.5-.7L12 20.5l-1.4-2.2-2.5.7-.6-2.6-2.5-.8.6-2.5L3.7 12l1.9-1.8-.6-2.5 2.5-.8.6-2.6 2.5.7z"
+      />
     {:else}
       <rect x="4" y="4" width="6.5" height="6.5" rx="1.5" />
       <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5" />
@@ -115,6 +123,28 @@
   <span class="rule" aria-hidden="true"></span>
   {@render entry("help")}
   <span class="gap"></span>
+  <!-- Settings (release 0.4, step 15; open decision #300, point 1): above All projects, apart
+       from the places of the work. -->
+  <button
+    class:on={workspace.views.active === SETTINGS}
+    aria-label="Settings"
+    aria-current={workspace.views.active === SETTINGS ? "page" : undefined}
+    aria-describedby="side-settings"
+    aria-keyshortcuts="Meta+, Control+,"
+    data-place="settings"
+    class:pressed={pressed === "settings"}
+    onclick={() => {
+      pressed = "settings";
+      workspace.openSettings();
+    }}
+    onpointerleave={() => (pressed = null)}
+  >
+    {@render icon("settings")}
+    <span class="tip" role="tooltip" id="side-settings"
+      ><b>Settings</b>kept in this browser, for every project ·
+      <kbd>{mac ? "⌘," : "Ctrl ,"}</kbd></span
+    >
+  </button>
   <button aria-label="All projects" aria-describedby="side-projects" onclick={onclose}>
     {@render icon("projects")}
     <span class="tip" role="tooltip" id="side-projects"

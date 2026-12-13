@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chosen, keep, type Kept } from "./theme";
+import { chosen, keep, keepChoice, keptChoice, type Kept } from "./theme";
 
 function storage(start: Record<string, string> = {}): Kept & { held: Record<string, string> } {
   const held = { ...start };
@@ -8,6 +8,9 @@ function storage(start: Record<string, string> = {}): Kept & { held: Record<stri
     getItem: (key) => held[key] ?? null,
     setItem: (key, value) => {
       held[key] = value;
+    },
+    removeItem: (key) => {
+      Reflect.deleteProperty(held, key);
     },
   };
 }
@@ -39,5 +42,27 @@ describe("the theme", () => {
     };
     expect(chosen(refusing, false)).toBe("light");
     expect(() => keep(refusing, "dark")).not.toThrow();
+  });
+});
+
+describe("the theme's three choices (release 0.4, step 15)", () => {
+  it("keeps light and dark under the website's key, and the computer's as no key at all", () => {
+    const kept = storage();
+    expect(keptChoice(kept)).toBe("computer");
+    keepChoice(kept, "dark");
+    expect(kept.held).toEqual({ "zeff-theme": "dark" });
+    expect(keptChoice(kept)).toBe("dark");
+    keepChoice(kept, "light");
+    expect(keptChoice(kept)).toBe("light");
+    keepChoice(kept, "computer");
+    expect(kept.held).toEqual({});
+    expect(keptChoice(kept)).toBe("computer");
+    // The computer's, chosen, shows the computer's theme, as before any choice was made.
+    expect(chosen(kept, true)).toBe("dark");
+  });
+
+  it("reads a choice kept before Settings existed as it was", () => {
+    expect(keptChoice(storage({ "zeff-theme": "dark" }))).toBe("dark");
+    expect(keptChoice(storage({ "zeff-theme": "sepia" }))).toBe("computer");
   });
 });

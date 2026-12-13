@@ -104,7 +104,11 @@ const look = EditorView.theme({
     textDecoration: "underline",
     textUnderlineOffset: "3px",
   },
-  ".cm-zemp-usage-summary": { color: "var(--ink-2)", fontSize: "12.5px", marginTop: "2px" },
+  ".cm-zemp-usage-summary": {
+    color: "var(--ink-2)",
+    fontSize: "12.5px",
+    marginTop: "2px",
+  },
 });
 
 /**
