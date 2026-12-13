@@ -176,6 +176,8 @@ Step 6 `[engine]` kept every script's latest run in Plots, in groups by script, 
 
 **Green.** The whole routine in both browsers, on the charger: 919 unit tests (909 at step 18); 1,290 browser tests passed and 4 skipped by design (1,284); 94 native tests; the eleven samples identical. The run before it, on a battery at 17 per cent, passed 1,287 and failed one in WebKit, a test of the kept profile whose checks passed and whose clearing of the browser's store afterwards ran past its time (the file run again three times, one test after another: 57 of 57); not seen again. The step's own tests repeated twice in each browser: 12 of 12.
 
+**At the addresses** (commit aedf0a9; GitHub's check green in both browsers). The trial address, `zemp-lite.pages.dev` and `lite.zeff-lang.dev` each serve the release as they must, and the ten checks in a browser passed in Chromium and WebKit at the trial address and at `lite.zeff-lang.dev`, the visit with the network cut among them. First start at the address: 849 ms and 1,186 ms (849 ms and 1,223 ms at step 18; the goal: 2,000).
+
 **Next.** Step 20 `[engine]`, Paper: the settings file and the Article template — model 1 · high.
 
 **For the owner to decide.** Nothing.
