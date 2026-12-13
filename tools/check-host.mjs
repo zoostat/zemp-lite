@@ -354,7 +354,7 @@ async function look() {
   } else {
     holds("the keeper", keeper);
     const how = keeper.headers.get("cache-control") ?? "";
-    if (!/\bno-cache\b/.test(how) || /immutable/.test(how)) {
+    if (!/\bno-cache\b/.test(how) || /immutable|max-age=[1-9]/.test(how)) {
       problems.push(
         `the keeper: a browser may keep it and not ask afresh (\`cache-control\` is ${how === "" ? "missing" : `\`${how}\``}, not \`no-cache\`)`,
       );

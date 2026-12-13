@@ -16,5 +16,8 @@
 
 # The keeper, which keeps the app for a visit with no network (release 0.4, step 18), is asked
 # for afresh at each visit: a new release is a new copy of it, and must never wait on an old one.
+# It is for the browser alone (`private`): the host's own cache, which stands before the address
+# lite.zeff-lang.dev, otherwise takes it for an ordinary script and tells a browser to keep it
+# for four hours in place of what is said here (seen at this step's second deployment).
 /sw.js
-  Cache-Control: no-cache
+  Cache-Control: private, no-cache
