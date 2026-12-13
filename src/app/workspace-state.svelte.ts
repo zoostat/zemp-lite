@@ -39,6 +39,7 @@ import {
 import { Language, type Diagnostic, type Range } from "../engine/language";
 import { carried, errorsOf, type LineError } from "../editor/errors";
 import { runProblems } from "../output/problems";
+import { HISTORY, ranIn, readHistory, remembered, writtenHistory } from "./ranlist";
 import type {
   Checked,
   CodeFamily,
@@ -457,6 +458,31 @@ export class Workspace {
   /** Whether the console's drawer is open. */
   consoleOpen = $state(false);
   readonly history = new History();
+
+  /**
+   * The statements run in this window, the newest first (release 0.4, step 14; open decision
+   * #302): from the console line and from the script by ⌘↵ or Run. ⌃R in the console line lists
+   * them; kept with the project in this browser, never in its export.
+   */
+  ranList = $state<string[]>([]);
+  /** ⌃R's list is open over the console line: asked for from ⌘K, the line takes it up. */
+  historyAsked = $state(0);
+
+  /** Statements that ran, taken into the history and kept with the project. */
+  #remember(ran: readonly string[]): void {
+    if (ran.length === 0) return;
+    const now = remembered(this.ranList, ran);
+    if (now.join("\u0000") === this.ranList.join("\u0000")) return;
+    this.ranList = now;
+    const text = writtenHistory(now);
+    this.#saving = this.#saving.then(() => this.project.writeText(HISTORY, text));
+  }
+
+  /** ⌃R from elsewhere (⌘K's History): the console line opens its list. */
+  openHistory(): void {
+    this.consoleOpen = true;
+    this.historyAsked += 1;
+  }
   /** The statements the console has kept: each runs again before the next one typed. */
   #kept: string[] = [];
 
@@ -887,6 +913,8 @@ export class Workspace {
       this.#saving = this.#saving.then(() => this.project.writeText(VIEWS, left));
     }
     const views = readViews(left ?? (await this.project.readText(VIEWS)));
+    // The statements run, as the project keeps them in this browser (#302).
+    this.ranList = readHistory(await this.project.readText(HISTORY));
     // Which script wrote which file, as the project keeps it (`paper/written.ts`).
     this.#written = readWritten(await this.project.readText(WRITTEN));
     // A tab whose file is gone is not opened.
@@ -1724,6 +1752,8 @@ export class Workspace {
       // A script it let run is checked again too, at once, so that a line faded by an edit
       // just before the run is not left waiting for the pause in typing (release 0.4, step 13).
       void this.#lineCheck(script, true);
+      // The statements that ran, into the history (#302).
+      this.#remember(ranIn(shown ? run : fresh));
       // The run is its script's latest from here, and the figures of the run before are not
       // its own: in the same breath as it ends, before any figure of it can be asked for.
       if (shown) this.#latest(script, run);
@@ -1981,6 +2011,13 @@ export class Workspace {
         return;
       }
       end(fresh, outcome, performance.now());
+      // The statements asked for, into the history (#302); those they needed are not.
+      this.#remember(
+        ranIn(
+          fresh,
+          wanted.map((one) => one.line),
+        ),
+      );
       this.refusal = null;
       this.lastRun =
         previous !== null && previous.script === script ? merged(previous, fresh) : fresh;
@@ -3602,7 +3639,7 @@ export class Workspace {
       await this.#command(statement);
       return;
     }
-    await this.#entered(statement, [statement]);
+    await this.#entered(statement, [statement], true);
   }
 
   /**
@@ -3631,13 +3668,16 @@ export class Workspace {
    * what the console keeps of it once it has run: the statement itself, or, of several
    * brought together from an example, each by itself.
    */
-  async #entered(statement: string, keep: string[]): Promise<void> {
+  async #entered(statement: string, keep: string[], remember = false): Promise<void> {
     this.entries.push({ statement, state: "running", printed: "", said: [], told: "" });
     const entry = this.entries[this.entries.length - 1] as Entry;
     // A statement entered while something runs waits its turn: none is dropped.
     const before = this.#busy;
     const work = (async () => {
       await before;
+      // Typed by the reader, it goes into the history as it begins to run, after what ran
+      // before it (#302); what an example of a help page brought is not the reader's.
+      if (remember) this.#remember([statement]);
       const script = this.scriptPath;
       await this.#load(script);
       const { text, from } = composed(this.buffers[script]?.text ?? "", this.#kept, statement);

@@ -14,6 +14,7 @@
   import { closing } from "../theme/brackets.svelte";
   import { drawnStatus, footCount, footExport, footRun, type Footed } from "./foot";
   import { isMac } from "./mac";
+  import { narrowed, onOneLine } from "./ranlist";
   import { typedIn } from "./pairs";
   import type { Workspace } from "./workspace-state.svelte";
 
@@ -49,7 +50,98 @@
     box?.focus();
   }
 
+  // ⌃R: the statements run, searchable (release 0.4, step 14; open decision #302). While the
+  // list is open the line holds the letters that narrow it; what the line held before is put
+  // back by Esc.
+  let listing = $state(false);
+  let before = "";
+  let chosen = $state(0);
+  const rows = $derived(listing ? narrowed(workspace.ranList, typing) : []);
+  const shownRow = $derived(rows[Math.min(chosen, rows.length - 1)]);
+
+  function openList(): void {
+    if (!listing) {
+      before = typing;
+      typing = "";
+      listing = true;
+      chosen = 0;
+    } else {
+      // ⌃R again goes on to the next, as in a shell.
+      chosen = rows.length === 0 ? 0 : (chosen + 1) % rows.length;
+    }
+  }
+
+  function closeList(put: string): void {
+    listing = false;
+    typing = put;
+    const field = box;
+    requestAnimationFrame(() => field?.setSelectionRange(put.length, put.length));
+  }
+
+  /** The statement chosen into the line, to be run with ↵ or changed first. */
+  function take(statement: string): void {
+    closeList(onOneLine(statement));
+  }
+
+  /** The statement chosen copied into the script at the cursor; the line as it was. */
+  function copy(statement: string): void {
+    closeList(before);
+    void workspace.copyIntoScript(statement);
+  }
+
+  // ⌘K's History opens the list in the line.
+  let asked = 0;
+  $effect(() => {
+    const count = workspace.historyAsked;
+    if (count === asked || box === null) return;
+    asked = count;
+    const field = box;
+    requestAnimationFrame(() => {
+      field.focus();
+      if (!listing) openList();
+    });
+  });
+
+  // The row chosen is kept in view.
+  $effect(() => {
+    void chosen;
+    document.querySelector('[data-testid="ran-row"][aria-selected="true"]')?.scrollIntoView({
+      block: "nearest",
+    });
+  });
+
+  function listKey(event: KeyboardEvent): boolean {
+    if (event.key === "r" && event.ctrlKey && !event.metaKey && !event.altKey) {
+      event.preventDefault();
+      openList();
+      return true;
+    }
+    if (!listing) return false;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      closeList(before);
+    } else if (event.key === "ArrowDown") {
+      event.preventDefault();
+      if (rows.length > 0) chosen = Math.min(chosen + 1, rows.length - 1);
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      chosen = Math.max(chosen - 1, 0);
+    } else if (event.key === "Enter") {
+      event.preventDefault();
+      if (shownRow === undefined) return true;
+      if (event.metaKey || event.ctrlKey) copy(shownRow.statement);
+      else take(shownRow.statement);
+    } else if (event.key === "Tab") {
+      event.preventDefault();
+    } else {
+      return false;
+    }
+    return true;
+  }
+
   function key(event: KeyboardEvent): void {
+    if (listKey(event)) return;
+    if (listing) return;
     // Brackets and quotes closed as they are typed, as in the script (open decision #254).
     if (closing.on && !event.metaKey && !event.ctrlKey && !event.altKey && !event.isComposing) {
       const field = event.currentTarget as HTMLInputElement;
@@ -124,7 +216,46 @@
 </script>
 
 <footer class="bottom">
-  {#if workspace.consoleOpen && workspace.entries.length > 0}
+  {#if listing}
+    <!-- ⌃R: the statements run in this window, the newest first, narrowed as letters are typed. -->
+    <div class="ranlist" data-testid="ranlist">
+      {#if rows.length === 0}
+        <p class="none">
+          {workspace.ranList.length === 0
+            ? "Nothing has been run in this project yet."
+            : "No statement run matches these letters."}
+        </p>
+      {:else}
+        <ul id="ranlist" role="listbox" aria-label="The statements run, the newest first">
+          {#each rows as row, at (row.statement)}
+            <!-- The keys are the line's (↑↓, ↵, ⌘↵), the list's active row named to a screen
+                 reader by aria-activedescendant; a click is the pointer's way to the same. -->
+            <!-- svelte-ignore a11y_click_events_have_key_events -->
+            <li
+              id="ran-{at}"
+              role="option"
+              class="mono"
+              data-testid="ran-row"
+              aria-selected={at === chosen}
+              onmousedown={(event) => event.preventDefault()}
+              onclick={() => take(row.statement)}
+            >
+              {#each row.pieces as piece, index (index)}{#if piece.found}<mark>{piece.text}</mark
+                  >{:else}{piece.text}{/if}{/each}{#if row.more > 0}<span class="more"
+                  >+{row.more} {row.more === 1 ? "line" : "lines"}</span
+                >{/if}
+            </li>
+          {/each}
+        </ul>
+      {/if}
+      <p class="keys">
+        {rows.length.toLocaleString("en-GB")} of {workspace.ranList.length.toLocaleString("en-GB")}
+        {workspace.ranList.length === 1 ? "statement" : "statements"} run · ↑↓ · ↵ to the line ·
+        {mac ? "⌘↵" : "Ctrl ↵"} into the script · Esc
+      </p>
+    </div>
+  {/if}
+  {#if !listing && workspace.consoleOpen && workspace.entries.length > 0}
     <div class="drawer" bind:this={drawer} role="log" aria-label="Console output">
       {#each workspace.entries as entry, at (at)}
         <div class="entry {entry.state}" data-testid="entry">
@@ -160,9 +291,18 @@
         bind:value={typing}
         onkeydown={key}
         onfocus={() => (workspace.consoleOpen = true)}
+        oninput={() => {
+          // A letter typed, or taken away: the list narrows from its first row again.
+          if (listing) chosen = 0;
+        }}
+        onblur={() => {
+          if (listing) closeList(before);
+        }}
+        aria-controls={listing ? "ranlist" : undefined}
+        aria-activedescendant={listing && shownRow !== undefined ? `ran-${chosen}` : undefined}
         disabled={!workspace.ready}
         aria-label="Console: a statement to run without adding it to the script"
-        placeholder="Type a statement"
+        placeholder={listing ? "Search the statements run" : "Type a statement"}
         title="Type a statement and press Return: it runs without being added to the script. ⌃` puts the cursor here."
         autocomplete="off"
         spellcheck="false"
@@ -235,6 +375,51 @@
 </footer>
 
 <style>
+  /* ⌃R's list, over the line: about eight rows in view, the rest by scrolling. */
+  .ranlist {
+    border-bottom: 1px solid var(--line);
+    font-size: 13px;
+    max-width: 760px;
+  }
+  .ranlist ul {
+    list-style: none;
+    margin: 0;
+    max-height: calc(8 * 26px);
+    overflow-y: auto;
+    padding: 4px 0;
+  }
+  .ranlist li {
+    color: var(--ink);
+    cursor: pointer;
+    line-height: 26px;
+    overflow: hidden;
+    padding: 0 14px;
+    text-overflow: ellipsis;
+    white-space: pre;
+  }
+  .ranlist li[aria-selected="true"] {
+    background: var(--accent-soft);
+  }
+  .ranlist mark {
+    background: none;
+    color: var(--accent);
+    font-weight: 700;
+  }
+  .ranlist .more {
+    color: var(--ink-3);
+    font-size: 11.5px;
+    margin-left: 10px;
+  }
+  .ranlist .none,
+  .ranlist .keys {
+    color: var(--ink-3);
+    margin: 0;
+    padding: 4px 14px;
+  }
+  .ranlist .keys {
+    border-top: 1px solid var(--line);
+    font-size: 12.5px;
+  }
   .bottom {
     background: var(--softer);
     border-top: 1px solid var(--line);

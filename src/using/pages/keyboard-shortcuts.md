@@ -32,6 +32,7 @@ A bracket or a quote typed in the script, or in the console line, is closed afte
 - <kbd>⌘↵</kbd>: copy the line into the script, at the cursor.
 - <kbd>↑</kbd>: bring back the statement typed last in the console line; pressed again, the one before it. <kbd>↓</kbd> goes forward again.
 - <kbd>Tab</kbd>: complete a name.
+- <kbd>⌃R</kbd>: open the list of the statements run in this project, the newest first: those typed in the console line and those run from the script. Typing narrows the list, as it narrows the list of names; <kbd>↵</kbd> puts the statement chosen on the line, <kbd>⌘↵</kbd> copies it into the script, and <kbd>Esc</kbd> closes the list and leaves the line as it was. `History`, in the list of commands, opens the same list.
 
 ![The console line at the foot of the window, grown into a drawer over the script: a statement that was typed, and under it what the statement printed.](the-console-line)
 

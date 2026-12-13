@@ -416,6 +416,8 @@
       run: switchClosing,
     },
     { name: "Console: type a statement", hint: "⌃`", run: () => console_?.focus() },
+    // The statements run, searchable (release 0.4, step 14; open decision #302, point 4).
+    { name: "History: the statements run", hint: "⌃R", run: () => workspace.openHistory() },
     ...(workspace.otherEngine !== null
       ? [
           {

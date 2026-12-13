@@ -34,6 +34,10 @@ const HELD: Record<string, [string, string]> = {
     "palette",
     "the console recalls what was typed, grows into a drawer, shrinks with Escape, and is emptied",
   ],
+  "⌃R": [
+    "history",
+    "⌃R lists the statements run three ways, the newest first, none twice, one of several lines on its first",
+  ],
   "⌃Space": [
     "completion",
     "at the start of a statement the script's own names come first, then dataset, import and frame, then the rest",

@@ -84,77 +84,9 @@ Opened on the owner's word, planned (`docs/releases/0.3.2.md`, 16 steps) and bui
 
 Step 2 `[engine]` carried the released Zeff 0.10.0 (`v0.10.0`, `80a8f9f7`): 282 functions in 14 packages, 154 codes, 5 datasets; Help one page a function, with a chooser for a name of several (`plot` has three); a causal graph drawn under its statement; the engine 10 per cent larger, well inside its limit. Step 3 `[function]` brought the release's methods into the app: a graph's block read across its lines in the editor and in Help, and completion inside a block offering its nodes and its two words. Step 4 `[function]` gave Help's Home **Methods** (98 in 17 topics) and **The language** (18 pages), set from the engine's parts with examples run in the page, found by the search and by F1. Step 5 `[engine]` drew every plot whose script names no theme in `screen`, light or dark as the app is, laid out again by the engine when the switch turns, with Save offering `screen, as shown` and `journal, for print`. Each step ended green (788 unit tests and 1,100 browser tests at step 5; the eleven samples identical; the nine address checks). For the coordinating session: the two wordings of "called on", the hover on `normal(0, 1).quantile(0.5)`, and the R name of `dag`, as recorded at step 2. For step 27: "Finding help" to say that `plot` is three functions and that Help has the methods and the language; "The Plots place" to say the theme and Save's choice.
 
-## 13 December 2026: release 0.4, step 6: every script's latest run kept, in Plots
+## 13 December 2026: release 0.4, steps 6 to 11 (folded)
 
-**Done, step 6 `[engine]`** (on the same word of the owner's as step 5). The Plots place holds the plots of every script's latest run in the window (#298, points 1 to 5): the strip in groups, one for each script in the Project pane's order, each headed by its script and the time of its run, the head held at the strip's left edge; **Run** on a script replaces its group alone; **‹** and **›** at the strip's ends, each fading where nothing lies further; **Every script ▾**, its choice kept with the project. A script edited since its run is hatched and marked *edited*, its plot faded under a line with the time and **Run main.zeff**, and never taken away; a script renamed keeps its plots and a script deleted takes them. The pane names the script (a link to the statement), the line and the run. The plots themselves are kept by the worker within a quarter of a run's default memory budget; past it the script run longest ago is let go first, the run just made never, and what was let go is made again by a run aside when next asked for (`docs/decisions.md`, 13 December, step 6).
-
-**Green.** The whole routine in both browsers: 805 unit tests; 1,116 browser tests passed and 4 skipped by design; 51 native tests of the worker and 29 under Node; the eleven samples identical; the nine address checks. One older test of the Data place failed once in WebKit on a press lost while the row was being drawn (the race of 3 December); its tests now wait until the place is ready.
-
-**Shown to the owner.** Three pictures of the Plots place (two scripts' plots, the menu, a script edited since its run), with the step's closing note.
-
-**Next.** Step 7 `[function]`, Data: the values (with #298, point 6, Data's frames by script, and the view file's version) — model 2 · high. For step 27: the page "The Plots place" to say the groups, the arrows, the menu and *edited*.
-
-**For the owner to decide.** Nothing.
-
-## 13 December 2026: release 0.4, step 7: Data, the values
-
-**Done, step 7 `[function]`** (on the owner's word, "continue steps 7,8 and then stop"). Each head of Data's grid holds the variable's name, its type in words (*whole number*, *decimal*, *labelled*, *category*, *date*, *text*) and, only where some values are missing, their count in amber; the label on hover; no histogram and no summary line. A head pressed opens the variable's card at the grid's right, with **Show in Variables ›** and a ×; until then the grid has the whole width. **Columns ▾** lists the variables with their types and chooses those shown. The line under the grid counts the rows and the columns, and while rows are kept gives how many and the statement that keeps them, in the Variables tab too. The menu of frames holds every script's latest run, grouped by script with the time of its run, an edited script's heading hatched; the two `wages` of the Scratch project are two frames, and the other script's is made again by one run aside when it is chosen. The view file is at version 7, and one of 0.3.2 opens with nothing lost. The page "The Data place" says all this (`docs/decisions.md`, 13 December, step 7).
-
-**Green.** The whole routine in both browsers: 811 unit tests; 1,126 browser tests passed and 4 skipped by design; 51 native tests of the worker; the eleven samples identical; the nine address checks.
-
-**Next.** Step 8 `[function]`, Variables: the dictionary, and the card — model 2 · high.
-
-**For the owner to decide.** Nothing.
-
-## 13 December 2026: release 0.4, step 8: Variables, the dictionary, and the card
-
-**Done, step 8 `[function]`** (on the same word of the owner's as step 7). The Variables tab is the frame's dictionary: one row a variable, with its name and its label and unit under it, its type, its value labels or levels, its missing values (count and a small bar), its measure and its part in a panel, a sketch of its distribution and a summary; **Find a variable or a label** over names and labels; chips for all, the numbers, the labelled, the categories and those with missing values. A row pressed opens the card at the right, the same card as Data's, with **Show in Data ›**. The card gains the shares of a variable with value labels or of two values (by label in the order of the codes, then the missing count: `male 51.7% · female 48.3% · no NA`), the five examples of #265, the missing values in words, and the statement that made the frame and those that read the variable, each line a link to it; its numbers are tiles. Every figure is a cell of the engine's own print (`docs/decisions.md`, 13 December, step 8). The page "The Data place" says all this.
-
-**Green.** The whole routine in both browsers: 819 unit tests; 1,130 browser tests passed and 4 skipped by design; the eleven samples identical; the nine address checks. The check of names stopped the first run on two cut texts written so that it could not see the cut; they are written as it reads them.
-
-**Shown to the owner.** Pictures of both tabs: Data with a card open, and Variables with the dictionary and `female`'s card.
-
-**Next.** Step 9 `[engine]`, edits in Variables written as statements — model 1 · high.
-
-**For the owner to decide.** Nothing.
-
-## 13 December 2026: release 0.4, step 9: edits in Variables, written as statements
-
-**Done, step 9 `[engine]`** (the owner: "Continue with step 9 and 10 and stop"). A variable's name, its label, its value labels, its type and a category's levels are edited in its card, the same in both tabs, begun from the card's line **Edit** or from the label, the type or the values of its row in the dictionary. Nothing is changed there: the card shows the statement the edit writes (`rename`; `label`; `label` with a mapping of every code; `add` with `to`; `category` with `levels:`), with **Add to script**, **Copy** and **Cancel**. **Add to script** writes it after the last statement of the script, as it now stands, that makes the frame, as an ordinary edit that undo takes back, and shows the script there; nothing changes until the script runs. The card says which line it follows, counts the statements above it that read the frame as it was, and for a new name lists the later lines that still say the old one. Only the types the language converts to are offered. The decisions are in `docs/decisions.md` (13 December, step 9).
-
-**Found on the engine of 0.10.0, for the coordinating session.** `add(x = x.to(T))` and `add(x = category(x, levels:))` make the variable anew without its label, its unit or its value labels. The statement an edit writes puts the label back after it; the unit and the value labels cannot be written back, and the card says so.
-
-**Green.** The whole routine in both browsers: 833 unit tests; 1,138 browser tests passed and 4 skipped by design; the eleven samples identical; the nine address checks.
-
-**Shown to the owner.** Pictures of an edit: a label with its statement in the card, the script after **Add to script**, and a category's levels.
-
-**Next.** Step 10 `[function]`, suggested kinds — model 1 · high.
-
-**For the owner to decide.** Nothing.
-
-## 13 December 2026: release 0.4, step 10: suggested kinds
-
-**Done, step 10 `[function]`** (#305, points 1 to 3). For a variable that carries no label, value labels, category or measurement level, the app asks the carried engine a few counts (values present, distinct values, least and greatest, texts that read as dates, the distinct pairs of a unit and a time) and applies the entry's rules: yes / no, a category, a code, the unit and the time of a panel, dates held as text; a measurement is given none, and its card says what was seen. In Variables: the band over the dictionary, the column **Suggested** (kept at the table's right edge), the filter **Suggestions N**; in the card, the reason, the statement, **Accept** (for a yes / no after its two words, then **Write into the script**), written as step 9 writes an edit, and **Not now**, kept with the project. A code's card and summary are without its mean. A frame that carries its labels looks as before. The help page The Data place has a section on it. Decisions: six points in `docs/decisions.md`, the sixth for the coordinating session (what the engine's `suggest_kinds` must agree with).
-
-**Found on the engine of 0.10.0.** Value labels on a Float are refused (Z0401), so a 0/1 column stored as Float is made whole numbers in the same statement before it is labelled.
-
-**Green.** The whole routine in both browsers: 848 unit tests; 1,146 browser tests passed and 4 skipped by design; the eleven samples identical; the nine address checks.
-
-**Shown to the owner.** Pictures: the five suggestions of the wages file read from its CSV, a yes / no after Accept, and the panel's card.
-
-**Next.** Step 11 `[function]`, indenting as one types — model 2 · medium.
-
-**For the owner to decide.** Nothing.
-
-## 13 December 2026: release 0.4, step 11: indenting as one types
-
-**Done, step 11 `[function]`** (#376, rule 10; the owner: "Continue with step 11", on model 2 at high effort, which he kept). After Return, a new line in a script is indented as the line above asks: one level deeper after an opening bracket, a comma, an operator or `=`; a dot typed at a line's start puts it one level in as the next step of a chain, and a closing bracket typed there takes it back to the line that opened the bracket; otherwise the line above's indentation is kept. Only the line being typed is indented: nothing formats the script by itself, and a pasted text is left as pasted. The help page Keyboard shortcuts says it. Decisions: four points in `docs/decisions.md`.
-
-**Green.** The whole routine in both browsers: 858 unit tests; 1,154 browser tests passed and 4 skipped by design; the eleven samples identical; the nine address checks.
-
-**Next.** Step 12 `[engine]`, errors on the line — model 1 · high.
-
-**For the owner to decide.** Nothing.
+Step 6 `[engine]` kept every script's latest run in Plots, in groups by script, each replaced by its own Run, with **Every script ▾** (#298). Step 7 `[function]` gave Data's heads the type in words and the missing count, and the values as the engine prints them. Step 8 `[function]` brought Variables, the dictionary, and a variable's card. Step 9 `[engine]` wrote edits made in Variables as statements of the script. Step 10 `[function]` suggested the kind of a variable that carries nothing. Step 11 `[function]` indented each new line of a script as it is typed (#376), nothing else changed. Each was green on the whole routine in both browsers, the samples identical and the nine address checks passed, and each is in `docs/decisions.md` under its date.
 
 ## 13 December 2026: release 0.4, step 12: errors on the line
 
@@ -177,3 +109,14 @@ Step 2 `[engine]` carried the released Zeff 0.10.0 (`v0.10.0`, `80a8f9f7`): 282 
 **Next.** Step 14 `[function]`, a searchable history — model 2 · high.
 
 **For the owner to decide.** Nothing that holds the work. One point to look at: on a line with a warning, **Show warning** takes the note's place, as the approved mockup draws it, so the summary's note ("summary Table · by female") is not shown there; its output is still under the line, and ⌥↵ or the output's own **Fold** fold it.
+
+## 13 December 2026: release 0.4, step 14: a searchable history
+
+**Done, step 14 `[function]`** (#302; the owner: "Continue with step 14 - 17. All model 2 - high", on model 2 at high effort). ⌃R in the console line opens a list over it of the statements run in the project, from the console line and from the script by Run and ⌘↵, the newest first and none twice, a statement of several lines on its first line with a faint "+1 line". Letters typed narrow it by completion's matching, the letters found in the accent; ↵ puts the statement on the line, ⌘↵ copies it into the script, Esc puts the line back as it was. **History** in ⌘K opens it. Kept with the project in this browser, in `.zemp/history.json`, which an export leaves out. Keyboard shortcuts in Help says ⌃R and **History**.
+
+**Green.** The whole routine in both browsers at its first run: 887 unit tests; 1,200 browser tests passed and 4 skipped by design; the eleven samples identical; the nine address checks.
+
+**Next.** Step 15 `[function]`, the Settings place and the sun-and-moon switch — model 2 · high.
+
+**For the owner to decide.** Nothing.
+

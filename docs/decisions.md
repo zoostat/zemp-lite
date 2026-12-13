@@ -4620,3 +4620,23 @@ Open decision #377, rules 4 and 7, with the owner's answer of the same day ("Yes
 **10. A check as every run ends.** The lines are checked again as soon as a run ends, whether the check refused it or not, so that a line faded by an edit made just before the run does not wait for the pause in typing to go (found in the tests: a whole script written over and run at once left the old red line faded beside the new one for a moment).
 
 **11. A warning of the check is amber too.** The engine's check also warns, with a place (W0101, "`n` hides the function `data::n`"): such a warning is now amber on its line, as a run's is, where until now it stood in a block under the line.
+
+## 13 December 2026: release 0.4, step 14: a searchable history
+
+Open decision #302, points 1 to 5.
+
+**1. What is remembered.** A statement typed in the console line, as it begins to run (a command such as `:vars` is not a statement and is not remembered); every statement of a Run, in the order they ran; and of ⌘↵ or Run section, only the statements asked for, not those run before them because they are needed. A statement run again moves to the top. What **Try in the console** brings from a help page is not remembered, the reader not having typed it, as ↑ already leaves it out.
+
+**2. The same statement.** Two statements are the same when their text is the same, room at the end aside. A statement of two lines taken onto the console line is joined into one line there (each line's indentation dropped, the lines joined by a space), so when it is run from the line it is a statement of its own in the list, beside the one of two lines from the script: the reader sees both as they ran.
+
+**3. The matching.** As completion's (#262): the statements that begin with the letters first, then those with a word that begins with them, or whose words begin with the letters' pieces in turn (`lm` finds `let m = …`); capitals and small letters told apart, as the engine tells them; within each, the newest first. A word is a run of letters, digits and `_`, so `fisher_test` is one word of a statement, where completion counts it as two words of a name; across a statement the words of the statement are the useful ones. The letters found are marked in the accent on the first line; letters found past it are not marked.
+
+**4. The keys.** While the list is open the line holds the letters that narrow it, and what the line held before is put back by Esc, or after ⌘↵. ↑ and ↓ move in the list; ⌃R again goes to the next statement, as in a shell. ↵ puts the statement on the line; a click does the same. Leaving the line closes the list as Esc does. A screen reader hears the chosen statement through the line's active descendant.
+
+**5. Where it is kept.** In the project, as `.zemp/history.json`, with the interface's other state (`views.json`), which an export leaves out; at most 500 statements, the oldest going first. Written after each run, behind the project's other writes.
+
+**6. ⌘K.** "History: the statements run", with ⌃R beside it; it puts the cursor in the console line with the list open.
+
+**For the coordinating session.** #302 says section 5 of the Zemp Specification, the console line's paragraph, is amended at the step that builds it and the change logged. Under the freeze the copy here is not edited: the paragraph should gain ⌃R, the list, its keys and **History** in ⌘K, as point 1 to 5 of #302 and this entry say.
+
+**7. The mark of more lines.** A statement of several lines is listed on its first line with a faint "+1 line" or "+3 lines" after it, not an ellipsis: an ellipsis in the app says only work going on or a value not yet known (the names check holds that), and the count says more.

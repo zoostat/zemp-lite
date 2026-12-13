@@ -94,6 +94,7 @@ export const HELD: Record<string, Record<string, Held>> = {
   "keyboard-shortcuts": {
     "Project: export": command,
     "Close brackets and quotes as typed": command,
+    History: command,
   },
   "projects-scripts-and-files": {
     "zeff.toml": screen("the Project pane"),
