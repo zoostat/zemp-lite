@@ -198,7 +198,7 @@ for (const theme of ["light", "dark"] as const) {
         if (place === "Data") {
           // Data's row (step 8a): the frames' menu open, and Variables in the grid's place,
           // as the list and as one variable.
-          // The grid (step 8b): a column selected, its summary in the line under the table.
+          // The grid (0.4, step 7): a column's head pressed, its card at the grid's right.
           await press(
             page
               .getByRole("grid")
@@ -206,10 +206,12 @@ for (const theme of ["light", "dark"] as const) {
               .getByRole("button")
               .first(),
           );
-          await expect(page.getByTestId("column-figure").first()).toBeVisible();
-          await whole(page, "Data, a column selected");
-          await press(bar(page, "Data").getByRole("button", { name: /▾$/ }));
-          await expect(page.getByRole("menu", { name: "Frames of the run" })).toBeVisible();
+          await expect(page.getByTestId("variable-card")).toBeVisible();
+          await whole(page, "Data, a column's card open");
+          await press(bar(page, "Data").locator('button[aria-haspopup="menu"]'));
+          await expect(
+            page.getByRole("menu", { name: "Frames of each script's latest run" }),
+          ).toBeVisible();
           await whole(page, "Data, the frames' menu open");
           await page.keyboard.press("Escape");
           const variables = await chooseVariable(page, press, "wage");

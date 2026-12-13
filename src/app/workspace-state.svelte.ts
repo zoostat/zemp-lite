@@ -123,6 +123,16 @@ import {
   type Group,
   type Listed,
 } from "../plots/viewer";
+import {
+  chosenFrame,
+  frameGroups,
+  frameKey,
+  keptAs,
+  keptFor,
+  type FrameGroup,
+  type FramesOf,
+  type KeptFrame,
+} from "../data/frames";
 import { NOT_BEGUN, Session } from "../project/session";
 import {
   CONSOLE_HELP,
@@ -396,6 +406,13 @@ export class Workspace {
   #reading: ReturnType<typeof setTimeout> | null = null;
   /** The frames the last run left. */
   frames = $state<FrameInfo[]>([]);
+  /**
+   * The frames of each script's latest run, by its path, with the text that made them and the
+   * run (release 0.4, step 7; open decision #298, point 6): what the Data place lists. The
+   * worker holds the frames of one script at a time (`engine.framesOf`); another's are made
+   * again by a run of its text before their rows are asked for.
+   */
+  framesBy = $state<Record<string, FramesOf>>({});
   /** Something the user asked for that could not be done, in words. */
   problem = $state("");
 
@@ -1531,7 +1548,10 @@ export class Workspace {
       const counted = countedOf(shown ? run : fresh);
       if (counted !== null) this.project.noteRan(counted);
       // A script that was refused made no frames: those of the results kept are kept too.
-      if (shown) this.frames = outcome.frames;
+      if (shown) {
+        this.frames = outcome.frames;
+        this.framesBy[script] = { frames: outcome.frames, text, run };
+      }
       await this.#keepWritten(outcome, script, text);
       if (shown) this.setUnfolded(script, openable(run));
       // A run that drew a plot puts the Plots tab beside the script's, without leaving the script.
@@ -1794,6 +1814,9 @@ export class Workspace {
             : merged(earlier, fresh),
       );
       this.frames = outcome.frames;
+      // The frames of the statements run are kept as the script's; a run of the whole text
+      // makes them again, with those of the statements not run.
+      this.framesBy[script] = { frames: outcome.frames, text, run: this.lastRun };
       await this.#keepWritten(outcome, script, text);
       // A run of part of the script unfolds the outputs of the statements asked for, and
       // leaves the others as they were (the owner's answer of 22 November 2026): not those
@@ -2719,26 +2742,44 @@ export class Workspace {
     this.#keep();
   }
 
-  /** Open the data viewer, on a frame where one is named. */
+  /**
+   * Open the data viewer, on a frame where one is named: by its name, the frame of that name
+   * the script on the page made (a note of the margin names a frame of the page's run).
+   */
   openData(frame?: string): void {
     Object.assign(this.views, withTab(this.views, DATA));
-    if (frame !== undefined) this.views.data.frame = frame;
+    if (frame !== undefined) {
+      const script = this.lastRun?.script ?? null;
+      this.views.data.frame = script === null ? frame : frameKey(script, frame);
+    }
     this.#keep();
   }
 
-  /** Show a frame in the data viewer. */
+  /** The frames of every script's latest run, grouped by script in the Project pane's order. */
+  get frameGroups(): FrameGroup[] {
+    return frameGroups(this.scripts, this.framesBy);
+  }
+
+  /** The frame the Data place shows, or `null` where no run has made one. */
+  get shownFrame(): KeptFrame | null {
+    return chosenFrame(this.frameGroups, this.views.data.frame, this.lastRun?.script ?? null);
+  }
+
+  /** Show a frame in the data viewer, by its key (`frameKey`). */
   showFrame(frame: string): void {
     this.views.data.frame = frame;
     this.#keep();
   }
 
+  /** The variables of a frame hidden from the grid. */
+  hiddenOf(frame: KeptFrame): string[] {
+    return keptFor(this.views.data.hidden, frame) ?? [];
+  }
+
   /** Hide variables of a frame from the grid, or show them again; nothing else changes. */
-  setHidden(frame: string, hidden: string[]): void {
-    const others = Object.entries(this.views.data.hidden).filter(([one]) => one !== frame);
+  setHidden(frame: KeptFrame, hidden: string[]): void {
     const kept = hidden.filter((one, at) => hidden.indexOf(one) === at);
-    this.views.data.hidden = Object.fromEntries(
-      kept.length === 0 ? others : [...others, [frame, kept]],
-    );
+    this.views.data.hidden = keptAs(this.views.data.hidden, frame, kept.length === 0 ? null : kept);
     this.#keep();
   }
 
@@ -2772,13 +2813,16 @@ export class Workspace {
    * A statement that printed nothing gives what the engine said of it; `said` is what the
    * engine said where it refused the statements or one of them failed.
    */
-  async askAfter(statements: string[]): Promise<{ printed: string[]; said: string }> {
-    // After the script that ran last, as it ran: the frames the Data place shows are that
-    // run's, whichever script is open now and however it has been edited since.
-    const run = this.lastRun;
-    if (run === null) return { printed: statements.map(() => ""), said: "" };
-    const script = run.script;
-    const { text, from } = composed(run.text, statements.slice(0, -1), statements.at(-1) ?? "");
+  async askAfter(
+    statements: string[],
+    script: string,
+  ): Promise<{ printed: string[]; said: string }> {
+    // After the text that made the frames of the script's latest run, as it ran: the frames
+    // the Data place shows are that run's, whichever script is open now and however it has
+    // been edited since.
+    const made = this.framesBy[script];
+    if (made === undefined) return { printed: statements.map(() => ""), said: "" };
+    const { text, from } = composed(made.text, statements.slice(0, -1), statements.at(-1) ?? "");
     // Each statement is on a line of its own, the last of them on line `from`.
     const first = from - (statements.length - 1);
     const before = this.#busy;
@@ -2808,23 +2852,51 @@ export class Workspace {
   }
 
   /** How the data viewer shows a frame: kept to the rows of a condition, sorted, searched. */
-  viewOf(frame: string): View {
-    return this.views.data.shown[frame] ?? { where: "", sort: null, search: "" };
+  viewOf(frame: KeptFrame): View {
+    return keptFor(this.views.data.shown, frame) ?? { where: "", sort: null, search: "" };
   }
 
   /** Change how the data viewer shows a frame; the frame and the script do not change. */
-  setView(frame: string, change: Partial<View>): void {
+  setView(frame: KeptFrame, change: Partial<View>): void {
     const view = { ...this.viewOf(frame), ...change };
-    const others = Object.entries(this.views.data.shown).filter(([one]) => one !== frame);
     const plain = view.where.trim() === "" && view.sort === null && view.search === "";
-    this.views.data.shown = Object.fromEntries(plain ? others : [...others, [frame, view]]);
+    this.views.data.shown = keptAs(this.views.data.shown, frame, plain ? null : view);
     this.#keep();
   }
 
   /** Rows of a frame of the last run as the data viewer shows it, each cell as the engine prints it. */
-  rows(name: string, offset: number, limit: number): Promise<Rows> {
-    return this.engine.rows(name, offset, limit, this.viewOf(name));
+  async rows(frame: KeptFrame, offset: number, limit: number): Promise<Rows> {
+    await this.#holdFramesOf(frame.script);
+    return this.engine.rows(frame.name, offset, limit, this.viewOf(frame));
   }
+
+  /**
+   * Have the worker hold the frames of a script's latest run: where it holds another
+   * script's, the text that made them is run again (not counted as a run of the window, as
+   * the figures a viewer asks for are not), which by the determinism of the engine makes the
+   * same frames. One run serves every page of rows asked for meanwhile.
+   */
+  #holdFramesOf(script: string): Promise<void> {
+    if (this.engine.framesOf === script) return Promise.resolve();
+    const made = this.framesBy[script];
+    if (made === undefined) return Promise.resolve();
+    if (this.#holding?.script === script) return this.#holding.work;
+    const before = this.#busy;
+    const work = (async () => {
+      await before;
+      if (this.engine.framesOf === script) return;
+      await this.#saving;
+      await this.session.run(script, made.text, undefined, 0);
+    })().finally(() => {
+      if (this.#holding?.work === work) this.#holding = null;
+    });
+    this.#holding = { script, work };
+    this.#busy = work.catch(() => undefined);
+    return work;
+  }
+
+  /** The frames being made again, and of which script. */
+  #holding: { script: string; work: Promise<void> } | null = null;
 
   /**
    * Put text on the clipboard for the data viewer: a statement of Copy as Zeff, or a range of
@@ -3339,6 +3411,12 @@ export class Workspace {
         // A statement that ran is kept, so that the next one typed sees what it made.
         if (entry.state === "done") this.#kept.push(...keep);
         this.frames = outcome.frames;
+        // A frame the console line makes is shown with the script's, as it was at 0.3.2.
+        this.framesBy[script] = {
+          frames: outcome.frames,
+          text,
+          run: this.framesBy[script]?.run ?? this.runsBy[script] ?? told.run,
+        };
         // What a statement of the console line wrote is the script's, as it stands.
         await this.#keepWritten(outcome, script, this.buffers[script]?.text ?? "");
       } catch (error) {
@@ -3673,6 +3751,13 @@ export class Workspace {
       );
     const names = (ids: string[]) => ids.flatMap((id) => keyAfter(id, from, to) ?? []);
     this.runsBy = keptAfter(this.runsBy, from, to);
+    this.framesBy = keptAfter(this.framesBy, from, to);
+    // The Data place's frames, and what it keeps of each, follow their script too.
+    if (this.views.data.frame !== null) {
+      this.views.data.frame = keyAfter(this.views.data.frame, from, to);
+    }
+    this.views.data.hidden = keys(this.views.data.hidden);
+    this.views.data.shown = keys(this.views.data.shown);
     this.figures = keys(this.figures);
     this.plotThemes = keys(this.plotThemes);
     for (const [key, one] of [...this.#wanted.entries()]) {

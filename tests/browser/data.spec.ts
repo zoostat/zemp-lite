@@ -34,8 +34,9 @@ async function ran(page: Page, press: (target: ReturnType<Page["locator"]>) => P
 // run at the left, open at first, and the variables at the right, closed at first.
 const bar = (page: Page) => page.getByRole("toolbar", { name: "Data: its panes and its controls" });
 /** The menu of the frames of the run, in the place's row (release 0.3.1; open decision #245). */
-const framesButton = (page: Page) => bar(page).getByRole("button", { name: /▾$/ });
-const framesMenu = (page: Page) => page.getByRole("menu", { name: "Frames of the run" });
+const framesButton = (page: Page) => bar(page).locator('button[aria-haspopup="menu"]');
+const framesMenu = (page: Page) =>
+  page.getByRole("menu", { name: "Frames of each script's latest run" });
 async function chooseFrame(
   page: Page,
   press: (target: ReturnType<Page["locator"]>) => Promise<void>,
@@ -58,6 +59,7 @@ test("the frames of the run are a menu of the row, each by the statement that ma
   await ran(page, press);
   await expect(page.getByRole("complementary")).toHaveCount(0);
   await expect(bar(page).getByRole("button", { name: "Frames of the run" })).toHaveCount(0);
+  await expect(framesButton(page)).toHaveCount(1);
   // The row: the frame shown, named on the menu's button, with its size and the line that
   // made it beside it. The heading holds the engine's own header, whole, for a screen reader.
   await expect(framesButton(page)).toHaveText("wages ▾");
@@ -65,7 +67,7 @@ test("the frames of the run are a menu of the row, each by the statement that ma
   await expect(page.getByTestId("frame-header")).toHaveText(
     "wages · 18,412 rows × 11 variables · panel worker × year",
   );
-  await expect(page.getByTestId("frame-line")).toHaveText("· line 4");
+  await expect(page.getByTestId("frame-line")).toHaveText("· main.zeff, line 4");
   // What the place shows: the grid, and not the variables until they are asked for.
   const shows = bar(page).getByRole("group", { name: "What the place shows" });
   await expect(shows.getByRole("button")).toHaveText(["Data", "Variables"]);
@@ -86,7 +88,7 @@ test("the frames of the run are a menu of the row, each by the statement that ma
   await expect(page.getByTestId("frame-header")).toHaveText(
     /^w2010 · [\d,]+ rows × 11 variables( · panel worker × year)?$/,
   );
-  await expect(page.getByTestId("frame-line")).toHaveText("· line 5");
+  await expect(page.getByTestId("frame-line")).toHaveText("· main.zeff, line 5");
   await expect(page.getByRole("grid", { name: "The rows of w2010" })).toBeVisible();
   // And by a press.
   await chooseFrame(page, press, "wages");
@@ -111,81 +113,72 @@ test("the frames of the run are a menu of the row, each by the statement that ma
   expect([grid.x, grid.x + grid.width]).toEqual([52, page.viewportSize()!.width]);
 });
 
-test("a press on a column's head selects the column: it is tinted, and the line under the table says the engine's figures of it and leads to all its properties", async ({
+test("a press on a column's head chooses the column and opens the variable's card at the right; until then the grid has the whole width", async ({
   page,
   press,
 }) => {
-  // Release 0.3.1, step 8b (open decision #245). Until then a column's name opened the
-  // Variables pane at that variable.
+  // Release 0.4, step 7 (open decision #266, the row "A column's head pressed"). From 0.3.1
+  // to 0.3.2 a press selected the column and a line under the table said its summary.
   await ran(page, press);
   const grid = page.getByRole("grid");
-  const line = page.getByTestId("column-summary");
+  const card = page.getByTestId("variable-card");
+  const foot = page.getByTestId("data-foot");
   const head = (name: string) => grid.getByRole("columnheader", { name, exact: true });
   const pick = (name: string) => head(name).getByRole("button").first();
-  // Nothing selected: the line says how to select, and no column is tinted.
-  await expect(line).toHaveText("Press a column's head to select it and see its summary here.");
+  // Nothing chosen: no card, the grid to the window's edge, and the line says how.
+  await expect(card).toHaveCount(0);
+  await expect(foot).toContainText("Press a column's head for its card");
   await expect(grid.locator(".cell.of-chosen")).toHaveCount(0);
-  // The line is the place's last, under the table, 26 pixels high, across its whole width.
-  const [table, under] = [(await grid.boundingBox())!, (await line.boundingBox())!];
-  expect(under.y).toBeGreaterThanOrEqual(table.y + table.height - 1);
-  expect([under.x, under.x + under.width, under.height]).toEqual([
-    52,
-    page.viewportSize()!.width,
-    26,
-  ]);
-  // A number: selected by a press on its head, which says so to a screen reader.
+  const whole = (await grid.boundingBox())!;
+  expect(whole.x + whole.width).toBe(page.viewportSize()!.width);
+  // A number: its head pressed, which says so to a screen reader; the card at the right.
   await press(pick("wage"));
   await expect(pick("wage")).toHaveAttribute("aria-pressed", "true");
-  await expect(grid).toBeVisible();
+  await expect(card).toBeVisible();
+  await expect(card.getByRole("heading", { name: "wage", exact: true })).toBeVisible();
   await expect(variablesPane(page)).toHaveCount(0);
-  await expect(line.getByTestId("column-asking")).toHaveCount(0);
-  await expect(line).toContainText("Selected wage");
-  await expect(line).toContainText("Float");
-  const figures = async () =>
-    (await line.getByTestId("column-figure").allInnerTexts()).map((one) =>
-      one.replace(/\s+/g, " ").trim(),
-    );
-  const said = await figures();
-  expect(said.map((one) => one.split(" ")[0])).toEqual(["mean", "sd", "min", "median", "max"]);
+  const [table, beside] = [(await grid.boundingBox())!, (await card.boundingBox())!];
+  expect(beside.x).toBeGreaterThanOrEqual(table.x + table.width - 1);
+  expect(beside.x + beside.width).toBe(page.viewportSize()!.width);
+  await expect(foot).not.toContainText("Press a column's head");
+  // Its figures are the engine's.
+  await expect(card.getByTestId("variable-asking")).toHaveCount(0);
+  const statistics = card.getByTestId("variable-statistics");
+  await expect(statistics).toContainText("mean");
+  await expect(statistics).toContainText("median");
   // Its cells are tinted, every row of the column and no other column's.
   const tinted = await grid.locator('[data-testid="data-row"] .cell.of-chosen').count();
   expect(tinted).toBe(await grid.getByTestId("data-row").count());
   expect(tinted).toBeGreaterThan(10);
-  // The missing values, as the head counts them.
-  await expect(line).toContainText(/\d+ NA/);
-  // All its properties: the Variables view at that variable, whose statistics are the
-  // engine's, cell for cell the figures the line said.
-  await press(line.getByRole("button", { name: "All its properties" }));
+  // **Show in Variables**: the same card in the Variables tab.
+  await press(card.getByRole("button", { name: "Show in Variables ›" }));
   const pane = variablesPane(page);
   await expect(pane.getByRole("heading", { name: "wage", exact: true })).toBeVisible();
-  const statistics = pane.getByTestId("variable-statistics");
-  await expect(statistics).toContainText("mean");
-  const cells = (await statistics.innerText()).replace(/\s+/g, " ");
-  for (const one of said) expect(cells, one).toContain(one);
-  // Back in Data the column is still the one selected; pressed again, it is let go.
+  const there = (await pane.getByTestId("variable-statistics").innerText()).replace(/\s+/g, " ");
+  expect(there).toContain("mean");
+  // Back in Data the column is still the one chosen; its head pressed again closes the card.
   await press(dataLink(page));
   await expect(pick("wage")).toHaveAttribute("aria-pressed", "true");
-  await expect(line).toContainText("Selected wage");
+  await expect(card).toBeVisible();
   await press(pick("wage"));
   await expect(pick("wage")).toHaveAttribute("aria-pressed", "false");
-  await expect(line).toHaveText("Press a column's head to select it and see its summary here.");
-  // By the keyboard: Enter on a head; a column with no missing value says so; one that is no
-  // number says what the engine counts of it.
+  await expect(card).toHaveCount(0);
+  // By the keyboard: Enter on a head; then another; and the card's × closes it.
   await pick("educ").focus();
   await page.keyboard.press("Enter");
-  await expect(line).toContainText("Selected educ");
-  await expect(line).toContainText("no NA");
-  await expect(line.getByTestId("column-asking")).toHaveCount(0);
+  await expect(card.getByRole("heading", { name: "educ", exact: true })).toBeVisible();
   await pick("industry").focus();
   await page.keyboard.press("Enter");
-  await expect(line).toContainText("Selected industry");
+  await expect(card.getByRole("heading", { name: "industry", exact: true })).toBeVisible();
   await expect(pick("educ")).toHaveAttribute("aria-pressed", "false");
-  await expect(line.getByTestId("column-asking")).toHaveCount(0);
-  await expect(line).toContainText(/distinct values \d+/);
-  // The arrows of a head still sort, and its × still hides, with the column selected.
+  await expect(card.getByTestId("variable-asking")).toHaveCount(0);
+  await expect(card.getByTestId("variable-statistics")).toContainText(/distinct values\s*\d+/);
+  // The arrows of a head still sort, with the card open.
   await press(head("industry").getByRole("button", { name: "Sort by industry" }));
   await expect(head("industry").getByRole("button", { name: "Sort by industry" })).toHaveText("↑");
-  await expect(line).toContainText("Selected industry");
+  await expect(card.getByRole("heading", { name: "industry", exact: true })).toBeVisible();
+  await press(card.getByRole("button", { name: "Close the card" }));
+  await expect(card).toHaveCount(0);
 });
 
 test("a whole number's least, median and greatest are said as the engine prints each of those values alone, and its mean and sd as its summary prints them", async ({
@@ -198,7 +191,7 @@ test("a whole number's least, median and greatest are said as the engine prints 
   // the value itself.
   await ran(page, press);
   const grid = page.getByRole("grid");
-  const line = page.getByTestId("column-summary");
+  const card = page.getByTestId("variable-card");
   const pick = (name: string) =>
     grid.getByRole("columnheader", { name, exact: true }).getByRole("button").first();
   /** What the engine prints for a statement typed in the console line. */
@@ -213,21 +206,25 @@ test("a whole number's least, median and greatest are said as the engine prints 
     await expect(printed).not.toBeEmpty();
     return (await printed.innerText()).trim();
   };
+  /** The card's statistics, each by its name (release 0.4, step 7: the line under the table is gone). */
   const figures = async () =>
     Object.fromEntries(
-      (await line.getByTestId("column-figure").allInnerTexts()).map((one) => {
-        const said = one.replace(/\s+/g, " ").trim();
-        const cut = said.lastIndexOf(" ");
-        return [said.slice(0, cut), said.slice(cut + 1)];
-      }),
-    );
+      await card
+        .getByTestId("variable-statistics")
+        .locator("tr")
+        .evaluateAll((rows) =>
+          rows.map((row) => [
+            row.querySelector("th")?.textContent?.trim() ?? "",
+            row.querySelector("td")?.textContent?.trim() ?? "",
+          ]),
+        ),
+    ) as Record<string, string>;
   for (const name of ["female", "educ"]) {
     await press(pick(name));
-    await expect(line).toContainText(`Selected ${name}`);
-    await expect(line).toContainText("Int");
-    await expect(line.getByTestId("column-asking")).toHaveCount(0);
+    await expect(card.getByRole("heading", { name, exact: true })).toBeVisible();
+    await expect(card.getByTestId("variable-asking")).toHaveCount(0);
     const said = await figures();
-    expect(Object.keys(said), name).toEqual(["mean", "sd", "min", "median", "max"]);
+    for (const key of ["mean", "sd", "min", "median", "max"]) expect(said[key], name).toBeDefined();
     // The least, the median and the greatest: the engine's own print of each value alone.
     expect(said["min"], name).toBe(await printedFor(`wages.min(${name})`));
     expect(said["median"], name).toBe(await printedFor(`wages.median(${name})`));
@@ -242,18 +239,20 @@ test("a whole number's least, median and greatest are said as the engine prints 
     }
   }
   // As the released engine printed them for the whole frame (tests/scripts/properties.json).
+  // A console line makes the frames again, and the card asks its figures again.
+  await expect(card.getByTestId("variable-statistics")).toContainText("min");
   expect((await figures())["min"]).toBe("8");
   expect((await figures())["max"]).toBe("20");
   // A number that is not whole is as it was: its least and greatest from its summary.
   await press(pick("wage"));
-  await expect(line).toContainText("Selected wage");
-  await expect(line.getByTestId("column-asking")).toHaveCount(0);
+  await expect(card.getByRole("heading", { name: "wage", exact: true })).toBeVisible();
+  await expect(card.getByTestId("variable-asking")).toHaveCount(0);
   const wage = await figures();
   expect(wage["min"]).toBe("3.530");
   expect(wage["max"]).toBe("152.390");
 });
 
-test("the rows of the table are 25 pixels high, under a head that holds each column's name, type, missing count and histogram", async ({
+test("the rows of the table are 25 pixels high, under a head that holds each column's name, its type in words and, only when some are missing, their count in amber", async ({
   page,
   press,
 }) => {
@@ -268,11 +267,30 @@ test("the rows of the table are 25 pixels high, under a head that holds each col
     .getByTestId("data-row")
     .evaluateAll((rows) => rows.slice(0, 4).map((row) => row.getBoundingClientRect().top));
   expect(tops.slice(1).map((top, at) => top - tops[at]!)).toEqual([25, 25, 25]);
-  const wage = grid.getByRole("columnheader", { name: "wage", exact: true });
-  await expect(wage).toContainText("wage");
-  await expect(wage).toContainText("Float");
-  await expect(wage).toContainText(/\d+ NA/);
-  await expect(wage.getByTestId("spark")).toBeVisible();
+  // Release 0.4, step 7 (open decision #266): no histogram and no summary line in a head.
+  const head = (name: string) => grid.getByRole("columnheader", { name, exact: true });
+  await expect(head("wage").getByRole("button").first()).toHaveText(/^wage\s*decimal\s*· 211 NA$/);
+  await expect(head("wage").getByTestId("head-missing")).toHaveCSS(
+    "color",
+    await page.evaluate(() => {
+      const probe = document.createElement("span");
+      probe.style.color = "var(--warning)";
+      document.body.append(probe);
+      const colour = getComputedStyle(probe).color;
+      probe.remove();
+      return colour;
+    }),
+  );
+  await expect(head("educ").getByRole("button").first()).toHaveText(/^educ\s*whole number$/);
+  await expect(head("educ").getByTestId("head-missing")).toHaveCount(0);
+  await expect(head("female").getByRole("button").first()).toHaveText(/^female\s*labelled$/);
+  await expect(head("industry").getByRole("button").first()).toHaveText(/^industry\s*category$/);
+  await expect(grid.getByTestId("spark")).toHaveCount(0);
+  await expect(page.getByTestId("column-summary")).toHaveCount(0);
+  // The line under the grid: the rows and the columns, and how a card is opened.
+  await expect(page.getByTestId("data-foot")).toHaveText(
+    /^18,412 rows\s*· 11 of 11 columns\s*Press a column's head for its card$/,
+  );
 });
 
 test("the grid draws only the rows near its window, and every row is reached by scrolling", async ({
@@ -325,8 +343,8 @@ test("a variable is hidden and shown by its box, by the keyboard, and from its h
   const box = variablesPane(page).getByRole("checkbox", { name: "Show educ in the grid" });
   await box.uncheck();
   await expect(page.getByTestId("shown-count")).toHaveText("10 of 11 shown");
-  await expect(page.getByText("1 hidden ·")).toBeVisible();
   await press(dataLink(page));
+  await expect(page.getByTestId("data-foot")).toContainText("10 of 11 columns");
   await expect(grid.getByRole("columnheader", { name: "wage", exact: true })).toBeVisible();
   await expect(educ).toHaveCount(0);
   // By the keyboard, the focus staying on the box.
@@ -337,11 +355,33 @@ test("a variable is hidden and shown by its box, by the keyboard, and from its h
   await expect(box).toBeFocused();
   await press(dataLink(page));
   await expect(educ).toBeVisible();
-  // From the column's header, and back by the row's own words.
-  await press(grid.getByRole("button", { name: "Hide educ" }));
+  // From **Columns ▾** in the row (release 0.4, step 7): a head has no × of its own.
+  await expect(grid.getByRole("button", { name: "Hide educ" })).toHaveCount(0);
+  const columns = page.getByTestId("columns-button");
+  const list = page.getByRole("dialog", { name: "Columns shown" });
+  await expect(columns).toHaveText("Columns 11 of 11 ▾");
+  await press(columns);
+  await expect(list).toBeVisible();
+  await expect(columns).toHaveAttribute("aria-expanded", "true");
+  await expect(list.getByRole("checkbox")).toHaveCount(11);
+  await expect(
+    list.getByRole("listitem").filter({ has: page.locator(".mono", { hasText: /^wage$/ }) }),
+  ).toContainText("decimal");
+  await list.getByRole("checkbox", { name: "Show educ in the grid" }).uncheck();
   await expect(educ).toHaveCount(0);
-  await press(bar(page).getByRole("button", { name: "show all", exact: true }));
+  await expect(page.getByTestId("columns-count")).toHaveText("10 of 11 shown");
+  await expect(columns).toHaveText("Columns 10 of 11 ▾");
+  // Escape closes it, the focus back on its button; a press elsewhere closes it too.
+  await page.keyboard.press("Escape");
+  await expect(list).toHaveCount(0);
+  await expect(columns).toBeFocused();
+  await press(columns);
+  await press(list.getByRole("button", { name: "Hide all" }));
+  await expect(grid.getByRole("columnheader")).toHaveCount(1);
+  await press(list.getByRole("button", { name: "Show all" }));
   await expect(educ).toBeVisible();
+  await press(page.getByTestId("data-foot"));
+  await expect(list).toHaveCount(0);
 });
 
 test("Hide all and Show all act on every variable, and hiding is kept for each frame", async ({
@@ -512,22 +552,26 @@ test("a search keeps the rows with a cell that holds it, and marks the cells", a
   await expect(page.getByTestId("kept-count")).toHaveCount(0);
 });
 
-test("each header draws the variable's distribution, as the engine counts it", async ({
+test("a variable's card draws its distribution, as the engine counts it; a head draws none", async ({
   page,
   press,
 }) => {
+  // Release 0.4, step 7 (open decision #266): the small histogram of each head went to the card.
   await ran(page, press);
-  const female = page
-    .getByRole("grid")
-    .getByRole("columnheader", { name: "female", exact: true })
-    .getByTestId("spark");
+  const grid = page.getByRole("grid");
+  const card = page.getByTestId("variable-card");
+  const pick = (name: string) =>
+    grid.getByRole("columnheader", { name, exact: true }).getByRole("button").first();
+  await expect(grid.getByTestId("spark")).toHaveCount(0);
+  await press(pick("female"));
+  const female = card.getByTestId("variable-shape");
   await expect(female).toHaveAttribute("aria-label", "male 9,491 · female 8,921");
   await expect(female.locator("rect")).toHaveCount(2);
-  const wage = page
-    .getByRole("grid")
-    .getByRole("columnheader", { name: "wage", exact: true })
-    .getByTestId("spark");
-  await expect(wage).toHaveAttribute("aria-label", /^\d+ bins of the engine's histogram$/);
+  await press(pick("wage"));
+  await expect(card.getByTestId("variable-shape")).toHaveAttribute(
+    "aria-label",
+    /^\d+ bins of the engine's histogram$/,
+  );
 });
 
 test("a range of cells is copied as the engine wrote them", async ({

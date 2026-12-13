@@ -16,6 +16,14 @@
      * the item's words.
      */
     keys?: string;
+    /**
+     * The group it is listed under, where the list has groups (release 0.4, step 7: the
+     * frames of **Frames ▾** under their script and the time of its run): a heading before
+     * the first item of each group, and the items of a group a group to a screen reader.
+     */
+    group?: string;
+    /** Whether its group is of a script edited since its run: the heading is hatched and says so. */
+    stale?: boolean;
   }
 
   let {
@@ -49,6 +57,18 @@
     wide?: boolean;
   } = $props();
 
+  /** The items in their groups, in order; one group with no heading where none is named. */
+  const sets = $derived.by(() => {
+    const all: { name: string | null; stale: boolean; actions: RowAction[] }[] = [];
+    for (const action of actions) {
+      const name = action.group ?? null;
+      const last = all.at(-1);
+      if (last !== undefined && last.name === name) last.actions.push(action);
+      else all.push({ name, stale: action.stale === true, actions: [action] });
+    }
+    return all;
+  });
+
   let open = $state(false);
   let button = $state<HTMLButtonElement | null>(null);
   let list = $state<HTMLElement | null>(null);
@@ -72,7 +92,7 @@
     const at = button.getBoundingClientRect();
     const left = Math.max(8, Math.min(at.left, window.innerWidth - (wide ? 368 : 228)));
     // The room the list needs: its items, each about 32 pixels, and its own edge.
-    const needs = actions.length * 32 + 12;
+    const needs = actions.length * 32 + sets.filter((set) => set.name !== null).length * 28 + 12;
     const below = window.innerHeight - at.bottom - 12;
     const above = at.top - 12;
     place =
@@ -160,7 +180,7 @@
       style:max-height="{place.most}px"
       onkeydown={keys}
     >
-      {#each actions as action (action.name)}
+      {#snippet item(action: RowAction)}
         <button
           role="menuitem"
           tabindex="-1"
@@ -169,6 +189,22 @@
           aria-keyshortcuts={action.keys === undefined ? undefined : shortcut(action.keys)}
           onclick={() => choose(action)}>{action.name}</button
         >
+      {/snippet}
+      {#each sets as set, at (at)}
+        {#if set.name === null}
+          {#each set.actions as action (action.name)}{@render item(action)}{/each}
+        {:else}
+          <div
+            role="group"
+            aria-label={set.stale ? `${set.name}, edited since its run` : set.name}
+            data-testid="menu-group"
+          >
+            <div class="ghead mono" class:stale={set.stale} aria-hidden="true">
+              {set.name}{#if set.stale}<span class="tag">edited</span>{/if}
+            </div>
+            {#each set.actions as action (action.name)}{@render item(action)}{/each}
+          </div>
+        {/if}
       {/each}
     </div>
   {/if}
@@ -269,6 +305,25 @@
     font-size: 13.5px;
     padding: 6px 10px;
     text-align: left;
+  }
+  /* The heading of a group of items: a script and the time of its run. */
+  .ghead {
+    color: var(--ink-3);
+    font-size: 12.5px;
+    padding: 6px 12px 2px;
+  }
+  .ghead.stale {
+    background: repeating-linear-gradient(
+      135deg,
+      transparent 0 6px,
+      color-mix(in srgb, var(--warning) 14%, transparent) 6px 8px
+    );
+  }
+  .ghead .tag {
+    color: var(--warning);
+    font-family: "Atkinson Hyperlegible Next", sans-serif;
+    font-weight: 600;
+    margin-left: 8px;
   }
   .list button:hover,
   .list button:focus {

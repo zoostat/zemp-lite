@@ -16,12 +16,17 @@
 // a pane, so the file no longer says whether that pane is open; and **Variables** is what the
 // Data place shows in place of the grid, said by the same word as the pane it was; and the
 // plots of a run are a strip of the Plots place's row, no longer a pane; the plot's panel at
-// the right is still shown and hidden, under the word it had.
+// the right is still shown and hidden, under the word it had. From 0.4 (version 7; open
+// decision #298) the Plots and Data places hold the plots and frames of every script's latest
+// run, so a plot and a frame are named by their script and their name, the two on two lines,
+// and the file says the script whose plots are shown alone. A name of version 6, a frame's or
+// a plot's with no script, is still read and matched (`src/data/frames.ts`, `src/plots/viewer.ts`),
+// so that a project of 0.3.2 opens with nothing lost.
 
 import type { View } from "../engine/messages";
 
 /** The version of the view state this build writes; a file without one is of version 1. */
-export const VIEWS_VERSION = 6;
+export const VIEWS_VERSION = 7;
 
 /**
  * The panes of each place, and whether each is open in a project opened for the first time
@@ -55,8 +60,9 @@ export interface ViewState {
     unfolded: Record<string, number[]>;
   };
   /**
-   * The data viewer: the frame shown, by the name of its binding; the variable chosen for the
-   * inspector; and, for each frame, the variables hidden from the grid.
+   * The data viewer: the frame shown, by its script and the name of its binding (`frameKey`;
+   * by the name alone in a file of 0.3.2); the variable chosen for its card; and, for each
+   * frame, the variables hidden from the grid.
    * Hiding is the view's alone: a hidden variable is still in every result and export. And
    * for each frame, how it is shown: kept to the rows of a condition, sorted and searched,
    * which the viewer's Copy as Zeff writes as a statement and the script never holds.

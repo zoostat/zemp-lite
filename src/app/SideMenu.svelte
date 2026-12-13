@@ -36,7 +36,8 @@
   const said = $derived(
     holds({
       script: workspace.scriptPath,
-      frames: workspace.frames.length,
+      frames: workspace.frameGroups.reduce((sum, group) => sum + group.frames.length, 0),
+      made: workspace.frameGroups.length,
       plots: workspace.everyPlot.length,
       drew: workspace.plotGroups.length,
       ran: workspace.lastRun !== null && workspace.lastRun.state !== "running",

@@ -22,11 +22,11 @@ async function chooseFrame(page: Page, press: Press, frame: string): Promise<voi
   await press(
     page
       .getByRole("toolbar", { name: "Data: its panes and its controls" })
-      .getByRole("button", { name: /▾$/ }),
+      .locator('button[aria-haspopup="menu"]'),
   );
   await press(
     page
-      .getByRole("menu", { name: "Frames of the run" })
+      .getByRole("menu", { name: "Frames of each script's latest run" })
       .getByRole("menuitem", { name: new RegExp(`^${frame} · `) }),
   );
 }

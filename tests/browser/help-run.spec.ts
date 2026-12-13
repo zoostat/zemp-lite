@@ -285,9 +285,9 @@ test("the reader's script and its results are untouched by the examples, and the
   expect(await asked("run")).toBe(2);
   // The Data place lists the frames of the reader's run, and none of an example's.
   await press(places(page).getByRole("button", { name: "Data" }));
-  await press(page.getByTestId("data").getByRole("button", { name: /▾$/ }));
+  await press(page.getByTestId("data").locator('button[aria-haspopup="menu"]'));
   await expect(
-    page.getByRole("menu", { name: "Frames of the run" }).getByRole("menuitem"),
+    page.getByRole("menu", { name: "Frames of each script's latest run" }).getByRole("menuitem"),
   ).toHaveText([/^wages · /, /^w2010 · /]);
 });
 

@@ -69,6 +69,27 @@ export function kindOf(variable: Pick<Variable, "type" | "bars">): {
   };
 }
 
+/**
+ * A variable's type in words, as the head of its column says it (open decision #266): whole
+ * number, decimal, labelled (a whole number whose values have labels), category, date, time,
+ * date and time, text, or true or false; a type of none of these by its name in the engine.
+ */
+export function typeInWords(variable: Pick<Variable, "type" | "codes">): string {
+  const type = variable.type;
+  if (/^Int\b/.test(type)) {
+    const labelled = (variable.codes ?? []).some((one) => one.shown !== String(one.code));
+    return labelled ? "labelled" : "whole number";
+  }
+  if (/^Float\b/.test(type)) return "decimal";
+  if (/^Category\b/.test(type)) return "category";
+  if (/^(DateTime|Datetime)\b/.test(type)) return "date and time";
+  if (/^Date\b/.test(type)) return "date";
+  if (/^Time\b/.test(type)) return "time";
+  if (/^Str\b/.test(type)) return "text";
+  if (/^Bool\b/.test(type)) return "true or false";
+  return type;
+}
+
 /** Whether a type is of whole numbers: `Int`, with or without its labels. */
 export const isWhole = (type: string): boolean => /^Int\b/.test(type);
 

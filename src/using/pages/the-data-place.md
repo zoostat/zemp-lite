@@ -4,22 +4,26 @@ Look at the frames a run made: sort them, keep some rows, search them, and read 
 
 ## The frames
 
-Run the script, then open Data, the second of the icons down the left. The row over the table names the frame shown, with its size and the line of the statement that made it. Press the frame's name there for the list of the frames the run made, and press one to show it. In the script, the note of a frame opens Data on that frame.
+Run the script, then open Data, the second of the icons down the left. The row over the table names the frame shown, with its size, its script and the line of the statement that made it. Press the frame's name there for the frames of each script's latest run, listed under their script and the time it ran, and press one to show it. Two scripts may each make a frame of the same name: each is listed under its own script. A script edited since its run has its heading hatched. In the script, the note of a frame opens Data on that frame.
 
-![The Data place: one row over the table, with the frame's name, its size and the line that made it, the words Data and Variables, and the fields that keep and search rows; under it the rows of a frame as a table, each column headed by its name, its type and a small picture of its values.](the-data-place)
+![The Data place: one row over the table, with the frame's name, its size, its script and the line that made it, the words Data and Variables, the fields that keep and search rows, and Columns; under it the rows of a frame as a table, each column headed by its name and its type in words, and a line under the table counting the rows.](the-data-place)
 
-Each column is headed by the variable's name, its type, how many of its values are missing, and a small picture of how its values are spread. A missing value is written `NA`, never left blank. The numbers of a column are drawn with one count of decimals, the most any of them has, so that their points stand under each other; what is copied and searched is the figure as the engine wrote it.
+Each column is headed by the variable's name and its type in words: whole number, decimal, labelled, category, date or text. Where some of its values are missing, the head counts them in amber. Rest the pointer on a head for the variable's label. A missing value is written `NA`, never left blank. The numbers of a column are drawn with one count of decimals, the most any of them has, so that their points stand under each other; what is copied and searched is the figure as the engine wrote it.
 
-Press a column's head to select it. The column is tinted, and the line under the table says the engine's figures of it: for a number its mean, standard deviation, least, median and greatest value. **All its properties**, at the end of that line, opens the variable in **Variables**. Press the head again to let the column go.
+Press a column's head to choose it. The column is tinted, and the variable's card opens at the right of the table: its type, its label and unit, how its values are spread, and the engine's figures of it, for a number its mean, standard deviation, least, median and greatest value. **Show in Variables**, at the top of the card, shows the same card in **Variables**. Press the head again, or the card's ×, to close the card; until a head is pressed the table has the whole width.
+
+The line under the table counts the rows and the columns shown.
 
 ## Sorting, keeping and searching
 
 - Press the arrows in a column's head to sort the rows by it, and again to turn the order.
-- **Keep rows where** takes a condition, as `year == 2012`, and keeps the rows it holds for, with a count of how many.
+- **Keep rows where** takes a condition, as `year == 2012`, and keeps the rows it holds for. The line under the table then says how many rows are kept, and the statement that keeps them.
 - **Search the cells** keeps the rows with a cell that holds what you type.
 
 Nothing here changes the frame or the script: the view is yours alone. **Copy as Zeff** puts on the clipboard the statement that gives what you see, to paste into the script if you want to keep it.
 
 ## The variables
 
-**Variables**, in the row, shows the variables of the frame in the table's place, and **Data** shows the table again. Untick a variable to hide it from the table; **Hide all** and **Show all** act on every one. Press a variable to read about it: its type, its rows and how many are missing, how its values are spread, and its statistics.
+**Columns**, in the row, lists the variables of the frame, each with its type in words. Untick one to hide it from the table; **Hide all** and **Show all** act on every one. Escape, or a press elsewhere, closes the list.
+
+**Variables**, in the row, shows the variables of the frame in the table's place, and **Data** shows the table again. Press a variable to read its card.

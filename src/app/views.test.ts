@@ -227,9 +227,9 @@ describe("the view state of a project", () => {
   });
 
   it("writes its version, and keeps what a later build wrote that this one does not know", () => {
-    const read = readViews(JSON.stringify({ version: 7, report: { file: "p.zmd" } }));
+    const read = readViews(JSON.stringify({ version: 8, report: { file: "p.zmd" } }));
     const written = JSON.parse(writeViews(read)) as Record<string, unknown>;
-    expect(written["version"]).toBe(6);
+    expect(written["version"]).toBe(7);
     expect(written["report"]).toEqual({ file: "p.zmd" });
     expect(Object.keys(written)).not.toContain("others");
   });
@@ -255,7 +255,7 @@ describe("the view state of a project", () => {
     expect(read.data.variable).toBe("wage");
     expect(read.data.hidden).toEqual({ w2010: ["firm"] });
     expect(JSON.parse(writeViews(read))).toMatchObject({
-      version: 6,
+      version: 7,
       panes: { data: { variables: true } },
     });
     expect(

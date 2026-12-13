@@ -84,4 +84,11 @@ describe("what each place holds, said under its name", () => {
     // The page's script has not run in this window, and another's plots are kept.
     expect(holds({ ...held, ran: false, plots: 21, drew: 1 }).plots).toBe("21 plots of the run");
   });
+
+  it("counts the frames kept of every script's latest run, and the scripts that made them", () => {
+    // Open decision #298, point 6: Data holds the frames of each script's latest run.
+    expect(holds({ ...held, frames: 12, made: 2 }).data).toBe("12 frames of 2 scripts");
+    expect(holds({ ...held, frames: 2, made: 1 }).data).toBe("2 frames of the run");
+    expect(holds({ ...held, ran: false, frames: 10, made: 1 }).data).toBe("10 frames of the run");
+  });
 });

@@ -120,7 +120,7 @@ const SCREENS: Record<
     await see();
     await press(places(page).getByRole("button", { name: "Data" }));
     await expect(page.getByRole("grid")).toBeVisible();
-    // A column selected, for the line under the table.
+    // A column's head pressed, for the variable's card at the grid's right.
     await press(
       page
         .getByRole("grid")
@@ -128,8 +128,13 @@ const SCREENS: Record<
         .getByRole("button")
         .first(),
     );
-    await expect(page.getByTestId("column-figure").first()).toBeVisible();
+    await expect(page.getByTestId("variable-card")).toBeVisible();
     await see();
+    // Columns ▾, open, for the list of the columns shown.
+    await press(page.getByTestId("columns-button"));
+    await expect(page.getByRole("dialog", { name: "Columns shown" })).toBeVisible();
+    await see();
+    await page.keyboard.press("Escape");
     await press(bar(page, "Data").getByRole("button", { name: "Variables", exact: true }));
     const variables = page.getByRole("region", { name: "Variables" });
     await expect(variables).toBeVisible();

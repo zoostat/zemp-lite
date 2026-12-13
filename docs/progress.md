@@ -137,3 +137,13 @@ Opened on the owner's word, planned (`docs/releases/0.3.2.md`, 16 steps) and bui
 **Next.** Step 7 `[function]`, Data: the values (with #298, point 6, Data's frames by script, and the view file's version) — model 2 · high. For step 27: the page "The Plots place" to say the groups, the arrows, the menu and *edited*.
 
 **For the owner to decide.** Nothing.
+
+## 13 December 2026: release 0.4, step 7: Data, the values
+
+**Done, step 7 `[function]`** (on the owner's word, "continue steps 7,8 and then stop"). Each head of Data's grid holds the variable's name, its type in words (*whole number*, *decimal*, *labelled*, *category*, *date*, *text*) and, only where some values are missing, their count in amber; the label on hover; no histogram and no summary line. A head pressed opens the variable's card at the grid's right, with **Show in Variables ›** and a ×; until then the grid has the whole width. **Columns ▾** lists the variables with their types and chooses those shown. The line under the grid counts the rows and the columns, and while rows are kept gives how many and the statement that keeps them, in the Variables tab too. The menu of frames holds every script's latest run, grouped by script with the time of its run, an edited script's heading hatched; the two `wages` of the Scratch project are two frames, and the other script's is made again by one run aside when it is chosen. The view file is at version 7, and one of 0.3.2 opens with nothing lost. The page "The Data place" says all this (`docs/decisions.md`, 13 December, step 7).
+
+**Green.** The whole routine in both browsers: 811 unit tests; 1,126 browser tests passed and 4 skipped by design; 51 native tests of the worker; the eleven samples identical; the nine address checks.
+
+**Next.** Step 8 `[function]`, Variables: the dictionary, and the card — model 2 · high.
+
+**For the owner to decide.** Nothing.

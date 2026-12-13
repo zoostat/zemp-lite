@@ -71,6 +71,14 @@ export class Engine {
   /** Runs asked for of this worker: the worker holds a filter until the next run. */
   #runs = 0;
   #filter: { name: string; condition: string; runs: number; answer: Filtered } | null = null;
+  /**
+   * The script whose frames the worker holds: that of its last run not made aside, or `null`
+   * where it has made none since it was started or the project opened (release 0.4, step 7;
+   * open decision #298, point 6). The Data place shows the frames of every script's latest
+   * run, and the worker holds one script's at a time, so the frames of another are made
+   * again by a run of its text before its rows are asked for.
+   */
+  #framesOf: string | null = null;
   #nextId = 1;
   #flag: Int32Array | null = null;
   #running: Running | null = null;
@@ -116,8 +124,9 @@ export class Engine {
     }
     const worker = this.#spawn();
     this.#worker = worker;
-    // A new worker holds no filter.
+    // A new worker holds no filter, and no frames.
     this.#filter = null;
+    this.#framesOf = null;
     this.#ready = new Promise<string>((resolve, reject) => {
       worker.onerror = (event) => {
         const error = new EngineError(
@@ -150,6 +159,7 @@ export class Engine {
     });
     expect(reply, "opened");
     this.#project = name;
+    this.#framesOf = null;
   }
 
   /**
@@ -191,6 +201,7 @@ export class Engine {
       return Promise.reject(new EngineError("no project is open in the engine"));
     }
     this.#runs += 1;
+    if (!aside) this.#framesOf = script;
     // The flag is the interface's: cleared before a run is asked for.
     if (this.#flag !== null) {
       Atomics.store(this.#flag, 0, 0);
@@ -630,10 +641,16 @@ export class Engine {
     waiting.resolve(said);
   }
 
+  /** The script whose frames the worker holds, or `null` (see `#framesOf`). */
+  get framesOf(): string | null {
+    return this.#framesOf;
+  }
+
   /** End the worker and everything that waits on it. */
   #end(error: Error): void {
     this.#worker?.terminate();
     this.#worker = null;
+    this.#framesOf = null;
     this.#ready = null;
     this.#project = null;
     this.#flag = null;

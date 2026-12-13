@@ -38,10 +38,11 @@ export interface Held {
   /** The script shown in Script, by its path, or `null`. */
   script: string | null;
   /**
-   * The frames the last run made; the plots kept, of every script's latest run, and how many
-   * scripts drew them (open decision #298).
+   * The frames and the plots kept, of every script's latest run, and how many scripts made
+   * them (open decision #298).
    */
   frames: number;
+  made?: number;
   plots: number;
   drew?: number;
   /** Whether the script has been run. */
@@ -59,9 +60,12 @@ export function holds(held: Held): Record<Keyed, string> {
   const name = (path: string) => path.split("/").at(-1) ?? path;
   return {
     script: held.script === null ? "the project's scripts" : name(held.script),
-    data: held.ran
-      ? `${counted(held.frames, "frame", "frames")} of the run`
-      : "the frames of a run",
+    data:
+      (held.made ?? 0) > 1
+        ? `${counted(held.frames, "frame", "frames")} of ${held.made} scripts`
+        : held.ran || held.frames > 0
+          ? `${counted(held.frames, "frame", "frames")} of the run`
+          : "the frames of a run",
     plots:
       (held.drew ?? 0) > 1
         ? `${counted(held.plots, "plot", "plots")} of ${held.drew} scripts`
