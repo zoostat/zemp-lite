@@ -9,6 +9,7 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { bindgenOf } from "../tools/bindgen-lib.mjs";
 import { packedBeside } from "../tools/pack-lib.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -24,12 +25,10 @@ function run(command, args) {
   if (done.status !== 0) process.exit(done.status ?? 1);
 }
 
-const tool = spawnSync("wasm-bindgen", ["--version"], { encoding: "utf8" });
-if (tool.status !== 0 || tool.stdout.trim() !== `wasm-bindgen ${BINDGEN}`) {
-  console.error(
-    `wasm-bindgen ${BINDGEN} is needed and was not found (found: ${tool.stdout?.trim() || "none"}).\n` +
-      `Install it with: cargo install wasm-bindgen-cli --version '=${BINDGEN}' --locked`,
-  );
+// On the path, or in a folder of its own beside another version (`tools/bindgen-lib.mjs`).
+const tool = bindgenOf(BINDGEN);
+if (tool.command === null) {
+  console.error(tool.problem);
   process.exit(1);
 }
 
@@ -41,7 +40,7 @@ const wasm = path.join("target", "wasm32-unknown-unknown", "release", "zemp_work
 for (const target of ["web", "nodejs"]) {
   const out = path.join("pkg", target === "web" ? "web" : "node");
   fs.rmSync(path.join(here, out), { recursive: true, force: true });
-  run("wasm-bindgen", ["--target", target, "--out-dir", out, wasm]);
+  run(tool.command, ["--target", target, "--out-dir", out, wasm]);
 }
 // The build for Node is a CommonJS module, in a project whose own modules are ES modules.
 fs.writeFileSync(path.join(here, "pkg", "node", "package.json"), '{ "type": "commonjs" }\n');

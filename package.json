@@ -28,7 +28,7 @@
     "build:paper": "node paper/build.mjs",
     "test:paper": "node --test paper/js/worker.test.mjs",
     "measure:paper": "node tools/measure-paper.mjs",
-    "check:facts": "node --test tools/facts.test.mjs tools/host-worker.test.mjs",
+    "check:facts": "node --test tools/facts.test.mjs tools/host-worker.test.mjs tools/bindgen-lib.test.mjs",
     "check:samples": "node tools/check-samples.mjs",
     "browsers": "PLAYWRIGHT_BROWSERS_PATH=0 playwright install chromium webkit",
     "test:browser": "PLAYWRIGHT_BROWSERS_PATH=0 playwright test",
