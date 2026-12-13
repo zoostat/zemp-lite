@@ -108,6 +108,21 @@ export function releaseOf(files, version) {
   return { release, page: told };
 }
 
+/**
+ * The one thing a host may add to a page as it sends it: the line by which Cloudflare Pages
+ * counts visits, set at the very end of the page's body (see `tools/keeper.js`, which holds
+ * the same line and keeps a page that carries it).
+ */
+// prettier-ignore
+export const COUNTING = /<!-- Cloudflare Pages Analytics --><script defer src='https:\/\/static\.cloudflareinsights\.com\/beacon\.min\.js' data-cf-beacon='[^'<>]*'><\/script><!-- Cloudflare Pages Analytics -->(?=<\/body>)/;
+
+/** A page's bytes without the host's counting line, where it has one; or `null`. */
+export function withoutCounting(bytes) {
+  const text = Buffer.from(bytes).toString("utf8");
+  const without = text.replace(COUNTING, "");
+  return without === text ? null : Buffer.from(without, "utf8");
+}
+
 /** The keeper's source with a release's list and the host's headers put in. */
 export function keeperOf(release, headers) {
   const source = fs.readFileSync(fileURLToPath(new URL("./keeper.js", import.meta.url)), "utf8");

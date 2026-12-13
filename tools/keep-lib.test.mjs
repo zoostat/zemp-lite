@@ -9,7 +9,16 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { addressOf, filesOf, keeperOf, KINDS, releaseOf, writeKeeper } from "./keep-lib.mjs";
+import {
+  addressOf,
+  COUNTING,
+  filesOf,
+  keeperOf,
+  KINDS,
+  releaseOf,
+  withoutCounting,
+  writeKeeper,
+} from "./keep-lib.mjs";
 
 const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
 const PAGE = '<!doctype html><meta name="zemp-release" content="" /><p>the app</p>';
@@ -559,4 +568,87 @@ test("a browser without locks removes nothing when asked to tidy, and the older 
   assert.equal((await keeper.ask("tidy")).releases.length, 2);
   await keeper.send("activate");
   assert.deepEqual((await keeper.ask("state")).releases, [newer.release.id]);
+});
+
+// The host's own counting line (Cloudflare Pages sets it at the end of a page's body as it
+// sends the page): the one thing a page may carry besides what the build made.
+
+const LINE =
+  "<!-- Cloudflare Pages Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{\"token\": \"0123456789abcdef0123456789abcdef\"}'></script><!-- Cloudflare Pages Analytics -->";
+/** A page as the host sends it: the line set just before the end of its body. */
+const counted = (page) => Buffer.from(page.toString().replace("</body>", `${LINE}</body>`));
+const WHOLE = {
+  "/": '<!doctype html><html><head><meta name="zemp-release" content="" /></head><body>\n  <p>the app</p>\n  </body>\n</html>\n',
+  "/app/": "<!doctype html><html><body><p>moved</p></body></html>\n",
+  "/counted.html": "<!doctype html><html><body><p>counted</p></body></html>\n",
+};
+
+test("the keeper and the check of an address hold the same counting line, and take it out of a page whole", () => {
+  const source = fs.readFileSync(fileURLToPath(new URL("./keeper.js", import.meta.url)), "utf8");
+  const held = /^const COUNTING = (\/.*\/);$/m.exec(source);
+  assert.equal(held[1], String(COUNTING));
+  const page = Buffer.from(WHOLE["/"]);
+  assert.equal(counted(page).length, page.length + 214);
+  assert.deepEqual(withoutCounting(counted(page)), page);
+  // A page without the line has nothing to take out.
+  assert.equal(withoutCounting(page), null);
+});
+
+test("a page the host sends with its counting line is kept, as the host sent it, and answered so", async () => {
+  const { release, page, answers } = made(WHOLE);
+  for (const address of ["/", "/app/", "/counted.html"]) {
+    answers.set(address, counted(address === "/" ? page : answers.get(address)));
+  }
+  const keeper = keeperIn({ release, answers });
+  await keeper.send("install");
+  assert.equal(keeper.said.skipped, 1);
+  const kept = keeper.store.kept.get(keeper.name);
+  const root = kept.get("/");
+  // Kept with the line, under the digest of the build's page: a visit answered from what is
+  // kept is counted as any other.
+  assert.equal(await root.clone().text(), counted(page).toString());
+  assert.equal(
+    root.headers.get("X-Zemp-Sha256"),
+    release.files.find((file) => file.path === "/").sha256,
+  );
+  assert.equal(root.headers.get("Content-Length"), String(counted(page).length));
+  assert.ok((await kept.get("/counted.html").clone().text()).includes(LINE));
+  // Nothing was asked for twice: the pages were right at the first asking.
+  assert.deepEqual(
+    keeper.asked.filter((one) => one.endsWith(" reload")),
+    [],
+  );
+  const answered = await keeper.send("fetch", keeper.asking("/"));
+  assert.equal(await answered.text(), counted(page).toString());
+});
+
+test("anything else a host adds to a page is refused, and the counting line anywhere but in a page", async () => {
+  const refused = async (change) => {
+    const { release, page, answers } = made(WHOLE);
+    change(answers, page);
+    const keeper = keeperIn({ release, answers });
+    await assert.rejects(keeper.send("install"), /its digest differs/);
+    assert.equal(keeper.store.kept.has(keeper.name), false);
+  };
+  const body = (page, added) => Buffer.from(page.toString().replace("</body>", `${added}</body>`));
+  // A script of another address between the same comments.
+  await refused((answers, page) =>
+    answers.set("/", body(page, LINE.replace("static.cloudflareinsights.com", "static.example"))),
+  );
+  // The line, and something more beside it.
+  await refused((answers, page) => answers.set("/", body(page, `${LINE}<p>more</p>`)));
+  await refused((answers, page) => answers.set("/", body(page, `<script>more()</script>${LINE}`)));
+  // The line twice.
+  await refused((answers, page) => answers.set("/", body(page, `${LINE}${LINE}`)));
+  // The line elsewhere than at the end of the body.
+  await refused((answers, page) =>
+    answers.set(
+      "/",
+      Buffer.from(page.toString().replace("<p>the app</p>", `${LINE}<p>the app</p>`)),
+    ),
+  );
+  // And a script is the build's to a byte: the line added to it is no part of it.
+  await refused((answers) =>
+    answers.set("/assets/app-1.js", Buffer.from(`console.log('app')${LINE}</body>`)),
+  );
 });

@@ -23,6 +23,12 @@ export interface Release {
   files: KeptFile[];
 }
 
+/** The line a host may add to a page as it sends it, by which it counts visits. */
+export const COUNTING: RegExp;
+
+/** A page's bytes without the host's counting line, where it has one; or `null`. */
+export function withoutCounting(bytes: Uint8Array): Buffer | null;
+
 export function addressOf(relative: string): string;
 
 export function filesOf(dir: string): Map<string, Buffer>;

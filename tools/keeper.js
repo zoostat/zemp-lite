@@ -88,9 +88,35 @@ function answerOf(file, bytes) {
   return new Response(bytes, { status: 200, headers });
 }
 
-/** Whether these bytes are the file: the digest the list gives, and no other. */
+/**
+ * The one thing a host may add to a page as it sends it: the line by which Cloudflare Pages
+ * counts visits (the page "What is counted" says of it), which the host sets at the very end
+ * of the page's body. It is the host's own, the build knows nothing of it, and without it a
+ * page is the build's to a byte. Its shape is held exactly: the two comments, and between
+ * them one script of that one address with the site's token. `tools/keep-lib.mjs` has the
+ * same line, for the check of an address.
+ */
+// prettier-ignore
+const COUNTING = /<!-- Cloudflare Pages Analytics --><script defer src='https:\/\/static\.cloudflareinsights\.com\/beacon\.min\.js' data-cf-beacon='[^'<>]*'><\/script><!-- Cloudflare Pages Analytics -->(?=<\/body>)/;
+
+/** A page's bytes without the host's counting line, where it has one; or `null`. */
+function withoutCounting(bytes) {
+  const text = new TextDecoder().decode(bytes);
+  const without = text.replace(COUNTING, "");
+  return without === text ? null : new TextEncoder().encode(without);
+}
+
+/**
+ * Whether these bytes are the file: the digest the list gives, and no other. A page may
+ * carry the host's counting line besides, and nothing else: it is kept as the host sent it,
+ * so that a visit answered from what is kept is counted as any other.
+ */
 async function isFile(file, bytes) {
-  return hex(await crypto.subtle.digest("SHA-256", bytes)) === file.sha256;
+  const digest = async (of) => hex(await crypto.subtle.digest("SHA-256", of));
+  if ((await digest(bytes)) === file.sha256) return true;
+  if (typeOf(file.path) !== TYPES.html) return false;
+  const page = withoutCounting(bytes);
+  return page !== null && (await digest(page)) === file.sha256;
 }
 
 /** The file as a release already kept has it, checked when it was kept; or `null`. */

@@ -142,12 +142,21 @@ export function anotherBuild(files: Map<string, Buffer>, version: string): Map<s
   return made;
 }
 
+/**
+ * The line by which Cloudflare Pages counts visits, as it sets it at the end of the body of
+ * every page it sends (seen at the address on 13 December 2026), with a token of noughts.
+ */
+export const COUNTING_LINE =
+  "<!-- Cloudflare Pages Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{\"token\": \"00000000000000000000000000000000\"}'></script><!-- Cloudflare Pages Analytics -->";
+
 /** A host that serves a release at an address of its own, until it is closed. */
 export class Host {
   /** What is served now. */
   served: Served;
   /** Addresses answered with other bytes than the file's, as the host sends a built file. */
   readonly wrong = new Map<string, Buffer>();
+  /** Whether the host sets its counting line in every page it sends, as the real one does. */
+  counting = false;
   /** Every address asked for, in order, whether or not it was answered. */
   readonly asked: string[] = [];
   #cut = false;
@@ -204,7 +213,9 @@ export class Host {
   }
 
   #answer(asked: string, head: boolean, response: http.ServerResponse): void {
-    const send = (status: number, headers: Record<string, string>, body: Buffer | string) => {
+    const send = (status: number, headers: Record<string, string>, built: Buffer | string) => {
+      const page = this.counting && headers["Content-Type"] === TYPES["html"];
+      const body = page ? built.toString().replace("</body>", `${COUNTING_LINE}</body>`) : built;
       response.writeHead(status, {
         ...ISOLATION,
         ...headers,

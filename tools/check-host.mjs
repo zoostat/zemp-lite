@@ -28,6 +28,7 @@ import https from "node:https";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import zlib from "node:zlib";
+import { withoutCounting } from "./keep-lib.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const address = process.argv[2];
@@ -366,9 +367,15 @@ async function look() {
       );
     }
     let right = 0;
+    let counting = 0;
     for (const file of release.files) {
       const answer = await fetched(new URL(file.path.slice(1), base));
-      const bytes = Buffer.from(await answer.arrayBuffer());
+      const sent = Buffer.from(await answer.arrayBuffer());
+      // A page may carry the line by which the host counts visits, set by the host as it
+      // sends the page, and nothing else besides: the keeper keeps such a page as it is sent.
+      const page = /(\/|\.html)$/.test(file.path) ? withoutCounting(sent) : null;
+      const bytes = page ?? sent;
+      if (page !== null) counting += 1;
       checked += 1;
       if (answer.status !== 200) {
         problems.push(`${file.path}, which the keeper lists: answered ${answer.status}, not 200`);
@@ -383,7 +390,7 @@ async function look() {
         right += 1;
       }
     }
-    keptSaid = `; the keeper lists the ${release.files.length} files of release ${release.id}, ${right} of them at their addresses with the list's digests`;
+    keptSaid = `; the keeper lists the ${release.files.length} files of release ${release.id}, ${right} of them at their addresses with the list's digests${counting > 0 ? ` (${counting} pages carrying the host's counting line and nothing else besides)` : ""}`;
   }
 
   // Every answer that carries a tag (`etag` or `last-modified`), asked for again as a browser

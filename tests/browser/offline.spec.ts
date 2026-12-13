@@ -11,6 +11,7 @@ import {
   anotherBuild,
   beforeTheKeeper,
   built,
+  COUNTING_LINE,
   Host,
   releaseFrom,
   VERSION,
@@ -495,5 +496,61 @@ test("a paper's files are kept as they are first fetched, each by its digest, an
   await page.goto(at.address);
   await expect(page.getByTestId("no-network")).toHaveText("No network");
   await paper("second");
+  expect(at.asked.filter((one) => one !== "/sw.js")).toEqual([]);
+});
+
+test("the host's own counting line, set in a page as it is sent, does not stop the release being kept: the page is kept as sent, and opens with the network cut", async ({
+  page,
+  context,
+  press,
+}) => {
+  test.slow();
+  // Cloudflare Pages sets the line by which it counts visits at the end of every page's body
+  // as it sends the page, so the page a browser is sent is not the build's to a byte. The
+  // trial address showed it at this step's first deployment: no page was the file of the
+  // list, and no browser would have kept the release. (The line's script is answered here,
+  // empty, so that the test asks nothing of the world.)
+  let counted = 0;
+  await context.route("https://static.cloudflareinsights.com/**", (route) => {
+    counted += 1;
+    return route.fulfill({ contentType: "text/javascript", body: "" });
+  });
+  const served = releaseFrom(built());
+  const release = served.release!;
+  const at = await hosting(served);
+  at.counting = true;
+  await start(page, press, at.address);
+  expect(counted).toBeGreaterThan(0);
+  const kept = await keptIs(page, served);
+  expect(Object.keys(kept.kept)).toEqual([release.id]);
+  // Each of the three pages is kept as the host sent it: the build's page, and the line.
+  const pages = await page.evaluate(async (name) => {
+    const cache = await caches.open(name);
+    const texts: Record<string, string> = {};
+    for (const address of ["/", "/app/", "/counted.html"]) {
+      texts[address] = (await (await cache.match(address))?.text()) ?? "";
+    }
+    return texts;
+  }, `zemp-lite-kept-${release.id}`);
+  for (const address of ["/", "/app/", "/counted.html"]) {
+    const made = served.files.get(address)!.toString();
+    expect(pages[address], address).toBe(made.replace("</body>", `${COUNTING_LINE}</body>`));
+  }
+  const said = async () => {
+    await press(page.getByRole("button", { name: /^Scratch project/ }));
+    await expect(page.getByRole("status")).toHaveText(READY);
+    return settingsSay(page, press);
+  };
+  await expect(await said()).toHaveAttribute("data-kept", "kept");
+  // The network cut: the app opens from what is kept, isolated, and the page still holds the
+  // host's line, whose script simply does not arrive.
+  at.cut();
+  await context.setOffline(true);
+  at.asked.length = 0;
+  await page.goto(at.address);
+  expect(await page.evaluate(() => crossOriginIsolated)).toBe(true);
+  await expect(page.getByTestId("no-network")).toHaveText("No network");
+  expect(await page.locator("script[data-cf-beacon]").count()).toBe(1);
+  await runsScratch(page, press);
   expect(at.asked.filter((one) => one !== "/sw.js")).toEqual([]);
 });
