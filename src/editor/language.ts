@@ -1,9 +1,15 @@
 // Zeff in CodeMirror: the reader of `zeff.ts` as a language of the editor, and the colours of
 // its categories, which are the theme's tokens, so that code is coloured alike in both themes
 // and wherever it is shown.
-import { HighlightStyle, StreamLanguage, syntaxHighlighting } from "@codemirror/language";
+import {
+  HighlightStyle,
+  StreamLanguage,
+  indentOnInput,
+  syntaxHighlighting,
+} from "@codemirror/language";
 import type { Extension } from "@codemirror/state";
 import { tags } from "@lezer/highlight";
+import { zeffIndent } from "./indent";
 import { start, tokens, type State, type Token } from "./zeff";
 
 interface Line {
@@ -41,6 +47,9 @@ const zeff = StreamLanguage.define<Line>({
   languageData: {
     commentTokens: { line: "//" },
     closeBrackets: { brackets: ["(", "[", "{", '"', "`"] },
+    // A closing bracket, or the dot of a chain, typed at the start of a line indents that line
+    // again (open decision #376, rule 10): nothing else is re-indented as one types.
+    indentOnInput: /^\s*(?:[)\]}]|\.)$/,
   },
   tokenTable: {
     keyword: tags.keyword,
@@ -65,7 +74,7 @@ const colours = HighlightStyle.define([
   { tag: tags.variableName, color: "var(--code-variable)" },
 ]);
 
-/** Zeff, read and coloured. */
+/** Zeff, read and coloured, and indented as it is typed. */
 export function zeffLanguage(): Extension {
-  return [zeff, syntaxHighlighting(colours)];
+  return [zeff, syntaxHighlighting(colours), zeffIndent(), indentOnInput()];
 }

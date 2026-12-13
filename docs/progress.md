@@ -80,51 +80,9 @@ Opened on the owner's word, planned (`docs/releases/0.3.2.md`, 16 steps) and bui
 
 **For the owner to decide.** Nothing.
 
-## 12 December 2026: release 0.4, step 2: the engine of Zeff 0.10.0
+## 12 December 2026: release 0.4, steps 2 to 5 (folded)
 
-**Done, step 2 `[engine]`** (on the owner's word, "Continue with step 2"). The worker is on the released Zeff 0.10.0 (`v0.10.0`, commit `80a8f9f7`), carried as 0.9.0 was: the pins moved, the released command line built, every kept output made again by it and read, the tests brought to it. The app now shows 282 functions in 14 packages, 154 codes and 5 datasets. Help follows the engine, which from this release gives one page a function: a name with several functions opens a chooser (`plot` has three: of a frame, of a result, of a causal graph), the references are read line by line as the engine writes them, and most pages open with *In brief*. A causal graph drawn in a script is a figure under its statement, held byte for byte to the command line's file. The app reads no scene, so none is taken (the one thing done otherwise than the plan wrote). All of it is in `docs/decisions.md`.
-
-**Green.** The whole routine here, in both browsers: 762 unit tests; 1,068 browser tests passed and 4 skipped by design; the eleven samples identical, `causal_graph` among them; the nine address checks against the built app. Measured against R4: the engine travels as 3,384,521 bytes (3,069,812 on 0.9.0, 10 per cent more), 3,402 kB of the 5,000 allowed with its script; a cold start 61 ms of 1,000; the first start at an address on this Mac 338 ms.
-
-**For the owner to know.** (1) The engine grew by a tenth, for its three new packages; it is well inside its limit. (2) Searching Help for `plot` lists the frame's and the result's functions before the causal graph's: a name's functions are in the engine's order of packages, which leaves every order of 0.9.0 as it was. (3) Two of the engine's wordings read oddly and are shown as the engine gives them: the quantile of a distribution is "quantile · of values", as is a function of either of two fits. (4) The routine first failed twice for a reason outside the work: the Mac was on its battery at 2 per cent and had slowed itself. It ran green at once with the charger connected.
-
-**For the coordinating session.** The two wordings of "called on" (`Dist` looked for where the type is `Distribution`; a union of fits); the hover on `normal(0, 1).quantile(0.5)` giving the frame's page; the R name of `dag` still marked as from the catalogue. Section 15 and the register stand as recorded at step 1.
-
-**Next.** Step 3 `[function]`, the release's methods in the app — model 2 · high. For step 27: the page "Finding help" says a few names are two functions, and `plot` is now three.
-
-**For the owner to decide.** Nothing.
-
-## 12 December 2026: release 0.4, step 3: the release's methods in the app
-
-**Done, step 3 `[function]`** (on the owner's word, "Continue with step 3"). Most of the step came with the engine: a causal graph runs, a fit checked against it warns (W0510, W0511) at the check's line, its drawing stands under its statement and in Plots and saves as any plot, completion after `g.` lists a graph's methods, and Help has the new packages with their examples run in the page. Two things are added. The editor reads a graph's block across its lines: `latent` and `selected` are coloured as the block's words, `--` as its link, its names as nodes, in the editor and in Help's examples. Inside a block the completion list offers the graph's nodes and its two words, where it offered every function, none of which can stand there.
-
-**Green.** The whole routine in both browsers: 766 unit tests; 1,080 browser tests passed and 4 skipped by design; the eleven samples identical; the nine address checks. The graph saved from Plots is, byte for byte, the file the released command line writes, in SVG, PDF and PNG.
-
-**Next.** Step 4 `[function]`, Help's methods and language from the engine — model 2 · high.
-
-**For the owner to decide.** Nothing.
-
-## 12 December 2026: release 0.4, step 4: Help's methods and language from the engine
-
-**Done, step 4 `[function]`** (on the owner's word, "Continue with step 4"). Help's Home opens its topics with **Methods** (98 methods in 17 topics) and **The language** (18 pages), each a card with its count and a sentence; Topics has the two sections, the methods folding by topic. A method's page and a page of the language are the engine's, set from the parts it gives: the call, what it is, its example on a shipped dataset run in the page, what it uses (each function a link), how R and Stata write it, and the methods it leads on to; the language's pages likewise, with their rules and their functions. The search finds both, a page of the language by its words too (`while`, `NA`), and F1 on `for` in a script opens its page.
-
-**Green.** The whole routine in both browsers: 782 unit tests; 1,088 browser tests passed and 4 skipped by design; the eleven samples identical; the nine address checks. Every one of the engine's 98 methods and 18 pages of the language opens, and the example of each prints what its page says.
-
-**Next.** Step 5 `[engine]`, plots drawn in `screen` — model 1 · high. For step 27: the page "Finding help" to say that Help has the methods and the language.
-
-**For the owner to decide.** Nothing.
-
-## 12 December 2026: release 0.4, step 5: plots drawn in `screen`
-
-**Done, step 5 `[engine]`** (on the owner's word, "Continue with step 5 and immediately after that step 6 and then stop"). Every plot whose script names no theme is shown in the theme `screen`, light or dark as the app is: under its statement, in Plots and its strip, in Compare, in a popped window and under an example of Help. When the switch turns, each figure is laid out again by the engine from the plot it kept, in about 55 ms, with nothing run. A plot whose script names a theme is shown in it, on its own ground. Save offers `screen, as shown` first and `journal, for print` beside it, and its statement names the theme (`shape.theme(screen).export(…)`); a file is always the light form; `export` in a script is unchanged. After a statement run alone the figures are in `screen` too, by one run as before. The worker chooses the theme, since the engine knows whether a script names one (`docs/decisions.md`).
-
-**Green.** The whole routine in both browsers, at its first run: 788 unit tests; 1,100 browser tests passed and 4 skipped by design; the eleven samples identical; the nine address checks. The figures shown and the files saved in `screen` are, byte for byte, those the released command line 0.10.0 writes (twelve digests kept).
-
-**Shown to the owner.** Two pictures of the Plots place, light and dark, with the step's closing note.
-
-**Next.** Step 6 `[engine]`, every script's latest run kept, in Plots — model 1 · high. For step 27: the page "The Plots place" to say the theme and Save's choice.
-
-**For the owner to decide.** Nothing.
+Step 2 `[engine]` carried the released Zeff 0.10.0 (`v0.10.0`, `80a8f9f7`): 282 functions in 14 packages, 154 codes, 5 datasets; Help one page a function, with a chooser for a name of several (`plot` has three); a causal graph drawn under its statement; the engine 10 per cent larger, well inside its limit. Step 3 `[function]` brought the release's methods into the app: a graph's block read across its lines in the editor and in Help, and completion inside a block offering its nodes and its two words. Step 4 `[function]` gave Help's Home **Methods** (98 in 17 topics) and **The language** (18 pages), set from the engine's parts with examples run in the page, found by the search and by F1. Step 5 `[engine]` drew every plot whose script names no theme in `screen`, light or dark as the app is, laid out again by the engine when the switch turns, with Save offering `screen, as shown` and `journal, for print`. Each step ended green (788 unit tests and 1,100 browser tests at step 5; the eleven samples identical; the nine address checks). For the coordinating session: the two wordings of "called on", the hover on `normal(0, 1).quantile(0.5)`, and the R name of `dag`, as recorded at step 2. For step 27: "Finding help" to say that `plot` is three functions and that Help has the methods and the language; "The Plots place" to say the theme and Save's choice.
 
 ## 13 December 2026: release 0.4, step 6: every script's latest run kept, in Plots
 
@@ -185,6 +143,16 @@ Opened on the owner's word, planned (`docs/releases/0.3.2.md`, 16 steps) and bui
 **Shown to the owner.** Pictures: the five suggestions of the wages file read from its CSV, a yes / no after Accept, and the panel's card.
 
 **Next.** Step 11 `[function]`, indenting as one types — model 2 · medium.
+
+**For the owner to decide.** Nothing.
+
+## 13 December 2026: release 0.4, step 11: indenting as one types
+
+**Done, step 11 `[function]`** (#376, rule 10; the owner: "Continue with step 11", on Opus 5.5 at high effort, which he kept). After Return, a new line in a script is indented as the line above asks: one level deeper after an opening bracket, a comma, an operator or `=`; a dot typed at a line's start puts it one level in as the next step of a chain, and a closing bracket typed there takes it back to the line that opened the bracket; otherwise the line above's indentation is kept. Only the line being typed is indented: nothing formats the script by itself, and a pasted text is left as pasted. The help page Keyboard shortcuts says it. Decisions: four points in `docs/decisions.md`.
+
+**Green.** The whole routine in both browsers: 858 unit tests; 1,154 browser tests passed and 4 skipped by design; the eleven samples identical; the nine address checks.
+
+**Next.** Step 12 `[engine]`, errors on the line — model 1 · high.
 
 **For the owner to decide.** Nothing.
 

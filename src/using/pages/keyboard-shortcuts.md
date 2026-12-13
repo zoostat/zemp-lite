@@ -21,6 +21,7 @@ The sign ⌃ is the Control key itself, on every computer.
 - <kbd>⇧F1</kbd>: show the card of the function the cursor is on, as resting the pointer on its name does: what it does, its usage, and what it matches in R and Stata. <kbd>Esc</kbd> takes the card away.
 - <kbd>⌃Space</kbd>: open the list of names that fit what is typed. It opens by itself after two letters of a name, and after the dot that follows a name. <kbd>↑</kbd> and <kbd>↓</kbd> choose, <kbd>Tab</kbd> or <kbd>↵</kbd> takes the name marked, and <kbd>Esc</kbd> closes the list.
 - <kbd>Tab</kbd> indents, where no list is open. To leave the script by the keyboard, press <kbd>Esc</kbd> and then <kbd>Tab</kbd>.
+- <kbd>↵</kbd>: a new line, indented as the line above asks. After a line that ends with an opening bracket, a comma, an operator or an equals sign, the new line starts one level in, four spaces deeper than its statement; otherwise it keeps the indentation of the line above. A dot typed at the start of a line puts it one level in, as the next step of a chain, and a closing bracket typed there takes it back to the line that opened the bracket. Only the line being typed is indented: nothing else in the script is changed.
 
 A bracket or a quote typed in the script, or in the console line, is closed after the cursor; typing its closing half steps over it. `Close brackets and quotes as typed`, in the list of commands, switches this off and on again, and the choice is kept in this browser.
 
