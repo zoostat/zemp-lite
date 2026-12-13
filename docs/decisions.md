@@ -4582,3 +4582,13 @@ Open decision #298, points 1 to 5, as the owner's mockup draws it (`zemp-lite-pl
 **10. The foot after a refused Run** still counts the errors the run itself named, which is the first thing the engine could not accept; the check of the lines goes on and may mark more (the specification's sample script: one in what the run said, three red lines). The foot's count is step 13's (rule 7).
 
 **11. The way back from Help.** The page of a code opened from a red line says "Back to line 2 of main.zeff, where the check found Z0103", and the way back stands until a run is made.
+
+## 13 December 2026: the owner's answer: a statement that fails in a run is shown on its line too
+
+Asked after step 12 whether a statement that fails during a run (a missing data file, say) should also be shown as a red line with **Show error**, instead of the block that opens under it, the owner said: "Yes, red line too".
+
+**What it means.** An error a run reports for a statement of this script is shown as the check's errors are (#377, rules 1 to 3 and 5 to 8): the line tinted faint red, the dot, the underline at the engine's place, **Show error** in the notes column opening the engine's message, its help and the link to the code's page, and **Fold** while open. Nothing opens by itself: the failed statement's block, which today always opens and which **Fold all** leaves open, is no longer drawn for its error. What the statement printed before it failed, if anything, stays its output under the line, as any statement's. The statements after it keep their `not run` notes, and the foot keeps "stopped at line N". The red goes when the line is edited, as a check's does, and the next run says whether it is still wrong.
+
+**Where it is placed.** In step 13, with the warnings of a run on their lines: both take what a run says of a statement to its line, by the machinery of step 12, so building them apart would build that path twice. The step's tag and recommendation stay `[function]`, model 2 · high: the work follows the pattern step 12 laid down.
+
+**For the coordinating session.** Rule 4 of #377 reads "Warnings come from a run; errors from the check". The owner's answer adds a run's error for a statement to the errors shown on the line; the register's entry should say so.

@@ -166,4 +166,4 @@ Step 2 `[engine]` carried the released Zeff 0.10.0 (`v0.10.0`, `80a8f9f7`): 282 
 
 **Next.** Step 13 `[function]`, warnings on the line, the foot's count and F8 — model 2 · high.
 
-**For the owner to decide.** Whether a statement that fails during a run should be shown on its line as well (decisions, point 9); today it keeps its block under it.
+**For the owner to decide.** Nothing. He answered the question this entry first left open: a statement that fails in a run is a red line too ("Yes, red line too"), placed in step 13.
