@@ -49,8 +49,27 @@ describe("the view state of a project", () => {
         wages: { where: "year >= 2010", sort: { variable: "wage", desc: true }, search: "" },
         w2010: { where: "", sort: null, search: "Mining" },
       },
+      putOff: { "scripts/main.zeff\nw": ["female:yes / no", "firm:a code"] },
     };
     expect(readViews(writeViews(state))).toEqual(state);
+  });
+
+  it("reads the suggested kinds put off for each frame, and passes over what is no list of them", () => {
+    const read = readViews(
+      JSON.stringify({
+        version: 7,
+        data: {
+          putOff: {
+            "scripts/main.zeff\nw": ["female:yes / no", "female:yes / no", 3, "firm:a code"],
+            other: "firm",
+            none: [],
+          },
+        },
+      }),
+    );
+    expect(read.data.putOff).toEqual({
+      "scripts/main.zeff\nw": ["female:yes / no", "firm:a code"],
+    });
   });
 
   it("reads each frame's view in the data viewer, and passes over one it cannot read", () => {
@@ -254,6 +273,7 @@ describe("the view state of a project", () => {
     expect(read.data.frame).toBe("w2010");
     expect(read.data.variable).toBe("wage");
     expect(read.data.hidden).toEqual({ w2010: ["firm"] });
+    expect(read.data.putOff).toEqual({});
     expect(JSON.parse(writeViews(read))).toMatchObject({
       version: 7,
       panes: { data: { variables: true } },

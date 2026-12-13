@@ -173,3 +173,18 @@ Opened on the owner's word, planned (`docs/releases/0.3.2.md`, 16 steps) and bui
 **Next.** Step 10 `[function]`, suggested kinds — model 1 · high.
 
 **For the owner to decide.** Nothing.
+
+## 13 December 2026: release 0.4, step 10: suggested kinds
+
+**Done, step 10 `[function]`** (#305, points 1 to 3). For a variable that carries no label, value labels, category or measurement level, the app asks the carried engine a few counts (values present, distinct values, least and greatest, texts that read as dates, the distinct pairs of a unit and a time) and applies the entry's rules: yes / no, a category, a code, the unit and the time of a panel, dates held as text; a measurement is given none, and its card says what was seen. In Variables: the band over the dictionary, the column **Suggested** (kept at the table's right edge), the filter **Suggestions N**; in the card, the reason, the statement, **Accept** (for a yes / no after its two words, then **Write into the script**), written as step 9 writes an edit, and **Not now**, kept with the project. A code's card and summary are without its mean. A frame that carries its labels looks as before. The help page The Data place has a section on it. Decisions: six points in `docs/decisions.md`, the sixth for the coordinating session (what the engine's `suggest_kinds` must agree with).
+
+**Found on the engine of 0.10.0.** Value labels on a Float are refused (Z0401), so a 0/1 column stored as Float is made whole numbers in the same statement before it is labelled.
+
+**Green.** The whole routine in both browsers: 848 unit tests; 1,146 browser tests passed and 4 skipped by design; the eleven samples identical; the nine address checks.
+
+**Shown to the owner.** Pictures: the five suggestions of the wages file read from its CSV, a yes / no after Accept, and the panel's card.
+
+**Next.** Step 11 `[function]`, indenting as one types — model 2 · medium.
+
+**For the owner to decide.** Nothing.
+

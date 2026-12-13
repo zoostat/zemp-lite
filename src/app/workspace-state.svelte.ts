@@ -2823,6 +2823,22 @@ export class Workspace {
     this.#keep();
   }
 
+  /** The suggested kinds of a frame put off by **Not now**, each by its variable and kind. */
+  putOffOf(frame: KeptFrame): string[] {
+    return keptFor(this.views.data.putOff, frame) ?? [];
+  }
+
+  /**
+   * **Not now**, on a suggested kind (open decision #305, point 3): the suggestion is hidden
+   * for the project, as view state; the frame and the script are as they were.
+   */
+  putOff(frame: KeptFrame, keys: string[]): void {
+    const all = [...this.putOffOf(frame), ...keys];
+    const kept = all.filter((one, at) => all.indexOf(one) === at);
+    this.views.data.putOff = keptAs(this.views.data.putOff, frame, kept);
+    this.#keep();
+  }
+
   /** Choose a variable for the data viewer's inspector. */
   /**
    * Choose a variable of the frame shown, or none. A variable chosen (a column's header

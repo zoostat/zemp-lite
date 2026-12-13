@@ -72,6 +72,12 @@ export interface ViewState {
     variable: string | null;
     hidden: Record<string, string[]>;
     shown: Record<string, View>;
+    /**
+     * For each frame, the suggested kinds put off by **Not now** (open decision #305, point
+     * 3; release 0.4, step 10), each by its variable and its kind: hidden for the project,
+     * and nothing else changed.
+     */
+    putOff: Record<string, string[]>;
   };
   /**
    * The Topics pane of Help (#211): the sections the reader folded or unfolded, by their
@@ -184,7 +190,7 @@ export function usual(): ViewState {
     },
     right: { width: RIGHT_WIDTH.usual },
     script: { unfolded: {} },
-    data: { frame: null, variable: null, hidden: {}, shown: {} },
+    data: { frame: null, variable: null, hidden: {}, shown: {}, putOff: {} },
     help: { topics: {} },
     paper: { open: null, share: PAGE_SHARE.usual, size: "fit" },
     others: {},
@@ -295,6 +301,15 @@ export function readViews(text: string | null): ViewState {
         if (Array.isArray(names)) {
           const kept = [...new Set(names.filter((one): one is string => typeof one === "string"))];
           if (kept.length > 0) state.data.hidden[frame] = kept;
+        }
+      }
+    }
+    const putOff = data["putOff"];
+    if (typeof putOff === "object" && putOff !== null && !Array.isArray(putOff)) {
+      for (const [frame, keys] of Object.entries(putOff as Record<string, unknown>)) {
+        if (Array.isArray(keys)) {
+          const kept = [...new Set(keys.filter((one): one is string => typeof one === "string"))];
+          if (kept.length > 0) state.data.putOff[frame] = kept;
         }
       }
     }

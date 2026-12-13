@@ -374,6 +374,63 @@ test("the data viewer's sort and condition are kept with the project, and nothin
   await expect.poll(() => scriptText(page)).toBe("let wages = dataset(wages)\n");
 });
 
+test("a suggested kind put off by Not now is kept with the project: after a reload and a run it is still put off, and the others stand", async ({
+  page,
+  press,
+}) => {
+  // (Release 0.4, step 10; open decision #305, point 3.) Two numbers of 0 and 1 made by the
+  // script, which carry no labels: each is suggested as yes / no.
+  await page.goto("/");
+  await press(page.getByRole("button", { name: "New project" }));
+  await page.getByLabel("The name of the new project").fill("Suggested");
+  await press(page.getByRole("button", { name: "Create" }));
+  await expect(page).toHaveURL(/#\/p\/suggested$/);
+  const script = "let w = dataset(wages).add(member = union + 0, woman = female + 0)\n";
+  await write(page, script);
+  await expect(page.getByText("saving")).toHaveCount(0);
+  await expect(page.getByRole("status")).toHaveText(READY);
+  const places = page.getByRole("navigation", { name: "Places" });
+  const pane = page.getByRole("region", { name: "Variables" });
+  const kind = (name: string) =>
+    pane
+      .locator(`[data-testid="dictionary-row"][data-name="${name}"]`)
+      .getByTestId("dictionary-suggested");
+  const chip = pane.getByRole("button", { name: /^Suggestions/ });
+  const toVariables = async () => {
+    await press(page.getByRole("button", { name: "Run", exact: true }));
+    await expect(page.getByRole("status")).toHaveText("done");
+    await press(places.getByRole("button", { name: "Data" }));
+    if (!(await pane.isVisible())) {
+      await press(
+        page
+          .getByRole("toolbar", { name: "Data: its panes and its controls" })
+          .getByRole("button", { name: "Variables", exact: true }),
+      );
+    }
+    await expect(pane.getByTestId("dictionary-row")).toHaveCount(13, { timeout: 20_000 });
+  };
+  await toVariables();
+  await expect(chip).toHaveText("Suggestions 2", { timeout: 30_000 });
+  await expect(kind("member")).toHaveText("yes / no");
+  await press(pane.getByRole("button", { name: "member", exact: true }));
+  await press(
+    page.getByTestId("variable-suggested").getByRole("button", { name: "Not now", exact: true }),
+  );
+  await expect(chip).toHaveText("Suggestions 1");
+  await expect(kind("member")).toHaveText("—");
+  await page.waitForTimeout(1500);
+
+  await page.reload();
+  await expect(page.getByRole("status")).toHaveText(READY);
+  await toVariables();
+  await expect(chip).toHaveText("Suggestions 1", { timeout: 30_000 });
+  await expect(kind("member")).toHaveText("—");
+  await expect(kind("woman")).toHaveText("yes / no");
+  // The script is as it was: Not now wrote nothing into it.
+  await press(places.getByRole("button", { name: "Script" }));
+  await expect.poll(() => scriptText(page)).toBe(script);
+});
+
 test("what a run writes is brought into the project: in the Project pane, in the browser's storage, and there after a reload", async ({
   page,
   press,

@@ -155,6 +155,24 @@ const SCREENS: Record<
     await press(variables.getByRole("button", { name: "industry", exact: true }));
     await expect(page.getByTestId("variable-edits")).toContainText("Levels");
     await see();
+    // A plain file, read back with nothing but its names and values, for the suggested kinds.
+    await press(places(page).getByRole("button", { name: "Script" }));
+    await write(
+      page,
+      'dataset(wages).save("output/wages_plain.csv")\nlet w = import("output/wages_plain.csv")',
+    );
+    await run(page, press);
+    await press(places(page).getByRole("button", { name: "Data" }));
+    await expect(variables.getByTestId("suggestions-band")).toBeVisible({ timeout: 30_000 });
+    await see();
+    // A yes or no: its card, and after Accept the two words it asks for.
+    await press(variables.getByRole("button", { name: "female", exact: true }));
+    const suggested = page.getByTestId("variable-suggested");
+    await expect(suggested).toBeVisible();
+    await see();
+    await press(suggested.getByRole("button", { name: "Accept", exact: true }));
+    await expect(suggested.getByRole("textbox", { name: "What 1 means" })).toBeVisible();
+    await see();
   },
   "the-plots-place": async (page, press, see) => {
     await scratch(page, press);

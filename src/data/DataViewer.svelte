@@ -38,6 +38,20 @@
     type Now,
     type Placed,
   } from "./edits";
+  import {
+    countOf,
+    countOfSuggestions,
+    isCode,
+    keyOf,
+    kindsAsked,
+    noSuggestion,
+    pairsAsked,
+    seenOf,
+    statementOf,
+    suggest,
+    type Seen,
+    type Suggestion,
+  } from "./kinds";
   import type { Workspace } from "../app/workspace-state.svelte";
   import type { Bars, Rows, Variable } from "../engine/messages";
   import { counted } from "../margin/notes";
@@ -202,41 +216,6 @@
       .map((variable, at) => ({ variable, at }))
       .filter(({ variable }) => !hidden.includes(variable.name)),
   );
-  // The dictionary (#266, the row Variables): Find over names and labels, and the chips.
-  let finding = $state("");
-  type Chip = "all" | "number" | "labelled" | "category" | "missing";
-  let chip = $state<Chip>("all");
-  const inChip = (one: Variable, which: Chip) =>
-    which === "all" || (which === "missing" ? one.missing > 0 : sortOf(one) === which);
-  const chips = $derived(
-    (
-      [
-        ["all", "All"],
-        ["number", "Numbers"],
-        ["labelled", "Labelled"],
-        ["category", "Categories"],
-        ["missing", "With missing"],
-      ] as [Chip, string][]
-    ).map(([which, words]) => ({
-      which,
-      words,
-      count: (first?.variables ?? []).filter((one) => inChip(one, which)).length,
-    })),
-  );
-  const found = (text: string) => text.toLowerCase().includes(finding.trim().toLowerCase());
-  const listed = $derived(
-    (first?.variables ?? []).filter(
-      (one) => inChip(one, chip) && (found(one.name) || found(one.label)),
-    ),
-  );
-  /** A name or a label cut where Find matched it, for the match to be marked. */
-  function marked(text: string): [string, string, string] {
-    const wanted = finding.trim().toLowerCase();
-    const at = wanted === "" ? -1 : text.toLowerCase().indexOf(wanted);
-    return at < 0
-      ? [text, "", ""]
-      : [text.slice(0, at), text.slice(at, at + wanted.length), text.slice(at + wanted.length)];
-  }
   /** The panel the frame is, from its header: its unit and its time, for the role of each. */
   const panel = $derived(panelOf(first?.header ?? ""));
   const roleOf = (name: string) =>
@@ -250,6 +229,152 @@
     if (/^Category\b/.test(one.type) && one.bars?.levels !== undefined)
       return `${counted(one.bars.levels.length)} levels`;
     return "";
+  }
+
+  // Suggested kinds (open decision #305, points 1 to 3; release 0.4, step 10). The engine is
+  // asked a few counts of each variable that carries no label, value labels, category or
+  // measure, and the entry's rules are applied to them (`kinds.ts`): a suggestion is shown
+  // with what was seen and the statement that would make it so, and changes nothing. Asked of
+  // the whole frame when the dictionary or a card is shown, and again when the run changes.
+  let kinds = $state<{ suggestions: Suggestion[]; seen: Record<string, Seen> } | null>(null);
+  const kindsWanted = $derived(variablesShown || workspace.views.data.variable !== null);
+  const kindsAsking = $derived(
+    frame === null || first === null || !kindsWanted
+      ? null
+      : JSON.stringify([frame.name, frame.script, madeAt, first.variables.length, panel !== null]),
+  );
+  $effect(() => {
+    const now = kindsAsking;
+    kinds = null;
+    if (now === null) return;
+    const [of, script, , , isPanel] = JSON.parse(now) as [string, string, number, number, boolean];
+    const asked = kindsAsked(
+      of,
+      untrack(() => first?.variables ?? []),
+      untrack(() => panel),
+    );
+    if (asked.each.length === 0) {
+      kinds = { suggestions: [], seen: {} };
+      return;
+    }
+    let old = false;
+    void (async () => {
+      const first = await workspace.askAfter(
+        [asked.rows, ...asked.each.flatMap((one) => one.statements)],
+        script,
+      );
+      if (old) return;
+      const printed = [...first.printed];
+      const rows = countOf(printed.shift() ?? "") ?? 0;
+      const seen = asked.each.map((one) =>
+        seenOf(
+          one,
+          one.statements.map(() => printed.shift() ?? ""),
+        ),
+      );
+      // A panel: the pairs of a unit and a time, each counted by its distinct rows.
+      const pairs = pairsAsked(of, seen, rows, isPanel);
+      const counts =
+        pairs.length === 0
+          ? []
+          : (
+              await workspace.askAfter(
+                pairs.map((pair) => pair.statement),
+                script,
+              )
+            ).printed;
+      if (old) return;
+      kinds = {
+        suggestions: suggest(
+          seen,
+          pairs.map((pair, at) => ({ ...pair, count: countOf(counts[at] ?? "") })),
+          rows,
+        ),
+        seen: Object.fromEntries(seen.map((one) => [one.name, one])),
+      };
+    })().catch(() => {
+      if (!old) kinds = { suggestions: [], seen: {} };
+    });
+    return () => {
+      old = true;
+    };
+  });
+  /** The suggestions shown: those not put off by **Not now**, a panel's two together. */
+  const putOff = $derived(frame === null ? [] : workspace.putOffOf(frame));
+  const suggestions = $derived.by((): Suggestion[] => {
+    const all = kinds?.suggestions ?? [];
+    const off = (one: Suggestion) => putOff.includes(keyOf(one));
+    const panelOff = all.some((one) => one.unit !== null && off(one));
+    return all.filter((one) => !(one.unit !== null ? panelOff : off(one)));
+  });
+  const suggestionOf = (name: string): Suggestion | null =>
+    suggestions.find((one) => one.variable === name) ?? null;
+  /** A code, or a panel's unit that is one: its mean has no meaning, and is not shown. */
+  function asCode(name: string): Seen | null {
+    const suggestion = suggestionOf(name);
+    const seen = kinds?.seen[name];
+    if (suggestion === null || seen === undefined) return null;
+    return suggestion.kind === "a code" || (suggestion.kind === "panel unit" && isCode(seen))
+      ? seen
+      : null;
+  }
+
+  // The dictionary (#266, the row Variables): Find over names and labels, and the chips.
+  let finding = $state("");
+  type Chip = "all" | "number" | "labelled" | "category" | "missing" | "suggested";
+  let chip = $state<Chip>("all");
+  const inChip = (one: Variable, which: Chip) =>
+    which === "all" ||
+    (which === "missing"
+      ? one.missing > 0
+      : which === "suggested"
+        ? suggestionOf(one.name) !== null
+        : sortOf(one) === which);
+  const chips = $derived(
+    (
+      [
+        ["all", "All"],
+        ["number", "Numbers"],
+        ["labelled", "Labelled"],
+        ["category", "Categories"],
+        ["missing", "With missing"],
+      ] as [Chip, string][]
+    )
+      .map(([which, words]) => ({
+        which,
+        words,
+        count: (first?.variables ?? []).filter((one) => inChip(one, which)).length,
+      }))
+      // **Suggestions N** (#305, point 3), where the frame has any: a panel is one of them.
+      .concat(
+        suggestions.length === 0
+          ? []
+          : [
+              {
+                which: "suggested" as Chip,
+                words: "Suggestions",
+                count: countOfSuggestions(suggestions),
+              },
+            ],
+      ),
+  );
+  // The last suggestion accepted or put off: the dictionary shows every variable again.
+  $effect(() => {
+    if (chip === "suggested" && kinds !== null && suggestions.length === 0) chip = "all";
+  });
+  const found = (text: string) => text.toLowerCase().includes(finding.trim().toLowerCase());
+  const listed = $derived(
+    (first?.variables ?? []).filter(
+      (one) => inChip(one, chip) && (found(one.name) || found(one.label)),
+    ),
+  );
+  /** A name or a label cut where Find matched it, for the match to be marked. */
+  function marked(text: string): [string, string, string] {
+    const wanted = finding.trim().toLowerCase();
+    const at = wanted === "" ? -1 : text.toLowerCase().indexOf(wanted);
+    return at < 0
+      ? [text, "", ""]
+      : [text.slice(0, at), text.slice(at, at + wanted.length), text.slice(at + wanted.length)];
   }
 
   // The summary column (#266; #306 and the owner's answer of 12 December 2026 for the shares):
@@ -546,8 +671,11 @@
   // frame (the plan's finding 9.9). Asked of the engine when an edit begins and when the
   // script's text changes; `undefined` while it is asked.
   let scriptNow = $state<Placed[] | null | undefined>(undefined);
+  /** The suggestion of the variable whose card is open, and the statement it would write. */
+  const suggested = $derived(inspected === null ? null : suggestionOf(inspected.name));
+  const placing = $derived(editing !== null || (suggested !== null && suggested.kind !== "a code"));
   $effect(() => {
-    const script = editing === null || frame === null ? null : frame.script;
+    const script = !placing || frame === null ? null : frame.script;
     if (script === null) {
       scriptNow = undefined;
       return;
@@ -596,6 +724,49 @@
     // Said by the button only where the browser let the text be copied; where it did not,
     // the row says so in its own words.
     copiedEdit = copied === what;
+  }
+  // A suggestion's card: **Accept** writes its statement as an edit's is written, and **Not
+  // now** hides it for the project. For a yes or no, Accept first asks what 0 and 1 mean, with
+  // no and yes standing in, and then reads **Write into the script**.
+  let accepting = $state<{ key: string; no: string; yes: string } | null>(null);
+  $effect(() => {
+    const key = suggested === null ? null : keyOf(suggested);
+    const held = untrack(() => accepting);
+    if (held !== null && held.key !== key) accepting = null;
+  });
+  const suggestedStatement = $derived(
+    suggested === null || frame === null
+      ? null
+      : statementOf(
+          frame.name,
+          suggested,
+          accepting === null ? undefined : [accepting.no, accepting.yes],
+        ),
+  );
+  const wordsWanted = $derived(
+    accepting !== null && (accepting.no.trim() === "" || accepting.yes.trim() === ""),
+  );
+  async function accept(): Promise<void> {
+    if (suggested === null || frame === null || suggestedStatement === null) return;
+    if (suggested.kind === "yes / no" && accepting === null) {
+      accepting = { key: keyOf(suggested), no: "no", yes: "yes" };
+      return;
+    }
+    if (place === null || !writable || wordsWanted) return;
+    const statement = suggestedStatement;
+    const { script } = frame;
+    const { after } = place;
+    accepting = null;
+    await workspace.addAfter(script, after, statement);
+  }
+  function notNow(): void {
+    if (suggested === null || frame === null) return;
+    workspace.putOff(
+      frame,
+      suggested.unit !== null && suggested.time !== null
+        ? [`${suggested.unit}:panel unit`, `${suggested.time}:panel time`]
+        : [keyOf(suggested)],
+    );
   }
   function moveLevel(at: number, by: number): void {
     if (editing === null || editing.edit.kind !== "levels") return;
@@ -668,7 +839,11 @@
       if (kind.moment) rows.push(["min", one("least")], ["max", one("greatest")]);
     }
     if (one("distinct") !== "") rows.push(["distinct values", one("distinct")]);
-    return rows.filter(([, cell]) => cell !== "");
+    // A code's card leaves out its mean (#305, point 3), and its sd with it.
+    const code = inspected !== null && asCode(inspected.name) !== null;
+    return rows.filter(
+      ([name, cell]) => cell !== "" && !(code && (name === "mean" || name === "sd")),
+    );
   });
   /** What the engine said where a print is not the table or the values asked for. */
   const unread = $derived(
@@ -882,6 +1057,18 @@
         {/each}
       </span>
     </div>
+    {#if suggestions.length > 0}
+      {@const count = countOfSuggestions(suggestions)}
+      <!-- The band (#305, point 3): why kinds are suggested, and that nothing changes unseen. -->
+      <p class="band" data-testid="suggestions-band">
+        <span class="sg">suggested</span>
+        <span
+          ><b>Some variables here carry no labels, value labels or categories.</b> From their values
+          alone, Zemp Lite makes {count === 1 ? "one suggestion" : `${count} suggestions`}. Nothing
+          changes until you accept one, which writes its statement into the script for you to see.</span
+        >
+      </p>
+    {/if}
     <div class="dict-and-card">
       <div class="dict">
         <table aria-label="The variables of {first.name}" data-testid="dictionary">
@@ -895,6 +1082,7 @@
               <th scope="col">Measure</th>
               <th scope="col">Distribution</th>
               <th scope="col">Summary</th>
+              {#if suggestions.length > 0}<th scope="col" class="kind">Suggested</th>{/if}
             </tr>
           </thead>
           <tbody>
@@ -1007,10 +1195,19 @@
                   {/if}
                 </td>
                 <td class="sum" data-testid="dictionary-summary">
-                  {#if summaries === null}<span class="dash">…</span>{:else}{summaries[
-                      variable.name
-                    ] ?? ""}{/if}
+                  {#if summaries === null}<span class="dash">…</span
+                    >{:else if asCode(variable.name) !== null}distinct {counted(
+                      asCode(variable.name)?.distinct ?? 0,
+                    )}{:else}{summaries[variable.name] ?? ""}{/if}
                 </td>
+                {#if suggestions.length > 0}
+                  {@const suggestion = suggestionOf(variable.name)}
+                  <td class="kind" data-testid="dictionary-suggested">
+                    {#if suggestion === null}<span class="dash">—</span>{:else}<span class="sg"
+                        >{suggestion.kind}</span
+                      >{/if}
+                  </td>
+                {/if}
               </tr>
             {/each}
           </tbody>
@@ -1065,6 +1262,27 @@
         <span class="quiet-words">Press a column's head for its card</span>
       {/if}
     </p>
+  {/if}
+{/snippet}
+
+{#snippet whereAdded()}
+  <!-- Where a statement written here goes: after the statement that makes the frame. -->
+  {#if scriptNow === undefined}
+    …
+  {:else if !writable}
+    {scriptName} cannot be written to here: copy the statement.
+  {:else if place === null}
+    No statement of {scriptName} makes <span class="mono">{frame?.name}</span>: copy the statement,
+    and put it where it belongs.
+  {:else}
+    Added after line {place.after} of {scriptName}, where
+    <span class="mono">{frame?.name}</span> is made. Nothing changes until the script runs.
+    {#if place.before > 0}
+      {place.before === 1 ? "One statement" : `${place.before} statements`} above it
+      {place.before === 1 ? "reads" : "read"}
+      <span class="mono">{frame?.name}</span> as it was, and
+      {place.before === 1 ? "does" : "do"} not see the change.
+    {/if}
   {/if}
 {/snippet}
 
@@ -1219,22 +1437,8 @@
         <span class="quiet-words" role="status">{copiedEdit ? "Copied" : ""}</span>
       </div>
       <p class="saying" data-testid="edit-where">
-        {#if scriptNow === undefined}
-          …
-        {:else if !writable}
-          {scriptName} cannot be written to here: copy the statement.
-        {:else if place === null}
-          No statement of {scriptName} makes <span class="mono">{frame?.name}</span>: copy the
-          statement, and put it where it belongs.
-        {:else}
-          Added after line {place.after} of {scriptName}, where
-          <span class="mono">{frame?.name}</span> is made. Nothing changes until the script runs.
-          {#if place.before > 0}
-            {place.before === 1 ? "One statement" : `${place.before} statements`} above it
-            {place.before === 1 ? "reads" : "read"}
-            <span class="mono">{frame?.name}</span> as it was, and
-            {place.before === 1 ? "does" : "do"} not see the change.
-          {/if}
+        {@render whereAdded()}
+        {#if scriptNow !== undefined && writable && place !== null}
           {#if namedAfter.length > 0}
             {namedAfter.length === 1 ? "Line" : "Lines"}
             {listOf(namedAfter)} after it
@@ -1266,6 +1470,63 @@
           : ` · ${absent.share} %`}{/if}
     </dd>
   </dl>
+  {#if editing === null && kinds !== null}
+    {@const seen = kinds.seen[inspected.name]}
+    {#if suggested !== null}
+      <!-- A suggested kind (#305): what was seen, the statement that would make it so, and
+           the two buttons. Nothing changes until it is accepted. -->
+      <h4>Suggested</h4>
+      <div class="suggested" data-testid="variable-suggested">
+        <p><b>{suggested.title}</b> {suggested.reason}</p>
+        {#if accepting !== null}
+          {@const words = accepting}
+          <div class="words">
+            <label
+              ><span class="mono">0 =&gt;</span><input
+                type="text"
+                autocomplete="off"
+                aria-label="What 0 means"
+                value={words.no}
+                oninput={(event) => (words.no = event.currentTarget.value)}
+                use:first_field
+              /></label
+            >
+            <label
+              ><span class="mono">1 =&gt;</span><input
+                type="text"
+                autocomplete="off"
+                aria-label="What 1 means"
+                value={words.yes}
+                oninput={(event) => (words.yes = event.currentTarget.value)}
+              /></label
+            >
+          </div>
+        {/if}
+        {#if suggestedStatement !== null}
+          <pre class="mono writes" data-testid="suggested-statement">{suggestedStatement}</pre>
+        {/if}
+        <div class="edit-buttons">
+          {#if suggestedStatement !== null}
+            <button
+              class="word edged main"
+              disabled={place === null || !writable || wordsWanted}
+              onclick={() => void accept()}
+              >{accepting !== null ? "Write into the script" : "Accept"}</button
+            >
+          {/if}
+          <button class="word edged" onclick={notNow}>Not now</button>
+        </div>
+        {#if suggestedStatement !== null}
+          <p class="saying" data-testid="suggested-where">{@render whereAdded()}</p>
+        {/if}
+      </div>
+    {:else if seen !== undefined && !kinds.suggestions.some((one) => one.variable === inspected.name) && noSuggestion(seen) !== ""}
+      <h4>Suggested</h4>
+      <div class="suggested plain" data-testid="variable-unsuggested">
+        <p><b>No suggestion.</b> {noSuggestion(seen)}</p>
+      </div>
+    {/if}
+  {/if}
   {#if inspected.bars !== null && !identifier}
     {@const bars = inspected.bars}
     <h4>Distribution</h4>
@@ -1321,6 +1582,11 @@
           {/each}
         </tbody>
       </table>
+    {/if}
+    {#if asCode(inspected.name) !== null}
+      <p class="saying" data-testid="variable-code">
+        Its mean is not shown: a number that names something has no mean worth reading.
+      </p>
     {/if}
     {#if differing !== null}
       <p class="saying" data-testid="variable-differing">{differing}</p>
@@ -2511,6 +2777,104 @@
     margin-top: 2px;
     padding: 0 6px;
     width: max-content;
+  }
+  /* Suggested kinds: the band over the dictionary, the kind in its column, and the card's box. */
+  .sg {
+    background: color-mix(in srgb, var(--warning) 22%, var(--window));
+    border-radius: 4px;
+    color: var(--ink);
+    display: inline-block;
+    flex: none;
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 0 6px;
+    white-space: nowrap;
+  }
+  /* The column Suggested stays in sight where the table is wider than its place. */
+  .dict .kind {
+    background: var(--window);
+    box-shadow: inset 1px 0 0 var(--line);
+    position: sticky;
+    right: 0;
+  }
+  .dict thead th.kind {
+    z-index: 2;
+  }
+  .dict tr.sel td.kind {
+    background: var(--accent-soft);
+  }
+  .band {
+    align-items: baseline;
+    background: var(--warning-soft);
+    border-bottom: 1px solid var(--line);
+    color: var(--ink-2);
+    display: flex;
+    flex: none;
+    font-size: 13px;
+    gap: 10px;
+    line-height: 1.4;
+    margin: 0;
+    padding: 7px 14px;
+  }
+  .band b {
+    color: var(--ink);
+  }
+  .suggested {
+    border: 1px solid color-mix(in srgb, var(--warning) 55%, var(--line));
+    border-radius: 6px;
+    margin: 0 14px 4px;
+    padding: 8px 10px;
+  }
+  .suggested.plain {
+    border-color: var(--line);
+  }
+  .suggested p {
+    color: var(--ink-2);
+    font-size: 13px;
+    line-height: 1.45;
+    margin: 0 0 8px;
+  }
+  .suggested.plain p {
+    margin: 0;
+  }
+  .suggested p b {
+    color: var(--ink);
+  }
+  .suggested .word {
+    align-self: center;
+    margin: 0;
+  }
+  .suggested .saying {
+    margin: 0;
+  }
+  .suggested .words {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+  .suggested .words label {
+    align-items: center;
+    display: flex;
+    flex: 1;
+    font-size: 13px;
+    gap: 6px;
+    min-width: 0;
+  }
+  .suggested .words span {
+    flex: none;
+  }
+  .suggested .words input {
+    background: var(--window);
+    border: 1px solid var(--accent);
+    border-radius: 6px;
+    box-sizing: border-box;
+    color: var(--ink);
+    font: inherit;
+    font-size: 14px;
+    height: 28px;
+    min-width: 0;
+    padding: 0 7px;
+    width: 100%;
   }
   /* An edit: where it begins, its fields, and the statement it writes. */
   .starts {
