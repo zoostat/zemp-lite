@@ -105,7 +105,7 @@
      * undo takes back. Each asking is told apart by its count, and `oninserted` is told once
      * it is made, so that a request is carried out once.
      */
-    inserting?: { text: string; count: number } | null;
+    inserting?: { text: string; count: number; after?: number } | null;
     oninserted?: (count: number) => void;
     /** What the language server says of the text, as it says it: underlined where it says. */
     diagnostics?: Diagnostic[];
@@ -729,6 +729,21 @@
     if (view === null || asked === null || asked.count === inserted) return;
     inserted = asked.count;
     const state = view.state;
+    // An edit made in Variables names the line it goes after (release 0.4, step 9): it is
+    // written on a line of its own under that one, wherever the cursor is.
+    if (asked.after !== undefined) {
+      const under = state.doc.line(Math.max(1, Math.min(asked.after, state.doc.lines)));
+      const written = `\n${asked.text}`;
+      view.dispatch({
+        changes: { from: under.to, insert: written },
+        selection: { anchor: under.to + written.length },
+        scrollIntoView: true,
+        userEvent: "input.paste",
+      });
+      view.focus();
+      oninserted?.(asked.count);
+      return;
+    }
     const line = state.doc.lineAt(state.selection.main.head);
     const blank = line.text.trim() === "";
     const from = blank ? line.from : line.to;

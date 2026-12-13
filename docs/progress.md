@@ -159,3 +159,17 @@ Opened on the owner's word, planned (`docs/releases/0.3.2.md`, 16 steps) and bui
 **Next.** Step 9 `[engine]`, edits in Variables written as statements — model 1 · high.
 
 **For the owner to decide.** Nothing.
+
+## 13 December 2026: release 0.4, step 9: edits in Variables, written as statements
+
+**Done, step 9 `[engine]`** (the owner: "Continue with step 9 and 10 and stop"). A variable's name, its label, its value labels, its type and a category's levels are edited in its card, the same in both tabs, begun from the card's line **Edit** or from the label, the type or the values of its row in the dictionary. Nothing is changed there: the card shows the statement the edit writes (`rename`; `label`; `label` with a mapping of every code; `add` with `to`; `category` with `levels:`), with **Add to script**, **Copy** and **Cancel**. **Add to script** writes it after the last statement of the script, as it now stands, that makes the frame, as an ordinary edit that undo takes back, and shows the script there; nothing changes until the script runs. The card says which line it follows, counts the statements above it that read the frame as it was, and for a new name lists the later lines that still say the old one. Only the types the language converts to are offered. The decisions are in `docs/decisions.md` (13 December, step 9).
+
+**Found on the engine of 0.10.0, for the coordinating session.** `add(x = x.to(T))` and `add(x = category(x, levels:))` make the variable anew without its label, its unit or its value labels. The statement an edit writes puts the label back after it; the unit and the value labels cannot be written back, and the card says so.
+
+**Green.** The whole routine in both browsers: 833 unit tests; 1,138 browser tests passed and 4 skipped by design; the eleven samples identical; the nine address checks.
+
+**Shown to the owner.** Pictures of an edit: a label with its statement in the card, the script after **Add to script**, and a category's levels.
+
+**Next.** Step 10 `[function]`, suggested kinds — model 1 · high.
+
+**For the owner to decide.** Nothing.

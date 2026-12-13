@@ -1040,7 +1040,7 @@ export class Workspace {
   #reportsAsked = 0;
 
   /** A statement for the script's editor to put in at the cursor, until it is put in. */
-  inserting = $state<{ path: string; text: string; count: number } | null>(null);
+  inserting = $state<{ path: string; text: string; count: number; after?: number } | null>(null);
   #insertions = 0;
 
   /**
@@ -1078,6 +1078,46 @@ export class Workspace {
     this.reveal = { path, line, count: (this.reveal?.count ?? 0) + 1, top: false };
     this.#insertions += 1;
     this.inserting = { path, text: statements, count: this.#insertions };
+    return true;
+  }
+
+  /**
+   * The statements of a script as its text now stands, each by its lines and its text: where
+   * an edit made in Variables is to go (release 0.4, step 9). `null` where the script is not
+   * loaded or the engine cannot read it.
+   */
+  async statementsNow(
+    script: string,
+  ): Promise<{ line: number; end: number; text: string }[] | null> {
+    const buffer = this.buffers[script];
+    if (buffer === undefined || !buffer.loaded) return null;
+    const text = buffer.text;
+    try {
+      await this.engine.start();
+      const ranges = await this.engine.statements(script, text);
+      const lines = text.split("\n");
+      return ranges.map((one) => ({
+        line: one.line,
+        end: one.end,
+        text: lines.slice(one.line - 1, one.end).join("\n"),
+      }));
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * Add to script, in Variables (open decision #266, the row Edits in Variables): the edit's
+   * statement written on a line of its own after a line of the script, as one edit that undo
+   * takes back, and the script shown there. Nothing is run: the frame changes when the script
+   * next runs. `false` where the script cannot be written to.
+   */
+  async addAfter(path: string, after: number, statement: string): Promise<boolean> {
+    const buffer = this.buffers[path];
+    if (buffer === undefined || !buffer.loaded || buffer.readOnly) return false;
+    await this.open(path);
+    this.#insertions += 1;
+    this.inserting = { path, text: statement, count: this.#insertions, after };
     return true;
   }
 

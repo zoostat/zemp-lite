@@ -143,6 +143,18 @@ const SCREENS: Record<
     await press(variables.getByRole("button", { name: "Close the card" }));
     await expect(variables.getByTestId("dictionary")).toBeVisible();
     await see();
+    // A variable with value labels, for the edits its card offers, and one begun.
+    await press(variables.getByRole("button", { name: "female", exact: true }));
+    await expect(page.getByTestId("variable-edits")).toBeVisible();
+    await see();
+    await press(page.getByRole("button", { name: "Edit the label of female", exact: true }).last());
+    await expect(page.getByTestId("variable-edit")).toBeVisible();
+    await see();
+    await press(page.getByTestId("variable-edit").getByRole("button", { name: "Cancel" }));
+    // A category, for its levels.
+    await press(variables.getByRole("button", { name: "industry", exact: true }));
+    await expect(page.getByTestId("variable-edits")).toContainText("Levels");
+    await see();
   },
   "the-plots-place": async (page, press, see) => {
     await scratch(page, press);

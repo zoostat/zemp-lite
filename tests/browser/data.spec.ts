@@ -828,27 +828,36 @@ test("a date's properties are its rows, its least and its greatest, and its dist
   await expect(pane.getByTestId("variable-said")).toHaveCount(0);
 });
 
-test("the Variables pane is for looking: nothing in it changes a variable or offers the statement that would", async ({
+test("the card changes nothing: an edit is offered as a statement, and looking at a variable writes none", async ({
   page,
   press,
 }) => {
   await ran(page, press);
   const pane = variablesPane(page);
-  // A category, a whole number and a variable with labelled codes: in 0.2 each offered a
-  // change (of contrast, of type, of labels) to copy as a statement. None does now (#203).
+  // A category, a whole number and a variable with labelled codes. In 0.2 each offered a
+  // change to copy as a statement, and from 0.2.1 none (#203); from 0.4 the card offers its
+  // edits by name (#266, the row Edits in Variables), and nothing more until one is begun.
+  const offered: Record<string, string[]> = {
+    industry: ["Name", "Label", "Type", "Levels"],
+    educ: ["Name", "Label", "Type"],
+    union: ["Name", "Label", "Value labels", "Type"],
+  };
   for (const name of ["industry", "educ", "union"]) {
     await chooseVariable(page, press, name);
     await expect(pane.getByRole("heading", { name, exact: true })).toBeVisible();
-    await expect(pane.getByRole("combobox")).toHaveCount(0);
-    await expect(pane.getByRole("textbox")).toHaveCount(0);
-    await expect(pane.getByRole("button", { name: /copy/i })).toHaveCount(0);
-    // What it does offer: the way to Data and the card's ×, and the lines of the script.
     const card = pane.getByTestId("variable-card");
+    await expect(card.getByRole("combobox")).toHaveCount(0);
+    await expect(card.getByRole("textbox")).toHaveCount(0);
+    await expect(card.getByRole("button", { name: /copy|add to script/i })).toHaveCount(0);
+    // What it does offer: the way to Data and the card's ×, its edits, and the script's lines.
     await expect(card.getByRole("button").nth(0)).toHaveText("Show in Data ›");
     await expect(card.getByRole("button", { name: "Close the card" })).toHaveCount(1);
+    await expect(card.getByTestId("variable-edits").getByRole("button")).toHaveText(
+      offered[name] ?? [],
+    );
     await expect(
       card.getByRole("button").filter({ hasNotText: /^(Show in Data ›|×|line \d+)$/ }),
-    ).toHaveCount(0);
+    ).toHaveCount((offered[name] ?? []).length);
   }
   // The script is as it was: the place wrote nothing into it.
   await press(

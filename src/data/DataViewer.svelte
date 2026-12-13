@@ -8,8 +8,9 @@
   // can be kept to the rows of a condition, sorted by a variable and searched, each done by
   // the engine (step 14b); each header draws the variable's distribution as the engine bins
   // it; a range of cells can be copied as the engine wrote them; and Copy as Zeff (#114) puts
-  // on the clipboard the statement that gives what the view shows. Nothing here writes a
-  // statement into the script: the viewer is read-only.
+  // on the clipboard the statement that gives what the view shows. Nothing here changes a
+  // frame: an edit made in Variables (release 0.4, step 9) is the statement it writes, shown
+  // first and put into the script only when asked.
   import { tick, untrack } from "svelte";
   import { decimalsIn, withDecimals } from "./decimals";
   import { frameKey, type KeptFrame } from "./frames";
@@ -27,6 +28,16 @@
     summaryRows,
     type Said,
   } from "./dictionary";
+  import {
+    convertsTo,
+    notCarried,
+    placeFor,
+    refusal,
+    statementFor,
+    type Edit,
+    type Now,
+    type Placed,
+  } from "./edits";
   import type { Workspace } from "../app/workspace-state.svelte";
   import type { Bars, Rows, Variable } from "../engine/messages";
   import { counted } from "../margin/notes";
@@ -446,6 +457,161 @@
     const line = text.replace(/\s+/g, " ").trim();
     return line.length > 44 ? `${[line.slice(0, 42), " "].join("")}…` : line;
   };
+
+  // Edits in Variables (open decision #266, the row Edits in Variables; release 0.4, step 9).
+  // A variable's name, its label, its value labels, its type and a category's levels are
+  // edited in its card, the same in both tabs, begun there or from the variable's row in the
+  // dictionary. Each edit
+  // is the statement it writes (`edits.ts`), shown first; **Add to script** puts it after the
+  // statement that made the frame, and nothing changes until the script runs.
+  let editing = $state<{ frame: string; variable: string; edit: Edit } | null>(null);
+  const isCategory = (one: Variable) => /^Category\b/.test(one.type);
+  const nowOf = (one: Variable): Now => ({
+    label: one.label,
+    labels: hasLabels(one)
+      ? (one.codes ?? []).map((code) => ({ code: code.code, text: code.shown }))
+      : [],
+    levels: isCategory(one) ? (one.bars?.levels ?? []) : [],
+    ordered: one.ordered,
+  });
+  /** The edits a variable offers: each by its kind and the words of its button. */
+  function editsOf(one: Variable): { kind: Edit["kind"]; word: string; of: string }[] {
+    return [
+      { kind: "name" as const, word: "Name", of: "name" },
+      { kind: "label" as const, word: "Label", of: "label" },
+      ...(one.codes !== null
+        ? [{ kind: "labels" as const, word: "Value labels", of: "value labels" }]
+        : []),
+      ...(convertsTo(one.type).length > 0
+        ? [{ kind: "type" as const, word: "Type", of: "type" }]
+        : []),
+      ...(isCategory(one) && (one.bars?.levels?.length ?? 0) > 0
+        ? [{ kind: "levels" as const, word: "Levels", of: "levels" }]
+        : []),
+    ];
+  }
+  const offers = (one: Variable, kind: Edit["kind"]) =>
+    editsOf(one).some((offered) => offered.kind === kind);
+  /** Begin an edit of a variable, from its row or its card: its card is opened for it. */
+  function begin(one: Variable, kind: Edit["kind"]): void {
+    if (frame === null || !offers(one, kind)) return;
+    if (inspected?.name !== one.name) workspace.selectVariable(one.name);
+    const now = nowOf(one);
+    const edit: Edit =
+      kind === "name"
+        ? { kind, to: one.name }
+        : kind === "label"
+          ? { kind, text: one.label }
+          : kind === "labels"
+            ? {
+                kind,
+                labels: (one.codes ?? []).map((code) => ({
+                  code: code.code,
+                  text: hasLabels(one) ? code.shown : "",
+                })),
+              }
+            : kind === "type"
+              ? { kind, to: convertsTo(one.type)[0] ?? "Str" }
+              : { kind, levels: [...now.levels], ordered: now.ordered };
+    editing = { frame: frameKey(frame.script, frame.name), variable: one.name, edit };
+    copiedEdit = false;
+  }
+  // An edit is of the variable whose card is open: another variable, another frame or the
+  // card closed ends it, and nothing is written. It is kept from one tab to the other, as
+  // the card is.
+  $effect(() => {
+    const shown = frame !== null ? frameKey(frame.script, frame.name) : null;
+    const variable = inspected?.name ?? null;
+    const held = untrack(() => editing);
+    if (held !== null && (shown !== held.frame || variable !== held.variable)) editing = null;
+  });
+  const edit = $derived(editing?.edit ?? null);
+  /** Why the edit cannot be written, in words; `null` where it can. */
+  const unwritten = $derived(
+    edit === null || inspected === null
+      ? null
+      : refusal(
+          inspected.name,
+          edit,
+          (first?.variables ?? []).map((one) => one.name).filter((one) => one !== inspected.name),
+          nowOf(inspected),
+        ),
+  );
+  const written = $derived(
+    edit === null || inspected === null || frame === null || unwritten !== null
+      ? null
+      : statementFor(frame.name, inspected.name, edit, inspected.label),
+  );
+  // Where it goes: after the last statement of the script, as it now stands, that makes the
+  // frame (the plan's finding 9.9). Asked of the engine when an edit begins and when the
+  // script's text changes; `undefined` while it is asked.
+  let scriptNow = $state<Placed[] | null | undefined>(undefined);
+  $effect(() => {
+    const script = editing === null || frame === null ? null : frame.script;
+    if (script === null) {
+      scriptNow = undefined;
+      return;
+    }
+    // Read so that an edit of the script asks again.
+    void workspace.buffers[script]?.text;
+    let stale = false;
+    void workspace.statementsNow(script).then((statements) => {
+      if (!stale) scriptNow = statements;
+    });
+    return () => {
+      stale = true;
+    };
+  });
+  const place = $derived(
+    scriptNow === undefined || scriptNow === null || frame === null
+      ? null
+      : placeFor(scriptNow, frame.name),
+  );
+  const writable = $derived(
+    frame !== null && workspace.buffers[frame.script]?.readOnly !== true && scriptNow !== null,
+  );
+  /** The statements after that place that name the variable: a new name is not theirs yet. */
+  const namedAfter = $derived(
+    edit?.kind !== "name" || place === null || inspected === null || !scriptNow
+      ? []
+      : readersOf(scriptNow, inspected.name, place.after).map((one) => one.line),
+  );
+  const listOf = (lines: number[]) =>
+    lines.length < 2
+      ? lines.join("")
+      : `${lines.slice(0, -1).join(", ")} and ${String(lines.at(-1))}`;
+  let copiedEdit = $state(false);
+  async function addEdit(): Promise<void> {
+    if (written === null || place === null || frame === null || !writable) return;
+    const statement = written;
+    const { script } = frame;
+    const { after } = place;
+    editing = null;
+    await workspace.addAfter(script, after, statement);
+  }
+  async function copyEdit(): Promise<void> {
+    if (written === null) return;
+    const what = `copied ${written}`;
+    await copy(written, what);
+    // Said by the button only where the browser let the text be copied; where it did not,
+    // the row says so in its own words.
+    copiedEdit = copied === what;
+  }
+  function moveLevel(at: number, by: number): void {
+    if (editing === null || editing.edit.kind !== "levels") return;
+    const levels = editing.edit.levels;
+    const to = at + by;
+    if (to < 0 || to >= levels.length) return;
+    const [moved] = levels.splice(at, 1);
+    if (moved !== undefined) levels.splice(to, 0, moved);
+    copiedEdit = false;
+  }
+  /** The field an edit begins in takes the keys. */
+  function first_field(node: HTMLElement, wanted = true): void {
+    if (!wanted) return;
+    node.focus();
+    if (node instanceof HTMLInputElement) node.select();
+  }
   const summary = $derived(answers?.summary ? summaryCells(answers.summary) : null);
   const quartiles = $derived(answers?.quartiles ? printedValues(answers.quartiles) : []);
   const absent = $derived(answers?.missing ? missingCells(answers.missing) : null);
@@ -743,27 +909,55 @@
               >
                 <td class="no">{at + 1}</td>
                 <td>
-                  <button
-                    class="vpick"
-                    aria-pressed={variable.name === inspected?.name}
-                    onclick={() => workspace.selectVariable(variable.name)}
-                    ><span class="vn mono"
-                      >{nb}{#if nm !== ""}<mark>{nm}</mark>{/if}{na}</span
-                    ></button
+                  <span class="named"
+                    ><button
+                      class="vpick"
+                      aria-pressed={variable.name === inspected?.name}
+                      onclick={() => workspace.selectVariable(variable.name)}
+                      ><span class="vn mono"
+                        >{nb}{#if nm !== ""}<mark>{nm}</mark>{/if}{na}</span
+                      ></button
+                    >{#if editing?.variable === variable.name}<span
+                        class="pencil"
+                        data-testid="row-editing">editing</span
+                      >{/if}</span
                   >
                   <span class="vl"
-                    >{#if variable.label === ""}<span class="dash">no label</span
-                      >{:else}{lb}{#if lm !== ""}<mark>{lm}</mark
-                        >{/if}{la}{/if}{#if variable.unit !== ""}<span class="u">
+                    ><button
+                      class="starts"
+                      tabindex="-1"
+                      title="Edit the label"
+                      aria-label="Edit the label of {variable.name}"
+                      onclick={() => begin(variable, "label")}
+                      >{#if variable.label === ""}<span class="dash">no label</span
+                        >{:else}{lb}{#if lm !== ""}<mark>{lm}</mark>{/if}{la}{/if}</button
+                    >{#if variable.unit !== ""}<span class="u">
                         &nbsp;· {variable.unit}</span
                       >{/if}</span
                   >
                 </td>
-                <td><span class="ty mono">{typeShown(variable)}</span></td>
+                <td
+                  >{#if offers(variable, "type")}<button
+                      class="starts"
+                      tabindex="-1"
+                      title="Edit the type"
+                      aria-label="Edit the type of {variable.name}"
+                      onclick={() => begin(variable, "type")}
+                      ><span class="ty mono">{typeShown(variable)}</span></button
+                    >{:else}<span class="ty mono">{typeShown(variable)}</span>{/if}</td
+                >
                 <td class="vals">
-                  {#if valuesOf(variable) === ""}<span class="dash">—</span>{:else}{valuesOf(
-                      variable,
-                    )}{/if}
+                  {#if valuesOf(variable) === ""}<span class="dash">—</span
+                    >{:else if offers(variable, isCategory(variable) ? "levels" : "labels")}<button
+                      class="starts"
+                      tabindex="-1"
+                      title={isCategory(variable) ? "Edit the levels" : "Edit the value labels"}
+                      aria-label="Edit the {isCategory(variable)
+                        ? 'levels'
+                        : 'value labels'} of {variable.name}"
+                      onclick={() => begin(variable, isCategory(variable) ? "levels" : "labels")}
+                      >{valuesOf(variable)}</button
+                    >{:else}{valuesOf(variable)}{/if}
                 </td>
                 <td>
                   {#if variable.missing === 0}
@@ -876,13 +1070,182 @@
 
 {#snippet card(inspected: Variable)}
   <!-- The variable's card (#266): the same in the Data tab, at the grid's right, and in the
-       Variables tab; looked at, never changed here. -->
+       Variables tab. Its name, label, value labels, type and levels are edited in it: each
+       edit as the statement it writes, never a change made here. -->
   <h3 class="mono">{inspected.name}</h3>
   {#if roleOf(inspected.name) !== ""}<span class="role">{roleOf(inspected.name)}</span>{/if}
   <p class="label" data-testid="variable-label">
     {#if inspected.label === ""}<span class="quiet-word">no label</span
       >{:else}{inspected.label}{/if}
   </p>
+  {#if editing === null || edit === null}
+    <p class="edits" data-testid="variable-edits">
+      <span class="quiet-words">Edit</span>
+      {#each editsOf(inspected) as offered (offered.kind)}
+        <button
+          class="word"
+          aria-label="Edit the {offered.of} of {inspected.name}"
+          onclick={() => begin(inspected, offered.kind)}>{offered.word}</button
+        >
+      {/each}
+    </p>
+  {:else}
+    {@const held = editing.edit}
+    <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+    <form
+      class="edit"
+      aria-label="Edit {inspected.name}"
+      data-testid="variable-edit"
+      onsubmit={(event) => event.preventDefault()}
+      onkeydown={(event) => {
+        if (event.key === "Escape") {
+          event.stopPropagation();
+          editing = null;
+        }
+      }}
+      oninput={() => (copiedEdit = false)}
+    >
+      {#if held.kind === "name"}
+        <label
+          ><span>New name</span><input
+            class="mono"
+            type="text"
+            spellcheck="false"
+            autocomplete="off"
+            autocapitalize="off"
+            value={held.to}
+            oninput={(event) => (held.to = event.currentTarget.value)}
+            use:first_field
+          /></label
+        >
+      {:else if held.kind === "label"}
+        <label
+          ><span>Label</span><input
+            type="text"
+            autocomplete="off"
+            value={held.text}
+            oninput={(event) => (held.text = event.currentTarget.value)}
+            use:first_field
+          /></label
+        >
+      {:else if held.kind === "labels"}
+        <fieldset>
+          <legend>Value labels</legend>
+          {#each held.labels as one, at (one.code)}
+            <label class="coded"
+              ><span class="mono">{one.code}</span><input
+                type="text"
+                autocomplete="off"
+                aria-label="Label of {one.code}"
+                value={one.text}
+                oninput={(event) => (one.text = event.currentTarget.value)}
+                use:first_field={at === 0}
+              /></label
+            >
+          {/each}
+        </fieldset>
+      {:else if held.kind === "type"}
+        <label
+          ><span>New type</span><select
+            class="mono"
+            value={held.to}
+            onchange={(event) => {
+              held.to = event.currentTarget.value as typeof held.to;
+              copiedEdit = false;
+            }}
+            use:first_field
+            >{#each convertsTo(inspected.type) as type (type)}<option value={type}>{type}</option
+              >{/each}</select
+          ></label
+        >
+      {:else}
+        <fieldset>
+          <legend>Levels, in their order</legend>
+          <ol class="levels">
+            {#each held.levels as level, at (level)}
+              <li>
+                <span>{level}</span>
+                <button
+                  type="button"
+                  class="word"
+                  aria-label="Move {level} up"
+                  title="Move up"
+                  disabled={at === 0}
+                  onclick={() => moveLevel(at, -1)}>↑</button
+                >
+                <button
+                  type="button"
+                  class="word"
+                  aria-label="Move {level} down"
+                  title="Move down"
+                  disabled={at === held.levels.length - 1}
+                  onclick={() => moveLevel(at, 1)}>↓</button
+                >
+              </li>
+            {/each}
+          </ol>
+          <label class="check"
+            ><input
+              type="checkbox"
+              checked={held.ordered}
+              onchange={(event) => {
+                held.ordered = event.currentTarget.checked;
+                copiedEdit = false;
+              }}
+            /> Ordered</label
+          >
+        </fieldset>
+      {/if}
+      <h4>The Zeff it writes</h4>
+      {#if written === null}
+        <p class="quiet-words" data-testid="edit-unwritten">{unwritten}</p>
+      {:else}
+        <pre class="mono writes" data-testid="edit-statement">{written}</pre>
+      {/if}
+      <div class="edit-buttons">
+        <button
+          type="button"
+          class="word edged main"
+          disabled={written === null || place === null || !writable}
+          onclick={() => void addEdit()}>Add to script</button
+        >
+        <button
+          type="button"
+          class="word edged"
+          disabled={written === null}
+          onclick={() => void copyEdit()}>Copy</button
+        >
+        <button type="button" class="word edged" onclick={() => (editing = null)}>Cancel</button>
+        <span class="quiet-words" role="status">{copiedEdit ? "Copied" : ""}</span>
+      </div>
+      <p class="saying" data-testid="edit-where">
+        {#if scriptNow === undefined}
+          …
+        {:else if !writable}
+          {scriptName} cannot be written to here: copy the statement.
+        {:else if place === null}
+          No statement of {scriptName} makes <span class="mono">{frame?.name}</span>: copy the
+          statement, and put it where it belongs.
+        {:else}
+          Added after line {place.after} of {scriptName}, where
+          <span class="mono">{frame?.name}</span> is made. Nothing changes until the script runs.
+          {#if place.before > 0}
+            {place.before === 1 ? "One statement" : `${place.before} statements`} above it
+            {place.before === 1 ? "reads" : "read"}
+            <span class="mono">{frame?.name}</span> as it was, and
+            {place.before === 1 ? "does" : "do"} not see the change.
+          {/if}
+          {#if namedAfter.length > 0}
+            {namedAfter.length === 1 ? "Line" : "Lines"}
+            {listOf(namedAfter)} after it
+            {namedAfter.length === 1 ? "names" : "name"}
+            <span class="mono">{inspected.name}</span>: change the name there too.
+          {/if}
+          {#if written !== null}{notCarried(held, inspected.unit, hasLabels(inspected))}{/if}
+        {/if}
+      </p>
+    </form>
+  {/if}
   <dl class="facts" data-testid="variable-facts">
     <dt>Type</dt>
     <dd class="mono">{inspected.type}{inspected.ordered ? " · ordered" : ""}</dd>
@@ -1071,7 +1434,6 @@
       <pre class="mono summary" data-testid="variable-said">{unread !== "" ? unread : refused}</pre>
     {/if}
   {/if}
-  <p class="looking">For looking only: a variable is changed in the script, not here.</p>
 {/snippet}
 
 {#snippet row()}
@@ -1751,14 +2113,6 @@
     border-top: 1px solid var(--line-strong);
     color: var(--ink-2);
   }
-  .looking {
-    background: var(--soft);
-    border-radius: 6px;
-    color: var(--ink-3);
-    font-size: 12.5px;
-    margin: 14px;
-    padding: 8px 10px;
-  }
   .summary {
     font-size: 12.5px;
     margin: 8px 0 0;
@@ -2074,10 +2428,22 @@
   }
   .dict .vl {
     color: var(--ink-3);
-    display: block;
+    display: flex;
     max-width: 190px;
+    min-width: 0;
+    overflow: hidden;
+  }
+  /* A long label is cut inside its own button, and the unit after it stays whole. */
+  .dict .vl .starts {
+    flex: 0 1 auto;
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .dict .vl .u {
+    flex: none;
+    white-space: nowrap;
   }
   .dict mark {
     background: color-mix(in srgb, var(--warning) 35%, transparent);
@@ -2145,6 +2511,167 @@
     margin-top: 2px;
     padding: 0 6px;
     width: max-content;
+  }
+  /* An edit: where it begins, its fields, and the statement it writes. */
+  .starts {
+    background: none;
+    border: 0;
+    border-radius: 4px;
+    color: inherit;
+    cursor: text;
+    font: inherit;
+    margin: 0;
+    padding: 0;
+    text-align: left;
+  }
+  .starts:hover {
+    background: var(--soft);
+    box-shadow: 0 0 0 2px var(--soft);
+  }
+  .starts:focus-visible {
+    outline: 2px solid var(--accent);
+  }
+  .named {
+    align-items: baseline;
+    display: flex;
+    gap: 6px;
+  }
+  .named .vpick {
+    flex: none;
+  }
+  .pencil {
+    color: var(--accent);
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+  .edits {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    font-size: 13px;
+    gap: 2px;
+    margin: 4px 14px 8px;
+  }
+  .edits .word {
+    align-self: center;
+    color: var(--accent);
+    margin: 0;
+  }
+  .edit {
+    margin: 6px 14px 10px;
+  }
+  .edit .word {
+    align-self: center;
+    margin: 0;
+  }
+  .edit h4 {
+    margin-left: 0;
+    margin-right: 0;
+  }
+  .edit .saying {
+    margin-left: 0;
+    margin-right: 0;
+  }
+  .edit label,
+  .edit fieldset {
+    border: 0;
+    display: block;
+    font-size: 13px;
+    margin: 0;
+    min-width: 0;
+    padding: 0;
+  }
+  .edit label > span,
+  .edit legend {
+    color: var(--ink-2);
+    display: block;
+    font-size: 12.5px;
+    margin-bottom: 3px;
+    padding: 0;
+  }
+  .edit input[type="text"],
+  .edit select {
+    background: var(--window);
+    border: 1px solid var(--accent);
+    border-radius: 6px;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+    box-sizing: border-box;
+    color: var(--ink);
+    font-size: 14px;
+    height: 30px;
+    padding: 0 8px;
+    width: 100%;
+  }
+  .edit input[type="text"]:not(.mono),
+  .edit select:not(.mono) {
+    font-family: inherit;
+  }
+  .edit .coded {
+    align-items: center;
+    display: flex;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+  .edit .coded > span {
+    color: var(--ink);
+    flex: none;
+    margin: 0;
+    min-width: 2ch;
+    text-align: right;
+  }
+  .edit .levels {
+    list-style: none;
+    margin: 0 0 6px;
+    padding: 0;
+  }
+  .edit .levels li {
+    align-items: center;
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    font-size: 13px;
+    gap: 2px;
+    padding: 1px 0;
+  }
+  .edit .levels li span {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .edit .check {
+    align-items: center;
+    display: flex;
+    gap: 6px;
+  }
+  .writes {
+    background: var(--soft);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    font-size: 12.5px;
+    margin: 0;
+    overflow-wrap: anywhere;
+    padding: 8px 10px;
+    white-space: pre-wrap;
+  }
+  .edit-buttons {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 8px 0 6px;
+  }
+  .word.edged.main {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--window);
+  }
+  .word.edged.main:hover:not(:disabled) {
+    background: var(--accent);
+    filter: brightness(1.08);
+  }
+  .word.edged.main:disabled {
+    background: none;
+    border-color: var(--line-strong);
+    color: var(--ink-3);
   }
   .sketch {
     display: block;
