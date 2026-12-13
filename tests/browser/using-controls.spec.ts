@@ -103,6 +103,8 @@ const SCREENS: Record<
   "running-a-script": async (page, press, see) => {
     await scratch(page, press);
     await run(page, press);
+    // The Scratch project's summary warns, for Show warning.
+    await expect(page.getByTestId("show-warning")).toHaveText("Show warning");
     await see();
     // A line with an error, for Show error; and its error opened, for Fold.
     await write(page, "let d = dataset(wages)\nd.discribe()\n");

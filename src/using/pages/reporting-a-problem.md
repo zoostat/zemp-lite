@@ -18,4 +18,4 @@ The report is text, shown whole before you do anything with it. It holds the err
 
 ## An error that is yours
 
-Most errors are of the script, and their own page says how to mend them: press **Explain** beside an error or a warning, or see [Finding help](finding-help).
+Most errors are of the script, and their own page says how to mend them: open the error or the warning on its line and follow the link to the page of its code, or see [Finding help](finding-help).

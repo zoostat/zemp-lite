@@ -61,22 +61,25 @@ test("a binary model runs as any other: each statement with its note and its pri
   await expect(block(page, 5)).toContainText("on the scale of the probability");
   await expect(block(page, 6)).toContainText("sensitivity");
   await expect(block(page, 6)).toContainText("specificity");
-  // The fit that cannot be made: the engine's error under its line, and nothing after it run.
-  const failed = block(page, 10);
-  await expect(failed).toHaveClass(/failed/);
-  const error = failed.getByTestId("said");
-  await expect(error).toContainText("Z0803");
-  await expect(error).toContainText("`dose` perfectly predicts `cured` (separation)");
+  // The fit that cannot be made: its line red with the engine's error (release 0.4, step 13),
+  // opened by Show error, and nothing after it run.
+  await expect(block(page, 10)).toHaveCount(0);
+  await expect(page.locator(".cm-line.cm-zemp-error-line")).toHaveCount(1);
+  await press(page.locator('[data-testid="show-error"][data-line="10"]'));
+  const failed = page.locator('[data-testid="error-block"][data-line="10"]');
+  const error = failed.getByTestId("error-message");
+  await expect(error).toContainText("error[Z0803]");
+  await expect(error).toContainText("dose perfectly predicts cured (separation)");
   await expect(error).toContainText("estimates diverge; maximum likelihood does not exist");
-  await expect(error).toContainText("drop or combine the predictor");
-  await expect(note(page, 10)).toContainText("Z0803");
+  await expect(failed.getByTestId("error-help")).toContainText("drop or combine the predictor");
   await expect(block(page, 11)).toHaveCount(0);
   await expect(note(page, 11)).toContainText("not run");
-  // Explain opens the page of the code in Help, which leads back to the line (release 0.3.1,
-  // step 6b; in place, under the error, until then).
-  await press(failed.getByRole("button", { name: "Explain" }));
+  // The code's page in Help, which leads back to the line.
+  await press(failed.getByRole("link", { name: "Page of Z0803" }));
   await expect(page.getByTestId("help-title")).toHaveText("Z0803");
-  await expect(page.getByTestId("help-raised")).toContainText(/^Back to line 10 of [\w-]+\.zeff/);
+  await expect(page.getByTestId("help-raised")).toContainText(
+    /^Back to line 10 of [\w-]+\.zeff, where the run said Z0803\.$/,
+  );
 });
 
 test("the ROC curve is drawn under its statement and stands in the Plots place, in both themes of the app", async ({

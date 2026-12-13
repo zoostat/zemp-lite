@@ -18,6 +18,12 @@ A line that Zeff cannot accept is tinted faint red, with a red dot before its nu
 
 While you type in a red line it fades, and its dot and its link step aside, so that the list of names has a quiet place. When you pause, the line is looked over again, and is red only if it is still wrong. The key that runs a statement is not shown on a red line.
 
+## A line with a warning
+
+A warning that a run gives is shown the same way, in amber: the line is tinted faint amber, with an amber dot before its number, and **Show warning** stands in the notes, in the place of the statement's note, to open what Zeff says. The statement ran: its result is under it as before, and the key that runs it is still shown on the line. If a statement fails as the script runs, its line turns red as above, with **Show error**, and the statements after it are marked `not run`; what it printed before it failed stays under it. A line you have not edited since the run keeps its amber or its red; a line you edit is the run's no longer once you pause, since only a new run can say whether it still warns or fails.
+
+Press <kbd>F8</kbd>, from any place, to go to the next red or amber line of the script and open what is said of it, and again for the one after; <kbd>⇧F8</kbd> goes back.
+
 ## One statement at a time
 
 <kbd>⌘↵</kbd> runs the statement the cursor is in, with the statements it needs, and leaves the rest as it was. The cursor then moves to the next statement, so that the keys, pressed again and again, run a script one statement at a time, past blank lines and comments. After the last statement the cursor goes to a new empty line under it, ready for the next to be written.
@@ -44,6 +50,6 @@ The foot of the window says how the last run went, in every place, with a light 
 - blue, while a run goes: `Running`, and the statement it is at.
 - red: an error ended the run, and the sentence says the line it stopped at.
 
-Press the sentence for the run's facts: the engine, the seed, and where the time and the memory went. Beside it the foot counts the run's warnings, or names its error by its code: press either to go to its line in the script. At its right end the foot names the engine and says that it runs in this browser.
+Press the sentence for the run's facts: the engine, the seed, and where the time and the memory went. Beside it the foot counts the errors and warnings on the script's lines: press the count, as <kbd>F8</kbd> does, to open the next of them in turn. A Run that the check refuses runs nothing, and the sentence says so: `Not run`, with the number of errors found. At its right end the foot names the engine and says that it runs in this browser.
 
-If a statement fails, its error is shown under it, with the line and what to do, and the statements after it are marked `not run`. A warning does not stop a run: it is shown over the result it is about, with **Explain** to open the page of its code.
+A warning does not stop a run; an error does. An error that Zeff raises in another file of the project, which has no line in this script, is shown under the statement that called it, with the line and what to do, and the way to the page of its code.

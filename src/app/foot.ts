@@ -8,10 +8,11 @@
 //   stopped at an error   red     Run 11 · 23:41 · stopped at line 5
 //
 // with the states the four leave unsaid: a script not run yet, one the check refuses, one
-// just checked, and a run that was stopped. Beside it the bar has a button for the run's
-// error or its warnings, which goes to the line; the export; and the engine.
+// just checked, and a run that was stopped. Beside it the bar has a button that counts the
+// errors and warnings on the script's lines and opens the next of them (release 0.4, step 13;
+// until then, a button for the run's error or its warnings); the export; and the engine.
 import { counted } from "../margin/notes";
-import { blocks, said, took, type Run, type Said } from "../output/run";
+import { said, took, type Run } from "../output/run";
 
 /** The colour of the run's light. */
 export type Light = "green" | "amber" | "blue" | "red" | "quiet";
@@ -141,50 +142,30 @@ export interface FootLink {
   line: number | null;
 }
 
-/** What a run said of a kind, in the order of the script, each with the line it speaks of. */
-function saidOf(run: Run, kind: Said["kind"]): Said[] {
-  return blocks(run).flatMap((block) =>
-    block.said
-      .filter((one) => one.kind === kind)
-      .map((one) => ({ ...one, line: one.line ?? block.line })),
-  );
+/** The count of what stands on the script's lines, as the bar's button says it. */
+export interface FootCount {
+  words: string;
+  /** Red where any is an error, amber where all are warnings. */
+  kind: "error" | "warning";
 }
 
 /**
- * The error the bar has a button for: the one a run stopped at, or the first the check
- * found; its code on the button, and the line it goes to. None while the script has been
- * edited since, or while anything runs.
+ * The errors and warnings that stand on the lines of the script (release 0.4, step 13; open
+ * decision #377, rule 7), counted in a few words: "1 error", "2 errors, 1 warning",
+ * "3 warnings". Pressed, or with F8, the next of them in turn is opened. None while anything
+ * runs, and where there is none.
  */
-export function footError(input: Footed): FootLink | null {
-  if (input.running) return null;
-  const run = input.refusal ?? (input.edited || input.checked !== null ? null : input.run);
-  if (run === null || (input.refusal === null && run.state !== "failed")) return null;
-  const error = saidOf(run, "error")[0];
-  if (error === undefined) return null;
-  return {
-    words: error.code === null ? "Error" : `Error ${error.code}`,
-    script: run.script,
-    line: error.line,
-  };
-}
-
-/**
- * The warnings the bar has a button for: how many the last run gave, and the line of the
- * first. None where the run gave none, while the script has been edited since it, while
- * anything runs, and where the bar has an error to go to instead.
- */
-export function footWarnings(input: Footed): FootLink | null {
-  const { run } = input;
-  if (input.running || run === null || run.checkOnly || input.edited) return null;
-  if (footError(input) !== null) return null;
-  const all = saidOf(run, "warning");
-  const first = all[0];
-  if (first === undefined) return null;
-  return {
-    words: `${counted(all.length)} warning${all.length === 1 ? "" : "s"}`,
-    script: run.script,
-    line: first.line,
-  };
+export function footCount(
+  counts: { errors: number; warnings: number },
+  running: boolean,
+): FootCount | null {
+  const { errors, warnings } = counts;
+  if (running || errors + warnings === 0) return null;
+  const words = [
+    errors === 0 ? "" : `${counted(errors)} error${errors === 1 ? "" : "s"}`,
+    warnings === 0 ? "" : `${counted(warnings)} warning${warnings === 1 ? "" : "s"}`,
+  ].filter((part) => part !== "");
+  return { words: words.join(", "), kind: errors > 0 ? "error" : "warning" };
 }
 
 /**

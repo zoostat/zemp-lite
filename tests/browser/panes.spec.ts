@@ -72,7 +72,7 @@ test("the Script place opens with Notes open and Project closed; its row holds t
   await press(run);
   await expect(page.getByRole("status")).toHaveText("done");
   await expect(page.getByTestId("foot-run")).toHaveText(/^Run 1 · \d+:\d\d · 9 statements in /);
-  const warned = page.getByTestId("warnings");
+  const warned = page.getByTestId("foot-count");
   await expect(warned).toHaveText("1 warning ›");
   // What a link holds is said on resting over it.
   await expect(project).toHaveAttribute("title", "Show or hide the files of the project");
@@ -189,8 +189,13 @@ test("a note stands inside the page, in the 300 pixels at the right of its state
       const sheet = box(document.querySelector(".sheet")!);
       // A note with the arrow to its place beside it shares its 300 pixels with the arrow
       // (release 0.3.1, step 6c): what is measured is the two together.
+      // On a line with a warning, **Show warning** stands in the note's place, in the same
+      // pixels (release 0.4, step 13): the Scratch project's summary warns of rows skipped.
       const notes = [...document.querySelectorAll('[data-testid="note"]')].map((note) => {
-        const whole = note.closest(".cm-zemp-note-with") ?? note;
+        const whole =
+          note.closest(".cm-line")?.querySelector(".cm-zemp-error-link") ??
+          note.closest(".cm-zemp-note-with") ??
+          note;
         return {
           left: box(whole).left,
           right: box(whole).right,

@@ -43,7 +43,7 @@ test("a run of the script is remembered for its project: clean, with its warning
   await useExample(page);
   await press(run(page));
   await expect(sync(page)).toHaveAttribute("data-state", "in sync");
-  const said = await page.getByTestId("warnings").innerText();
+  const said = await page.getByTestId("foot-count").innerText();
   const warnings = Number(/^(\d+) warning/.exec(said)?.[1]);
   expect(warnings).toBeGreaterThan(0);
   kept = await ran(page);

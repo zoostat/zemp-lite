@@ -16,6 +16,7 @@
   import { trailOf } from "../margin/trail";
   import type { Note } from "../margin/notes";
   import { offLines, placed } from "../output/place";
+  import { runProblems } from "../output/problems";
   import PlotViewer from "../plots/PlotViewer.svelte";
   import { sectionAt } from "../editor/sections";
   import OutlinePane from "./OutlinePane.svelte";
@@ -99,7 +100,7 @@
   const blocks = $derived(
     ours === null
       ? []
-      : offLines(placed(ours), path).filter(
+      : offLines(placed(ours), path, ours).filter(
           (one) =>
             one.block.line === null ||
             one.block.state === "failed" ||
@@ -142,7 +143,7 @@
     refusal !== null && refusal.script === path
       ? {
           basis: String(refusal.startedAt),
-          placed: offLines(placed(refusal), path),
+          placed: offLines(placed(refusal), path, refusal),
           edited: workspace.refusalEdited,
         }
       : null,
@@ -208,6 +209,19 @@
     return found === undefined || buffer?.readOnly === true
       ? null
       : { text: found.text, errors: found.errors, onpage: explain };
+  });
+  // What the last run said of the script's lines (release 0.4, step 13): the error that
+  // stopped it, red, and its warnings, amber; nothing while a run goes.
+  const ranLines = $derived.by(() => {
+    const ran = workspace.ranOf(path);
+    return ran === null || buffer?.readOnly === true
+      ? null
+      : {
+          text: ran.text,
+          errors: runProblems(ran, path),
+          onpage: explain,
+          basis: `${ran.startedAt}:${ran.state}`,
+        };
   });
   // The language server's errors are those same errors, told at every key: they are shown by
   // the lines above, after a pause, and only what else it says is underlined as it comes.
@@ -482,6 +496,8 @@
                 oninserted={(count) => workspace.inserted(count)}
                 diagnostics={underlined}
                 {errors}
+                runLines={ranLines}
+                opening={workspace.opening?.path === path ? workspace.opening : null}
                 onhover={(line, character) => workspace.hoverCard(path, line, character)}
                 oncomplete={(line, character) => workspace.complete(path, line, character)}
                 onlater={(name, line) => workspace.completeLater(path, name, line)}

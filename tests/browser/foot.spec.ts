@@ -19,8 +19,8 @@ async function scratch(page: Page, press: Press): Promise<void> {
 
 const foot = (page: Page) => page.locator("footer.bottom .line");
 const ran = (page: Page) => page.getByTestId("foot-run");
-const warnings = (page: Page) => page.getByTestId("warnings");
-const error = (page: Page) => page.getByTestId("foot-error");
+// The count of the errors and warnings on the script's lines (release 0.4, step 13).
+const count = (page: Page) => page.getByTestId("foot-count");
 const rerun = (page: Page) => page.getByTestId("foot-rerun");
 const engine = (page: Page) => page.getByTestId("foot-engine");
 const places = (page: Page) => page.getByRole("navigation", { name: "Places" });
@@ -84,7 +84,7 @@ test("the foot is one bar of parts set off by hairlines: the console, the run, i
   expect(await light(page)).toBe(await token(page, "--ink-3"));
   await expect(page.getByRole("status")).toHaveText(READY);
   expect((await page.getByRole("status").boundingBox())!.width).toBeLessThanOrEqual(1);
-  await expect(warnings(page)).toHaveCount(0);
+  await expect(count(page)).toHaveCount(0);
 
   await press(run(page));
   await expect(ran(page)).toHaveAttribute("data-state", "in sync");
@@ -92,7 +92,7 @@ test("the foot is one bar of parts set off by hairlines: the console, the run, i
   await expect(ran(page)).toHaveText(/^Run 1 · \d+:\d\d · 9 statements in (\d+ ms|\d+\.\d\d s)$/);
   await expect(ran(page).locator("strong")).toHaveText("Run 1");
   expect(await light(page)).toBe(await token(page, "--ok"));
-  await expect(warnings(page)).toHaveText("1 warning ›");
+  await expect(count(page)).toHaveText("1 warning ›");
   // "done" has left the bar: it is not drawn, and a screen reader is still told the run ended.
   await expect(page.getByRole("status")).toHaveText("done");
   expect((await page.getByRole("status").boundingBox())!.width).toBeLessThanOrEqual(1);
@@ -163,7 +163,7 @@ test("while a run goes the light is blue and the bar says the statement it is at
       .locator("i")
       .evaluate((dot) => getComputedStyle(dot).animationName),
   ).not.toBe("none");
-  await expect(warnings(page)).toHaveCount(0);
+  await expect(count(page)).toHaveCount(0);
   await expect(rerun(page)).toHaveCount(0);
   await press(row(page, "Script").getByRole("button", { name: "Stop", exact: true }));
   await expect(ran(page)).toHaveText(/^Run 1 · \d+:\d\d · cancelled after 2 statements$/, {
@@ -173,7 +173,7 @@ test("while a run goes the light is blue and the bar says the statement it is at
   expect(await light(page)).toBe(await token(page, "--warning"));
 });
 
-test("a run's warnings are a button with their count, which goes to the first of them in Script from any place", async ({
+test("a run's warnings are counted by a button, which opens the first of them in Script from any place", async ({
   page,
   press,
 }) => {
@@ -181,30 +181,30 @@ test("a run's warnings are a button with their count, which goes to the first of
   await useExample(page);
   await press(run(page));
   await expect(ran(page)).toHaveAttribute("data-state", "in sync");
-  await expect(warnings(page)).toHaveText("1 warning ›");
+  await expect(count(page)).toHaveText("1 warning ›");
   // In amber, on its soft ground.
-  expect(await warnings(page).evaluate((one) => getComputedStyle(one).color)).toBe(
+  expect(await count(page).evaluate((one) => getComputedStyle(one).color)).toBe(
     await token(page, "--warning"),
   );
-  // From Data: Script is shown, the cursor on the line of the warning (the summary, line 8).
+  // From Data: Script is shown, the cursor on the line of the warning (the summary, line 8),
+  // and the warning opened under it.
   await press(places(page).getByRole("button", { name: "Data" }));
   await expect(row(page, "Data")).toBeVisible();
-  await expect(warnings(page)).toHaveText("1 warning ›");
-  await press(warnings(page));
+  await expect(count(page)).toHaveText("1 warning ›");
+  await press(count(page));
   await expect(row(page, "Script")).toBeVisible();
   await expect(active(page)).toHaveText("8");
-  await expect(
-    page.locator('[data-testid="block"][data-line="8"]').getByText("W0201"),
-  ).toBeVisible();
+  await expect(page.locator('[data-testid="warning-block"][data-line="8"]')).toContainText(
+    "warning[W0201]",
+  );
   // A run that says none has no such button.
   await write(page, "let a = 1\nprint(a)\n");
   await press(run(page));
   await expect(ran(page)).toHaveText(/^Run 2 · \d+:\d\d · 2 statements in /);
-  await expect(warnings(page)).toHaveCount(0);
-  await expect(error(page)).toHaveCount(0);
+  await expect(count(page)).toHaveCount(0);
 });
 
-test("a run stopped at an error is red, says the line, and has a button with the error's code that goes to it; so has a script the check refuses", async ({
+test("a run stopped at an error is red, says the line, and its count opens the error; so has a script the check refuses, where nothing was run", async ({
   page,
   press,
 }) => {
@@ -215,37 +215,38 @@ test("a run stopped at an error is red, says the line, and has a button with the
   await expect(ran(page)).toHaveText(/^Run 1 · \d+:\d\d · stopped at line 3$/);
   await expect(ran(page)).toHaveAttribute("data-state", "failed");
   expect(await light(page)).toBe(await token(page, "--error"));
-  await expect(error(page)).toHaveText(/^Error Z\d{4} ›$/);
-  expect(await error(page).evaluate((one) => getComputedStyle(one).color)).toBe(
+  await expect(count(page)).toHaveText("1 error ›");
+  expect(await count(page).evaluate((one) => getComputedStyle(one).color)).toBe(
     await token(page, "--error"),
   );
-  // The code is the one the engine wrote under the line.
-  const code = /Z\d{4}/.exec(await error(page).innerText())?.[0] ?? "";
-  await expect(page.locator('[data-testid="block"][data-line="3"]')).toContainText(code);
-  await expect(warnings(page)).toHaveCount(0);
-  // From Plots the button goes to the line, in Script.
+  // From Plots the button goes to the line, in Script, and opens what the engine said there.
   await press(places(page).getByRole("button", { name: "Plots" }));
   await expect(row(page, "Plots")).toBeVisible();
-  await press(error(page));
+  await press(count(page));
   await expect(row(page, "Script")).toBeVisible();
   await expect(active(page)).toHaveText("3");
+  await expect(page.locator('[data-testid="error-block"][data-line="3"]')).toContainText(
+    /error\[Z\d{4}\]/,
+  );
 
-  // A script the check refuses: nothing ran; the bar says how many errors, and goes to the first.
+  // A script the check refuses: nothing ran; the bar says so and how many errors, and the
+  // count goes to the first.
   await write(page, "let a = 1\nprint(a)\nlet z = nosuch(3)\n");
   await press(run(page));
   await expect(ran(page)).toHaveText("Not run · 1 error found by the check");
   await expect(ran(page)).toHaveAttribute("data-state", "refused");
   expect(await light(page)).toBe(await token(page, "--error"));
-  await expect(error(page)).toHaveText(/^Error Z\d{4} ›$/);
+  await expect(count(page)).toHaveText("1 error ›");
   await page.getByRole("textbox", { name: "The script", exact: true }).focus();
   await page.keyboard.press("ControlOrMeta+Home");
   await expect(active(page)).toHaveText("1");
-  await press(error(page));
+  await press(count(page));
   await expect(active(page)).toHaveText("3");
-  // Edited since, the error is of another text: the button goes.
+  // Mended, and checked again as the typing pauses: nothing is left to count.
   await page.keyboard.press("End");
-  await page.keyboard.type(" // mended?");
-  await expect(error(page)).toHaveCount(0);
+  for (let left = 0; left < "nosuch(3)".length; left += 1) await page.keyboard.press("Backspace");
+  await page.keyboard.type("3");
+  await expect(count(page)).toHaveCount(0);
 });
 
 test("a script edited since its run is amber, says the results are out of date, and has Run beside the words, in every place", async ({
@@ -266,7 +267,8 @@ test("a script edited since its run is amber, says the results are out of date, 
   // Run, with its keys, stands straight after the words; the warnings of the old text are gone.
   await expect(rerun(page)).toHaveText(/^Run (⌘⇧↵|Ctrl ⇧ ↵)$/);
   await expect(rerun(page)).toHaveAccessibleName("Run the script");
-  await expect(warnings(page)).toHaveCount(0);
+  // The run's warning stands on a line not edited since: still counted (release 0.4, step 13).
+  await expect(count(page)).toHaveText("1 warning ›");
   const [words, button] = await Promise.all([ran(page).boundingBox(), rerun(page).boundingBox()]);
   expect(Math.abs(button!.x - (words!.x + words!.width))).toBeLessThanOrEqual(1);
   // The same in Data, Plots and Help, which have no Run of their own: pressed in Data, it runs.
@@ -371,7 +373,7 @@ test("at 1,024 by 768 the bar is inside the window, no smaller than 12.5 pixels 
     await useExample(page);
     await press(run(page));
     await expect(ran(page)).toHaveAttribute("data-state", "in sync");
-    await expect(warnings(page)).toBeVisible();
+    await expect(count(page)).toBeVisible();
     await held(`${theme}, in sync`);
     // Edited, with Run beside the words.
     await page.getByRole("textbox", { name: "The script", exact: true }).focus();
@@ -382,7 +384,7 @@ test("at 1,024 by 768 the bar is inside the window, no smaller than 12.5 pixels 
     // Stopped at an error, with its button.
     await write(page, "let xs = [1, 2, 3]\nprint(xs[9])\n");
     await press(run(page));
-    await expect(error(page)).toBeVisible();
+    await expect(count(page)).toBeVisible();
     await held(`${theme}, stopped at an error`);
   }
 });

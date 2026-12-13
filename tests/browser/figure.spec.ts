@@ -5,12 +5,14 @@ import {
   countRuns,
   cursorTo,
   expect,
+  onPage,
   printed,
   saidAsWritten,
+  saidOnPage,
   scriptText,
   test,
-  write,
   useExample,
+  write,
 } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
@@ -118,10 +120,12 @@ test("the lines added to draw the figures never show: the script and its output 
   await figure(page, 21);
   expect(await scriptText(page)).toBe(file("tests/scripts/example/scripts/main.zeff"));
   expect(await printed(page)).toBe(file("tests/scripts/example/expected/stdout.txt"));
-  expect(await saidAsWritten(page)).toBe(file("tests/scripts/example/expected/stderr.txt"));
+  expect(await saidOnPage(page, press)).toBe(
+    onPage(file("tests/scripts/example/expected/stderr.txt")),
+  );
   await expect(page.locator("header.top")).toContainText("· saved");
   await expect(page.getByTestId("foot-run")).toHaveAttribute("data-state", "in sync");
-  await expect(page.getByTestId("warnings")).toHaveText("1 warning ›");
+  await expect(page.getByTestId("foot-count")).toHaveText("1 warning ›");
   // The statements of the run are still the script's nine.
   await expect(page.getByTestId("foot-run")).toContainText("9 statements");
 });

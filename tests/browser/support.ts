@@ -242,7 +242,8 @@ export const editor = (page: Page) =>
  * Put the cursor at the start of a line of the script (counted from 1), however the lines
  * before it wrap: an arrow key moves by the rows drawn, not by the lines of the script. The
  * editor takes the selection from the page a moment after it is set there, and once, in WebKit
- * on a slow machine, did not take it: it is set again until the editor holds it.
+ * on a slow machine, did not take it: it is set again until the editor holds it, from nothing
+ * each time.
  */
 export async function cursorTo(page: Page, line: number): Promise<void> {
   await expect(async () => {
@@ -250,6 +251,9 @@ export async function cursorTo(page: Page, line: number): Promise<void> {
     await editor(page).evaluate((content, at) => {
       const row = content.querySelectorAll(":scope > .cm-line")[at - 1];
       if (row === undefined) throw new Error(`the script shows no line ${at}`);
+      // Taken away first, so that each try is a change the editor hears: once it had missed
+      // one, a selection set again where it already stood told it nothing (seen at step 13).
+      getSelection()!.removeAllRanges();
       getSelection()!.collapse(row, 0);
     }, line);
     await expect(page.locator(".cm-lineNumbers .cm-activeLineGutter")).toHaveText(String(line), {
@@ -326,7 +330,10 @@ export async function scriptText(page: Page): Promise<string> {
     .evaluateAll((all) =>
       all.map((line) => {
         const copy = line.cloneNode(true) as Element;
-        for (const note of copy.querySelectorAll('[data-testid="note"], [data-testid="note-go"]'))
+        // The link of an error or a warning on the line stands there too.
+        for (const note of copy.querySelectorAll(
+          '[data-testid="note"], [data-testid="note-go"], .cm-zemp-error-link',
+        ))
           note.remove();
         return copy.textContent ?? "";
       }),
@@ -403,23 +410,51 @@ export async function saidAsWritten(page: Page): Promise<string> {
   );
 }
 
+/** One record of what the engine wrote: an error, a warning or a note, with what follows it. */
+const RECORD = /^(?=(?:error|warning|note)(?:\[\w+\])?: )/m;
+
 /**
- * What the engine's check wrote of the errors it found (`zeff check`, `zeff run`), as the
- * page shows it on the lines (open decision #377, rule 2): for each line with an error, the
- * line's number and what the engine's carets stand under; then each error's kind, code and
- * sentence, what the engine writes at the place, and its advice. The copy of the line and its
- * marks are not shown, so they are read here only for the place.
+ * The line a record the engine wrote is shown on, or `null` where it stays in its block: an
+ * error at a place it names (of the check, or the one that stopped a run), and a run's warning
+ * at the line it names (open decision #377, rules 1 and 4; release 0.4, steps 12 and 13).
+ */
+function lineOfRecord(one: string): number | null {
+  const place = /^\s*--> .*:(\d+):\d+$/m.exec(one);
+  if (one.startsWith("error")) return place === null ? null : Number(place[1]);
+  if (!one.startsWith("warning")) return null;
+  if (place !== null) return Number(place[1]);
+  const named = /\(line (\d+)\)$/m.exec(one.split("\n")[0] ?? "");
+  return named === null ? null : Number(named[1]);
+}
+
+/**
+ * What the engine wrote (`zeff check`, `zeff run`), less what the page shows on the lines: the
+ * part the blocks under the statements still say, as `saidAsWritten` reads it.
+ */
+export function offLinesPart(written: string): string {
+  return written
+    .split(RECORD)
+    .filter((one) => lineOfRecord(one) === null)
+    .join("");
+}
+
+/**
+ * What the engine wrote of the errors and warnings (`zeff check`, `zeff run`), as the page
+ * shows them on the lines (open decision #377, rules 2 and 4): for each line, its number and
+ * what the engine's carets stand under; then each error's kind, code and sentence, what the
+ * engine writes at the place, and its advice; then each warning's, which has no carets. The
+ * copy of the line and its marks are not shown, so they are read here only for the place.
  */
 export function asOnLines(written: string): string {
-  const lines = new Map<number, { under: string[]; said: string[] }>();
-  for (const one of written.split(/^(?=error(?:\[\w+\])?: )/m)) {
-    const head = /^error(\[\w+\])?: (.*)$/m.exec(one);
-    const place = /^\s*--> .*:(\d+):\d+$/m.exec(one);
-    if (head === null || place === null) continue;
+  const lines = new Map<number, { under: string[]; errors: string[]; warnings: string[] }>();
+  for (const one of written.split(RECORD)) {
+    const line = lineOfRecord(one);
+    const head = /^(error|warning)(\[\w+\])?: (.*)$/m.exec(one);
+    if (line === null || head === null) continue;
     const rows = one.split("\n");
     const excerpt = rows.findIndex((row) => /^\s*\d+ \|/.exec(row) !== null);
-    const code = (rows[excerpt] ?? "").replace(/^\s*\d+ \| ?/, "");
-    const marks = /^\s*\| ?( *)(\^+)(?: (.*))?$/.exec(rows[excerpt + 1] ?? "");
+    const code = excerpt < 0 ? "" : (rows[excerpt] ?? "").replace(/^\s*\d+ \| ?/, "");
+    const marks = excerpt < 0 ? null : /^\s*\| ?( *)(\^+)(?: (.*))?$/.exec(rows[excerpt + 1] ?? "");
     const label = marks?.[3] ?? "";
     const under =
       marks === null
@@ -429,65 +464,90 @@ export function asOnLines(written: string): string {
       const advice = /^\s*= help: (.*)$/.exec(row);
       return advice === null ? [] : [`  = help: ${advice[1]}\n`];
     });
-    const line = Number(place[1]);
-    const held = lines.get(line) ?? { under: [], said: [] };
-    held.under.push(under);
-    held.said.push(
-      `error${head[1] ?? ""}: ${head[2]}${label === "" ? "" : `: ${label}`}\n${help.join("")}`,
+    const sentence = head[3]!.replace(/ \(line \d+\)$/, "");
+    const held = lines.get(line) ?? { under: [], errors: [], warnings: [] };
+    // A warning is never underlined: the engine gives its line alone.
+    if (head[1] === "error") held.under.push(under);
+    (head[1] === "error" ? held.errors : held.warnings).push(
+      `${head[1]}${head[2] ?? ""}: ${sentence}${label === "" ? "" : `: ${label}`}\n${help.join("")}`,
     );
     lines.set(line, held);
   }
   return [...lines.entries()]
     .sort(([a], [b]) => a - b)
-    .map(([line, held]) => `line ${line} [${held.under.join("")}]\n${held.said.join("")}`)
+    .map(
+      ([line, held]) =>
+        `line ${line} [${held.under.join("")}]\n${[...held.errors, ...held.warnings].join("")}`,
+    )
     .join("");
 }
 
 /**
- * What the page shows of the errors on its lines, written as `asOnLines` writes what the
- * engine wrote: every error still folded is opened by its **Show error** first.
+ * What the page shows of the errors and warnings on its lines, written as `asOnLines` writes
+ * what the engine wrote: every one still folded is opened by its **Show error** or **Show
+ * warning** first.
  */
 export async function errorsOnLines(
   page: Page,
   press: (target: Locator) => Promise<void>,
 ): Promise<string> {
-  const folded = page.locator('[data-testid="show-error"][aria-expanded="false"]');
+  const folded = page.locator(
+    '[data-testid="show-error"][aria-expanded="false"], [data-testid="show-warning"][aria-expanded="false"]',
+  );
   for (let left = await folded.count(); left > 0; left -= 1) await press(folded.first());
   await expect(folded).toHaveCount(0);
-  return page.getByTestId("error-block").evaluateAll((blocks) =>
-    blocks
-      .map((block) => {
-        // The engine's words, its code between backticks again.
-        const written = (part: Element) =>
-          [...part.childNodes]
-            .map((node) =>
-              node instanceof Element && node.classList.contains("cm-zemp-error-code")
-                ? `\`${node.textContent}\``
-                : node instanceof Element && node.tagName === "B"
-                  ? `${node.textContent}:`
-                  : (node.textContent ?? ""),
-            )
+  return page
+    .locator('[data-testid="error-block"], [data-testid="warning-block"]')
+    .evaluateAll((blocks) =>
+      blocks
+        .map((block) => {
+          // The engine's words, its code between backticks again.
+          const written = (part: Element) =>
+            [...part.childNodes]
+              .map((node) =>
+                node instanceof Element && node.classList.contains("cm-zemp-error-code")
+                  ? `\`${node.textContent}\``
+                  : node instanceof Element && node.tagName === "B"
+                    ? `${node.textContent}:`
+                    : (node.textContent ?? ""),
+              )
+              .join("");
+          let line = block.parentElement?.previousElementSibling ?? null;
+          while (line !== null && !line.classList.contains("cm-line")) {
+            line = line.previousElementSibling;
+          }
+          const under = [...(line?.querySelectorAll(".cm-zemp-error-span") ?? [])]
+            // A mark is drawn in pieces where the code's colours change: the outermost only.
+            .filter((span) => span.parentElement?.closest(".cm-zemp-error-span") == null)
+            .map((span) => span.textContent)
             .join("");
-        let line = block.parentElement?.previousElementSibling ?? null;
-        while (line !== null && !line.classList.contains("cm-line")) {
-          line = line.previousElementSibling;
-        }
-        const under = [...(line?.querySelectorAll(".cm-zemp-error-span") ?? [])]
-          // A mark is drawn in pieces where the code's colours change: the outermost only.
-          .filter((span) => span.parentElement?.closest(".cm-zemp-error-span") == null)
-          .map((span) => span.textContent)
-          .join("");
-        const said = [...block.querySelectorAll(".cm-zemp-error-one")].map((one) => {
-          const message = one.querySelector('[data-testid="error-message"]');
-          const help = [...one.querySelectorAll('[data-testid="error-help"]')].map(
-            (advice) => `  = ${written(advice)}\n`,
-          );
-          return `${message === null ? "" : written(message)}\n${help.join("")}`;
-        });
-        return `line ${block.getAttribute("data-line")} [${under}]\n${said.join("")}`;
-      })
-      .join(""),
-  );
+          const said = [...block.querySelectorAll(".cm-zemp-error-one")].map((one) => {
+            const message = one.querySelector('[data-testid="error-message"]');
+            const help = [...one.querySelectorAll('[data-testid="error-help"]')].map(
+              (advice) => `  = ${written(advice)}\n`,
+            );
+            return `${message === null ? "" : written(message)}\n${help.join("")}`;
+          });
+          return `line ${block.getAttribute("data-line")} [${under}]\n${said.join("")}`;
+        })
+        .join(""),
+    );
+}
+
+/**
+ * All that the page shows of what the engine wrote: what the blocks under the statements say,
+ * then, after a rule, the errors and warnings on the lines, each opened. Beside `onPage`.
+ */
+export async function saidOnPage(
+  page: Page,
+  press: (target: Locator) => Promise<void>,
+): Promise<string> {
+  return `${await saidAsWritten(page)}----\n${await errorsOnLines(page, press)}`;
+}
+
+/** What the engine wrote, as `saidOnPage` reads the page that shows it. */
+export function onPage(written: string): string {
+  return `${offLinesPart(written)}----\n${asOnLines(written)}`;
 }
 
 /**

@@ -11,9 +11,10 @@ import {
   asOnLines,
   errorsOnLines,
   expect,
+  onPage,
   placeOf,
   printed,
-  saidAsWritten,
+  saidOnPage,
   test,
   wholeScript,
   write,
@@ -68,7 +69,7 @@ for (const name of ["regression", "simulation", "plots", "binary", "causal_graph
     await wholeScript(page);
     await expect(page.locator(".sheet")).toHaveAttribute("data-width", "118");
     expect(await printed(page)).toBe(read("expected/stdout.txt"));
-    expect(await saidAsWritten(page)).toBe(read("expected/stderr.txt"));
+    expect(await saidOnPage(page, press)).toBe(onPage(read("expected/stderr.txt")));
     // A plot of the sample is drawn under its statement, by the engine. (`causal_graph`
     // saves its drawing with `export` in the statement that makes it, so it leaves no plot
     // under a statement; a graph drawn under its statement is held in `figure.spec.ts`.)

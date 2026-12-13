@@ -167,3 +167,13 @@ Step 2 `[engine]` carried the released Zeff 0.10.0 (`v0.10.0`, `80a8f9f7`): 282 
 **Next.** Step 13 `[function]`, warnings on the line, the foot's count and F8 — model 2 · high.
 
 **For the owner to decide.** Nothing. He answered the question this entry first left open: a statement that fails in a run is a red line too ("Yes, red line too"), placed in step 13.
+
+## 13 December 2026: release 0.4, step 13: warnings on the line, a run's error on its line, the foot's count and F8
+
+**Done, step 13 `[function]`** (#377, rules 4 and 7; the owner's answer "Yes, red line too"; the owner: "Continue with step 13", on model 2 at high effort). A warning a run gives is amber on its line: a faint amber tint, an amber dot, and **Show warning** in the note's place, opening the engine's words, its help and the link to the code's page; the run key stays on the line. The statement where a run stopped is red on its line with **Show error**, as the check's errors are, and nothing opens by itself; what ran before it keeps its output. An error raised inside a function or a loop's pass, or in another file, and a cancel, keep their block with the trail of calls. The foot has one button that counts the errors and warnings on the script's lines; it and F8, from any place, open the next in turn (⇧F8 the one before). Lines not edited since the run keep its amber or red. Mended in passing: a project's first Run that the check refused said "ended with an error"; it now says "Not run". Help pages amended (Running a script, Keyboard shortcuts, The notes, Finding help, Reporting a problem). Decisions recorded under this date.
+
+**Green.** The whole routine in both browsers, at its third run: 877 unit tests; 1,194 browser tests passed and 4 skipped by design; the eleven samples identical; the nine address checks. The first two runs each failed on tests that read the page too soon (a line faded by an edit, checked a moment later; the cursor set where the editor had missed it; a script read while only part of it was drawn); the tests now wait for the page, and the check of the lines is made as each run ends.
+
+**Next.** Step 14 `[function]`, a searchable history — model 2 · high.
+
+**For the owner to decide.** Nothing that holds the work. One point to look at: on a line with a warning, **Show warning** takes the note's place, as the approved mockup draws it, so the summary's note ("summary Table · by female") is not shown there; its output is still under the line, and ⌥↵ or the output's own **Fold** fold it.

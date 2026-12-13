@@ -8,7 +8,7 @@
 // last line opens the new line under its result, and the note stays beside the statement. At
 // 0.3.1 the new line stood between the statement and its result, and the note went to it.
 import type { Locator, Page } from "@playwright/test";
-import { cursorTo, editor, expect, scriptText, test, write } from "./support";
+import { cursorTo, editor, expect, scriptText, test, wholeScript, write } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 type Press = (target: Locator) => Promise<void>;
@@ -59,12 +59,18 @@ async function standing(page: Page, starts: string) {
     const next = parts[at + 1] as HTMLElement | undefined;
     const result = next?.querySelector('[data-testid="block"]') ?? null;
     const after = parts.slice(at + 1).find((one) => one.classList.contains("cm-line"));
-    const noted = line.querySelector('[data-testid="note"]');
+    // The note, or on a line with a warning the link that stands in its place (release 0.4,
+    // step 13: the Scratch project's summary warns of rows skipped).
+    const noted = line.querySelector(
+      '[data-testid="note"]:not(:is(.cm-zemp-problem-line *)), .cm-zemp-error-link',
+    );
     // A line's own words, without the note that stands on its row.
     const words = (row: HTMLElement | undefined): string => {
       if (row === undefined) return "";
       const copy = row.cloneNode(true) as HTMLElement;
-      for (const one of copy.querySelectorAll('[data-testid="note"], [data-testid="note-go"]')) {
+      for (const one of copy.querySelectorAll(
+        '[data-testid="note"], [data-testid="note-go"], .cm-zemp-error-link',
+      )) {
         one.remove();
       }
       return (copy.textContent ?? "").replace(/\u200b/g, "");
@@ -122,10 +128,12 @@ test("a result is headed by its name, its function or its statement, and never s
   await expect(note(page, 3)).toContainText("4.66667");
   await expect(note(page, 3)).toContainText("Float");
   // A statement that binds a name is headed by the name, as before.
-  await write(page, "let m = dataset(wages).mean(wage)\nm\n");
+  // (A fit, which notes its clusters: a statement that says only a warning has no block, its
+  // warning being on its line, from release 0.4, step 13.)
+  await write(page, "let fit = dataset(wages).reg(log(wage) ~ educ, cluster: worker)\nfit\n");
   await run(page, press);
   await press(page.getByRole("button", { name: "Unfold all", exact: true }));
-  await expect(block(page, 1).getByTestId("block-name")).toHaveText("m");
+  await expect(block(page, 1).getByTestId("block-name")).toHaveText("fit");
   // And a chain by its last method, written over several lines.
   await write(page, "dataset(wages)\n    .where(year >= 2019)\n    .summary([wage])\n");
   await run(page, press);
@@ -141,6 +149,8 @@ test("Return at the end of a statement opens the new line under its result, the 
   // Return at the end of line 10, `wages.summary(...)`.
   await scratch(page, press);
   await run(page, press);
+  // The window as tall as the page, so that the script is read whole, before and after.
+  await wholeScript(page);
   const before = await scriptText(page);
   expect(before.split("\n")[9]).toMatch(/^wages\.summary\(/);
   await expect(block(page, 10)).toBeVisible();
@@ -170,6 +180,9 @@ test("Return at the end of a statement opens the new line under its result, the 
   // Undo takes the typing and the line away, and everything is where it was.
   await page.keyboard.press("ControlOrMeta+z");
   await page.keyboard.press("ControlOrMeta+z");
+  // The editor draws only the lines near the window: the window is made as tall as the page
+  // again before the script is read (a reading of part of it was seen in WebKit, step 13).
+  await wholeScript(page);
   await expect.poll(() => scriptText(page)).toBe(before);
   expect(await standing(page, "wages.summary(")).toMatchObject({
     resultNext: true,

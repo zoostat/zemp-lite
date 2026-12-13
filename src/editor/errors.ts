@@ -5,8 +5,12 @@
 // outside the basic plane is two. This module turns the one into the other, and reads nothing
 // of the script's meaning: every word and every place is the engine's.
 
-/** An error of the check on a line of the script. */
+import { lineMap } from "../margin/follow";
+
+/** An error or a warning of the engine on a line of the script. */
 export interface LineError {
+  /** Red or amber (open decision #377, rules 1 and 4). */
+  kind: "error" | "warning";
   /** The line it is on, counted from 1: where its place begins. */
   line: number;
   /** Where the underline begins in that line, in the editor's units from 0. */
@@ -48,9 +52,9 @@ export function unitsAt(line: string, column: number): number {
 }
 
 /**
- * The errors of the engine's check that stand on lines of a script, in the order of its lines:
- * of `findings`, those that are errors, name the file `path` (or none) and give a place in
- * `text`. A place that is empty, or lies past its line's end, is given the one character at it,
+ * The errors and warnings of the engine that stand on lines of a script, in the order of its
+ * lines: of `findings` (the check's, or the record of the error that stopped a run), those
+ * that are errors or warnings, name the file `path` (or none) and give a place in `text`. A place that is empty, or lies past its line's end, is given the one character at it,
  * or the last of the line, so that there is always something to underline; a line with no
  * character has an empty place, and is marked by its tint alone.
  */
@@ -62,7 +66,8 @@ export function errorsOf(
   const lines = text.split("\n");
   const found: LineError[] = [];
   for (const finding of findings) {
-    if (finding["severity"] !== "error") continue;
+    const severity = finding["severity"];
+    if (severity !== "error" && severity !== "warning") continue;
     const file = finding["file"];
     if (typeof file === "string" && file !== path) continue;
     const span = record(finding["span"]);
@@ -84,6 +89,7 @@ export function errorsOf(
       labels.map(record).find((label) => label !== null && label["primary"] === true) ?? null;
     const help = Array.isArray(finding["help"]) ? (finding["help"] as unknown[]) : [];
     found.push({
+      kind: severity,
       line,
       from,
       endLine,
@@ -132,6 +138,28 @@ export function pieces(sentence: string): Piece[] {
   }
   words(sentence.slice(at));
   return found;
+}
+
+/**
+ * The errors of a text carried to a later text of the same script: each kept where the lines
+ * it stands on are unchanged, moved with them, and dropped where they were edited or taken
+ * out. A line's columns are its own, so only the line moves.
+ */
+export function carried(errors: readonly LineError[], from: string, to: string): LineError[] {
+  if (from === to) return [...errors];
+  const map = lineMap(from, to);
+  return errors.flatMap((error) => {
+    const line = map.get(error.line);
+    const endLine = map.get(error.endLine);
+    if (
+      line === undefined ||
+      endLine === undefined ||
+      endLine - line !== error.endLine - error.line
+    ) {
+      return [];
+    }
+    return [{ ...error, line, endLine }];
+  });
 }
 
 /** The first line of an error as it is read out: the message, and the label after a colon. */

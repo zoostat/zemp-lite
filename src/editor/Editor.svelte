@@ -29,7 +29,8 @@
   import { functionAt, wordAt } from "./at";
   import { wrappedComments } from "./comments";
   import { completionOf } from "./completion";
-  import { errorLines, showErrors, type ErrorLines } from "./errorlines";
+  import { errorLines, openLine, showErrors, showRan, type ErrorLines } from "./errorlines";
+  import { carried } from "./errors";
   import { inlineOutput, showOutput, type InlineOutput } from "./inline";
   import { marginNotes, showNotes, showRunTo, type MarginNotes, type RunTo } from "./margin";
   import { zeffLanguage } from "./language";
@@ -56,6 +57,8 @@
     oninserted,
     diagnostics = [],
     errors = null,
+    runLines = null,
+    opening = null,
     onhover,
     oncomplete,
     onlater,
@@ -117,6 +120,16 @@
      * while the text is the one the check read; `null` where none are shown.
      */
     errors?: ErrorLines | null;
+    /**
+     * What the last run said of the script's lines (release 0.4, step 13): the error that
+     * stopped it and the warnings its statements gave, with the text that ran and the run's
+     * `basis`. Where the script has been edited since, they are carried to the lines as they
+     * now stand, and a line edited since keeps none. `null` while a run goes, or where none
+     * has run.
+     */
+    runLines?: ErrorLines | null;
+    /** The line whose block F8 opens, asked anew each time `count` changes. */
+    opening?: { line: number; count: number } | null;
     /** What the language server knows of the word at a place (lines and columns from 0). */
     onhover?: (line: number, character: number) => Promise<Shown | null>;
     /** What the language server offers at a place (lines and columns from 0). */
@@ -717,6 +730,40 @@
     if (view === null) return;
     if (told !== null && told.text !== view.state.doc.toString()) return;
     view.dispatch({ effects: showErrors.of(told) });
+  });
+
+  // What the last run said of the lines: told once for each run, carried to the text as it
+  // stands where the script has been edited since it ran.
+  let ranBasis: string | null = null;
+  $effect(() => {
+    const told = runLines;
+    if (view === null) return;
+    const basis = told === null ? null : (told.basis ?? told.text);
+    if (basis === ranBasis) return;
+    ranBasis = basis;
+    if (told === null) {
+      view.dispatch({ effects: showRan.of(null) });
+      return;
+    }
+    const now = view.state.doc.toString();
+    view.dispatch({
+      effects: showRan.of(
+        told.text === now
+          ? told
+          : { ...told, text: now, errors: carried(told.errors, told.text, now) },
+      ),
+    });
+  });
+
+  // F8: the block of the line asked for opened, the one F8 opened before folded (#377, rule 7).
+  let opened = 0;
+  $effect(() => {
+    const asked = opening;
+    if (view === null || asked === null || asked.count === opened) return;
+    opened = asked.count;
+    const doc = view.state.doc;
+    if (asked.line < 1 || asked.line > doc.lines) return;
+    view.dispatch({ effects: openLine.of(doc.line(asked.line).from) });
   });
 
   // What is said of the text's lines, each time it changes.

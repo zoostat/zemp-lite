@@ -11,6 +11,7 @@ The sign ⌃ is the Control key itself, on every computer.
 - <kbd>⌘↵</kbd>: run. Outside the script it runs the whole script; with the cursor in the script, the statement at the cursor.
 - <kbd>⇧⌘E</kbd>: export the project as a zip. Edge, and Firefox on Windows and Linux, keep these keys for a thing of their own: there the app does not take them, and `Project: export` in the list of commands does the same.
 - <kbd>⌃`</kbd>: put the cursor in the console line, at the foot of the window.
+- <kbd>F8</kbd>: go to the next line of the script with an error or a warning, and open what is said of it; <kbd>⇧F8</kbd> goes to the one before. The foot counts them.
 
 ## In the script
 

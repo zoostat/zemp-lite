@@ -78,17 +78,20 @@ test("a causal graph typed is coloured as a block of its own and runs: the check
   await press(page.getByRole("button", { name: "Unfold all", exact: true }));
   // The graph is a value of the run, named in the margin by its type.
   await expect(page.locator('[data-testid="note"][data-line="2"]')).toContainText("Dag");
-  // The check of the fit against the graph: its two warnings at its line, the first that
-  // tenure lies on the path the effect takes, as the engine says it.
-  await expect(page.locator('[data-testid="note"][data-line="11"]')).toContainText("W0510");
-  const check = page.locator('[data-testid="block"][data-line="11"]');
-  const said = check.getByTestId("said");
+  // The check of the fit against the graph: its two warnings on its line, amber (release 0.4,
+  // step 13), the first that tenure lies on the path the effect takes, as the engine says it.
+  const link = page.locator('[data-testid="show-warning"][data-line="11"]');
+  await expect(link).toHaveText("Show warning");
+  await press(link);
+  const said = page
+    .locator('[data-testid="warning-block"][data-line="11"]')
+    .getByTestId("error-message");
   await expect(said).toHaveCount(2);
-  await expect(said.first()).toContainText(
-    "W0510 tenure lies on the path training → tenure → productivity",
+  await expect(said.first()).toHaveText(
+    "warning[W0510] tenure lies on the path training → tenure → productivity",
   );
-  await expect(said.nth(1)).toContainText("W0511 no sufficient adjustment set exists");
-  await expect(page.getByTestId("warnings")).toHaveText("2 warnings ›");
+  await expect(said.nth(1)).toContainText("warning[W0511] no sufficient adjustment set exists");
+  await expect(page.getByTestId("foot-count")).toHaveText("2 warnings ›");
   // The graph drawn by the engine under the statement that draws it.
   const drawn = page.locator('[data-testid="block"][data-line="12"] [data-testid="figure"] img');
   await expect(drawn).toBeVisible();

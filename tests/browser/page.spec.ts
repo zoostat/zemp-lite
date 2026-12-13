@@ -2,13 +2,14 @@ import { readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import {
   expect,
+  onPage,
   placeOf,
   printed,
-  saidAsWritten,
+  saidOnPage,
   scriptText,
   test,
-  write,
   useExample,
+  write,
 } from "./support";
 
 const example = (file: string) =>
@@ -106,7 +107,7 @@ test("the example prints what `zeff run` 0.10.0 prints, byte for byte", async ({
   // The run unfolded its seven outputs, each under its statement.
   await expect(page.getByTestId("block")).toHaveCount(7);
   expect(await printed(page)).toBe(example("expected/stdout.txt"));
-  expect(await saidAsWritten(page)).toBe(example("expected/stderr.txt"));
+  expect(await saidOnPage(page, press)).toBe(onPage(example("expected/stderr.txt")));
 });
 
 test("a data file chosen from the computer is added under data/, read by a run, and no script is changed", async ({

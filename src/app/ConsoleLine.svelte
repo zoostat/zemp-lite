@@ -3,7 +3,8 @@
   // as amended on 1 December 2026, option A): one bar of 26 pixels, the same in every place,
   // each part set off from the next by a hairline. From left to right: the console, which
   // runs a statement without adding it to the script; the run, a light and one sentence;
-  // beside it a button for its error or its warnings, which goes to the line, or **Run** where
+  // beside it a button that counts the errors and warnings on the script's lines and opens
+  // the next (release 0.4, step 13), and **Run** where
   // the script has been edited since; space, where what was last done is said while no part
   // says it; the export; and the engine, named once. The bar grows upward into a drawer of
   // what was typed in the console and what came of it; Escape shrinks it again.
@@ -11,15 +12,7 @@
   // Until 0.3.2 the foot was a line of words: "in sync" after a dot, the run, its warnings, a
   // sentence on the browser's storage, "done". What each part says is `foot.ts`'s.
   import { closing } from "../theme/brackets.svelte";
-  import {
-    drawnStatus,
-    footError,
-    footExport,
-    footRun,
-    footWarnings,
-    type Footed,
-    type FootLink,
-  } from "./foot";
+  import { drawnStatus, footCount, footExport, footRun, type Footed } from "./foot";
   import { isMac } from "./mac";
   import { typedIn } from "./pairs";
   import type { Workspace } from "./workspace-state.svelte";
@@ -38,19 +31,14 @@
         workspace.lastRun?.state === "running"),
     checking: workspace.status === "checking",
     edited: workspace.edited,
-    refusal: workspace.refusedErrors > 0 ? workspace.refusal : null,
+    refusal: workspace.refusedErrors > 0 ? workspace.refusedRun : null,
     checked: workspace.checkedSummary,
   });
   const run = $derived(footRun(footed));
-  const error = $derived(footError(footed));
-  const warnings = $derived(footWarnings(footed));
+  // The errors and warnings on the script's lines, counted (open decision #377, rule 7).
+  const count = $derived(footCount(workspace.problemCount, footed.running));
   // The export: what is said of the project's keeping, with the whole of it on resting there.
   const kept = $derived(footExport(workspace.reminder));
-
-  /** Go to the line a button of the bar speaks of, in Script, from whichever place. */
-  function goTo(link: FootLink): void {
-    void workspace.goTo(link.script, link.line ?? 1, true);
-  }
 
   let typing = $state("");
   let box = $state<HTMLInputElement | null>(null);
@@ -213,19 +201,13 @@
         >Run <kbd class="mono" aria-hidden="true">{mac ? "⌘⇧↵" : "Ctrl ⇧ ↵"}</kbd></button
       >
     {/if}
-    {#if error !== null}
+    {#if count !== null}
+      <!-- Pressed, or F8 from any place: the next error or warning in turn, opened in Script. -->
       <button
-        class="part error"
-        data-testid="foot-error"
-        title="Go to the line of the error, in Script"
-        onclick={() => goTo(error)}>{error.words} ›</button
-      >
-    {:else if warnings !== null}
-      <button
-        class="part warned"
-        data-testid="warnings"
-        title="Go to the first warning, in Script"
-        onclick={() => goTo(warnings)}>{warnings.words} ›</button
+        class="part {count.kind === 'error' ? 'error' : 'warned'}"
+        data-testid="foot-count"
+        title="Open the next error or warning in turn, in Script · F8 (⇧F8 the one before)"
+        onclick={() => void workspace.nextProblem()}>{count.words} ›</button
       >
     {/if}
     <!-- Space; what was last done is said here while no part of the bar says it. -->

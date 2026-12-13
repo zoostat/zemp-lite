@@ -2,7 +2,7 @@
 // the underline, from the engine's own record of a finding. The findings below are what the
 // engine of Zeff 0.10.0 gives for these scripts, copied from its answers to `check`.
 import { describe, expect, it } from "vitest";
-import { errorsOf, pieces, sentenceOf, unitsAt } from "./errors";
+import { carried, errorsOf, pieces, sentenceOf, unitsAt, type LineError } from "./errors";
 
 const PATH = "scripts/main.zeff";
 
@@ -52,6 +52,7 @@ describe("errors on the line (#377, rule 1): the place of the underline", () => 
     );
     expect(rest).toEqual([]);
     expect(error).toEqual({
+      kind: "error",
       line: 2,
       from: 2,
       endLine: 2,
@@ -142,7 +143,8 @@ describe("errors on the line (#377, rule 1): the place of the underline", () => 
     expect(errors.map((one) => [one.line, one.from, one.to])).toEqual([[2, 0, 0]]);
   });
 
-  it("takes errors alone, of this script alone, in the order of its lines", () => {
+  it("takes errors and warnings, each of its kind, of this script alone, in the order of its lines", () => {
+    // (From release 0.4, step 13, a warning of the check is amber on its line: #377, rule 4.)
     const errors = errorsOf(
       [
         finding("Z0101", "no variable `edu` in `d`", [3, 8, 3, 11]),
@@ -151,14 +153,17 @@ describe("errors on the line (#377, rule 1): the place of the underline", () => 
         finding("Z0103", "no function is called `discribe`", [2, 3, 2, 11]),
         // Two on one line stand in the order of their places.
         finding("Z0103", "no function is called `nosuch`", [3, 13, 3, 19]),
+        // Neither an error nor a warning: no line is marked for it.
+        finding("N0001", "a note", [1, 1, 1, 2], "", [], { severity: "note" }),
       ],
       PATH,
       "let d = dataset(wages)\nd.discribe()\nd.mean(edu, nosuch(1))\n",
     );
-    expect(errors.map((one) => [one.line, one.code, one.from])).toEqual([
-      [2, "Z0103", 2],
-      [3, "Z0101", 7],
-      [3, "Z0103", 12],
+    expect(errors.map((one) => [one.line, one.code, one.from, one.kind])).toEqual([
+      [1, "W0201", 0, "warning"],
+      [2, "Z0103", 2, "error"],
+      [3, "Z0101", 7, "error"],
+      [3, "Z0103", 12, "error"],
     ]);
   });
 
@@ -168,6 +173,7 @@ describe("errors on the line (#377, rule 1): the place of the underline", () => 
     ).toEqual([]);
     const [bare] = errorsOf([{ severity: "error", span: { line: 1, column: 1 } }], PATH, "ab");
     expect(bare).toEqual({
+      kind: "error",
       line: 1,
       from: 0,
       endLine: 1,
@@ -209,5 +215,36 @@ describe("the engine's sentence in pieces: its code apart from its words", () =>
     expect(pieces("this ` is never closed")).toEqual([
       { code: false, text: "this ` is never closed" },
     ]);
+  });
+});
+
+describe("errors carried to a later text of the script (release 0.4, step 13)", () => {
+  const at = (line: number, endLine = line, code = "Z0103"): LineError => ({
+    kind: "error",
+    line,
+    from: 2,
+    endLine,
+    to: 6,
+    code,
+    message: "",
+    label: "",
+    help: [],
+  });
+
+  it("moves an error with its line where lines are added or taken out above it", () => {
+    const before = "a\nb\nc\nd\n";
+    expect(carried([at(3)], before, "new\na\nb\nc\nd\n").map((one) => one.line)).toEqual([4]);
+    expect(carried([at(3)], before, "b\nc\nd\n").map((one) => one.line)).toEqual([2]);
+    // The same text: every error as it was.
+    expect(carried([at(3), at(4)], before, before)).toEqual([at(3), at(4)]);
+  });
+
+  it("drops an error whose line was edited or taken out, and one whose lines came apart", () => {
+    const before = "a\nb\nc\nd\n";
+    expect(carried([at(2), at(3)], before, "a\nB\nc\nd\n").map((one) => one.line)).toEqual([3]);
+    expect(carried([at(2)], before, "a\nc\nd\n")).toEqual([]);
+    // A place over two lines, with a line put between them, is no longer one place.
+    expect(carried([at(2, 3)], before, "a\nb\nnew\nc\nd\n")).toEqual([]);
+    expect(carried([at(2, 3)], before, "new\na\nb\nc\nd\n").map((one) => one.line)).toEqual([3]);
   });
 });

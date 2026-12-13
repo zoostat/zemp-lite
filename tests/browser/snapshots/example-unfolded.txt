@@ -17,7 +17,6 @@ w2010.summary([wage, educ, exper, hours], by: female)
     |   female   exper      260         0    9.838    6.451    0.000   25.000
     |   male     hours      277         0   38.794    8.922   15.500   66.200
     |   female   hours      259         1   37.233    8.464    9.000   60.100
-    | warning W0201 6 rows with NA in wage, 1 with NA in exper and 1 with NA in hours were skipped
 
 // The return to schooling: log wage on schooling, experience, sex and union membership,
 // with standard errors clustered by worker.

@@ -452,6 +452,12 @@
       event.preventDefault();
       palette = false;
       void workspace.exportProject();
+    } else if (event.key === "F8" && !command && !event.altKey) {
+      // F8: the next error or warning on the script's lines, opened; ⇧F8 the one before
+      // (open decision #377, rule 7), from any place.
+      event.preventDefault();
+      palette = false;
+      void workspace.nextProblem(event.shiftKey);
     } else if (event.ctrlKey && event.key === "`") {
       event.preventDefault();
       console_?.focus();

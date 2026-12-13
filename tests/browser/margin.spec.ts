@@ -5,21 +5,23 @@
 import { readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import {
-  cursorTo,
-  blocksAsText,
-  editor,
-  expect,
   asOnLines,
+  blocksAsText,
+  countRuns,
+  cursorTo,
+  editor,
   errorsOnLines,
+  EXAMPLE,
+  expect,
+  onPage,
   printed,
   saidAsWritten,
+  saidOnPage,
   scriptText,
   test,
+  useExample,
   wheelTo,
   write,
-  useExample,
-  EXAMPLE,
-  countRuns,
 } from "./support";
 
 // The editor draws the part of a script that is near the window, as editors do, and the rest
@@ -76,7 +78,9 @@ const notes = (page: Page) =>
   page.getByTestId("note").evaluateAll((all) =>
     all.map((note) => {
       const copy = note.closest(".cm-line")!.cloneNode(true) as Element;
-      for (const one of copy.querySelectorAll('[data-testid="note"], [data-testid="note-go"]'))
+      for (const one of copy.querySelectorAll(
+        '[data-testid="note"], [data-testid="note-go"], .cm-zemp-error-link',
+      ))
         one.remove();
       return [copy.textContent ?? "", note.textContent ?? ""];
     }),
@@ -92,7 +96,9 @@ const under = (page: Page) =>
       }
       if (before === null) return null;
       const copy = before.cloneNode(true) as Element;
-      for (const note of copy.querySelectorAll('[data-testid="note"], [data-testid="note-go"]'))
+      for (const note of copy.querySelectorAll(
+        '[data-testid="note"], [data-testid="note-go"], .cm-zemp-error-link',
+      ))
         note.remove();
       return copy.textContent;
     }),
@@ -132,7 +138,9 @@ test("each statement's output is directly under it, and the script itself is not
   ]);
   // What is printed and said is what `zeff run` 0.10.0 prints and says, to the byte.
   expect(await printed(page)).toBe(file("tests/scripts/example/expected/stdout.txt"));
-  expect(await saidAsWritten(page)).toBe(file("tests/scripts/example/expected/stderr.txt"));
+  expect(await saidOnPage(page, press)).toBe(
+    onPage(file("tests/scripts/example/expected/stderr.txt")),
+  );
   // Inline output is never written into the script: the editor holds the file as it was.
   expect(await scriptText(page)).toBe(file("tests/scripts/example/scripts/main.zeff"));
   await expect(page.locator("header.top")).toContainText("· saved");
@@ -144,20 +152,21 @@ test("an unfolded output's header gives its lines, its time and its actions", as
 }) => {
   await scratch(page, press);
   await runUnfolded(page, press);
-  const block = page.locator('[data-testid="block"][data-line="8"]');
+  // The fit's output (the summary's line, 8, has a warning, and its link in its note's place).
+  const block = page.locator('[data-testid="block"][data-line="13"]');
   const header = block.locator("header");
-  await expect(header).toContainText("line 8");
+  await expect(header).toContainText("line 13");
   await expect(block.getByTestId("time")).toHaveText(/^\d+ ms$|^\d+\.\d\d s$/);
   await expect(header.getByRole("button", { name: "Copy as text" })).toBeVisible();
   await expect(header.getByRole("button", { name: "Fold" })).toBeVisible();
   // The output stands across the code's column and the notes'.
   const output = (await block.boundingBox())!;
-  const note = (await page.locator('[data-testid="note"][data-line="8"]').boundingBox())!;
+  const note = (await page.locator('[data-testid="note"][data-line="13"]').boundingBox())!;
   expect(output.x + output.width).toBeGreaterThan(note.x + note.width - 2);
   // Fold folds it, and its note says so.
   await press(header.getByRole("button", { name: "Fold" }));
   await expect(block).toHaveCount(0);
-  await expect(page.locator('[data-testid="note"][data-line="8"]')).toHaveAttribute(
+  await expect(page.locator('[data-testid="note"][data-line="13"]')).toHaveAttribute(
     "aria-expanded",
     "false",
   );
@@ -194,7 +203,7 @@ test("the example with every output unfolded is the text kept for it", async ({ 
   expect(`${text}\n`).toMatchSnapshot("example-unfolded.txt");
 });
 
-test("a refused script's error is on its line and a failed statement's under it, and Fold all leaves that one open", async ({
+test("a refused script's error is on its line, and so is a failed statement's; Fold all and Unfold all act on the outputs alone", async ({
   page,
   press,
 }) => {
@@ -214,22 +223,22 @@ test("a refused script's error is on its line and a failed statement's under it,
 
   await write(page, file("tests/scripts/error.zeff"));
   await press(page.getByRole("button", { name: "Run", exact: true }));
-  await expect(page.locator('[data-testid="block"][data-line="3"]')).toContainText("failed");
-  // The run unfolded every output, the one that failed among them.
-  await expect
-    .poll(() => under(page))
-    .toEqual(['print("a")', "print(1 / 0)", 'let w = import("data/none.csv")']);
+  // The statement that failed is red on its line, as the check's errors are (release 0.4,
+  // step 13), with no block of its own; the run unfolded every other output. The line the
+  // check found wrong before was written over: checked again as the run ends, it goes.
+  await expect(page.locator(".cm-zemp-error-editing")).toHaveCount(0);
+  await expect(red).toHaveCount(1);
+  await expect(red).toContainText('let w = import("data/none.csv")');
+  await expect(page.locator('[data-testid="block"][data-line="3"]')).toHaveCount(0);
+  await expect.poll(() => under(page)).toEqual(['print("a")', "print(1 / 0)"]);
   expect(await printed(page)).toBe(file("tests/scripts/error.stdout"));
-  expect(await saidAsWritten(page)).toBe(file("tests/scripts/error.stderr"));
-  // What failed is never folded: Fold all leaves it open, and Unfold all brings the rest back.
+  expect(await saidOnPage(page, press)).toBe(onPage(file("tests/scripts/error.stderr")));
+  // Fold all and Unfold all act on the outputs; the error on its line is as the reader left it.
   await press(page.getByRole("button", { name: "Fold all", exact: true }));
-  expect(await under(page)).toEqual(['let w = import("data/none.csv")']);
+  expect(await under(page)).toEqual([]);
+  await expect(page.getByTestId("error-block")).toHaveCount(1);
   await press(page.getByRole("button", { name: "Unfold all", exact: true }));
-  expect(await under(page)).toEqual([
-    'print("a")',
-    "print(1 / 0)",
-    'let w = import("data/none.csv")',
-  ]);
+  expect(await under(page)).toEqual(['print("a")', "print(1 / 0)"]);
 });
 
 test("when the check refuses a script, the results of the run before stay on the page", async ({
@@ -239,7 +248,7 @@ test("when the check refuses a script, the results of the run before stay on the
   await scratch(page, press);
   await runUnfolded(page, press);
   await expect(page.getByTestId("foot-run")).toHaveAttribute("data-state", "in sync");
-  await expect(page.getByTestId("warnings")).toHaveText("1 warning ›");
+  await expect(page.getByTestId("foot-count")).toHaveText("1 warning ›");
   await expect(page.locator('[data-testid="figure"] img')).toHaveCount(2);
   const before = await printed(page);
   const blocks = await page.getByTestId("block").count();
@@ -257,6 +266,8 @@ test("when the check refuses a script, the results of the run before stay on the
   await expect(error).toHaveCount(1);
   await expect(error).toContainText("let z = nosuch(3)");
   await expect(page.getByTestId("error-block")).toHaveCount(0);
+  // The foot counts it, with the warning of the run before, on a line not edited since.
+  await expect(page.getByTestId("foot-count")).toHaveText("1 error, 1 warning ›");
   // The results of the run before are all still there, figures too; a line added at the end
   // reads nothing they made, so none of them is marked.
   expect(await printed(page)).toBe(before);
@@ -268,7 +279,7 @@ test("when the check refuses a script, the results of the run before stay on the
   // The script edited again: what the check said is not of the script as it stands either.
   await page.keyboard.insertText("// a note\n");
   await expect(page.getByTestId("foot-run")).toHaveAttribute("data-state", "edited");
-  await expect(page.getByTestId("warnings")).toHaveCount(0);
+  await expect(page.getByTestId("foot-count")).toHaveText("1 error, 1 warning ›");
   // The line that is wrong was not touched, and is still red.
   await expect(error).toHaveCount(1);
 
@@ -276,7 +287,7 @@ test("when the check refuses a script, the results of the run before stay on the
   await write(page, file("tests/scripts/example/scripts/main.zeff"));
   await press(page.getByRole("button", { name: "Run", exact: true }));
   await expect(page.getByTestId("foot-run")).toHaveAttribute("data-state", "in sync");
-  await expect(page.getByTestId("warnings")).toHaveText("1 warning ›");
+  await expect(page.getByTestId("foot-count")).toHaveText("1 warning ›");
   await expect(error).toHaveCount(0);
   // The whole script was written anew, so the editor draws its last outputs a moment after
   // the run is said to be in step: the page is read until it holds them.
@@ -474,7 +485,7 @@ test("a run leaves the reader where they were in the script, not at the top of t
       await press(page.getByRole("button", { name: "Run", exact: true }));
     }
     await expect(page.getByTestId("foot-run")).toHaveAttribute("data-state", "in sync");
-    await expect(page.getByTestId("warnings")).toHaveText("1 warning ›");
+    await expect(page.getByTestId("foot-count")).toHaveText("1 warning ›");
     await expect(page.locator('[data-testid="figure"] img').first()).toBeVisible();
     await page.waitForTimeout(600);
     const after = await seen();
@@ -505,7 +516,7 @@ test("a reader who scrolls as a run ends is left where they went", async ({ page
   await press(page.getByRole("button", { name: "Run", exact: true }));
   await wheelTo(pane, 400);
   await expect(page.getByTestId("foot-run")).toHaveAttribute("data-state", "in sync");
-  await expect(page.getByTestId("warnings")).toHaveText("1 warning ›");
+  await expect(page.getByTestId("foot-count")).toHaveText("1 warning ›");
   await page.waitForTimeout(600);
   expect(await top()).toBe(400);
 });
@@ -549,7 +560,11 @@ test("a script opens with no output; Run puts a note beside each statement and u
   ]);
   // (The arrow at its end: a frame's note opens the frame in Data, from release 0.3.1.)
   expect(shown[0]![1]).toBe("wagesFrame · 18,412 × 11↗");
-  expect(shown[2]![1]).toContain("summaryTable · by femaleW0201");
+  expect(shown[2]![1]).toContain("summaryTable · by female");
+  // The summary warns: on its line Show warning stands in its note's place (release 0.4,
+  // step 13).
+  await expect(page.locator('[data-testid="note"][data-line="8"]')).toBeHidden();
+  await expect(page.locator('[data-testid="show-warning"][data-line="8"]')).toBeVisible();
   // Running never moved the code: the script is the file as it was.
   expect(await scriptText(page)).toBe(file("tests/scripts/example/scripts/main.zeff"));
   // The notes stand at the right of the code, in a column 300 pixels wide.
@@ -568,20 +583,19 @@ test("a note unfolds its statement's output under the statement, and folds it ag
   await expect(page.getByRole("status")).toHaveText("done");
   // From every output folded.
   await press(page.getByRole("button", { name: "Fold all", exact: true }));
-  const summary = page.locator('[data-testid="note"][data-line="8"]');
-  await expect(summary).toHaveAttribute("aria-expanded", "false");
-  await press(summary);
-  await expect(summary).toHaveAttribute("aria-expanded", "true");
-  expect(await under(page)).toEqual(["w2010.summary([wage, educ, exper, hours], by: female)"]);
-  await expect(page.getByTestId("printed")).toContainText("summary · by female");
-  // A second, and the output under the fit's statement: several may be open.
-  await press(page.locator('[data-testid="note"][data-line="13"]'));
-  expect(await under(page)).toEqual([
-    "w2010.summary([wage, educ, exper, hours], by: female)",
-    "fit",
-  ]);
-  await press(summary);
+  // The fit's note (the summary's, on line 8, gives its place to Show warning, release 0.4,
+  // step 13).
+  const fit = page.locator('[data-testid="note"][data-line="13"]');
+  await expect(fit).toHaveAttribute("aria-expanded", "false");
+  await press(fit);
+  await expect(fit).toHaveAttribute("aria-expanded", "true");
   expect(await under(page)).toEqual(["fit"]);
+  await expect(page.getByTestId("printed")).toContainText("educ");
+  // A second, and the figure under the scatter's statement: several may be open.
+  await press(page.locator('[data-testid="note"][data-line="17"]'));
+  expect(await under(page)).toEqual(["fit", "schooling"]);
+  await press(fit);
+  expect(await under(page)).toEqual(["schooling"]);
   // A statement that printed and said nothing has a note with nothing to unfold.
   await expect(page.locator('[data-testid="note"][data-line="4"]')).not.toHaveAttribute(
     "aria-expanded",
@@ -788,46 +802,38 @@ test("Copy as text gives what `zeff run` prints, at the engine's own width", asy
   }
 });
 
-test("a result's header is one line with its name; a warning is one line with Explain at its end, which opens the code's page in Help and leads back to the line", async ({
+test("a result's header is one line with its name; a warning's page, opened from its line, is Help's and leads back to the line", async ({
   page,
   press,
 }) => {
-  // Release 0.3.1, step 6b (open decision #245). Until then Explain opened the engine's page
-  // in place, under the warning; the page is now Help's, which says more and leads back.
+  // Release 0.3.1, step 6b (open decision #245): the page is Help's, which says more and leads
+  // back. From release 0.4, step 13, the warning is on its line, and its page a link under it.
   await scratch(page, press);
   await runUnfolded(page, press);
-  const summary = page.locator('[data-testid="block"][data-line="8"]');
+  const fit = page.locator('[data-testid="block"][data-line="13"]');
   // The header: what the statement made, its line and its time, then Copy as text and Fold,
   // all on one line.
-  const header = summary.locator("header");
-  await expect(header.getByTestId("block-name")).toHaveText("summary");
+  const header = fit.locator("header");
+  await expect(header.getByTestId("block-name")).toHaveText("fit");
   expect((await header.innerText()).replace(/\s+/g, " ").trim()).toMatch(
-    /^summary line 8 (\d+ ms|\d+\.\d\d s) Copy as text Fold$/,
+    /^fit line 13 (\d+ ms|\d+\.\d\d s) Copy as text Fold$/,
   );
-  const rows = async (within: ReturnType<typeof summary.locator>) =>
-    within.evaluate((node) => {
-      const middles = [...node.children]
-        .map((child) => child.getBoundingClientRect())
-        .filter((box) => box.width > 0)
-        .map((box) => Math.round(box.top + box.height / 2));
-      return Math.max(...middles) - Math.min(...middles);
-    });
-  expect(await rows(header)).toBeLessThan(4);
+  const rows = await header.evaluate((node) => {
+    const middles = [...node.children]
+      .map((child) => child.getBoundingClientRect())
+      .filter((box) => box.width > 0)
+      .map((box) => Math.round(box.top + box.height / 2));
+    return Math.max(...middles) - Math.min(...middles);
+  });
+  expect(rows).toBeLessThan(4);
   expect((await header.boundingBox())!.height).toBeLessThanOrEqual(28);
-  // The warning: what it is, its code, the engine's sentence and Explain, on one line, with
-  // Explain at the line's end.
-  const warning = summary.getByTestId("said").first();
-  const first = warning.locator("p.first");
-  expect((await first.innerText()).replace(/\s+/g, " ").trim()).toBe(
-    "warning W0201 6 rows with NA in wage, 1 with NA in exper and 1 with NA in hours were skipped Explain",
+  // The summary's warning, on its line: its words, and the link to its page.
+  await press(page.locator('[data-testid="show-warning"][data-line="8"]'));
+  const warning = page.locator('[data-testid="warning-block"][data-line="8"]');
+  await expect(warning.getByTestId("error-message")).toHaveText(
+    "warning[W0201] 6 rows with NA in wage, 1 with NA in exper and 1 with NA in hours were skipped",
   );
-  expect(await rows(first)).toBeLessThan(6);
-  const explain = warning.getByRole("button", { name: "Explain" });
-  const [line, button] = [(await first.boundingBox())!, (await explain.boundingBox())!];
-  expect(line.x + line.width - (button.x + button.width)).toBeLessThan(4);
-  await expect(warning.locator("p.first ~ *")).toHaveCount(0);
-  // Explain opens the code's page in the Help place.
-  await press(explain);
+  await press(warning.getByRole("link", { name: "Page of W0201" }));
   const help = page.getByTestId("help");
   await expect(help.getByTestId("help-title")).toHaveText("W0201");
   await expect(help.getByTestId("help-page")).toContainText(

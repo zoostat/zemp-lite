@@ -90,6 +90,14 @@ const SCENES: Record<
     await expect(page.getByRole("status")).toHaveText(/^ended with exit code \d$/);
     return (quoted) => shown(page, quoted);
   },
+  // A script with an error the check finds: Run runs nothing, and the foot says so.
+  "a run the check refuses": async (page, press) => {
+    await scratch(page, press);
+    await write(page, "let a = 1\nlet z = nosuch(3)\n");
+    await press(page.getByRole("button", { name: "Run", exact: true }));
+    await expect(page.getByTestId("foot-run")).toHaveAttribute("data-state", "refused");
+    return (quoted) => shown(page, quoted);
+  },
   // A run that takes long enough to be read while it goes: one statement running, one waiting.
   "a long run": async (page, press) => {
     await scratch(page, press);

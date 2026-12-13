@@ -25,6 +25,7 @@ export type Scene =
   | "a run, its outputs folded"
   | "an edit after a run"
   | "a run that fails"
+  | "a run the check refuses"
   | "a long run"
   | "the Project pane"
   | "the Outline pane"
@@ -102,6 +103,7 @@ export const HELD: Record<string, Record<string, Held>> = {
   },
   "running-a-script": {
     "not run": screen("a run that fails"),
+    "Not run": screen("a run the check refuses"),
     run: screen("the commands, with run typed"),
     "Stop the run": screen("the commands, while a run goes"),
     "Run the statement and stay": command,
@@ -122,7 +124,6 @@ export const HELD: Record<string, Record<string, Held>> = {
     "edited · not run": screen("an edit after a run"),
     stale: screen("an edit after a run"),
     "not run": screen("a run that fails"),
-    failed: screen("a run that fails"),
     "running…": screen("a long run"),
     waiting: screen("a long run"),
   },

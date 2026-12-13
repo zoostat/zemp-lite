@@ -4592,3 +4592,31 @@ Asked after step 12 whether a statement that fails during a run (a missing data 
 **Where it is placed.** In step 13, with the warnings of a run on their lines: both take what a run says of a statement to its line, by the machinery of step 12, so building them apart would build that path twice. The step's tag and recommendation stay `[function]`, model 2 · high: the work follows the pattern step 12 laid down.
 
 **For the coordinating session.** Rule 4 of #377 reads "Warnings come from a run; errors from the check". The owner's answer adds a run's error for a statement to the errors shown on the line; the register's entry should say so.
+
+## 13 December 2026: release 0.4, step 13: warnings on the line, a run's error on its line, the foot's count and F8
+
+Open decision #377, rules 4 and 7, with the owner's answer of the same day ("Yes, red line too").
+
+**1. What a run says of a line (`src/output/problems.ts`).** The error that stopped a run comes with the engine's record of it, with the same fields as a finding of the check, so it is placed by step 12's code at the engine's place. A run's warnings come only as the engine's text, with the line they name and no column: each stands on the line it names, or on its statement's first line where the line named is outside the statement. A warning is never underlined, since the engine gives no place within the line. What is said of another file, and notes, are not on a line: they stay in the block under their statement.
+
+**2. Two sources in the editor.** The check's lines and the run's are held apart in the editor and drawn as one: a line is red where anything said of it is an error, amber where all of it is warnings, and its block lists the errors first. Each source is told anew on its own: a new check replaces the check's lines, a new run the run's. A line edited since the run fades as a red line does (rule 5) and, once the typing pauses, is the run's no longer, since only a run can say whether it still warns or fails. A line not edited keeps the run's amber or red, carried to where it now stands; so the foot keeps counting it, where until now the warnings' button went away at the first keystroke.
+
+**3. The note's place.** On an amber line **Show warning** stands in the notes column in the place of the statement's note, as the approved mockup draws it (`zemp-lite-error-lines-in-app-mockup.html`, the link drawn where a note would be). The statement's result is under it as before, and the run key stays on the line (rule 6). With Notes closed, the link stands just before the key, and an amber line keeps 190 pixels for both.
+
+**4. The blocks.** A statement's block no longer carries its warnings, nor the error that stopped it where that error has a place in the script; a block left with nothing is not drawn. What the statement printed before it failed stays under it. An error raised in another file keeps its block, with **Explain**, as before.
+
+**5. The colour.** The amber line and its block take the soft amber token already in the theme (`warning-soft`, #fbf6e9 light), with the warning colour for the dot, the link and the code: every colour of code keeps 4.5 to 1 on it (the lowest, a function's, 4.61), which the colours' test now holds. No new token.
+
+**6. The foot's count.** One button counts what stands on the lines of the script Run runs: "1 error", "2 errors, 1 warning", "3 warnings"; red where any is an error, amber otherwise; none while anything runs. It replaces the two buttons of 0.3.2 (the run's error by its code, the run's warnings by their number). Pressed, it does what F8 does.
+
+**7. F8.** From any place, F8 shows the script and puts the cursor on the next line with an error or a warning after the cursor's, going round to the first after the last; ⇧F8 goes back. The line's block opens, and the block F8 opened before folds; blocks the reader opened stay open.
+
+**8. A refused first Run.** Found while testing this step: in a project with no run before, a Run the check refused said "ended with an error", though nothing had run, because the refusal was looked for only beside the results of an earlier run. The foot now takes the last run itself as the refusal where it is one, and says "Not run · 1 error found by the check" (rule 7's last clause).
+
+**9. The help pages.** "Running a script" gains "A line with a warning" (the amber, a run's error on its line, F8, the count); "Keyboard shortcuts" gains F8; "The notes", "Finding help" and "Reporting a problem" no longer send the reader to **Explain** beside a warning, and "The notes" no longer lists `failed`, which is now a red line.
+
+**For the coordinating session.** Rule 4 of #377 reads "Warnings come from a run; errors from the check". Since this step a warning of the check, which the engine gives with a place, is amber on its line too, as a run's warning is, and a run's error for a statement is red (the owner's answer).
+
+**10. A check as every run ends.** The lines are checked again as soon as a run ends, whether the check refused it or not, so that a line faded by an edit made just before the run does not wait for the pause in typing to go (found in the tests: a whole script written over and run at once left the old red line faded beside the new one for a moment).
+
+**11. A warning of the check is amber too.** The engine's check also warns, with a place (W0101, "`n` hides the function `data::n`"): such a warning is now amber on its line, as a run's is, where until now it stood in a block under the line.

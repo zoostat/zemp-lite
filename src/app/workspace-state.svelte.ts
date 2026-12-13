@@ -37,7 +37,8 @@ import {
   type Shown,
 } from "../paper/place";
 import { Language, type Diagnostic, type Range } from "../engine/language";
-import { errorsOf, type LineError } from "../editor/errors";
+import { carried, errorsOf, type LineError } from "../editor/errors";
+import { runProblems } from "../output/problems";
 import type {
   Checked,
   CodeFamily,
@@ -597,6 +598,76 @@ export class Workspace {
       };
     }
     void this.#begin();
+  }
+
+  /** The line whose block F8 opens next, in the script named (release 0.4, step 13). */
+  opening = $state<{ path: string; line: number; count: number } | null>(null);
+
+  /**
+   * The run whose errors and warnings stand on a script's lines: its last run, once it has
+   * ended, where it ran (a check alone, or a run the check refused, ran nothing).
+   */
+  ranOf(path: string): Run | null {
+    const run = this.lastRun;
+    return run === null || run.script !== path || run.checkOnly || run.state === "running"
+      ? null
+      : run;
+  }
+
+  /**
+   * What stands on the lines of a script as it now is (open decision #377, rule 7): the
+   * check's errors and warnings, and the last run's, each carried to the text as it stands, a
+   * line edited since the run keeping none of the run's. In the order of the lines, the same
+   * place said twice counted once. What the foot counts and F8 goes through.
+   */
+  lineProblems(path: string): LineError[] {
+    const now = this.buffers[path]?.text;
+    if (now === undefined || !path.endsWith(".zeff")) return [];
+    const checked = this.lineErrors[path];
+    const run = this.ranOf(path);
+    const all = [
+      ...(checked === undefined ? [] : carried(checked.errors, checked.text, now)),
+      ...(run === null ? [] : carried(runProblems(run, path), run.text, now)),
+    ];
+    const found: LineError[] = [];
+    for (const one of all.sort((a, b) => a.line - b.line || a.from - b.from)) {
+      const same = found.some(
+        (was) =>
+          was.line === one.line &&
+          was.from === one.from &&
+          was.to === one.to &&
+          was.code === one.code &&
+          was.message === one.message,
+      );
+      if (!same) found.push(one);
+    }
+    return found;
+  }
+
+  /** How many errors and warnings stand on the lines of the script Run runs. */
+  get problemCount(): { errors: number; warnings: number } {
+    const all = this.lineProblems(this.scriptPath);
+    const errors = all.filter((one) => one.kind === "error").length;
+    return { errors, warnings: all.length - errors };
+  }
+
+  /**
+   * F8 (open decision #377, rule 7): the next line with an error or a warning after the
+   * cursor's, in the script Run runs, going round to the first after the last; ⇧F8 the one
+   * before. The Script place is shown, the cursor put on the line, and its block opened.
+   */
+  async nextProblem(back = false): Promise<void> {
+    const path = this.scriptPath;
+    const lines = this.lineProblems(path)
+      .map((one) => one.line)
+      .filter((line, at, all) => all.indexOf(line) === at);
+    if (lines.length === 0) return;
+    const at = this.cursor?.path === path ? this.cursor.line : back ? Infinity : 0;
+    const line = back
+      ? ([...lines].reverse().find((one) => one < at) ?? (lines.at(-1) as number))
+      : (lines.find((one) => one > at) ?? (lines[0] as number));
+    this.opening = { path, line, count: (this.opening?.count ?? 0) + 1 };
+    await this.goTo(path, line);
   }
 
   /** The errors a check found, kept for the script's lines while the script is the text checked. */
@@ -1650,7 +1721,9 @@ export class Workspace {
         end(run, outcome, performance.now());
       }
       // A script the check refused: its errors are shown on their lines (open decision #377).
-      if (refused(shown ? run : fresh)) void this.#lineCheck(script, true);
+      // A script it let run is checked again too, at once, so that a line faded by an edit
+      // just before the run is not left waiting for the pause in typing (release 0.4, step 13).
+      void this.#lineCheck(script, true);
       // The run is its script's latest from here, and the figures of the run before are not
       // its own: in the same breath as it ends, before any figure of it can be asked for.
       if (shown) this.#latest(script, run);
@@ -2181,7 +2254,16 @@ export class Workspace {
    * way back to that line, which stands until a run is made.
    */
   async explainLine(path: string, code: string, line: number): Promise<void> {
-    this.raised = { code, path, line, run: this.lastRun?.startedAt ?? NO_RUN, checked: true };
+    // Said by the last run on that line (release 0.4, step 13), or found there by the check.
+    const run = this.ranOf(path);
+    const now = this.buffers[path]?.text ?? "";
+    const ran =
+      run !== null &&
+      carried(runProblems(run, path), run.text, now).some(
+        (one) => one.code === code && one.line === line,
+      );
+    const from = { code, path, line, run: this.lastRun?.startedAt ?? NO_RUN };
+    this.raised = ran ? from : { ...from, checked: true };
     await this.showCode(code);
   }
 
@@ -3474,9 +3556,21 @@ export class Workspace {
     return buffer !== undefined && buffer.loaded && buffer.text !== run.text;
   }
 
+  /**
+   * The run the check refused, while it is the latest word on the script: the one kept beside
+   * the results of the run before, or, where there were none, the last run itself (found at
+   * release 0.4, step 13: the first Run of a project, refused, said "ended with an error"
+   * where nothing had run).
+   */
+  get refusedRun(): Run | null {
+    if (this.refusal !== null) return this.refusal;
+    const run = this.lastRun;
+    return run !== null && !run.checkOnly && refused(run) && !this.edited ? run : null;
+  }
+
   /** How many errors the check found in the script as it stands; none once it is edited. */
   get refusedErrors(): number {
-    const run = this.refusal;
+    const run = this.refusedRun;
     return run === null || this.running || this.refusalEdited
       ? 0
       : said(run.beforeRaw).filter((one) => one.kind === "error").length;

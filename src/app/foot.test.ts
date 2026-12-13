@@ -3,15 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { begin, end, hear, type Run } from "../output/run";
 import { RANGES, TEXT, ran } from "../paper/script-fixture";
-import {
-  drawnStatus,
-  footError,
-  footExport,
-  footRun,
-  footWarnings,
-  runSentence,
-  type Footed,
-} from "./foot";
+import { drawnStatus, footCount, footExport, footRun, runSentence, type Footed } from "./foot";
 
 /** The fixture's run, as the tenth of a window, begun at 23:39: four statements, one note. */
 function tenth(): Run {
@@ -208,56 +200,26 @@ describe("the states the four leave unsaid", () => {
   });
 });
 
-describe("the buttons beside the run", () => {
-  it("the warnings: how many, and the line of the first", () => {
-    const run = saying(
-      {
-        4: "warning[W0201]: 26 rows with NA in wage were skipped (line 4)\n",
-        7: "warning[W0201]: 3 rows with NA in hours were skipped (line 7)\n",
-      },
-      null,
-    );
-    expect(footWarnings(at({ run }))).toEqual({
-      words: "2 warnings",
-      script: "scripts/main.zeff",
-      line: 4,
+describe("the count beside the run (release 0.4, step 13; open decision #377, rule 7)", () => {
+  it("counts the errors and warnings on the script's lines in a few words, red where any is an error", () => {
+    expect(footCount({ errors: 1, warnings: 0 }, false)).toEqual({
+      words: "1 error",
+      kind: "error",
     });
-    const one = saying(
-      { 7: "warning[W0201]: 3 rows with NA in hours were skipped (line 7)\n" },
-      null,
-    );
-    expect(footWarnings(at({ run: one }))?.words).toBe("1 warning");
-    // None where the run gave none (a note is no warning), while it is edited, or running.
-    expect(footWarnings(at())).toBeNull();
-    expect(footWarnings(at({ run, edited: true }))).toBeNull();
-    expect(footWarnings(at({ run, running: true }))).toBeNull();
-    expect(footError(at({ run }))).toBeNull();
+    expect(footCount({ errors: 2, warnings: 1 }, false)).toEqual({
+      words: "2 errors, 1 warning",
+      kind: "error",
+    });
+    expect(footCount({ errors: 0, warnings: 3 }, false)).toEqual({
+      words: "3 warnings",
+      kind: "warning",
+    });
+    expect(footCount({ errors: 0, warnings: 1_204 }, false)?.words).toBe("1,204 warnings");
   });
 
-  it("the error a run stopped at: its code, and its line; and no warnings beside it", () => {
-    const run = saying(
-      {
-        4: "warning[W0201]: 26 rows with NA in wage were skipped (line 4)\n",
-        5: "error[Z0001]: no variable `wagez` in the frame (line 5)\n",
-      },
-      5,
-    );
-    expect(footError(at({ run }))).toEqual({
-      words: "Error Z0001",
-      script: "scripts/main.zeff",
-      line: 5,
-    });
-    expect(footWarnings(at({ run }))).toBeNull();
-    // Edited since, the error is of another text: no button.
-    expect(footError(at({ run, edited: true }))).toBeNull();
-  });
-
-  it("the first error the check found, for a script it refuses", () => {
-    expect(footError(at({ refusal: refusedRun() }))).toEqual({
-      words: "Error Z0102",
-      script: "scripts/main.zeff",
-      line: 4,
-    });
+  it("has none where there is nothing to count, and none while anything runs", () => {
+    expect(footCount({ errors: 0, warnings: 0 }, false)).toBeNull();
+    expect(footCount({ errors: 1, warnings: 2 }, true)).toBeNull();
   });
 });
 

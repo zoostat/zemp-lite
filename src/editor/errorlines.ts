@@ -7,6 +7,11 @@
 // edited its tint fades nearly to white and its dot, underline and link step aside; the
 // script is checked again when typing pauses (the window does that), and the line turns red
 // again only if it is still wrong. None of it is text of the script.
+//
+// From step 13 (rules 4 and 7; the owner's answer of 13 December 2026), what a run says of a
+// line is shown the same way: the error that stopped it, red, and a warning, amber with **Show
+// warning**. The check's lines and the run's are kept apart, since each is told anew on its
+// own; a line edited since the run is the run's no longer once the typing pauses.
 import { completionStatus } from "@codemirror/autocomplete";
 import {
   RangeSet,
@@ -29,34 +34,44 @@ import {
 import { textEnd } from "./apart";
 import { pieces, sentenceOf, type LineError } from "./errors";
 
-/** What the editor is given to show the errors of a script. */
+/** What the editor is given to show the errors and warnings of a script. */
 export interface ErrorLines {
-  /** The text the check read: the errors are shown only on that text. */
+  /** The text they were found in: they are shown only on that text. */
   text: string;
   errors: readonly LineError[];
-  /** Open the page of an error's code in Help, from its line. */
+  /** Open the page of a code in Help, from its line. */
   onpage?: (code: string, line: number) => void;
+  /** Which run or check they are of, where it matters that a new one is told apart. */
+  basis?: string;
 }
 
-/** Show these errors, in place of those shown; `null` shows none. */
+/** Show these errors and warnings of the check, in place of those shown; `null` shows none. */
 export const showErrors = StateEffect.define<ErrorLines | null>();
+/**
+ * Show these of a run (release 0.4, step 13): the error that stopped it and the warnings its
+ * statements gave, in place of the last run's; `null` shows none.
+ */
+export const showRan = StateEffect.define<ErrorLines | null>();
+/**
+ * Open the block of the line that begins at this place, as F8 does (#377, rule 7): the block
+ * F8 opened before is folded, and any the reader opened stay open.
+ */
+export const openLine = StateEffect.define<number>();
 /** Open or fold the block of the line that begins at this place. */
 const toggle = StateEffect.define<number>();
 
-/** An error with its place in the script as it now stands. */
+/** An error or a warning with its place in the script as it now stands. */
 interface Item {
   error: LineError;
   from: number;
   to: number;
 }
 
-/** A line with errors. */
+/** A line with errors or warnings, of the check or of a run. */
 interface Row {
   /** Where the line begins. */
   at: number;
   items: Item[];
-  /** Its block is open under it. */
-  open: boolean;
   /** It is being edited: faded, with no dot, underline or link, until it is checked again. */
   editing: boolean;
   /** Faded only while the list of names is open on it; red again when the list closes. */
@@ -65,23 +80,41 @@ interface Row {
 
 interface Held {
   onpage: ((code: string, line: number) => void) | undefined;
-  rows: Row[];
+  /** The check's rows, and the last run's. */
+  check: Row[];
+  run: Row[];
+  /** The lines whose blocks are open, by where they begin; and the one F8 opened. */
+  open: number[];
+  keyed: number | null;
   drawn: DecorationSet;
   gutter: RangeSet<GutterMarker>;
 }
 
+/** A line as it is drawn: what is said of it, of both sources, and how. */
+interface Shown {
+  at: number;
+  items: Item[];
+  kind: "error" | "warning";
+  editing: boolean;
+}
+
+type Kind = Shown["kind"];
+const WORD: Record<Kind, string> = { error: "error", warning: "warning" };
+
 class LinkWidget extends WidgetType {
   readonly #line: number;
   readonly #open: boolean;
+  readonly #kind: Kind;
 
-  constructor(line: number, open: boolean) {
+  constructor(line: number, open: boolean, kind: Kind) {
     super();
     this.#line = line;
     this.#open = open;
+    this.#kind = kind;
   }
 
   override eq(other: LinkWidget): boolean {
-    return other.#line === this.#line && other.#open === this.#open;
+    return other.#line === this.#line && other.#open === this.#open && other.#kind === this.#kind;
   }
 
   /** A place asked at the line's end is where its text ends, not where this is drawn. */
@@ -90,16 +123,19 @@ class LinkWidget extends WidgetType {
   }
 
   override toDOM(view: EditorView): HTMLElement {
+    const word = WORD[this.#kind];
     const link = document.createElement("button");
     link.type = "button";
-    link.className = "cm-zemp-error-link";
-    link.dataset["testid"] = "show-error";
+    link.className = `cm-zemp-error-link cm-zemp-${word}-link`;
+    link.dataset["testid"] = `show-${word}`;
     link.dataset["line"] = String(this.#line);
-    link.textContent = this.#open ? "Fold" : "Show error";
+    link.textContent = this.#open ? "Fold" : `Show ${word}`;
     link.setAttribute("aria-expanded", String(this.#open));
     link.setAttribute(
       "aria-label",
-      this.#open ? `Fold the error on line ${this.#line}` : `Show the error on line ${this.#line}`,
+      this.#open
+        ? `Fold the ${word} on line ${this.#line}`
+        : `Show the ${word} on line ${this.#line}`,
     );
     // A press is the link's alone: the cursor stays where it is.
     link.addEventListener("mousedown", (event) => event.preventDefault());
@@ -133,19 +169,22 @@ function sentence(into: HTMLElement, text: string): void {
 class BlockWidget extends WidgetType {
   readonly #line: number;
   readonly #errors: LineError[];
+  readonly #kind: Kind;
   readonly #onpage: ((code: string, line: number) => void) | undefined;
   readonly #shows: string;
 
   constructor(
     line: number,
     errors: LineError[],
+    kind: Kind,
     onpage: ((code: string, line: number) => void) | undefined,
   ) {
     super();
     this.#line = line;
     this.#errors = errors;
+    this.#kind = kind;
     this.#onpage = onpage;
-    this.#shows = JSON.stringify([line, errors, onpage !== undefined]);
+    this.#shows = JSON.stringify([line, errors, kind, onpage !== undefined]);
   }
 
   override eq(other: BlockWidget): boolean {
@@ -157,19 +196,23 @@ class BlockWidget extends WidgetType {
     // editor measures it and the line numbers stay in step with the lines.
     const dom = document.createElement("div");
     dom.className = "cm-zemp-error-under";
+    const word = WORD[this.#kind];
     const block = document.createElement("div");
-    block.className = "cm-zemp-error-block";
-    block.dataset["testid"] = "error-block";
+    block.className = `cm-zemp-error-block cm-zemp-${word}-block`;
+    block.dataset["testid"] = `${word}-block`;
     block.dataset["line"] = String(this.#line);
     block.setAttribute("role", "group");
-    block.setAttribute("aria-label", `The error on line ${this.#line}`);
+    block.setAttribute(
+      "aria-label",
+      `The ${this.#errors.length === 1 ? word : `${word}s`} on line ${this.#line}`,
+    );
     for (const error of this.#errors) {
       const one = document.createElement("div");
-      one.className = "cm-zemp-error-one";
+      one.className = `cm-zemp-error-one cm-zemp-${error.kind}-one`;
       const first = document.createElement("p");
       first.dataset["testid"] = "error-message";
       const what = document.createElement("b");
-      what.textContent = error.code === null ? "error" : `error[${error.code}]`;
+      what.textContent = error.code === null ? error.kind : `${error.kind}[${error.code}]`;
       first.append(what, " ");
       sentence(first, sentenceOf(error));
       one.append(first);
@@ -184,7 +227,7 @@ class BlockWidget extends WidgetType {
       const code = error.code;
       const onpage = this.#onpage;
       if (code !== null && onpage !== undefined) {
-        // A link, never a button (#377, rule 2): the error's page in Help.
+        // A link, never a button (#377, rule 2): the code's page in Help.
         const links = document.createElement("p");
         links.className = "cm-zemp-error-links";
         const page = document.createElement("a");
@@ -215,56 +258,98 @@ class BlockWidget extends WidgetType {
 }
 
 class LineMark extends GutterMarker {
-  readonly #editing: boolean;
+  readonly #name: string;
 
-  constructor(editing: boolean) {
+  constructor(kind: Kind, editing: boolean) {
     super();
-    this.#editing = editing;
-    this.elementClass = editing
-      ? "cm-zemp-error-gutter cm-zemp-error-gutter-editing"
-      : "cm-zemp-error-gutter";
+    const word = WORD[kind];
+    this.#name = editing
+      ? `cm-zemp-${word}-gutter cm-zemp-${word}-gutter-editing`
+      : `cm-zemp-${word}-gutter`;
+    this.elementClass = this.#name;
   }
 
   override eq(other: LineMark): boolean {
-    return other.#editing === this.#editing;
+    return other.#name === this.#name;
   }
 }
 
-const RED = new LineMark(false);
-const FADED = new LineMark(true);
-const UNDERLINE = Decoration.mark({ class: "cm-zemp-error-span" });
+const MARKS = {
+  error: [new LineMark("error", false), new LineMark("error", true)],
+  warning: [new LineMark("warning", false), new LineMark("warning", true)],
+} as const;
+const UNDERLINE = {
+  error: Decoration.mark({ class: "cm-zemp-error-span" }),
+  warning: Decoration.mark({ class: "cm-zemp-warning-span" }),
+} as const;
 
-/** What is drawn for the rows, in the script as it stands. */
+/**
+ * The lines as they are drawn: the check's rows and the run's, one line each. A line is red
+ * where anything said of it is an error, amber where all of it is warnings; it is faded where
+ * all that is said of it is being edited, and otherwise shows what is not.
+ */
+function shownOf(held: Pick<Held, "check" | "run">): Shown[] {
+  const lines = new Map<number, Row[]>();
+  for (const row of [...held.check, ...held.run]) {
+    lines.set(row.at, [...(lines.get(row.at) ?? []), row]);
+  }
+  return [...lines.entries()]
+    .sort(([a], [b]) => a - b)
+    .map(([at, rows]) => {
+      const fresh = rows.filter((row) => !row.editing);
+      const items: Item[] = [];
+      for (const item of (fresh.length > 0 ? fresh : rows).flatMap((row) => row.items)) {
+        const same = items.some(
+          (one) =>
+            one.error.code === item.error.code &&
+            one.error.message === item.error.message &&
+            one.from === item.from &&
+            one.to === item.to,
+        );
+        if (!same) items.push(item);
+      }
+      const kind: Kind = items.some((item) => item.error.kind === "error") ? "error" : "warning";
+      return { at, items, kind, editing: fresh.length === 0 };
+    });
+}
+
+/** What is drawn for the lines, in the script as it stands. */
 function draw(
   state: EditorState,
-  held: Pick<Held, "rows" | "onpage">,
+  held: Pick<Held, "check" | "run" | "open" | "onpage">,
 ): Pick<Held, "drawn" | "gutter"> {
   const doc = state.doc;
   const drawn: Range<Decoration>[] = [];
   const gutter: Range<GutterMarker>[] = [];
-  const lines = new Set<number>();
-  for (const row of held.rows) {
-    // Two rows can come to stand on one line, where lines were joined: the first is drawn.
-    if (lines.has(row.at)) continue;
-    lines.add(row.at);
-    const line = doc.lineAt(row.at);
-    const classes = ["cm-zemp-error-line"];
-    if (row.editing) classes.push("cm-zemp-error-editing");
+  for (const shown of shownOf(held)) {
+    const line = doc.lineAt(shown.at);
+    const word = WORD[shown.kind];
+    const classes = [`cm-zemp-problem-line`, `cm-zemp-${word}-line`];
+    if (shown.editing) classes.push(`cm-zemp-${word}-editing`);
     drawn.push(Decoration.line({ class: classes.join(" ") }).range(line.from));
-    gutter.push((row.editing ? FADED : RED).range(line.from));
-    if (row.editing) continue;
-    for (const item of row.items) {
-      if (item.to > item.from) drawn.push(UNDERLINE.range(item.from, item.to));
+    gutter.push(MARKS[shown.kind][shown.editing ? 1 : 0].range(line.from));
+    if (shown.editing) continue;
+    for (const item of shown.items) {
+      if (item.to > item.from) drawn.push(UNDERLINE[item.error.kind].range(item.from, item.to));
     }
+    const open = held.open.includes(line.from);
     drawn.push(
-      Decoration.widget({ widget: new LinkWidget(line.number, row.open), side: 1 }).range(line.to),
+      Decoration.widget({
+        widget: new LinkWidget(line.number, open, shown.kind),
+        side: 1,
+      }).range(line.to),
     );
-    if (row.open) {
+    if (open) {
       drawn.push(
         Decoration.widget({
           widget: new BlockWidget(
             line.number,
-            row.items.map((item) => item.error),
+            // The errors first, then the warnings, each in the order of their places.
+            [
+              ...shown.items.filter((item) => item.error.kind === "error"),
+              ...shown.items.filter((item) => item.error.kind !== "error"),
+            ].map((item) => item.error),
+            shown.kind,
             held.onpage,
           ),
           block: true,
@@ -276,8 +361,8 @@ function draw(
   return { drawn: Decoration.set(drawn, true), gutter: RangeSet.of(gutter, true) };
 }
 
-/** The rows of the errors given, on the script as it stands; a block open before stays open. */
-function rowsOf(state: EditorState, errors: readonly LineError[], was: readonly Row[]): Row[] {
+/** The rows of the errors and warnings given, on the script as it stands. */
+function rowsOf(state: EditorState, errors: readonly LineError[]): Row[] {
   const doc = state.doc;
   const rows = new Map<number, Row>();
   for (const error of errors) {
@@ -286,75 +371,120 @@ function rowsOf(state: EditorState, errors: readonly LineError[], was: readonly 
     const last = doc.line(Math.min(Math.max(error.endLine, error.line), doc.lines));
     const from = Math.min(line.from + error.from, line.to);
     const to = Math.max(from, Math.min(last.from + error.to, last.to));
-    const row = rows.get(line.from) ?? {
-      at: line.from,
-      items: [],
-      open: was.some((one) => one.at === line.from && one.open && !one.editing),
-      editing: false,
-      held: false,
-    };
+    const row = rows.get(line.from) ?? { at: line.from, items: [], editing: false, held: false };
     row.items.push({ error, from, to });
     rows.set(line.from, row);
-  }
-  // The list of names is open: the line it is on stays quiet until the list closes (rule 5).
-  if (completionStatus(state) !== null) {
-    const row = rows.get(doc.lineAt(state.selection.main.head).from);
-    if (row !== undefined) {
-      row.editing = true;
-      row.held = true;
-      row.open = false;
-    }
   }
   return [...rows.values()];
 }
 
-/** The rows after an edit: each follows its line, and a line that was changed is being edited. */
-function moved(rows: readonly Row[], transaction: Transaction): Row[] {
+/** The lines a transaction changed, by where they began before it. */
+function touchedBy(transaction: Transaction, starts: Iterable<number>): Set<number> {
   const before = transaction.startState.doc;
-  const after = transaction.state.doc;
-  return rows.map((row) => {
-    const line = before.lineAt(Math.min(row.at, before.length));
-    let touched = false;
+  const touched = new Set<number>();
+  for (const start of starts) {
+    const line = before.lineAt(Math.min(start, before.length));
     transaction.changes.iterChangedRanges((from, to) => {
-      if (from <= line.to && to >= line.from) touched = true;
+      if (from <= line.to && to >= line.from) touched.add(start);
     });
-    const at = after.lineAt(transaction.changes.mapPos(Math.min(row.at, before.length), 1)).from;
+  }
+  return touched;
+}
+
+/** Where a line that began at `start` begins after the transaction. */
+const lineAfter = (transaction: Transaction, start: number): number =>
+  transaction.state.doc.lineAt(
+    transaction.changes.mapPos(Math.min(start, transaction.startState.doc.length), 1),
+  ).from;
+
+/** The rows after an edit: each follows its line, and a line that was changed is being edited. */
+function moved(rows: readonly Row[], transaction: Transaction, touched: Set<number>): Row[] {
+  return rows.map((row) => {
+    const at = lineAfter(transaction, row.at);
     const items = row.items.map((item) => {
       const from = transaction.changes.mapPos(item.from, 1);
       return { ...item, from, to: Math.max(from, transaction.changes.mapPos(item.to, -1)) };
     });
-    return touched ? { at, items, open: false, editing: true, held: false } : { ...row, at, items };
+    return touched.has(row.at) ? { at, items, editing: true, held: false } : { ...row, at, items };
   });
 }
 
 const field = StateField.define<Held>({
-  create: () => ({ onpage: undefined, rows: [], drawn: Decoration.none, gutter: RangeSet.empty }),
+  create: () => ({
+    onpage: undefined,
+    check: [],
+    run: [],
+    open: [],
+    keyed: null,
+    drawn: Decoration.none,
+    gutter: RangeSet.empty,
+  }),
   update(held, transaction) {
-    let { rows, onpage } = held;
+    let { check, run, open, keyed, onpage } = held;
     let changed = false;
-    if (transaction.docChanged && rows.length > 0) {
-      rows = moved(rows, transaction);
+    if (transaction.docChanged && (check.length > 0 || run.length > 0 || open.length > 0)) {
+      const touched = touchedBy(transaction, [
+        ...check.map((row) => row.at),
+        ...run.map((row) => row.at),
+        ...open,
+      ]);
+      check = moved(check, transaction, touched);
+      run = moved(run, transaction, touched);
+      // A block closes when its line is typed in, and stays folded when it turns red again.
+      open = open.filter((at) => !touched.has(at)).map((at) => lineAfter(transaction, at));
+      keyed = keyed === null || touched.has(keyed) ? null : lineAfter(transaction, keyed);
       changed = true;
     }
     for (const effect of transaction.effects) {
       if (effect.is(showErrors)) {
-        onpage = effect.value?.onpage;
-        rows = effect.value === null ? [] : rowsOf(transaction.state, effect.value.errors, rows);
+        onpage = effect.value?.onpage ?? onpage;
+        check = effect.value === null ? [] : rowsOf(transaction.state, effect.value.errors);
+        // The typing has paused: a run's line that was edited is the run's no longer, since
+        // only a run can say whether it is still wrong.
+        run = run.filter((row) => !row.editing);
+        // The list of names is open: the line it is on stays quiet until it closes (rule 5).
+        if (completionStatus(transaction.state) !== null) {
+          const at = transaction.state.doc.lineAt(transaction.state.selection.main.head).from;
+          check = check.map((row) => (row.at === at ? { ...row, editing: true, held: true } : row));
+        }
+        changed = true;
+      } else if (effect.is(showRan)) {
+        onpage = effect.value?.onpage ?? onpage;
+        run = effect.value === null ? [] : rowsOf(transaction.state, effect.value.errors);
         changed = true;
       } else if (effect.is(toggle)) {
-        rows = rows.map((row) =>
-          row.at === effect.value && !row.editing ? { ...row, open: !row.open } : row,
-        );
+        open = open.includes(effect.value)
+          ? open.filter((at) => at !== effect.value)
+          : [...open, effect.value];
+        changed = true;
+      } else if (effect.is(openLine)) {
+        open = [...open.filter((at) => at !== effect.value && at !== keyed), effect.value];
+        keyed = effect.value;
         changed = true;
       }
     }
     // The list of names has closed: a line that was only waiting for it is red again.
-    if (rows.some((row) => row.held) && completionStatus(transaction.state) === null) {
-      rows = rows.map((row) => (row.held ? { ...row, editing: false, held: false } : row));
+    if (check.some((row) => row.held) && completionStatus(transaction.state) === null) {
+      check = check.map((row) => (row.held ? { ...row, editing: false, held: false } : row));
       changed = true;
     }
     if (!changed) return held;
-    return { onpage, rows, ...draw(transaction.state, { rows, onpage }) };
+    // A block is open only on a line that has something to show, and is not being edited.
+    const live = new Set(
+      shownOf({ check, run })
+        .filter((one) => !one.editing)
+        .map((one) => one.at),
+    );
+    open = open.filter((at) => live.has(at));
+    if (keyed !== null && !live.has(keyed)) keyed = null;
+    return {
+      onpage,
+      check,
+      run,
+      open,
+      keyed,
+      ...draw(transaction.state, { check, run, open, onpage }),
+    };
   },
   provide: (self) => [
     EditorView.decorations.from(self, (held) => held.drawn),
@@ -364,29 +494,34 @@ const field = StateField.define<Held>({
 
 /**
  * Whether the line at a place has an error, red or faded: the run key is not shown there,
- * since its statement cannot run (#377, rule 6).
+ * since its statement cannot run (#377, rule 6). A line with warnings alone keeps its key.
  */
 export function errorOn(state: EditorState, pos: number): boolean {
   const held = state.field(field, false);
-  if (held === undefined || held.rows.length === 0) return false;
+  if (held === undefined || (held.check.length === 0 && held.run.length === 0)) return false;
   const at = state.doc.lineAt(pos).from;
-  return held.rows.some((row) => row.at === at);
+  return [...held.check, ...held.run].some(
+    (row) => row.at === at && row.items.some((item) => item.error.kind === "error"),
+  );
 }
 
 /** Whether a transaction may have changed which lines have errors. */
 export function errorsTold(transaction: Transaction): boolean {
-  return transaction.effects.some((effect) => effect.is(showErrors));
+  return transaction.effects.some((effect) => effect.is(showErrors) || effect.is(showRan));
 }
 
 const FADE = "color-mix(in srgb, var(--error-line) 30%, var(--window))";
 const EDGE = "color-mix(in srgb, var(--error) 22%, var(--error-line))";
+const FADE_AMBER = "color-mix(in srgb, var(--warning-soft) 30%, var(--window))";
+const EDGE_AMBER = "color-mix(in srgb, var(--warning) 22%, var(--warning-soft))";
 
 const look = EditorView.theme({
   // The tint, across the line's width: the code's column, the notes' beside it (drawn before
-  // the line's own words, so that the link stands on it), and the line's number.
+  // the line's own words, so that the link stands on it), and the line's number. Red for an
+  // error, amber for warnings alone (rule 4).
   ".cm-line.cm-zemp-error-line": { backgroundColor: "var(--error-line)" },
-  ".cm-line.cm-zemp-error-line::before": {
-    backgroundColor: "var(--error-line)",
+  ".cm-line.cm-zemp-warning-line": { backgroundColor: "var(--warning-soft)" },
+  ".cm-line.cm-zemp-problem-line::before": {
     bottom: "0",
     content: '""',
     left: "100%",
@@ -395,20 +530,32 @@ const look = EditorView.theme({
     top: "0",
     width: "var(--zemp-margin, 0px)",
   },
+  ".cm-line.cm-zemp-error-line::before": { backgroundColor: "var(--error-line)" },
+  ".cm-line.cm-zemp-warning-line::before": { backgroundColor: "var(--warning-soft)" },
   ".cm-gutterElement.cm-zemp-error-gutter": {
     backgroundColor: "var(--error-line)",
     position: "relative",
   },
+  ".cm-gutterElement.cm-zemp-warning-gutter": {
+    backgroundColor: "var(--warning-soft)",
+    position: "relative",
+  },
   // The dot, to the left of the number, on the line's first row.
+  ".cm-lineNumbers .cm-gutterElement.cm-zemp-error-gutter::before, .cm-lineNumbers .cm-gutterElement.cm-zemp-warning-gutter::before":
+    {
+      borderRadius: "50%",
+      content: '""',
+      height: "7px",
+      left: "9px",
+      position: "absolute",
+      top: "calc(var(--code-size, 14px) * 0.8 - 3.5px)",
+      width: "7px",
+    },
   ".cm-lineNumbers .cm-gutterElement.cm-zemp-error-gutter::before": {
     backgroundColor: "var(--error)",
-    borderRadius: "50%",
-    content: '""',
-    height: "7px",
-    left: "9px",
-    position: "absolute",
-    top: "calc(var(--code-size, 14px) * 0.8 - 3.5px)",
-    width: "7px",
+  },
+  ".cm-lineNumbers .cm-gutterElement.cm-zemp-warning-gutter::before": {
+    backgroundColor: "var(--warning)",
   },
   // A line being edited: nearly white, with no dot (rule 5).
   ".cm-line.cm-zemp-error-line.cm-zemp-error-editing": { backgroundColor: FADE },
@@ -416,14 +563,27 @@ const look = EditorView.theme({
   ".cm-gutterElement.cm-zemp-error-gutter.cm-zemp-error-gutter-editing": {
     backgroundColor: FADE,
   },
-  ".cm-lineNumbers .cm-gutterElement.cm-zemp-error-gutter-editing::before": { display: "none" },
+  ".cm-line.cm-zemp-warning-line.cm-zemp-warning-editing": { backgroundColor: FADE_AMBER },
+  ".cm-line.cm-zemp-warning-line.cm-zemp-warning-editing::before": {
+    backgroundColor: FADE_AMBER,
+  },
+  ".cm-gutterElement.cm-zemp-warning-gutter.cm-zemp-warning-gutter-editing": {
+    backgroundColor: FADE_AMBER,
+  },
+  ".cm-lineNumbers .cm-gutterElement.cm-zemp-error-gutter-editing::before, .cm-lineNumbers .cm-gutterElement.cm-zemp-warning-gutter-editing::before":
+    { display: "none" },
   ".cm-zemp-error-span": {
     textDecoration: "underline wavy var(--error)",
     textDecorationSkipInk: "none",
     textUnderlineOffset: "4px",
   },
+  ".cm-zemp-warning-span": {
+    textDecoration: "underline wavy var(--warning)",
+    textDecorationSkipInk: "none",
+    textUnderlineOffset: "4px",
+  },
   // The link takes the note's place; while the line is edited the place is empty.
-  ".cm-zemp-error-line .cm-zemp-note, .cm-zemp-error-line .cm-zemp-note-with": {
+  ".cm-zemp-problem-line .cm-zemp-note, .cm-zemp-problem-line .cm-zemp-note-with": {
     display: "none",
   },
   ".cm-zemp-error-link": {
@@ -444,20 +604,24 @@ const look = EditorView.theme({
     whiteSpace: "nowrap",
     width: "var(--zemp-margin, 0px)",
   },
+  ".cm-zemp-error-link.cm-zemp-warning-link": { color: "var(--warning)" },
   ".cm-zemp-error-link:hover": { textDecoration: "underline", textUnderlineOffset: "2px" },
   ".cm-zemp-error-link:focus-visible": {
-    boxShadow: "inset 0 0 0 2px var(--error)",
+    boxShadow: "inset 0 0 0 2px currentColor",
     outline: "none",
   },
-  // With the notes' column closed, the link stands at the line's right end, where the run key
-  // would be; a red line has no key, and leaves room for the link's words.
+  // With the notes' column closed, the link stands at the line's right end: where the run key
+  // would be on a red line, which has no key; just before the key on an amber line, which
+  // keeps it (rule 6). The line leaves room for the link's words.
   "&.cm-zemp-nonotes .cm-line.cm-zemp-error-line": { paddingRight: "104px" },
+  "&.cm-zemp-nonotes .cm-line.cm-zemp-warning-line": { paddingRight: "190px" },
   "&.cm-zemp-nonotes .cm-zemp-error-link": {
     left: "auto",
     padding: "0 6px",
     right: "0",
     width: "auto",
   },
+  "&.cm-zemp-nonotes .cm-zemp-error-link.cm-zemp-warning-link": { right: "62px" },
   // The block under the line: words of the interface, not code, across both columns.
   ".cm-zemp-error-under": { padding: "0 0 2px" },
   ".cm-zemp-error-block": {
@@ -472,9 +636,15 @@ const look = EditorView.theme({
     padding: "8px 16px 9px",
     whiteSpace: "normal",
   },
+  ".cm-zemp-error-block.cm-zemp-warning-block": {
+    backgroundColor: "var(--warning-soft)",
+    borderBottomColor: EDGE_AMBER,
+    borderTopColor: EDGE_AMBER,
+  },
   ".cm-zemp-error-block p": { margin: "0" },
   ".cm-zemp-error-one + .cm-zemp-error-one": { marginTop: "8px" },
   ".cm-zemp-error-block b": { color: "var(--error)", fontWeight: "700" },
+  ".cm-zemp-error-block .cm-zemp-warning-one b": { color: "var(--warning)" },
   ".cm-zemp-error-code": {
     fontFamily: '"JetBrains Mono", ui-monospace, Menlo, monospace',
     fontSize: "0.9em",
@@ -499,7 +669,7 @@ const look = EditorView.theme({
   },
 });
 
-/** The editor's part of the errors on the line. */
+/** The editor's part of the errors and warnings on the line. */
 export function errorLines(): Extension {
   return [field, look];
 }

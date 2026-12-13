@@ -99,19 +99,25 @@ test("a table's and a fit's note fold and unfold their result, with no arrow; a 
   press,
 }) => {
   await ran(page, press);
-  for (const line of [8, 13]) {
-    await expect(note(page, line)).toHaveAttribute("aria-expanded", "true");
-    await expect(arrow(page, line)).toHaveCount(0);
-  }
-  const summary = page.locator('[data-testid="block"][data-line="8"]');
-  await press(note(page, 8));
+  // The fit's note (line 13). The example's summary, on line 8, warns of rows skipped, so
+  // **Show warning** stands in its note's place (from release 0.4, step 13): a summary that
+  // warns of nothing is taken instead.
+  await expect(note(page, 13)).toHaveAttribute("aria-expanded", "true");
+  await expect(arrow(page, 13)).toHaveCount(0);
+  await write(page, "let wages = dataset(wages)\nwages.summary([educ])\n");
+  await press(page.getByRole("button", { name: "Run", exact: true }));
+  await expect(page.getByRole("status")).toHaveText("done");
+  await expect(note(page, 2)).toHaveAttribute("aria-expanded", "true");
+  await expect(arrow(page, 2)).toHaveCount(0);
+  const summary = page.locator('[data-testid="block"][data-line="2"]');
+  await press(note(page, 2));
   await expect(summary).toHaveCount(0);
-  await press(note(page, 8));
+  await press(note(page, 2));
   await expect(summary).toBeVisible();
   // A number bound by a `let` prints nothing and has no place of its own: its note is words.
   await write(page, "let half = 1 / 2\n");
   await press(page.getByRole("button", { name: "Run", exact: true }));
-  await expect(page.getByTestId("foot-run")).toHaveText(/^Run 2 · /);
+  await expect(page.getByTestId("foot-run")).toHaveText(/^Run 3 · /);
   await expect(page.getByRole("status")).toHaveText("done");
   expect(await note(page, 1).evaluate((node) => node.tagName)).toBe("SPAN");
   await expect(note(page, 1)).toHaveAttribute("aria-label", /^line 1: half, /);

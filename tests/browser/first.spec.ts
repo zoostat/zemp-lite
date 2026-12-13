@@ -5,7 +5,16 @@
 // `examples/scratch/expected/`.
 import { readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
-import { expect, placeOf, printed, saidAsWritten, scriptText, test, wholeScript } from "./support";
+import {
+  expect,
+  onPage,
+  placeOf,
+  printed,
+  saidOnPage,
+  scriptText,
+  test,
+  wholeScript,
+} from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 const scratch = (file: string) =>
@@ -34,7 +43,7 @@ test("the Scratch project opens on the returns to schooling, and both its script
   await wholeScript(page);
   await expect(page.locator(".sheet")).toHaveAttribute("data-width", "118");
   await expect.poll(() => printed(page)).toBe(scratch("expected/main.stdout"));
-  await expect.poll(() => saidAsWritten(page)).toBe(scratch("expected/main.stderr"));
+  await expect.poll(() => saidOnPage(page, press)).toBe(onPage(scratch("expected/main.stderr")));
   // The second script, opened from ⌘K and run.
   await page.keyboard.press("ControlOrMeta+k");
   await page.getByRole("combobox", { name: "Type a command" }).fill("instruments");
@@ -48,7 +57,9 @@ test("the Scratch project opens on the returns to schooling, and both its script
   await wholeScript(page);
   await expect(page.locator(".sheet")).toHaveAttribute("data-width", "118");
   await expect.poll(() => printed(page)).toBe(scratch("expected/instruments.stdout"));
-  await expect.poll(() => saidAsWritten(page)).toBe(scratch("expected/instruments.stderr"));
+  await expect
+    .poll(() => saidOnPage(page, press))
+    .toBe(onPage(scratch("expected/instruments.stderr")));
 });
 
 test("the showcase of plots prints what `zeff run` prints, and its 21 plots are listed in Plots", async ({
@@ -77,7 +88,7 @@ test("the showcase of plots prints what `zeff run` prints, and its 21 plots are 
   await expect
     .poll(async () => heads(await printed(page)))
     .toEqual(heads(scratch("expected/plots.stdout")));
-  await expect.poll(() => saidAsWritten(page)).toBe(scratch("expected/plots.stderr"));
+  await expect.poll(() => saidOnPage(page, press)).toBe(onPage(scratch("expected/plots.stderr")));
   // Every plot the script prints is one of the plots of the run, each drawn by the engine.
   // (In a window of a reader's height again, for a plot drawn to fit takes the height of its
   // place; the width as it was, so that nothing printed is laid out afresh.)

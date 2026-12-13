@@ -39,7 +39,7 @@ test("what Check finds turns its line red and opens nothing, and the results of 
   await scratch(page, press);
   await press(page.getByRole("button", { name: "Run", exact: true }));
   await expect(page.getByTestId("foot-run")).toHaveAttribute("data-state", "in sync");
-  await expect(page.getByTestId("warnings")).toHaveText("1 warning ›");
+  await expect(page.getByTestId("foot-count")).toHaveText("1 warning ›");
   // The run unfolded its seven outputs, each under its statement.
   await expect(page.getByTestId("block")).toHaveCount(7);
   const before = await printed(page);

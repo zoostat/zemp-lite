@@ -8,12 +8,14 @@ import {
   blocksAsText,
   errorsOnLines,
   expect,
+  onPage,
   placeOf,
   printed,
   saidAsWritten,
+  saidOnPage,
   test,
-  write,
   useExample,
+  write,
 } from "./support";
 
 // The editor draws the part of a script that is near the window. These tests read every
@@ -73,12 +75,14 @@ test("each result of the example sits under the line that made it, with its time
   for (const line of [8, 13, 17, 21]) {
     await expect(block(line).getByTestId("time")).toHaveText(/^\d+ ms$|^\d+\.\d\d s$/);
   }
-  // The warning is a card with its code and its one sentence, under the line it speaks of.
-  const warning = block(8).getByTestId("said");
-  await expect(warning).toContainText("warning");
-  await expect(warning).toContainText("W0201");
-  await expect(warning).toContainText(
-    "6 rows with NA in wage, 1 with NA in exper and 1 with NA in hours were skipped",
+  // The warning is on the line it speaks of, amber (release 0.4, step 13), and not in the
+  // block: Show warning gives its code and its one sentence.
+  await expect(block(8).getByTestId("said")).toHaveCount(0);
+  await press(page.locator('[data-testid="show-warning"][data-line="8"]'));
+  await expect(
+    page.locator('[data-testid="warning-block"][data-line="8"]').getByTestId("error-message"),
+  ).toHaveText(
+    "warning[W0201] 6 rows with NA in wage, 1 with NA in exper and 1 with NA in hours were skipped",
   );
   await expect(page.getByTestId("foot-run")).toHaveText(
     /^Run 1 · \d{1,2}:\d\d · 9 statements in \d/,
@@ -122,11 +126,11 @@ for (const name of ["plain", "warning", "error", "refused", "binary"]) {
       );
       return;
     }
-    expect(await saidAsWritten(page)).toBe(file(`tests/scripts/${name}.stderr`));
+    expect(await saidOnPage(page, press)).toBe(onPage(file(`tests/scripts/${name}.stderr`)));
   });
 }
 
-test("an error sits under its line, with its excerpt and advice, and the run is said to have ended with it", async ({
+test("an error that stops a run is on its line, with its words and advice, and the run is said to have ended with it", async ({
   page,
   press,
 }) => {
@@ -134,24 +138,28 @@ test("an error sits under its line, with its excerpt and advice, and the run is 
   await write(page, file("tests/scripts/error.zeff"));
   await press(page.getByRole("button", { name: "Run", exact: true }));
   await expect(page.getByRole("status")).toHaveText("ended with exit code 1");
-  // Lines 1 and 2 ran; line 3 failed; line 4 never ran and has no block.
-  await expect.poll(() => lines(page)).toEqual(["1", "2", "3"]);
-  const failed = page.locator('[data-testid="block"][data-line="3"]');
-  await expect(failed).toHaveClass(/failed/);
-  const error = failed.getByTestId("said");
-  await expect(error).toContainText("error");
-  await expect(error).toContainText("Z0715");
-  await expect(error).toContainText("no file `data/none.csv` in the project");
-  await expect(error).toContainText('3 | let w = import("data/none.csv")');
-  await expect(error).toContainText(
+  // Lines 1 and 2 ran and printed; line 3 failed, and is red (release 0.4, step 13; the
+  // owner's answer of 13 December 2026), with no block; line 4 never ran and has none.
+  await expect.poll(() => lines(page)).toEqual(["1", "2"]);
+  const red = page.locator(".cm-line.cm-zemp-error-line");
+  await expect(red).toHaveCount(1);
+  await expect(red).toContainText('let w = import("data/none.csv")');
+  await expect(page.locator(".cm-zemp-error-span")).toHaveText('"data/none.csv"');
+  await press(page.getByTestId("show-error"));
+  const error = page.locator('[data-testid="error-block"][data-line="3"]');
+  await expect(error.getByTestId("error-message")).toHaveText(
+    "error[Z0715] no file data/none.csv in the project: the file is not there",
+  );
+  await expect(error.getByTestId("error-help")).toContainText(
     "put the file in the project and write its path from the project folder",
   );
   await expect(page.getByTestId("foot-run")).toHaveText(/^Run 1 · \d+:\d\d · stopped at line 3$/);
   await expect(page.getByTestId("foot-run")).toHaveAttribute("data-state", "failed");
-  // The warning of line 2 is a card of its own kind, with the engine's advice.
-  const warning = page.locator('[data-testid="block"][data-line="2"]').getByTestId("said");
+  // The warning of line 2 is amber on its line, with the engine's advice.
+  await press(page.getByTestId("show-warning"));
+  const warning = page.locator('[data-testid="warning-block"][data-line="2"]');
   await expect(warning).toContainText("W0204");
-  await expect(warning).toContainText("test the divisor first");
+  await expect(warning.getByTestId("error-help")).toContainText("test the divisor first");
 });
 
 test("what the engine's check refuses is shown on the line it names, and nothing runs", async ({
@@ -180,7 +188,7 @@ test("a refused script leaves the results of the run before, and the run's facts
   await scratch(page, press);
   await press(page.getByRole("button", { name: "Run", exact: true }));
   await expect(page.getByTestId("foot-run")).toHaveAttribute("data-state", "in sync");
-  await expect(page.getByTestId("warnings")).toHaveText("1 warning ›");
+  await expect(page.getByTestId("foot-count")).toHaveText("1 warning ›");
   await expect(page.getByTestId("block")).toHaveCount(7);
   const before = await printed(page);
   const facts = await page.getByTestId("foot-run").textContent();

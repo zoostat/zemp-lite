@@ -41,6 +41,14 @@ const HELD: Record<string, [string, string]> = {
   "⌘⇧↵": ["editor", "the script runs from the keyboard, with ⌘↵ and with ⌘⇧↵"],
   "⌥↵": ["margin", "⌥↵ unfolds and folds the output of the statement at the cursor"],
   F1: ["help", "F1 on a function's name opens the Help place at its page, every word the engine's"],
+  F8: [
+    "run-lines",
+    "the foot counts the errors and warnings on the lines; F8 opens each in turn from any place, ⇧F8 the one before",
+  ],
+  "⇧F8": [
+    "run-lines",
+    "the foot counts the errors and warnings on the lines; F8 opens each in turn from any place, ⇧F8 the one before",
+  ],
   "⇧F1": [
     "hover",
     "⇧F1 shows the card of the word the cursor is on, by the keyboard alone, and Escape or a move of the cursor takes it away",

@@ -32,12 +32,15 @@ async function token(page: Page, name: string): Promise<string> {
 /** A script that makes one of each kind, and three things that are none of them. */
 const SCRIPT = [
   "let wages = dataset(wages)",
-  "wages.summary([wage, educ])",
+  // Schooling, which has no missing values: a summary that warns would show **Show warning**
+  // in its note's place (release 0.4, step 13).
+  "wages.summary([educ])",
   "let fit = wages.reg(log(wage) ~ educ)",
   "let shape = wages.plot(x: wage).histogram(bins: 30)",
-  "wages.mean(wage)",
+  "wages.mean(educ)",
   "print(1)",
-  "let n = wages.n_rows()",
+  // (A name that hides no function of Zeff: `n` would be warned of, and amber on its line.)
+  "let rows = wages.n_rows()",
   "",
 ].join("\n");
 const KINDS: [number, string, RegExp][] = [
