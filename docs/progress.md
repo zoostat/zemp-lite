@@ -156,8 +156,12 @@ Step 12 `[engine]` marked an error of the engine's check on its line: a faint re
 
 **Green.** The whole routine in both browsers: 1,000 unit tests (984 at step 21); 1,328 browser tests passed and 4 skipped by design (1,312); 95 native tests (94); the eleven samples identical. The bar's own browser tests, seven in each engine, passed 42 of 42 in three runs. The checks of the address, run on this computer against the built app: all pass but the two that only a real address can meet (the bytes as they travel packed, and WebKit's size); the first start 386 and 439 ms.
 
+**At the addresses** (commit a775b5e; GitHub's check green in both browsers at its first run). The deployment was green at its third run, nothing changed between them. At the first, the trial address did not yet serve the new upload as it must when the check began (pages for missing files, no caching rules), though the upload had succeeded; the real address was not touched. At the second, the trial passed 20 of 20 and the build went to the real address, but the check of every answer at `lite.zeff-lang.dev` lost its connection after 13 minutes. At the third, all is green: both addresses serve every answer as they must, and the twenty checks pass at each. Typst travels as 7,542 kB packed (the limit 8,500); the sample paper's first page is drawn 2.5 s and 2.7 s after **Paper** is pressed at the trial address, 5.4 s and 3.6 s at `lite.zeff-lang.dev`; a key to its page, 258 to 373 ms. First start: 928 and 1,808 ms at the trial address, 1,757 and 1,855 ms at `lite.zeff-lang.dev` (the goal 2,000). Run from this Mac the same twenty checks also pass at `lite.zeff-lang.dev`, slower by this Mac's network that night.
+
 **Placed** at the owner's asking, relayed by the planning session: step 27a, the WebKit test of **Run to here** on a line number, before the pre-release routine (model 1 · high).
 
-**Next.** Step 23 `[engine]`, Spelling in a paper — model 1 · high.
+**Placed** too, at the owner's finding: step 22a, Settings no longer moving the bottom bar at 1,024 × 768 (model 2 · high).
+
+**Next.** Step 22a `[function]`, Settings no longer moves the bottom bar — model 2 · high; then step 23 `[engine]`, Spelling in a paper — model 1 · high.
 
 **For the owner to decide.** Nothing.
