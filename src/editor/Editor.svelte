@@ -39,6 +39,7 @@
   import { runKey, showRunKey, type RunKey } from "./runkey";
   import { saidAtLines, showSaid, type SaidAt } from "./said";
   import { afterLast, nextStatement } from "./statement-at";
+  import { typedOverLines } from "./typed-over";
 
   let {
     text,
@@ -530,6 +531,9 @@
           EditorState.tabSize.of(4),
           language === "typst" ? typstLanguage() : language === "plain" ? [] : zeffLanguage(),
           pairs.of(closes(closing.on)),
+          // Text typed over a selection of several lines goes into the script at once, without
+          // the page being read for it (`typed-over.ts`).
+          typedOverLines(),
           // A file shown to be read: the cursor moves through it and it can be copied from,
           // and nothing typed changes it.
           readOnly ? [EditorState.readOnly.of(true)] : [],
