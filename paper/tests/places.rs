@@ -290,3 +290,50 @@ fn the_tables_and_figures_of_a_paper_are_given_with_their_numbers_and_their_plac
     assert!(figures(&plain).is_empty());
     assert!(headings(&plain).is_empty());
 }
+
+fn spots(paper: &Paper, file: &str, line: usize, column: usize) -> Vec<(u64, f64, f64)> {
+    let told: Value = serde_json::from_str(&paper.spot(file, line, column)).unwrap();
+    assert_eq!(told["type"], "spots");
+    told["spots"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|spot| {
+            (
+                spot["page"].as_u64().unwrap(),
+                spot["x"].as_f64().unwrap(),
+                spot["y"].as_f64().unwrap(),
+            )
+        })
+        .collect()
+}
+
+#[test]
+fn a_line_of_the_source_is_found_where_it_is_set_on_the_pages_and_back() {
+    let mut paper = paper(TEXT);
+    // Nothing has set yet: nowhere.
+    assert!(spots(&paper, MAIN, 4, 3).is_empty());
+    assert!(paper.put_text(TABLE, "#table(columns: 2, [educ], [0.08])\n"));
+    assert_eq!(set(&mut paper)["ok"], true);
+    let found = headings(&paper);
+    // The paragraph: on the first page, between its two headings; and a press there leads
+    // back to its line.
+    let paragraph = spots(&paper, MAIN, 4, 3);
+    assert!(!paragraph.is_empty());
+    let (page, x, y) = paragraph[0];
+    assert_eq!(page, 0);
+    assert!(y > found[0]["y"].as_f64().unwrap() && y < found[1]["y"].as_f64().unwrap());
+    assert_eq!(click(&paper, 0, x + 4.0, y - 3.0)["line"], 4);
+    // The heading after the page break: on the second page.
+    assert_eq!(spots(&paper, MAIN, 10, 3)[0].0, 1);
+    // A line with no text of its own (the call that includes the table, a blank line): the
+    // text nearest after it.
+    let blank = spots(&paper, MAIN, 5, 1);
+    assert_eq!(blank[0].0, 0);
+    assert!(blank[0].2 > y, "the next text is lower on the page");
+    // A line of the file the paper includes is found there too.
+    assert_eq!(spots(&paper, TABLE, 1, 22)[0].0, 0);
+    // A line or a file that is not there: nowhere.
+    assert!(spots(&paper, MAIN, 400, 1).is_empty());
+    assert!(spots(&paper, "paper/none.typ", 1, 1).is_empty());
+}

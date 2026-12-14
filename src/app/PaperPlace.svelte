@@ -18,6 +18,22 @@
   // pages of the text as it last set stay, marked as not of the present text.
   import { tick, untrack } from "svelte";
   import Editor from "../editor/Editor.svelte";
+  import {
+    equation,
+    figureOf,
+    footnote,
+    heading,
+    lengthWords,
+    nextProblem,
+    problemsWords,
+    reference,
+    tableOf,
+    wordsOf,
+    type Piece,
+  } from "../paper/bar";
+  import { entriesOf, labelsOf, named } from "../paper/references";
+  import { editing, chooseEditing } from "../theme/editing.svelte";
+  import InsertMenu, { type Item } from "./InsertMenu.svelte";
   import { comesFrom, lackingWords } from "../paper/exports";
   import { share } from "../paper/fetching";
   import { isBib } from "../paper/template";
@@ -240,6 +256,135 @@
     scroller.scrollTo({ top: Math.max(0, top - 24) });
   }
 
+  // The bar over the source (release 0.4, step 22; open decision #303).
+  let editor = $state<ReturnType<typeof Editor> | null>(null);
+  const mac = /Mac|iPhone|iPad/.test(navigator.platform);
+  const writing = $derived(source !== null && source === path);
+  const writingText = $derived(writing ? (shownBuffer?.text ?? "") : "");
+  // The length as one types: the words of the source as it stands, the tables and figures
+  // as Typst last numbered them.
+  const length = $derived(writing ? lengthWords(wordsOf(writingText), outcome?.figures ?? []) : "");
+  const labels = $derived(labelsOf(writingText));
+  const entries = $derived(
+    references === null ? [] : entriesOf(workspace.buffers[references]?.text ?? ""),
+  );
+  function put(piece: Piece): void {
+    editor?.write(piece);
+  }
+  const insertItems = $derived.by((): Item[] => {
+    if (path === null) return [];
+    const paper = path;
+    const offered = (kind: "table" | "figure") =>
+      workspace.paperOffers
+        .filter((offer) => offer.kind === kind)
+        .map((offer) => ({
+          name: offer.path,
+          hint: `written by ${offer.script}, line ${offer.line}`,
+          run: () =>
+            put(
+              kind === "table"
+                ? tableOf(paper, offer.path, labels)
+                : figureOf(paper, offer.path, labels),
+            ),
+        }));
+    const tables = offered("table");
+    const figures = offered("figure");
+    const fileName = references?.slice(references.lastIndexOf("/") + 1) ?? "";
+    return [
+      { name: "Heading", hint: "= Heading", run: () => put(heading()) },
+      {
+        name: "Table from a script",
+        hint: "",
+        choices: tables,
+        unable: tables.length > 0 ? null : "No script of the project exports a table (a .typ file)",
+      },
+      {
+        name: "Figure from a script",
+        hint: "",
+        choices: figures,
+        unable: figures.length > 0 ? null : "No script of the project exports a figure (a picture)",
+      },
+      { name: "Equation", hint: "$  $", run: () => put(equation()) },
+      { name: "Footnote", hint: "#footnote[]", run: () => put(footnote()) },
+      {
+        name: "Citation",
+        hint: references === null ? "" : `from ${fileName}`,
+        choices: entries.map((entry) => ({
+          name: entry.key,
+          hint: named(entry),
+          run: () => put(reference(entry.key)),
+        })),
+        unable:
+          references === null
+            ? "The paper's settings name no file of references"
+            : entries.length === 0
+              ? `${fileName} has no entry yet`
+              : null,
+      },
+      {
+        name: "Cross-reference",
+        hint: "to a table or figure",
+        choices: labels.map((label) => ({ name: label, run: () => put(reference(label)) })),
+        unable: labels.length > 0 ? null : "The paper has no label yet, as <tbl-main>",
+      },
+    ];
+  });
+
+  // Typst's problems, counted; the button goes to each in turn.
+  const problems = $derived(problemsWords(told.length));
+  function nextOne(): void {
+    if (source === null) return;
+    const at =
+      workspace.cursor !== null && workspace.cursor.path === source ? workspace.cursor.line : null;
+    const index = nextProblem(
+      told.map((one) => one.line),
+      at,
+    );
+    const one = index === null ? told[0] : told[index];
+    if (one === undefined) return;
+    if (one.line !== null) void workspace.goTo(source, one.line);
+    else if (one.go !== undefined) void workspace.goTo(one.go.file, one.go.line);
+  }
+
+  // Show in page (⌘J): the page brought to where the cursor's text is set, marked a moment.
+  let marked = $state<{ page: number; y: number; count: number } | null>(null);
+  let marks = 0;
+  async function showInPage(line?: number, column?: number): Promise<void> {
+    if (live === null || path === null || source !== path) return;
+    const at = line === undefined ? editor?.where() : { line, column: column ?? 1 };
+    if (at === null || at === undefined) return;
+    if (!pageOpen) workspace.setPane("paper", "page", true);
+    const spots = await live.spots(path, at.line, at.column);
+    const spot = spots[0];
+    if (spot === undefined) {
+      workspace.status = `line ${at.line} is not set on the page`;
+      return;
+    }
+    await tick();
+    const sheet = scroller?.querySelectorAll<HTMLElement>('[data-testid="paper-page"]')[spot.page];
+    if (scroller === null || sheet === undefined) return;
+    const top =
+      sheet.getBoundingClientRect().top -
+      scroller.getBoundingClientRect().top +
+      scroller.scrollTop +
+      spot.y * scale;
+    scroller.scrollTo({ top: Math.max(0, top - scroller.clientHeight / 3) });
+    marks += 1;
+    const count = marks;
+    marked = { page: spot.page, y: spot.y, count };
+    scroller.focus({ preventScroll: true });
+    setTimeout(() => {
+      if (marked?.count === count) marked = null;
+    }, 1600);
+  }
+  /** ⌘J on the page: back to the source, its cursor where it was. */
+  function pageKeys(event: KeyboardEvent): void {
+    if ((mac ? event.metaKey : event.ctrlKey) && event.key.toLowerCase() === "j") {
+      event.preventDefault();
+      editor?.focus();
+    }
+  }
+
   // New paper: its name is asked in a line of the place, and it is made in the folder `paper`.
   let naming = $state(false);
   let name = $state("");
@@ -460,8 +605,62 @@
     <div class="sides" bind:this={sides}>
       <section class="source" aria-label="The paper's source">
         {#if buffer?.loaded && shownBuffer?.loaded && source !== null}
+          <!-- The bar over the source (open decision #303): Insert, the length, Typst's
+               problems; Show in page, Find and Wrap. -->
+          <div class="bar" role="toolbar" aria-label="The source: insert, find and wrap">
+            {#if writing}
+              <InsertMenu items={insertItems} />
+              <span class="divider" aria-hidden="true"></span>
+              <span
+                class="length"
+                data-testid="paper-length"
+                title="The text of the paper: headings, paragraphs and captions; not the code, the equations or the tables"
+                >{length}</span
+              >
+              <span class="divider" aria-hidden="true"></span>
+            {/if}
+            {#if outcome !== null}
+              {#if told.length === 0}
+                <span class="clear" data-testid="paper-problems"
+                  ><span class="dot" aria-hidden="true"></span>{problems}</span
+                >
+              {:else}
+                <button
+                  class="problems"
+                  data-testid="paper-problems"
+                  title="Go to the next of Typst's problems"
+                  onclick={nextOne}>{problems} ›</button
+                >
+              {/if}
+            {/if}
+            <span class="gap"></span>
+            {#if writing}
+              <button
+                class="tool"
+                disabled={live === null}
+                title="Show where the cursor's text is set on the page ({mac ? '⌘J' : 'Ctrl J'})"
+                aria-keyshortcuts={mac ? "Meta+J" : "Control+J"}
+                onclick={() => void showInPage()}>Show in page</button
+              >
+            {/if}
+            <button
+              class="tool"
+              title="Find in the source, and replace ({mac ? '⌘F' : 'Ctrl F'})"
+              aria-keyshortcuts={mac ? "Meta+F" : "Control+F"}
+              onclick={() => editor?.find()}>Find</button
+            >
+            <button
+              class="tool"
+              aria-pressed={editing.wrap}
+              title={editing.wrap
+                ? "Long lines go on under themselves; press to keep each on one line"
+                : "Each line is kept on one line, and the source scrolls sideways; press to wrap"}
+              onclick={() => chooseEditing("wrap", !editing.wrap)}>Wrap</button
+            >
+          </div>
           {#key source}
             <Editor
+              bind:this={editor}
               text={shownBuffer.text}
               label={source === path
                 ? "The paper's source"
@@ -469,7 +668,9 @@
                   ? "The paper's settings"
                   : "The paper's references"}
               language={source === path ? "typst" : "plain"}
-              wrap
+              wrap={editing.wrap}
+              findable
+              onshow={source === path ? (line, column) => void showInPage(line, column) : undefined}
               onchange={(text) => workspace.edit(source, text)}
               onrun={() => void workspace.run()}
               oncursor={(line) => (workspace.cursor = { path: source, line })}
@@ -521,7 +722,7 @@
           {/if}
           <!-- The view scrolls, so the keyboard stops at it (the arrow keys move the pages);
                it is named for those who hear the screen read. -->
-          <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+          <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
           <div
             class="pages"
             role="group"
@@ -529,6 +730,7 @@
             tabindex="0"
             bind:this={scroller}
             data-testid="paper-pages-view"
+            onkeydown={pageKeys}
           >
             {#if live === null}
               {#if fetching.state === "fetching"}
@@ -626,6 +828,17 @@
                   {#if outcome !== null && !outcome.ok}
                     <figcaption>not the present text</figcaption>
                   {/if}
+                  {#if marked !== null && marked.page === index}
+                    {#key marked.count}
+                      <span
+                        class="marked"
+                        data-testid="paper-shown"
+                        aria-hidden="true"
+                        style:top="{(marked.y - 11) * scale}px"
+                        style:height="{15 * scale}px"
+                      ></span>
+                    {/key}
+                  {/if}
                 </figure>
               {/each}
             {/if}
@@ -660,6 +873,110 @@
     flex-direction: column;
     min-height: 0;
     min-width: 0;
+  }
+  /* The bar over the source: as tall as the page's row of tools beside it. */
+  .bar {
+    align-items: center;
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    flex: none;
+    gap: 2px;
+    min-height: 34px;
+    overflow: hidden;
+    padding: 0 8px 0 6px;
+  }
+  .divider {
+    align-self: stretch;
+    background: var(--line);
+    flex: none;
+    margin: 8px 5px;
+    width: 1px;
+  }
+  /* The length gives way first where the source is narrow: its end is cut, not the controls. */
+  .length {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .length,
+  .clear {
+    color: var(--ink-3);
+    font-size: calc(13px * var(--ui-scale, 1));
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .clear {
+    flex: none;
+  }
+  /* A small green circle, drawn: no text smaller than the app's least size. */
+  .clear .dot {
+    background: var(--ok);
+    border-radius: 50%;
+    display: inline-block;
+    height: 7px;
+    margin-right: 6px;
+    vertical-align: 1px;
+    width: 7px;
+  }
+  .problems {
+    background: var(--error-soft);
+    border: 0;
+    border-radius: 6px;
+    color: var(--error);
+    cursor: pointer;
+    flex: none;
+    font: inherit;
+    font-size: calc(13px * var(--ui-scale, 1));
+    font-weight: 600;
+    padding: 2px 8px;
+    white-space: nowrap;
+  }
+  .tool {
+    background: none;
+    border: 0;
+    border-radius: 6px;
+    color: var(--ink-2);
+    cursor: pointer;
+    flex: none;
+    font: inherit;
+    font-size: calc(13.5px * var(--ui-scale, 1));
+    padding: 3px 6px;
+    white-space: nowrap;
+  }
+  .tool:hover:not(:disabled) {
+    background: var(--soft);
+  }
+  .tool:disabled {
+    color: var(--ink-3);
+    cursor: default;
+  }
+  .tool[aria-pressed="true"] {
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .tool:focus-visible,
+  .problems:focus-visible {
+    outline: 2px solid var(--accent);
+  }
+  /* Where the cursor's text is set on the page, marked a moment (Show in page). */
+  .marked {
+    animation: marked 1.6s ease-out forwards;
+    background: color-mix(in srgb, var(--accent) 22%, transparent);
+    left: 0;
+    pointer-events: none;
+    position: absolute;
+    right: 0;
+  }
+  @keyframes marked {
+    0%,
+    55% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+    }
   }
   .page {
     background: var(--softer);

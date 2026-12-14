@@ -68,11 +68,21 @@ const plain = (path: string) => path.replace(/\\/g, "/").replace(/^(\.\/)+/, "")
  * engine writes it.
  */
 export function exportsOf(text: string): string[] {
-  const found: string[] = [];
+  return exportsAt(text).map((one) => one.path);
+}
+
+/**
+ * The same, each with the line its call of `export` begins on, counted from 1 (release 0.4,
+ * step 22: **Insert ▾** names the script and the line that writes each table and figure).
+ */
+export function exportsAt(text: string): { path: string; line: number }[] {
+  const found: { path: string; line: number }[] = [];
   const calls = /\bexport\s*\(\s*(?:[^"()]*?,\s*)?"((?:[^"\\\n]|\\.)+)"/g;
-  for (const call of uncommented(text).matchAll(calls)) {
+  const bare = uncommented(text);
+  for (const call of bare.matchAll(calls)) {
     const path = plain(call[1] as string);
-    if (!found.includes(path)) found.push(path);
+    if (found.some((one) => one.path === path)) continue;
+    found.push({ path, line: bare.slice(0, call.index).split("\n").length });
   }
   return found;
 }

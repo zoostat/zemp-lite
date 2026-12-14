@@ -83,4 +83,9 @@ impl Paper {
     pub fn click(&self, page: u32, x: f64, y: f64) -> String {
         self.paper.click(page as usize, x, y)
     }
+
+    /// Where a line of a source is set on the pages: a line of JSON of type `spots`.
+    pub fn spot(&self, path: &str, line: u32, column: u32) -> String {
+        self.paper.spot(path, line as usize, column as usize)
+    }
 }

@@ -21,6 +21,8 @@
 //   { type: "outline" }                 the headings of the last document that set
 //   { type: "click", page, x, y }       where a point of a page came from in the sources;
 //                                       `x` and `y` in points from the page's top left
+//   { type: "spot", path, line, column } where a line of a source is set on the pages
+//                                       (Show in page), from 1
 // Messages out:
 //   { type: "ready", typst }            once, when the module is loaded: Typst's version
 //   { type: "fonted", faces, families } the font was read: how many faces it held (none where
@@ -46,6 +48,8 @@
 //                                       pages (`page` from 0, `x` and `y` in points)
 //   { type: "place", file, offset, line, column }   the answer to `click`; `file` is null
 //                                       where the point leads to no place of the paper
+//   { type: "spots", spots }            the answer to `spot`: each { page, x, y }, `page`
+//                                       from 0, `x` and `y` in points; empty where none
 //   { type: "error", message }          a message the worker could not act on
 
 /**
@@ -88,7 +92,18 @@ export function serve(module, port) {
       answer({ type: "opened", main: said.main });
       return;
     }
-    const known = ["text", "bytes", "remove", "today", "set", "page", "pdf", "outline", "click"];
+    const known = [
+      "text",
+      "bytes",
+      "remove",
+      "today",
+      "set",
+      "page",
+      "pdf",
+      "outline",
+      "click",
+      "spot",
+    ];
     if (!known.includes(said.type)) {
       refuse(`no such message: ${String(said.type)}`);
       return;
@@ -104,6 +119,7 @@ export function serve(module, port) {
         pdf: "the PDF was asked for",
         outline: "the headings were asked for",
         click: "a place was asked for",
+        spot: "a place on the pages was asked for",
       }[said.type];
       refuse(`${what} before a paper was opened`);
       return;
@@ -153,6 +169,9 @@ export function serve(module, port) {
         break;
       case "click":
         answer(JSON.parse(paper.click(Number(said.page), Number(said.x), Number(said.y))));
+        break;
+      case "spot":
+        answer(JSON.parse(paper.spot(String(said.path), Number(said.line), Number(said.column))));
         break;
     }
   };

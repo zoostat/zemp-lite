@@ -58,6 +58,11 @@ export const USING: UsingPage[] = [
     line: "Write a paper beside its page as Typst sets it, with the tables and figures your scripts export, and save a paper, or a script with its output, as a PDF.",
   },
   {
+    slug: "writing-a-paper",
+    title: "Writing a paper",
+    line: "Insert a heading, a table, a figure, a citation or a cross-reference from the bar over a paper's source; see its length and Typst's problems; find a line on the page, and find and replace in the source.",
+  },
+  {
     slug: "finding-help",
     title: "Finding help",
     line: "Search by a name you know, browse the functions by package, or press F1 on a name in the script.",

@@ -29,6 +29,8 @@ A bracket or a quote typed in the script, or in the console line, is closed afte
 
 ## In a paper
 
+- <kbd>⌘J</kbd>: show where the cursor's text is set on the page, marked for a moment; on the page, go back to the source, the cursor where it was.
+- <kbd>⌘F</kbd>: find in the source, and replace.
 - <kbd>⌘.</kbd>: with the cursor on a line where a citation's key or a label is not there, write the nearest name there is in its place, as the button under the line does.
 
 ## In the console line

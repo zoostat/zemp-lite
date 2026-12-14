@@ -284,6 +284,16 @@ const SCREENS: Record<
     await exportScriptAs(page, press, "Script with output, as PDF");
     await see();
   },
+  "writing-a-paper": async (page, press, see) => {
+    await scratch(page, press);
+    // A new paper, its writing shown with the bar over it.
+    await press(places(page).getByRole("button", { name: "Paper" }));
+    await press(bar(page, "Paper").getByRole("button", { name: "New paper" }));
+    await page.getByRole("textbox", { name: "The new paper's name" }).press("Enter");
+    await expect(page.getByTestId("paper-pages")).toHaveText("1 page", { timeout: 60_000 });
+    await expect(page.getByTestId("paper-length")).toBeVisible();
+    await see();
+  },
   "finding-help": async (page, press, see) => {
     await scratch(page, press);
     await run(page, press);

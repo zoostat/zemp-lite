@@ -3,7 +3,7 @@
 // are kept to be drawn, each asked of the module only where it is not the page already held.
 // This file is the logic, with the module and the project behind two small interfaces so that
 // a test can stand in for either; what a screen draws from it is in `live.svelte.ts`.
-import type { Figure, Heading, Place, Said, Setting } from "./messages";
+import type { Figure, Heading, Place, Said, Setting, Spot } from "./messages";
 import { checked, entriesOf, labelsOf } from "./references";
 import { ARTICLE, ARTICLE_TEXT, MAIN, isBib, isOwn, mainOf, placed } from "./template";
 
@@ -18,6 +18,7 @@ export interface Typesetter {
   page(index: number): Promise<string>;
   outline(): Promise<{ headings: Heading[]; figures: Figure[] }>;
   click(page: number, x: number, y: number): Promise<Place | null>;
+  spot(path: string, line: number, column: number): Promise<Spot[]>;
   pdf(created: Date | null): Promise<Uint8Array>;
 }
 
@@ -382,6 +383,20 @@ export class Live {
     if (page === undefined) return Promise.resolve(null);
     return this.#inTurn(async () =>
       this.#current[index] === page.mark ? this.#module.click(index, x, y) : null,
+    );
+  }
+
+  /**
+   * Where a line of a source is set on the pages (**Show in page**): the line and the column
+   * counted from 1. Empty where none of it is set, or where the paper has been set again
+   * since and its pages are no longer those of `pages`.
+   */
+  spots(pages: readonly Page[], path: string, line: number, column: number): Promise<Spot[]> {
+    if (pages.length === 0) return Promise.resolve([]);
+    return this.#inTurn(async () =>
+      pages.every((page, index) => this.#current[index] === page.mark)
+        ? this.#module.spot(path, line, column)
+        : [],
     );
   }
 

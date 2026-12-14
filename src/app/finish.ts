@@ -58,6 +58,7 @@ export const SETTING_KEYS = [
   "zemp-after-run",
   "zemp-completion",
   "zemp-run-key",
+  "zemp-paper-wrap",
 ] as const;
 
 /** Forget every setting kept, so that the next visit has the usual ones. */

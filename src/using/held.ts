@@ -123,6 +123,12 @@ export const HELD: Record<string, Record<string, Held>> = {
       why: "a reference to that label as a paper writes it (the test with Typst sets it as Table 1)",
     },
   },
+  "writing-a-paper": {
+    "<tbl-returns>": {
+      by: "word",
+      why: "the label Insert gives a table of output/returns.typ (the browser test of the bar inserts it)",
+    },
+  },
   "keyboard-shortcuts": {
     "Project: export": command,
     "Close brackets and quotes as typed": command,

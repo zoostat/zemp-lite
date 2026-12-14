@@ -1,0 +1,23 @@
+# Writing a paper
+
+Insert a heading, a table, a figure, a citation or a cross-reference from the bar over a paper's source; see its length and Typst's problems; find a line on the page, and find and replace in the source.
+
+## Insert
+
+**Insert ▾**, at the left of the bar over the source, writes where the cursor is: a heading; a table or a figure that a script of the project exports, each listed with the script and the line that writes it; an equation; a footnote; a citation of a work in the file of references; or a cross-reference to a table or a figure by its label.
+
+![The bar over the sample paper's source, with Insert open: its seven items, and beside them the table a script exports, named with the script and the line that writes it.](the-bar-over-a-paper)
+
+A table or a figure is put in a figure of its own, with a label made from its file's name, as `<tbl-returns>`, and the cursor waits in its caption. What is written is shaded for a moment, and <kbd>⌘Z</kbd> takes it back. Insert is the one control of Zemp Lite that writes for you, and it writes only a paper's text.
+
+## The length and the problems
+
+Beside Insert stands the length of the writing in words, with its tables and figures as the page numbers them. The words counted are those of the headings, the paragraphs, the captions and the footnotes; not those of the code, the equations or a table's cells.
+
+Then Typst's problems: none, in green, or their count in red. Pressed, the count goes to the line of each problem in turn.
+
+## The page, Find and Wrap
+
+**Show in page**, or <kbd>⌘J</kbd>, brings the page to where the cursor's text is set and marks it for a moment; <kbd>⌘J</kbd> on the page goes back to the source, the cursor where it was.
+
+**Find**, or <kbd>⌘F</kbd>, finds in the source and replaces. **Wrap** puts a long line under itself; off, each line stays on one line and the source scrolls sideways. The choice is kept, and is also among the settings, under Editing.

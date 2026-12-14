@@ -1,7 +1,8 @@
 // The choices of how the script answers as one types and runs (release 0.4, step 15; open
 // decision #300, point 3), kept in this browser for every project, as the code's size and the
 // brackets are: where the cursor goes after ⌘↵ (`zemp-after-run`), when the list of names opens
-// (`zemp-completion`), and whether the run key stands on the cursor's line (`zemp-run-key`).
+// (`zemp-completion`), and whether the run key stands on the cursor's line (`zemp-run-key`);
+// from release 0.4, step 22, whether a paper's long lines wrap (`zemp-paper-wrap`).
 // Where nothing is kept, or what is kept is no answer, each is as it was before Settings.
 import type { Kept } from "./theme";
 
@@ -12,15 +13,18 @@ export interface Editing {
   onKey: boolean;
   /** The run key on the cursor's line (#255). */
   runKey: boolean;
+  /** A paper's long lines wrap in its source; off, they run on and the source scrolls (#303). */
+  wrap: boolean;
 }
 
-export const USUAL_EDITING: Editing = { stay: false, onKey: false, runKey: true };
+export const USUAL_EDITING: Editing = { stay: false, onKey: false, runKey: true, wrap: true };
 
 /** The names each choice is kept under, and the word kept for each answer. */
 export const EDITING_KEYS = {
   stay: { key: "zemp-after-run", on: "stay", off: "move-on" },
   onKey: { key: "zemp-completion", on: "on-key", off: "two-letters" },
   runKey: { key: "zemp-run-key", on: "on", off: "off" },
+  wrap: { key: "zemp-paper-wrap", on: "wrap", off: "one-line" },
 } as const;
 
 function readOne(kept: Kept, which: keyof Editing): boolean {
@@ -39,6 +43,7 @@ export function keptEditing(kept: Kept): Editing {
     stay: readOne(kept, "stay"),
     onKey: readOne(kept, "onKey"),
     runKey: readOne(kept, "runKey"),
+    wrap: readOne(kept, "wrap"),
   };
 }
 

@@ -154,6 +154,27 @@ const SCENES: Record<string, (page: Page, press: Press) => Promise<void>> = {
       .poll(() => picture.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0))
       .toBe(true);
   },
+  // Writing a paper: the bar over the sample paper's source, Insert open at the tables a
+  // script exports, each with the script and the line that writes it.
+  "the-bar-over-a-paper": async (page, press) => {
+    await scratch(page, press);
+    await page.evaluate(() => localStorage.removeItem("zemp-scratch-paper"));
+    await press(places(page).getByRole("button", { name: "Paper" }));
+    await expect(page.getByTestId("paper-pages")).toHaveText("2 pages", { timeout: 60_000 });
+    const picture = page.getByTestId("paper-page").first().locator("img");
+    await expect
+      .poll(() => picture.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0))
+      .toBe(true);
+    await page
+      .getByRole("region", { name: "The paper's source" })
+      .locator(".cm-content .cm-line")
+      .nth(7)
+      .click({ position: { x: 1, y: 4 } });
+    await press(page.getByRole("button", { name: "Insert ▾" }));
+    const menu = page.getByRole("menu", { name: "Insert", exact: true });
+    await press(menu.getByRole("menuitem", { name: /^Table from a script/ }));
+    await expect(menu.getByRole("menu", { name: "Table from a script" })).toBeVisible();
+  },
   // Finding help: a name of R typed in the search field of Help.
   "search-in-help": async (page, press) => {
     await scratch(page, press);

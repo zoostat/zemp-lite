@@ -4,7 +4,7 @@
 // source of a point on a page. The worker is apart from the engine's: a paper is set while a
 // script runs, and neither waits for the other.
 import type { WorkerLike } from "../engine/engine";
-import type { Figure, FromWorker, Heading, Place, Reply, Request, Setting } from "./messages";
+import type { Figure, FromWorker, Heading, Place, Reply, Request, Setting, Spot } from "./messages";
 
 /** The module could not do what it was asked: the worker's own words, or how the worker failed. */
 export class PaperError extends Error {
@@ -155,6 +155,14 @@ export class PaperModule {
           line: place.line ?? null,
           column: place.column ?? null,
         };
+  }
+
+  /**
+   * Where a line of a source is set on the pages: the line and the column counted from 1.
+   * Empty where none of it is set.
+   */
+  async spot(path: string, line: number, column: number): Promise<Spot[]> {
+    return expect(await this.#ask({ type: "spot", path, line, column }), "spots").spots;
   }
 
   /** End the worker, which returns its memory to the browser; the next use starts a new one. */

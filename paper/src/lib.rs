@@ -552,6 +552,68 @@ impl Paper {
         })
         .to_string()
     }
+
+    /// Where a line of a source is set on the pages (**Show in page**, release 0.4, step 22):
+    /// a line of JSON of type `spots`, each spot with its `page` counted from 0 and `x` and `y`
+    /// in points from the page's top left, at the start of the text's line on the page. The
+    /// place is a line and a column counted from 1. Typst finds the text that stands at a
+    /// place; where none stands there (a line of code, a blank line), the line's first text
+    /// is taken, else the first text of the lines after it, else of those before it, a few
+    /// lines either way. Empty where none of it is set, or where nothing has set yet.
+    pub fn spot(&self, path: &str, line: usize, column: usize) -> String {
+        let none = || json!({ "type": "spots", "spots": [] }).to_string();
+        let Some(document) = self.document.as_ref() else {
+            return none();
+        };
+        let Some(source) = file(path).and_then(|id| self.world.sources.get(&id)) else {
+            return none();
+        };
+        let lines = source.lines();
+        // The byte offsets of a line's characters, from 1; none for a line that is not there.
+        let offsets = |line: usize| -> Vec<usize> {
+            let Some(from) = line.checked_sub(1).and_then(|at| lines.line_to_byte(at)) else {
+                return Vec::new();
+            };
+            let text = &source.text()[from..];
+            let end = text.find('\n').unwrap_or(text.len());
+            text[..end]
+                .char_indices()
+                .map(|(at, _)| from + at)
+                .chain(std::iter::once(from + end))
+                .collect()
+        };
+        let at = |offset: usize| typst_ide::jump_from_cursor(document, source, offset);
+        let cursor = offsets(line)
+            .get(column.saturating_sub(1))
+            .copied()
+            .or_else(|| offsets(line).last().copied());
+        let mut spots = cursor.map(at).unwrap_or_default();
+        // A few lines either way, nearer ones first: the line itself, those after, those before.
+        let around = std::iter::once(line)
+            .chain((1..=12).map(|step| line + step))
+            .chain((1..=12).filter_map(|step| line.checked_sub(step)));
+        for each in around {
+            if !spots.is_empty() {
+                break;
+            }
+            spots = offsets(each)
+                .into_iter()
+                .map(at)
+                .find(|found| !found.is_empty())
+                .unwrap_or_default();
+        }
+        let spots: Vec<Value> = spots
+            .iter()
+            .map(|position| {
+                json!({
+                    "page": position.page.get() - 1,
+                    "x": position.point.x.to_pt(),
+                    "y": position.point.y.to_pt(),
+                })
+            })
+            .collect();
+        json!({ "type": "spots", "spots": spots }).to_string()
+    }
 }
 
 /// The year, month and day of a count of days since 1 January 1970 (the civil calendar, by

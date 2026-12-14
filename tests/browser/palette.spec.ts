@@ -520,7 +520,7 @@ test("what release 0.2.3 added is reached from the keyboard: every control of th
     "Search Help",
     "Packages 14",
     "Errors and warnings 154",
-    "Using Zemp Lite 14",
+    "Using Zemp Lite 15",
     "regress",
     "Close Topics",
     "Zemp Lite",

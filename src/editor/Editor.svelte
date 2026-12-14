@@ -38,6 +38,9 @@
   import { typstLanguage } from "./typst-language";
   import { runKey, showRunKey, type RunKey } from "./runkey";
   import { saidAtLines, showSaid, type SaidAt } from "./said";
+  import { openSearchPanel } from "@codemirror/search";
+  import type { Piece } from "../paper/bar";
+  import { finding, showKey, writePiece, writtenShade } from "./paper";
   import { afterLast, nextStatement } from "./statement-at";
   import { typedOverLines } from "./typed-over";
 
@@ -70,6 +73,8 @@
     wrap = false,
     said = [],
     readOnly = false,
+    findable = false,
+    onshow,
   }: {
     /** The text of the file. A change made elsewhere is taken into the editor. */
     text: string;
@@ -150,7 +155,37 @@
     wrap?: boolean;
     /** What is said of lines of the text (Typst, of a paper): its words stand under each line. */
     said?: readonly SaidAt[];
+    /**
+     * Whether the text can be searched, with replace: ⌘F and `find()` (a paper's source,
+     * release 0.4, step 22). The script has the browser's own.
+     */
+    findable?: boolean;
+    /** ⌘J: show where this line and column (from 1) are set on the page (a paper's source). */
+    onshow?: (line: number, column: number) => void;
   } = $props();
+
+  /** Open the search panel, with replace (the bar's **Find**). */
+  export function find(): void {
+    if (view !== null) openSearchPanel(view);
+  }
+
+  /** Write what **Insert ▾** chose, at the cursor or after its paragraph (`paper.ts`). */
+  export function write(piece: Piece): void {
+    if (view !== null) writePiece(view, piece);
+  }
+
+  /** Give the editor the focus, its cursor where it was. */
+  export function focus(): void {
+    view?.focus();
+  }
+
+  /** The cursor's line and column, from 1; `null` before the editor is made. */
+  export function where(): { line: number; column: number } | null {
+    if (view === null) return null;
+    const head = view.state.selection.main.head;
+    const line = view.state.doc.lineAt(head);
+    return { line: line.number, column: head - line.from + 1 };
+  }
 
   let host: HTMLDivElement;
   let view: EditorView | null = null;
@@ -442,6 +477,68 @@
       marginLeft: "4px",
       padding: "1px 8px",
     },
+    // What Insert wrote, for a moment (release 0.4, step 22).
+    ".cm-zemp-written": {
+      backgroundColor: "var(--ok-soft)",
+      transition: "background-color 0.4s",
+    },
+    // Find, with replace: CodeMirror's panel, in the app's look.
+    ".cm-panels": {
+      backgroundColor: "var(--softer)",
+      color: "var(--ink)",
+    },
+    ".cm-panels.cm-panels-top": { borderBottom: "1px solid var(--line)" },
+    ".cm-search": {
+      alignItems: "center",
+      display: "flex",
+      flexWrap: "wrap",
+      fontFamily: '"Atkinson Hyperlegible Next", system-ui, sans-serif',
+      fontSize: "13px",
+      gap: "4px 6px",
+      padding: "6px 34px 6px 10px",
+    },
+    ".cm-search br": { flexBasis: "100%", height: "0" },
+    ".cm-search .cm-textfield": {
+      background: "var(--window)",
+      border: "1px solid var(--line-strong)",
+      borderRadius: "6px",
+      color: "var(--ink)",
+      font: "inherit",
+      fontFamily: '"JetBrains Mono", ui-monospace, Menlo, monospace',
+      fontSize: "12.5px",
+      margin: "0",
+      padding: "3px 7px",
+      width: "16em",
+    },
+    ".cm-search .cm-button": {
+      backgroundImage: "none",
+      background: "var(--window)",
+      border: "1px solid var(--line-strong)",
+      borderRadius: "6px",
+      color: "var(--ink)",
+      cursor: "pointer",
+      font: "inherit",
+      margin: "0",
+      padding: "2px 9px",
+    },
+    ".cm-search label": {
+      alignItems: "center",
+      color: "var(--ink-2)",
+      display: "inline-flex",
+      font: "inherit",
+      gap: "3px",
+    },
+    ".cm-search button[name=close]": {
+      color: "var(--ink-3)",
+      fontSize: "18px",
+      right: "8px",
+      top: "4px",
+    },
+    ".cm-searchMatch": {
+      backgroundColor: "var(--warning-soft)",
+      outline: "1px solid var(--warning)",
+    },
+    ".cm-searchMatch.cm-searchMatch-selected": { backgroundColor: "var(--accent-soft)" },
     // A name that is not there, on its line.
     ".cm-zemp-unknown": {
       textDecoration: "underline wavy var(--error)",
@@ -529,6 +626,16 @@
     view?.dispatch({ effects: pairs.reconfigure(closes(on)) });
   });
 
+  // Whether long lines wrap: switched by the bar's **Wrap** without the editor being made
+  // again (release 0.4, step 22).
+  const wrapping = new Compartment();
+  $effect(() => {
+    const on = wrap;
+    if (inline === null) {
+      view?.dispatch({ effects: wrapping.reconfigure(on ? EditorView.lineWrapping : []) });
+    }
+  });
+
   onMount(() => {
     const run = () => {
       onrun();
@@ -556,6 +663,9 @@
           // and nothing typed changes it.
           readOnly ? [EditorState.readOnly.of(true)] : [],
           saidAtLines(),
+          // A paper's source: Find with replace, what Insert writes shaded a moment, and ⌘J.
+          findable ? [finding(), writtenShade()] : [],
+          onshow === undefined ? [] : showKey(onshow),
           look,
           // Completion: the engine's names for the place, in the list's own order.
           completionOf(() =>
@@ -599,9 +709,7 @@
           atCursor,
           // In the margin editor a long line wraps, so that nothing reaches past it.
           inline === null
-            ? wrap
-              ? [EditorView.lineWrapping]
-              : []
+            ? wrapping.of(wrap ? EditorView.lineWrapping : [])
             : [
                 tall,
                 inlineOutput(),

@@ -146,6 +146,18 @@ Step 12 `[engine]` marked an error of the engine's check on its line: a faint re
 
 **At the addresses** (commit 553e627; GitHub's check green in both browsers at its first run). The deployment is green: the twenty checks passed at `lite.zeff-lang.dev`, and at the trial address nineteen passed at once and one at its second try. That one is the check of Paper opened for the first time, in Chromium: at its first try the paper's foot never came in ninety seconds, while WebKit was fetching the same Typst beside it; at its second it passed in four seconds. None of the eight deployments before needed a second try, so it was looked into before being set down: the same check then passed twelve times of twelve at `lite.zeff-lang.dev` and forty of forty against the built app on this computer, six at once. It is noted as seen once, cause not found, to be watched at the next deployments (decisions, point 18). Typst travels as 7,543 kB packed (the limit 8,500); the sample paper's first page is drawn 2.1 s and 1.4 s after **Paper** is pressed at the trial address, 3.0 s and 3.2 s at `lite.zeff-lang.dev`; a key to its page, 245 to 273 ms. First start: 1,133 and 1,849 ms at the trial address, 1,420 and 1,864 ms at `lite.zeff-lang.dev` (the goal 2,000).
 
-**Next.** Step 22 `[function]`, the bar over a paper's source — model 2 · high.
+**Next.** Step 22, done below.
 
 **For the owner to decide.** Nothing. To know: the one check at the trial address that passed only at its second try, above. To look at when convenient: the sample paper's two pages, with its citations and its list of references (`~/dev/handbook/zemp-lite-0.4/step-21/`).
+
+## 14 December 2026: release 0.4, step 22: the bar over a paper's source
+
+**Done, step 22 `[function]`** (#303, points 1 to 4; the owner: "continue", on model 2 at high effort). Over a paper's source stands a bar as tall as the page's row of tools. **Insert ▾** writes, where the cursor is, a heading; a table or a figure a script exports, each listed with the script and the line that writes it (`output/returns.typ`, written by `scripts/paper.zeff`, line 13), put in a figure with its label and the cursor in its caption; an equation; a footnote; a citation from `refs.bib`; a cross-reference to a label. What it writes is shaded a moment, and ⌘Z takes it back. Beside it, the length as one types ("130 words · 1 table · 1 figure"), then "No problems" in green or "1 problem ›" in red, which goes to each problem's line in turn. **Show in page** (⌘J) brings the page to where the cursor's text is set and marks it; ⌘J on the page goes back. **Find** (⌘F) finds and replaces. **Wrap** is kept, and is also in Settings, under Editing. Help gains the page "Writing a paper", with its picture, and ⌘J and ⌘F among the keys. One dependency, `@codemirror/search` 6.7.3 (MIT). The engineering choices, fifteen points, are in `docs/decisions.md`.
+
+**Green.** The whole routine in both browsers: 1,000 unit tests (984 at step 21); 1,328 browser tests passed and 4 skipped by design (1,312); 95 native tests (94); the eleven samples identical. The bar's own browser tests, seven in each engine, passed 42 of 42 in three runs. The checks of the address, run on this computer against the built app: all pass but the two that only a real address can meet (the bytes as they travel packed, and WebKit's size); the first start 386 and 439 ms.
+
+**Placed** at the owner's asking, relayed by the planning session: step 27a, the WebKit test of **Run to here** on a line number, before the pre-release routine (model 1 · high).
+
+**Next.** Step 23 `[engine]`, Spelling in a paper — model 1 · high.
+
+**For the owner to decide.** Nothing.

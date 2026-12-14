@@ -55,6 +55,7 @@ const PAGES = [
   "The Data place",
   "The Plots place",
   "Papers and PDFs",
+  "Writing a paper",
   "Finding help",
   "Commands with ⌘K",
   "Keyboard shortcuts",

@@ -8,6 +8,7 @@ import { EXAMPLE_LIMIT, type Engine } from "../engine/engine";
 import { Examples } from "../engine/examples";
 import type { Drawn, ExampleRuns } from "../help/runs.svelte";
 import type { Papers } from "../paper/lazy";
+import { offersOf, type Offer } from "../paper/bar";
 import { NOTHING_TO_RUN, writersOf, type Writer } from "../paper/exports";
 import { share } from "../paper/fetching";
 import { PAPER_TRAVELS } from "../paper/lazy";
@@ -1637,6 +1638,12 @@ export class Workspace {
   paperStale = $state<Stale[]>([]);
 
   /**
+   * The tables and figures the scripts of the project export, each with the script and the
+   * line that writes it (release 0.4, step 22): what **Insert ▾** offers. Read with the writers.
+   */
+  paperOffers = $state<Offer[]>([]);
+
+  /**
    * Read the scripts of the project for the files the open paper uses: which scripts write
    * them, and which of them are stale.
    */
@@ -1657,6 +1664,7 @@ export class Workspace {
       if (wrote.includes(script.path)) digests[script.path] = await digestOf(script.text);
     }
     if (this.paperLive === live) {
+      this.paperOffers = offersOf(scripts);
       this.paperWriters = writers;
       this.paperStale = staleOf(this.#written, files, digests);
     }

@@ -17,8 +17,8 @@ function storage(start: Record<string, string> = {}): Kept & { held: Record<stri
 
 describe("the editing choices", () => {
   it("are as before Settings where nothing is kept: move on, after two letters, the key shown", () => {
-    expect(keptEditing(storage())).toEqual({ stay: false, onKey: false, runKey: true });
-    expect(USUAL_EDITING).toEqual({ stay: false, onKey: false, runKey: true });
+    expect(keptEditing(storage())).toEqual({ stay: false, onKey: false, runKey: true, wrap: true });
+    expect(USUAL_EDITING).toEqual({ stay: false, onKey: false, runKey: true, wrap: true });
   });
 
   it("are each kept and read under its own name", () => {
@@ -26,19 +26,23 @@ describe("the editing choices", () => {
     keepEditing(kept, "stay", true);
     keepEditing(kept, "onKey", true);
     keepEditing(kept, "runKey", false);
+    keepEditing(kept, "wrap", false);
     expect(kept.held).toEqual({
       "zemp-after-run": "stay",
       "zemp-completion": "on-key",
       "zemp-run-key": "off",
+      "zemp-paper-wrap": "one-line",
     });
-    expect(keptEditing(kept)).toEqual({ stay: true, onKey: true, runKey: false });
+    expect(keptEditing(kept)).toEqual({ stay: true, onKey: true, runKey: false, wrap: false });
     keepEditing(kept, "stay", false);
     keepEditing(kept, "onKey", false);
     keepEditing(kept, "runKey", true);
+    keepEditing(kept, "wrap", true);
     expect(kept.held).toEqual({
       "zemp-after-run": "move-on",
       "zemp-completion": "two-letters",
       "zemp-run-key": "on",
+      "zemp-paper-wrap": "wrap",
     });
     expect(keptEditing(kept)).toEqual(USUAL_EDITING);
   });

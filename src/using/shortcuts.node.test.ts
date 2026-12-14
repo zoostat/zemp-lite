@@ -85,6 +85,11 @@ const HELD: Record<string, [string, string]> = {
     "⌘[ and ⌘] go back and forward through Help, from the keyboard alone, and the app is never left",
   ],
   "⌘C": ["data", "a range of cells is copied as the engine wrote them"],
+  "⌘J": [
+    "paper-bar",
+    "Show in page (⌘J) marks where the cursor's text is set on the page, and ⌘J on the page goes back",
+  ],
+  "⌘F": ["paper-bar", "Find searches the source and replaces in it, from the bar or by ⌘F"],
   "⌘.": [
     "paper-references",
     "a key that is not in the references is marked at its place as one types, and mended by its nearest match in one press; the press is undone as typing is",

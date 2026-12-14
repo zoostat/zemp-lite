@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Live, ROUNDS, type Typesetter } from "./live";
-import type { Figure, Heading, Place, Setting } from "./messages";
+import type { Figure, Heading, Place, Setting, Spot } from "./messages";
 import * as template from "./template";
 
 const encode = (text: string) => new TextEncoder().encode(text);
@@ -198,6 +198,12 @@ class Stand implements Typesetter {
     if (this.#pages[page] === undefined || x < 72) return Promise.resolve(null);
     const line = Math.floor((y - 72) / 14) + 1;
     return Promise.resolve({ file: this.main, offset: 0, line, column: 1 });
+  }
+  /** A line of the main file is set at 72 points and 14 to a line down the first page, as `click` reads it. */
+  spot(path: string, line: number, column: number): Promise<Spot[]> {
+    this.asked.push(`spot ${path} ${line} ${column}`);
+    if (path !== this.main || this.#pages.length === 0) return Promise.resolve([]);
+    return Promise.resolve([{ page: 0, x: 72, y: 72 + (line - 1) * 14 }]);
   }
 }
 
@@ -429,6 +435,24 @@ describe("a paper set as it is typed", () => {
     await again;
     expect(await stale).toBe(null);
     expect(module.asked.filter((one) => one.startsWith("click"))).toEqual(["click 0", "click 0"]);
+  });
+
+  it("finds where a line of the source is set on the pages, and never by the pages of a later setting (step 22)", async () => {
+    const module = new Stand();
+    const live = new Live(module, project({}).read, MAIN, clock());
+    const pages = (await live.set("= Returns\nWords.\nMore words.\n")).pages;
+    expect(await live.spots(pages, MAIN, 3, 2)).toEqual([{ page: 0, x: 72, y: 72 + 14 * 2 }]);
+    expect(await live.spots(pages, "paper/other.typ", 1, 1)).toEqual([]);
+    // The paper is set again while the question waits its turn: its pages are gone.
+    const again = live.set("Another text.\n");
+    const stale = live.spots(pages, MAIN, 1, 1);
+    await again;
+    expect(await stale).toEqual([]);
+    expect(await live.spots([], MAIN, 1, 1)).toEqual([]);
+    expect(module.asked.filter((one) => one.startsWith("spot"))).toEqual([
+      `spot ${MAIN} 3 2`,
+      "spot paper/other.typ 1 1",
+    ]);
   });
 
   it("reads again a file the project has written again, and lets go one that is gone", async () => {

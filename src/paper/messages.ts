@@ -61,6 +61,17 @@ export interface Place {
   column: number | null;
 }
 
+/**
+ * Where a line of a source is set on the pages (**Show in page**, release 0.4, step 22):
+ * `page` counted from 0, `x` and `y` in points from the page's top left, at the start of the
+ * text's line on the page.
+ */
+export interface Spot {
+  page: number;
+  x: number;
+  y: number;
+}
+
 /** A heading of the paper as it last set. */
 export interface Heading {
   /** 1 for a heading, 2 for one under it, and so on. */
@@ -105,7 +116,8 @@ export type Request =
   | { type: "page"; index: number }
   | { type: "pdf"; created: number | null }
   | { type: "outline" }
-  | { type: "click"; page: number; x: number; y: number };
+  | { type: "click"; page: number; x: number; y: number }
+  | { type: "spot"; path: string; line: number; column: number };
 
 /** An answer of the worker. */
 export type Reply =
@@ -125,6 +137,7 @@ export type Reply =
       line?: number | null;
       column?: number | null;
     }
+  | { type: "spots"; spots: Spot[] }
   | { type: "error"; message: string };
 
 /** Everything the worker sends: that it is ready, once, and its answers. */

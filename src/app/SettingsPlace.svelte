@@ -299,7 +299,7 @@
         <!-- Editing -->
         <section class="group" data-setting="editing" aria-labelledby="set-editing">
           <h3 id="set-editing">Editing</h3>
-          <p class="about">How the script answers as you type and run.</p>
+          <p class="about">How the script and a paper answer as you type and run.</p>
           <div class="row" data-setting="brackets">
             <div class="words">
               <h4 id="set-brackets">Close brackets and quotes</h4>
@@ -389,6 +389,23 @@
               aria-checked={editing.runKey}
               aria-labelledby="set-run-key"
               onclick={() => chooseEditing("runKey", !editing.runKey)}><span></span></button
+            >
+          </div>
+          <div class="row" data-setting="paper-wrap">
+            <div class="words">
+              <h4 id="set-paper-wrap">Wrap a paper's long lines</h4>
+              <p>
+                In a paper's source, a long line goes on under itself. Off, it runs on to the right
+                and the source scrolls sideways, as some write one sentence to a line.
+              </p>
+              <p class="also">Also <b>Wrap</b>, over the source in Paper.</p>
+            </div>
+            <button
+              class="toggle"
+              role="switch"
+              aria-checked={editing.wrap}
+              aria-labelledby="set-paper-wrap"
+              onclick={() => chooseEditing("wrap", !editing.wrap)}><span></span></button
             >
           </div>
         </section>

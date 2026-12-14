@@ -3,7 +3,7 @@
 // when it is near the reader's view. The source is set a short pause after the last key. The
 // logic is in `live.ts`; this keeps the state a place draws from.
 import { Live, type Outcome, type Read, type Settings, type Typesetter } from "./live";
-import type { Place } from "./messages";
+import type { Place, Spot } from "./messages";
 
 /** The pause after the last key before the paper is set, in milliseconds. */
 export const PAUSE = 200;
@@ -226,6 +226,18 @@ export class LivePage {
     const outcome = this.outcome;
     if (this.#closed || outcome === null) return Promise.resolve(null);
     return this.#live.place(outcome.pages, index, x, y).catch(() => null);
+  }
+
+  /**
+   * Where a line of a source is set on the pages, once the paper has been set from its text
+   * as it stands (**Show in page**): the line and the column counted from 1. Empty where none
+   * of it is set, or the paper is left.
+   */
+  async spots(path: string, line: number, column: number): Promise<Spot[]> {
+    await this.settled();
+    const outcome = this.outcome;
+    if (this.#closed || outcome === null) return [];
+    return this.#live.spots(outcome.pages, path, line, column).catch(() => []);
   }
 
   /**

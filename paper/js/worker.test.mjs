@@ -204,6 +204,16 @@ test("a figure is given as bytes, a point of the page leads to its source, and t
   assert.equal(place.line, 2);
   worker.postMessage({ type: "click", page: 0, x: 290, y: 190 });
   assert.equal((await next("place")).file, null);
+  // And the other way (release 0.4, step 22, Show in page): the heading's line is set near
+  // the top of the page, and a line past the text's end is set nowhere.
+  worker.postMessage({ type: "spot", id: 5, path: MAIN, line: 2, column: 3 });
+  const spots = await next("spots");
+  assert.equal(spots.id, 5);
+  assert.equal(spots.spots.length > 0, true);
+  assert.equal(spots.spots[0].page, 0);
+  assert.equal(spots.spots[0].y > 20 && spots.spots[0].y < 60, true, JSON.stringify(spots));
+  worker.postMessage({ type: "spot", path: MAIN, line: 400, column: 1 });
+  assert.deepEqual((await next("spots")).spots, []);
   // Another day, another page.
   worker.postMessage({ type: "page", index: 0 });
   const one = (await next("page")).svg;
