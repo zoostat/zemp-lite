@@ -7,8 +7,11 @@ import { expect, test } from "@playwright/test";
 import { readZip } from "../../src/project/zip";
 
 const READY = "engine Zeff 0.10.0 ready";
-/** The line of the sample paper that holds its title. */
-const TITLE = "= Returns to schooling";
+/**
+ * The line of the sample paper that holds its first heading, which is on its first page. (The
+ * paper's title is in its settings file, from release 0.4, step 20.)
+ */
+const TITLE = "= Introduction";
 
 test("the page is isolated, and the engine starts and runs the example", async ({ page }) => {
   const said: string[] = [];
@@ -407,7 +410,7 @@ test("Paper is opened for the first time at the address: Typst as it travels, th
   const bytes = Object.values(travelled).reduce((sum, one) => sum + one, 0);
   expect(bytes).toBeGreaterThan(5_000_000);
   expect(bytes).toBeLessThan(8_500_000);
-  // A keystroke: a letter at the end of the paper's title, which is on its first page, timed
+  // A keystroke: a letter at the end of the paper's first heading, on its first page, timed
   // in the page from the key to that page drawn anew.
   const source = page.getByRole("textbox", { name: "The paper's source" });
   await source.focus();
