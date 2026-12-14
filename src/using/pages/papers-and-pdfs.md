@@ -32,6 +32,16 @@ A paper sets what a script writes with [export](help:export): a table as a Typst
 
 **Run**, at the right end of Paper's row, runs the scripts whose files the paper uses, and the page is set again with what they wrote. A file the paper lacks is named, with the script that writes it. When a script has changed since it wrote a table or a figure, the page says that the file is stale, until **Run** writes it again.
 
+## Citations and cross-references
+
+The works a paper cites are kept in a file of references, written as BibTeX writes them: a reference manager, or a journal's page, gives each work as an entry to paste in. The paper's settings name the file: the line `bibliography: ../refs.bib` names `refs.bib` in the project, found from the folder of the settings file. Where the project holds no such file yet, **Make refs.bib**, above the page, makes it. **References**, beside **Writing** and **Settings**, shows the file beside the page, and the page is set again as you type in it.
+
+In the writing, `@mincer1974` cites the entry of that key. The page shows it by author and year, as (Mincer 1974), and the works cited are listed at the paper's end under the heading References. The line `citation-style: apa` in the settings sets them in another style.
+
+A table or a figure is referred to in the same way, by a label written after it: `<tbl-main>` after the table, and `@tbl-main` in the writing, which the page shows as Table 1. The sample paper cites two works and refers to its table and its figure.
+
+A key or a label that is not there is underlined as you type, and the words under its line give the nearest name there is. The button beside them, as **Use mincer1974**, writes that name in its place, and <kbd>⌘.</kbd> does the same with the cursor on the line. It is undone as typing is.
+
 ## A paper as a PDF
 
 **Export PDF** saves the paper as a PDF, as Typst sets it, under the paper's name. The file holds no date: the same paper gives the same file.

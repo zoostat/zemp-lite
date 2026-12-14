@@ -57,7 +57,7 @@ export class LivePage {
     this.#live = new Live(module, read, main, undefined, settings);
     this.main = main;
     this.settings = settings?.path ?? null;
-    this.#settingsText = settings?.text ?? null;
+    if (settings !== null && settings.text !== null) this.#typed[settings.path] = settings.text;
     this.#text = text;
     this.#since = performance.now();
     this.busy = true;
@@ -71,15 +71,38 @@ export class LivePage {
     this.#soon();
   }
 
-  /** The settings file's text as the window holds it. */
-  #settingsText: string | null;
+  /**
+   * The files of references the paper cites from, by their paths (release 0.4, step 21):
+   * those its last setting read. They stay while a text Typst refuses reads none, so that a
+   * file being typed in is not taken from under its writer.
+   */
+  references = $state<string[]>([]);
+
+  /** The text of the paper's other files as the window holds them, by their paths. */
+  #typed: Record<string, string> = {};
+  /** Counts each change of those files: a setting is of the files as they stood at its count. */
+  #changes = 0;
+
+  /** Whether a file typed in the window is one this paper is set from: its settings, or a file of references it reads. */
+  takes(path: string): boolean {
+    return !this.#closed && this.#live.takes(path);
+  }
+
+  /**
+   * The text of the paper's settings file, or of a file of references it reads, changed in
+   * the window: the paper is set from it a short pause after.
+   */
+  editFile(path: string, text: string): void {
+    if (this.#closed || !this.#live.takes(path) || text === this.#typed[path]) return;
+    this.#typed[path] = text;
+    this.#changes += 1;
+    this.#live.typed(path, text);
+    this.#soon();
+  }
 
   /** The settings file's text changed: the paper is set from it a short pause after. */
   editSettings(text: string): void {
-    if (this.#closed || this.settings === null || text === this.#settingsText) return;
-    this.#settingsText = text;
-    this.#live.typed(text);
-    this.#soon();
+    if (this.settings !== null) this.editFile(this.settings, text);
   }
 
   /** The paper is set a short pause after the last change of its text or its settings. */
@@ -108,7 +131,7 @@ export class LivePage {
 
   async #set(): Promise<void> {
     const text = this.#text;
-    const settings = this.#settingsText;
+    const changes = this.#changes;
     const since = this.#since;
     let outcome: Outcome;
     try {
@@ -123,6 +146,7 @@ export class LivePage {
     if (this.#closed) return;
     this.failed = null;
     this.outcome = outcome;
+    if (outcome.ok || outcome.references.length > 0) this.references = outcome.references;
     // The pictures of pages that are no longer the paper's are no longer held by their marks;
     // one still drawn at a place stays there until its place is taken.
     const marks = outcome.pages.map((page) => page.mark);
@@ -132,7 +156,7 @@ export class LivePage {
     this.#asked = this.#asked.filter((mark) => marks.includes(mark));
     this.#place();
     // A text typed while this one was being set waits for its own pause, or is being set.
-    if (this.#text === text && this.#settingsText === settings && this.#timer === null) {
+    if (this.#text === text && this.#changes === changes && this.#timer === null) {
       this.busy = false;
       this.took = performance.now() - since;
       this.#tell();

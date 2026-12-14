@@ -10,6 +10,7 @@
 // test (`sample.node.test.ts`). So the page a visitor first sees is the page **Run** makes.
 import paper from "../../examples/scratch/paper/paper.typ?raw";
 import settings from "../../examples/scratch/paper/paper.yml?raw";
+import references from "../../examples/scratch/refs.bib?raw";
 import script from "../../examples/scratch/scripts/paper.zeff?raw";
 import table from "../../examples/scratch/output/returns.typ?raw";
 import figure from "../../examples/scratch/output/schooling.svg?raw";
@@ -18,6 +19,8 @@ import figure from "../../examples/scratch/output/schooling.svg?raw";
 export const SAMPLE_PAPER = "paper/paper.typ";
 /** Its settings file. */
 export const SAMPLE_SETTINGS = "paper/paper.yml";
+/** Its file of references (release 0.4, step 21), at the project's root. */
+export const SAMPLE_REFERENCES = "refs.bib";
 /** The script that writes the sample's table and figure. */
 export const SAMPLE_SCRIPT = "scripts/paper.zeff";
 /** The files that script writes. */
@@ -29,5 +32,6 @@ export const SAMPLE: { path: string; text: string }[] = [
   { path: "output/returns.typ", text: table },
   { path: "output/schooling.svg", text: figure },
   { path: SAMPLE_SETTINGS, text: settings },
+  { path: SAMPLE_REFERENCES, text: references },
   { path: SAMPLE_PAPER, text: paper },
 ];

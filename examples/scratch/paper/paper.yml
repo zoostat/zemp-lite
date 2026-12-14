@@ -12,3 +12,7 @@ keywords: [returns to schooling, panel data]
 
 template: article
 paper: a4          # or us-letter
+
+# The works the paper cites, as @mincer1974 in its writing, listed at its end.
+bibliography: ../refs.bib
+citation-style: chicago-author-date

@@ -85,6 +85,10 @@ const HELD: Record<string, [string, string]> = {
     "⌘[ and ⌘] go back and forward through Help, from the keyboard alone, and the app is never left",
   ],
   "⌘C": ["data", "a range of cells is copied as the engine wrote them"],
+  "⌘.": [
+    "paper-references",
+    "a key that is not in the references is marked at its place as one types, and mended by its nearest match in one press; the press is undone as typing is",
+  ],
   "⌥←": [
     "viewer",
     "the thumbnails are reordered with the keyboard, and by dragging one to another's place",

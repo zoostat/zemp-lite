@@ -62,8 +62,8 @@ class Stand implements Typesetter {
       source
         .split("\n")
         .map((line): string | null => {
-          // A file read: included, drawn, or read as settings (`yaml("…")`).
-          const named = /(?:^#include |^#image\(|yaml\()"([^"]+)"/.exec(line)?.[1];
+          // A file read: included, drawn, read as settings (`yaml("…")`) or as references.
+          const named = /(?:^#include |^#image\(|^#bibliography\(|yaml\()"([^"]+)"/.exec(line)?.[1];
           if (named === undefined) return line;
           const path = this.#path(named);
           const held = this.files.get(path);
@@ -79,6 +79,38 @@ class Stand implements Typesetter {
           "",
         );
     const whole = read(text);
+    // A name cited or referred to (`@name`) that no file read holds as a key (`{name,`) or
+    // as a label (`<name>`): Typst's own words of it, at its place.
+    const unknown =
+      whole === null
+        ? undefined
+        : [...text.matchAll(/@([\w-]+)/g)].find(
+            (one) => !whole.includes(`{${one[1]},`) && !whole.includes(`<${one[1]}>`),
+          );
+    if (unknown !== undefined) {
+      const line = text.split("\n").findIndex((each) => each.includes(unknown[0]));
+      return {
+        ok: false,
+        pages: this.#pages.map((): [number, number] => [595, 842]),
+        marks: this.#pages.map((page) => `mark:${page}`),
+        said: [
+          {
+            severity: "error",
+            message: `label \`<${unknown[1]}>\` does not exist in the document`,
+            hints: [],
+            file: this.main,
+            line: line + 1,
+            column: 1,
+            end_line: line + 1,
+            end_column: 2,
+            from: 0,
+            to: 1,
+          },
+        ],
+        missing: [],
+        read: [...new Set(given)].sort(),
+      };
+    }
     const refused = whole === null || whole.includes("#nosuch()");
     if (!refused) this.#pages = whole.split("#pagebreak()\n");
     return {
@@ -203,6 +235,7 @@ describe("a paper set as it is typed", () => {
       headings: [],
       figures: [],
       said: [],
+      references: [],
       absent: [],
       ms: 10,
     });
@@ -521,7 +554,7 @@ describe("a paper with a settings file, set by the template (release 0.4, step 2
     expect(count()).toBe(1);
     await live.set("Text, again.\n");
     expect(count()).toBe(1);
-    live.typed("title: Typed again\n");
+    live.typed(SETTINGS, "title: Typed again\n");
     await live.set("Text, again.\n");
     expect(count()).toBe(2);
     expect(module.files.get(SETTINGS)).toBe("title: Typed again\n");
@@ -554,8 +587,79 @@ describe("a paper with a settings file, set by the template (release 0.4, step 2
       "today",
       "text paper/paper.typ",
     ]);
-    live.typed("title: A\n");
+    live.typed(SETTINGS, "title: A\n");
     await live.set("Text.\n");
     expect(module.files.has(SETTINGS)).toBe(false);
+  });
+});
+
+describe("a paper that cites from a file of references (release 0.4, step 21)", () => {
+  const REFS = "refs.bib";
+  const BIB = "@book{mincer1974,\n  author = {Mincer, Jacob},\n  year = {1974}\n}\n";
+  const cites = (key: string) => `See @${key}.\n#bibliography("../refs.bib")\n`;
+
+  it("gives the file as text, names it among the paper's references, and is set from it as it is typed", async () => {
+    const module = new Stand();
+    const files = project({ [REFS]: BIB });
+    const live = new Live(module, files.read, MAIN, clock());
+    // Before the paper has read it, a file of references typed elsewhere is none of its.
+    expect(live.takes(REFS)).toBe(false);
+    const outcome = await live.set(cites("mincer1974"));
+    expect(outcome.ok).toBe(true);
+    expect(outcome.references).toEqual([REFS]);
+    expect(module.asked).toContain(`text ${REFS}`);
+    expect(live.takes(REFS)).toBe(true);
+    expect(live.takes("other.bib")).toBe(false);
+    // An entry typed into the file in the window: given at the next setting, and the
+    // project's copy, which the window writes, is not read back.
+    const more = `${BIB}@book{card1999,\n  author = {Card, David},\n  year = {1999}\n}\n`;
+    expect((await live.set(cites("card1999"))).ok).toBe(false);
+    live.typed(REFS, more);
+    files.asked.length = 0;
+    expect(live.written([REFS])).toBe(true);
+    expect((await live.set(cites("card1999"))).ok).toBe(true);
+    expect(files.asked).toEqual([]);
+    expect(module.files.get(REFS)).toBe(more);
+  });
+
+  it("takes a file of references it lacks, once typed in the window, from the window", async () => {
+    const module = new Stand();
+    const files = project({});
+    const live = new Live(module, files.read, MAIN, clock());
+    const first = await live.set(cites("mincer1974"));
+    expect(first.absent).toEqual([REFS]);
+    expect(live.takes(REFS)).toBe(true);
+    live.typed(REFS, BIB);
+    const second = await live.set(cites("mincer1974"));
+    expect(second.ok).toBe(true);
+    expect(second.absent).toEqual([]);
+  });
+
+  it("says a key that is not there in the reader's words, with the nearest entry to put in its place", async () => {
+    const live = new Live(new Stand(), project({ [REFS]: BIB }).read, MAIN, clock());
+    const outcome = await live.set(cites("mincr1974"));
+    expect(outcome.ok).toBe(false);
+    expect(outcome.said).toEqual([
+      expect.objectContaining({
+        file: MAIN,
+        line: 1,
+        message: "No entry mincr1974 in refs.bib. The nearest is mincer1974, Mincer (1974).",
+        mend: { was: "mincr1974", now: "mincer1974" },
+      }),
+    ]);
+  });
+
+  it("offers a label of the paper, and of a source it includes, for one mistyped", async () => {
+    const files = project({ "paper/more.typ": "#figure([]) <fig-wage>\n" });
+    const live = new Live(new Stand(), files.read, MAIN, clock());
+    const text = '#include "more.typ"\n#figure([]) <tbl-main>\n';
+    expect((await live.set(`${text}See @tbl-main and @fig-wage.\n`)).ok).toBe(true);
+    const outcome = await live.set(`${text}See @tbl-main and @fig-wag.\n`);
+    expect(outcome.said.map((one) => [one.message, one.mend])).toEqual([
+      [
+        "Nothing in the paper is labelled fig-wag, and its settings name no file of references. The nearest is the label fig-wage.",
+        { was: "fig-wag", now: "fig-wage" },
+      ],
+    ]);
   });
 });

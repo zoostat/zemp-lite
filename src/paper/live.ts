@@ -4,7 +4,8 @@
 // This file is the logic, with the module and the project behind two small interfaces so that
 // a test can stand in for either; what a screen draws from it is in `live.svelte.ts`.
 import type { Figure, Heading, Place, Said, Setting } from "./messages";
-import { ARTICLE, ARTICLE_TEXT, MAIN, isOwn, mainOf, placed } from "./template";
+import { checked, entriesOf, labelsOf } from "./references";
+import { ARTICLE, ARTICLE_TEXT, MAIN, isBib, isOwn, mainOf, placed } from "./template";
 
 /** As much of the module as a paper's setting uses. */
 export interface Typesetter {
@@ -45,6 +46,8 @@ export interface Outcome {
   figures: Figure[];
   /** What Typst said: its errors where it refused the text, and its warnings. */
   said: Said[];
+  /** The files of references the paper reads, by their paths: those it cites from. */
+  references: string[];
   /** The files the paper asks for that the project does not hold, by their paths. */
   absent: string[];
   /** How long Typst took over the setting, the reading of the project's files apart, in milliseconds. */
@@ -54,10 +57,21 @@ export interface Outcome {
 /** How many times a paper is set again for the files it asks for, before it is left as it is. */
 export const ROUNDS = 24;
 
-/** Whether a file is given to Typst as text (a source it may `#include`) and not as bytes. */
-const isSource = (path: string) => /\.typ$/i.test(path);
+/**
+ * Whether a file is given to Typst as text and not as bytes: a source it may `#include`, and
+ * a file of references, so that what Typst says of a line of it has its line.
+ */
+const isSource = (path: string) => /\.typ$/i.test(path) || isBib(path);
 
 const decoder = new TextDecoder();
+/** A file's bytes as text; `null` where they are not text (UTF-8). */
+function textOf(bytes: Uint8Array): string | null {
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    return null;
+  }
+}
 
 /**
  * The settings file of a paper (release 0.4, step 20): its path in the project, and its text
@@ -84,10 +98,14 @@ export class Live {
    * then set by the Article template (`template.ts`). `null` for a paper set as it is written.
    */
   readonly settings: string | null;
-  /** The settings file's text as the window last gave it; `null` where it has given none. */
-  #typed: string | null;
-  /** The settings file's text as Typst was last given it, by whichever way. */
-  #settingsGiven: string | null = null;
+  /**
+   * The text of files of the paper as the window holds them, by their paths: the settings
+   * file and a file of references, typed in beside the page. What the window holds is the
+   * file, and is given to Typst in place of what the project holds.
+   */
+  readonly #typed = new Map<string, string>();
+  /** The files Typst holds as text, each as it was last given, by whichever way. */
+  readonly #texts = new Map<string, string>();
   /** The files of the project the paper has been given, by their paths. */
   readonly #given = new Set<string>();
   /** The files the last setting asked for and the project did not hold, by their paths. */
@@ -118,7 +136,7 @@ export class Live {
     this.main = main;
     this.#now = now;
     this.settings = settings?.path ?? null;
-    this.#typed = settings?.text ?? null;
+    if (settings !== null && settings.text !== null) this.#typed.set(settings.path, settings.text);
   }
 
   /**
@@ -141,9 +159,20 @@ export class Live {
     return this.#opened;
   }
 
-  /** The settings file's text changed in the window: it is given at the next setting. */
-  typed(text: string): void {
-    this.#typed = text;
+  /**
+   * A file's text changed in the window (the settings file, or a file of references): it is
+   * given at the next setting, where the paper has the file or asks for it.
+   */
+  typed(path: string, text: string): void {
+    this.#typed.set(path, text);
+  }
+
+  /** Whether a file typed in the window is one this paper is set from: its settings, or a file it was given. */
+  takes(path: string): boolean {
+    return (
+      path === this.settings ||
+      (isBib(path) && (this.#given.has(path) || this.#lacked.includes(path)))
+    );
   }
 
   /** One after another: what is asked waits for what was asked before it, whatever became of that. */
@@ -163,22 +192,26 @@ export class Live {
     return this.#inTurn(async () => {
       await this.#open();
       await this.#module.putText(this.main, text);
-      // The settings as the window holds them, where they have changed since Typst had them.
-      if (this.settings !== null && this.#typed !== null && this.#typed !== this.#settingsGiven) {
-        this.#given.add(this.settings);
-        this.#settingsGiven = this.#typed;
-        await this.#module.putText(this.settings, this.#typed);
+      // The settings, and a file of references the paper has, as the window holds them,
+      // where they have changed since Typst had them.
+      for (const [path, typed] of this.#typed) {
+        if (path !== this.settings && !this.#given.has(path)) continue;
+        if (this.#texts.get(path) === typed) continue;
+        this.#given.add(path);
+        this.#texts.set(path, typed);
+        await this.#module.putText(path, typed);
       }
       // A file given before that the project has written again since (a run exported it) is
       // read again; one that is gone from the project is gone from the paper.
       for (const path of [...this.#rewritten]) {
         this.#rewritten.delete(path);
-        // The settings the window holds are the settings: they are written to the project
-        // from the window, not read back from it.
-        if (path === this.settings && this.#typed !== null) continue;
+        // What the window holds of a file is the file: it is written to the project from the
+        // window, not read back from it.
+        if (this.#typed.has(path)) continue;
         const bytes = await this.#read(path);
         if (bytes === null) {
           this.#given.delete(path);
+          this.#texts.delete(path);
           await this.#module.remove(path);
         } else {
           await this.#give(path, bytes);
@@ -195,13 +228,19 @@ export class Live {
         if (wanted.length === 0 || round >= ROUNDS) break;
         let found = 0;
         for (const path of wanted) {
-          const bytes = await this.#read(path);
-          if (bytes === null) {
+          // A file the window holds typed is given as it stands there.
+          const typed = this.#typed.get(path);
+          const bytes = typed === undefined ? await this.#read(path) : null;
+          if (typed === undefined && bytes === null) {
             absent.add(path);
             continue;
           }
           found += 1;
-          await this.#give(path, bytes);
+          if (typed !== undefined) {
+            this.#given.add(path);
+            this.#texts.set(path, typed);
+            await this.#module.putText(path, typed);
+          } else if (bytes !== null) await this.#give(path, bytes);
         }
         // Nothing more to give: Typst's words of what is not there stand.
         if (found === 0) break;
@@ -228,16 +267,35 @@ export class Live {
       // through the app's main file where there are settings, and the app's own files are
       // not among them.
       this.#used = setting.read.filter((path) => path !== this.main && !isOwn(path));
+      // What the paper may name: the entries of the files of references it reads, and the
+      // labels its own text and the sources it includes write.
+      const references = this.#used.filter(isBib);
+      const placedSaid =
+        this.settings === null
+          ? setting.said
+          : placed(setting.said, this.settings, this.#texts.get(this.settings) ?? null);
+      const said = checked(placedSaid, {
+        references: references.map((path) => ({
+          path,
+          entries: entriesOf(this.#texts.get(path) ?? ""),
+        })),
+        labels: [
+          ...new Set([
+            ...labelsOf(text),
+            ...this.#used
+              .filter((path) => /\.typ$/i.test(path))
+              .flatMap((path) => labelsOf(this.#texts.get(path) ?? "")),
+          ]),
+        ],
+      });
       return {
         text,
         ok: setting.ok,
         pages,
         headings: this.#headings,
         figures: this.#figures,
-        said:
-          this.settings === null
-            ? setting.said
-            : placed(setting.said, this.settings, this.#settingsGiven),
+        said,
+        references,
         absent: [...setting.missing],
         ms,
       };
@@ -246,15 +304,26 @@ export class Live {
 
   /**
    * Give a file of the project to the paper: a source as text, anything else as bytes. The
-   * settings file is given as text, so that what Typst says of a line of it has its line.
+   * settings file and a file of references are given as text, so that what Typst says of a
+   * line of one has its line; one that is not text is given as it is, for Typst to say so.
    */
   async #give(path: string, bytes: Uint8Array): Promise<void> {
     this.#given.add(path);
-    if (path === this.settings) {
-      this.#settingsGiven = decoder.decode(bytes);
-      await this.#module.putText(path, this.#settingsGiven);
-    } else if (isSource(path)) await this.#module.putText(path, decoder.decode(bytes));
-    else await this.#module.putBytes(path, bytes);
+    const text =
+      path === this.settings
+        ? decoder.decode(bytes)
+        : isSource(path)
+          ? /\.typ$/i.test(path)
+            ? decoder.decode(bytes)
+            : textOf(bytes)
+          : null;
+    if (text === null) {
+      this.#texts.delete(path);
+      await this.#module.putBytes(path, bytes);
+    } else {
+      this.#texts.set(path, text);
+      await this.#module.putText(path, text);
+    }
   }
 
   /**

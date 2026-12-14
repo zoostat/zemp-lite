@@ -47,9 +47,12 @@ const quoted = (path: string): string => `"/${path.replace(/\\/g, "\\\\").replac
  * writer left it, and what it names beside itself is still found from where it stands.
  */
 export function mainOf(paper: string, settings: string): string {
+  // The folder the settings file stands in: the files it names (its references) are found
+  // from there, as a reader of the file would expect.
+  const folder = settings.includes("/") ? settings.slice(0, settings.lastIndexOf("/")) : "";
   return [
     `#import ${quoted(ARTICLE)}: article`,
-    `#show: article.with(yaml(${quoted(settings)}))`,
+    `#show: article.with(yaml(${quoted(settings)}), folder: ${folder === "" ? '""' : quoted(folder)})`,
     `#include ${quoted(paper)}`,
     "",
   ].join("\n");
@@ -92,12 +95,53 @@ export function firstSettings(file: string): string {
     "template: article",
     "paper: a4          # or us-letter",
     "",
+    "# The works the paper cites, as @key in its writing, are listed at its end from a file",
+    "# of references, found from this file's folder:",
+    `# bibliography: ${REFERENCES}`,
+    "# citation-style: chicago-author-date",
+    "",
+  ].join("\n");
+}
+
+/**
+ * What a file of references holds when Zemp Lite makes it: lines that say what it is for,
+ * and no entry. (A `%` begins a comment; the entry shown is not read, and is not listed.)
+ */
+export function firstReferences(): string {
+  return [
+    "% The works this paper cites, one entry each, as BibTeX writes them. A reference manager,",
+    "% or a journal's page, gives an entry to paste here, whole. In the paper,",
+    "% cite a work by its key: @mincer1974. A line begun with % is not read, as this entry:",
+    "%",
+    "% @book{mincer1974,",
+    "%   author    = {Mincer, Jacob},",
+    "%   title     = {Schooling, Experience, and Earnings},",
+    "%   publisher = {National Bureau of Economic Research},",
+    "%   year      = {1974}",
+    "% }",
+    "",
+    "",
   ].join("\n");
 }
 
 /** What a new paper holds: a heading to write under. Its title is in its settings file. */
 export function firstWriting(): string {
   return ["= Introduction", "", ""].join("\n");
+}
+
+/** The file of references a new paper's settings offer: `refs.bib`, at the project's root. */
+export const REFERENCES = "../refs.bib";
+
+/** Whether a path is a file of references by its name: BibTeX. */
+export const isBib = (path: string): boolean => /\.bib$/i.test(path);
+
+/**
+ * The setting Typst reads at a line of the template (from 1): the line ends with `@setting`
+ * and the setting's name. `null` where the line reads none.
+ */
+export function settingAt(line: number | null): string | null {
+  if (line === null) return null;
+  return /\/\/ @setting ([a-z-]+)\s*$/.exec(ARTICLE_TEXT.split("\n")[line - 1] ?? "")?.[1] ?? null;
 }
 
 /** The line (from 1) of a setting in a settings file, by its name; `null` where it is not written. */
@@ -113,12 +157,17 @@ export function settingLine(text: string, name: string): number | null {
  * that of a line of the template, which is none of the reader's; so each such thing is said
  * of the settings file instead, at the line of the setting where it is written there. What
  * Typst says of the settings file itself (a line it cannot read) and of the paper is left
- * as it is.
+ * as it is. What Typst says of a line of the template where it reads a setting (`settingAt`)
+ * is said of that setting, with the setting's name before it.
  */
 export function placed(said: readonly Said[], settings: string, text: string | null): Said[] {
   return said.map((one) => {
     if (one.file === null || !isOwn(one.file)) return one;
-    const message = one.message.replace(/^assertion failed: /, "");
+    const own = one.message.replace(/^assertion failed: /, "");
+    // Where Typst reads a setting at a line of the template (a file of references it cannot
+    // find, a citation style it does not know), its words are of that setting.
+    const read = one.file === ARTICLE ? settingAt(one.line) : null;
+    const message = read === null ? own : `${read}: ${own}`;
     // A face the browser was not given is Typst's own warning, of the setting `font`.
     const name = /^unknown font family/.test(message) ? "font" : /^([a-z-]+): /.exec(message)?.[1];
     const line = text === null || name === undefined ? null : settingLine(text, name);

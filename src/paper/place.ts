@@ -145,15 +145,26 @@ export interface Told {
    * writing is shown, or its writing while its settings are) and at a line of it.
    */
   go?: { file: string; line: number };
+  /**
+   * Where it is of a name the paper cites or refers to that is not there (step 21): the
+   * name, and the nearest name there is, or `null` where none is near.
+   */
+  mend?: { was: string; now: string | null };
 }
 
 /**
  * What Typst said of a setting, each thing placed: at its line of the paper's own source, or
  * named by its file where it is of another (a table the paper includes). Things said twice of
- * one place are said once. `main` is the file shown as the source; `other`, the paper's
- * other file where it has one (release 0.4, step 20), whose lines can be gone to.
+ * one place are said once. `main` is the file shown as the source; `others`, the paper's
+ * other files where it has them (its writing, its settings, its file of references), whose
+ * lines can be gone to.
  */
-export function toldOf(said: readonly Said[], main: string, other: string | null = null): Told[] {
+export function toldOf(
+  said: readonly Said[],
+  main: string,
+  others: string | readonly (string | null)[] | null = null,
+): Told[] {
+  const reached = typeof others === "string" ? [others] : (others ?? []);
   const seen = new Set<string>();
   const told: Told[] = [];
   for (const one of said) {
@@ -177,9 +188,10 @@ export function toldOf(said: readonly Said[], main: string, other: string | null
       line: own ? one.line : null,
       where,
       text,
-      ...(one.file !== null && one.file === other && one.line !== null
+      ...(one.file !== null && one.file !== main && reached.includes(one.file) && one.line !== null
         ? { go: { file: one.file, line: one.line } }
         : {}),
+      ...(one.mend === undefined ? {} : { mend: one.mend }),
     });
   }
   return told;

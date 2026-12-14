@@ -26,7 +26,15 @@ import {
   type Stale,
   type Written,
 } from "../paper/written";
-import { firstSettings, firstWriting, isOwn, paperOf, settingsOf } from "../paper/template";
+import {
+  firstReferences,
+  firstSettings,
+  firstWriting,
+  isBib,
+  isOwn,
+  paperOf,
+  settingsOf,
+} from "../paper/template";
 import {
   PAPERS,
   isPaper,
@@ -216,10 +224,10 @@ export interface Buffer {
 
 /**
  * Whether the editor opens a file of this name: scripts and the plain text beside them, a
- * paper's settings file among it (release 0.4, step 20).
+ * paper's settings file among it (release 0.4, step 20) and a file of references (step 21).
  */
 export function editable(path: string): boolean {
-  return /\.(zeff|toml|txt|md|ya?ml)$/i.test(path);
+  return /\.(zeff|toml|txt|md|ya?ml|bib)$/i.test(path);
 }
 
 /** A completion the language server offers, as it gives it. */
@@ -1145,16 +1153,22 @@ export class Workspace {
    */
   async open(path: string): Promise<void> {
     if (isPaper(path)) {
-      this.views.paper = { ...this.views.paper, open: path, settings: false };
+      this.views.paper = { ...this.views.paper, open: path, settings: false, references: false };
       Object.assign(this.views, withTab(this.views, PAPER));
       this.#keep();
       await this.#load(path);
       return;
     }
+    // A file of references the open paper cites from is opened in the Paper place too.
+    if (path === this.paperReferences) {
+      Object.assign(this.views, withTab(this.views, PAPER));
+      await this.showPaperSource("references");
+      return;
+    }
     // A paper's settings file is opened in the Paper place, beside the page it sets.
     const paper = paperOf(path, this.paperFiles);
     if (paper !== null) {
-      this.views.paper = { ...this.views.paper, open: paper, settings: true };
+      this.views.paper = { ...this.views.paper, open: paper, settings: true, references: false };
       Object.assign(this.views, withTab(this.views, PAPER));
       this.#keep();
       await this.#load(paper);
@@ -1491,9 +1505,9 @@ export class Workspace {
       }, 120);
     }
     // The paper open in the Paper place is set again, a short pause after the last key: of
-    // its writing, or of its settings file.
+    // its writing, of its settings file, or of a file of references it cites from.
     if (this.paperLive?.main === path) this.paperLive.edit(text);
-    if (this.paperLive?.settings === path) this.paperLive.editSettings(text);
+    else if (this.paperLive?.takes(path)) this.paperLive.editFile(path, text);
     buffer.saved = false;
     this.#saving = this.#saving
       .then(() => this.project.writeText(path, text))
@@ -3234,7 +3248,7 @@ export class Workspace {
 
   /** Close the paper the place has open: the file stays in the project. */
   closePaper(): void {
-    this.views.paper = { ...this.views.paper, open: null, settings: false };
+    this.views.paper = { ...this.views.paper, open: null, settings: false, references: false };
     this.#keep();
   }
 
@@ -3254,14 +3268,30 @@ export class Workspace {
   }
 
   /**
-   * The file the Paper place shows as source: the paper's writing, or its settings file
-   * where that was asked for and the paper has one. `null` with no paper open.
+   * The file of references the paper the place has open cites from (release 0.4, step 21),
+   * by its path: the first that Typst read for it, which its settings name. `null` where it
+   * reads none, and before it has been set.
+   */
+  get paperReferences(): string | null {
+    const open = this.paperShown;
+    const live = this.paperLive;
+    if (open.kind === "none" || live === null || live.main !== open.path) return null;
+    return live.references[0] ?? null;
+  }
+
+  /**
+   * The file the Paper place shows as source: the paper's writing; or its settings file, or
+   * its file of references, where that was asked for and the paper has one. `null` with no
+   * paper open.
    */
   get paperSource(): string | null {
     const open = this.paperShown;
     if (open.kind === "none") return null;
     const settings = this.paperSettings;
-    return this.views.paper.settings && settings !== null ? settings : open.path;
+    if (this.views.paper.settings && settings !== null) return settings;
+    const references = this.paperReferences;
+    if (this.views.paper.references && references !== null) return references;
+    return open.path;
   }
 
   /**
@@ -3279,14 +3309,45 @@ export class Workspace {
     if (settings !== null && (await this.project.kind(settings)) === "file") {
       await this.#load(settings);
     }
+    const references = this.paperReferences;
+    if (references !== null && (await this.project.kind(references)) === "file") {
+      await this.#load(references);
+    }
   }
 
-  /** Show the paper's writing as the source, or its settings file. */
-  async showPaperSource(settings: boolean): Promise<void> {
-    this.views.paper = { ...this.views.paper, settings };
+  /** Show the paper's writing as the source, or its settings file, or its file of references. */
+  async showPaperSource(shows: "writing" | "settings" | "references"): Promise<void> {
+    this.views.paper = {
+      ...this.views.paper,
+      settings: shows === "settings",
+      references: shows === "references",
+    };
     this.#keep();
     const file = this.paperSource;
     if (file !== null) await this.#load(file);
+  }
+
+  /**
+   * Make a file of references the paper's settings name and the project does not hold
+   * (release 0.4, step 21), with a few lines that say what it is for, and show it beside the
+   * page. One already there is left as it is. Gives the reason where it cannot be made.
+   */
+  async makeReferences(path: string): Promise<string | null> {
+    try {
+      if (!isBib(path)) return `\`${path}\` is not a file of references: its name ends in .bib.`;
+      if ((await this.project.read(path)) === null) {
+        await this.project.writeText(path, firstReferences());
+        this.session.changed(path);
+      }
+      await this.refresh();
+      // The paper is set again with the file, and the file shown beside its page.
+      this.paperLive?.wrote([path]);
+      await this.paperLive?.settled();
+      await this.showPaperSource("references");
+      return null;
+    } catch (error) {
+      return error instanceof ProjectError ? error.message : String(error);
+    }
   }
 
   /** The page's share of the Paper place, within its limits; kept with the project. */

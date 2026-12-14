@@ -89,9 +89,16 @@ export interface ViewState {
    * The Paper place: the paper it has open, by its path, or `null` where it has none; and the
    * share of the place's width the page takes beside the source; and the size the page is
    * drawn at, to fit the width of its pane or at a per cent of its printed size; and whether
-   * the source shown is the paper's settings file and not its writing (release 0.4, step 20).
+   * the source shown is the paper's settings file and not its writing (release 0.4, step 20),
+   * or its file of references (step 21): never both.
    */
-  paper: { open: string | null; share: number; size: PageSize; settings: boolean };
+  paper: {
+    open: string | null;
+    share: number;
+    size: PageSize;
+    settings: boolean;
+    references: boolean;
+  };
   /** The parts of the file this build does not know, kept as they were (a later build's). */
   others: Record<string, unknown>;
   /** The left pane of a place: its width, in pixels. */
@@ -198,7 +205,7 @@ export function usual(): ViewState {
     script: { unfolded: {} },
     data: { frame: null, variable: null, hidden: {}, shown: {}, putOff: {} },
     help: { topics: {} },
-    paper: { open: null, share: PAGE_SHARE.usual, size: "fit", settings: false },
+    paper: { open: null, share: PAGE_SHARE.usual, size: "fit", settings: false, references: false },
     others: {},
     left: { width: LEFT_WIDTH.usual },
     tabs: [fileTab("scripts/main.zeff")],
@@ -273,6 +280,7 @@ export function readViews(text: string | null): ViewState {
       state.paper.size = size;
     }
     if (paper["settings"] === true) state.paper.settings = true;
+    else if (paper["references"] === true) state.paper.references = true;
   }
   const right = from["right"] as Record<string, unknown> | undefined;
   if (typeof right === "object" && right !== null) {

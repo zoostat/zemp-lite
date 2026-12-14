@@ -12,7 +12,7 @@ import { expect, test } from "./support";
 const READY = "engine Zeff 0.10.0 ready";
 const SET = /^Typst 0\.15\.1 · set in \d+ ms$/;
 /** The sample paper's PDF with no time in it, as the module's own tests hold it. */
-const PDF = "f97725c07c4da298baf3697385ac0bc4961932698d8f58594b1db6e7c11fd928";
+const PDF = "cb1adc5b9d6034b54fa7df1a083f72eca2d1e75989e1c59477213bd8b92bcb91";
 /** The height of a page over its width: A4, and US Letter. */
 const A4 = 841.89 / 595.28;
 const LETTER = 792 / 612;

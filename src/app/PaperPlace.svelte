@@ -20,6 +20,7 @@
   import Editor from "../editor/Editor.svelte";
   import { comesFrom, lackingWords } from "../paper/exports";
   import { share } from "../paper/fetching";
+  import { isBib } from "../paper/template";
   import { staleWords } from "../paper/written";
   import { PAPER_TRAVELS } from "../paper/lazy";
   import {
@@ -51,6 +52,8 @@
   // The paper's settings file, where it has one (release 0.4, step 20), and the file the
   // source pane shows: the paper's writing, or its settings, the page beside either.
   const settings = $derived(workspace.paperSettings);
+  // Its file of references, where its settings name one that Typst read (step 21).
+  const references = $derived(workspace.paperReferences);
   const source = $derived(workspace.paperSource);
   const shownBuffer = $derived(source === null ? undefined : workspace.buffers[source]);
   const pageOpen = $derived(workspace.views.panes.paper.page);
@@ -75,6 +78,11 @@
     if (!workspace.ready || settings === null) return;
     if (workspace.buffers[settings] === undefined) untrack(() => void workspace.readPaper());
   });
+  // And its file of references, once Typst has read one for it.
+  $effect(() => {
+    if (!workspace.ready || references === null) return;
+    if (workspace.buffers[references] === undefined) untrack(() => void workspace.readPaper());
+  });
 
   // The live page: Typst is here and the paper's text is read; no paper, no live page. A
   // settings file made beside the paper, or taken away, has the page made anew.
@@ -95,13 +103,33 @@
   const told = $derived(
     outcome === null || source === null
       ? []
-      : toldOf(outcome.said, source, source === path ? settings : path),
+      : toldOf(outcome.said, source, [path, settings, references]),
   );
   const atLines = $derived(
     told.flatMap((one) =>
-      one.line === null ? [] : [{ line: one.line, severity: one.severity, text: one.text }],
+      one.line === null
+        ? []
+        : [
+            {
+              line: one.line,
+              severity: one.severity,
+              text: one.text,
+              ...(one.mend === undefined ? {} : { mend: one.mend }),
+            },
+          ],
     ),
   );
+  // A file of references the settings name that the project does not hold, and no script
+  // writes: the pane offers to make it.
+  const noReferences = $derived(
+    outcome === null
+      ? []
+      : outcome.absent.filter(
+          (file) =>
+            isBib(file) && !workspace.paperWriters.some((writer) => writer.files.includes(file)),
+        ),
+  );
+  let unmade = $state("");
   const standing = $derived(
     outcome === null ? "" : standingWords(outcome.ok, outcome.pages.length, told),
   );
@@ -313,16 +341,24 @@
         <button
           class="view"
           aria-pressed={source === path}
-          onclick={() => void workspace.showPaperSource(false)}
+          onclick={() => void workspace.showPaperSource("writing")}
           title="The paper's writing, {path}">Writing</button
         >
         <button
           class="view"
           aria-pressed={source === settings}
-          onclick={() => void workspace.showPaperSource(true)}
+          onclick={() => void workspace.showPaperSource("settings")}
           title="The paper's settings, {settings}: its title, its authors, its page"
           >Settings</button
         >
+        {#if references !== null}
+          <button
+            class="view"
+            aria-pressed={source === references}
+            onclick={() => void workspace.showPaperSource("references")}
+            title="The works the paper cites from, {references}">References</button
+          >
+        {/if}
       </span>
     {/if}
     <button
@@ -427,7 +463,11 @@
           {#key source}
             <Editor
               text={shownBuffer.text}
-              label={source === path ? "The paper's source" : "The paper's settings"}
+              label={source === path
+                ? "The paper's source"
+                : source === settings
+                  ? "The paper's settings"
+                  : "The paper's references"}
               language={source === path ? "typst" : "plain"}
               wrap
               onchange={(text) => workspace.edit(source, text)}
@@ -522,6 +562,19 @@
               {/each}
               {#each lacking as words (words)}
                 <p class="lacking" role="note" data-testid="paper-lacking">{words}</p>
+              {/each}
+              {#each noReferences as file (file)}
+                <p class="lacking" role="note" data-testid="paper-no-references">
+                  The settings name <span class="mono">{file}</span> as the paper's file of
+                  references, and the project holds no such file.
+                  <button
+                    class="make"
+                    onclick={async () => {
+                      unmade = (await workspace.makeReferences(file)) ?? "";
+                    }}>Make {file.slice(file.lastIndexOf("/") + 1)}</button
+                  >
+                  {#if unmade !== ""}<span class="unmade">{unmade}</span>{/if}
+                </p>
               {/each}
               {#if told.length > 0}
                 <ul class="told" aria-label="What Typst says of the paper">
@@ -737,6 +790,22 @@
   }
   .told li.warning {
     border-left-color: var(--warning);
+  }
+  /* The offer to make the file of references the settings name. */
+  .make {
+    background: var(--window);
+    border: 1px solid var(--line-strong);
+    border-radius: 6px;
+    color: var(--accent);
+    cursor: pointer;
+    font: inherit;
+    font-weight: 600;
+    margin-left: 4px;
+    padding: 1px 8px;
+  }
+  .unmade {
+    color: var(--error);
+    margin-left: 6px;
   }
   .told .where {
     background: none;

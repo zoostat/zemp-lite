@@ -430,6 +430,24 @@
       color: "var(--warning)",
     },
     ".cm-zemp-said strong": { fontWeight: "600" },
+    // The nearest name to one that is not there, to be written in its place by one press.
+    ".cm-zemp-said .cm-zemp-use": {
+      background: "var(--window)",
+      border: "1px solid currentColor",
+      borderRadius: "6px",
+      color: "inherit",
+      cursor: "pointer",
+      font: "inherit",
+      fontWeight: "600",
+      marginLeft: "4px",
+      padding: "1px 8px",
+    },
+    // A name that is not there, on its line.
+    ".cm-zemp-unknown": {
+      textDecoration: "underline wavy var(--error)",
+      textDecorationSkipInk: "none",
+      textUnderlineOffset: "3px",
+    },
     ".cm-zemp-hover pre": {
       fontFamily: '"JetBrains Mono", ui-monospace, Menlo, monospace',
       fontSize: "12.5px",

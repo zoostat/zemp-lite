@@ -98,6 +98,30 @@ export const HELD: Record<string, Record<string, Held>> = {
       by: "word",
       why: "a line of a paper's settings file, which the Article template reads (its unit test sets a paper on US Letter by it)",
     },
+    "bibliography: ../refs.bib": {
+      by: "word",
+      why: "a line of a paper's settings file, which names its file of references (the browser test of a citation types it)",
+    },
+    "refs.bib": {
+      by: "word",
+      why: "the file of references that line names, at the top of the project",
+    },
+    "@mincer1974": {
+      by: "word",
+      why: "a citation as a paper writes it, by the key of an entry (the browser test of a citation types it)",
+    },
+    "citation-style: apa": {
+      by: "word",
+      why: "a line of a paper's settings file, which the Article template reads (its test with Typst sets the references in that style)",
+    },
+    "<tbl-main>": {
+      by: "word",
+      why: "a label as a paper writes it after a table, which Typst reads",
+    },
+    "@tbl-main": {
+      by: "word",
+      why: "a reference to that label as a paper writes it (the test with Typst sets it as Table 1)",
+    },
   },
   "keyboard-shortcuts": {
     "Project: export": command,

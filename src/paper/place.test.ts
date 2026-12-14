@@ -189,6 +189,52 @@ describe("what Typst said, as the app shows it", () => {
     ]);
   });
 
+  it("carries the nearest name for a name that is not there, and reaches each of the paper's other files", () => {
+    const things = [
+      said({
+        line: 4,
+        message: "No entry mincr in refs.bib.",
+        mend: { was: "mincr", now: "mincer" },
+      }),
+      said({ file: "refs.bib", line: 6, message: "failed to parse BibLaTeX (expected comma)" }),
+      said({ file: "paper/tables/fit.typ", line: 2, message: "expected expression" }),
+    ];
+    expect(toldOf(things, "paper/paper.typ", ["paper/paper.yml", "refs.bib", null])).toEqual([
+      {
+        severity: "error",
+        line: 4,
+        where: "line 4",
+        text: "No entry mincr in refs.bib.",
+        mend: { was: "mincr", now: "mincer" },
+      },
+      {
+        severity: "error",
+        line: null,
+        where: "refs.bib, line 6",
+        text: "failed to parse BibLaTeX (expected comma)",
+        go: { file: "refs.bib", line: 6 },
+      },
+      {
+        severity: "error",
+        line: null,
+        where: "paper/tables/fit.typ, line 2",
+        text: "expected expression",
+      },
+    ]);
+    // The file of references shown: its own line, and the writing's to go to.
+    expect(
+      toldOf(things, "refs.bib", ["paper/paper.typ", "paper/paper.yml"]).map((one) => [
+        one.line,
+        one.where,
+        one.go,
+      ]),
+    ).toEqual([
+      [null, "paper/paper.typ, line 4", { file: "paper/paper.typ", line: 4 }],
+      [6, "line 6", undefined],
+      [null, "paper/tables/fit.typ, line 2", undefined],
+    ]);
+  });
+
   it("gives the place to go to for what is said of the paper's other file, its settings or its writing", () => {
     const things = [
       said({ file: "paper/paper.yml", line: 3, message: "paper: no" }),

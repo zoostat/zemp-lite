@@ -10,6 +10,12 @@
 // settings say `paper: us-letter`. The margins are those Quarto's class gives (KOMA-Script,
 // DIV=11): of eleven strips of the page, one and a half at each side, one at the head and
 // two at the foot.
+//
+// References (step 21): where the settings name a file of references (`bibliography:
+// ../refs.bib`), the works the paper cites are listed at its end under "References", in the
+// style the settings name (`citation-style`), author and date in Chicago's manner where they
+// name none. A line of this file that ends with `@setting` and a setting's name is where
+// Typst reads that setting: what Typst says of the line, Zemp Lite says of the setting.
 
 /// The papers a setting may name, each with the name Typst knows it by.
 #let papers = (a4: "a4", us-letter: "us-letter", letter: "us-letter")
@@ -58,8 +64,27 @@
   listed.filter(one => one != none).map(one => str(one).trim()).filter(one => one != "")
 }
 
-/// The paper, set as an article from its settings.
-#let article(settings, body) = {
+/// A file a setting names, as Typst is to find it: one written from the project's root
+/// (`/refs.bib`) as it is, any other from the folder the settings file stands in.
+#let found(folder, path) = if path.starts-with("/") { path } else { folder + "/" + path }
+
+/// The files of references the settings name: one file, or a list of them.
+#let references(settings, folder) = {
+  let value = settings.at("bibliography", default: none)
+  if value == none { return () }
+  let listed = if type(value) == array { value } else { (value,) }
+  for one in listed {
+    assert(
+      type(one) == str and one.trim() != "",
+      message: "bibliography: this setting names a file of references, as `refs.bib`, or a list of such files",
+    )
+  }
+  listed.map(one => found(folder, one.trim()))
+}
+
+/// The paper, set as an article from its settings. `folder` is the folder the settings file
+/// stands in, from the project's root (`/paper`): the files it names are found from there.
+#let article(settings, folder: "", body) = {
   // An empty settings file holds no setting: every one is the template's.
   let settings = if settings == none { (:) } else { settings }
   assert(
@@ -92,6 +117,11 @@
   }
   let abstract = words(settings, "abstract")
   let terms = keywords(settings)
+  let works = references(settings, folder)
+  let style = words(settings, "citation-style")
+  let style = if style == none { "chicago-author-date" } else { style }
+  // A style of the writer's own is a file, found as a file of references is.
+  let style = if style.ends-with(".csl") { found(folder, style) } else { style }
 
   set document(title: title, author: people.map(one => one.name), keywords: terms)
   set page(
@@ -171,4 +201,14 @@
   }
 
   body
+
+  if works.len() > 0 {
+    // Where the paper cites nothing no list is set, nor the heading of an empty one.
+    show bibliography: it => context if query(cite).len() == 0 { none } else { it }
+    bibliography(
+      works, // @setting bibliography
+      style: style, // @setting citation-style
+      title: "References",
+    )
+  }
 }

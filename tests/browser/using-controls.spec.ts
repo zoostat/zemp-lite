@@ -251,6 +251,28 @@ const SCREENS: Record<
     await page.getByRole("textbox", { name: "The new paper's name" }).press("Enter");
     await expect(page.getByTestId("paper-pages")).toHaveText("1 page", { timeout: 60_000 });
     await see();
+    // Its settings naming a file of references the project lacks, with the offer to make it;
+    // the file made, and shown; and a key mistyped in the writing, with its nearest match.
+    const typed = async (shown: string, box: string, text: string) => {
+      await press(bar(page, "Paper").getByRole("button", { name: shown, exact: true }));
+      await page.getByRole("textbox", { name: box }).focus();
+      await page.keyboard.press("ControlOrMeta+a");
+      await page.keyboard.insertText(text);
+    };
+    await typed("Settings", "The paper's settings", "title: Paper\nbibliography: ../refs.bib\n");
+    const make = page.getByRole("button", { name: "Make refs.bib", exact: true });
+    await expect(make).toBeVisible();
+    await see();
+    await press(make);
+    await expect(page.getByRole("textbox", { name: "The paper's references" })).toBeVisible();
+    await typed(
+      "References",
+      "The paper's references",
+      "@book{mincer1974,\n  author = {Mincer, Jacob},\n  title = {Schooling},\n  year = {1974}\n}\n",
+    );
+    await typed("Writing", "The paper's source", "= Introduction\n\nSee @mincr1974.\n");
+    await expect(page.getByRole("button", { name: "Use mincer1974", exact: true })).toBeVisible();
+    await see();
     // Script, with what is offered for a script that has not been run.
     await press(places(page).getByRole("button", { name: "Script" }));
     // The menu open, for its three items; then the first chosen, for what a script not run

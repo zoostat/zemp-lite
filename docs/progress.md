@@ -88,67 +88,9 @@ Step 2 `[engine]` carried the released Zeff 0.10.0 (`v0.10.0`, `80a8f9f7`): 282 
 
 Step 6 `[engine]` kept every script's latest run in Plots, in groups by script, each replaced by its own Run, with **Every script ▾** (#298). Step 7 `[function]` gave Data's heads the type in words and the missing count, and the values as the engine prints them. Step 8 `[function]` brought Variables, the dictionary, and a variable's card. Step 9 `[engine]` wrote edits made in Variables as statements of the script. Step 10 `[function]` suggested the kind of a variable that carries nothing. Step 11 `[function]` indented each new line of a script as it is typed (#376), nothing else changed. Each was green on the whole routine in both browsers, the samples identical and the nine address checks passed, and each is in `docs/decisions.md` under its date.
 
-## 13 December 2026: release 0.4, step 12: errors on the line
+## 13 December 2026: release 0.4, steps 12 to 17 (folded)
 
-**Done, step 12 `[engine]`** (#377, rules 1 to 3, 5, 6 and 8; the owner: "Continue with step 12", on model 1 at high effort). A line with an error of the engine's check is tinted faint red across its width, with a red dot before its number and a wavy underline at the engine's place; **Show error** stands in the notes column and opens, under the line, the engine's message, its help and a link to the code's page in Help, and reads **Fold** while open. Nothing opens by itself after Check, a refused Run or while typing: the block that used to open is gone. A line being edited fades, its dot and link step aside, and the script is checked again 900 ms after typing pauses, by the language worker. The run key is not shown on a red line. New: `src/editor/errors.ts` and `errorlines.ts`, the token `error-line`, the section "A line with an error" of the help page on running a script. Decisions: eleven points of this day.
-
-**Green.** The whole routine in both browsers, at its third run: 871 unit tests; 1,174 browser tests passed and 4 skipped by design; the eleven samples identical; the nine address checks. The first two runs each had one WebKit test fail under load, on battery, a different one each time and both of earlier steps (`result-stays.spec.ts`, a new line under a result; `kept.spec.ts`, a suggested kind after a reload); each passes when run again, alone and with others beside it. Read as timing, not proved: if either fails again on mains power, it is to be looked into as its own fault.
-
-**Corrected in passing.** The entry of step 11 above named a model by its name; it now gives the level, as the standing instructions ask. The name still stands in that entry as commit 8801380 holds it: history is not rewritten.
-
-**Next.** Step 13 `[function]`, warnings on the line, the foot's count and F8 — model 2 · high.
-
-**For the owner to decide.** Nothing. He answered the question this entry first left open: a statement that fails in a run is a red line too ("Yes, red line too"), placed in step 13.
-
-## 13 December 2026: release 0.4, step 13: warnings on the line, a run's error on its line, the foot's count and F8
-
-**Done, step 13 `[function]`** (#377, rules 4 and 7; the owner's answer "Yes, red line too"; the owner: "Continue with step 13", on model 2 at high effort). A warning a run gives is amber on its line: a faint amber tint, an amber dot, and **Show warning** in the note's place, opening the engine's words, its help and the link to the code's page; the run key stays on the line. The statement where a run stopped is red on its line with **Show error**, as the check's errors are, and nothing opens by itself; what ran before it keeps its output. An error raised inside a function or a loop's pass, or in another file, and a cancel, keep their block with the trail of calls. The foot has one button that counts the errors and warnings on the script's lines; it and F8, from any place, open the next in turn (⇧F8 the one before). Lines not edited since the run keep its amber or red. Mended in passing: a project's first Run that the check refused said "ended with an error"; it now says "Not run". Help pages amended (Running a script, Keyboard shortcuts, The notes, Finding help, Reporting a problem). Decisions recorded under this date.
-
-**Green.** The whole routine in both browsers, at its third run: 877 unit tests; 1,194 browser tests passed and 4 skipped by design; the eleven samples identical; the nine address checks. The first two runs each failed on tests that read the page too soon (a line faded by an edit, checked a moment later; the cursor set where the editor had missed it; a script read while only part of it was drawn); the tests now wait for the page, and the check of the lines is made as each run ends.
-
-**Next.** Step 14 `[function]`, a searchable history — model 2 · high.
-
-**For the owner to decide.** Nothing that holds the work. One point to look at: on a line with a warning, **Show warning** takes the note's place, as the approved mockup draws it, so the summary's note ("summary Table · by female") is not shown there; its output is still under the line, and ⌥↵ or the output's own **Fold** fold it.
-
-## 13 December 2026: release 0.4, step 14: a searchable history
-
-**Done, step 14 `[function]`** (#302; the owner: "Continue with step 14 - 17. All model 2 - high", on model 2 at high effort). ⌃R in the console line opens a list over it of the statements run in the project, from the console line and from the script by Run and ⌘↵, the newest first and none twice, a statement of several lines on its first line with a faint "+1 line". Letters typed narrow it by completion's matching, the letters found in the accent; ↵ puts the statement on the line, ⌘↵ copies it into the script, Esc puts the line back as it was. **History** in ⌘K opens it. Kept with the project in this browser, in `.zemp/history.json`, which an export leaves out. Keyboard shortcuts in Help says ⌃R and **History**.
-
-**Green.** The whole routine in both browsers at its first run: 887 unit tests; 1,200 browser tests passed and 4 skipped by design; the eleven samples identical; the nine address checks.
-
-**Next.** Step 15 `[function]`, the Settings place and the sun-and-moon switch — model 2 · high.
-
-**For the owner to decide.** Nothing.
-
-## 13 December 2026: release 0.4, step 15: the Settings place, and the sun-and-moon switch
-
-**Done, step 15 `[function]`** (#300, points 1 and 3 to 9; the owner's answer A to question 2; on the same word as step 14, on model 2 at high effort). **Settings** is a place of its own, by the gear above **All projects**, ⌘, and ⌘K, where each setting is found by its name. Appearance: the theme light, dark or as the computer (which follows the computer's setting as it changes), the code's size, and three lines of code at that size. Editing: brackets closed as typed; after ⌘↵ move on or stay; completion after two letters or only on ⌃Space; the run key shown or not. Keys, with a link to Keyboard shortcuts; This browser (projects kept, space used, whether the browser agreed to keep them, **Export all projects**); About; and the paragraph on where the settings are kept. Every choice is kept in this browser under the names used before, so nothing chosen is lost. The word **Dark** is now a wordless sun-and-moon switch, in the top bar, on the front page and on the projects screen.
-
-**Green.** The whole routine in both browsers: 894 unit tests; 1,206 browser tests passed, 4 skipped by design, and 8 failed at its first run, four older tests in each browser that still described the side menu without the gear, the round theme button, and ⌘K's list before the settings joined it; mended, those and the new ones (83) pass in both browsers; the eleven samples identical; the nine address checks.
-
-**Next.** Step 16 `[function]`, the interface's text size — model 2 · high.
-
-**For the owner to decide.** Nothing that holds the work; the place is shown to him in pictures.
-
-## 13 December 2026: release 0.4, step 16: the interface's text size
-
-**Done, step 16 `[function]`** (#300, point 2; #33; on the same word as step 14, on model 2 at high effort). Settings, Appearance, has **Interface text size**: Standard (13.5 px), Large (15) and Larger (16.5), never smaller; menus, rows, labels, the foot, the panes and Help grow with it, in proportion, while the code keeps its own size. At Large and Larger the Data place's row keeps to a window of 1,024 pixels by moving "Keep rows where" into its field and shortening **Columns** to "Columns ▾".
-
-**Green.** The whole routine in both browsers: 896 unit tests; 1,264 browser tests passed and 4 skipped by design (the whole-screen suite now five rounds: both themes at the standard size, Large in the light, Larger in both); the eleven samples identical; the nine address checks.
-
-**Next.** Step 17 `[function]`, Zemp Lite on a shared computer — model 2 · high.
-
-**For the owner to decide.** Nothing.
-
-## 13 December 2026: release 0.4, step 17: Zemp Lite on a shared computer
-
-**Done, step 17 `[function]`** (#304, points 1 to 3; on the same word as step 14, on model 2 at high effort). The projects screen has a second note: projects belong to the browser, not to a person, with **Finish on a shared computer** and **How to keep work apart ›** (for now the page "Where the work is kept", which gains a short section; step 27 writes the page of its own). **Finish on a shared computer**, also in ⌘K, opens a band above the table with a box on each row: save the projects ticked as zips; only then **Remove** them, with a box to put the settings back; then the closing line. A private window's second note says it is the safest way. Shown to the owner in pictures.
-
-**Green.** The whole routine in both browsers: 901 unit tests; 1,268 browser tests passed, 4 skipped by design, and 2 failed at its first run, one older test in each browser that measured the note on where the work is kept against the column's foot, where the second note now stands; mended, it and the related suites (155 tests) pass in both browsers; the eleven samples identical; the nine address checks.
-
-**Next.** Step 18 `[engine]`, working with no network once loaded — model 1 · high.
-
-**For the owner to decide.** Nothing.
+Step 12 `[engine]` marked an error of the engine's check on its line: a faint red tint, a dot, a wavy underline at the engine's place, and **Show error** opening the engine's words under the line (#377). Step 13 `[function]` did the same in amber for a run's warnings, marked in red the statement where a run stopped, and gave the foot its count and F8. Step 14 `[function]` gave ⌃R, a searchable list of the statements run in the project (#302). Step 15 `[function]` made **Settings** a place of its own, with the sun-and-moon switch (#300). Step 16 `[function]` added **Interface text size**: Standard, Large and Larger (#33). Step 17 `[function]` added **Finish on a shared computer** and the note that projects belong to the browser (#304). Each was green on the whole routine in both browsers (901 unit and 1,268 browser tests at step 17), the samples identical and the nine address checks.
 
 ## 13 December 2026: release 0.4, step 18: working with no network once loaded
 
@@ -193,3 +135,15 @@ Step 6 `[engine]` kept every script's latest run in Plots, in groups by script, 
 **Next.** Step 21 `[engine]`, Paper: citations and cross-references — model 1 · high.
 
 **For the owner to decide.** Nothing. To look at when convenient: the first page of the sample paper, for the look of the template.
+
+**After step 20, outside the checklist** (commits a714479 and ca51fb9, by a session the owner started beside this one). The three browser tests that failed now and then in WebKit on GitHub were traced: one was a fault of the app's editor, mended (`src/editor/typed-over.ts`), one a fault of its test, mended, and one already mended at step 13. GitHub's check and the deployment were green for both commits. The entry of 14 December in `docs/decisions.md` has each cause.
+
+## 14 December 2026: release 0.4, step 21: a paper's citations and cross-references
+
+**Done, step 21 `[engine]`** (#124; the owner: "continue", on model 1 at high effort). A paper's settings name its file of references (`bibliography: ../refs.bib`) and a style (`citation-style:`, author-date by default); `@mincer1974` in the writing cites a work, and the works cited are listed at the paper's end under **References**; `@tbl-main` and `@fig-main` refer to a table and a figure by their labels. Typst checks each name as one types. A name that is not there is underlined on its line, said in plain words with the nearest key or label there is ("No entry mincr1974 in refs.bib. The nearest is mincer1974, Mincer (1974)."), and mended by one press of **Use mincer1974** or by ⌘. on the line; ⌘Z takes it back. **References**, beside **Writing** and **Settings**, shows the file beside the page, set again as it is typed; a file named and not there is made by **Make refs.bib**; a faulty entry is said at its line of the file. The sample paper cites two works and refers to its figure and its table. Help's "Papers and PDFs" and "Keyboard shortcuts" say all this. The engineering choices, seventeen points, are in `docs/decisions.md`; no dependency was added.
+
+**Green.** The whole routine in both browsers: 984 unit tests (949 at step 20; four of them added after the run and run with all the unit tests, the types, the lint and the formats); 1,312 browser tests passed and 4 skipped by design (1,300); 94 native tests; the eleven samples identical. The sample's PDF is byte for byte what the desktop Typst 0.15.1 writes from the same sources, fonts and time. The checks of the address, run on this computer against the built app before the push, pass for Paper in both browsers but for the limit on packed bytes, which only a real address can meet.
+
+**Next.** Step 22 `[function]`, the bar over a paper's source — model 2 · high.
+
+**For the owner to decide.** Nothing. To look at when convenient: the sample paper's two pages, with its citations and its list of references (`~/dev/handbook/zemp-lite-0.4/step-21/`).

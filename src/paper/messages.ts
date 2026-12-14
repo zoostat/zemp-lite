@@ -16,6 +16,12 @@ export interface Said {
   /** The same places as counts of bytes into the file. */
   from: number | null;
   to: number | null;
+  /**
+   * Added by the interface, not by the worker (release 0.4, step 21): where the thing said is
+   * a name the paper cites or refers to that is not there, the name, and the nearest name
+   * there is, which one press puts in its place; `null` where none is near.
+   */
+  mend?: { was: string; now: string | null };
 }
 
 /** A setting of the paper. */

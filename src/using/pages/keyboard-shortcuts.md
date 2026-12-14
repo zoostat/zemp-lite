@@ -27,6 +27,10 @@ The sign ⌃ is the Control key itself, on every computer.
 
 A bracket or a quote typed in the script, or in the console line, is closed after the cursor; typing its closing half steps over it. `Close brackets and quotes as typed`, in the list of commands, switches this off and on again, and the choice is kept in this browser.
 
+## In a paper
+
+- <kbd>⌘.</kbd>: with the cursor on a line where a citation's key or a label is not there, write the nearest name there is in its place, as the button under the line does.
+
 ## In the console line
 
 - <kbd>↵</kbd>: run the statement typed. It sees what the script made, and changes nothing in the script.

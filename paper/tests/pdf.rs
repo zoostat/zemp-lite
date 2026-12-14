@@ -6,7 +6,8 @@
 //! From release 0.4, step 20, the sample holds only its writing and is set by the Article
 //! template from its settings file: Typst's main file is the app's own, three lines that read
 //! the settings, apply the template and include the paper (`src/paper/template.ts`, whose
-//! test holds the same three lines).
+//! test holds the same three lines). From step 21 it cites two works from `refs.bib`, which
+//! its settings name, and refers to its figure and its table by their labels.
 
 use std::fs;
 use std::io::Write;
@@ -15,7 +16,7 @@ use std::process::{Command, Stdio};
 use zemp_paper::Paper;
 
 /// The sample paper's PDF with no time written into it: what **Export PDF…** saves.
-const TIMELESS: &str = "f97725c07c4da298baf3697385ac0bc4961932698d8f58594b1db6e7c11fd928";
+const TIMELESS: &str = "cb1adc5b9d6034b54fa7df1a083f72eca2d1e75989e1c59477213bd8b92bcb91";
 /// The time of the comparison with the desktop Typst: 1 December 2026, 12:00 UTC.
 const AT: i64 = 1_796_126_400;
 /// The file `typst compile` 0.15.1 writes for the sample at that time, from these fonts alone
@@ -26,13 +27,15 @@ const AT: i64 = 1_796_126_400;
 /// the published crate with its own lock file: on 27 November 2026, again on 3 December 2026
 /// for the sample's figure as release 0.3.2 draws it (see-through points and the fitted
 /// line), on 12 December 2026 for that figure in the fonts of Zeff 0.10.0 (release 0.4, step
-/// 2), and on 14 December 2026 for the sample set by the Article template (step 20).
-const DESKTOP: &str = "cab402e8e694dfbd599e879ecf754522bf2b8f3f6799bc0b45db1f1ba7670032";
+/// 2), on 14 December 2026 for the sample set by the Article template (step 20), and the same
+/// day for the sample with its citations, its cross-references and its list of references
+/// from `refs.bib` (step 21).
+const DESKTOP: &str = "27c0f177d7f3e466f5ecac96eb34de4cab396e3c39e64b5f90bbf411c5254b28";
 
 /// The app's main file for the sample: the settings read, the template applied, the paper
 /// included.
 const MAIN: &str = "#import \"/.zemp/typst/article.typ\": article\n\
-#show: article.with(yaml(\"/paper/paper.yml\"))\n\
+#show: article.with(yaml(\"/paper/paper.yml\"), folder: \"/paper\")\n\
 #include \"/paper/paper.typ\"\n";
 
 fn sample() -> Paper {
@@ -59,6 +62,7 @@ fn sample() -> Paper {
     ));
     assert!(paper.put_text("paper/paper.typ", &text("paper/paper.typ")));
     assert!(paper.put_text("paper/paper.yml", &text("paper/paper.yml")));
+    assert!(paper.put_text("refs.bib", &text("refs.bib")));
     assert!(paper.put_text("output/returns.typ", &text("output/returns.typ")));
     assert!(paper.put_bytes(
         "output/schooling.svg",

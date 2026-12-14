@@ -285,7 +285,7 @@ test("the sample paper's PDF with no time in it is the kept file, and with a tim
     [
       `${own}/main.typ`,
       '#import "/.zemp/typst/article.typ": article\n' +
-        '#show: article.with(yaml("/paper/paper.yml"))\n' +
+        '#show: article.with(yaml("/paper/paper.yml"), folder: "/paper")\n' +
         '#include "/paper/paper.typ"\n',
     ],
     [
@@ -294,6 +294,7 @@ test("the sample paper's PDF with no time in it is the kept file, and with a tim
     ],
     [MAIN, scratch("paper/paper.typ").toString()],
     ["paper/paper.yml", scratch("paper/paper.yml").toString()],
+    ["refs.bib", scratch("refs.bib").toString()],
   ]) {
     worker.postMessage({ type: "text", path: file, text });
     await next("put");
@@ -319,11 +320,11 @@ test("the sample paper's PDF with no time in it is the kept file, and with a tim
   worker.postMessage({ type: "pdf", created: null });
   assert.equal(
     digest((await next("pdf")).bytes),
-    "f97725c07c4da298baf3697385ac0bc4961932698d8f58594b1db6e7c11fd928",
+    "cb1adc5b9d6034b54fa7df1a083f72eca2d1e75989e1c59477213bd8b92bcb91",
   );
   worker.postMessage({ type: "pdf", created: 1_796_126_400 });
   assert.equal(
     digest((await next("pdf")).bytes),
-    "cab402e8e694dfbd599e879ecf754522bf2b8f3f6799bc0b45db1f1ba7670032",
+    "27c0f177d7f3e466f5ecac96eb34de4cab396e3c39e64b5f90bbf411c5254b28",
   );
 });

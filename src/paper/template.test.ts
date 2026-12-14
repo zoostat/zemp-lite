@@ -4,16 +4,20 @@ import {
   ARTICLE,
   ARTICLE_TEXT,
   MAIN,
+  firstReferences,
   firstSettings,
   firstWriting,
+  isBib,
   isOwn,
   isYaml,
   mainOf,
   paperOf,
   placed,
+  settingAt,
   settingLine,
   settingsOf,
 } from "./template";
+import { entriesOf } from "./references";
 
 const said = (over: Partial<Said>): Said => ({
   severity: "error",
@@ -57,7 +61,7 @@ describe("the main file Typst is given for a paper with settings", () => {
     // `paper/js/worker.test.mjs`, where the sample's PDF is held to its digest.
     expect(mainOf("paper/paper.typ", "paper/paper.yml")).toBe(
       '#import "/.zemp/typst/article.typ": article\n' +
-        '#show: article.with(yaml("/paper/paper.yml"))\n' +
+        '#show: article.with(yaml("/paper/paper.yml"), folder: "/paper")\n' +
         '#include "/paper/paper.typ"\n',
     );
   });
@@ -75,7 +79,7 @@ describe("the main file Typst is given for a paper with settings", () => {
     expect(isOwn(".zemp/typstx/main.typ")).toBe(false);
     expect(MAIN.startsWith(".zemp/")).toBe(true);
     // The template is carried with the build, and defines what the main file imports.
-    expect(ARTICLE_TEXT).toContain("#let article(settings, body) = {");
+    expect(ARTICLE_TEXT).toContain('#let article(settings, folder: "", body) = {');
   });
 });
 
@@ -185,5 +189,59 @@ describe("what Typst says of a setting", () => {
     const yaml = said({ message: "failed to parse YAML", file: "paper/paper.yml", line: 2 });
     const none = said({ message: "something", file: null });
     expect(placed([own, yaml, none], "paper/paper.yml", text)).toEqual([own, yaml, none]);
+  });
+});
+
+describe("the settings of a paper's references (release 0.4, step 21)", () => {
+  const lineOf = (mark: string): number =>
+    ARTICLE_TEXT.split("\n").findIndex((line) => line.includes(mark)) + 1;
+
+  it("knows the lines of the template that read the file of references and the style", () => {
+    expect(settingAt(lineOf("// @setting bibliography"))).toBe("bibliography");
+    expect(settingAt(lineOf("// @setting citation-style"))).toBe("citation-style");
+    expect(settingAt(1)).toBeNull();
+    expect(settingAt(null)).toBeNull();
+    expect(settingAt(100_000)).toBeNull();
+  });
+
+  it("says what Typst says at such a line of the settings file, at that setting's line, begun with its name", () => {
+    const text = "title: A\nbibliography: ../refs.bib\ncitation-style: chicago\n";
+    const [one] = placed(
+      [
+        said({
+          message: "unknown style: chicago",
+          file: ARTICLE,
+          line: lineOf("// @setting citation-style"),
+          column: 7,
+          end_line: lineOf("// @setting citation-style"),
+          end_column: 12,
+          from: 10,
+          to: 15,
+        }),
+      ],
+      "paper/paper.yml",
+      text,
+    );
+    expect(one).toMatchObject({
+      message: "citation-style: unknown style: chicago",
+      file: "paper/paper.yml",
+      line: 3,
+    });
+  });
+
+  it("shows a new paper how a file of references is named, on lines not yet read", () => {
+    const first = firstSettings("Wages");
+    expect(first).toContain(
+      "\n# bibliography: ../refs.bib\n# citation-style: chicago-author-date\n",
+    );
+    expect(settingLine(first, "bibliography")).toBeNull();
+  });
+
+  it("makes a file of references that holds no entry, and knows such a file by its name", () => {
+    expect(entriesOf(firstReferences())).toEqual([]);
+    expect(firstReferences()).toContain("% @book{mincer1974,");
+    expect(isBib("refs.bib")).toBe(true);
+    expect(isBib("paper/More.BIB")).toBe(true);
+    expect(isBib("refs.bib.txt")).toBe(false);
   });
 });

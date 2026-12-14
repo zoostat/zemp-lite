@@ -28,7 +28,13 @@ describe("the view state of a project", () => {
       paper: { project: true, outline: true, page: false },
       help: { topics: false },
     };
-    state.paper = { open: "paper/returns.typ", share: 0.62, size: 125, settings: true };
+    state.paper = {
+      open: "paper/returns.typ",
+      share: 0.62,
+      size: 125,
+      settings: true,
+      references: false,
+    };
     state.right = { width: 400 };
     state.left = { width: 312 };
     state.tabs = [fileTab("scripts/main.zeff"), fileTab("scripts/second.zeff"), "view:plots"];
@@ -284,7 +290,13 @@ describe("the view state of a project", () => {
   });
 
   it("reads the paper the Paper place has open and the page's share, within its limits", () => {
-    expect(usual().paper).toEqual({ open: null, share: 0.5, size: "fit", settings: false });
+    expect(usual().paper).toEqual({
+      open: null,
+      share: 0.5,
+      size: "fit",
+      settings: false,
+      references: false,
+    });
     expect(usual().panes.paper).toEqual({ project: false, outline: false, page: true });
     const read = readViews(
       JSON.stringify({
@@ -299,10 +311,19 @@ describe("the view state of a project", () => {
       share: 0.75,
       size: 150,
       settings: false,
+      references: false,
     });
     // Whether the source shown is the paper's settings file (release 0.4, step 20).
     expect(readViews(JSON.stringify({ paper: { settings: true } })).paper.settings).toBe(true);
     expect(readViews(JSON.stringify({ paper: { settings: "yes" } })).paper.settings).toBe(false);
+    // Or its file of references (step 21); never both, the settings first.
+    expect(readViews(JSON.stringify({ paper: { references: true } })).paper).toMatchObject({
+      settings: false,
+      references: true,
+    });
+    expect(
+      readViews(JSON.stringify({ paper: { settings: true, references: true } })).paper,
+    ).toMatchObject({ settings: true, references: false });
     // What is not a path, a share or a size the page is drawn at is passed over.
     for (const paper of [
       { open: 3, share: "half", size: "large" },
@@ -315,6 +336,7 @@ describe("the view state of a project", () => {
         share: 0.5,
         size: "fit",
         settings: false,
+        references: false,
       });
     }
     // A step smaller or larger from a size, or from the size a fitted page happens to have.
@@ -331,7 +353,7 @@ describe("the view state of a project", () => {
     // A file of an earlier version names no paper, and opens as a first one does.
     expect(
       readViews(JSON.stringify({ version: 4, panes: { script: { notes: false } } })).paper,
-    ).toEqual({ open: null, share: 0.5, size: "fit", settings: false });
+    ).toEqual({ open: null, share: 0.5, size: "fit", settings: false, references: false });
   });
 
   it("reads what is unfolded, each script's lines whole numbers, once each and in order", () => {

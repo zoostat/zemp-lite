@@ -11,6 +11,8 @@ import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { exportsOf } from "./exports";
+import { entriesOf, labelsOf, named } from "./references";
+import { SAMPLE } from "./sample";
 import { ARTICLE, ARTICLE_TEXT, MAIN, mainOf } from "./template";
 
 const root = new URL("../../", import.meta.url);
@@ -84,10 +86,12 @@ describe("the sample paper of the Scratch project", () => {
     }
     const PAPER = "paper/paper.typ";
     const SETTINGS = "paper/paper.yml";
+    const REFERENCES = "refs.bib";
     paper.put_text(MAIN, mainOf(PAPER, SETTINGS));
     paper.put_text(ARTICLE, ARTICLE_TEXT);
     paper.put_text(PAPER, read(`examples/scratch/${PAPER}`).toString("utf8"));
     paper.put_text(SETTINGS, read(`examples/scratch/${SETTINGS}`).toString("utf8"));
+    paper.put_text(REFERENCES, read(`examples/scratch/${REFERENCES}`).toString("utf8"));
     paper.put_text(
       "output/returns.typ",
       read("examples/scratch/output/returns.typ").toString("utf8"),
@@ -103,7 +107,7 @@ describe("the sample paper of the Scratch project", () => {
     expect(set.ok).toBe(true);
     expect(set.said).toEqual([]);
     expect(set.missing).toEqual([]);
-    expect(set.read).toEqual([ARTICLE, ...WRITTEN, PAPER, SETTINGS].sort());
+    expect(set.read).toEqual([ARTICLE, ...WRITTEN, PAPER, SETTINGS, REFERENCES].sort());
     // Two pages of A4: the title, the abstract and the figure on the first, the table on
     // the second.
     expect(set.pages).toHaveLength(2);
@@ -115,6 +119,8 @@ describe("the sample paper of the Scratch project", () => {
     expect(outline.headings.map((one) => [one.text, one.page])).toEqual([
       ["Introduction", 0],
       ["The estimates", 0],
+      // The list of the two works it cites, set by the template at its end (step 21).
+      ["References", 1],
     ]);
     expect(outline.figures.map((one) => [one.kind, one.page])).toEqual([
       ["image", 0],
@@ -129,5 +135,22 @@ describe("the sample paper of the Scratch project", () => {
     expect(settings).toContain("\ntitle: What a year of schooling adds to the wage\n");
     expect(settings).toContain("\ntemplate: article\n");
     expect(settings).toMatch(/\npaper: a4\b/);
+  });
+
+  it("cites two works from its file of references, and refers to its figure and its table by their labels", () => {
+    const writing = read("examples/scratch/paper/paper.typ").toString("utf8");
+    const settings = read("examples/scratch/paper/paper.yml").toString("utf8");
+    const works = entriesOf(read("examples/scratch/refs.bib").toString("utf8"));
+    expect(settings).toContain("\nbibliography: ../refs.bib\n");
+    expect(works.map((one) => [one.key, named(one)])).toEqual([
+      ["mincer1974", "Mincer (1974)"],
+      ["card2001", "Card (2001)"],
+    ]);
+    for (const work of works) expect(writing).toContain(`@${work.key}`);
+    expect(labelsOf(writing)).toEqual(["fig-schooling", "tbl-returns"]);
+    expect(writing).toContain("@fig-schooling shows");
+    expect(writing).toContain("@tbl-returns gives");
+    // And the file is among those a first visitor is given.
+    expect(SAMPLE.map((file) => file.path)).toContain("refs.bib");
   });
 });

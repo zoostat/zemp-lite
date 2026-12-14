@@ -90,20 +90,27 @@ test("a visitor who opens Paper in the Scratch project meets a page, with its ta
   await press(bar(page).getByRole("button", { name: "Outline", exact: true }));
   const outline = left(page).getByRole("region", { name: "Outline" }).getByTestId("paper-outline");
   await expect(outline.getByRole("button")).toHaveText([
-    "Introduction 5",
-    "Figure 1 9",
-    "The estimates 14",
-    "Table 1 22",
+    "Introduction 6",
+    "Figure 1 10",
+    "The estimates 15",
+    "Table 1 23",
+    "References",
   ]);
+  // The list of the works cited is the template's, at the paper's end (step 21): its heading
+  // has no line of the paper, and goes to its page.
+  await expect(outline.getByRole("button", { name: /^References/ })).toHaveAttribute(
+    "title",
+    "Go to page 2",
+  );
   // A table's row says its caption on resting over it, and goes to its line as a heading's does.
   const table = outline.getByRole("button", { name: /^Table 1/ });
   await expect(table).toHaveAttribute(
     "title",
-    /^The log wage on schooling and experience.* · Go to line 22, and to page 2$/,
+    /^The log wage on schooling and experience.* · Go to line 23, and to page 2$/,
   );
   await table.focus();
   await page.keyboard.press("Enter");
-  await expect(page.locator(".cm-lineNumbers .cm-activeLineGutter")).toHaveText("22");
+  await expect(page.locator(".cm-lineNumbers .cm-activeLineGutter")).toHaveText("23");
   await expect(table).toHaveAttribute("aria-current", "location");
   // It stands a level under the heading it follows.
   const insets = await outline
@@ -114,7 +121,14 @@ test("a visitor who opens Paper in the Scratch project meets a page, with its ta
   expect(insets[3]).toBe(insets[1]);
   await press(bar(page).getByRole("button", { name: "Project", exact: true }));
   const project = left(page).getByRole("region", { name: "Project" });
-  for (const name of ["paper.typ", "paper.yml", "paper.zeff", "returns.typ", "schooling.svg"]) {
+  for (const name of [
+    "paper.typ",
+    "paper.yml",
+    "refs.bib",
+    "paper.zeff",
+    "returns.typ",
+    "schooling.svg",
+  ]) {
     await expect(project.getByText(name, { exact: true })).toBeVisible();
   }
   await expect(project.getByRole("button", { name: /^paper\.typ/ })).toHaveClass(/\bon\b/);
@@ -194,7 +208,7 @@ test("the sample is given once: taken out of Paper, it is not put back when Pape
 });
 
 /** The sample paper's PDF with no time in it, by its SHA-256, as the module's own tests hold it. */
-const PDF = "f97725c07c4da298baf3697385ac0bc4961932698d8f58594b1db6e7c11fd928";
+const PDF = "cb1adc5b9d6034b54fa7df1a083f72eca2d1e75989e1c59477213bd8b92bcb91";
 
 test("Export PDF saves the sample paper as Typst sets it: the kept bytes, in every browser, and the same when saved again", async ({
   page,
