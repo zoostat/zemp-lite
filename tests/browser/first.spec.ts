@@ -26,6 +26,19 @@ async function opened(page: Page, press: (target: ReturnType<Page["locator"]>) =
   await expect(page.getByRole("status")).toHaveText(READY);
 }
 
+/**
+ * The run of this number has ended, and ended well. The status line says "done" from the end
+ * of one run until something else is done, a second run's start not being such a thing: read
+ * alone after Run is pressed again, it is the first run's word still, and what follows would
+ * measure a page whose outputs are yet to come (seen in WebKit on a slow machine, where the
+ * second script's run took 865 ms: the window was made no taller, and the last outputs were
+ * never drawn). The foot names the run only once it has ended.
+ */
+async function ended(page: Page, run: number): Promise<void> {
+  await expect(page.getByTestId("foot-run")).toHaveText(new RegExp(`^Run ${run} · `));
+  await expect(page.getByRole("status")).toHaveText("done");
+}
+
 test("the Scratch project opens on the returns to schooling, and both its scripts print what `zeff run` prints", async ({
   page,
   press,
@@ -39,7 +52,7 @@ test("the Scratch project opens on the returns to schooling, and both its script
   // A run unfolds every output under its statement; the window is made tall enough to hold
   // them all, so that the whole of what the run printed and said is on the page.
   await press(page.getByRole("button", { name: "Run", exact: true }));
-  await expect(page.getByRole("status")).toHaveText("done");
+  await ended(page, 1);
   await wholeScript(page);
   await expect(page.locator(".sheet")).toHaveAttribute("data-width", "118");
   await expect.poll(() => printed(page)).toBe(scratch("expected/main.stdout"));
@@ -53,7 +66,7 @@ test("the Scratch project opens on the returns to schooling, and both its script
     .poll(() => scriptText(page))
     .toMatch(/^\/\/ Instrumental variables, end to end, on the staff data/);
   await press(page.getByRole("button", { name: "Run", exact: true }));
-  await expect(page.getByRole("status")).toHaveText("done");
+  await ended(page, 2);
   await wholeScript(page);
   await expect(page.locator(".sheet")).toHaveAttribute("data-width", "118");
   await expect.poll(() => printed(page)).toBe(scratch("expected/instruments.stdout"));
