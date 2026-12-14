@@ -162,6 +162,16 @@ Step 12 `[engine]` marked an error of the engine's check on its line: a faint re
 
 **Placed** too, at the owner's finding: step 22a, Settings no longer moving the bottom bar at 1,024 × 768 (model 2 · high).
 
-**Next.** Step 22a `[function]`, Settings no longer moves the bottom bar — model 2 · high; then step 23 `[engine]`, Spelling in a paper — model 1 · high.
+**Next.** Step 22a, done below.
+
+**For the owner to decide.** Nothing.
+
+### 15 December 2026: release 0.4, step 22a, Settings no longer moves the bottom bar
+
+**Done.** At 1,024 × 768 Settings made the page 98 pixels taller than the window, so the window scrolled and the bottom bar rose from the foot. The cause: the hidden choices of Settings' segmented controls (Theme, Interface text size, After ⌘↵, Completion opens) were placed against the whole page, not inside Settings' scrolling column. Now the column and each choice hold what they place, and nothing in Settings can make the page taller than the window. A new browser test, in both engines, opens every place (Script, Data, Plots, Paper, Help, Settings) at 1,024 × 768 and at 1,440 × 900, and focuses each of the four choices in turn: the window never scrolls, and the bar stays at the foot. It failed before the mend at exactly 98 pixels, as found at the address.
+
+**Green.** The routine: 1,000 unit tests; 1,330 browser tests in both engines, 4 skipped; the samples identical.
+
+**Next.** Step 23 `[engine]`, Spelling in a paper — model 1 · high.
 
 **For the owner to decide.** Nothing.

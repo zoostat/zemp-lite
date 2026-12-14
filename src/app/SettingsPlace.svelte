@@ -611,10 +611,13 @@
     color: var(--accent);
     font-weight: 600;
   }
+  /* The column that scrolls holds whatever is placed inside it (release 0.4, step 22a): a part
+     placed absolutely is placed in it, and never makes the page taller than the window. */
   .body {
     flex: 1;
     min-width: 0;
     overflow-y: auto;
+    position: relative;
     scroll-padding-top: 12px;
   }
   .column {
@@ -673,11 +676,13 @@
     flex: none;
     overflow: hidden;
   }
+  /* Each choice holds its hidden input, which stands over it and goes nowhere else. */
   .segments label {
     border-left: 1px solid var(--line-strong);
     color: var(--ink-2);
     cursor: pointer;
     padding: 5px 12px;
+    position: relative;
     white-space: nowrap;
   }
   .segments label:first-child {

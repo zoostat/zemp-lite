@@ -388,3 +388,54 @@ test("at 1,024 by 768 the bar is inside the window, no smaller than 12.5 pixels 
     await held(`${theme}, stopped at an error`);
   }
 });
+
+test("in every place, at 1,024 by 768 and at a laptop's size, the window never scrolls and the bar stays at its foot", async ({
+  page,
+  press,
+}) => {
+  // Release 0.4, step 22a: Settings once made the page taller than the window at 1,024 by 768
+  // (its hidden choices were placed outside its own column), and the window scrolled the bar
+  // up by 98 pixels. Nothing in a place may make the page taller than the window.
+  test.slow();
+  await scratch(page, press);
+  const held = async (where: string) => {
+    const height = page.viewportSize()?.height ?? 0;
+    const sizes = await page.evaluate(() => ({
+      scrolled: window.scrollY,
+      page: document.documentElement.scrollHeight,
+      body: document.body.scrollHeight,
+      window: window.innerHeight,
+    }));
+    expect(sizes.scrolled, `${where}: the window scrolled`).toBe(0);
+    expect(sizes.page, `${where}: the page is taller than the window`).toBe(sizes.window);
+    expect(sizes.body, `${where}: the body is taller than the window`).toBeLessThanOrEqual(
+      sizes.window,
+    );
+    const bar = page.locator("footer.bottom");
+    const box = await bar.boundingBox();
+    expect(box === null ? null : Math.round(box.y + box.height), `${where}: the bar's foot`).toBe(
+      height,
+    );
+  };
+  for (const size of [
+    { width: 1024, height: 768 },
+    { width: 1440, height: 900 },
+  ]) {
+    await page.setViewportSize(size);
+    for (const place of ["Script", "Data", "Plots", "Paper", "Help", "Settings"]) {
+      await press(places(page).getByRole("button", { name: place }));
+      await expect(
+        row(page, place).or(page.getByRole("region", { name: place, exact: true })),
+      ).toBeVisible();
+      await held(`${place} at ${size.width} by ${size.height}`);
+    }
+    // In Settings, each choice taken by the keyboard: the focus moves through them and the
+    // window stays where it is.
+    for (const name of ["Light", "Larger", "Stay", "Only on ⌃Space"]) {
+      const choice = page.getByRole("radio", { name, exact: true });
+      await expect(choice).toHaveCount(1);
+      await choice.focus();
+      await held(`Settings, ${name} focused, at ${size.width} by ${size.height}`);
+    }
+  }
+});
