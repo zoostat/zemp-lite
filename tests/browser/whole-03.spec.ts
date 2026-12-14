@@ -7,6 +7,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import {
+  asWritten,
   chooseVariable,
   expect,
   exportScriptAs,
@@ -164,6 +165,8 @@ for (const theme of ["light", "dark"] as const) {
       expect(names).not.toContain("(no name)");
       for (const name of [
         "Outline",
+        "Writing",
+        "Settings",
         "Close",
         "Export PDF",
         "New paper",
@@ -176,6 +179,21 @@ for (const theme of ["light", "dark"] as const) {
       ]) {
         expect(names, name).toContain(name);
       }
+      // The paper's settings shown in the place of its writing (release 0.4, step 20), with a
+      // setting the template refuses marked at its line.
+      await press(bar(page, "Paper").getByRole("button", { name: "Settings", exact: true }));
+      const settings = page.getByRole("textbox", { name: "The paper's settings" });
+      await settings.focus();
+      await page.keyboard.press("ControlOrMeta+a");
+      await page.keyboard.insertText("title: A paper\npaper: a5\n");
+      await expect(page.getByTestId("paper-standing")).toContainText("Typst refuses the text");
+      await expect(
+        page.getByRole("region", { name: "The paper's source" }).getByTestId("said"),
+      ).toBeVisible();
+      await floor(page, "a paper's settings shown, with one refused");
+      // The settings file taken away: the paper is set as it is written, and a formula in it
+      // is warned of, as in a paper of 0.3.
+      await asWritten(page, press);
       // A formula without its face, an unknown name and a file the project lacks: a warning,
       // an error and a file named with its script, all at once.
       const source = page.getByRole("textbox", { name: "The paper's source" });

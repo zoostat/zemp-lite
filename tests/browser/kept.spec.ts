@@ -829,6 +829,40 @@ test("a paper is saved as it is typed and found again: after Close, and after th
     "aria-pressed",
     "false",
   );
+
+  // The paper's settings file (release 0.4, step 20): typed in, it is saved as the paper is;
+  // and the page loaded again, the settings are the source shown, as they were left, and the
+  // paper is set from them.
+  const settings = page.getByRole("textbox", { name: "The paper's settings" });
+  await press(bar.getByRole("button", { name: "Settings", exact: true }));
+  await settings.focus();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.insertText("title: Kept with the project\npaper: us-letter\n");
+  await expect(page.locator("header .file")).toHaveText("/ paper.yml · saved");
+  const shape = async () => {
+    const box = (await page.getByTestId("paper-page").first().boundingBox())!;
+    return box.height / box.width;
+  };
+  await expect.poll(shape).toBeCloseTo(792 / 612, 2);
+  await page.reload();
+  await expect(page.getByRole("status")).toHaveText(READY);
+  await press(places.getByRole("button", { name: "Paper" }));
+  await expect(settings).toBeVisible();
+  await expect(bar.getByRole("button", { name: "Settings", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect
+    .poll(async () =>
+      (
+        await settings
+          .locator(".cm-line")
+          .evaluateAll((lines) => lines.map((line) => line.textContent))
+      ).join("\n"),
+    )
+    .toBe("title: Kept with the project\npaper: us-letter\n");
+  await expect(page.getByTestId("paper-typst")).toHaveText(/set in \d+ ms$/, { timeout: 60_000 });
+  expect(await shape()).toBeCloseTo(792 / 612, 2);
 });
 
 // The stale mark (release 0.3, step 15b): which script wrote which file is kept with the

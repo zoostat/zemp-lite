@@ -273,11 +273,31 @@ test("a message the worker cannot act on is answered, not passed over", async (t
 
 test("the sample paper's PDF with no time in it is the kept file, and with a time the desktop Typst's", async (t) => {
   // The same two digests the module's own tests hold natively (`tests/pdf.rs`): here of the
-  // module as the browser loads it.
+  // module as the browser loads it. From release 0.4, step 20, the sample is set by the
+  // Article template from its settings file, through the app's main file: the three lines
+  // `src/paper/template.ts` writes, whose test holds the same.
   const { worker, next } = await opened(t);
   const scratch = (file) => fs.readFileSync(path.resolve(here, "../../examples/scratch", file));
-  worker.postMessage({ type: "text", path: MAIN, text: scratch("paper/paper.typ").toString() });
-  await next("put");
+  const own = ".zemp/typst";
+  worker.postMessage({ type: "open", main: `${own}/main.typ` });
+  await next("opened");
+  for (const [file, text] of [
+    [
+      `${own}/main.typ`,
+      '#import "/.zemp/typst/article.typ": article\n' +
+        '#show: article.with(yaml("/paper/paper.yml"))\n' +
+        '#include "/paper/paper.typ"\n',
+    ],
+    [
+      `${own}/article.typ`,
+      fs.readFileSync(path.resolve(here, "../templates/article.typ")).toString(),
+    ],
+    [MAIN, scratch("paper/paper.typ").toString()],
+    ["paper/paper.yml", scratch("paper/paper.yml").toString()],
+  ]) {
+    worker.postMessage({ type: "text", path: file, text });
+    await next("put");
+  }
   worker.postMessage({
     type: "text",
     path: "output/returns.typ",
@@ -294,16 +314,16 @@ test("the sample paper's PDF with no time in it is the kept file, and with a tim
   const set = await next("set");
   assert.equal(set.ok, true);
   assert.deepEqual(set.said, []);
-  assert.equal(set.pages.length, 1);
+  assert.equal(set.pages.length, 2);
   const digest = (bytes) => createHash("sha256").update(bytes).digest("hex");
   worker.postMessage({ type: "pdf", created: null });
   assert.equal(
     digest((await next("pdf")).bytes),
-    "dd504cfd574506cc5cdbb98028b23ed741733c6ce1ca7e7b5667654c16d9daf8",
+    "f97725c07c4da298baf3697385ac0bc4961932698d8f58594b1db6e7c11fd928",
   );
   worker.postMessage({ type: "pdf", created: 1_796_126_400 });
   assert.equal(
     digest((await next("pdf")).bytes),
-    "34ef73c5c20bc2e48c7e8fb01406444a81b19e55e892a61205dbf2e30b970fe0",
+    "cab402e8e694dfbd599e879ecf754522bf2b8f3f6799bc0b45db1f1ba7670032",
   );
 });

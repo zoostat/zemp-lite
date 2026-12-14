@@ -3,7 +3,6 @@ import {
   MATHEMATICS,
   fetchingWords,
   fileNamed,
-  firstLines,
   isPaper,
   lineNaming,
   megabytes,
@@ -68,19 +67,6 @@ describe("a new paper", () => {
     expect(fileNamed("Returns.TYP")).toBe("Returns.TYP");
     expect(fileNamed("draft.v2")).toBe("draft.v2.typ");
     expect(fileNamed("   ")).toBe("");
-  });
-
-  it("begins with the line that names the face of its mathematics, and a heading", () => {
-    const text = firstLines("returns to schooling.typ");
-    const lines = text.split("\n");
-    expect(lines[0]).toMatch(/^\/\/ /);
-    expect(lines[1]).toBe(MATHEMATICS);
-    expect(lines[1]).toBe('#show math.equation: set text(font: "Libertinus Math")');
-    expect(lines[2]).toBe("");
-    expect(lines[3]).toBe("= Returns to schooling");
-    // It ends with a line to write on.
-    expect(text.endsWith("\n\n")).toBe(true);
-    expect(firstLines("paper.typ")).toContain("\n= Paper\n");
   });
 });
 
@@ -200,6 +186,38 @@ describe("what Typst said, as the app shows it", () => {
       },
       { severity: "error", line: null, where: "output/table.typ", text: "file is not valid utf-8" },
       { severity: "error", line: null, where: "", text: "the document has no pages" },
+    ]);
+  });
+
+  it("gives the place to go to for what is said of the paper's other file, its settings or its writing", () => {
+    const things = [
+      said({ file: "paper/paper.yml", line: 3, message: "paper: no" }),
+      said({ file: "paper/paper.yml", line: null, message: "settings: no" }),
+      said({ line: 4 }),
+    ];
+    // The writing shown: what is of the settings names its file and line, and can be gone to.
+    expect(toldOf(things, "paper/paper.typ", "paper/paper.yml")).toEqual([
+      {
+        severity: "error",
+        line: null,
+        where: "paper/paper.yml, line 3",
+        text: "paper: no",
+        go: { file: "paper/paper.yml", line: 3 },
+      },
+      { severity: "error", line: null, where: "paper/paper.yml", text: "settings: no" },
+      { severity: "error", line: 4, where: "line 4", text: "unknown variable: nosuch" },
+    ]);
+    // The settings shown: their own lines, and the writing's to go to.
+    expect(toldOf(things, "paper/paper.yml", "paper/paper.typ")).toEqual([
+      { severity: "error", line: 3, where: "line 3", text: "paper: no" },
+      { severity: "error", line: null, where: "", text: "settings: no" },
+      {
+        severity: "error",
+        line: null,
+        where: "paper/paper.typ, line 4",
+        text: "unknown variable: nosuch",
+        go: { file: "paper/paper.typ", line: 4 },
+      },
     ]);
   });
 
@@ -355,5 +373,11 @@ describe("the Outline of a paper", () => {
     expect(rowAt(rows, 400)).toBe(1);
     expect(rowAt(rows, null)).toBe(null);
     expect(rowAt([], 3)).toBe(null);
+  });
+});
+
+describe("the line a paper with no settings file is told to begin with", () => {
+  it("names the face Zemp Lite carries for mathematics", () => {
+    expect(MATHEMATICS).toBe('#show math.equation: set text(font: "Libertinus Math")');
   });
 });

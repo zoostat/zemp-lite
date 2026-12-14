@@ -1,15 +1,19 @@
-// A paper, set by Typst as you type.
-// Its table and its figure are written by scripts/paper.zeff:
-// press Run, and both are made again and set here.
+// A paper, set by Typst as you type. Its title, its author and its page are in the
+// settings file beside it, paper.yml (Settings, above). Its table and its figure are
+// written by scripts/paper.zeff: press Run, and both are made again and set here.
 
-// Mathematics is set in Libertinus Math, the face Zemp Lite carries for it.
-#show math.equation: set text(font: "Libertinus Math")
-#set page(paper: "a4", margin: 2.5cm)
-#set par(justify: true)
+= Introduction
 
-= Returns to schooling
+This paper is a sample. It asks what a year of schooling adds to the wage, in the panel of wages that ships with Zeff. The figure shows the workers of 2019: those with more schooling earn more, as the line of best fit says.
 
-This page is a sample. It estimates what a year of schooling adds to the wage, in the panel of wages that ships with Zeff, with the usual equation:
+#figure(
+  image("../output/schooling.svg", width: 62%),
+  caption: [The log wage and the years of schooling in 2019, with the line of best fit.],
+)
+
+= The estimates
+
+The table gives the usual equation, fitted to the years from 2012 for workers of 25 and over:
 
 $ ln(w_i) = alpha + beta "educ"_i + gamma_1 "exper"_i + gamma_2 "exper"_i^2 + epsilon_i $
 
@@ -19,9 +23,4 @@ Column (1) is the equation above; column (2) adds whether the worker is a woman 
   kind: table,
   include "../output/returns.typ",
   caption: [The log wage on schooling and experience, 2012 and later, ages 25 and over.],
-)
-
-#figure(
-  image("../output/schooling.svg", width: 62%),
-  caption: [The log wage and the years of schooling in 2019, with the line of best fit.],
 )

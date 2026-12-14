@@ -53,11 +53,12 @@ test("a visitor who opens Paper in the Scratch project meets a page, with its ta
   await press(places(page).getByRole("button", { name: "Help" }));
   expect(ofSample()).toEqual([]);
   await press(places(page).getByRole("button", { name: "Paper" }));
-  // The paper is open, and its page is set: one page, with nothing to say of it.
+  // The paper is open, and its pages are set, with nothing to say of them: two, from release
+  // 0.4, step 20, by the Article template from the settings file beside the paper.
   await expect(page.getByTestId("paper-path")).toHaveText("paper/paper.typ");
   await expect(page.locator("header .file")).toHaveText("/ paper.typ · saved");
   await expect(foot(page)).toHaveText(SET, { timeout: 60_000 });
-  await expect(page.getByTestId("paper-pages")).toHaveText("1 page");
+  await expect(page.getByTestId("paper-pages")).toHaveText("2 pages");
   await expect(page.getByTestId("paper-standing")).toHaveCount(0);
   await expect(page.getByTestId("paper-lacking")).toHaveCount(0);
   await expect(page.getByTestId("paper-stale")).toHaveCount(0);
@@ -70,7 +71,15 @@ test("a visitor who opens Paper in the Scratch project meets a page, with its ta
     "paper/paper.typ · its table and figure from scripts/paper.zeff",
   );
   const ends = [];
-  for (const name of ["Outline", "Close", "New paper", "Export PDF", "Page"]) {
+  for (const name of [
+    "Outline",
+    "Writing",
+    "Settings",
+    "Close",
+    "New paper",
+    "Export PDF",
+    "Page",
+  ]) {
     ends.push((await bar(page).getByRole("button", { name, exact: true }).boundingBox())!.x);
   }
   expect([...ends].sort((a, b) => a - b)).toEqual(ends);
@@ -81,29 +90,31 @@ test("a visitor who opens Paper in the Scratch project meets a page, with its ta
   await press(bar(page).getByRole("button", { name: "Outline", exact: true }));
   const outline = left(page).getByRole("region", { name: "Outline" }).getByTestId("paper-outline");
   await expect(outline.getByRole("button")).toHaveText([
-    "Returns to schooling 10",
-    "Table 1 18",
-    "Figure 1 24",
+    "Introduction 5",
+    "Figure 1 9",
+    "The estimates 14",
+    "Table 1 22",
   ]);
   // A table's row says its caption on resting over it, and goes to its line as a heading's does.
   const table = outline.getByRole("button", { name: /^Table 1/ });
   await expect(table).toHaveAttribute(
     "title",
-    /^The log wage on schooling and experience.* · Go to line 18, and to page 1$/,
+    /^The log wage on schooling and experience.* · Go to line 22, and to page 2$/,
   );
   await table.focus();
   await page.keyboard.press("Enter");
-  await expect(page.locator(".cm-lineNumbers .cm-activeLineGutter")).toHaveText("18");
+  await expect(page.locator(".cm-lineNumbers .cm-activeLineGutter")).toHaveText("22");
   await expect(table).toHaveAttribute("aria-current", "location");
   // It stands a level under the heading it follows.
   const insets = await outline
     .getByRole("button")
     .evaluateAll((rows) => rows.map((row) => parseFloat(getComputedStyle(row).paddingLeft)));
   expect(insets[1]).toBeGreaterThan(insets[0]!);
-  expect(insets[2]).toBe(insets[1]);
+  expect(insets[2]).toBe(insets[0]);
+  expect(insets[3]).toBe(insets[1]);
   await press(bar(page).getByRole("button", { name: "Project", exact: true }));
   const project = left(page).getByRole("region", { name: "Project" });
-  for (const name of ["paper.typ", "paper.zeff", "returns.typ", "schooling.svg"]) {
+  for (const name of ["paper.typ", "paper.yml", "paper.zeff", "returns.typ", "schooling.svg"]) {
     await expect(project.getByText(name, { exact: true })).toBeVisible();
   }
   await expect(project.getByRole("button", { name: /^paper\.typ/ })).toHaveClass(/\bon\b/);
@@ -183,7 +194,7 @@ test("the sample is given once: taken out of Paper, it is not put back when Pape
 });
 
 /** The sample paper's PDF with no time in it, by its SHA-256, as the module's own tests hold it. */
-const PDF = "dd504cfd574506cc5cdbb98028b23ed741733c6ce1ca7e7b5667654c16d9daf8";
+const PDF = "f97725c07c4da298baf3697385ac0bc4961932698d8f58594b1db6e7c11fd928";
 
 test("Export PDF saves the sample paper as Typst sets it: the kept bytes, in every browser, and the same when saved again", async ({
   page,

@@ -90,6 +90,14 @@ export const HELD: Record<string, Record<string, Held>> = {
       by: "word",
       why: "the folder of a project its papers are made in, which New paper names",
     },
+    ".yml": {
+      by: "word",
+      why: "the ending of a paper's settings file, which New paper makes beside the paper",
+    },
+    "paper: us-letter": {
+      by: "word",
+      why: "a line of a paper's settings file, which the Article template reads (its unit test sets a paper on US Letter by it)",
+    },
   },
   "keyboard-shortcuts": {
     "Project: export": command,

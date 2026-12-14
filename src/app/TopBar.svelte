@@ -33,13 +33,10 @@
   // The keys as this computer writes them.
   const mac = /Mac|iPhone|iPad/.test(navigator.platform);
 
-  // The file the place shows: a script's in Script, the open paper's in Paper.
+  // The file the place shows: a script's in Script; in Paper the open paper's writing, or its
+  // settings file while that is the source shown.
   const path = $derived(
-    workspace.views.active === PAPER
-      ? workspace.paperShown.kind === "none"
-        ? null
-        : workspace.paperShown.path
-      : workspace.activePath,
+    workspace.views.active === PAPER ? workspace.paperSource : workspace.activePath,
   );
   const buffer = $derived(path === null ? undefined : workspace.buffers[path]);
   const state = $derived(

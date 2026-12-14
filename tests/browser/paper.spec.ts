@@ -8,7 +8,6 @@ import type { Locator, Page } from "@playwright/test";
 import { expect, faintText, scriptText, smallestText, test } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
-const MATHEMATICS = '#show math.equation: set text(font: "Libertinus Math")';
 /** What the page's pane says at its foot once Typst is here and has set the paper. */
 const SET = /^Typst 0\.15\.1 · set in \d+ ms$/;
 
@@ -127,21 +126,12 @@ test("New paper asks a name, makes the paper in the folder paper with its first 
   );
   await press(naming(page).getByRole("button", { name: "Make" }));
   await expect(naming(page)).toHaveCount(0);
-  // The paper is open: its path in the bar, its name in the top bar, its first lines in the editor.
+  // The paper is open: its path in the bar, its name in the top bar, its first lines in the
+  // editor. From release 0.4, step 20, it holds only its writing, a heading to write under:
+  // its title is in its settings file (`paper-settings.spec.ts`).
   await expect(page.getByTestId("paper-path")).toHaveText("paper/returns to schooling.typ");
   await expect(page.locator("header .file")).toHaveText("/ returns to schooling.typ · saved");
-  await expect
-    .poll(() => sourceText(page))
-    .toBe(
-      [
-        "// Mathematics is set in Libertinus Math, the face Zemp Lite carries for it.",
-        MATHEMATICS,
-        "",
-        "= Returns to schooling",
-        "",
-        "",
-      ].join("\n"),
-    );
+  await expect.poll(() => sourceText(page)).toBe("= Introduction\n\n");
   // A second: the first name of the folder is still free, and a name taken is refused in words,
   // capitals apart; Escape leaves the paper open as it was.
   await press(newPaper(page));
@@ -160,7 +150,7 @@ test("New paper asks a name, makes the paper in the folder paper with its first 
   // And one made by its offered name, by the keyboard alone.
   await make(page, press);
   await expect(page.getByTestId("paper-path")).toHaveText("paper/paper.typ");
-  await expect.poll(() => sourceText(page)).toContain("= Paper");
+  await expect.poll(() => sourceText(page)).toContain("= Introduction");
 });
 
 // The next two tests answer for the host themselves: one holds the module's file back, the
@@ -275,13 +265,13 @@ test("the Project pane lists a paper and marks the one open; a paper pressed the
     "aria-current",
     "page",
   );
-  await expect.poll(() => sourceText(page)).toContain("= Paper");
+  await expect.poll(() => sourceText(page)).toContain("= Introduction");
   // The Outline pane is there, and lists the paper's one heading once its page is set (what
   // it does is held in `paper-places.spec.ts`).
   await press(bar(page).getByRole("button", { name: "Outline", exact: true }));
   await expect(
     leftPane(page).getByRole("region", { name: "Outline" }).getByTestId("paper-outline"),
-  ).toHaveText("Paper 4", { timeout: 60_000 });
+  ).toHaveText("Introduction 1", { timeout: 60_000 });
 });
 
 test("the source is coloured as Typst, in the app's colours", async ({ page, press }) => {

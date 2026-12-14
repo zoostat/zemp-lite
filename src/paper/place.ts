@@ -54,25 +54,12 @@ export function fileNamed(typed: string): string {
   return name === "" || isPaper(name) ? name : `${name}.typ`;
 }
 
-/** The line that names the face of a paper's mathematics (`paper/fonts/SOURCE.md`). */
-export const MATHEMATICS = '#show math.equation: set text(font: "Libertinus Math")';
-
 /**
- * What a new paper holds: the line that names the face of its mathematics, with why it is
- * there, and a heading to write under. Typst names its own face for mathematics, which Zemp
- * Lite does not carry; without the line a formula is set in a face not made for it.
+ * The line that names the face of a paper's mathematics (`paper/fonts/SOURCE.md`): what a
+ * paper with no settings file is told to begin with, where Typst warns of its mathematics.
+ * A paper with a settings file has it from the Article template (`template.ts`).
  */
-export function firstLines(file: string): string {
-  const title = file.replace(/\.typ$/i, "");
-  return [
-    "// Mathematics is set in Libertinus Math, the face Zemp Lite carries for it.",
-    MATHEMATICS,
-    "",
-    `= ${title.charAt(0).toUpperCase()}${title.slice(1)}`,
-    "",
-    "",
-  ].join("\n");
-}
+export const MATHEMATICS = '#show math.equation: set text(font: "Libertinus Math")';
 
 /** What the middle of the place shows. */
 export type Shown =
@@ -153,14 +140,20 @@ export interface Told {
   /** Where it is, in words, before the message: `line 3`, or another file's path and line. */
   where: string;
   text: string;
+  /**
+   * Where it is gone to, where it is of the paper's other file (its settings while its
+   * writing is shown, or its writing while its settings are) and at a line of it.
+   */
+  go?: { file: string; line: number };
 }
 
 /**
  * What Typst said of a setting, each thing placed: at its line of the paper's own source, or
  * named by its file where it is of another (a table the paper includes). Things said twice of
- * one place are said once.
+ * one place are said once. `main` is the file shown as the source; `other`, the paper's
+ * other file where it has one (release 0.4, step 20), whose lines can be gone to.
  */
-export function toldOf(said: readonly Said[], main: string): Told[] {
+export function toldOf(said: readonly Said[], main: string, other: string | null = null): Told[] {
   const seen = new Set<string>();
   const told: Told[] = [];
   for (const one of said) {
@@ -179,7 +172,15 @@ export function toldOf(said: readonly Said[], main: string): Told[] {
     const key = `${one.severity}|${where}|${text}`;
     if (seen.has(key)) continue;
     seen.add(key);
-    told.push({ severity: one.severity, line: own ? one.line : null, where, text });
+    told.push({
+      severity: one.severity,
+      line: own ? one.line : null,
+      where,
+      text,
+      ...(one.file !== null && one.file === other && one.line !== null
+        ? { go: { file: one.file, line: one.line } }
+        : {}),
+    });
   }
   return told;
 }

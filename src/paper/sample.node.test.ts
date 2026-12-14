@@ -3,13 +3,15 @@
 //
 // The sample paper of the Scratch project (release 0.3, step 15c): the table and the figure
 // kept with it are, byte for byte, what its script writes when the engine runs it; and the
-// paper sets, with those two files and the fonts the page carries, to one page with nothing
-// said. With `ZEMP_KEEP_SAMPLE_PAPER=1` the two files are written afresh from the engine.
+// paper sets, with those two files and the fonts the page carries, with nothing said: from
+// release 0.4, step 20, by the Article template from its settings file, to two pages. With
+// `ZEMP_KEEP_SAMPLE_PAPER=1` the two files are written afresh from the engine.
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { exportsOf } from "./exports";
+import { ARTICLE, ARTICLE_TEXT, MAIN, mainOf } from "./template";
 
 const root = new URL("../../", import.meta.url);
 const at = (path: string) => fileURLToPath(new URL(path, root));
@@ -75,12 +77,17 @@ describe("the sample paper of the Scratch project", () => {
     }
   });
 
-  it("sets to one page with nothing said, reading its table and its figure and no other file", () => {
-    const paper = new (typst().Paper)("paper/paper.typ");
+  it("sets by the Article template from its settings file with nothing said, reading its table and its figure and no other file", () => {
+    const paper = new (typst().Paper)(MAIN);
     for (const name of readdirSync(at("paper/fonts")).sort()) {
       if (/\.(otf|ttf)$/.test(name)) paper.add_font(read(`paper/fonts/${name}`));
     }
-    paper.put_text("paper/paper.typ", read("examples/scratch/paper/paper.typ").toString("utf8"));
+    const PAPER = "paper/paper.typ";
+    const SETTINGS = "paper/paper.yml";
+    paper.put_text(MAIN, mainOf(PAPER, SETTINGS));
+    paper.put_text(ARTICLE, ARTICLE_TEXT);
+    paper.put_text(PAPER, read(`examples/scratch/${PAPER}`).toString("utf8"));
+    paper.put_text(SETTINGS, read(`examples/scratch/${SETTINGS}`).toString("utf8"));
     paper.put_text(
       "output/returns.typ",
       read("examples/scratch/output/returns.typ").toString("utf8"),
@@ -96,17 +103,31 @@ describe("the sample paper of the Scratch project", () => {
     expect(set.ok).toBe(true);
     expect(set.said).toEqual([]);
     expect(set.missing).toEqual([]);
-    expect(set.read).toEqual(WRITTEN);
-    // One page of A4.
-    expect(set.pages).toHaveLength(1);
+    expect(set.read).toEqual([ARTICLE, ...WRITTEN, PAPER, SETTINGS].sort());
+    // Two pages of A4: the title, the abstract and the figure on the first, the table on
+    // the second.
+    expect(set.pages).toHaveLength(2);
     expect(Math.round(set.pages[0]?.[0] ?? 0)).toBe(595);
-    const headings = (JSON.parse(paper.outline()) as { headings: { text: string }[] }).headings;
-    expect(headings.map((one) => one.text)).toEqual(["Returns to schooling"]);
+    const outline = JSON.parse(paper.outline()) as {
+      headings: { text: string; page: number }[];
+      figures: { kind: string; page: number }[];
+    };
+    expect(outline.headings.map((one) => [one.text, one.page])).toEqual([
+      ["Introduction", 0],
+      ["The estimates", 0],
+    ]);
+    expect(outline.figures.map((one) => [one.kind, one.page])).toEqual([
+      ["image", 0],
+      ["table", 1],
+    ]);
   });
 
-  it("begins its mathematics with the line every new paper begins with", () => {
-    expect(read("examples/scratch/paper/paper.typ").toString("utf8")).toContain(
-      '\n#show math.equation: set text(font: "Libertinus Math")\n',
-    );
+  it("holds only its writing, its title and its page in its settings file", () => {
+    const writing = read("examples/scratch/paper/paper.typ").toString("utf8");
+    expect(writing).not.toMatch(/#(import|show|set)\b/);
+    const settings = read("examples/scratch/paper/paper.yml").toString("utf8");
+    expect(settings).toContain("\ntitle: What a year of schooling adds to the wage\n");
+    expect(settings).toContain("\ntemplate: article\n");
+    expect(settings).toMatch(/\npaper: a4\b/);
   });
 });

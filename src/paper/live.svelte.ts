@@ -2,7 +2,7 @@
 // set to, what Typst says of the text as it stands, and each page as a picture, asked for
 // when it is near the reader's view. The source is set a short pause after the last key. The
 // logic is in `live.ts`; this keeps the state a place draws from.
-import { Live, type Outcome, type Read, type Typesetter } from "./live";
+import { Live, type Outcome, type Read, type Settings, type Typesetter } from "./live";
 import type { Place } from "./messages";
 
 /** The pause after the last key before the paper is set, in milliseconds. */
@@ -12,6 +12,8 @@ export class LivePage {
   readonly #live: Live;
   /** The paper's main file, by its path in the project. */
   readonly main: string;
+  /** The paper's settings file, by its path, where it is set from one; `null` otherwise. */
+  readonly settings: string | null;
   /** The paper as it last set, with what Typst said of the text then; `null` before the first. */
   outcome = $state<Outcome | null>(null);
   /** Whether a text typed is waiting to be set, or being set. */
@@ -41,10 +43,21 @@ export class LivePage {
   #waiting: (() => void)[] = [];
   #closed = false;
 
-  /** A paper of the project, with its text as it stands: it is set at once. */
-  constructor(module: Typesetter, read: Read, main: string, text: string) {
-    this.#live = new Live(module, read, main);
+  /**
+   * A paper of the project, with its text as it stands: it is set at once. With `settings`,
+   * its settings file, it is set by the Article template from them.
+   */
+  constructor(
+    module: Typesetter,
+    read: Read,
+    main: string,
+    text: string,
+    settings: Settings | null = null,
+  ) {
+    this.#live = new Live(module, read, main, undefined, settings);
     this.main = main;
+    this.settings = settings?.path ?? null;
+    this.#settingsText = settings?.text ?? null;
     this.#text = text;
     this.#since = performance.now();
     this.busy = true;
@@ -55,6 +68,22 @@ export class LivePage {
   edit(text: string): void {
     if (this.#closed || text === this.#text) return;
     this.#text = text;
+    this.#soon();
+  }
+
+  /** The settings file's text as the window holds it. */
+  #settingsText: string | null;
+
+  /** The settings file's text changed: the paper is set from it a short pause after. */
+  editSettings(text: string): void {
+    if (this.#closed || this.settings === null || text === this.#settingsText) return;
+    this.#settingsText = text;
+    this.#live.typed(text);
+    this.#soon();
+  }
+
+  /** The paper is set a short pause after the last change of its text or its settings. */
+  #soon(): void {
     if (!this.busy || this.#timer !== null) this.#since = performance.now();
     this.busy = true;
     if (this.#timer !== null) clearTimeout(this.#timer);
@@ -79,6 +108,7 @@ export class LivePage {
 
   async #set(): Promise<void> {
     const text = this.#text;
+    const settings = this.#settingsText;
     const since = this.#since;
     let outcome: Outcome;
     try {
@@ -102,7 +132,7 @@ export class LivePage {
     this.#asked = this.#asked.filter((mark) => marks.includes(mark));
     this.#place();
     // A text typed while this one was being set waits for its own pause, or is being set.
-    if (this.#text === text && this.#timer === null) {
+    if (this.#text === text && this.#settingsText === settings && this.#timer === null) {
       this.busy = false;
       this.took = performance.now() - since;
       this.#tell();

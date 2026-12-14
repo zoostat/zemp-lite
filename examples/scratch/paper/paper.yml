@@ -1,0 +1,14 @@
+# The settings of the paper beside this file, paper.typ. Typst reads them as you type,
+# and a setting left out takes the Article template's.
+title: What a year of schooling adds to the wage
+author:
+  - name: A. Researcher
+    affiliation: Department of Economics
+date: December 2026
+abstract: |
+  In the panel of wages that ships with Zeff, a year of schooling goes with about
+  seven per cent more pay, with or without the worker's sex and union cover.
+keywords: [returns to schooling, panel data]
+
+template: article
+paper: a4          # or us-letter

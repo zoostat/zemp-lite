@@ -181,3 +181,13 @@ Step 6 `[engine]` kept every script's latest run in Plots, in groups by script, 
 **Next.** Step 20 `[engine]`, Paper: the settings file and the Article template — model 1 · high.
 
 **For the owner to decide.** Nothing.
+
+## 14 December 2026: release 0.4, step 20: a paper's settings file and the Article template
+
+**Done, step 20 `[engine]`** (#124, #264; the owner: "Continue with step 20", on model 1 at high effort). A paper with a file `<name>.yml` beside it holds only its writing and is set by the Article template from those settings: Libertinus Serif at 11 points on A4, US Letter by `paper: us-letter`, a bold title, authors, date, abstract and keywords, unnumbered bold headings, a table's caption above and a figure's below, the page's number at the foot. Typst itself reads the file (no dependency added). **Writing** and **Settings** in Paper's row show the one or the other beside the page, which follows either as typed; a setting the template refuses is marked at its line. A new paper gets both files; a paper with no settings file is set as at 0.3. The sample paper is moved to its settings file (two pages). Fifteen choices in decisions, with a fault found and mended on the way (an empty text held for a settings file named away and back).
+
+**Green.** The whole routine in both browsers: 949 unit tests (919 at step 19); 1,300 browser tests passed and 4 skipped by design (1,290); 94 native tests; the eleven samples identical. The sample's PDF is byte for byte what the desktop Typst 0.15.1 writes from the same files. The first page was shown to the owner (`~/dev/handbook/zemp-lite-0.4/step-20/`).
+
+**Next.** Step 21 `[engine]`, Paper: citations and cross-references — model 1 · high.
+
+**For the owner to decide.** Nothing. To look at when convenient: the first page of the sample paper, for the look of the template.

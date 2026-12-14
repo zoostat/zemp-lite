@@ -26,10 +26,9 @@ import {
   type Stale,
   type Written,
 } from "../paper/written";
+import { firstSettings, firstWriting, isOwn, paperOf, settingsOf } from "../paper/template";
 import {
   PAPERS,
-  fileNamed,
-  firstLines,
   isPaper,
   lineNaming,
   papersOf,
@@ -215,9 +214,12 @@ export interface Buffer {
   readOnly?: boolean;
 }
 
-/** Whether the editor opens a file of this name: scripts and the plain text beside them. */
+/**
+ * Whether the editor opens a file of this name: scripts and the plain text beside them, a
+ * paper's settings file among it (release 0.4, step 20).
+ */
 export function editable(path: string): boolean {
-  return /\.(zeff|toml|txt|md)$/i.test(path);
+  return /\.(zeff|toml|txt|md|ya?ml)$/i.test(path);
 }
 
 /** A completion the language server offers, as it gives it. */
@@ -1143,9 +1145,19 @@ export class Workspace {
    */
   async open(path: string): Promise<void> {
     if (isPaper(path)) {
-      this.views.paper = { ...this.views.paper, open: path };
+      this.views.paper = { ...this.views.paper, open: path, settings: false };
       Object.assign(this.views, withTab(this.views, PAPER));
       this.#keep();
+      await this.#load(path);
+      return;
+    }
+    // A paper's settings file is opened in the Paper place, beside the page it sets.
+    const paper = paperOf(path, this.paperFiles);
+    if (paper !== null) {
+      this.views.paper = { ...this.views.paper, open: paper, settings: true };
+      Object.assign(this.views, withTab(this.views, PAPER));
+      this.#keep();
+      await this.#load(paper);
       await this.#load(path);
       return;
     }
@@ -1478,8 +1490,10 @@ export class Workspace {
         void this.#readStatements(path, text);
       }, 120);
     }
-    // The paper open in the Paper place is set again, a short pause after the last key.
+    // The paper open in the Paper place is set again, a short pause after the last key: of
+    // its writing, or of its settings file.
     if (this.paperLive?.main === path) this.paperLive.edit(text);
+    if (this.paperLive?.settings === path) this.paperLive.editSettings(text);
     buffer.saved = false;
     this.#saving = this.#saving
       .then(() => this.project.writeText(path, text))
@@ -3220,8 +3234,59 @@ export class Workspace {
 
   /** Close the paper the place has open: the file stays in the project. */
   closePaper(): void {
-    this.views.paper = { ...this.views.paper, open: null };
+    this.views.paper = { ...this.views.paper, open: null, settings: false };
     this.#keep();
+  }
+
+  /**
+   * The settings file of the paper the place has open (release 0.4, step 20), by its path:
+   * the file of the paper's name in `.yml` beside it, where the project holds one. The paper
+   * is then set by the Article template from it. `null` where the paper has none, and is set
+   * as it is written.
+   */
+  get paperSettings(): string | null {
+    const open = this.paperShown;
+    if (open.kind === "none") return null;
+    const settings = settingsOf(open.path);
+    const held = (nodes: TreeNode[]): boolean =>
+      nodes.some((node) => (node.kind === "folder" ? held(node.children) : node.path === settings));
+    return held(this.tree) ? settings : null;
+  }
+
+  /**
+   * The file the Paper place shows as source: the paper's writing, or its settings file
+   * where that was asked for and the paper has one. `null` with no paper open.
+   */
+  get paperSource(): string | null {
+    const open = this.paperShown;
+    if (open.kind === "none") return null;
+    const settings = this.paperSettings;
+    return this.views.paper.settings && settings !== null ? settings : open.path;
+  }
+
+  /**
+   * Read the paper the place has open, and its settings file where it has one, as the place
+   * is shown with it: what the place shows of the two is left as the reader left it.
+   */
+  async readPaper(): Promise<void> {
+    const open = this.views.paper.open;
+    if (open === null) return;
+    await this.#load(open);
+    // The settings file is read only while the project holds it: for a moment after it is
+    // renamed or deleted the list of files still names it, and to read it then would leave
+    // the editor holding an empty text under its name.
+    const settings = this.paperSettings;
+    if (settings !== null && (await this.project.kind(settings)) === "file") {
+      await this.#load(settings);
+    }
+  }
+
+  /** Show the paper's writing as the source, or its settings file. */
+  async showPaperSource(settings: boolean): Promise<void> {
+    this.views.paper = { ...this.views.paper, settings };
+    this.#keep();
+    const file = this.paperSource;
+    if (file !== null) await this.#load(file);
   }
 
   /** The page's share of the Paper place, within its limits; kept with the project. */
@@ -3236,8 +3301,15 @@ export class Workspace {
    */
   async newPaper(name: string): Promise<string | null> {
     try {
-      const path = await this.project.newPaper(name, PAPERS, firstLines(fileNamed(name)));
+      const path = await this.project.newPaper(name, PAPERS, firstWriting());
       this.session.changed(path);
+      // Its settings file beside it (release 0.4, step 20), which holds its title; one of
+      // that name already there is left as it is, and is the new paper's.
+      const settings = settingsOf(path);
+      if ((await this.project.read(settings)) === null) {
+        await this.project.writeText(settings, firstSettings(placeOf(settings).name));
+        this.session.changed(settings);
+      }
       await this.refresh();
       this.unfoldFolder(PAPERS);
       await this.open(path);
@@ -3275,16 +3347,28 @@ export class Workspace {
    * paper is let go. The paper reads the other files it names from the project.
    */
   showLive(path: string): void {
-    if (this.papers === null || this.paperLive?.main === path) return;
+    // The page of this paper, set with its settings file or without one, as the paper now
+    // stands in the project: a settings file made beside it, or taken away, makes it anew.
+    const same = () =>
+      this.paperLive?.main === path && this.paperLive.settings === this.paperSettings;
+    if (this.papers === null || same()) return;
     this.closeLive();
     void this.papers.module().then(
       (module) => {
         const text = this.buffers[path]?.text;
         // Another paper was opened, or this one closed, while the module was asked for.
         if (text === undefined || this.views.paper.open !== path) return;
-        if (this.paperLive?.main === path) return;
+        if (same()) return;
         this.closeLive();
-        this.paperLive = new LivePage(module, (file) => this.project.read(file), path, text);
+        const settings = this.paperSettings;
+        const held = settings === null ? undefined : this.buffers[settings];
+        this.paperLive = new LivePage(
+          module,
+          (file) => this.project.read(file),
+          path,
+          text,
+          settings === null ? null : { path: settings, text: held?.loaded ? held.text : null },
+        );
       },
       () => {
         // The fetching failed: the pane says so (`paperFetching`).
@@ -3307,6 +3391,13 @@ export class Workspace {
     if (place.file === main) {
       if (place.line === null) return false;
       await this.goTo(main, place.line, false, place.column ?? 1);
+      return true;
+    }
+    // What the template set from the settings (the title, the authors, the abstract) leads
+    // to the settings file.
+    if (isOwn(place.file) || place.file === live.settings) {
+      if (live.settings === null) return false;
+      await this.open(live.settings);
       return true;
     }
     const naming = lineNaming(this.buffers[main]?.text ?? "", main, place.file);
@@ -4006,14 +4097,18 @@ export class Workspace {
   #repath(from: string, to: string | null): void {
     const hit = (path: string) => path === from || path.startsWith(`${from}/`);
     const at = (path: string) => (to === null ? null : `${to}${path.slice(from.length)}`);
-    const keyed = <T>(record: Record<string, T>): Record<string, T> =>
-      Object.fromEntries(
-        Object.entries(record).flatMap(([path, value]): [string, T][] => {
-          if (!hit(path)) return [[path, value]];
+    // What moves takes the place of anything already kept under its new path.
+    const keyed = <T>(record: Record<string, T>): Record<string, T> => {
+      const entries = Object.entries(record);
+      return Object.fromEntries([
+        ...entries.filter(([path]) => !hit(path)),
+        ...entries.flatMap(([path, value]): [string, T][] => {
+          if (!hit(path)) return [];
           const now = at(path);
           return now === null ? [] : [[now, value]];
         }),
-      );
+      ]);
+    };
     this.buffers = keyed(this.buffers);
     this.diagnostics = keyed(this.diagnostics);
     this.lineErrors = keyed(this.lineErrors);
@@ -4116,6 +4211,17 @@ export class Workspace {
       this.#repath(from, to);
       this.session.gone(from);
       this.language?.gone(from);
+      // A paper takes its settings file with it (release 0.4, step 20), where the place it
+      // goes to has no file of that name: without it the paper would lose its template.
+      if (!folder && isPaper(from) && isPaper(to)) {
+        const [was, now] = [settingsOf(from), settingsOf(to)];
+        if ((await this.project.kind(was)) === "file" && (await this.project.kind(now)) === null) {
+          await this.project.move(was, now);
+          this.#repath(was, now);
+          this.session.gone(was);
+          this.session.changed(now);
+        }
+      }
       await this.refresh();
       for (const path of this.#under(to)) {
         this.session.changed(path);

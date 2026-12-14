@@ -10,7 +10,7 @@ import type { Locator, Page } from "@playwright/test";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
-import { expect, test } from "./support";
+import { asWritten, expect, test } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 const SET = /^Typst 0\.15\.1 · set in \d+ ms$/;
@@ -156,6 +156,11 @@ async function opened(page: Page, press: Press): Promise<void> {
     await expect(page.locator("header .file")).toHaveText(`/ ${name}.typ · saved`);
     await expect(foot(page)).toHaveText(SET, { timeout: 60_000 });
   }
+  // The paper of these tests is set as it is written, with no settings file: its points are
+  // found from its own text (`pointsOf`). What the template sets is held in
+  // `paper-settings.spec.ts`.
+  await asWritten(page, press, "paper");
+  await expect(foot(page)).toHaveText(SET, { timeout: 60_000 });
   await expect(page.getByTestId("paper-pages")).toHaveText("2 pages");
   await expect(page.getByTestId("paper-standing")).toHaveCount(0);
 }

@@ -846,3 +846,39 @@ export async function exportScriptAs(
   await press(row.getByRole("button", { name: "Export ▾", exact: true }));
   await press(page.getByRole("menu", { name: "Export" }).getByRole("menuitem", { name: item }));
 }
+
+/**
+ * Take away the settings file of a paper made in the Paper place (release 0.4, step 20), by
+ * the Project pane, as a reader would. The paper is then set as it is written, by no
+ * template: what a paper made before 0.4 is, and one brought from elsewhere. The tests of
+ * what Typst does with a paper's own text are of such a paper.
+ */
+export async function asWritten(
+  page: Page,
+  press: (target: Locator) => Promise<void>,
+  name = "paper",
+): Promise<void> {
+  const settings = `paper/${name}.yml`;
+  const bar = page.getByRole("toolbar", { name: "Paper: its panes and its controls" });
+  await expect(bar.getByRole("button", { name: "Settings", exact: true })).toBeVisible();
+  const project = bar.getByRole("button", { name: "Project", exact: true });
+  const shown = (await project.getAttribute("aria-pressed")) === "true";
+  if (!shown) await press(project);
+  const pane = page
+    .getByRole("complementary", { name: "Paper: the left pane" })
+    .getByRole("region", { name: "Project" });
+  await press(pane.getByRole("button", { name: `Actions for ${settings}`, exact: true }));
+  await press(
+    page
+      .getByRole("menu", { name: `Actions for ${settings}`, exact: true })
+      .getByRole("menuitem", { name: "Delete" }),
+  );
+  await press(
+    pane
+      .getByRole("group", { name: `Delete ${name}.yml?` })
+      .getByRole("button", { name: "Delete" }),
+  );
+  // With no settings file the place offers neither its writing nor its settings to choose.
+  await expect(bar.getByRole("button", { name: "Settings", exact: true })).toHaveCount(0);
+  if (!shown) await press(project);
+}

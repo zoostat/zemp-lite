@@ -148,7 +148,7 @@ const SCENES: Record<string, (page: Page, press: Press) => Promise<void>> = {
     await page.evaluate(() => localStorage.removeItem("zemp-scratch-paper"));
     await press(places(page).getByRole("button", { name: "Paper" }));
     await expect(page.getByTestId("paper-path")).toContainText("paper/paper.typ");
-    await expect(page.getByTestId("paper-pages")).toHaveText("1 page", { timeout: 60_000 });
+    await expect(page.getByTestId("paper-pages")).toHaveText("2 pages", { timeout: 60_000 });
     const picture = page.getByTestId("paper-page").first().locator("img");
     await expect
       .poll(() => picture.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0))

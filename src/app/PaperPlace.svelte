@@ -48,6 +48,11 @@
   const shown = $derived(workspace.paperShown);
   const path = $derived(shown.kind === "none" ? null : shown.path);
   const buffer = $derived(path === null ? undefined : workspace.buffers[path]);
+  // The paper's settings file, where it has one (release 0.4, step 20), and the file the
+  // source pane shows: the paper's writing, or its settings, the page beside either.
+  const settings = $derived(workspace.paperSettings);
+  const source = $derived(workspace.paperSource);
+  const shownBuffer = $derived(source === null ? undefined : workspace.buffers[source]);
   const pageOpen = $derived(workspace.views.panes.paper.page);
   const fetching = $derived(workspace.paperFetching);
   const pageShare = $derived(workspace.views.paper.share);
@@ -62,12 +67,19 @@
   // of itself (the pane offers **Try again**), but the next paper opened asks afresh.
   $effect(() => {
     if (!workspace.ready || path === null) return;
-    if (buffer === undefined) void workspace.open(path);
+    if (buffer === undefined) void workspace.readPaper();
     untrack(() => workspace.fetchPaper());
   });
-
-  // The live page: Typst is here and the paper's text is read; no paper, no live page.
+  // The settings file is read with the paper, to be shown and to be set from as it is typed.
   $effect(() => {
+    if (!workspace.ready || settings === null) return;
+    if (workspace.buffers[settings] === undefined) untrack(() => void workspace.readPaper());
+  });
+
+  // The live page: Typst is here and the paper's text is read; no paper, no live page. A
+  // settings file made beside the paper, or taken away, has the page made anew.
+  $effect(() => {
+    void settings;
     if (shown.kind === "paper" && fetching.state === "ready") {
       const open = shown.path;
       untrack(() => workspace.showLive(open));
@@ -78,8 +90,13 @@
   const live = $derived(workspace.paperLive?.main === path ? workspace.paperLive : null);
   const outcome = $derived(live?.outcome ?? null);
   const pages = $derived(outcome?.pages ?? []);
-  // What Typst said, placed: at its line of this paper, or named by the file it is of.
-  const told = $derived(outcome === null || path === null ? [] : toldOf(outcome.said, path));
+  // What Typst said, placed: at its line of the file the source pane shows, or named by the
+  // file it is of.
+  const told = $derived(
+    outcome === null || source === null
+      ? []
+      : toldOf(outcome.said, source, source === path ? settings : path),
+  );
   const atLines = $derived(
     told.flatMap((one) =>
       one.line === null ? [] : [{ line: one.line, severity: one.severity, text: one.text }],
@@ -290,6 +307,24 @@
           >{` · ${from}`}</span
         >{/if}</span
     >
+    {#if settings !== null}
+      <!-- The paper's writing, or its settings file, as the source beside the page. -->
+      <span class="sources" role="group" aria-label="The source shown beside the page">
+        <button
+          class="view"
+          aria-pressed={source === path}
+          onclick={() => void workspace.showPaperSource(false)}
+          title="The paper's writing, {path}">Writing</button
+        >
+        <button
+          class="view"
+          aria-pressed={source === settings}
+          onclick={() => void workspace.showPaperSource(true)}
+          title="The paper's settings, {settings}: its title, its authors, its page"
+          >Settings</button
+        >
+      </span>
+    {/if}
     <button
       class="word"
       onclick={() => workspace.closePaper()}
@@ -388,18 +423,18 @@
   {:else}
     <div class="sides" bind:this={sides}>
       <section class="source" aria-label="The paper's source">
-        {#if buffer?.loaded && path !== null}
-          {#key path}
+        {#if buffer?.loaded && shownBuffer?.loaded && source !== null}
+          {#key source}
             <Editor
-              text={buffer.text}
-              label="The paper's source"
-              language="typst"
+              text={shownBuffer.text}
+              label={source === path ? "The paper's source" : "The paper's settings"}
+              language={source === path ? "typst" : "plain"}
               wrap
-              onchange={(text) => workspace.edit(path, text)}
+              onchange={(text) => workspace.edit(source, text)}
               onrun={() => void workspace.run()}
-              oncursor={(line) => (workspace.cursor = { path, line })}
+              oncursor={(line) => (workspace.cursor = { path: source, line })}
               said={atLines}
-              reveal={workspace.reveal?.path === path ? workspace.reveal : null}
+              reveal={workspace.reveal?.path === source ? workspace.reveal : null}
             />
           {/key}
         {/if}
@@ -492,11 +527,18 @@
                 <ul class="told" aria-label="What Typst says of the paper">
                   {#each told as one, index (index)}
                     <li class={one.severity}>
-                      {#if one.line !== null && path !== null}
+                      {#if one.line !== null && source !== null}
                         <button
                           class="where"
-                          onclick={() => void workspace.goTo(path, one.line ?? 1)}
+                          onclick={() => void workspace.goTo(source, one.line ?? 1)}
                           title="Go to this line of the source">{one.where}</button
+                        >
+                      {:else if one.go !== undefined}
+                        {@const to = one.go}
+                        <button
+                          class="where"
+                          onclick={() => void workspace.goTo(to.file, to.line)}
+                          title="Go to this line of {to.file}">{one.where}</button
                         >
                       {:else if one.where !== ""}
                         <span class="where">{one.where}</span>
@@ -865,6 +907,12 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+  /* The switch between the paper's writing and its settings keeps its width. */
+  .sources {
+    display: inline-flex;
+    flex: none;
+    gap: 2px;
   }
   .gap {
     flex: 1;

@@ -6,9 +6,15 @@ Write a paper beside its page as Typst sets it, with the tables and figures your
 
 A paper is a Typst file of the project. Press **Paper** to write one: its source stands in the middle, and at the right the page as Typst sets it. The Scratch project holds a sample paper, which is open the first time you press **Paper** there.
 
-![The Paper place with the sample paper open: its source in the middle, and at the right its page, with a heading, an equation, a table of two regressions and a figure.](the-paper-place)
+![The Paper place with the sample paper open: its source in the middle, and at the right its first page, with its title, its author, its abstract, a figure and an equation.](the-paper-place)
 
 **New paper** asks for a name and makes the paper in the folder `paper` of the project; **Make** makes it, and **Cancel** leaves without one. A paper is saved as you type, as a script is. **Close** closes the paper and leaves its file; with no paper open, the place lists the papers of the project.
+
+## Its settings
+
+A paper holds only its writing. Its title, its authors, its date, its abstract and its keywords are in a settings file beside it, of the paper's name with the ending `.yml`, one setting to a line. **Writing** and **Settings**, in Paper's row, show the one or the other beside the page, and the page follows a change in either as you type.
+
+The page is set by the Article template: on A4, and on US Letter where the settings say `paper: us-letter`. A setting left out takes the template's. A paper with no settings file is set as it is written, by no template.
 
 Typst is fetched quietly once Zemp Lite has started, so that a paper opens at once, and this browser keeps it afterwards. Where the browser is set to save data, or is on a mobile network, it is fetched only when a paper is first opened, and the page's pane then says how large it is and how far it has come.
 
@@ -16,7 +22,7 @@ Typst is fetched quietly once Zemp Lite has started, so that a paper opens at on
 
 The page is set again a moment after you stop typing. **Fit width** draws it to the width of its pane; **Smaller page** and **Larger page**, the two signs beside it, draw it a size smaller or larger. A page is black on white, whichever theme the window is in.
 
-Where Typst cannot set the text, its words stand under the line they are about, and above the page. The page of the text as it last set stays, marked as not the present text, until the text sets again.
+Where Typst cannot set the text, or the template refuses a setting, the words stand under the line they are about, and above the page. The page of the text as it last set stays, marked as not the present text, until the text sets again.
 
 Press a word, a table or a figure of the page to put the cursor at its place in the source. **Outline** lists the headings of the paper, with its tables and figures under them by the names the page gives them, as Table 1, and goes to each, in the source and on the page. The row over the paper says where its tables and figures come from: the scripts that write them. **Project** shows the files of the project, and **Page** closes and opens the page.
 

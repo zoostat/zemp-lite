@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { Live, ROUNDS, type Typesetter } from "./live";
 import type { Figure, Heading, Place, Setting } from "./messages";
+import * as template from "./template";
 
 const encode = (text: string) => new TextEncoder().encode(text);
 
 /**
  * A stand-in for Typst, which reads a paper as lines: `#pagebreak()` begins a page, `#include
- * "x"` and `#image("x")` read a file beside the main one (a path from `/` is from the
+ * "x"`, `#image("x")` and `yaml("x")` read a file beside the main one (a path from `/` is from the
  * project's top) and stop the setting at the first that is not held, as Typst does, and
  * `#nosuch()` is refused. It notes everything it is asked.
  */
@@ -61,7 +62,8 @@ class Stand implements Typesetter {
       source
         .split("\n")
         .map((line): string | null => {
-          const named = /^#(?:include |image\()"([^"]+)"/.exec(line)?.[1];
+          // A file read: included, drawn, or read as settings (`yaml("…")`).
+          const named = /(?:^#include |^#image\(|yaml\()"([^"]+)"/.exec(line)?.[1];
           if (named === undefined) return line;
           const path = this.#path(named);
           const held = this.files.get(path);
@@ -469,5 +471,91 @@ describe("a paper set as it is typed", () => {
     expect(set.ok).toBe(false);
     expect(files.asked).toBe(ROUNDS);
     expect(set.absent).toHaveLength(1);
+  });
+});
+
+describe("a paper with a settings file, set by the template (release 0.4, step 20)", () => {
+  const SETTINGS = "paper/paper.yml";
+
+  it("is opened by the app's main file, with the template, and reads its settings from the project", async () => {
+    const module = new Stand();
+    const files = project({ [SETTINGS]: "title: A\n" });
+    const live = new Live(module, files.read, MAIN, clock(), { path: SETTINGS, text: null });
+    expect(live.settings).toBe(SETTINGS);
+    const outcome = await live.set("= Introduction\n");
+    expect(outcome.ok).toBe(true);
+    expect(outcome.absent).toEqual([]);
+    expect(module.asked).toEqual([
+      `open ${template.MAIN}`,
+      `text ${template.MAIN}`,
+      `text ${template.ARTICLE}`,
+      "today",
+      "text paper/paper.typ",
+      "set",
+      // Typst asked for the settings: they are read from the project, and given as text.
+      `text ${SETTINGS}`,
+      "set",
+      "outline",
+    ]);
+    expect(files.asked).toEqual([SETTINGS]);
+    expect(module.files.get(template.MAIN)).toBe(template.mainOf(MAIN, SETTINGS));
+    expect(module.files.get(template.ARTICLE)).toBe(template.ARTICLE_TEXT);
+    // The files of the project the paper uses: its settings, and neither its own file nor
+    // the app's.
+    expect(live.files).toEqual([SETTINGS]);
+    expect(live.given).toEqual([SETTINGS]);
+  });
+
+  it("is set from the settings as the window holds them, given again only when they change", async () => {
+    const module = new Stand();
+    const files = project({ [SETTINGS]: "title: Kept\n" });
+    const live = new Live(module, files.read, MAIN, clock(), {
+      path: SETTINGS,
+      text: "title: Typed\n",
+    });
+    await live.set("Text.\n");
+    // The window's text is the settings: the project's copy is not read.
+    expect(files.asked).toEqual([]);
+    expect(module.files.get(SETTINGS)).toBe("title: Typed\n");
+    const count = () => module.asked.filter((one) => one === `text ${SETTINGS}`).length;
+    expect(count()).toBe(1);
+    await live.set("Text, again.\n");
+    expect(count()).toBe(1);
+    live.typed("title: Typed again\n");
+    await live.set("Text, again.\n");
+    expect(count()).toBe(2);
+    expect(module.files.get(SETTINGS)).toBe("title: Typed again\n");
+    // The window's writing of the file to the project is no reason to read it back.
+    expect(live.written([SETTINGS])).toBe(true);
+    await live.set("Text, again.\n");
+    expect(files.asked).toEqual([]);
+    expect(module.files.get(SETTINGS)).toBe("title: Typed again\n");
+  });
+
+  it("says what Typst says of the app's own files of the settings file", async () => {
+    const module = new Stand();
+    const live = new Live(module, project({}).read, MAIN, clock(), { path: SETTINGS, text: null });
+    // The settings file is not in the project: Typst's words of it are of the app's main file.
+    const outcome = await live.set("Text.\n");
+    expect(outcome.ok).toBe(false);
+    expect(outcome.absent).toEqual([SETTINGS]);
+    expect(outcome.said).toEqual([
+      expect.objectContaining({ message: "file not found", file: SETTINGS, line: null }),
+    ]);
+  });
+
+  it("is, with no settings file, opened by its own file as before", async () => {
+    const module = new Stand();
+    const live = new Live(module, project({}).read, MAIN, clock(), null);
+    expect(live.settings).toBeNull();
+    await live.set("Text.\n");
+    expect(module.asked.slice(0, 3)).toEqual([
+      "open paper/paper.typ",
+      "today",
+      "text paper/paper.typ",
+    ]);
+    live.typed("title: A\n");
+    await live.set("Text.\n");
+    expect(module.files.has(SETTINGS)).toBe(false);
   });
 });

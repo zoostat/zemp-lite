@@ -4,7 +4,7 @@
 // Typst refuses the source, its words at their line in the editor and the last pages that set
 // kept, marked as not of the present text; and the files a paper reads taken from the project.
 import type { Locator, Page } from "@playwright/test";
-import { expect, faintText, smallestText, test } from "./support";
+import { asWritten, expect, faintText, smallestText, test } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 const SET = /^Typst 0\.15\.1 · set in \d+ ms$/;
@@ -203,7 +203,7 @@ test("where Typst refuses the text its words stand at their line, and the page o
   await add(page, "A sentence that sets.\n");
   await expect(foot(page)).toHaveText(SET);
   const kept = await drawn(page);
-  // An unknown name, on the seventh line.
+  // An unknown name, on the fourth line.
   await add(page, "#nosuch(3)\n");
   await expect(standing(page)).toHaveText(
     "Typst refuses the text as it stands (1 error). The page is of the text as it last set, not of the present text.",
@@ -228,16 +228,16 @@ test("where Typst refuses the text its words stand at their line, and the page o
   await expect(count(page)).toHaveText("1 page");
   // What Typst says is listed above the page, and its line is gone to from there.
   const told = thePage(page).getByRole("list", { name: "What Typst says of the paper" });
-  await expect(told.getByRole("listitem")).toHaveText(["line 7 unknown variable: nosuch"]);
+  await expect(told.getByRole("listitem")).toHaveText(["line 4 unknown variable: nosuch"]);
   await source(page).focus();
   await page.keyboard.press("ControlOrMeta+Home");
-  await press(told.getByRole("button", { name: "line 7" }));
-  await expect(page.locator(".cm-lineNumbers .cm-activeLineGutter")).toHaveText("7");
+  await press(told.getByRole("button", { name: "line 4" }));
+  await expect(page.locator(".cm-lineNumbers .cm-activeLineGutter")).toHaveText("4");
   // Typed on while it is refused, the words stay with their line.
   await source(page).focus();
   await page.keyboard.press("ControlOrMeta+Home");
   await page.keyboard.insertText("// a first line\n");
-  await expect(told.getByRole("button", { name: "line 8" })).toBeVisible();
+  await expect(told.getByRole("button", { name: "line 5" })).toBeVisible();
   // Put right, the page is of the present text again, and nothing is said.
   await page.keyboard.press("ControlOrMeta+End");
   await page.keyboard.press("Backspace");
@@ -261,6 +261,9 @@ for (const theme of ["light", "dark"] as const) {
     await expect(page.getByRole("status")).toHaveText(READY);
     if (theme === "dark") await press(page.getByRole("switch", { name: "Dark" }));
     await paper(page, press);
+    // A paper with no settings file, where a formula is warned of (with one, the template
+    // names the face of its mathematics).
+    await asWritten(page, press);
     // A warning and an error at once: a formula without its face, and an unknown name.
     await write(page, "= A paper\n\nThe sum $x^2$.\n\n#nosuch(3)\n");
     await expect(standing(page)).toContainText("Typst refuses the text as it stands");
@@ -281,12 +284,19 @@ for (const theme of ["light", "dark"] as const) {
   });
 }
 
-test("a formula in a paper without the line for its mathematics is set, with Typst's warning and the line to add", async ({
+test("a formula is set by the template with nothing said; in a paper with no settings file, with Typst's warning and the line to add", async ({
   page,
   press,
 }) => {
   await paper(page, press);
   await write(page, "= A paper from elsewhere\n\nThe sum $x^2 + y^2$.\n");
+  // With its settings file the paper is set by the Article template, which names the face
+  // of its mathematics: nothing is said.
+  await expect(foot(page)).toHaveText(SET);
+  await expect(standing(page)).toHaveCount(0);
+  await expect(said(page)).toHaveCount(0);
+  // The settings file taken away, the paper is set as it is written, as a paper of 0.3 is.
+  await asWritten(page, press);
   await expect(standing(page)).toHaveText("Typst set the paper, with 1 warning.");
   await expect(standing(page)).not.toHaveClass(/refused/);
   await expect(said(page)).toHaveText(
@@ -311,7 +321,7 @@ test("a paper of several pages says how many, and draws the pages near the reade
   await page.setViewportSize({ width: 1280, height: 800 });
   await paper(page, press);
   const pages = Array.from({ length: 24 }, (_, index) => `Page ${index + 1} of the paper.`);
-  await write(page, `#set page(paper: "a4")\n${pages.join("\n#pagebreak()\n")}\n`);
+  await write(page, `${pages.join("\n#pagebreak()\n")}\n`);
   await expect(count(page)).toHaveText("24 pages");
   await expect(sheets(page)).toHaveCount(24);
   await drawn(page, 0);
@@ -330,7 +340,7 @@ test("a paper of several pages says how many, and draws the pages near the reade
   await drawn(page, 23);
   await expect(last.locator("img")).toHaveAttribute("alt", "Page 24 of 24");
   // A page taken out: one fewer, and the reader's place kept.
-  await write(page, `#set page(paper: "a4")\n${pages.slice(0, 23).join("\n#pagebreak()\n")}\n`);
+  await write(page, `${pages.slice(0, 23).join("\n#pagebreak()\n")}\n`);
   await expect(count(page)).toHaveText("23 pages");
   await expect(sheets(page)).toHaveCount(23);
 });

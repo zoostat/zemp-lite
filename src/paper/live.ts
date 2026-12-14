@@ -4,6 +4,7 @@
 // This file is the logic, with the module and the project behind two small interfaces so that
 // a test can stand in for either; what a screen draws from it is in `live.svelte.ts`.
 import type { Figure, Heading, Place, Said, Setting } from "./messages";
+import { ARTICLE, ARTICLE_TEXT, MAIN, isOwn, mainOf, placed } from "./template";
 
 /** As much of the module as a paper's setting uses. */
 export interface Typesetter {
@@ -59,6 +60,16 @@ const isSource = (path: string) => /\.typ$/i.test(path);
 const decoder = new TextDecoder();
 
 /**
+ * The settings file of a paper (release 0.4, step 20): its path in the project, and its text
+ * as the window holds it, or `null` where the window has not read it, when it is read from
+ * the project as Typst asks for it.
+ */
+export interface Settings {
+  path: string;
+  text: string | null;
+}
+
+/**
  * One paper in the module. Settings are made one at a time, in the order asked; where the text
  * changes while one is being made, the next is of the text as it then stands.
  */
@@ -68,6 +79,15 @@ export class Live {
   readonly #now: () => number;
   /** The paper's main file, by its path in the project. */
   readonly main: string;
+  /**
+   * The paper's settings file, by its path in the project, where it has one: the paper is
+   * then set by the Article template (`template.ts`). `null` for a paper set as it is written.
+   */
+  readonly settings: string | null;
+  /** The settings file's text as the window last gave it; `null` where it has given none. */
+  #typed: string | null;
+  /** The settings file's text as Typst was last given it, by whichever way. */
+  #settingsGiven: string | null = null;
   /** The files of the project the paper has been given, by their paths. */
   readonly #given = new Set<string>();
   /** The files the last setting asked for and the project did not hold, by their paths. */
@@ -91,20 +111,39 @@ export class Live {
     read: Read,
     main: string,
     now: () => number = () => performance.now(),
+    settings: Settings | null = null,
   ) {
     this.#module = module;
     this.#read = read;
     this.main = main;
     this.#now = now;
+    this.settings = settings?.path ?? null;
+    this.#typed = settings?.text ?? null;
   }
 
-  /** The paper is opened in the module the first time it is set, with the reader's day. */
+  /**
+   * The paper is opened in the module the first time it is set, with the reader's day. A
+   * paper with a settings file is opened by the app's own main file, which reads the
+   * settings, applies the template and includes the paper; that file and the template are
+   * given with it.
+   */
   #open(): Promise<void> {
     this.#opened ??= (async () => {
-      await this.#module.open(this.main);
+      if (this.settings === null) {
+        await this.#module.open(this.main);
+      } else {
+        await this.#module.open(MAIN);
+        await this.#module.putText(MAIN, mainOf(this.main, this.settings));
+        await this.#module.putText(ARTICLE, ARTICLE_TEXT);
+      }
       await this.#module.today(new Date());
     })();
     return this.#opened;
+  }
+
+  /** The settings file's text changed in the window: it is given at the next setting. */
+  typed(text: string): void {
+    this.#typed = text;
   }
 
   /** One after another: what is asked waits for what was asked before it, whatever became of that. */
@@ -124,10 +163,19 @@ export class Live {
     return this.#inTurn(async () => {
       await this.#open();
       await this.#module.putText(this.main, text);
+      // The settings as the window holds them, where they have changed since Typst had them.
+      if (this.settings !== null && this.#typed !== null && this.#typed !== this.#settingsGiven) {
+        this.#given.add(this.settings);
+        this.#settingsGiven = this.#typed;
+        await this.#module.putText(this.settings, this.#typed);
+      }
       // A file given before that the project has written again since (a run exported it) is
       // read again; one that is gone from the project is gone from the paper.
       for (const path of [...this.#rewritten]) {
         this.#rewritten.delete(path);
+        // The settings the window holds are the settings: they are written to the project
+        // from the window, not read back from it.
+        if (path === this.settings && this.#typed !== null) continue;
         const bytes = await this.#read(path);
         if (bytes === null) {
           this.#given.delete(path);
@@ -176,24 +224,36 @@ export class Live {
         if (!marks.includes(mark)) this.#drawn.delete(mark);
       }
       this.#lacked = [...setting.missing];
-      this.#used = [...setting.read];
+      // The files of the project the paper reads: the paper's own file, which Typst reads
+      // through the app's main file where there are settings, and the app's own files are
+      // not among them.
+      this.#used = setting.read.filter((path) => path !== this.main && !isOwn(path));
       return {
         text,
         ok: setting.ok,
         pages,
         headings: this.#headings,
         figures: this.#figures,
-        said: setting.said,
+        said:
+          this.settings === null
+            ? setting.said
+            : placed(setting.said, this.settings, this.#settingsGiven),
         absent: [...setting.missing],
         ms,
       };
     });
   }
 
-  /** Give a file of the project to the paper: a source as text, anything else as bytes. */
+  /**
+   * Give a file of the project to the paper: a source as text, anything else as bytes. The
+   * settings file is given as text, so that what Typst says of a line of it has its line.
+   */
   async #give(path: string, bytes: Uint8Array): Promise<void> {
     this.#given.add(path);
-    if (isSource(path)) await this.#module.putText(path, decoder.decode(bytes));
+    if (path === this.settings) {
+      this.#settingsGiven = decoder.decode(bytes);
+      await this.#module.putText(path, this.#settingsGiven);
+    } else if (isSource(path)) await this.#module.putText(path, decoder.decode(bytes));
     else await this.#module.putBytes(path, bytes);
   }
 
