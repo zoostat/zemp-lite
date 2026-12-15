@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { FetchError, fetchAll, share, type Carried, type Get, type Progress } from "./fetching";
+import {
+  FetchError,
+  fetchAll,
+  share,
+  type Carried,
+  type Get,
+  type Progress,
+  type Why,
+} from "./fetching";
 
 const bytes = (text: string) => new TextEncoder().encode(text);
 const sha = async (text: string) =>
@@ -13,7 +21,7 @@ const host =
   (url) => {
     asked.push(url);
     const text = files[url];
-    if (text === undefined) return Promise.resolve({ ok: false, status: 503, body: null });
+    if (text === undefined) return Promise.resolve({ ok: false, status: 404, body: null });
     const whole = bytes(text);
     let at = 0;
     return Promise.resolve({
@@ -27,6 +35,45 @@ const host =
       }),
     });
   };
+
+/** A clock that moves only when it is waited on. */
+function clock() {
+  let at = 0;
+  let waited = 0;
+  return {
+    now: () => at,
+    sleep: (ms: number) => {
+      at += ms;
+      waited += ms;
+      return Promise.resolve();
+    },
+    waited: () => waited,
+  };
+}
+
+/** A host that answers "not yet" for one file the first `times` it is asked, as the host's function does. */
+const late = (through: Get, url: string, times: number, after = "2"): Get => {
+  let asked = 0;
+  return (wanted) => {
+    if (wanted !== url) return through(wanted);
+    asked += 1;
+    if (asked > times) return through(wanted);
+    void through(wanted);
+    return Promise.resolve({
+      ok: false,
+      status: 503,
+      headers: { get: (name: string) => (name === "retry-after" ? after : null) },
+      body: null,
+    });
+  };
+};
+
+/** Why a fetching failed. */
+const whyOf = (failing: Promise<unknown>): Promise<Why | null> =>
+  failing.then(
+    () => null,
+    (error: unknown) => (error instanceof FetchError ? error.why : null),
+  );
 
 const carried = async (files: Record<string, string>): Promise<Carried[]> =>
   Promise.all(
@@ -73,11 +120,100 @@ describe("the Paper module fetched the first time a paper is opened", () => {
     const wanted = await carried(files);
     const other = { ...files, "/font.otf": "a page" };
     await expect(fetchAll(wanted, host(other))).rejects.toThrow(
-      "font.otf is not the file this release was built with: its digest differs",
+      new FetchError(
+        "font.otf is not the file this release was built with: its digest differs",
+        "wrong",
+      ),
     );
-    await expect(fetchAll(wanted, host({ "/module.wasm": files["/module.wasm"] }))).rejects.toThrow(
-      new FetchError("font.otf could not be fetched: the host answered 503"),
+    expect(await whyOf(fetchAll(wanted, host(other)))).toBe("wrong");
+    // A refusal that is not "not yet" ends the fetching at once: the file is asked for once.
+    const asked: string[] = [];
+    const without = host({ "/module.wasm": files["/module.wasm"] }, asked);
+    const failing = fetchAll(wanted, without, undefined, undefined, clock());
+    await expect(failing).rejects.toThrow(
+      new FetchError("font.otf: the server answered 404", "refused"),
     );
+    expect(await whyOf(failing)).toBe("refused");
+    expect(asked).toEqual(["/module.wasm", "/font.otf"]);
+  });
+
+  it("asks again for a file the host says is not there yet, says so meanwhile, and fetches it: no failure", async () => {
+    const wanted = await carried(files);
+    const time = clock();
+    const asked: string[] = [];
+    const told: Progress[] = [];
+    const got = await fetchAll(
+      wanted,
+      late(host(files, asked), "/font.otf", 2),
+      (progress) => told.push({ ...progress }),
+      undefined,
+      time,
+    );
+    expect(got.map((one) => new TextDecoder().decode(one))).toEqual([
+      "the module, whole",
+      "a font",
+    ]);
+    // The font was asked for three times, after the two seconds the host gave each time.
+    expect(asked).toEqual(["/module.wasm", "/font.otf", "/font.otf", "/font.otf"]);
+    expect(time.waited()).toBe(4000);
+    // The asking again is told while it lasts, with the bytes where they stood, and then no more.
+    const again = told.filter((one) => one.again === true);
+    expect(again).toEqual([{ received: 17, of: 23, files: 1, among: 2, again: true }]);
+    const after = told.slice(told.indexOf(again[0] as Progress) + 1);
+    expect(after[0]).toEqual({ received: 17, of: 23, files: 1, among: 2 });
+    expect(after.some((one) => one.again === true)).toBe(false);
+    expect(told.at(-1)).toEqual({ received: 23, of: 23, files: 2, among: 2 });
+  });
+
+  it("gives up after the bound where the host goes on saying not yet", async () => {
+    const wanted = await carried(files);
+    const time = clock();
+    const asked: string[] = [];
+    const failing = fetchAll(
+      wanted,
+      late(host(files, asked), "/module.wasm", Infinity, "5"),
+      undefined,
+      undefined,
+      time,
+    );
+    await expect(failing).rejects.toThrow(
+      new FetchError("module.wasm: the server answered 503, asked 7 times", "not-yet"),
+    );
+    expect(await whyOf(failing)).toBe("not-yet");
+    expect(asked).toHaveLength(7);
+    expect(time.waited()).toBe(30_000);
+  });
+
+  it("stops at once where the browser keeps a newer release: the file is one the host no longer has", async () => {
+    const wanted = await carried(files);
+    const time = clock();
+    const asked: string[] = [];
+    const failing = fetchAll(
+      wanted,
+      late(host(files, asked), "/module.wasm", Infinity),
+      undefined,
+      undefined,
+      { ...time, stop: () => true },
+    );
+    await expect(failing).rejects.toThrow(
+      new FetchError("module.wasm: the server answered 503", "updated"),
+    );
+    expect(await whyOf(failing)).toBe("updated");
+    expect(asked).toEqual(["/module.wasm"]);
+    expect(time.waited()).toBe(0);
+  });
+
+  it("says that nothing answered where the asking itself fails, and does not ask again", async () => {
+    let asked = 0;
+    const failing = fetchAll(await carried(files), () => {
+      asked += 1;
+      return Promise.reject(new TypeError("Failed to fetch"));
+    });
+    await expect(failing).rejects.toThrow(
+      new FetchError("module.wasm: nothing answered (Failed to fetch)", "no-answer"),
+    );
+    expect(await whyOf(failing)).toBe("no-answer");
+    expect(asked).toBe(1);
   });
 
   it("takes a file the build said nothing of as it comes, and counts nothing for it", async () => {

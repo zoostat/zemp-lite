@@ -317,8 +317,9 @@ describe("the Paper module's files fetched ahead (release 0.4, step 19)", () => 
     expect(loads).toEqual([]);
     held.end(true);
     expect(await opened).toBe(module);
-    // It heard how far the fetching ahead went from when it asked, and then started the module.
-    expect(heard).toEqual([6, 10]);
+    // It heard where the fetching ahead stood when it asked (a file being asked for again
+    // says nothing more until it comes), how far it went from then, and then started the module.
+    expect(heard).toEqual([2, 6, 10]);
     expect(loads).toEqual([false]);
   });
 

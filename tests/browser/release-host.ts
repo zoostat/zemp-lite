@@ -96,14 +96,22 @@ export function beforeTheKeeper(files: Map<string, Buffer>): Served {
 /**
  * Another build of the same app, which says another version: the app's script says it, so the
  * script is another file under another name, and so is every script and page that names it,
- * as a build would have made them. Every other file is the same file under the same name.
+ * as a build would have made them. Every other file is the same file under the same name,
+ * unless its address is `other`: such a file is the same bytes under another name, as a file
+ * a build changed would be (the Paper module of a release whose Typst changed), with every
+ * script that names it.
  */
-export function anotherBuild(files: Map<string, Buffer>, version: string): Map<string, Buffer> {
+export function anotherBuild(
+  files: Map<string, Buffer>,
+  version: string,
+  other: RegExp | null = null,
+): Map<string, Buffer> {
   const page = files.get("/")?.toString("utf8");
   const entry = page === undefined ? null : /src="(\/assets\/app-[^"]+\.js)"/.exec(page);
   if (page === undefined || entry === null) throw new Error("the page names no script of the app");
   const base = (address: string) => address.slice(address.lastIndexOf("/") + 1);
-  const again = (address: string) => address.replace(/\.js$/, `-${version.replace(/\W/g, "")}.js`);
+  const again = (address: string) =>
+    address.replace(/\.(\w+)$/, `-${version.replace(/\W/g, "")}.$1`);
   const texts = new Map<string, string>();
   for (const [address, bytes] of files) {
     if (address.endsWith(".js") && address.startsWith("/assets/")) {
@@ -112,6 +120,9 @@ export function anotherBuild(files: Map<string, Buffer>, version: string): Map<s
   }
   // The app's script changes; then whatever names a script that changed changes too.
   const renamed = new Map<string, string>([[entry[1] as string, again(entry[1] as string)]]);
+  for (const address of files.keys()) {
+    if (other !== null && other.test(address)) renamed.set(address, again(address));
+  }
   for (let grew = true; grew;) {
     grew = false;
     for (const [address, text] of texts) {
@@ -128,6 +139,8 @@ export function anotherBuild(files: Map<string, Buffer>, version: string): Map<s
   for (const [address, bytes] of files) {
     if (address === "/") {
       made.set(address, Buffer.from(renaming(page), "utf8"));
+    } else if (renamed.has(address) && !texts.has(address)) {
+      made.set(renamed.get(address) as string, bytes);
     } else if (renamed.has(address)) {
       let text = renaming(texts.get(address) as string);
       if (address === entry[1]) {
@@ -155,6 +168,11 @@ export class Host {
   served: Served;
   /** Addresses answered with other bytes than the file's, as the host sends a built file. */
   readonly wrong = new Map<string, Buffer>();
+  /**
+   * Addresses the host answers "not yet" for, for so many askings more: a built file that a
+   * place of the host does not hold for some seconds after a deployment (release 0.4, step 24a).
+   */
+  readonly notYet = new Map<string, number>();
   /** Whether the host sets its counting line in every page it sends, as the real one does. */
   counting = false;
   /** Every address asked for, in order, whether or not it was answered. */
@@ -237,14 +255,30 @@ export class Host {
           : null;
     const built = asked.startsWith("/assets/") ? BUILT : {};
     const other = this.wrong.get(asked);
-    if (other !== undefined) {
+    const later = this.notYet.get(asked) ?? 0;
+    if (later > 0) {
+      this.notYet.set(asked, later - 1);
+      send(
+        503,
+        {
+          "Content-Type": "text/plain; charset=utf-8",
+          "Cache-Control": "no-store",
+          "Retry-After": "1",
+        },
+        "This file is not at this place of the host yet.\n",
+      );
+    } else if (other !== undefined) {
       send(200, { ...built, "Content-Type": typeOf(asked) }, other);
     } else if (address !== null) {
       send(200, { ...built, "Content-Type": typeOf(address) }, files.get(address) as Buffer);
     } else if (asked.startsWith("/assets/")) {
       send(
         503,
-        { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" },
+        {
+          "Content-Type": "text/plain; charset=utf-8",
+          "Cache-Control": "no-store",
+          "Retry-After": "5",
+        },
         "This file is not at this place of the host yet.\n",
       );
     } else {

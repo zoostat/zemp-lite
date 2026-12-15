@@ -1,7 +1,7 @@
 // The Paper place, in what it knows without a screen (release 0.3, step 12): which files of a
 // project are papers, where a new paper is made and what it is called, what a new paper
 // holds, what the place shows, and the words of the fetching of Typst.
-import type { Progress } from "./fetching";
+import type { Progress, Why } from "./fetching";
 import { share } from "./fetching";
 import type { Figure, Heading, Said } from "./messages";
 
@@ -92,19 +92,28 @@ export type Fetching =
   | { state: "fetching"; progress: Progress | null }
   | { state: "starting" }
   | { state: "ready"; typst: string }
-  | { state: "failed"; message: string };
+  /**
+   * The fetching failed. `why` is what the pane tells a reader, and `message` the particulars
+   * it keeps for whoever asks for them; with no `why` (Typst came and could not be started)
+   * the message is what the pane says.
+   */
+  | { state: "failed"; message: string; why?: Why };
 
 /**
  * What the page's pane says of Typst: before it is fetched, while it comes, once it is here,
  * and where it could not be fetched. `travels` is the bytes that travel, as the build says
- * them; `null` where it does not.
+ * them; `null` where it does not. `lasting` is whether the browser keeps projects after the
+ * page is loaded again: a reader told to load it again is told so, or to export first.
  */
-export function fetchingWords(fetching: Fetching, travels: number | null): string {
+export function fetchingWords(fetching: Fetching, travels: number | null, lasting = true): string {
   const size = travels === null ? "" : `, ${megabytes(travels)}`;
   switch (fetching.state) {
     case "waiting":
       return `Typst sets the page. It is fetched the first time a paper is opened${size}, and this browser keeps it afterwards.`;
     case "fetching": {
+      if (fetching.progress?.again === true) {
+        return "The server did not send Typst just now. Asking again, for up to half a minute.";
+      }
       const done = fetching.progress === null ? 0 : share(fetching.progress);
       return `Fetching Typst${size}: ${done}%. This browser keeps it afterwards.`;
     }
@@ -113,8 +122,47 @@ export function fetchingWords(fetching: Fetching, travels: number | null): strin
     case "ready":
       return `Typst ${fetching.typst} is ready.`;
     case "failed":
-      return `Typst could not be fetched: ${fetching.message}`;
+      if (fetching.why === undefined) return `Typst could not be fetched: ${fetching.message}`;
+      if (fetching.why !== "updated") return FAILED[fetching.why];
+      return `${FAILED.updated} ${lasting ? UPDATED_KEPT : UPDATED_NOT_KEPT}`;
   }
+}
+
+/**
+ * Why Typst did not come, in plain words (release 0.4, step 24a): what happened and what to
+ * do, with no status of the host in the sentence. The particulars are `particularsOf`.
+ */
+const FAILED: Record<Why, string> = {
+  "not-yet": "Typst could not be fetched just now. Try again in a minute.",
+  updated:
+    "Zemp Lite was updated while this window was open, and the server no longer has this window's Typst.",
+  refused: "Typst could not be fetched. Try again.",
+  "no-answer":
+    "Typst could not be fetched, because nothing answered. Check the network, then try again.",
+  wrong: "Typst could not be fetched: what came was not the file of this version. Try again.",
+};
+
+/** What follows where the page is to be loaded again: in a browser that keeps projects, and in one that does not. */
+const UPDATED_KEPT =
+  "Load the page again to use the new version. Your work is kept in this browser.";
+const UPDATED_NOT_KEPT =
+  "This browser keeps a project only until the page is loaded again. Export the project first, then load the page again.";
+
+/**
+ * What mends a failed fetching: the page loaded again, where the browser keeps a newer
+ * release than this window's; asking again, otherwise.
+ */
+export function mendOf(fetching: Fetching): "load-again" | "try-again" | null {
+  if (fetching.state !== "failed") return null;
+  return fetching.why === "updated" ? "load-again" : "try-again";
+}
+
+/**
+ * The particulars of a failed fetching, kept out of the sentence: the file, and what the
+ * server answered. `null` where the sentence itself is all there is to say.
+ */
+export function particularsOf(fetching: Fetching): string | null {
+  return fetching.state === "failed" && fetching.why !== undefined ? fetching.message : null;
 }
 
 /** What Typst says of a formula set with no face for mathematics among the paper's fonts. */

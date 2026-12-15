@@ -579,3 +579,204 @@ test("the host's own counting line, set in a page as it is sent, does not stop t
   await runsScratch(page, press);
   expect(at.asked.filter((one) => one !== "/sw.js")).toEqual([]);
 });
+
+// A file the host does not have (release 0.4, step 24a). The host answers "not yet" for a built
+// file it does not hold, and cannot tell a file that has not reached it yet from one of a
+// release it no longer serves. The first is asked for again and comes; the second never
+// does, and the window offers the newer release, which the browser has kept by then. The
+// owner met the second on 15 December 2026: a browser shows a visitor the release it keeps,
+// and that release's Typst, which no window had fetched, was gone from the host.
+test.describe("a file the host does not have, in a browser saving data, where a paper's files are not fetched until a paper is opened", () => {
+  test.use({ saveData: true });
+
+  const SET = /^Typst 0\.15\.1 · set in \d+ ms$/;
+  const GONE =
+    "Zemp Lite was updated while this window was open, and the server no longer has this window's Typst.";
+  /** What Paper says of a newer release: in a browser that keeps projects, and in one that does not. */
+  const updated = (lasting: boolean): string =>
+    lasting
+      ? `${GONE} Load the page again to use the new version. Your work is kept in this browser.`
+      : `${GONE} This browser keeps a project only until the page is loaded again. Export the project first, then load the page again.`;
+  /**
+   * Whether this browser keeps projects after the page is loaded again, as the projects screen
+   * says: the short-lived profile WebKit gives a test does not, as a private window does not.
+   */
+  const keepsProjects = async (page: Page): Promise<boolean> =>
+    !(await page.getByTestId("kept").evaluate((note) => note.classList.contains("not")));
+  const typstOf = (served: Served): string =>
+    served.release!.files.find((file) => /^\/assets\/zemp_paper_bg-[^/]+\.wasm$/.test(file.path))!
+      .path;
+  const set = (page: Page) => page.getByTestId("paper-typst");
+  const thePage = (page: Page) => page.getByRole("region", { name: "The page" });
+  const places = (page: Page) => page.getByRole("navigation", { name: "Places" });
+
+  /** Open the Scratch project, where it is not open, go to Paper and make a paper of this name. */
+  async function newPaper(page: Page, press: Press, name: string): Promise<void> {
+    const scratch = page.getByRole("button", { name: /^Scratch project/ });
+    await expect(scratch.or(places(page))).toBeVisible();
+    if (await scratch.isVisible()) await press(scratch);
+    await expect(page.getByRole("status")).toHaveText(READY);
+    await press(places(page).getByRole("button", { name: "Paper" }));
+    await press(
+      page
+        .getByRole("toolbar", { name: "Paper: its panes and its controls" })
+        .getByRole("button", { name: "New paper" }),
+    );
+    const field = page.getByRole("textbox", { name: "The new paper's name" });
+    await field.fill(name);
+    await field.press("Enter");
+    await expect(page.getByRole("textbox", { name: "The paper's source" })).toBeVisible();
+  }
+
+  /** After the page was loaded: on from the Start screen, where it is shown, to the app. */
+  async function onwards(page: Page, press: Press): Promise<void> {
+    const begin = page.getByRole("button", { name: "Start", exact: true });
+    const scratch = page.getByRole("button", { name: /^Scratch project/ });
+    await expect(begin.or(scratch).or(places(page))).toBeVisible();
+    if (await begin.isVisible()) {
+      await press(begin);
+      await expect(begin).toHaveCount(0);
+    }
+    await expect(scratch.or(places(page))).toBeVisible();
+  }
+
+  /**
+   * After the page was loaded again: on to the paper. Where the browser keeps projects the
+   * paper is found, in the project the window had open; where it does not, the project began
+   * again with the page, and a paper is made.
+   */
+  async function backToPaper(
+    page: Page,
+    press: Press,
+    name: string,
+    lasting: boolean,
+  ): Promise<void> {
+    await onwards(page, press);
+    if (!lasting) {
+      await newPaper(page, press, name);
+      return;
+    }
+    const scratch = page.getByRole("button", { name: /^Scratch project/ });
+    if (await scratch.isVisible()) await press(scratch);
+    await expect(page.getByRole("status")).toHaveText(READY);
+    await press(places(page).getByRole("button", { name: "Paper" }));
+    const none = page.getByRole("region", { name: "No paper is open" });
+    const source = page.getByRole("textbox", { name: "The paper's source" });
+    await expect(none.or(source)).toBeVisible();
+    if (await none.isVisible()) {
+      await press(none.getByRole("button", { name: `paper/${name}.typ` }));
+    }
+    await expect(source).toBeVisible();
+  }
+
+  /** A newer release whose Typst is another file: the old one is no longer at the host. */
+  function twoReleases(): { older: Served; newer: Served } {
+    const older = releaseFrom(built());
+    const newer = releaseFrom(
+      anotherBuild(built(), "0.4.1-dev", /^\/assets\/zemp_paper_bg-[^/]+\.wasm$/),
+      "0.4.1-dev",
+    );
+    expect(newer.release!.id).not.toBe(older.release!.id);
+    expect(typstOf(newer)).not.toBe(typstOf(older));
+    expect(newer.files.has(typstOf(older))).toBe(false);
+    return { older, newer };
+  }
+
+  test("Typst that the host does not hold yet is asked for again through the keeper: the paper is set, no failure is shown, and the file is kept", async ({
+    page,
+    press,
+  }) => {
+    test.slow();
+    const served = releaseFrom(built());
+    const at = await hosting(served);
+    await start(page, press, at.address);
+    await keptIs(page, served);
+    // As for some seconds after a deployment: "not yet", three times, then the file.
+    at.notYet.set(typstOf(served), 3);
+    await newPaper(page, press, "first");
+    await expect(set(page)).toHaveText(
+      "The server did not send Typst just now. Asking again, for up to half a minute.",
+    );
+    await expect(thePage(page).getByRole("button", { name: /again/i })).toHaveCount(0);
+    await expect(set(page)).toHaveText(SET, { timeout: 60_000 });
+    expect(at.times(typstOf(served))).toBeGreaterThanOrEqual(4);
+    await expect(page.getByTestId("paper-fetch-details")).toHaveCount(0);
+    await expect(page.getByTestId("newer-version")).toHaveCount(0);
+    // What came at last is kept, with the list's digest: "not yet" was never kept in its place.
+    const typst = served.release!.files.find((file) => file.path === typstOf(served))!;
+    await expect
+      .poll(async () => (await keptFiles(page, served.release!.id))[typst.path]?.sha256)
+      .toBe(typst.sha256);
+  });
+
+  test("a window left open while a newer release is published: its Typst is gone from the host, Paper says that Zemp Lite was updated, and Load again sets the paper in the newer release", async ({
+    page,
+    press,
+  }) => {
+    test.slow();
+    const { older, newer } = twoReleases();
+    const at = await hosting(older);
+    await start(page, press, at.address);
+    const lasting = await keepsProjects(page);
+    await keptIs(page, older);
+    // The newer release is published. The window is not loaded again, and the browser has
+    // not looked at the host since: the keeper it has is still the older release's.
+    at.served = newer;
+    await newPaper(page, press, "first");
+    // The host says "not yet" for the old Typst. The window looks at the host for a newer
+    // release, finds one, and stops asking: it says what happened and what to do.
+    await expect(set(page)).toHaveText(updated(lasting), { timeout: 30_000 });
+    expect(at.times(typstOf(older))).toBeGreaterThan(0);
+    expect(at.times(typstOf(older))).toBeLessThan(4);
+    const details = page.getByTestId("paper-fetch-details");
+    await expect(details.locator("p")).toBeHidden();
+    await details.locator("summary").click();
+    await expect(details.locator("p")).toHaveText(
+      /^zemp_paper_bg\.wasm: the server answered 503(, asked \d times)?$/,
+    );
+    await expect(thePage(page).getByRole("button", { name: "Try again" })).toHaveCount(0);
+    await expect(page.getByTestId("newer-version")).toHaveText("Newer version ready: load again");
+    expect((await now(page)).mine).toBe(older.release!.id);
+    // The paper is written and saved all the same.
+    await expect(page.locator("header .file")).toHaveText("/ first.typ · saved");
+    // Load again: the newer release, where the paper is found and set by the newer Typst.
+    await press(thePage(page).getByRole("button", { name: "Load again" }));
+    await expect(page.getByTestId("start-versions")).toContainText("Zemp Lite 0.4.1-dev");
+    expect((await now(page)).mine).toBe(newer.release!.id);
+    await backToPaper(page, press, "first", lasting);
+    await expect(set(page)).toHaveText(SET, { timeout: 60_000 });
+    expect(at.times(typstOf(newer))).toBeGreaterThan(0);
+    await expect(page.getByTestId("newer-version")).toHaveCount(0);
+  });
+
+  test("a visit after a newer release shows the release the browser keeps, whose Typst it never fetched: Paper says at once that Zemp Lite was updated, and asks the host once", async ({
+    page,
+    press,
+  }) => {
+    test.slow();
+    const { older, newer } = twoReleases();
+    const at = await hosting(older);
+    await start(page, press, at.address);
+    const lasting = await keepsProjects(page);
+    await keptIs(page, older);
+    // The newer release is published, and the address is visited again: the browser shows the
+    // release it keeps, and keeps the newer one meanwhile, which then answers for the site.
+    at.served = newer;
+    await page.goto(at.address);
+    await onwards(page, press);
+    expect((await now(page)).mine).toBe(older.release!.id);
+    await keptIs(page, newer);
+    await expect(page.getByTestId("newer-version")).toHaveText("Newer version ready: load again");
+    // The window's own Typst was never kept, and the host no longer has it.
+    const before = at.times(typstOf(older));
+    await newPaper(page, press, "first");
+    await expect(set(page)).toHaveText(updated(lasting));
+    // Asked for once, and not again: a newer release was known already.
+    expect(at.times(typstOf(older)) - before).toBe(1);
+    await press(thePage(page).getByRole("button", { name: "Load again" }));
+    await expect(page.getByTestId("start-versions")).toContainText("Zemp Lite 0.4.1-dev");
+    await backToPaper(page, press, "first", lasting);
+    await expect(set(page)).toHaveText(SET, { timeout: 60_000 });
+    expect((await now(page)).mine).toBe(newer.release!.id);
+  });
+});

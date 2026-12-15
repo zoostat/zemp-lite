@@ -56,6 +56,8 @@ const FILES = new Map(RELEASE.files.map((file) => [file.path, file]));
 /** How many files are fetched at a time while a release is kept. */
 const AT_ONCE = 4;
 
+const soon = (ms) => new Promise((done) => setTimeout(done, ms));
+
 const hex = (digest) =>
   [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 
@@ -129,12 +131,41 @@ async function keptElsewhere(file) {
   return null;
 }
 
+/** The status the host's function answers "not yet" with, and how long a file is asked for again. */
+const NOT_YET = 503;
+const BOUND = 30000;
+
+/** The wait an answer of "not yet" asks for: its seconds, never under one nor over ten; else five. */
+function pauseOf(answer) {
+  const said = answer.headers.get("retry-after");
+  if (said === null || !/^\s*\d+\s*$/.test(said)) return 5000;
+  return Math.min(10000, Math.max(1000, Number(said) * 1000));
+}
+
+/**
+ * Ask the host for a file, and again while it answers "not yet", after the wait it gives and
+ * for no longer than the bound in all (release 0.4, step 24a; `src/app/again.ts` is the
+ * page's own). For some seconds after a deployment a place of the host may not hold a new
+ * file: the release is then kept all the same, where before the keeping failed until the next
+ * visit.
+ */
+async function asked(path, how) {
+  const began = Date.now();
+  for (;;) {
+    const answer = await fetch(path, { cache: how });
+    if (answer.status !== NOT_YET) return answer;
+    const pause = pauseOf(answer);
+    if (Date.now() - began + pause > BOUND) return answer;
+    await soon(pause);
+  }
+}
+
 /**
  * The file from the host, if what the host sends is the file: `how` is the browser's own
  * keeping used as usual, or passed over. Throws where the host does not answer with a file.
  */
 async function fromHost(file, how) {
-  const answer = await fetch(file.path, { cache: how });
+  const answer = await asked(file.path, how);
   if (!answer.ok) {
     throw new Error(`${file.path} could not be fetched: the host answered ${answer.status}`);
   }
@@ -278,7 +309,6 @@ let nowActive = () => {};
 const active = new Promise((done) => {
   nowActive = done;
 });
-const soon = (ms) => new Promise((done) => setTimeout(done, ms));
 
 self.addEventListener("install", (event) => {
   // The release's lock is held from the first file kept until this keeper answers for the

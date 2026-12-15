@@ -247,13 +247,22 @@ function keeperIn({ release, answers, store = storage(), locking = locks() }) {
     location: { origin: "https://lite.example" },
     navigator: locking === null ? {} : { locks: locking.locks },
   };
-  // The keeper's own waiting never holds this test's process open.
-  const later = (work, ms) => setTimeout(work, ms).unref();
-  new Function("self", "caches", "fetch", "setTimeout", keeperOf(release, HEADERS))(
+  // The keeper's own waiting never holds this test's process open. Its waits before asking
+  // the host again (ten seconds at most; release 0.4, step 24a) pass at once, on a clock of
+  // this test's that they move on; its long wait, for a keeper to take over, is the real one.
+  const clock = { at: 0, waits: [] };
+  const later = (work, ms) => {
+    if (ms > 10000) return setTimeout(work, ms).unref();
+    clock.at += ms;
+    clock.waits.push(ms);
+    return setTimeout(work, 0);
+  };
+  new Function("self", "caches", "fetch", "setTimeout", "Date", keeperOf(release, HEADERS))(
     self,
     store.caches,
     hosted.fetch,
     later,
+    { now: () => clock.at },
   );
   /** Send the keeper an event and wait for what it asks to be waited for. */
   const send = async (name, event = {}) => {
@@ -288,6 +297,7 @@ function keeperIn({ release, answers, store = storage(), locking = locks() }) {
     asking,
     ask,
     locking,
+    clock,
     name: `zemp-lite-kept-${release.id}`,
   };
 }
@@ -413,12 +423,77 @@ test("a file that was fetched and is not found where it was put fails the keepin
   assert.equal(store.kept.has(keeper.name), false);
 });
 
-test("a file the host does not send stops the keeping", async () => {
+/** The host's "not yet" for a built file it does not hold (`host-worker.js`). */
+const notYet = (after) =>
+  new Response("This file is not at this place of the host yet.\n", {
+    status: 503,
+    headers: after === null ? {} : { "retry-after": after },
+  });
+
+test("a file the host goes on saying is not there yet stops the keeping, after it was asked for again for half a minute", async () => {
   const { release, answers } = made();
-  answers.delete("/assets/zemp_worker_bg-1.wasm");
+  answers.set("/assets/zemp_worker_bg-1.wasm", () => notYet("5"));
   const keeper = keeperIn({ release, answers });
   await assert.rejects(keeper.send("install"), /could not be fetched: the host answered 503/);
   assert.equal(keeper.said.skipped, 0);
+  // Asked at once and after each five seconds up to the thirtieth.
+  assert.equal(
+    keeper.asked.filter((one) => one.startsWith("/assets/zemp_worker_bg-1.wasm")).length,
+    7,
+  );
+  assert.deepEqual(keeper.clock.waits, [5000, 5000, 5000, 5000, 5000, 5000]);
+  assert.equal(keeper.store.kept.has(keeper.name), false);
+});
+
+test("a file the host says is not there yet is asked for again after the wait it gives, and the release is kept", async () => {
+  const { release, answers } = made();
+  const engine = answers.get("/assets/zemp_worker_bg-1.wasm");
+  let asked = 0;
+  answers.set("/assets/zemp_worker_bg-1.wasm", () => {
+    asked += 1;
+    return asked <= 2 ? notYet("2") : engine;
+  });
+  const keeper = keeperIn({ release, answers });
+  await keeper.send("install");
+  assert.equal(asked, 3);
+  assert.deepEqual(keeper.clock.waits, [2000, 2000]);
+  assert.equal(keeper.said.skipped, 1);
+  assert.equal(
+    keeper.store.kept.get(keeper.name).size,
+    release.files.filter((file) => file.start).length,
+  );
+});
+
+test("the wait before a file is asked for again is never under a second nor over ten, and five where the host gives none", async () => {
+  for (const [after, wait] of [
+    ["0", 1000],
+    ["3600", 10000],
+    [null, 5000],
+    ["soon", 5000],
+  ]) {
+    const { release, answers } = made();
+    const engine = answers.get("/assets/zemp_worker_bg-1.wasm");
+    let asked = 0;
+    answers.set("/assets/zemp_worker_bg-1.wasm", () => {
+      asked += 1;
+      return asked === 1 ? notYet(after) : engine;
+    });
+    const keeper = keeperIn({ release, answers });
+    await keeper.send("install");
+    assert.deepEqual(keeper.clock.waits, [wait], String(after));
+  }
+});
+
+test("a file the host refuses in any other way stops the keeping at once", async () => {
+  const { release, answers } = made();
+  answers.set("/assets/zemp_worker_bg-1.wasm", () => new Response("no such file", { status: 404 }));
+  const keeper = keeperIn({ release, answers });
+  await assert.rejects(keeper.send("install"), /could not be fetched: the host answered 404/);
+  assert.deepEqual(keeper.clock.waits, []);
+  assert.equal(
+    keeper.asked.filter((one) => one.startsWith("/assets/zemp_worker_bg-1.wasm")).length,
+    1,
+  );
 });
 
 test("a file an older release keeps, checked then, is taken from it and not fetched again", async () => {

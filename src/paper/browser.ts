@@ -5,6 +5,7 @@
 import type { WorkerLike } from "../engine/engine";
 import workerUrl from "../../paper/js/worker.js?worker&url";
 import moduleUrl from "../../paper/pkg/web/zemp_paper_bg.wasm?url";
+import { askingOfApp } from "../app/offline.svelte";
 import { fetchAll, type Carried, type Progress } from "./fetching";
 import { PaperModule } from "./module";
 
@@ -62,16 +63,17 @@ export async function keptAlready(): Promise<boolean> {
  */
 export async function fetchAhead(tell?: (progress: Progress) => void): Promise<void> {
   if (await keptAlready()) return;
-  await fetchAll(FILES, (url) => fetch(url), tell);
+  await fetchAll(FILES, (url) => fetch(url), tell, undefined, askingOfApp());
 }
 
 /**
  * Fetch the module and its fonts, telling how far the fetching has gone, check each against
- * the build's digest, start the worker and give it the fonts. The browser has the module's
+ * the build's digest, start the worker and give it the fonts. A file the host says is not
+ * there yet is asked for again, unless the browser keeps a newer release (step 24a). The browser has the module's
  * file by then, so the worker's own asking for it is answered from what the browser keeps.
  */
 export async function loadPaper(tell?: (progress: Progress) => void): Promise<PaperModule> {
-  const [, ...fonts] = await fetchAll(FILES, (url) => fetch(url), tell);
+  const [, ...fonts] = await fetchAll(FILES, (url) => fetch(url), tell, undefined, askingOfApp());
   const module = new PaperModule(() => {
     // Each worker is asked for under an address of its own, as the engine's is
     // (`engine/browser.ts`): a kept copy answered "not modified" may come without the page's

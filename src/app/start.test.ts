@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { GLIDE_MS, came, glided, marked, reached, type Steps } from "./start";
+import { FetchError } from "../paper/fetching";
+import {
+  ASKING_AGAIN,
+  GLIDE_MS,
+  came,
+  glided,
+  marked,
+  problemOf,
+  reached,
+  type Steps,
+} from "./start";
 
 const steps = (
   fetching: Steps["fetching"],
@@ -101,5 +111,59 @@ describe("how the engine came", () => {
     expect(came(undefined)).toBeNull();
     expect(came({})).toBeNull();
     expect(came({ transferSize: 0, encodedBodySize: 0 })).toBeNull();
+  });
+});
+
+describe("what the screen says where the engine did not start", () => {
+  const particulars = "the engine: the server answered 503, asked 7 times";
+
+  it("is why the engine did not come, in plain words, with what the server answered kept apart", () => {
+    expect(problemOf(new FetchError(particulars, "not-yet"))).toEqual({
+      words: "The engine could not be fetched just now. Try again in a minute",
+      mend: "try-again",
+      particulars,
+    });
+    expect(problemOf(new FetchError(particulars, "refused")).words).toBe(
+      "The engine could not be fetched",
+    );
+    expect(problemOf(new FetchError(particulars, "no-answer")).words).toBe(
+      "The engine could not be fetched, because nothing answered. Check the network, then try again",
+    );
+    expect(problemOf(new FetchError(particulars, "wrong")).words).toBe(
+      "The engine could not be fetched: what came was not the engine of this version",
+    );
+    for (const why of ["not-yet", "updated", "refused", "no-answer", "wrong"] as const) {
+      const problem = problemOf(new FetchError(particulars, why));
+      expect(problem.words).not.toMatch(/\d{3}|wasm|host/);
+      expect(problem.particulars).toBe(particulars);
+    }
+  });
+
+  it("offers the page loaded again where the browser keeps a newer release, and asking again otherwise", () => {
+    expect(problemOf(new FetchError(particulars, "updated"))).toEqual({
+      words:
+        "Zemp Lite was updated as this page was loading. Load the page again to use the new version",
+      mend: "load-again",
+      particulars,
+    });
+  });
+
+  it("is any other fault by its own words, with nothing kept apart", () => {
+    expect(problemOf(new Error("the engine could not be started"))).toEqual({
+      words: "the engine could not be started",
+      mend: "try-again",
+      particulars: null,
+    });
+    expect(problemOf("stopped")).toEqual({
+      words: "stopped",
+      mend: "try-again",
+      particulars: null,
+    });
+  });
+
+  it("says, while the engine is asked for again, that it is, and for how long", () => {
+    expect(ASKING_AGAIN).toBe(
+      "The server did not send the engine just now. Asking again, for up to half a minute.",
+    );
   });
 });

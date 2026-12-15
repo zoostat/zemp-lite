@@ -10,7 +10,7 @@ import type { Drawn, ExampleRuns } from "../help/runs.svelte";
 import type { Papers } from "../paper/lazy";
 import { offersOf, type Offer } from "../paper/bar";
 import { NOTHING_TO_RUN, writersOf, type Writer } from "../paper/exports";
-import { share } from "../paper/fetching";
+import { FetchError, share } from "../paper/fetching";
 import { PAPER_TRAVELS } from "../paper/lazy";
 import { LivePage } from "../paper/live.svelte";
 import { megabytes } from "../paper/place";
@@ -187,6 +187,7 @@ import { own, placeOf } from "../project/files";
 import { READ_LIMIT, isText } from "../project/text";
 import { reminderOf, type Keeping } from "../project/keeping";
 import { noteLeft, takeLeft } from "./left";
+import { lookForNewer } from "./offline.svelte";
 import type { Kept } from "../theme/theme";
 import { saveToComputer } from "./save";
 import { notesOf } from "../margin/notes";
@@ -2474,7 +2475,11 @@ export class Workspace {
       // the app of its own, fetched when the page is opened.
       const coming = await import("../help/coming-from-r-or-stata").then(
         (made): ComingShown => ({ page: made.default, fetched: true }),
-        (): ComingShown => ({ page: null, fetched: false }),
+        (): ComingShown => {
+          // The file may be one the host no longer has: a newer release is looked for (step 24a).
+          void lookForNewer();
+          return { page: null, fetched: false };
+        },
       );
       shown = { title: called(stop), page: "", stop, coming };
     }
@@ -3786,6 +3791,9 @@ export class Workspace {
           (this.paperFetching = {
             state: "failed",
             message: error instanceof Error ? error.message : String(error),
+            // Why a file did not come is said in plain words (`place.ts`); any other fault
+            // (Typst came and could not be started) by its own message, as before.
+            ...(error instanceof FetchError ? { why: error.why } : {}),
           }),
       );
   }

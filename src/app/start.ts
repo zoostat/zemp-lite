@@ -2,6 +2,7 @@
 // #220, item 10): a bar that glides however fast the steps finish, steps that are marked done
 // as the bar passes them, and a first step that says truly how the engine came: over the
 // network, with the bytes that travelled, or from the browser's own keeping.
+import { FetchError, type Why } from "../paper/fetching";
 
 export type State = "waiting" | "going" | "done" | "failed";
 
@@ -84,3 +85,48 @@ export function came(entry: { transferSize?: number; encodedBodySize?: number } 
   if (sent < body / 2) return { how: "kept" };
   return { how: "fetched", bytes: body };
 }
+
+/** What the screen says where the engine did not start, and what mends it. */
+export interface Problem {
+  /** The sentence, without its last full stop: the screen sets one, then the control. */
+  words: string;
+  /** The control: asking again, or the page loaded again where a newer release is kept. */
+  mend: "try-again" | "load-again";
+  /** The file and what the server answered, kept out of the sentence; `null` where there is none. */
+  particulars: string | null;
+}
+
+/**
+ * Why the engine did not come, in plain words (release 0.4, step 24a): what happened and what
+ * to do, with no status of the host in the sentence.
+ */
+const NOT_FETCHED: Record<Why, string> = {
+  "not-yet": "The engine could not be fetched just now. Try again in a minute",
+  updated:
+    "Zemp Lite was updated as this page was loading. Load the page again to use the new version",
+  refused: "The engine could not be fetched",
+  "no-answer":
+    "The engine could not be fetched, because nothing answered. Check the network, then try again",
+  wrong: "The engine could not be fetched: what came was not the engine of this version",
+};
+
+/**
+ * The problem as the screen says it: a file that did not come by why it did not, with its
+ * particulars apart; any other fault (the engine came and could not be started) by its own
+ * message, as before.
+ */
+export function problemOf(error: unknown): Problem {
+  if (error instanceof FetchError) {
+    return {
+      words: NOT_FETCHED[error.why],
+      mend: error.why === "updated" ? "load-again" : "try-again",
+      particulars: error.message,
+    };
+  }
+  const words = error instanceof Error ? error.message : String(error);
+  return { words, mend: "try-again", particulars: null };
+}
+
+/** What the screen says while the engine is asked for again. */
+export const ASKING_AGAIN =
+  "The server did not send the engine just now. Asking again, for up to half a minute.";

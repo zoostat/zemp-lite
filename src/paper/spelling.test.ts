@@ -168,6 +168,14 @@ describe("what the control says", () => {
     expect(spellingWords(true, null, true)).toBe(
       "The word list could not be fetched, so nothing is underlined; it is asked for again as you type",
     );
+    // Where the browser keeps a newer release than this window's, the list is one the host no
+    // longer has: asking again does not bring it, and the page is to be loaded again.
+    expect(spellingWords(true, null, true, true)).toBe(
+      "Zemp Lite was updated while this window was open, and the server no longer has this window's word list. Load the page again to check spelling",
+    );
+    // A newer release changes nothing where the list came.
+    expect(spellingWords(true, null, false, true)).toBe(spellingWords(true, null, false));
+    expect(spellingWords(false, null, true, true)).toBe(spellingWords(false, null, false));
   });
 
   it("at the foot of the window, only where it can underline nothing", () => {
@@ -179,6 +187,10 @@ describe("what the control says", () => {
     expect(unableWords(null, true)).toBe(
       "the word list could not be fetched: spelling is not checked",
     );
+    expect(unableWords(null, true, true)).toBe(
+      "load the page again to check spelling: Zemp Lite was updated",
+    );
+    expect(unableWords(null, false, true)).toBeNull();
   });
 
   it("and when that has passed, that it is at work again, or off", () => {

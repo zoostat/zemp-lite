@@ -241,14 +241,22 @@ for (const [pace, apart] of [
 test("a fetching that fails says so in the engine's step, and Try again starts it afresh", async ({
   page,
 }) => {
+  // A fault of the host's own: not its "not yet", which is asked for again (the next test).
   let failing = true;
   await page.route("**/*.wasm", async (route: Route) => {
-    if (failing) await route.fulfill({ status: 503, body: "not now" });
+    if (failing) await route.fulfill({ status: 500, body: "a fault of the host" });
     else await route.continue();
   });
   await page.goto("/");
   const problem = start(page).getByRole("alert");
-  await expect(problem).toContainText("the engine could not be fetched: the host answered 503.");
+  // In plain words, with no status in the sentence (release 0.4, step 24a); what the server
+  // answered is kept under Details, closed until it is opened.
+  await expect(problem).toHaveText("The engine could not be fetched. Try again");
+  const details = page.getByTestId("start-fetch-details");
+  await expect(details.locator("p")).toBeHidden();
+  await details.locator("summary").focus();
+  await page.keyboard.press("Enter");
+  await expect(details.locator("p")).toHaveText("the engine: the server answered 500");
   await expect(page.getByTestId("step-fetch")).toHaveClass(/failed/);
   await expect(page.getByTestId("step-fetch")).toContainText("failed");
   await expect(open(page)).toBeDisabled();
@@ -259,6 +267,52 @@ test("a fetching that fails says so in the engine's step, and Try again starts i
   await page.keyboard.press("Enter");
   await expect(open(page)).toBeEnabled({ timeout: 30_000 });
   await expect(problem).toHaveCount(0);
+  await expect(details).toHaveCount(0);
+  await expect(page.getByTestId("step-fetch")).toHaveClass(/done/);
+});
+
+test("an engine that the host says is not there yet is asked for again: the screen says so meanwhile, the engine starts, and no failure is shown", async ({
+  page,
+}) => {
+  // As the host's function answers for some seconds after a deployment: "not yet", not to be
+  // kept, to be asked for again in a second. Three times; then the file.
+  let asked = 0;
+  await page.route("**/zemp_worker_bg*.wasm", async (route: Route) => {
+    asked += 1;
+    if (asked <= 3) {
+      await route.fulfill({
+        status: 503,
+        headers: { "retry-after": "1", "cache-control": "no-store" },
+        contentType: "text/plain; charset=utf-8",
+        body: "This file is not at this place of the host yet.\n",
+      });
+    } else await route.continue();
+  });
+  // Whether the screen ever shows a problem is noted from the page's first moment.
+  await page.addInitScript(() => {
+    const seen = { alerts: 0 };
+    (window as unknown as { seenAtStart: typeof seen }).seenAtStart = seen;
+    new MutationObserver(() => {
+      seen.alerts += document.querySelectorAll('[data-testid="start"] [role="alert"]').length;
+    }).observe(document, { childList: true, subtree: true });
+  });
+  await page.goto("/");
+  const asking = page.getByTestId("start-asking-again");
+  await expect(asking).toHaveText(
+    "The server did not send the engine just now. Asking again, for up to half a minute.",
+  );
+  await expect(asking).toHaveAttribute("role", "status");
+  await expect(page.getByTestId("step-fetch").locator("em")).toHaveText("asking again…");
+  await expect(open(page)).toBeDisabled();
+  await expect(open(page)).toBeEnabled({ timeout: 30_000 });
+  expect(asked).toBeGreaterThanOrEqual(4);
+  await expect(asking).toHaveCount(0);
+  await expect(start(page).getByRole("alert")).toHaveCount(0);
+  expect(
+    await page.evaluate(
+      () => (window as unknown as { seenAtStart: { alerts: number } }).seenAtStart.alerts,
+    ),
+  ).toBe(0);
   await expect(page.getByTestId("step-fetch")).toHaveClass(/done/);
 });
 

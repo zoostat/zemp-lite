@@ -153,8 +153,9 @@ test("New paper asks a name, makes the paper in the folder paper with its first 
   await expect.poll(() => sourceText(page)).toContain("= Introduction");
 });
 
-// The next two tests answer for the host themselves: one holds the module's file back, the
-// other answers 503 in its place. A test can do that only for what the page itself asks of
+// The next three tests answer for the host themselves: one holds the module's file back, one
+// answers a fault of the host in its place, and one the host's "not yet" and then the file
+// (release 0.4, step 24a). A test can do that only for what the page itself asks of
 // the host, and from release 0.4, step 18, the page's requests pass through the keeper, which
 // asks the host in its turn, out of the test's reach. So these two run in a browser that
 // has no keeper, as a private window may be; that a paper's files arrive through the keeper,
@@ -218,21 +219,82 @@ test.describe("in a browser with no keeper", () => {
     press,
   }) => {
     test.slow();
+    // A fault of the host's own: not its "not yet", which is asked for again (the next test).
     let failing = true;
+    let asked = 0;
     await page.route(/zemp_paper_bg.*\.wasm$/, async (route) => {
-      if (failing) await route.fulfill({ status: 503, body: "not yet" });
+      asked += 1;
+      if (failing) await route.fulfill({ status: 500, body: "a fault of the host" });
       else await route.continue();
     });
     await scratch(page, press);
     await make(page, press);
-    await expect(typst(page)).toHaveText(
-      /^Typst could not be fetched: zemp_paper_bg\.wasm could not be fetched: the host answered 503$/,
-    );
+    // In plain words, with no status in the sentence (release 0.4, step 24a); what the server
+    // answered is kept under Details, closed until it is opened.
+    await expect(typst(page)).toHaveText("Typst could not be fetched. Try again.");
+    expect(asked).toBe(1);
+    const details = page.getByTestId("paper-fetch-details");
+    await expect(details).not.toHaveAttribute("open");
+    await expect(details.locator("p")).toBeHidden();
+    await details.locator("summary").focus();
+    await page.keyboard.press("Enter");
+    await expect(details.locator("p")).toHaveText("zemp_paper_bg.wasm: the server answered 500");
     // The paper is written and saved all the same.
     await expect(page.locator("header .file")).toHaveText("/ paper.typ · saved");
     failing = false;
     await press(thePage(page).getByRole("button", { name: "Try again" }));
     await expect(typst(page)).toHaveText(SET, { timeout: 60_000 });
+    await expect(details).toHaveCount(0);
+  });
+
+  test("Typst that the host says is not there yet is asked for again: the pane says so meanwhile, the paper is set, and no failure is shown", async ({
+    page,
+    press,
+  }) => {
+    test.slow();
+    // As the host's function answers for some seconds after a deployment: "not yet", not to be
+    // kept, to be asked for again in a second. Three times; then the file.
+    let asked = 0;
+    await page.route(/zemp_paper_bg.*\.wasm$/, async (route) => {
+      asked += 1;
+      if (asked <= 3) {
+        await route.fulfill({
+          status: 503,
+          headers: { "retry-after": "1", "cache-control": "no-store" },
+          contentType: "text/plain; charset=utf-8",
+          body: "This file is not at this place of the host yet.\n",
+        });
+      } else await route.continue();
+    });
+    await scratch(page, press);
+    await make(page, press);
+    // Everything the pane says from here on is noted.
+    await typst(page).evaluate((note) => {
+      const said = [note.textContent?.trim() ?? ""];
+      (window as unknown as { saidOfTypst: string[] }).saidOfTypst = said;
+      new MutationObserver(() => {
+        const now = note.textContent?.trim() ?? "";
+        if (now !== said.at(-1)) said.push(now);
+      }).observe(note, { childList: true, characterData: true, subtree: true });
+    });
+    await expect(typst(page)).toHaveText(
+      "The server did not send Typst just now. Asking again, for up to half a minute.",
+    );
+    // No control to try again while it is asked for again of itself; the bar stands.
+    await expect(thePage(page).getByRole("button", { name: /again/i })).toHaveCount(0);
+    await expect(
+      thePage(page).getByRole("progressbar", { name: "How much of Typst has been fetched" }),
+    ).toBeVisible();
+    await expect(typst(page)).toHaveText(SET, { timeout: 60_000 });
+    expect(asked).toBeGreaterThanOrEqual(4);
+    const said = await page.evaluate(
+      () => (window as unknown as { saidOfTypst: string[] }).saidOfTypst,
+    );
+    expect(said.some((one) => one.startsWith("The server did not send Typst just now."))).toBe(
+      true,
+    );
+    expect(said.filter((one) => /could not/.test(one))).toEqual([]);
+    await expect(page.getByTestId("paper-fetch-details")).toHaveCount(0);
   });
 });
 

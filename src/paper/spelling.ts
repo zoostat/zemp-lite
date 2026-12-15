@@ -77,11 +77,21 @@ export async function check(
 
 /**
  * What the control says where it rests: for a text as it was found (`null` before any), or
- * where the word list could not be fetched.
+ * where the word list could not be fetched. `newer` is whether the browser keeps a newer
+ * release than this window's (release 0.4, step 24a): the list is then one the host no longer
+ * has, and asking again does not bring it.
  */
-export function spellingWords(on: boolean, found: Checked | null, failed: boolean): string {
+export function spellingWords(
+  on: boolean,
+  found: Checked | null,
+  failed: boolean,
+  newer = false,
+): string {
   if (!on) {
     return "Underline the misspelt words of the text; never code, labels, file names or equations";
+  }
+  if (failed && newer) {
+    return "Zemp Lite was updated while this window was open, and the server no longer has this window's word list. Load the page again to check spelling";
   }
   if (failed) {
     return "The word list could not be fetched, so nothing is underlined; it is asked for again as you type";
@@ -97,7 +107,8 @@ export function spellingWords(on: boolean, found: Checked | null, failed: boolea
  * What the foot of the window says once, where Spelling is on and can underline nothing;
  * `null` where it is at work.
  */
-export function unableWords(found: Checked | null, failed: boolean): string | null {
+export function unableWords(found: Checked | null, failed: boolean, newer = false): string | null {
+  if (failed && newer) return "load the page again to check spelling: Zemp Lite was updated";
   if (failed) return "the word list could not be fetched: spelling is not checked";
   if (found === null || found.list !== null) return null;
   return `no word list for ${languageWords(found.lang, found.region)}: spelling is not checked`;

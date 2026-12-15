@@ -1,6 +1,7 @@
 // The page's side of working with no network (release 0.4, step 18): whether there is a
 // network, as the browser says; and the keeper, asked for once the app has started, so that a
 // first visit fetches the engine once and not twice.
+import type { Asking } from "./again";
 import { saidOf, standing, type Kept, type Said } from "./offline";
 
 /** What the screens read: the network, the keeping of the app, and the bytes the keeper holds. */
@@ -84,6 +85,54 @@ export async function keptBytes(): Promise<number> {
   } catch {
     return 0;
   }
+}
+
+let looking: Promise<void> | null = null;
+
+/**
+ * Look at the host now for a newer release (release 0.4, step 24a): asked when a file of this
+ * window's release did not come. A browser that has kept the app shows a visitor the release
+ * it keeps, and fetches a newer one meanwhile; a file of the old release that was never kept
+ * (the Paper module of a release no window had opened a paper in) is then one the host no
+ * longer has, and asking again never brings it. The browser is asked to look at the keeper's
+ * file afresh; a newer keeper that arrives is followed until it has taken over, and the
+ * screens then read `offline.newer`. Nothing is asked where the browser has no keeper.
+ */
+export function lookForNewer(): Promise<void> {
+  looking ??= (async () => {
+    try {
+      const mine = release();
+      if (mine === null || !("serviceWorker" in navigator)) return;
+      const registration = await navigator.serviceWorker.getRegistration("/");
+      if (registration === undefined) return;
+      await registration.update();
+      const arriving = registration.installing ?? registration.waiting;
+      arriving?.addEventListener("statechange", () => {
+        if (arriving.state === "activated" || arriving.state === "redundant") {
+          void look(mine).catch(() => {});
+        }
+      });
+      await look(mine);
+    } catch {
+      // No network, or no keeper to ask: nothing newer is known, and the asking goes on.
+    } finally {
+      looking = null;
+    }
+  })();
+  return looking;
+}
+
+/**
+ * How a file of this window's release is asked for again (`again.ts`): the host is looked at
+ * for a newer release at the first "not yet", and the asking stops as soon as one is known.
+ */
+export function askingOfApp(): Asking {
+  return {
+    stop: () => offline.newer,
+    waiting: (is) => {
+      if (is) void lookForNewer();
+    },
+  };
 }
 
 let begun = false;

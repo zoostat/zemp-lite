@@ -44,6 +44,8 @@
   import {
     PAPERS,
     fetchingWords,
+    mendOf,
+    particularsOf,
     fileNamed,
     offeredName,
     outlineOf,
@@ -54,6 +56,7 @@
     type OutlineRow,
   } from "../paper/place";
   import CodeSizes from "./CodeSizes.svelte";
+  import { lookForNewer, offline } from "./offline.svelte";
   import { paneOf } from "./panes";
   import Place from "./Place.svelte";
   import ProjectTree from "./ProjectTree.svelte";
@@ -62,7 +65,17 @@
   import { PAGE_SHARE, PAGE_SIZE, pageSizeStep } from "./views";
   import type { Workspace } from "./workspace-state.svelte";
 
-  let { workspace }: { workspace: Workspace } = $props();
+  let {
+    workspace,
+    lasting = true,
+  }: {
+    workspace: Workspace;
+    /**
+     * Whether the browser keeps projects after the page is loaded again: where it does not (a
+     * private window), a reader told to load the page again is told to export first.
+     */
+    lasting?: boolean;
+  } = $props();
 
   const shown = $derived(workspace.paperShown);
   const path = $derived(shown.kind === "none" ? null : shown.path);
@@ -76,6 +89,18 @@
   const shownBuffer = $derived(source === null ? undefined : workspace.buffers[source]);
   const pageOpen = $derived(workspace.views.panes.paper.page);
   const fetching = $derived(workspace.paperFetching);
+  /**
+   * Load the page again, where the browser keeps a newer release than this window's and the
+   * host no longer has this window's Typst (release 0.4, step 24a): the project's last writing
+   * is finished first, as when the foot's **Newer version ready** is pressed.
+   */
+  async function loadAgain(): Promise<void> {
+    try {
+      await workspace.settle();
+    } finally {
+      window.location.reload();
+    }
+  }
   const pageShare = $derived(workspace.views.paper.share);
 
   // The Scratch project is given its sample paper the first time the place is shown in it.
@@ -369,6 +394,9 @@
               within.misspelt(text, found.marks);
             },
             () => {
+              // The list may be one the host no longer has: it is looked whether a newer
+              // release has arrived, which the control and the foot then say (step 24a).
+              void lookForNewer();
               if (mine !== spellAsked) return;
               unfetched = true;
               within.misspelt("", []);
@@ -381,7 +409,7 @@
   });
   // Where Spelling is on and can underline nothing, the foot of the window says why, once;
   // and when that has passed, the line, if it still stands there, gives way to one that holds.
-  const unable = $derived(editing.spelling ? unableWords(spelt, unfetched) : null);
+  const unable = $derived(editing.spelling ? unableWords(spelt, unfetched, offline.newer) : null);
   let saidUnable: string | null = null;
   $effect(() => {
     const line = unable;
@@ -731,7 +759,7 @@
                 data-testid="paper-spelling"
                 data-list={spelt?.list ?? ""}
                 aria-pressed={editing.spelling}
-                title={spellingWords(editing.spelling, spelt, unfetched)}
+                title={spellingWords(editing.spelling, spelt, unfetched, offline.newer)}
                 onclick={() => chooseEditing("spelling", !editing.spelling)}>Spelling</button
               >
             {/if}
@@ -818,8 +846,21 @@
                   aria-label="How much of Typst has been fetched"
                 ></progress>
               {:else if fetching.state === "failed"}
-                <button class="word strong" onclick={() => workspace.fetchPaper()}>Try again</button
-                >
+                {#if mendOf(fetching) === "load-again"}
+                  <button class="word strong" onclick={() => void loadAgain()}>Load again</button>
+                {:else}
+                  <button class="word strong" onclick={() => workspace.fetchPaper()}
+                    >Try again</button
+                  >
+                {/if}
+                {#if particularsOf(fetching) !== null}
+                  <!-- What the server answered, for whoever is asked to report it: out of the
+                       sentence, and closed until it is opened. -->
+                  <details class="particulars" data-testid="paper-fetch-details">
+                    <summary>Details</summary>
+                    <p>{particularsOf(fetching)}</p>
+                  </details>
+                {/if}
               {/if}
             {:else}
               {#if live.failed !== null}
@@ -923,7 +964,7 @@
           </div>
           <p class="typst" role="note" aria-live="polite" data-testid="paper-typst">
             {#if fetching.state !== "ready"}
-              {fetchingWords(fetching, PAPER_TRAVELS)}
+              {fetchingWords(fetching, PAPER_TRAVELS, lasting)}
             {:else if outcome === null}
               Typst {fetching.typst} · setting the paper…
             {:else}
@@ -1136,6 +1177,23 @@
     display: block;
     height: 6px;
     width: min(100%, 320px);
+  }
+  .particulars {
+    color: var(--ink-3);
+    font-size: calc(13px * var(--ui-scale, 1));
+    margin-top: 10px;
+  }
+  .particulars summary {
+    cursor: pointer;
+    width: fit-content;
+  }
+  .particulars summary:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .particulars p {
+    margin: 4px 0 0;
+    overflow-wrap: anywhere;
   }
   .standing {
     color: var(--ink-2);

@@ -87,9 +87,14 @@ function notKept(request, status, said, more = {}) {
  * A built file as the host has it, whole. No built file is a page, so a page in answer to a
  * built file's address is the host's own page in place of a file it does not hold there: it
  * is never passed on, and the answer is "not yet", not to be kept, with a time to ask again
- * (the loading screen's **Try again** fetches the engine afresh; the page says of a script
- * that did not arrive that it can be loaded again). Whatever else the host answers that is not
- * the file (not found, a fault of its own) is passed on by its status, and not to be kept.
+ * (the page says of a script that did not arrive that it can be loaded again). From release
+ * 0.4, step 24a, the app and the keeper ask again of themselves after that time, for half a
+ * minute at most (`src/app/again.ts`, `tools/keeper.js`). The name asked for may as well be
+ * a file of a release this function no longer serves as one of a release it does not serve
+ * yet, and nothing here can tell the two apart: the window can, which knows whether its
+ * browser has kept a newer release than its own, and then offers to load it. Whatever else
+ * the host answers that is not the file (not found, a fault of its own) is passed on by its
+ * status, and not to be kept.
  */
 async function asBuilt(request, env) {
   const answer = await env.ASSETS.fetch(request);

@@ -546,7 +546,7 @@
     {#if workspace.views.active === SETTINGS}
       <SettingsPlace {workspace} {projects} {lasting} {keeping} />
     {:else}
-      <MarginPane {workspace} />
+      <MarginPane {workspace} {lasting} />
     {/if}
   </div>
 </div>

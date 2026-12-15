@@ -28,7 +28,20 @@
   import { FACTS, megabytes } from "./facts";
   import FrontBar from "./FrontBar.svelte";
   import NetworkNote from "./NetworkNote.svelte";
-  import { came, glided, marked, reached, type Came, type State } from "./start";
+  import { arrived as arrivedFile, FetchError } from "../paper/fetching";
+  import { askAgain } from "./again";
+  import { askingOfApp } from "./offline.svelte";
+  import {
+    ASKING_AGAIN,
+    came,
+    glided,
+    marked,
+    problemOf,
+    reached,
+    type Came,
+    type Problem,
+    type State,
+  } from "./start";
   import { ENGINE, ENGINE_BYTES, ENGINE_SHA256, VERSION, shown as versionShown } from "./version";
 
   let { engine, onopen }: { engine: Engine; onopen: () => void } = $props();
@@ -37,7 +50,9 @@
   let checking = $state<State>("waiting");
   let starting = $state<State>("waiting");
   let received = $state(0);
-  let problem = $state("");
+  let problem = $state<Problem | null>(null);
+  /** The host said that the engine is not there yet, and it is being asked for again (step 24a). */
+  let again = $state(false);
 
   /** How much of the engine has come, of a hundred; none known before the worker is built. */
   const share = $derived(
@@ -91,10 +106,19 @@
 
   /** The engine's file, fetched as it comes, so that its progress can be shown. */
   async function fetched(): Promise<Uint8Array<ArrayBuffer>> {
-    const answer = await fetch(engineUrl);
-    if (!answer.ok || answer.body === null) {
-      throw new Error(`the engine could not be fetched: the host answered ${answer.status}`);
-    }
+    // An engine the host says is not there yet is asked for again, for a bounded time, unless
+    // the browser keeps a newer release than this page's (release 0.4, step 24a).
+    const app = askingOfApp();
+    const answer = await arrivedFile(
+      "the engine",
+      askAgain(() => fetch(engineUrl), {
+        ...app,
+        waiting: (is) => {
+          again = is;
+          app.waiting?.(is);
+        },
+      }),
+    );
     const reader = answer.body.getReader();
     const chunks: Uint8Array[] = [];
     for (;;) {
@@ -119,7 +143,8 @@
   }
 
   async function begin(): Promise<void> {
-    problem = "";
+    problem = null;
+    again = false;
     received = 0;
     arrived = null;
     checking = "waiting";
@@ -135,8 +160,9 @@
           .map((byte) => byte.toString(16).padStart(2, "0"))
           .join("");
         if (hex !== ENGINE_SHA256) {
-          throw new Error(
+          throw new FetchError(
             "the engine fetched is not the one this release was built with: its digest differs",
+            "wrong",
           );
         }
       }
@@ -145,7 +171,7 @@
       await engine.start();
       starting = "done";
     } catch (error) {
-      problem = (error as Error).message;
+      problem = problemOf(error);
       for (const step of ["fetching", "checking", "starting"] as const) {
         const now = { fetching, checking, starting }[step];
         if (now === "going") {
@@ -251,9 +277,11 @@
             <span data-testid="step-fetch-how" data-reckoned={travels}>{first}</span>
           </div>
           <em
-            >{shown.fetching === "going" && fetching === "going" && share !== null
-              ? `${share} %`
-              : said[shown.fetching]}</em
+            >{again
+              ? "asking again…"
+              : shown.fetching === "going" && fetching === "going" && share !== null
+                ? `${share} %`
+                : said[shown.fetching]}</em
           >
         </li>
         <li class={shown.checking} data-testid="step-check">
@@ -285,10 +313,26 @@
           >
         </li>
       </ol>
-      {#if problem}
+      {#if again}
+        <p class="asking" role="status" data-testid="start-asking-again">{ASKING_AGAIN}</p>
+      {/if}
+      {#if problem !== null}
         <p class="problem" role="alert">
-          {problem}. <button class="word" onclick={() => void begin()}>Try again</button>
+          {problem.words}.
+          {#if problem.mend === "load-again"}
+            <button class="word" onclick={() => window.location.reload()}>Load again</button>
+          {:else}
+            <button class="word" onclick={() => void begin()}>Try again</button>
+          {/if}
         </p>
+        {#if problem.particulars !== null}
+          <!-- What the server answered, for whoever is asked to report it: out of the
+               sentence, and closed until it is opened. -->
+          <details class="particulars" data-testid="start-fetch-details">
+            <summary>Details</summary>
+            <p>{problem.particulars}</p>
+          </details>
+        {/if}
       {/if}
       {#if FACTS !== null}
         <!-- Three lines of script and what the engine this release carries prints for them:
@@ -572,6 +616,30 @@
     font-size: calc(13.5px * var(--ui-scale, 1));
     margin: 0;
     padding: 12px 18px;
+  }
+  .asking {
+    border-top: 1px solid var(--line);
+    color: var(--ink-2);
+    font-size: calc(13.5px * var(--ui-scale, 1));
+    margin: 0;
+    padding: 12px 18px;
+  }
+  .particulars {
+    color: var(--ink-3);
+    font-size: calc(13px * var(--ui-scale, 1));
+    padding: 0 18px 12px;
+  }
+  .particulars summary {
+    cursor: pointer;
+    width: fit-content;
+  }
+  .particulars summary:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .particulars p {
+    margin: 4px 0 0;
+    overflow-wrap: anywhere;
   }
   .word {
     background: none;

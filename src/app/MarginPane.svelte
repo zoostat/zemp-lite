@@ -39,7 +39,14 @@
   import { BlockType, EditorView } from "@codemirror/view";
   import { followBy } from "./follow";
 
-  let { workspace }: { workspace: Workspace } = $props();
+  let {
+    workspace,
+    lasting = true,
+  }: {
+    workspace: Workspace;
+    /** Whether the browser keeps projects after the page is loaded again, which Paper says of a newer release. */
+    lasting?: boolean;
+  } = $props();
 
   // The margin editor shows the file of the tab shown, or the script Run runs where no tab is open.
   const path = $derived(workspace.activePath ?? workspace.scriptPath);
@@ -388,7 +395,7 @@
 {:else if workspace.views.active === HELP}
   <HelpPlace {workspace} />
 {:else if workspace.views.active === PAPER}
-  <PaperPlace {workspace} />
+  <PaperPlace {workspace} {lasting} />
 {:else}
   {#snippet project()}
     <ProjectTree {workspace} />

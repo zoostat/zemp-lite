@@ -25,7 +25,7 @@
   import { SCRATCH } from "../project/projects";
   import { fetchNotice } from "../paper/words/lists";
   import { keptWords as appWords, withoutTheApp } from "./offline";
-  import { keptBytes, offline } from "./offline.svelte";
+  import { keptBytes, lookForNewer, offline } from "./offline.svelte";
   import { sizeOf, usedOf } from "./projects-list";
   import { ENGINE, VERSION, shown } from "./version";
   import type { Workspace } from "./workspace-state.svelte";
@@ -55,6 +55,8 @@
     try {
       notice = await fetchNotice();
     } catch {
+      // The file may be one the host no longer has: a newer release is looked for (step 24a).
+      void lookForNewer();
       notice = "The notice could not be fetched. It is asked for again when this is pressed.";
     }
   }

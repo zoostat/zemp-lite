@@ -33,6 +33,8 @@ export class Papers {
   #here = false;
   /** Who hears how far the fetching ahead has gone: a paper opened while it goes on. */
   #heard: ((progress: Progress) => void) | null = null;
+  /** How far the fetching ahead last said it had gone, for whoever begins to hear of it then. */
+  #said: Progress | null = null;
 
   constructor(
     load: Load = async (tell) => (await import("./browser")).loadPaper(tell),
@@ -85,7 +87,10 @@ export class Papers {
           () => true,
           () => false,
         );
-      this.#ahead = this.#fetchAhead((progress) => this.#heard?.(progress)).then(
+      this.#ahead = this.#fetchAhead((progress) => {
+        this.#said = progress;
+        this.#heard?.(progress);
+      }).then(
         () => (this.#here = true),
         () => false,
       );
@@ -106,6 +111,9 @@ export class Papers {
       const fetched = async (): Promise<PaperModule> => {
         if (ahead !== null && !this.#here) {
           this.#heard = tell ?? null;
+          // Where it stands now is told at once: a file being asked for again says nothing
+          // more until it comes (release 0.4, step 24a).
+          if (this.#said !== null) tell?.(this.#said);
           try {
             await ahead;
           } finally {

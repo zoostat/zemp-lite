@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   MATHEMATICS,
   fetchingWords,
+  type Fetching,
+  mendOf,
+  particularsOf,
   fileNamed,
   isPaper,
   lineNaming,
@@ -17,6 +20,7 @@ import {
   toldOf,
   wordsOf,
 } from "./place";
+import type { Why } from "./fetching";
 
 const file = (path: string) => ({ kind: "file" as const, path });
 const folder = (path: string, children: ReturnType<typeof file>[]) => ({
@@ -122,9 +126,52 @@ describe("what the page's pane says of Typst", () => {
     expect(fetchingWords({ state: "ready", typst: "0.15.1" }, 7_531_100)).toBe(
       "Typst 0.15.1 is ready.",
     );
-    expect(fetchingWords({ state: "failed", message: "the host answered 503" }, 7_531_100)).toBe(
-      "Typst could not be fetched: the host answered 503",
+    // A fault that is not of the fetching (Typst came and could not be started) by its own words.
+    const started: Fetching = { state: "failed", message: "the worker could not be started" };
+    expect(fetchingWords(started, 7_531_100)).toBe(
+      "Typst could not be fetched: the worker could not be started",
     );
+    expect(mendOf(started)).toBe("try-again");
+    expect(particularsOf(started)).toBeNull();
+  });
+
+  it("says that a file the server did not send is being asked for again, while it is", () => {
+    const again = { received: 0, of: 7_531_100, files: 0, among: 10, again: true };
+    expect(fetchingWords({ state: "fetching", progress: again }, 7_531_100)).toBe(
+      "The server did not send Typst just now. Asking again, for up to half a minute.",
+    );
+    expect(mendOf({ state: "fetching", progress: again })).toBeNull();
+    expect(particularsOf({ state: "fetching", progress: again })).toBeNull();
+  });
+
+  it("says in plain words why Typst did not come and what to do, the server's answer kept apart", () => {
+    const particulars = "zemp_paper_bg.wasm: the server answered 503, asked 7 times";
+    const failed = (why: Why): Fetching => ({ state: "failed", message: particulars, why });
+    const words = (why: Why) => fetchingWords(failed(why), 7_531_100);
+    expect(words("not-yet")).toBe("Typst could not be fetched just now. Try again in a minute.");
+    expect(words("updated")).toBe(
+      "Zemp Lite was updated while this window was open, and the server no longer has this window's Typst. Load the page again to use the new version. Your work is kept in this browser.",
+    );
+    // In a browser that keeps a project only for the life of the page (a private window), the
+    // reader is told to export first: loading the page again would lose the project.
+    expect(fetchingWords(failed("updated"), 7_531_100, false)).toBe(
+      "Zemp Lite was updated while this window was open, and the server no longer has this window's Typst. This browser keeps a project only until the page is loaded again. Export the project first, then load the page again.",
+    );
+    // Nothing else the pane says depends on it.
+    expect(fetchingWords(failed("not-yet"), 7_531_100, false)).toBe(words("not-yet"));
+    expect(words("refused")).toBe("Typst could not be fetched. Try again.");
+    expect(words("no-answer")).toBe(
+      "Typst could not be fetched, because nothing answered. Check the network, then try again.",
+    );
+    expect(words("wrong")).toBe(
+      "Typst could not be fetched: what came was not the file of this version. Try again.",
+    );
+    for (const why of ["not-yet", "updated", "refused", "no-answer", "wrong"] as const) {
+      // No status and no file's name in what a reader is told; both in the particulars.
+      expect(words(why)).not.toMatch(/\d{3}|wasm|host/);
+      expect(particularsOf(failed(why))).toBe(particulars);
+      expect(mendOf(failed(why))).toBe(why === "updated" ? "load-again" : "try-again");
+    }
   });
 });
 

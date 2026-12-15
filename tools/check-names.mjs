@@ -21,6 +21,7 @@ export const GOING = [
   "Opening",
   "drawing",
   "asking the engine",
+  "asking again",
   "setting the paper",
   "setting again",
 ];
