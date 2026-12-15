@@ -132,7 +132,10 @@ describe("what the screen says where the engine did not start", () => {
     expect(problemOf(new FetchError(particulars, "wrong")).words).toBe(
       "The engine could not be fetched: what came was not the engine of this version",
     );
-    for (const why of ["not-yet", "updated", "refused", "no-answer", "wrong"] as const) {
+    expect(problemOf(new FetchError(particulars, "stopped")).words).toBe(
+      "The engine stopped arriving before all of it had come",
+    );
+    for (const why of ["not-yet", "updated", "refused", "no-answer", "stopped", "wrong"] as const) {
       const problem = problemOf(new FetchError(particulars, why));
       expect(problem.words).not.toMatch(/\d{3}|wasm|host/);
       expect(problem.particulars).toBe(particulars);

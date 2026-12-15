@@ -144,6 +144,8 @@ describe("what the page's pane says of Typst", () => {
     expect(particularsOf({ state: "fetching", progress: again })).toBeNull();
   });
 
+  const ALL = ["not-yet", "updated", "refused", "no-answer", "stopped", "wrong"] as const;
+
   it("says in plain words why Typst did not come and what to do, the server's answer kept apart", () => {
     const particulars = "zemp_paper_bg.wasm: the server answered 503, asked 7 times";
     const failed = (why: Why): Fetching => ({ state: "failed", message: particulars, why });
@@ -166,7 +168,8 @@ describe("what the page's pane says of Typst", () => {
     expect(words("wrong")).toBe(
       "Typst could not be fetched: what came was not the file of this version. Try again.",
     );
-    for (const why of ["not-yet", "updated", "refused", "no-answer", "wrong"] as const) {
+    expect(words("stopped")).toBe("Typst stopped arriving before all of it had come. Try again.");
+    for (const why of ALL) {
       // No status and no file's name in what a reader is told; both in the particulars.
       expect(words(why)).not.toMatch(/\d{3}|wasm|host/);
       expect(particularsOf(failed(why))).toBe(particulars);

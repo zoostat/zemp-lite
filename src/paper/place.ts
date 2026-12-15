@@ -139,6 +139,7 @@ const FAILED: Record<Why, string> = {
   refused: "Typst could not be fetched. Try again.",
   "no-answer":
     "Typst could not be fetched, because nothing answered. Check the network, then try again.",
+  stopped: "Typst stopped arriving before all of it had come. Try again.",
   wrong: "Typst could not be fetched: what came was not the file of this version. Try again.",
 };
 

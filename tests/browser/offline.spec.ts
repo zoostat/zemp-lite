@@ -660,13 +660,19 @@ test.describe("a file the host does not have, in a browser saving data, where a 
     if (await scratch.isVisible()) await press(scratch);
     await expect(page.getByRole("status")).toHaveText(READY);
     await press(places(page).getByRole("button", { name: "Paper" }));
+    // The place opens the paper it had open, once it has read what the project keeps of the
+    // view; until then it may say for a moment that no paper is open (seen at GitHub's check,
+    // where the paper was open and set an instant after). So the paper is waited for, and
+    // pressed in the list only where the place goes on offering it.
     const none = page.getByRole("region", { name: "No paper is open" });
     const source = page.getByRole("textbox", { name: "The paper's source" });
-    await expect(none.or(source)).toBeVisible();
-    if (await none.isVisible()) {
-      await press(none.getByRole("button", { name: `paper/${name}.typ` }));
-    }
-    await expect(source).toBeVisible();
+    const listed = none.getByRole("button", { name: `paper/${name}.typ` });
+    await expect(async () => {
+      if (!(await source.isVisible()) && (await listed.isVisible())) {
+        await listed.click({ timeout: 2000 });
+      }
+      await expect(source).toBeVisible({ timeout: 2000 });
+    }).toPass({ timeout: 30_000 });
   }
 
   /** A newer release whose Typst is another file: the old one is no longer at the host. */

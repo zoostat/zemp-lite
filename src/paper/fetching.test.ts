@@ -68,6 +68,31 @@ const late = (through: Get, url: string, times: number, after = "2"): Get => {
   };
 };
 
+/** A host one of whose files sends three bytes and no more, the first `times` it is asked. */
+const stopping = (through: Get, url: string, times: number): Get => {
+  let asked = 0;
+  return async (wanted) => {
+    const answer = await through(wanted);
+    if (wanted !== url) return answer;
+    asked += 1;
+    if (asked > times || answer.body === null) return answer;
+    const reader = answer.body.getReader();
+    let sent = false;
+    return {
+      ...answer,
+      body: new ReadableStream<Uint8Array>({
+        async pull(controller) {
+          if (sent) return new Promise<void>(() => {});
+          sent = true;
+          const { value } = await reader.read();
+          if (value !== undefined) controller.enqueue(value);
+          return undefined;
+        },
+      }),
+    };
+  };
+};
+
 /** Why a fetching failed. */
 const whyOf = (failing: Promise<unknown>): Promise<Why | null> =>
   failing.then(
@@ -201,6 +226,48 @@ describe("the Paper module fetched the first time a paper is opened", () => {
     expect(await whyOf(failing)).toBe("updated");
     expect(asked).toEqual(["/module.wasm"]);
     expect(time.waited()).toBe(0);
+  });
+
+  it("asks afresh for a file that began to come and stopped, says so meanwhile, and fetches it: no failure", async () => {
+    const wanted = await carried(files);
+    const asked: string[] = [];
+    const told: Progress[] = [];
+    const got = await fetchAll(
+      wanted,
+      stopping(host(files, asked), "/module.wasm", 1),
+      (progress) => told.push({ ...progress }),
+      undefined,
+      { stoppedAfter: 20 },
+    );
+    expect(got.map((one) => new TextDecoder().decode(one))).toEqual([
+      "the module, whole",
+      "a font",
+    ]);
+    expect(asked).toEqual(["/module.wasm", "/module.wasm", "/font.otf"]);
+    // Three bytes came and no more: the file is asked for from its beginning, the bar back
+    // where the file began, and the asking again said until the file comes.
+    const again = told.findIndex((one) => one.again === true);
+    expect(told[again - 1]).toEqual({ received: 3, of: 23, files: 0, among: 2 });
+    expect(told[again]).toEqual({ received: 0, of: 23, files: 0, among: 2, again: true });
+    expect(told.slice(again + 1).some((one) => one.again === true)).toBe(false);
+    expect(told.at(-1)).toEqual({ received: 23, of: 23, files: 2, among: 2 });
+  });
+
+  it("gives up on a file that stops every time, after it was asked for afresh twice", async () => {
+    const wanted = await carried(files);
+    const asked: string[] = [];
+    const failing = fetchAll(
+      wanted,
+      stopping(host(files, asked), "/font.otf", Infinity),
+      undefined,
+      undefined,
+      { stoppedAfter: 20 },
+    );
+    await expect(failing).rejects.toThrow(
+      new FetchError("font.otf: stopped arriving after 3 bytes, asked 3 times", "stopped"),
+    );
+    expect(await whyOf(failing)).toBe("stopped");
+    expect(asked).toEqual(["/module.wasm", "/font.otf", "/font.otf", "/font.otf"]);
   });
 
   it("says that nothing answered where the asking itself fails, and does not ask again", async () => {

@@ -107,6 +107,7 @@ const NOT_FETCHED: Record<Why, string> = {
   refused: "The engine could not be fetched",
   "no-answer":
     "The engine could not be fetched, because nothing answered. Check the network, then try again",
+  stopped: "The engine stopped arriving before all of it had come",
   wrong: "The engine could not be fetched: what came was not the engine of this version",
 };
 

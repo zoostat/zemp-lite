@@ -45,9 +45,10 @@ export type Get = (url: string) => Promise<{
  * Why a file did not come: the host went on answering "not yet" (`not-yet`); it answered so
  * and the browser keeps a newer release than this window's, so the file is one the host no
  * longer has (`updated`); it refused in another way (`refused`); nothing answered, as with no
- * network (`no-answer`); or what came was not the file of this release (`wrong`).
+ * network (`no-answer`); the file began to come and stopped (`stopped`); or what came was
+ * not the file of this release (`wrong`).
  */
-export type Why = "not-yet" | "updated" | "refused" | "no-answer" | "wrong";
+export type Why = "not-yet" | "updated" | "refused" | "no-answer" | "stopped" | "wrong";
 
 /**
  * A file could not be fetched, or was not the file of this release. Its message is the
@@ -98,10 +99,37 @@ const hex = (digest: ArrayBuffer) =>
   [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 
 /**
+ * How long a file that is coming may send nothing before it is taken to have stopped, in
+ * milliseconds, and how many times a file that stopped is asked for afresh. A file was seen to
+ * stop part of the way and never go on (WebKit, through the keeper, at GitHub's check of
+ * release 0.4, step 24a): the pane then stood at "55%" with nothing to press.
+ */
+export const STOPPED_AFTER = 20_000;
+export const AFRESH = 2;
+
+const STOPPED = Symbol("stopped");
+
+/** What is being read, or `STOPPED` where nothing comes of it in `ms`. */
+function unlessStopped<T>(reading: Promise<T>, ms: number): Promise<T | typeof STOPPED> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<typeof STOPPED>((done) => {
+    timer = setTimeout(() => done(STOPPED), ms);
+  });
+  return Promise.race([reading, late]).finally(() => clearTimeout(timer));
+}
+
+/** How the files are fetched: how one is asked for again, and how long one may send nothing. */
+export interface Fetching extends Asking {
+  /** `STOPPED_AFTER` where none is given. */
+  stoppedAfter?: number;
+}
+
+/**
  * Fetch the files, in order, telling how far it has gone after each piece received. Each
  * file's bytes, in the order given. A file the host answers "not yet" for is asked for again
- * (`how`; `tell` hears of it). Throws a `FetchError` where the host does not send a file, or
- * sends one whose digest is not the build's.
+ * (`how`; `tell` hears of it), and so is one that begins to come and stops. Throws a
+ * `FetchError` where the host does not send a file, or sends one whose digest is not the
+ * build's.
  */
 export async function fetchAll(
   files: Carried[],
@@ -109,35 +137,55 @@ export async function fetchAll(
   tell: (progress: Progress) => void = () => {},
   digest: (bytes: Uint8Array<ArrayBuffer>) => Promise<ArrayBuffer> = (bytes) =>
     crypto.subtle.digest("SHA-256", bytes),
-  how: Asking = {},
+  how: Fetching = {},
 ): Promise<Uint8Array<ArrayBuffer>[]> {
   const of = files.reduce((sum, file) => sum + (file.bytes ?? 0), 0);
+  const stoppedAfter = how.stoppedAfter ?? STOPPED_AFTER;
   let before = 0;
   const all: Uint8Array<ArrayBuffer>[] = [];
   tell({ received: 0, of, files: 0, among: files.length });
   for (const [index, file] of files.entries()) {
-    const answer = await arrived(
-      file.name,
-      askAgain(() => get(file.url), {
-        ...how,
-        waiting: (is) => {
-          const here = { received: before, of, files: index, among: files.length };
-          tell(is ? { ...here, again: true } : here);
-          how.waiting?.(is);
-        },
-      }),
-    );
-    const reader = answer.body.getReader();
-    const chunks: Uint8Array[] = [];
-    let received = 0;
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      chunks.push(value);
-      received += value.length;
-      // Never more than the file is said to hold: the bar does not pass its end.
-      const counted = file.bytes === null ? 0 : Math.min(received, file.bytes);
-      tell({ received: before + counted, of, files: index, among: files.length });
+    const here = { received: before, of, files: index, among: files.length };
+    let chunks: Uint8Array[];
+    let received: number;
+    for (let asked = 1; ; asked += 1) {
+      const answer = await arrived(
+        file.name,
+        askAgain(() => get(file.url), {
+          ...how,
+          waiting: (is) => {
+            tell(is ? { ...here, again: true } : here);
+            how.waiting?.(is);
+          },
+        }),
+      );
+      const reader = answer.body.getReader();
+      chunks = [];
+      received = 0;
+      let stopped = false;
+      for (;;) {
+        const next = await unlessStopped(reader.read(), stoppedAfter);
+        if (next === STOPPED) {
+          stopped = true;
+          void reader.cancel().catch(() => {});
+          break;
+        }
+        if (next.done) break;
+        chunks.push(next.value);
+        received += next.value.length;
+        // Never more than the file is said to hold: the bar does not pass its end.
+        const counted = file.bytes === null ? 0 : Math.min(received, file.bytes);
+        tell({ received: before + counted, of, files: index, among: files.length });
+      }
+      if (!stopped) break;
+      if (asked > AFRESH) {
+        throw new FetchError(
+          `${file.name}: stopped arriving after ${received} bytes, asked ${asked} times`,
+          "stopped",
+        );
+      }
+      // It is asked for afresh, from its beginning: the bar goes back to where the file began.
+      tell({ ...here, again: true });
     }
     const whole = new Uint8Array(new ArrayBuffer(received));
     let at = 0;
