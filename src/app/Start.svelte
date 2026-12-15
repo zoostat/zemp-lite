@@ -238,7 +238,8 @@
         <li>
           <b>Runs here</b>
           <span
-            >The engine runs in this browser; your scripts and data are never sent anywhere.</span
+            >The engine runs in this browser, and your scripts and data are never sent anywhere.
+            Once loaded, it works with no network.</span
           >
         </li>
         <li>
@@ -384,7 +385,8 @@
     display: grid;
     flex: 1 0 auto;
     gap: 56px;
-    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    /* The card is never narrower than the example's print, which is never broken (below). */
+    grid-template-columns: minmax(0, 1.05fr) minmax(min-content, 1fr);
     margin: 0 auto;
     max-width: 1440px;
     padding: 24px 56px 32px;
@@ -663,17 +665,20 @@
     margin-bottom: 6px;
     text-transform: uppercase;
   }
-  /* The three lines fit the card at every width the page is laid out for; were a window
-     narrower still, a line would be broken, not cut. */
+  /* The script and its print are whole in the card at every width the page is laid out for:
+     the print, a regression's table, sets the card's least width and is never broken (open
+     decision #247, K6). Were a window narrower still, a line would be broken, not cut. */
   .peek pre {
-    font-size: calc(13px * var(--ui-scale, 1));
-    line-height: 1.6;
+    font-size: calc(12.5px * var(--ui-scale, 1));
+    line-height: 1.5;
     margin: 0;
     overflow-wrap: anywhere;
     white-space: pre-wrap;
   }
   .peek .printed {
     color: var(--ink-2);
+    overflow-wrap: normal;
+    white-space: pre;
   }
   .bottom {
     align-items: center;
@@ -708,11 +713,34 @@
     }
   }
   @media (max-width: 1100px) {
+    .start-main {
+      gap: 28px;
+      padding: 8px 28px 16px;
+    }
     h1 {
-      font-size: 50px;
+      font-size: 44px;
+      margin-bottom: 14px;
+    }
+    .go {
+      margin-bottom: 20px;
+    }
+    /* The facts one under another, the narrower column beside the example's card; spaced a
+       little closer, so that the page still keeps to one screen of 1,024 by 768. */
+    .facts {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .facts li {
+      padding: 10px 0 0;
     }
     .lede {
       font-size: calc(17px * var(--ui-scale, 1));
+      margin-bottom: 20px;
+    }
+  }
+  @media (max-width: 900px) {
+    .peek .printed {
+      overflow-wrap: anywhere;
+      white-space: pre-wrap;
     }
   }
 </style>

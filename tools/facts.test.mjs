@@ -97,13 +97,24 @@ test("the front page's example is the kept script, and its print is what this en
   // The script as it is kept: three lines, the last of which prints.
   assert.equal(example.script, script.trimEnd());
   assert.equal(example.script.split("\n").length, 3);
-  // The print: run again here, the engine gives the same, and it is one coefficient.
+  // The print: run again here, the engine gives the same, and it is a regression's whole
+  // table (open decision #247, K6): the model, its standard errors, its rows and its fit.
   const project = new engine.Project("again");
   const done = JSON.parse(project.run("scripts/main.zeff", script, 0));
   project.free();
   assert.equal(done.exit_code, 0);
   assert.equal(example.printed, done.stdout.trimEnd());
-  assert.match(example.printed, /^0\.\d+$/);
+  const rows = example.printed.split("\n");
+  assert.equal(rows[0], "reg · log(wage) ~ educ + exper");
+  assert.ok(rows.includes("standard errors: robust (HC1)"));
+  for (const term of ["(intercept)", "educ", "exper"]) {
+    assert.ok(
+      rows.some((row) => row.trimStart().startsWith(`${term} `)),
+      `no row for ${term}`,
+    );
+  }
+  assert.match(rows.at(-1), /^R² 0\.\d+ · adjusted R² 0\.\d+$/);
+  assert.equal(done.stderr, "", "the example says nothing beside its print");
   // The tool gives the build the same.
   const ran = spawnSync(process.execPath, [at("tools", "facts.mjs")], { encoding: "utf8" });
   assert.deepEqual(JSON.parse(ran.stdout).example, example);

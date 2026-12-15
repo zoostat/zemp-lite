@@ -396,7 +396,7 @@ test("the page: the headline with its last words in the accent, its line, three 
   // The three facts, side by side under the button.
   const facts3 = page.getByRole("list", { name: "What Zemp Lite promises" }).getByRole("listitem");
   await expect(facts3).toHaveText([
-    "Runs here The engine runs in this browser; your scripts and data are never sent anywhere.",
+    "Runs here The engine runs in this browser, and your scripts and data are never sent anywhere. Once loaded, it works with no network.",
     "Stays here Projects live in this browser until you export them.",
     "No account Nothing to sign up for; open the page and start.",
   ]);
@@ -440,6 +440,46 @@ test("the page: the headline with its last words in the accent, its line, three 
       };
     });
     expect(over, `the page at ${width} by ${height}`).toEqual({ down: 0, across: 0 });
+  }
+});
+
+// Release 0.4, step 25 (open decision #247, K6): the example is a short regression whose
+// whole print is in the card, no line of it broken or cut, and the card whole on a screen of
+// 1,024 by 768; at the other widths the page is laid out for, the print is whole too.
+test("the example's print, a regression's table, is whole in the card, and the card whole at 1,024 by 768", async ({
+  page,
+}) => {
+  const built = facts().example;
+  const rows = built.printed.split("\n");
+  expect(rows[0]).toBe("reg · log(wage) ~ educ + exper");
+  expect(rows.length).toBeGreaterThanOrEqual(8);
+  for (const [width, height] of [
+    [1024, 768],
+    [1000, 768],
+    [1280, 800],
+    [1440, 900],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/");
+    await expect(open(page)).toBeEnabled({ timeout: 30_000 });
+    const printedBlock = page.getByTestId("start-example-printed");
+    expect(await printedBlock.evaluate((node) => node.textContent)).toBe(built.printed);
+    // Each line of the print on one line of the card: as many lines drawn as printed, and
+    // nothing hidden at the side.
+    const drawn = await printedBlock.evaluate((node) => ({
+      lines: Math.round(
+        node.getBoundingClientRect().height / Number.parseFloat(getComputedStyle(node).lineHeight),
+      ),
+      across: node.scrollWidth - node.clientWidth,
+    }));
+    expect(drawn, `the print at ${width}`).toEqual({ lines: rows.length, across: 0 });
+    // The card within the window, as the page opens: nothing of it to scroll to.
+    const card = await page.getByRole("region", { name: "Starting the engine" }).boundingBox();
+    expect(card!.y, `the card's top at ${width}`).toBeGreaterThanOrEqual(0);
+    expect(card!.x + card!.width, `the card's right at ${width}`).toBeLessThanOrEqual(width);
+    if (width === 1024) {
+      expect(card!.y + card!.height, `the card's foot at ${width}`).toBeLessThanOrEqual(height);
+    }
   }
 });
 
