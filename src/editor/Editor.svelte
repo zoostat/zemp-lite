@@ -40,7 +40,15 @@
   import { saidAtLines, showSaid, type SaidAt } from "./said";
   import { openSearchPanel } from "@codemirror/search";
   import type { Piece } from "../paper/bar";
-  import { finding, showKey, writePiece, writtenShade } from "./paper";
+  import {
+    finding,
+    markMisspelt,
+    showKey,
+    spellingMarks,
+    writePiece,
+    writtenShade,
+    type Misspelt,
+  } from "./paper";
   import { afterLast, nextStatement } from "./statement-at";
   import { typedOverLines } from "./typed-over";
 
@@ -172,6 +180,17 @@
   /** Write what **Insert ▾** chose, at the cursor or after its paragraph (`paper.ts`). */
   export function write(piece: Piece): void {
     if (view !== null) writePiece(view, piece);
+  }
+
+  /**
+   * Mark the misspelt words of a paper's text (**Spelling**): each from where to where in
+   * `text`, which is the text they were found in. Where the editor's text is no longer that
+   * one, nothing is marked: the words are found again for the text as it stands.
+   */
+  export function misspelt(text: string, words: readonly Misspelt[]): void {
+    if (view === null || !findable) return;
+    if (words.length > 0 && view.state.doc.toString() !== text) return;
+    markMisspelt(view, words);
   }
 
   /** Give the editor the focus, its cursor where it was. */
@@ -477,6 +496,12 @@
       marginLeft: "4px",
       padding: "1px 8px",
     },
+    // A misspelt word of a paper's text (release 0.4, step 23).
+    ".cm-zemp-misspelt": {
+      textDecoration: "underline wavy var(--error)",
+      textDecorationSkipInk: "none",
+      textUnderlineOffset: "3px",
+    },
     // What Insert wrote, for a moment (release 0.4, step 22).
     ".cm-zemp-written": {
       backgroundColor: "var(--ok-soft)",
@@ -664,7 +689,7 @@
           readOnly ? [EditorState.readOnly.of(true)] : [],
           saidAtLines(),
           // A paper's source: Find with replace, what Insert writes shaded a moment, and ⌘J.
-          findable ? [finding(), writtenShade()] : [],
+          findable ? [finding(), writtenShade(), spellingMarks()] : [],
           onshow === undefined ? [] : showKey(onshow),
           look,
           // Completion: the engine's names for the place, in the list's own order.

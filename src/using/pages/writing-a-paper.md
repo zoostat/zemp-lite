@@ -1,6 +1,6 @@
 # Writing a paper
 
-Insert a heading, a table, a figure, a citation or a cross-reference from the bar over a paper's source; see its length and Typst's problems; find a line on the page, and find and replace in the source.
+Insert a heading, a table, a figure, a citation or a cross-reference from the bar over a paper's source; see its length and Typst's problems; find a line on the page, find and replace in the source, and have its spelling checked.
 
 ## Insert
 
@@ -21,3 +21,9 @@ Then Typst's problems: none, in green, or their count in red. Pressed, the count
 **Show in page**, or <kbd>⌘J</kbd>, brings the page to where the cursor's text is set and marks it for a moment; <kbd>⌘J</kbd> on the page goes back to the source, the cursor where it was.
 
 **Find**, or <kbd>⌘F</kbd>, finds in the source and replaces. **Wrap** puts a long line under itself; off, each line stays on one line and the source scrolls sideways. The choice is kept, and is also among the settings, under Editing.
+
+## Spelling
+
+**Spelling**, at the right of the bar, underlines the misspelt words of the text in red; pressed again, it stops. Only the text is read: never code, a label, a reference, a file's name or an equation. A word in capitals, as OLS, and a name with its capital, as Hausman, are let be, and a word is not marked while you are still typing it.
+
+The language is the one the paper names, as `#set text(lang: "en", region: "us")` for American English, and British English where it names none; in British English both organise and organize are right. Zemp Lite carries word lists for British and American English, with the words of statistics added to each. In a paper that names another language nothing is underlined, and resting on **Spelling** says so. The word list is fetched the first time Spelling wants it. The choice is kept, and is also among the settings, under Editing.

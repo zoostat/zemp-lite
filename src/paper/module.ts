@@ -4,7 +4,17 @@
 // source of a point on a page. The worker is apart from the engine's: a paper is set while a
 // script runs, and neither waits for the other.
 import type { WorkerLike } from "../engine/engine";
-import type { Figure, FromWorker, Heading, Place, Reply, Request, Setting, Spot } from "./messages";
+import type {
+  Figure,
+  FromWorker,
+  Heading,
+  Place,
+  Reply,
+  Request,
+  Setting,
+  Spelt,
+  Spot,
+} from "./messages";
 
 /** The module could not do what it was asked: the worker's own words, or how the worker failed. */
 export class PaperError extends Error {
@@ -163,6 +173,29 @@ export class PaperModule {
    */
   async spot(path: string, line: number, column: number): Promise<Spot[]> {
     return expect(await this.#ask({ type: "spot", path, line, column }), "spots").spots;
+  }
+
+  /**
+   * Give the worker a word list for Spelling, by its name: its two files as text, more words
+   * of the project's own, and whether its English is British. It stays while the worker does.
+   */
+  async words(
+    name: string,
+    files: { aff: string; dic: string; more: string },
+    british: boolean,
+  ): Promise<void> {
+    expect(await this.#ask({ type: "words", name, ...files, british }), "listed");
+  }
+
+  /** The misspelt words of a source's text, by the word list of that name, and its language. */
+  async spell(text: string, list: string): Promise<Spelt> {
+    const {
+      lang,
+      region,
+      list: by,
+      marks,
+    } = expect(await this.#ask({ type: "spell", text, list }), "spelt");
+    return { lang, region, list: by, marks };
   }
 
   /** End the worker, which returns its memory to the browser; the next use starts a new one. */

@@ -104,6 +104,19 @@ export interface Figure {
   y: number;
 }
 
+/**
+ * A source's text read for Spelling (release 0.4, step 23): the language the paper names
+ * (`#set text(lang:, region:)`, each `null` where it names none), the word list its words
+ * were judged by (`null` where the worker holds none of the name asked for), and each
+ * misspelt word, from where to where in the text.
+ */
+export interface Spelt {
+  lang: string | null;
+  region: string | null;
+  list: string | null;
+  marks: [number, number][];
+}
+
 /** A message the interface sends. Each carries an `id`, which its answer carries back. */
 export type Request =
   | { type: "font"; bytes: Uint8Array }
@@ -117,7 +130,9 @@ export type Request =
   | { type: "pdf"; created: number | null }
   | { type: "outline" }
   | { type: "click"; page: number; x: number; y: number }
-  | { type: "spot"; path: string; line: number; column: number };
+  | { type: "spot"; path: string; line: number; column: number }
+  | { type: "words"; name: string; aff: string; dic: string; more: string; british: boolean }
+  | { type: "spell"; text: string; list: string };
 
 /** An answer of the worker. */
 export type Reply =
@@ -138,6 +153,8 @@ export type Reply =
       column?: number | null;
     }
   | { type: "spots"; spots: Spot[] }
+  | { type: "listed"; name: string }
+  | ({ type: "spelt" } & Spelt)
   | { type: "error"; message: string };
 
 /** Everything the worker sends: that it is ready, once, and its answers. */

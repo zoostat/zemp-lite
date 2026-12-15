@@ -32,6 +32,7 @@ use typst_layout::PagedDocument;
 
 #[cfg(target_arch = "wasm32")]
 mod browser;
+pub mod spelling;
 
 /// The version of Typst this module is.
 pub const TYPST: &str = "0.15.1";

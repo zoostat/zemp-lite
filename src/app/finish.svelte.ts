@@ -14,7 +14,7 @@ export function usualSettings(): void {
   codeUsual();
   chooseTextSize("standard");
   closing.on = true;
-  for (const which of ["stay", "onKey", "runKey", "wrap"] as const) {
+  for (const which of ["stay", "onKey", "runKey", "wrap", "spelling"] as const) {
     chooseEditing(which, USUAL_EDITING[which]);
   }
   // Each choice above was kept as it was made; the browser now forgets them all.

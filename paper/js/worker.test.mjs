@@ -338,3 +338,73 @@ test("the sample paper's PDF with no time in it is the kept file, and with a tim
     "27c0f177d7f3e466f5ecac96eb34de4cab396e3c39e64b5f90bbf411c5254b28",
   );
 });
+
+// Spelling (release 0.4, step 23; open decision #303, point 5): a word list is given once,
+// by its name, and a source's misspelt words come back by their places. No paper need be open.
+const listed = (name) => {
+  const folder = path.resolve(here, "..", "..", "node_modules", name);
+  return {
+    aff: fs.readFileSync(path.join(folder, "index.aff"), "utf8"),
+    dic: fs.readFileSync(path.join(folder, "index.dic"), "utf8"),
+    more: fs.readFileSync(path.resolve(here, "..", "words", "statistics.txt"), "utf8"),
+  };
+};
+
+test("a text's misspelt words come back by their places, by the word list of its language", async (t) => {
+  const { worker, next } = started(t);
+  await next("ready");
+  const text =
+    '#set text(lang: "en", region: "gb")\n' +
+    "= Returns to schoolng <sec-retrns>\n\n" +
+    "This page estimtes the colour of a covariate, $alhpa$, in `cde` by @tbl-wge.\n";
+  const at = (word) => [text.indexOf(word), text.indexOf(word) + word.length];
+  // Before any list is given: the language, and nothing judged.
+  worker.postMessage({ type: "spell", id: 1, text, list: "en-GB" });
+  assert.deepEqual(await next("spelt"), {
+    type: "spelt",
+    id: 1,
+    lang: "en",
+    region: "gb",
+    list: null,
+    marks: [],
+  });
+  worker.postMessage({
+    type: "words",
+    id: 2,
+    name: "en-GB",
+    british: true,
+    ...listed("dictionary-en-gb"),
+  });
+  assert.deepEqual(await next("listed"), { type: "listed", id: 2, name: "en-GB" });
+  // The misspelt words of the text; never the label, the equation, the code or the reference.
+  worker.postMessage({ type: "spell", id: 3, text, list: "en-GB" });
+  assert.deepEqual(await next("spelt"), {
+    type: "spelt",
+    id: 3,
+    lang: "en",
+    region: "gb",
+    list: "en-GB",
+    marks: [at("schoolng"), at("estimtes")],
+  });
+  // The American list knows `color` and not `colour`; the British one, the reverse.
+  worker.postMessage({ type: "words", name: "en-US", british: false, ...listed("dictionary-en") });
+  await next("listed");
+  const both = "The colour and the color.";
+  worker.postMessage({ type: "spell", text: both, list: "en-US" });
+  assert.deepEqual((await next("spelt")).marks, [[4, 10]]);
+  worker.postMessage({ type: "spell", text: both, list: "en-GB" });
+  const british = await next("spelt");
+  assert.deepEqual(british.marks, [[19, 24]]);
+  assert.deepEqual([british.lang, british.region], [null, null]);
+  // Another file of the paper is in the language its main file names.
+  worker.postMessage({
+    type: "spell",
+    text: "Ein Kapitel.",
+    of: '#set text(lang: "de")',
+    list: "en-GB",
+  });
+  assert.equal((await next("spelt")).lang, "de");
+  // A list sent without its files is refused.
+  worker.postMessage({ type: "words", name: "en-GB", aff: "SET UTF-8" });
+  assert.equal((await next("error")).message, "a word list was sent without its name or its files");
+});

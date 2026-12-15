@@ -128,6 +128,10 @@ export const HELD: Record<string, Record<string, Held>> = {
       by: "word",
       why: "the label Insert gives a table of output/returns.typ (the browser test of the bar inserts it)",
     },
+    '#set text(lang: "en", region: "us")': {
+      by: "word",
+      why: "Typst's own rule for a paper's language, which Spelling reads (the browser test of Spelling writes it)",
+    },
   },
   "keyboard-shortcuts": {
     "Project: export": command,

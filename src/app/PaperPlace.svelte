@@ -32,6 +32,8 @@
     type Piece,
   } from "../paper/bar";
   import { entriesOf, labelsOf, named } from "../paper/references";
+  import { ableWords, check, spellingWords, unableWords, type Checked } from "../paper/spelling";
+  import { fetchList } from "../paper/words/lists";
   import { editing, chooseEditing } from "../theme/editing.svelte";
   import InsertMenu, { type Item } from "./InsertMenu.svelte";
   import { comesFrom, lackingWords } from "../paper/exports";
@@ -330,6 +332,72 @@
     ];
   });
 
+  // Spelling (release 0.4, step 23; open decision #303, point 5): the misspelt words of the
+  // paper's text, underlined in its source a short pause after the last key. The reading and
+  // the judging are the Paper module's; the word list of the paper's language is fetched the
+  // first time it is wanted. What comes back for a text since typed over is let go.
+  const SPELL_PAUSE = 400;
+  let spelt = $state<Checked | null>(null);
+  let unfetched = $state(false);
+  let spellAsked = 0;
+  $effect(() => {
+    const text = writingText;
+    const within = editor;
+    const papers = workspace.papers;
+    const on = editing.spelling && writing && fetching.state === "ready";
+    spellAsked += 1;
+    if (!on || papers === null || within === null) {
+      untrack(() => {
+        spelt = null;
+        unfetched = false;
+      });
+      within?.misspelt("", []);
+      return;
+    }
+    const mine = spellAsked;
+    const before = untrack(() => spelt);
+    const timer = setTimeout(
+      () => {
+        void papers
+          .module()
+          .then((module) => check(module, fetchList, text, before?.list ?? "en-GB"))
+          .then(
+            (found) => {
+              if (mine !== spellAsked) return;
+              spelt = found;
+              unfetched = false;
+              within.misspelt(text, found.marks);
+            },
+            () => {
+              if (mine !== spellAsked) return;
+              unfetched = true;
+              within.misspelt("", []);
+            },
+          );
+      },
+      before === null ? 0 : SPELL_PAUSE,
+    );
+    return () => clearTimeout(timer);
+  });
+  // Where Spelling is on and can underline nothing, the foot of the window says why, once;
+  // and when that has passed, the line, if it still stands there, gives way to one that holds.
+  const unable = $derived(editing.spelling ? unableWords(spelt, unfetched) : null);
+  let saidUnable: string | null = null;
+  $effect(() => {
+    const line = unable;
+    const on = editing.spelling;
+    const found = spelt;
+    untrack(() => {
+      if (line !== null) {
+        workspace.status = line;
+        saidUnable = line;
+      } else if (saidUnable !== null && (!on || found !== null)) {
+        if (workspace.status === saidUnable) workspace.status = ableWords(on, found);
+        saidUnable = null;
+      }
+    });
+  });
+
   // Typst's problems, counted; the button goes to each in turn.
   const problems = $derived(problemsWords(told.length));
   function nextOne(): void {
@@ -606,7 +674,7 @@
       <section class="source" aria-label="The paper's source">
         {#if buffer?.loaded && shownBuffer?.loaded && source !== null}
           <!-- The bar over the source (open decision #303): Insert, the length, Typst's
-               problems; Show in page, Find and Wrap. -->
+               problems; Show in page, Find, Wrap and Spelling. -->
           <div class="bar" role="toolbar" aria-label="The source: insert, find and wrap">
             {#if writing}
               <InsertMenu items={insertItems} />
@@ -657,6 +725,16 @@
                 : "Each line is kept on one line, and the source scrolls sideways; press to wrap"}
               onclick={() => chooseEditing("wrap", !editing.wrap)}>Wrap</button
             >
+            {#if writing}
+              <button
+                class="tool"
+                data-testid="paper-spelling"
+                data-list={spelt?.list ?? ""}
+                aria-pressed={editing.spelling}
+                title={spellingWords(editing.spelling, spelt, unfetched)}
+                onclick={() => chooseEditing("spelling", !editing.spelling)}>Spelling</button
+              >
+            {/if}
           </div>
           {#key source}
             <Editor

@@ -109,11 +109,29 @@ test("a release lists every file with its size and digest, the page as it is tol
   }
 });
 
-test("the Paper module and a paper's fonts are kept when asked for; everything else at the start", () => {
+test("the Paper module, a paper's fonts and the word lists are kept when asked for; everything else at the start", () => {
   const { release } = releaseOf(files(), "1.2.3");
   assert.deepEqual(
     release.files.filter((file) => !file.start).map((file) => file.path),
     ["/assets/paper-Serif-1.otf", "/assets/zemp_paper_bg-1.wasm"],
+  );
+  // And the word lists of Spelling (release 0.4, step 23), each kept when it is first wanted.
+  const spelt = releaseOf(
+    files({
+      "/assets/paper-words-en-gb-1.js": "export const dic = 'words'",
+      "/assets/paper-words-notice-1.js": "export const british = 'notice'",
+      "/assets/paper-1.js": "console.log('the Paper place')",
+    }),
+    "1.2.3",
+  ).release;
+  assert.deepEqual(
+    spelt.files.filter((file) => !file.start).map((file) => file.path),
+    [
+      "/assets/paper-Serif-1.otf",
+      "/assets/paper-words-en-gb-1.js",
+      "/assets/paper-words-notice-1.js",
+      "/assets/zemp_paper_bg-1.wasm",
+    ],
   );
 });
 

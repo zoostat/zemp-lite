@@ -1,7 +1,8 @@
 // The editor's part of the bar over a paper's source (release 0.4, step 22; open decision
 // #303): what **Insert ▾** writes, put in at the cursor as an edit like any other (⌘Z takes it
 // back) and shaded for a moment; **Find**, CodeMirror's own search with replace, in words of
-// the app; and ⌘J, **Show in page** from the keyboard.
+// the app; and ⌘J, **Show in page** from the keyboard. From step 23, the marks under the
+// misspelt words of the text (**Spelling**).
 import { search, searchKeymap } from "@codemirror/search";
 import { EditorState, StateEffect, StateField, type Extension } from "@codemirror/state";
 import { Decoration, EditorView, keymap, type DecorationSet } from "@codemirror/view";
@@ -108,4 +109,64 @@ export function showKey(onshow: (line: number, column: number) => void): Extensi
 /** The shading of what Insert wrote. */
 export function writtenShade(): Extension {
   return field;
+}
+
+/** A misspelt word of the text: from where to where in the source. */
+export type Misspelt = readonly [number, number];
+
+const misspell = StateEffect.define<readonly Misspelt[]>();
+const underlined = Decoration.mark({ class: "cm-zemp-misspelt" });
+
+/**
+ * The misspelt words, as Spelling last found them (release 0.4, step 23; open decision #303,
+ * point 5). Each moves with the text as it is typed; one that is typed in is no longer known
+ * to be misspelt, and loses its mark until the text is read again.
+ */
+const misspelt = StateField.define<DecorationSet>({
+  create: () => Decoration.none,
+  update(value, transaction) {
+    let marks = value;
+    if (transaction.docChanged) {
+      const changed: [number, number][] = [];
+      transaction.changes.iterChangedRanges((_fromA, _toA, fromB, toB) => {
+        changed.push([fromB, toB]);
+      });
+      marks = marks.map(transaction.changes).update({
+        filter: (from, to) => !changed.some(([start, end]) => start <= to && end >= from),
+      });
+    }
+    for (const effect of transaction.effects) {
+      if (effect.is(misspell)) {
+        const length = transaction.state.doc.length;
+        marks = Decoration.set(
+          effect.value
+            .filter(([from, to]) => from >= 0 && from < to && to <= length)
+            .map(([from, to]) => underlined.range(from, to)),
+          true,
+        );
+      }
+    }
+    return marks;
+  },
+});
+
+/**
+ * The marks as they are drawn: not the word the cursor stands at the end of, which is being
+ * typed and is not yet a word to be judged.
+ */
+const drawn = EditorView.decorations.compute([misspelt, "selection"], (state) => {
+  const marks = state.field(misspelt);
+  const { main } = state.selection;
+  return main.empty ? marks.update({ filter: (_from, to) => to !== main.head }) : marks;
+});
+
+/** The marks under misspelt words, set by `markMisspelt`. */
+export function spellingMarks(): Extension {
+  return [misspelt, drawn];
+}
+
+/** Mark the misspelt words of the text as it stands: each from where to where. */
+export function markMisspelt(view: EditorView, words: readonly Misspelt[]): void {
+  if (words.length === 0 && view.state.field(misspelt, false)?.size === 0) return;
+  view.dispatch({ effects: misspell.of(words) });
 }

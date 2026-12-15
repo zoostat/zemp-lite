@@ -148,6 +148,33 @@ describe("the paper's worker, from the interface's side", () => {
     expect(await nowhere).toBeNull();
   });
 
+  it("gives a word list by its name, and asks for a text's misspelt words (release 0.4, step 23)", async () => {
+    const { module, worker } = await started();
+    const given = module.words("en-GB", { aff: "SET UTF-8", dic: "1\nword", more: "logit" }, true);
+    await settle();
+    expect(worker.last).toMatchObject({
+      type: "words",
+      name: "en-GB",
+      aff: "SET UTF-8",
+      dic: "1\nword",
+      more: "logit",
+      british: true,
+    });
+    worker.answer({ type: "listed", name: "en-GB" });
+    await given;
+    const spelt = module.spell("A wrd.", "en-GB");
+    await settle();
+    expect(worker.last).toMatchObject({ type: "spell", text: "A wrd.", list: "en-GB" });
+    worker.answer({ type: "spelt", lang: null, region: null, list: "en-GB", marks: [[2, 5]] });
+    expect(await spelt).toEqual({ lang: null, region: null, list: "en-GB", marks: [[2, 5]] });
+    const refused = module.words("en-US", { aff: "", dic: "", more: "" }, false);
+    await settle();
+    worker.answer({ type: "error", message: "a word list was sent without its name or its files" });
+    await expect(refused).rejects.toThrow(
+      new PaperError("a word list was sent without its name or its files"),
+    );
+  });
+
   it("ends its worker, fails what waited on it, and starts another when asked again", async () => {
     const { module, worker, workers } = await started();
     const set = module.set();

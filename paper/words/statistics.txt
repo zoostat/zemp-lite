@@ -1,0 +1,67 @@
+# The words of statistics and econometrics that the English word lists do not hold (Zemp Lite
+# 0.4, step 23; open decision #303, point 5), so that Spelling does not underline them in a
+# paper: the terms, and the names that tests, estimators and distributions carry. Written for
+# this project and under its licence. A line that begins with # is a note; every other line
+# holds words set apart by spaces, each as it is written. A word is given in each of its
+# forms (the plural, the past) and in both spellings where British and American English
+# differ; a word that one of the two lists already knows may stand here for the other.
+# `paper/js/spelling.test.mjs` holds that every word here is one a list lacks, and that
+# none is given twice.
+
+# Terms
+al ancova anova autocorrelated autocorrelation autocorrelations autocovariance autocovariances
+autoregression autoregressions autoregressive backtransform backtransformed barplot barplots
+bayesian bidirected binarize binarized biplot biplots bivariate boxplot boxplots centered
+centering centile centiles centred centring clusterwise cointegrated cointegration collinear
+collinearity confounder confounders confusable correlogram correlograms counterfactuals
+covariances covariate covariates crosstab crosstabs crosstabulation crosstabulations
+crossvalidation decile deciles dendrogram dendrograms descriptives detrend detrended detrending
+deviances differenced differencing disattenuated disattenuation discretisation discretise
+discretised discretization discretize discretized ecdf econometrician econometricians eg eigen
+endogeneity equicorrelated equidispersion ergodic ergodicity estimand estimands et exogeneity
+exogenously exponentiate exponentiated exponentiating familywise frequentist frequentists
+gaussian generalisability generalizability geostatistical geostatistics gridline gridlines
+heatmap heatmaps heavytailed heteroscedastic heteroscedasticity heteroskedastic
+heteroskedasticity homoscedastic homoscedasticity homoskedastic homoskedasticity hypergeometric
+hyperparameter hyperparameters hyperprior hyperpriors identifiability ie interquartile
+intraclass invariance invertibility invertible isotonic iteratively jitter jittered jittering
+kurtosis kurtotic leptokurtic leptokurtosis linearisation linearise linearised linearization
+linearize linearized listwise loadings loess logit logits loglinear lognormal lognormally lowess
+mancova manova mesokurtic misclassification misspecification misspecified monotonicity
+multicollinear multicollinearity multimodal multinomial multivariable noncentral noncentrality
+nonlinearities nonlinearity nonnegative nonnormal nonnormality nonparametric nonparametrically
+nonresponse nonstationarity nonstationary normalisation normalization nowcast nowcasting
+offdiagonal orthogonalise orthogonalised orthogonalize orthogonalized orthonormal overdispersed
+overdispersion overfit overfits overfitted overfitting overidentification overidentified
+overidentifying parameterisation parameterise parameterised parameterization parameterize
+parameterized parametrisation parametrise parametrised parametrization parametrize parametrized
+platykurtic posteriori poststratification poststratified preprint preprints preprocessing
+pretreatment priori probit probits pseudomedian psychometrics quantile quantiles quartile
+quartiles quintile quintiles randomisation randomise randomised randomization randomize
+randomized recalibrate recalibrated recalibration recode recoded recodes recoding regressand
+regressands regressor regressors reparameterisation reparameterization replicability
+reproducibility rescale rescaled rescales rescaling reweight reweighted reweighting reweights
+scatterplot scatterplots scedasticity semiparametric semiparametrically semivariogram skewness
+sphericity standardisation standardization stationarity stochastically studentised studentized
+sublevel subsample subsamples subsampling subsetting tertile tertiles timepoint timepoints
+unbiasedness uncentered uncentred unconfounded unconfoundedness underdispersed underdispersion
+underfit underfitting underidentified undirected unidimensional unidimensionality unimodal
+univariate unobservable unobservables unscaled unstandardised unstandardized variogram
+variograms winsorisation winsorise winsorised winsorises winsorising winsorization winsorize
+winsorized winsorizes winsorizing
+
+# Names
+Abadie Akaike Akaike's Angrist Anscombe Arellano Athey Baltagi Bartik Bassett Behrens Benjamini
+Bera Bhattacharyya BibTeX Blundell Bonferroni Breusch Breusch's Brier Callaway Chaisemartin
+Chebyshev Cholesky Clopper Cochrane Cragg Cramer Cramér Cronbach Cronbach's D'Agostino Driscoll
+Dunnett Dunnett's Durbin Durbin's Efron Efron's Eicker Engle Epanechnikov Feldt Fligner Forsythe
+Frisch Geary's Geisser Gini Godfrey Goldfeld Gompertz Granger Granger's Haenszel Hausman
+Hausman's Hayashi Heckman Heckman's Hochberg Hodrick Holm Hommel Hosmer Hotelling Hotelling's
+Huynh Imbens Jarque Jeffreys Johansen Kalman Kaplan Kleibergen Koenker Kolmogorov Kraay Kruskal
+Kruskal's Kuder Kullback Lehmann Leibler Lemeshow Levene Levene's Lilliefors Lindeberg Ljung
+Lovell Lyapunov Lévy Mahalanobis Mallows's Mauchly Mauchly's McNemar McNemar's Mundlak Nadaraya
+Nagelkerke Nelder Newey Neyman Paap Perron Pesaran Pillai Pillai's Pischke Prais Quandt Rao
+Rosenbaum Sant'Anna Sargan Sargan's Satterthwaite Scheffe Scheffé Scheffé's Schwarz Schwarz's
+Sidak Silverman Slutsky Smirnov Spearman Spearman's Stata Stata's Theil Tobin Tukey Tukey's
+Typst Typst's Wedderburn Weibull Welch Welch's Wilcoxon Wilk Wilks Wilks's Winsten Wishart
+Wooldridge Yogo Youden Zeff Zeff's Zellner Zemp Zemp's Šidák

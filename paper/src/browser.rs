@@ -12,6 +12,14 @@ pub fn typst_version() -> String {
     crate::TYPST.to_string()
 }
 
+/// The text of a source for Spelling: a line of JSON, `{ lang, region, words }`, the language
+/// the paper names and each word of the text as `[from, to, first]`. The language is read
+/// from `of` where it is given (the paper's main file), else from `text`.
+#[wasm_bindgen]
+pub fn prose(text: &str, of: Option<String>) -> String {
+    crate::spelling::prose(text, of.as_deref())
+}
+
 /// A paper in the worker's memory.
 #[wasm_bindgen]
 pub struct Paper {

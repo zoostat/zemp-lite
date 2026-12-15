@@ -60,7 +60,7 @@ export const USING: UsingPage[] = [
   {
     slug: "writing-a-paper",
     title: "Writing a paper",
-    line: "Insert a heading, a table, a figure, a citation or a cross-reference from the bar over a paper's source; see its length and Typst's problems; find a line on the page, and find and replace in the source.",
+    line: "Insert a heading, a table, a figure, a citation or a cross-reference from the bar over a paper's source; see its length and Typst's problems; find a line on the page, find and replace in the source, and have its spelling checked.",
   },
   {
     slug: "finding-help",

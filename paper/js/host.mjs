@@ -23,6 +23,16 @@
 //                                       `x` and `y` in points from the page's top left
 //   { type: "spot", path, line, column } where a line of a source is set on the pages
 //                                       (Show in page), from 1
+//   { type: "words", name, aff, dic, more, british }
+//                                       a word list for Spelling, by its name: its two
+//                                       files as text (the forms of Hunspell), with more
+//                                       words (`words/statistics.txt`, as text) or none, and
+//                                       whether its English is British, where `-ize` is as
+//                                       right as `-ise`. It stays for every paper
+//   { type: "spell", text, of, list }   the misspelt words of a source's text by the list of
+//                                       that name; `of` is the paper's main file where
+//                                       `text` is another of its files, for its language.
+//                                       Neither needs a paper to be open
 // Messages out:
 //   { type: "ready", typst }            once, when the module is loaded: Typst's version
 //   { type: "fonted", faces, families } the font was read: how many faces it held (none where
@@ -50,7 +60,17 @@
 //                                       where the point leads to no place of the paper
 //   { type: "spots", spots }            the answer to `spot`: each { page, x, y }, `page`
 //                                       from 0, `x` and `y` in points; empty where none
+//   { type: "listed", name }            the word list is held
+//   { type: "spelt", lang, region, list, marks }
+//                                       the language the paper names (`#set text(lang:,
+//                                       region:)`, each null where it names none); the list
+//                                       the words were judged by, null where the worker
+//                                       holds none of that name; and each misspelt word as
+//                                       [from, to], counted as a browser counts a text
 //   { type: "error", message }          a message the worker could not act on
+
+import nspell from "nspell";
+import { knowing, misspelt, termsOf } from "./spelling.mjs";
 
 /**
  * Serve the messages of a paper's worker over a port (`postMessage`, and `onmessage` to be
@@ -59,6 +79,8 @@
 export function serve(module, port) {
   /** The font files given, kept for the papers opened afterwards. */
   const fonts = [];
+  /** The word lists given, each by its name as what says whether it knows a word. */
+  const lists = new Map();
   let paper = null;
 
   const opened = (main) => {
@@ -85,6 +107,32 @@ export function serve(module, port) {
       const families = JSON.parse(reader.families());
       if (paper === null) reader.free();
       answer({ type: "fonted", faces, families });
+      return;
+    }
+    if (said.type === "words") {
+      if (![said.name, said.aff, said.dic].every((part) => typeof part === "string")) {
+        refuse("a word list was sent without its name or its files");
+        return;
+      }
+      const list = nspell(said.aff, said.dic);
+      if (typeof said.more === "string") list.personal(termsOf(said.more));
+      lists.set(said.name, knowing(list, said.british === true));
+      answer({ type: "listed", name: said.name });
+      return;
+    }
+    if (said.type === "spell") {
+      const text = String(said.text);
+      const read = JSON.parse(
+        module.prose(text, typeof said.of === "string" ? said.of : undefined),
+      );
+      const knows = lists.get(said.list);
+      answer({
+        type: "spelt",
+        lang: read.lang,
+        region: read.region,
+        list: knows === undefined ? null : said.list,
+        marks: knows === undefined ? [] : misspelt(text, read.words, knows),
+      });
       return;
     }
     if (said.type === "open") {

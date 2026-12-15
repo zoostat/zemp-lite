@@ -22,6 +22,14 @@ import {
 test.use({ firstVisit: true });
 
 const READY = "engine Zeff 0.10.0 ready";
+
+/**
+ * A file of Spelling's word lists (release 0.4, step 23): the two lists, the words of
+ * statistics and their notice. Not fetched at the start nor with Paper's files, but when
+ * Spelling, or Settings for the notice, first asks.
+ */
+const wordList = (file: { path: string }): boolean =>
+  /^\/assets\/paper-words-[^/]+\.js$/.test(file.path);
 type Press = (target: Locator) => Promise<void>;
 
 let host: Host | null = null;
@@ -193,19 +201,24 @@ test("a first visit: the release is kept whole, each file with the digest the bu
   const kept = await keptIs(page, served);
   expect(kept.mine).toBe(release.id);
   // One release is kept, under its id: every file the app starts with; and then, fetched
-  // ahead once that is done (release 0.4, step 19), the ten of Paper's, so the release whole.
+  // ahead once that is done (release 0.4, step 19), the ten of Paper's. The four files of
+  // Spelling's word lists (step 23) are neither: each is kept when Spelling first wants it.
   expect(Object.keys(kept.kept)).toEqual([release.id]);
   const starting = release.files.filter((file) => file.start);
-  expect(starting.length).toBe(release.files.length - 10);
+  const lists = release.files.filter(wordList);
+  expect(lists.map((file) => file.start)).toEqual([false, false, false, false]);
+  expect(starting.length).toBe(release.files.length - 10 - lists.length);
   for (const file of starting) expect(kept.kept[release.id], file.path).toContain(file.path);
+  const unasked = release.files.filter((file) => !wordList(file));
   await expect
     .poll(async () => (await now(page)).kept[release.id])
-    .toEqual(release.files.map((file) => file.path).sort());
+    .toEqual(unasked.map((file) => file.path).sort());
   // Each is the file of the build: its digest is the list's, and it is answered as its type.
   const files = await keptFiles(page, release.id);
-  for (const file of release.files) {
+  for (const file of unasked) {
     expect(files[file.path]?.sha256, file.path).toBe(file.sha256);
   }
+  for (const file of lists) expect(at.times(file.path), file.path).toBe(0);
   expect(files["/"]?.type).toBe("text/html; charset=utf-8");
   expect(files[starting.find((file) => file.path.endsWith(".wasm"))!.path]?.type).toBe(
     "application/wasm",
@@ -235,10 +248,11 @@ test("a second visit with the network cut: the app opens, isolated, the Scratch 
   const at = await hosting(served);
   await start(page, press, at.address);
   await keptIs(page, served);
-  // Kept whole, Paper's files fetched ahead with the rest (release 0.4, step 19).
+  // Kept, Paper's files fetched ahead with the rest (release 0.4, step 19): all but the
+  // word lists of Spelling, which no one has asked for (step 23).
   await expect
     .poll(async () => (await now(page)).kept[served.release!.id]?.length)
-    .toBe(served.release!.files.length);
+    .toBe(served.release!.files.filter((file) => !wordList(file)).length);
   // The network is cut: the browser is told so, and the host answers nothing.
   at.cut();
   await context.setOffline(true);
@@ -484,15 +498,19 @@ test("a paper's files are kept as they are first fetched, each by its digest, an
     await field.press("Enter");
     await expect(set).toHaveText(/^Typst 0\.15\.1 · set in \d+ ms$/, { timeout: 60_000 });
   };
-  // The first paper: Typst and its fonts are asked of the host, through the keeper.
-  const later = release.files.filter((file) => !file.start);
+  // The first paper: Typst and its fonts are asked of the host, through the keeper. Not the
+  // word lists of Spelling (step 23), which a paper does not ask for until it is to be spelt.
+  const later = release.files.filter((file) => !file.start && !wordList(file));
+  const lists = release.files.filter(wordList);
   expect(later.length).toBe(10);
+  expect(lists.length).toBe(4);
   await paper("first");
   for (const file of later) expect(at.times(file.path), file.path).toBeGreaterThan(0);
-  // Each is kept as it arrives, with the list's digest: the release is now kept entire.
+  for (const file of lists) expect(at.times(file.path), file.path).toBe(0);
+  // Each is kept as it arrives, with the list's digest: all of the release but those lists.
   await expect
     .poll(async () => Object.keys(await keptFiles(page, release.id)).length)
-    .toBe(release.files.length);
+    .toBe(release.files.length - lists.length);
   const files = await keptFiles(page, release.id);
   for (const file of later) expect(files[file.path]?.sha256, file.path).toBe(file.sha256);
   // The network is cut and the address visited again: another paper is set all the same,

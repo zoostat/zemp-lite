@@ -21,9 +21,14 @@ export const KINDS = ["html", "js", "css", "wasm", "woff2", "otf", "ttf", "webp"
 
 /**
  * What is not fetched when a release is first kept, for its size: the Paper module and the
- * fonts a paper is set in. Each is kept, checked as the others are, when a paper asks for it.
+ * fonts a paper is set in, and the word lists of Spelling (release 0.4, step 23). Each is
+ * kept, checked as the others are, when a paper asks for it.
  */
-const LATER = [/^\/assets\/zemp_paper_bg-[^/]+\.wasm$/, /^\/assets\/paper-[^/]+\.(otf|ttf)$/];
+const LATER = [
+  /^\/assets\/zemp_paper_bg-[^/]+\.wasm$/,
+  /^\/assets\/paper-[^/]+\.(otf|ttf)$/,
+  /^\/assets\/paper-words-[^/]+\.js$/,
+];
 
 /** Where the app's page says its release: the build puts the id between the quotes. */
 const UNSAID = '<meta name="zemp-release" content="" />';

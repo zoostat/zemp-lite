@@ -172,6 +172,14 @@ Step 12 `[engine]` marked an error of the engine's check on its line: a faint re
 
 **Green.** The routine: 1,000 unit tests; 1,330 browser tests in both engines, 4 skipped; the samples identical.
 
-**Next.** Step 23 `[engine]`, Spelling in a paper — model 1 · high.
+**Next.** Step 23, done below.
 
-**For the owner to decide.** Nothing.
+### 15 December 2026: release 0.4, step 23, Spelling in a paper
+
+**Done.** **Spelling**, at the right of the bar over a paper's source, underlines the misspelt words of the text with a wavy red line: never code, a label, a reference, a file's name or an equation, which Typst's own parser tells apart in the Paper module. The language is the paper's `#set text(lang:, region:)`: British English where it names none, American for the region `us`; for another language nothing is underlined and the control says so. The word lists are SCOWL's (MIT-style and BSD licences), with a list of this project's own of 458 words of statistics; each is fetched when Spelling first wants it, about 200 kB, never at the start. Off until pressed, kept with the settings, with its switch in Settings and its notice under About. Help's page *Writing a paper* has a part for it. Decisions of this date, points 1 to 14.
+
+**Green.** The routine: 1,013 unit tests; 1,342 browser tests in both engines, 4 skipped; the samples identical. New tests: 8 of the reading (Rust), 8 of the judging and 1 of the worker (Node), 15 unit, 6 browser in both engines. A check of today's documents-only commit (`196a125`) failed once on GitHub in WebKit (`completion-look.spec.ts`, the list of suggestions not open within 5 s); the next commit, the same app, passed, and here it passed 10 of 10: taken for a one-off, to be looked at if it returns.
+
+**Next.** Step 24 `[function]`, the page "Coming from R or Stata" — model 2 · high.
+
+**For the owner to decide.** (1) The app as served now carries two English dictionaries, which hold six ordinary words containing the letters of a forbidden word; nothing in the repository does. Say if that is not acceptable. (2) Which other languages, if any, are to have a word list: most are under licences that cannot ship. (3) Whether suggestions for a misspelt word, and words of one's own, are wanted later. (4) Whether the lists are to be fetched ahead with Paper's files, so that Spelling works with no network also where it was never used.

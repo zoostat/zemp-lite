@@ -23,6 +23,7 @@
   import { exportedWords, exportedZips } from "./export-all";
   import { isMac } from "./mac";
   import { SCRATCH } from "../project/projects";
+  import { fetchNotice } from "../paper/words/lists";
   import { keptWords as appWords, withoutTheApp } from "./offline";
   import { keptBytes, offline } from "./offline.svelte";
   import { sizeOf, usedOf } from "./projects-list";
@@ -42,6 +43,21 @@
   } = $props();
 
   const mac = isMac();
+
+  // The notice of the word lists Spelling uses (release 0.4, step 23), which their licence
+  // asks to be kept with them: fetched when it is asked for, and shown under its row.
+  let notice = $state<string | null>(null);
+  async function showNotice(): Promise<void> {
+    if (notice !== null) {
+      notice = null;
+      return;
+    }
+    try {
+      notice = await fetchNotice();
+    } catch {
+      notice = "The notice could not be fetched. It is asked for again when this is pressed.";
+    }
+  }
   const mod = mac ? "⌘" : "Ctrl ";
 
   /** The groups, in order, each with the id of its part. */
@@ -408,6 +424,25 @@
               onclick={() => chooseEditing("wrap", !editing.wrap)}><span></span></button
             >
           </div>
+          <div class="row" data-setting="paper-spelling">
+            <div class="words">
+              <h4 id="set-paper-spelling">Check a paper's spelling</h4>
+              <p>
+                In a paper's source, a misspelt word of the text is underlined: never code, a label,
+                a file's name or an equation. The language is the one the paper names in
+                <code>#set text(lang: "en", region: "us")</code>, and British English where it names
+                none. Zemp Lite carries word lists for British and American English.
+              </p>
+              <p class="also">Also <b>Spelling</b>, over the source in Paper.</p>
+            </div>
+            <button
+              class="toggle"
+              role="switch"
+              aria-checked={editing.spelling}
+              aria-labelledby="set-paper-spelling"
+              onclick={() => chooseEditing("spelling", !editing.spelling)}><span></span></button
+            >
+          </div>
         </section>
 
         <!-- Keys -->
@@ -514,6 +549,27 @@
             <div>
               <dt>Licence</dt>
               <dd>Apache 2.0</dd>
+            </div>
+            <div data-setting="word-lists">
+              <dt>Word lists</dt>
+              <dd>
+                British and American English, for <b>Spelling</b> in a paper: the lists of SCOWL, by
+                Kevin Atkinson and others, with the words of statistics added.
+                <button
+                  class="link"
+                  aria-expanded={notice !== null}
+                  aria-controls="set-word-lists-notice"
+                  onclick={() => void showNotice()}>Their notice ›</button
+                >
+                {#if notice !== null}
+                  <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+                  <pre
+                    id="set-word-lists-notice"
+                    class="notice mono"
+                    tabindex="0"
+                    aria-label="The notice of the word lists">{notice}</pre>
+                {/if}
+              </dd>
             </div>
             <div>
               <dt>Counted</dt>
@@ -820,6 +876,18 @@
   .facts dd {
     color: var(--ink-2);
     margin: 0;
+    min-width: 0;
+  }
+  .notice {
+    background: var(--softer);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    color: var(--ink-2);
+    margin: 8px 0 2px;
+    max-height: 260px;
+    overflow: auto;
+    padding: 8px 10px;
+    white-space: pre-wrap;
   }
   kbd {
     color: var(--ink);
