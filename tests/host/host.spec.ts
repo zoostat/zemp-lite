@@ -14,6 +14,12 @@ const READY = "engine Zeff 0.10.0 ready";
 const TITLE = "= Introduction";
 
 test("the page is isolated, and the engine starts and runs the example", async ({ page }) => {
+  // The engine is waited for as long as before, 30 seconds, which is also as long as the app
+  // asks again for a file the host does not have yet (release 0.4, step 24a). The test as a
+  // whole is given longer than that wait: with the two equal, a start that did not come left
+  // no time to read what the loading screen said of it (seen at the public address on 15
+  // December 2026, in Chromium, once: it started in 1.4 seconds at the second try).
+  test.setTimeout(60_000);
   const said: string[] = [];
   page.on("console", (message) => said.push(message.text()));
   const from = Date.now();
