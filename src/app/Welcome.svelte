@@ -412,7 +412,7 @@
 
   // The three cards under the table: into the Scratch project, and into Help, which opens
   // in the Scratch project (Help is a place inside a project).
-  const FINDING = addressOf({ kind: "using", page: "finding-help" });
+  const COMING = addressOf({ kind: "coming" });
   const REG = addressOf({ kind: "name", name: "reg" });
 </script>
 
@@ -809,12 +809,12 @@
             figure.</span
           >
         </button>
-        <a class="card" href={FINDING}>
+        <a class="card" href={COMING}>
           <span class="k">Help</span>
           <b>Coming from R or Stata</b>
           <span
-            >Search Help by the name you know: <span class="mono">lm</span> finds
-            <span class="mono">reg</span>, and most pages say what they match in R and in Stata.</span
+            >Every function beside what you write in R and in Stata; and search Help by the name you
+            know: <span class="mono">lm</span> finds <span class="mono">reg</span>.</span
           >
         </a>
         <a class="card" href={REG}>

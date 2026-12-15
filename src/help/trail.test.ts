@@ -136,6 +136,12 @@ describe("the trail of a method's page and of a page of the language", () => {
       ["for loops", null],
     ]);
   });
+
+  it("gives the page of R and Stata alone, under Start here (release 0.4, step 24)", () => {
+    const words = (stop: Stop) =>
+      trailOf(stop, index, families).map((step) => [step.label, step.to]);
+    expect(words({ kind: "coming" })).toEqual([["Coming from R or Stata", null]]);
+  });
 });
 
 describe("a package's page", () => {

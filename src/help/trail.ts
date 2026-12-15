@@ -8,6 +8,7 @@
 // function of a later release, a name mistyped) is its own name alone.
 import type { CodeFamily, HelpIndex } from "../engine/messages";
 import { USING_TITLE, usingPage } from "../using/pages";
+import { COMING_TITLE } from "./coming";
 import { formed } from "./forms";
 import { LANGUAGE, METHODS } from "./methods";
 import { CODES, untitled, type Stop } from "./history";
@@ -102,6 +103,8 @@ export function trailOf(
       return stop.name === null
         ? [word(LANGUAGE, null)]
         : [word(LANGUAGE, { kind: "language", name: null }), word(untitled(stop.name), null)];
+    case "coming":
+      return [word(COMING_TITLE, null)];
     case "code": {
       const family = familyOf(families, stop.code);
       return [

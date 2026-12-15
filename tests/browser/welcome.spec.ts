@@ -466,7 +466,7 @@ test("the three cards under the table lead to the Scratch project and into Help"
   const cards = projectsOf(page).getByRole("group", { name: "Where to begin" }).locator(".card");
   await expect(cards).toHaveText([
     "Learn Your first analysis Five steps in the Scratch project: a sample, a summary, three models, a table, a figure.",
-    "Help Coming from R or Stata Search Help by the name you know: lm finds reg, and most pages say what they match in R and in Stata.",
+    "Help Coming from R or Stata Every function beside what you write in R and in Stata; and search Help by the name you know: lm finds reg.",
     "Reference reg, the workhorse Least squares with fixed effects and clustered errors.",
   ]);
   // Side by side, and as high as one another.
@@ -489,10 +489,10 @@ test("the three cards under the table lead to the Scratch project and into Help"
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Scratch");
   await press(all(page));
   // The second and the third open Help, which is a place inside the Scratch project: at the
-  // page on finding help, and at the page of `reg`.
+  // page of every function beside R and Stata (release 0.4, step 24), and at the page of `reg`.
   await cards.nth(1).focus();
   await page.keyboard.press("Enter");
-  await expect(page.getByTestId("help-title")).toHaveText("Finding help");
+  await expect(page.getByTestId("help-title")).toHaveText("Coming from R or Stata");
   await press(all(page));
   await press(cards.nth(2));
   await expect(page.getByTestId("help-title")).toHaveText("reg");

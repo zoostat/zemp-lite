@@ -5,11 +5,14 @@
 // (Home); `using/<page>`; `name/<name>`, and for one function of a name with two (#215) its
 // package and what it is called on after it; `packages`; `package/<name>`; `codes` or
 // `codes/<family>`; `code/<code>`; and from release 0.4 (step 4) `methods` or
-// `methods/<method>`, `language` or `language/<page>`, a method or a page by its name.
+// `methods/<method>`, `language` or `language/<page>`, a method or a page by its name; and
+// from step 24 `coming-from-r-or-stata`, the page of every function beside R and Stata.
 import { usingPage } from "../using/pages";
 import { HOME, type Stop } from "./history";
 
 const HELP = "#/help";
+/** The address of the page "Coming from R or Stata" (release 0.4, step 24), after `#/help/`. */
+const COMING = "coming-from-r-or-stata";
 
 const part = (text: string): string | null => {
   try {
@@ -57,6 +60,8 @@ export function stopOf(hash: string): Stop | null {
       return only({ kind: "method", name: first ?? null }, 1);
     case "language":
       return only({ kind: "language", name: first ?? null }, 1);
+    case COMING:
+      return only({ kind: "coming" }, 0);
     default:
       return HOME;
   }
@@ -87,5 +92,7 @@ export function addressOf(stop: Stop): string {
       return stop.name === null ? after("methods") : after("methods", stop.name);
     case "language":
       return stop.name === null ? after("language") : after("language", stop.name);
+    case "coming":
+      return after(COMING);
   }
 }

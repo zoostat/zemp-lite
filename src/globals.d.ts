@@ -33,3 +33,13 @@ interface PaperFile {
  * a build refuses.
  */
 declare const __PAPER_FACTS__: { module: PaperFile; fonts: PaperFile[]; travels: number } | null;
+
+/**
+ * The page "Coming from R or Stata" of Help, made by the build from the engine it carries
+ * (`tools/coming.mjs`); `null` where it was not made, as in the development server before the
+ * worker is built, which a build refuses.
+ */
+declare module "virtual:zemp-coming-from" {
+  const coming: import("./help/coming").ComingFrom | null;
+  export default coming;
+}

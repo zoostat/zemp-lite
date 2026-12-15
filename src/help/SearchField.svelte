@@ -13,18 +13,23 @@
   import type { Workspace } from "../app/workspace-state.svelte";
   import Named from "../theme/Named.svelte";
   import { USING } from "../using/pages";
+  import { COMING_LINE, COMING_TITLE } from "./coming";
   import { entriesOf, search, LEAST, type Entry, type Match, type OwnPage } from "./search";
 
   // `showing` tells the pane that the list is on the screen, so that the index gives it room.
   let { workspace, showing = $bindable(false) }: { workspace: Workspace; showing?: boolean } =
     $props();
 
-  // The app's own pages are searched with the engine's: by their titles and their one lines.
-  const own: OwnPage[] = USING.map((page) => ({
-    title: page.title,
-    words: page.line,
-    to: { kind: "using", page: page.slug },
-  }));
+  // The app's own pages are searched with the engine's: by their titles and their one lines;
+  // and so is the page of every function beside R and Stata (release 0.4, step 24).
+  const own: OwnPage[] = [
+    ...USING.map((page): OwnPage => ({
+      title: page.title,
+      words: page.line,
+      to: { kind: "using", page: page.slug },
+    })),
+    { title: COMING_TITLE, words: COMING_LINE, to: { kind: "coming" } },
+  ];
   const entries = $derived(
     entriesOf(
       workspace.helpIndex,

@@ -240,10 +240,39 @@ function paperFacts(building: boolean): unknown {
   return null;
 }
 
+/**
+ * The page "Coming from R or Stata" of Help (release 0.4, step 24; `tools/coming.mjs`), made
+ * from the pages of the engine this build carries, as a module of its own that the page
+ * fetches when it is opened. The build stops where it cannot be made, among other reasons
+ * where a row calls a name the engine does not have; the development server and the unit
+ * tests, before the worker is built, go on without it, and the page then says so.
+ */
+function comingPage(building: boolean): Plugin {
+  const id = "virtual:zemp-coming-from";
+  const resolved = `\0${id}`;
+  return {
+    name: "zemp-coming-from",
+    resolveId: (asked) => (asked === id ? resolved : null),
+    load(asked) {
+      if (asked !== resolved) return null;
+      const tool = fileURLToPath(new URL("./tools/coming.mjs", import.meta.url));
+      const ran = spawnSync(process.execPath, [tool], {
+        encoding: "utf8",
+        maxBuffer: 16 * 1024 * 1024,
+      });
+      if (ran.status === 0) return `export default ${ran.stdout.trim()};`;
+      if (building) {
+        throw new Error(ran.stderr.trim() || "the page Coming from R or Stata could not be made");
+      }
+      return "export default null;";
+    },
+  };
+}
+
 export default defineConfig(({ command }) => {
   const building = command === "build";
   return {
-    plugins: [svelte(), asAtTheHost, enginePacked()],
+    plugins: [svelte(), asAtTheHost, enginePacked(), comingPage(building)],
     server: { headers: isolation },
     preview: { headers: isolation },
     // The engine's worker is a module worker, which waits for the engine to load before it

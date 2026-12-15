@@ -22,6 +22,7 @@
   // › stats › t_test_; on Home there is none, Home being marked as the page open. A package's page and the codes by family are lists set from
   // the engine's index (`help/pages.ts`, `help/ListPage.svelte`), so that every step of a
   // trail has a page to open.
+  import ComingPage from "../help/ComingPage.svelte";
   import HelpPage from "../help/HelpPage.svelte";
   import Named from "../theme/Named.svelte";
   import { onMount, tick } from "svelte";
@@ -93,6 +94,8 @@
       return { doc: null, slip: error instanceof Error ? error.message : String(error) };
     }
   });
+  // The page "Coming from R or Stata" (release 0.4, step 24), as its file was fetched.
+  const coming = $derived(shown?.kind === "coming" ? (workspace.help.coming ?? null) : null);
   const page = $derived(
     listed === null && own === null && parted === null ? workspace.help.page : "",
   );
@@ -124,13 +127,19 @@
       ? own.doc === null
         ? []
         : headingsOf(own.doc).map((part) => ({ ...part, entry: false }))
-      : home !== null
-        ? homeParts(home, workspace.helpCodes, workspace.helpMethods, workspace.helpLanguage).map(
-            (title, line) => ({ line, title, entry: false }),
-          )
-        : list === null
-          ? outlineOf(doc)
-          : [],
+      : coming !== null
+        ? (coming.page?.packages ?? []).map((pkg, line) => ({
+            line,
+            title: pkg.name,
+            entry: false,
+          }))
+        : home !== null
+          ? homeParts(home, workspace.helpCodes, workspace.helpMethods, workspace.helpLanguage).map(
+              (title, line) => ({ line, title, entry: false }),
+            )
+          : list === null
+            ? outlineOf(doc)
+            : [],
   );
   // The names the page gives under See also, for the list beside it (release 0.3.1, step
   // 11b; open decision #245): of the engine's page of a function or a code, as it is shown.
@@ -397,6 +406,8 @@
               onuse={openUse}
               onopen={(to) => void workspace.showHelpStop(to)}
             />
+          {:else if coming !== null}
+            <ComingPage {coming} {under} onopen={(to) => void workspace.showHelpStop(to)} />
           {:else if page === ""}
             <!-- Home before the engine has given its index, or where it cannot. -->
             <p class="quiet">

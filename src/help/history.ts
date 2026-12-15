@@ -6,6 +6,7 @@
 import { USING_TITLE, usingPage } from "../using/pages";
 import type { HelpIndex } from "../engine/messages";
 import { formed, sameForm, type Form } from "./forms";
+import { COMING_TITLE } from "./coming";
 import { LANGUAGE, METHODS } from "./methods";
 
 /** A title as words alone, without the backticks it sets code between: "`for` loops", "for loops". */
@@ -35,7 +36,12 @@ export type Stop =
    */
   | { kind: "method"; name: string | null }
   /** A page of the language, by its name; or, with none, the list of them (#211, item 8). */
-  | { kind: "language"; name: string | null };
+  | { kind: "language"; name: string | null }
+  /**
+   * The page "Coming from R or Stata": every function beside what it is in R and in Stata,
+   * made by the build from the engine's pages (release 0.4, step 24; #247, K1).
+   */
+  | { kind: "coming" };
 
 /** What the page of the codes by family is called, in the trail and on its buttons. */
 export const CODES = "Errors and warnings";
@@ -77,6 +83,8 @@ export function same(a: Stop, b: Stop): boolean {
       return b.kind === "method" && a.name === b.name;
     case "language":
       return b.kind === "language" && a.name === b.name;
+    case "coming":
+      return b.kind === "coming";
   }
 }
 
@@ -143,5 +151,7 @@ export function called(stop: Stop, index: HelpIndex | null = null): string {
       return stop.name === null ? METHODS : untitled(stop.name);
     case "language":
       return stop.name === null ? LANGUAGE : untitled(stop.name);
+    case "coming":
+      return COMING_TITLE;
   }
 }

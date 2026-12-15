@@ -20,6 +20,7 @@ const STOPS: [string, Stop][] = [
   ["#/help/methods/Adjustment%20sets", { kind: "method", name: "Adjustment sets" }],
   ["#/help/language", { kind: "language", name: null }],
   ["#/help/language/%60for%60%20loops", { kind: "language", name: "`for` loops" }],
+  ["#/help/coming-from-r-or-stata", { kind: "coming" }],
 ];
 
 describe("an address that opens a page of Help", () => {
@@ -56,6 +57,7 @@ describe("an address that opens a page of Help", () => {
       "#/help/code/Z0101/more",
       "#/help/methods/Adjustment%20sets/more",
       "#/help/language/a/b",
+      "#/help/coming-from-r-or-stata/more",
       "#/help/name/%E0%A4%A",
     ]) {
       expect(stopOf(hash), hash).toEqual(HOME);

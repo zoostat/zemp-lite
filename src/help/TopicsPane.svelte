@@ -26,6 +26,7 @@
   import Named from "../theme/Named.svelte";
   import type { Workspace } from "../app/workspace-state.svelte";
   import { aroundOf, functionsOf } from "./around";
+  import { COMING_LINE, COMING_TITLE } from "./coming";
   import { USING, USING_TITLE } from "../using/pages";
   import { CODES, type Stop } from "./history";
   import SearchField from "./SearchField.svelte";
@@ -54,8 +55,9 @@
   // While the search's list is on the screen it stands in the index's place.
   let searching = $state(false);
 
-  // Start here: where Help starts, the first steps in the app, and how to find a page: by a
-  // name, a word, or what R or Stata calls it.
+  // Start here: where Help starts, the first steps in the app, how to find a page: by a name, a
+  // word, or what R or Stata calls it; and every function beside R and Stata (release 0.4,
+  // step 24; #247, K1).
   const START: { words: string; title: string; to: Stop }[] = [
     { words: "Help home", title: "Home: where Help starts", to: { kind: "home" } },
     ...["getting-started", "finding-help"].flatMap((slug) => {
@@ -64,11 +66,14 @@
         ? []
         : [{ words: page.title, title: page.line, to: { kind: "using", page: slug } as Stop }];
     }),
+    { words: COMING_TITLE, title: COMING_LINE, to: { kind: "coming" } },
   ];
   const sameStop = (to: Stop) =>
     to.kind === "home"
       ? shown === null || shown.kind === "home"
-      : to.kind === "using" && shown?.kind === "using" && shown.page === to.page;
+      : to.kind === "coming"
+        ? shown?.kind === "coming"
+        : to.kind === "using" && shown?.kind === "using" && shown.page === to.page;
 
   // Every function by its name, read only while its section is unfolded.
   const functions = $derived(

@@ -515,14 +515,19 @@ for (const theme of ["light", "dark"] as const) {
   });
 }
 
-test("Start here holds Home and two pages of the app's own, the one open marked", async ({
+test("Start here holds Home, two pages of the app's own and the page of R and Stata, the one open marked", async ({
   page,
   press,
 }) => {
   // Release 0.3.1, step 11a (open decision #245).
   await scratch(page, press, false);
   const start = listOf(page, "Start here").getByRole("button");
-  await expect(start).toHaveText(["Help home", "Getting started", "Finding help"]);
+  await expect(start).toHaveText([
+    "Help home",
+    "Getting started",
+    "Finding help",
+    "Coming from R or Stata",
+  ]);
   // On Home, where Help starts, the first is the page open.
   await expect(start.nth(0)).toHaveAttribute("aria-current", "page");
   await expect(start.nth(1)).not.toHaveAttribute("aria-current", "page");
@@ -543,6 +548,16 @@ test("Start here holds Home and two pages of the app's own, the one open marked"
   await expect(page.getByTestId("help-counts")).toBeVisible();
   await expect(start.nth(0)).toHaveAttribute("aria-current", "page");
   await expect(back(page)).toHaveAttribute("title", "Back: Finding help");
+  // The page of every function beside R and Stata (release 0.4, step 24): its line, and marked
+  // once open, as the others are.
+  await expect(start.nth(3)).toHaveAttribute(
+    "title",
+    "Every function of Zeff beside what one writes for it in R and in Stata, each opening its page.",
+  );
+  await press(start.nth(3));
+  await expect(title(page)).toHaveText("Coming from R or Stata");
+  await expect(start.nth(3)).toHaveAttribute("aria-current", "page");
+  await expect(start.nth(0)).not.toHaveAttribute("aria-current", "page");
 });
 
 for (const theme of ["light", "dark"] as const) {

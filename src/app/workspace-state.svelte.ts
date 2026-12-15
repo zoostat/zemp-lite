@@ -80,6 +80,7 @@ import {
 import { boundBy } from "../help/examples";
 import { askedOf, formIn, formsOf } from "../help/forms";
 import { namesFor, shownFor, type Shown as Card } from "../help/hover";
+import type { ComingFrom } from "../help/coming";
 import type { PageOfParts } from "../help/methods";
 import { once } from "../help/once";
 import { homesOf } from "../help/trail";
@@ -264,6 +265,16 @@ export function applied(text: string, edits: { range: Range; newText: string }[]
   return out;
 }
 
+/**
+ * The page "Coming from R or Stata" as it was fetched: the page the build made, `null` where
+ * it made none (the development server before the worker is built); and whether its file
+ * could be fetched at all.
+ */
+export interface ComingShown {
+  page: ComingFrom | null;
+  fetched: boolean;
+}
+
 export class Workspace {
   readonly project: Project;
   readonly engine: Engine;
@@ -387,7 +398,13 @@ export class Workspace {
    * The page the Help place shows (#74, #203): a function's as `zeff help` prints it, or a
    * code's as `zeff explain` does, with the name it is known by; none until one is asked for.
    */
-  help = $state<{ title: string; page: string; stop: Stop | null; parts?: PageOfParts }>({
+  help = $state<{
+    title: string;
+    page: string;
+    stop: Stop | null;
+    parts?: PageOfParts;
+    coming?: ComingShown;
+  }>({
     title: "",
     page: "",
     stop: null,
@@ -2410,7 +2427,13 @@ export class Workspace {
   async #showStop(stop: Stop): Promise<void> {
     const asked = ++this.#helpAsked;
     const index = await this.indexHelp();
-    let shown: { title: string; page: string; stop: Stop; parts?: PageOfParts } = {
+    let shown: {
+      title: string;
+      page: string;
+      stop: Stop;
+      parts?: PageOfParts;
+      coming?: ComingShown;
+    } = {
       title: called(stop),
       page: "",
       stop,
@@ -2446,6 +2469,14 @@ export class Workspace {
       // A page of the app's own: its text, a file of the app fetched when the page is opened.
       const page = await usingText(stop.page).catch(() => null);
       shown = { title: called(stop), page: page ?? "", stop };
+    } else if (stop.kind === "coming") {
+      // The page made by the build from the engine's pages (release 0.4, step 24): a file of
+      // the app of its own, fetched when the page is opened.
+      const coming = await import("../help/coming-from-r-or-stata").then(
+        (made): ComingShown => ({ page: made.default, fetched: true }),
+        (): ComingShown => ({ page: null, fetched: false }),
+      );
+      shown = { title: called(stop), page: "", stop, coming };
     }
     if (asked === this.#helpAsked) this.help = shown;
   }
