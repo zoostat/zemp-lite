@@ -161,7 +161,7 @@ Step 18 `[engine]` (#247, K2) kept the release's own files in the browser, each 
 
 ### 16 December 2026: release 0.4, step 25, the front page
 
-**Done** (the owner: "continue", on model 2 at medium effort). The front page's example is now a short regression on `wages`, its whole table printed in the card, taken from the carried engine at the build (#247, K6). The card is never narrower than the table, so no line of it is broken; at a window of 1,024 by 768 the card is whole and the page keeps to one screen. **Runs here** now also says the app works with no network once loaded (K2). Choices in the decisions of this date.
+**Done** (the owner: "continue", on model 2 at medium effort). The front page's example is now a short regression on `wages`, its whole table printed in the card, taken from the carried engine at the build (#247, K6). The card is never narrower than the table, so no line of it is broken; at a window of 1,024 by 768 the card is whole and the page keeps to one screen. **Runs here** now also says the app works with no network once loaded (K2). Choices in the decisions of this date. GitHub's first check failed on one test: on its Linux machine the page at 1,024 by 768 was 13 pixels taller than the window. The narrow layout is now a little closer, with about 40 pixels to spare (point 6).
 
 **Green.** The routine: 1,051 unit tests; 1,364 browser tests in both engines, 4 skipped (1,362 at step 24a, the new test in each engine); the samples identical.
 

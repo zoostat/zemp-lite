@@ -718,23 +718,28 @@
       padding: 8px 28px 16px;
     }
     h1 {
-      font-size: 44px;
-      margin-bottom: 14px;
+      font-size: 42px;
+      margin-bottom: 12px;
     }
     .go {
-      margin-bottom: 20px;
+      margin-bottom: 16px;
     }
     /* The facts one under another, the narrower column beside the example's card; spaced a
-       little closer, so that the page still keeps to one screen of 1,024 by 768. */
+       little closer, so that the page still keeps to one screen of 1,024 by 768, with room
+       to spare for a system whose fonts set text a little taller (GitHub's Linux). */
     .facts {
       grid-template-columns: minmax(0, 1fr);
     }
     .facts li {
-      padding: 10px 0 0;
+      padding: 8px 0 0;
+    }
+    .facts span {
+      line-height: 1.4;
     }
     .lede {
-      font-size: calc(17px * var(--ui-scale, 1));
-      margin-bottom: 20px;
+      font-size: calc(16px * var(--ui-scale, 1));
+      line-height: 1.45;
+      margin-bottom: 16px;
     }
   }
   @media (max-width: 900px) {
