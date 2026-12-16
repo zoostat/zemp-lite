@@ -906,6 +906,52 @@ test("Run to here, on a statement's line number, runs the statements before it",
   await expect(page.getByTestId("foot-run")).toHaveText(/^Run 1 · \d+:\d\d · 2 statements in /);
 });
 
+test("Run to here is drawn once for a script as it stands, so that no press falls on words taken away", async ({
+  page,
+  press,
+}) => {
+  // The engine reads a script twice after an edit: at once for the Script place, and again a
+  // moment after the last key. Until release 0.4, step 27a, the words were drawn afresh at
+  // the second reading, on the same lines, and a press that fell then was lost (about three
+  // times in a hundred where a test presses by the other way of `support.ts`).
+  await scratch(page, press);
+  await expect(page.getByTestId("run-to-here")).toHaveCount(8);
+  // A word more in the comment of line 1: the statements stay on their lines, and the cursor
+  // on its own (the editor's library draws the words again when the cursor's line moves past
+  // them, within the key that moves it).
+  await cursorTo(page, 1);
+  await page.keyboard.press("End");
+  await page.evaluate(() => {
+    const state = window as unknown as { drawn: number };
+    state.drawn = 0;
+    const known = new WeakSet<Node>();
+    const words = '[data-testid="run-to-here"][data-line="8"]';
+    for (const one of document.querySelectorAll(words)) known.add(one);
+    new MutationObserver((changes) => {
+      for (const change of changes) {
+        for (const node of change.addedNodes) {
+          if (!(node instanceof HTMLElement)) continue;
+          const found = node.matches(words) ? [node] : [...node.querySelectorAll(words)];
+          for (const one of found) {
+            // The same words put back where they were are not drawn afresh.
+            if (!known.has(one)) state.drawn += 1;
+            known.add(one);
+          }
+        }
+      }
+    }).observe(document.body, { childList: true, subtree: true });
+  });
+  await page.keyboard.insertText(" more");
+  await expect(page.getByTestId("run-to-here")).toHaveCount(8);
+  // Past the second reading, which comes 120 milliseconds after the key.
+  await page.waitForTimeout(600);
+  expect(await page.evaluate(() => (window as unknown as { drawn: number }).drawn)).toBe(1);
+  // And the words pressed then run the statements before them.
+  await press(page.locator('[data-testid="run-to-here"][data-line="8"]'));
+  await expect(page.getByRole("status")).toHaveText("done");
+  await expect(page.getByTestId("foot-run")).toHaveText(/^Run 1 · \d+:\d\d · 2 statements in /);
+});
+
 test("Run from here, from ⌘K, runs the statement at the cursor, what follows and what they need", async ({
   page,
   press,

@@ -246,16 +246,19 @@
   // A text file that is no script, shown to be read (#228).
   const reading = $derived(buffer?.readOnly === true);
   // Run to here on every statement's line number but the first, which has nothing before it.
+  // (What a press does is one function for the life of the place, as the run key's are below.
+  // The engine reads a script twice after an edit, at once for this place and a moment after
+  // the last key for the others; with a function made at each reading the words were drawn
+  // afresh at the second, on the same lines, and a press that fell then was lost: release
+  // 0.4, step 27a.)
+  const runBefore = (line: number) => void workspace.runPart("to", line);
   const runto = $derived.by(() => {
     const now = workspace.now;
     if (now === null || now.path !== path || buffer === undefined || now.text !== buffer.text) {
       return null;
     }
     const lines = now.ranges.filter((one) => one.kind === "statement").map((one) => one.line);
-    return {
-      lines: lines.slice(1),
-      onrun: (line: number) => void workspace.runPart("to", line),
-    };
+    return { lines: lines.slice(1), onrun: runBefore };
   });
 
   // The run key on the cursor's line (#255): the statements of the script as the engine reads
