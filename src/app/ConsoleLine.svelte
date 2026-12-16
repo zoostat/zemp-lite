@@ -493,6 +493,13 @@
     outline: none;
     padding: 0;
   }
+  /* The keyboard on the field: the field marked as every other one is, its ring drawn just
+     outside the words, so that it is never cut by the foot (open decision #232, P11). */
+  input:focus-visible {
+    border-radius: 4px;
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
   input::placeholder {
     color: var(--ink-3);
   }

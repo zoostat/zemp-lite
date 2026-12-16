@@ -4988,3 +4988,14 @@ The owner's instruction: "continue", on model 2 at high effort, as the step reco
 **5. Tests.** One new browser test, in both engines, at 1,024 by 768, 1,000 by 768, 1,280 by 800 and 1,440 by 900: the print in the card equals the build's, as many lines drawn as printed, nothing hidden at the side, and the card within the window, whole at 1,024 by 768. The test of the page's words takes the new sentence. The test that runs the example in the app and compares its print with the card's stands as it was.
 
 **6. After GitHub's first check (171f71e).** On GitHub's Linux machine the page at 1,024 by 768 was 13 pixels taller than the window, where here it had 13 to spare: its fonts set text a little taller. At 1,100 pixels and under the headline is now 42 pixels, the line under it 16, and the facts a little closer, leaving about 40 pixels to spare here. The headline is back on three lines.
+
+## 16 December 2026: release 0.4, step 26: the keyboard's outline
+
+**1. What was found.** Of the four stops of #232 that showed no mark at 0.3.2, two still showed none: the console's field in the foot (P11), which showed only its caret, and the field **Keep rows where** in Data's row (P12), whose edge turned to the accent and nothing more. Help's headings that fold (P13) and the edge between Help's left pane and its page (P14) were found marked, in both browsers and both themes: the ring of the pane's other rows, and the edge's accent line. When that came about was not traced. Both are now held by the step's test, as the other two are.
+
+**2. The console's field.** A ring of 2 pixels in the accent, drawn 2 pixels outside the words with rounded corners, as the app's other stops have it. The field has no box of its own in the foot, so the ring is the field's only mark; it sits inside the foot's height and is never cut.
+
+**3. Keep rows where.** Marked as every other field of the app is with the keyboard in it (the line that asks a name, the projects screen's fields): its edge in the accent and a ring of 1 pixel about it. The search of the cells beside it is given the same, so that the two fields of the row agree.
+
+**4. The test.** One new file, `keyboard-mark.spec.ts`, in both browsers and both themes. Each of the four stops is reached by the keyboard, the Tab key or Shift and Tab, from a stop beside it; the mark is then looked for in a picture of the screen around it, as points in the accent that were not there before. So a mark cut off by its pane, or drawn in a colour no one sees, does not pass. The test failed on the console's field before the change, finding no point of the accent.
+

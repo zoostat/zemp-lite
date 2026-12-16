@@ -2425,9 +2425,12 @@
     padding: 0 4px 0 9px;
     white-space: nowrap;
   }
+  /* The keyboard in a field: marked as every other field is, its edge and a ring in the
+     accent (open decision #232, P12). */
   .where:focus-within,
   .search:focus {
     border-color: var(--accent);
+    outline: 1px solid var(--accent);
   }
   .where input {
     background: transparent;
