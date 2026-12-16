@@ -133,6 +133,12 @@ export const HELD: Record<string, Record<string, Held>> = {
       why: "Typst's own rule for a paper's language, which Spelling reads (the browser test of Spelling writes it)",
     },
   },
+  "on-a-shared-computer": {
+    "Finish on a shared computer": command,
+  },
+  settings: {
+    Settings: command,
+  },
   "keyboard-shortcuts": {
     "Project: export": command,
     "Close brackets and quotes as typed": command,
@@ -150,6 +156,7 @@ export const HELD: Record<string, Record<string, Held>> = {
     run: screen("the commands, with run typed"),
     "Stop the run": screen("the commands, while a run goes"),
     "Run the statement and stay": command,
+    History: command,
     "results out of date": screen("an edit after a run"),
     Running: screen("a long run"),
   },

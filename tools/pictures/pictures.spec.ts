@@ -88,7 +88,9 @@ const SCENES: Record<string, (page: Page, press: Press) => Promise<void>> = {
     await press(page.getByRole("button", { name: "Run", exact: true }));
     await expect(page.getByRole("status")).toHaveText("done");
     await press(places(page).getByRole("button", { name: "Plots" }));
-    await expect(page.getByRole("list", { name: "Plots of the last run" })).toBeVisible();
+    await expect(
+      page.getByRole("list", { name: "Plots of each script's latest run" }),
+    ).toBeVisible();
   },
   // Commands: the list of commands, before anything is typed.
   "the-commands": async (page, press) => {
@@ -126,6 +128,22 @@ const SCENES: Record<string, (page: Page, press: Press) => Promise<void>> = {
     await page.goto("/");
     await expect(page.getByRole("button", { name: /^Scratch project/ })).toBeVisible();
     await expect(page.getByTestId("first-visit")).toBeVisible();
+  },
+  // Settings: the place, at its first group, opened by the gear.
+  "the-settings-place": async (page, press) => {
+    await scratch(page, press);
+    await press(page.getByRole("button", { name: "Settings", exact: true }));
+    await expect(page.getByRole("heading", { name: "Settings", level: 2 })).toBeVisible();
+  },
+  // On a shared computer: the band above the table, the Scratch project ticked.
+  "finishing-on-a-shared-computer": async (page, press) => {
+    // The Scratch project made, so that the table has a row to tick.
+    await scratch(page, press);
+    await press(places(page).getByRole("button", { name: "All projects" }));
+    await press(page.getByRole("button", { name: "Finish on a shared computer" }));
+    await expect(page.getByRole("heading", { name: "Finish on a shared computer" })).toBeVisible();
+    await press(page.getByRole("checkbox", { name: "Tick Scratch", exact: true }));
+    await expect(page.getByRole("button", { name: /^Save / })).toBeVisible();
   },
   // Reporting a problem: the report of a script that fails, shown whole.
   "the-report": async (page, press) => {

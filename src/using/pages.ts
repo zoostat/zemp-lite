@@ -50,7 +50,7 @@ export const USING: UsingPage[] = [
   {
     slug: "the-plots-place",
     title: "The Plots place",
-    line: "See every plot of the last run, compare them side by side, and save one at the size a journal or a slide asks for.",
+    line: "See the plots of every script's latest run, compare them side by side, and save one at the size a journal or a slide asks for.",
   },
   {
     slug: "papers-and-pdfs",
@@ -78,6 +78,11 @@ export const USING: UsingPage[] = [
     line: "The keys the app answers to, place by place. On Windows and Linux, Ctrl takes the place of ⌘.",
   },
   {
+    slug: "settings",
+    title: "Settings",
+    line: "How the window looks and how the script answers as you type, kept in this browser for every project.",
+  },
+  {
     slug: "exporting-and-opening-a-project",
     title: "Exporting and opening a project",
     line: "A project leaves the browser as one zip, and comes back from one: to keep it safe, to move it, or to run it with Zeff on a computer.",
@@ -86,6 +91,11 @@ export const USING: UsingPage[] = [
     slug: "where-the-work-is-kept",
     title: "Where the work is kept",
     line: "Your projects are kept in this browser, on this computer, and nowhere else; export what matters.",
+  },
+  {
+    slug: "on-a-shared-computer",
+    title: "On a shared computer",
+    line: "There are no accounts, so projects belong to the browser, not to a person: save yours and take them off before you go.",
   },
   {
     slug: "reporting-a-problem",

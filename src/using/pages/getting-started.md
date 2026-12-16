@@ -18,15 +18,19 @@ The icons down the left of the window are the places of the app. Point at one, o
 
 - **Script**: the script, with a note beside each statement.
 - **Data**: the frames the last run made, as tables.
-- **Plots**: the plots the last run drew.
+- **Plots**: the plots of each script's latest run.
 - **Paper**: a paper, its source beside its page.
 - **Help**: a page for every function, package and code of the engine, and these pages on the app itself.
 
-**All projects**, at the foot of the same column, goes back to the list of projects.
+**All projects**, at the foot of the same column, goes back to the list of projects, and the gear above it opens [Settings](settings).
 
 ## Change something
 
 Change a number in the script. The statement you changed is marked `edited · not run`, and the results under it `stale`, until the script is run again; the foot of the window turns amber and says that the results are out of date, with **Run** beside the words. **Smaller code text** and **Larger code text**, the two letters A in the row over the script, set the size of the script and of its output. Nothing you do in the Scratch project can be lost for good: it can be reset to its examples from the screen of projects.
+
+## Writing a statement
+
+As you type a name, a list of the names that fit opens under it: <kbd>Tab</kbd> or <kbd>↵</kbd> takes the one marked. After the dot that follows a frame or a fit, the list has its methods. A bracket or a quote is closed as you type it, and <kbd>↵</kbd> starts the next line indented as the line above asks: one level in after an opening bracket, a comma or an operator. A line that Zeff cannot accept turns red a moment after you stop typing, before anything is run: see [Running a script](running-a-script). [Keyboard shortcuts](keyboard-shortcuts) has every key, and [Settings](settings) changes how the script answers as you type.
 
 ## Where to go next
 

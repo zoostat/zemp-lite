@@ -8,7 +8,7 @@ A project lives in the private storage this browser gives the app. Nothing of it
 
 What you type is saved as you type it. The line at the top of a project says `saved` beside the file's name when it is.
 
-![The screen of projects on a first visit: at the left a column with Scratch project, New project, Open project and Open folder, and at its foot the note that says where projects are kept, with Export all projects under it; at the right the table of projects, with the Scratch project alone in it, and three cards under the table.](the-screen-of-projects)
+![The screen of projects on a first visit: at the left a column with Scratch project, New project, Open project and Open folder, and at its foot the note that says where projects are kept, with Export all projects under it and the note on a shared computer under that; at the right the table of projects, with the Scratch project alone in it, and three cards under the table.](the-screen-of-projects)
 
 The settings (the theme, the code's size, the interface's text size, how the script answers as you type) are kept in this browser too, for every project, and are not part of any project. Another browser, or another computer, starts with the usual settings; Settings, the gear at the foot of the icons down the left, says so at its foot.
 
@@ -20,7 +20,15 @@ The settings (the theme, the code's size, the interface's text size, how the scr
 
 ## On a shared computer
 
-Zemp Lite has no accounts, so its projects belong to the browser, not to a person: anyone who uses this browser on this computer sees them. The second note on the screen of projects offers to finish before you go: tick your own projects, save them, each as a zip, and only then take them off this browser, with the settings too if you wish. Nothing is taken off that was not saved first. A private window keeps nothing after its tab is closed, which makes it the safest way on a shared computer.
+Anyone who uses this browser on this computer sees its projects. Before you go, save yours and take them off: see [On a shared computer](on-a-shared-computer).
+
+## With no network
+
+Once Zemp Lite has been opened, this browser keeps the app itself as well as your projects: the page, the engine and Help. It then opens, runs scripts and reads Help with no network. Paper's files, Typst and its fonts, are kept the first time a paper asks for them, or quietly in the background where the browser is not saving data, so that a paper too is set with no network once it has been opened. While there is no network, the foot of the window says so; nothing the app does needs it.
+
+Settings, under This browser, says whether the browser keeps Zemp Lite itself, and how much room it takes. Some browsers, and some private windows, keep nothing of a site: there the app needs the network to open, and Settings says so.
+
+When a newer version of Zemp Lite is published, the browser fetches it at your next visit and keeps it beside the one you have, whole, before it is used. A window already open goes on with its own version, and its foot says "Newer version ready: load again": press it to load the page again, which saves what you have typed first. The projects are not changed by a new version.
 
 ## The reminder
 

@@ -1,0 +1,35 @@
+# Settings
+
+How the window looks and how the script answers as you type, kept in this browser for every project.
+
+## Opening Settings
+
+Settings is a place of its own, opened by the gear at the foot of the icons down the left, by <kbd>⌘,</kbd>, or from the list of commands, where `Settings` opens the place and each setting is found by its name. At the left a list of its groups goes to each: **Appearance**, **Editing**, **Keys**, **This browser** and **About**. Nothing in Settings changes a script or a result.
+
+![The Settings place: at the left the list of its groups, Appearance, Editing, Keys, This browser and About; at the right Appearance, with the theme, the code's size and the interface's text size, each with its choices, and a sample of code under them.](the-settings-place)
+
+## Appearance
+
+- Theme: **Light**, **Dark**, or **As the computer**, which follows the computer's own setting and changes when it does. The sun-and-moon switch in the top bar changes it too, and shows the theme in use. Tables and plots that are exported are always in the light print theme.
+- Code size: the size of the script, its outputs, the notes and the console line, from 12 to 22. The buttons A− and A+, in the row over the script and over a paper, change it too.
+- Interface text size: **Standard**, **Large** or **Larger**, for the menus, the rows, the labels and Help. The code keeps its own size.
+
+## Editing
+
+- Close brackets and quotes: typing an opening bracket or a quote writes its closing half, which is stepped over when you type it.
+- After <kbd>⌘↵</kbd>: **Move on** takes the cursor to the next statement once a statement has run; **Stay** leaves it where it was. Either way the list of commands has the other.
+- Completion opens: **After two letters** of a name, or **Only on ⌃Space**. Either way the list of names opens at once after a dot.
+- The run key on the cursor's line: shows or hides the small <kbd>⌘↵</kbd> at the right end of the line the cursor is on.
+- Wrap a paper's long lines, and Check a paper's spelling: the same as Wrap and Spelling, over a paper's source.
+
+## Keys, This browser and About
+
+**Keys** lists the keys that matter most. They are fixed, so that a script's instructions read the same for everyone; [Keyboard shortcuts](keyboard-shortcuts) has every one.
+
+**This browser** says how many projects this browser keeps, how much room they take, whether the browser has agreed to keep them, and whether it keeps Zemp Lite itself, so that it opens with no network. **Export all projects** saves every project, each as a zip of its own.
+
+**About** gives the version of Zemp Lite and of the engine it carries, the licence, the word lists used to check a paper's spelling, and what is counted. **Report a problem** is there too.
+
+## Where the settings are kept
+
+In this browser, on this computer, and nowhere else: they are not part of any project and are never sent anywhere. They stay as you left them when Zemp Lite is updated. Another browser, or another computer, starts with the usual settings; a private window forgets them when it is closed. See [Where the work is kept](where-the-work-is-kept).

@@ -4,9 +4,7 @@ Run the whole script, one statement, or a part of it, and see how the run went.
 
 ## The whole script
 
-Press **Run**, at the right end of the row over the script, or <kbd>⌘⇧↵</kbd>. The statements run in order, and each one's result opens under it. While a run goes the button reads Stop: press it to end the run, and what has finished is kept.
-
-The keys run the script from Data, Plots and Help too. Those places have no **Run** of their own: there a run is ended with `Stop the run`, in the list of commands.
+Press **Run**, at the right end of the row over the script, or <kbd>⌘⇧↵</kbd>. The statements run in order, and each one's result opens under it. While a run goes the button reads Stop: press it to end the run, and what has finished is kept. The keys run the script from Data, Plots and Help too. Those places have no **Run** of their own: there a run is ended with `Stop the run`, in the list of commands.
 
 **Check**, beside **Run**, looks the script over as Zeff does before it runs it, and runs nothing: a misspelt name or a wrong argument turns its line red, and the foot counts what was found.
 
@@ -26,11 +24,7 @@ Press <kbd>F8</kbd>, from any place, to go to the next red or amber line of the 
 
 ## One statement at a time
 
-<kbd>⌘↵</kbd> runs the statement the cursor is in, with the statements it needs, and leaves the rest as it was. The cursor then moves to the next statement, so that the keys, pressed again and again, run a script one statement at a time, past blank lines and comments. After the last statement the cursor goes to a new empty line under it, ready for the next to be written.
-
-The key itself stands in a small box at the right end of the line the cursor is on. Press it there for the same; rest the pointer on it to read which lines it runs. The window moves only as far as it must to show the result and, under it, the line the cursor went to: that line is never left out of sight. Under a result taller than the window it stands near the foot, with the end of the result over it; scroll up to read the result from its start.
-
-`Run the statement and stay`, in the list of commands, runs the statement and leaves the cursor where it is.
+<kbd>⌘↵</kbd> runs the statement the cursor is in, with the statements it needs, and leaves the rest as it was. The cursor then moves to the next statement, so that the keys, pressed again and again, run a script one statement at a time, past blank lines and comments. After the last statement the cursor goes to a new empty line under it, ready for the next to be written. The key itself stands in a small box at the right end of the line the cursor is on. Press it there for the same; rest the pointer on it to read which lines it runs. The window moves only as far as it must to show the result and, under it, the line the cursor went to: that line is never left out of sight. Under a result taller than the window it stands near the foot, with the end of the result over it; scroll up to read the result from its start. `Run the statement and stay`, in the list of commands, runs the statement and leaves the cursor where it is.
 
 ## A part of it
 
@@ -40,6 +34,10 @@ The key itself stands in a small box at the right end of the line the cursor is 
 ![The list of commands with run typed, over the script: Run the script, Run the statement at the cursor, Run the statement and stay, Run section, Run to here and Run from here, each with a few words on what it runs.](the-ways-to-run)
 
 On Windows and Linux, <kbd>Ctrl</kbd> takes the place of <kbd>⌘</kbd>.
+
+## The console line
+
+The line at the foot of the window, after the sign ›, runs a statement without adding it to the script: type it and press <kbd>↵</kbd>. It sees what the script made, and changes nothing in the script; <kbd>⌃`</kbd> puts the cursor there from any place. What it prints opens over the script, in a drawer. The statements run in a project are remembered, the newest first: those typed in the console line, and those run from the script. Press <kbd>⌃R</kbd> on the console line, or choose `History` in the list of commands, to open the list of them. Typing narrows it, as it narrows the list of names; <kbd>↵</kbd> puts the statement chosen on the line, ready to change or to run, and <kbd>⌘↵</kbd> copies it into the script. The project keeps its last 500, and a project exported leaves them out.
 
 ## How the run went
 

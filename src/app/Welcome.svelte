@@ -406,9 +406,8 @@
     }
   }
 
-  // **How to keep work apart ›**: the page of Help on where the work is kept, until the page
-  // "On a shared computer" is written (step 27).
-  const APART = addressOf({ kind: "using", page: "where-the-work-is-kept" });
+  // **How to keep work apart ›**: the page of Help "On a shared computer" (release 0.4, step 27).
+  const APART = addressOf({ kind: "using", page: "on-a-shared-computer" });
 
   // The three cards under the table: into the Scratch project, and into Help, which opens
   // in the Scratch project (Help is a place inside a project).

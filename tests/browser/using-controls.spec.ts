@@ -218,6 +218,31 @@ const SCREENS: Record<
     await scratch(page, press);
     await see();
   },
+  "on-a-shared-computer": async (page, press, see) => {
+    // The screen of projects with its notes, the Scratch project made so that the table has a
+    // row; then the band, opened from the second note.
+    // The band is opened from the list of commands in a project, which every browser has: the
+    // WebKit these tests drive keeps nothing, as a private window, and its note has no button.
+    await see();
+    await scratch(page, press);
+    await page.keyboard.press("ControlOrMeta+k");
+    await page.getByRole("combobox", { name: "Type a command" }).fill("finish");
+    await expect(page.getByRole("option", { name: /^Finish on a shared computer/ })).toBeVisible();
+    await see();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("heading", { name: "Finish on a shared computer" })).toBeVisible();
+    // A project ticked, for what Save and Remove are called then.
+    await press(page.getByRole("checkbox", { name: "Tick Scratch", exact: true }));
+    await expect(page.getByRole("button", { name: /^Save / })).toBeVisible();
+    await see();
+  },
+  settings: async (page, press, see) => {
+    // A project open, and Settings by its gear; every group is on the one page.
+    await scratch(page, press);
+    await press(page.getByRole("button", { name: "Settings", exact: true }));
+    await expect(page.getByRole("heading", { name: "Settings", level: 2 })).toBeVisible();
+    await see();
+  },
   "reporting-a-problem": async (page, press, see) => {
     await scratch(page, press);
     await run(page, press);

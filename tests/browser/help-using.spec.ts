@@ -59,8 +59,10 @@ const PAGES = [
   "Finding help",
   "Commands with ⌘K",
   "Keyboard shortcuts",
+  "Settings",
   "Exporting and opening a project",
   "Where the work is kept",
+  "On a shared computer",
   "Reporting a problem",
 ];
 
@@ -100,6 +102,7 @@ test("a page of Using Zemp Lite opens from Topics, set in type, every word its f
     "Run the example",
     "The places",
     "Change something",
+    "Writing a statement",
     "Where to go next",
   ]);
   await expect(shown(page).locator("ol > li")).toHaveCount(3);
@@ -119,7 +122,15 @@ test("a page of Using Zemp Lite opens from Topics, set in type, every word its f
     "Smaller code text",
     "Larger code text",
   ]);
-  await expect(shown(page).locator("kbd")).toHaveText(["⌘⇧↵", "Ctrl ⇧ ↵", "⌘1", "⌘5"]);
+  await expect(shown(page).locator("kbd")).toHaveText([
+    "⌘⇧↵",
+    "Ctrl ⇧ ↵",
+    "⌘1",
+    "⌘5",
+    "Tab",
+    "↵",
+    "↵",
+  ]);
   await expect(shown(page).locator("code")).toHaveText(["edited · not run", "stale"]);
   // Every letter of the page is its file's, in its order, and nothing more (the spaces apart,
   // which the marks of the file and the type of the page set differently).
@@ -128,7 +139,13 @@ test("a page of Using Zemp Lite opens from Topics, set in type, every word its f
   // The page's sections stand in Topics, each going to its place; beside it, all the pages.
   await expect(
     page.getByRole("navigation", { name: "On this page" }).getByRole("list").getByRole("button"),
-  ).toHaveText(["Run the example", "The places", "Change something", "Where to go next"]);
+  ).toHaveText([
+    "Run the example",
+    "The places",
+    "Change something",
+    "Writing a statement",
+    "Where to go next",
+  ]);
   const beside = topics(page).getByRole("list", { name: "The pages of Using Zemp Lite" });
   await expect(beside.getByRole("button")).toHaveText(PAGES);
   await expect(beside.locator('[aria-current="page"]')).toHaveText("Getting started");

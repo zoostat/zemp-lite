@@ -161,7 +161,7 @@ test("the second note: a shared computer's, with its two links, and a private wi
     await expect(note(page).getByRole("button")).toHaveText(["Finish on a shared computer"]);
     await expect(
       note(page).getByRole("link", { name: "How to keep work apart ›" }),
-    ).toHaveAttribute("href", /where-the-work-is-kept/);
+    ).toHaveAttribute("href", /on-a-shared-computer/);
     await press(note(page).getByRole("button", { name: "Finish on a shared computer" }));
     await expect(band(page)).toBeVisible();
     await expect(band(page)).toContainText("This browser keeps no project.");
