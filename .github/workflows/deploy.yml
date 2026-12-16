@@ -105,6 +105,20 @@ jobs:
           node tools/check-host.mjs "${ZEMP_ADDRESS}"
           PLAYWRIGHT_BROWSERS_PATH=0 npx playwright test --config playwright.host.config.ts
 
+      # Where a check failed at a try, even one that passed at the next, what the page held
+      # is kept (release 0.4, step 28), so that the failure can be read and not guessed at.
+      # Kept before the checks of the address itself run, which empty the folder.
+      - name: Keep what the page held where a check of the trial address failed at a try
+        if: always() && steps.given.outputs.given == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: address-checks-trial
+          path: |
+            test-results/**/error-context.md
+            test-results/**/*.png
+          if-no-files-found: ignore
+          retention-days: 14
+
       - name: Send the build to the host
         if: steps.given.outputs.given == 'true'
         env:
@@ -131,3 +145,14 @@ jobs:
         env:
           ZEMP_ADDRESS: ${{ steps.checked.outputs.address }}
         run: PLAYWRIGHT_BROWSERS_PATH=0 npx playwright test --config playwright.host.config.ts
+
+      - name: Keep what the page held where a check of the address failed at a try
+        if: always() && steps.given.outputs.given == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: address-checks
+          path: |
+            test-results/**/error-context.md
+            test-results/**/*.png
+          if-no-files-found: ignore
+          retention-days: 14

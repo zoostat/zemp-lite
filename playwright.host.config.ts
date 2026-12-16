@@ -13,7 +13,9 @@ export default defineConfig({
   forbidOnly: true,
   reporter: "list",
   retries: 1,
-  use: { baseURL: address },
+  // A try that fails leaves a picture of the page, which the deployment keeps (release 0.4,
+  // step 28); a try that passes leaves nothing and is not slowed.
+  use: { baseURL: address, screenshot: "only-on-failure" },
   projects: [
     { name: "chromium", use: { ...devices["Desktop Chrome"] } },
     { name: "webkit", use: { ...devices["Desktop Safari"] } },

@@ -84,7 +84,18 @@ export function slips(doc: UsingDoc): Slip[] {
     else if (block.kind === "picture") texts.push(block.words);
     else texts.push(block.text);
   }
+  return slipsIn(texts);
+}
+
+/**
+ * Every place of some texts that breaks the house style: each text a paragraph, an item or a
+ * heading, already read as prose. The release notes are checked by this (#386, point 3).
+ */
+export function slipsIn(texts: string[]): Slip[] {
   return texts.flatMap((text) =>
     sentences(text).flatMap((sentence) => slipsOf(sentence).map((rule) => ({ rule, sentence }))),
   );
 }
+
+/** An item without the label that opens it, as `slips` reads an item of a page's list. */
+export const withoutLabel = unlabelled;

@@ -159,7 +159,16 @@ async function opened(page: Page, press: Press): Promise<void> {
   // The paper of these tests is set as it is written, with no settings file: its points are
   // found from its own text (`pointsOf`). What the template sets is held in
   // `paper-settings.spec.ts`.
+  // The first page as the template set it is waited for, and then the page drawn anew once
+  // the settings file has gone (release 0.4, step 28). Until then the foot still says "set"
+  // of the setting before, and a press on a page of that setting leads nowhere, rightly
+  // (`live.ts`, `place`): on a machine under load the test's first press came in that moment,
+  // once, and the cursor stayed at the text's end.
+  const first = sheets(page).first().locator("img");
+  await expect(first).toBeVisible({ timeout: 60_000 });
+  const before = await first.getAttribute("src");
   await asWritten(page, press, "paper");
+  await expect.poll(() => first.getAttribute("src"), { timeout: 60_000 }).not.toBe(before);
   await expect(foot(page)).toHaveText(SET, { timeout: 60_000 });
   await expect(page.getByTestId("paper-pages")).toHaveText("2 pages");
   await expect(page.getByTestId("paper-standing")).toHaveCount(0);

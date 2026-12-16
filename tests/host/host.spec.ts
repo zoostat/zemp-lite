@@ -13,6 +13,83 @@ const READY = "engine Zeff 0.10.0 ready";
  */
 const TITLE = "= Introduction";
 
+// What a try that failed leaves to be read (release 0.4, step 28). A check that fails at its
+// first try and passes at its second fails no deployment, and until now left only the line it
+// stopped at: the Help check did so in four of six deployments on 16 December 2026, always in
+// Chromium, its Home not shown within the test's thirty seconds, and nothing said why. So each
+// try now keeps, at no cost to a try that passes, what it asked of the address and was not
+// answered, what failed, what the page said on its console, and when it last got on; a try
+// that fails prints them with the page's own words, and the deployment keeps the picture.
+const tries = new WeakMap<
+  object,
+  { from: number; open: Map<object, string>; said: string[]; reached: string[]; counting: number }
+>();
+// The host's own counting of visits (a script the host adds to each page, and what it sends):
+// not the app's, and refused by the browser at some addresses, so it is counted and not listed.
+const COUNTING = "cloudflareinsights.com";
+/** Note that a check has got as far as this, with the time since its try began. */
+function reached(page: object, what: string): void {
+  const kept = tries.get(page);
+  kept?.reached.push(`${what} at ${Date.now() - kept.from} ms`);
+}
+test.beforeEach(({ page }) => {
+  const kept = {
+    from: Date.now(),
+    open: new Map<object, string>(),
+    said: [] as string[],
+    reached: [] as string[],
+    counting: 0,
+  };
+  tries.set(page, kept);
+  const since = () => `${Date.now() - kept.from} ms`;
+  // The context hears the keeper's own requests too, where the browser tells of them.
+  const context = page.context();
+  context.on("request", (request) =>
+    kept.open.set(request, `${request.url()} (asked at ${since()})`),
+  );
+  context.on("requestfinished", (request) => kept.open.delete(request));
+  context.on("requestfailed", (request) => {
+    kept.open.delete(request);
+    if (request.url().includes(COUNTING)) return void kept.counting++;
+    kept.said.push(
+      `failed at ${since()}: ${request.url()} (${request.failure()?.errorText ?? "no reason given"})`,
+    );
+  });
+  page.on("pageerror", (error) => kept.said.push(`page error at ${since()}: ${error.message}`));
+  page.on("console", (message) => {
+    if (message.type() !== "error") return;
+    if (`${message.text()} ${message.location().url}`.includes(COUNTING)) return;
+    kept.said.push(`console at ${since()}: ${message.text()}`);
+  });
+});
+test.afterEach(async ({ page }, info) => {
+  const kept = tries.get(page);
+  if (kept === undefined || info.status === info.expectedStatus) return;
+  const words = await page
+    .locator("body")
+    .innerText({ timeout: 2000 })
+    .then((text) => text.replace(/\s+/g, " ").slice(0, 600))
+    .catch(() => "(the page could not be read)");
+  const keeper = await page
+    .evaluate(async () => {
+      const registration = await navigator.serviceWorker?.getRegistration("/");
+      return registration === undefined
+        ? "no keeper"
+        : `keeper ${registration.active?.state ?? "not active"}${registration.installing ? ", one arriving" : ""}${registration.waiting ? ", one waiting" : ""}; this page ${navigator.serviceWorker.controller ? "answered by it" : "not answered by it"}`;
+    })
+    .catch(() => "(the keeper could not be asked)");
+  console.log(
+    [
+      `a try that failed: "${info.title}" (${info.project.name}, try ${info.retry + 1}, ${info.status ?? "no status"} after ${Date.now() - kept.from} ms), at ${page.url()}`,
+      `  it had got to: ${kept.reached.length === 0 ? "nothing it notes" : kept.reached.join("; ")}`,
+      `  the keeper: ${keeper}`,
+      `  asked and not answered (${kept.open.size}): ${[...kept.open.values()].slice(0, 12).join("; ") || "nothing"}`,
+      `  said: ${kept.said.slice(0, 12).join("; ") || "nothing"}${kept.counting > 0 ? ` (and ${kept.counting} of the host's counting refused, left out)` : ""}`,
+      `  the page reads: ${words}`,
+    ].join("\n"),
+  );
+});
+
 test("the page is isolated, and the engine starts and runs the example", async ({ page }) => {
   // The engine is waited for as long as before, 30 seconds, which is also as long as the app
   // asks again for a file the host does not have yet (release 0.4, step 24a). The test as a
@@ -159,13 +236,16 @@ test("Help opens on Home, the search finds reg by R's lm, and a page of the app 
   await page.goto("/");
   const open = page.getByRole("button", { name: "Start", exact: true });
   await expect(open).toBeEnabled({ timeout: 30_000 });
+  reached(page, "Start open");
   await open.click();
   await page.getByRole("button", { name: /^Scratch project/ }).click();
   await expect(page.getByRole("status")).toHaveText(READY, { timeout: 30_000 });
+  reached(page, "the project's engine ready");
   await page
     .getByRole("navigation", { name: "Places" })
     .getByRole("button", { name: "Help", exact: true })
     .click();
+  reached(page, "Help pressed");
   // Home, with the engine's version and its counts, read from the engine at the address.
   const shown = page.getByTestId("help-page");
   await expect(shown.getByRole("heading", { level: 3 })).toHaveText("Help", { timeout: 30_000 });
