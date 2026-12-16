@@ -289,7 +289,7 @@ test("a page's picture is fetched when the page is opened, with its words, and k
   // Its words, for a reader who cannot see it.
   await expect(picture).toHaveAttribute(
     "alt",
-    /^The Script place after a run: the script with its line numbers, a note beside each statement/,
+    /^The Script place after a run. The script has its line numbers, and a note beside each statement/,
   );
   // Brought into view, it arrives: the picture as it was taken, 1,200 by 750.
   await picture.scrollIntoViewIfNeeded();

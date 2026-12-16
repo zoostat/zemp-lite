@@ -5063,3 +5063,17 @@ On the owner's word ("Build it now"), on model 2 at medium effort (#390). Engine
 
 **Tests.** Unit (6): the usual columns, a panel's, the choice in the frame's order, freezing and setting free, the layout with the limit, the words of the line. Two of the view state: the choice read back with an empty list among them, and what is no list passed over; a file of 0.3.2 reading none. Browser, in both engines (5): the usual columns of a panel and of another frame; the head's menu, the card still opened by a click, the column staying at the left when the grid is scrolled to its end, Escape, and the usual ones set free; the pins and the keyboard, and ⌘K from another place; the limit and its line at 1,024 × 768; the choice kept for each frame, across a visit and by **Show in Data**. The five passed 30 of 30 in three runs.
 
+## 16 December 2026: release 0.4, step 27c: Using Zemp Lite in the house style
+
+On the owner's word, on model 2 at medium effort (#386, point 3). Engineering choices.
+
+**1. Each place rewritten by hand, the facts unchanged.** The 104 places the check found in the seventeen pages were read one by one. A semicolon between clauses became two sentences, or a comma with "and" or "but" where the clauses are one thought. A long sentence was parted where its sense parts. A list run into one sentence with semicolons, as the kinds Zemp Lite suggests for a plain file or the items of **Insert ▾**, became sentences of a few items each, in the same order. No control, key, command or figure was renamed or dropped.
+
+**2. The words of the pictures are prose too.** Thirteen of the places, in seven pictures, were the words a picture gives a reader who cannot see it. They are rewritten as sentences in the same way. The pictures themselves show no page's words, so none is made again. One browser test that reads the start of a picture's words is brought to them.
+
+**3. Five pages' lines changed with their pages.** The line under a page's title is also its line in Help's list (`src/using/pages.ts`). The lines of The notes, Sections and the outline, Writing a paper, Where the work is kept and Reporting a problem lost their semicolons in both places together.
+
+**4. Two places reworded rather than kept.** The second colon of "Newer version ready: load again" is the screen's own words, so the sentence after it now stands alone. The raised dots of the two titles "histogram · of a frame" and "histogram · of a plot" left the running text, which now says "a frame or a plot". The word "held" in Safari's keys became "with Option down". So the test names no place kept on purpose. Its list for such places stays, empty, for a later page that needs one.
+
+**5. The test.** A unit test holds each of the seventeen pages to the check, one case a page, so a page written later in another habit fails the routine by name.
+

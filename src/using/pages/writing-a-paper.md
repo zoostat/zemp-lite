@@ -1,10 +1,10 @@
 # Writing a paper
 
-Insert a heading, a table, a figure, a citation or a cross-reference from the bar over a paper's source; see its length and Typst's problems; find a line on the page, find and replace in the source, and have its spelling checked.
+Insert a heading, a table, a figure, a citation or a cross-reference from the bar over a paper's source. See its length and Typst's problems, find a line on the page, find and replace in the source, and have its spelling checked.
 
 ## Insert
 
-**Insert ▾**, at the left of the bar over the source, writes where the cursor is: a heading; a table or a figure that a script of the project exports, each listed with the script and the line that writes it; an equation; a footnote; a citation of a work in the file of references; or a cross-reference to a table or a figure by its label.
+**Insert ▾**, at the left of the bar over the source, writes where the cursor is. It writes a heading, or a table or a figure that a script of the project exports, each listed with the script and the line that writes it. It also writes an equation, a footnote, a citation of a work in the file of references, or a cross-reference to a table or a figure by its label.
 
 ![The bar over the sample paper's source, with Insert open: its seven items, and beside them the table a script exports, named with the script and the line that writes it.](the-bar-over-a-paper)
 
@@ -12,18 +12,18 @@ A table or a figure is put in a figure of its own, with a label made from its fi
 
 ## The length and the problems
 
-Beside Insert stands the length of the writing in words, with its tables and figures as the page numbers them. The words counted are those of the headings, the paragraphs, the captions and the footnotes; not those of the code, the equations or a table's cells.
+Beside Insert stands the length of the writing in words, with its tables and figures as the page numbers them. The words counted are those of the headings, the paragraphs, the captions and the footnotes, not those of the code, the equations or a table's cells.
 
 Then Typst's problems: none, in green, or their count in red. Pressed, the count goes to the line of each problem in turn.
 
 ## The page, Find and Wrap
 
-**Show in page**, or <kbd>⌘J</kbd>, brings the page to where the cursor's text is set and marks it for a moment; <kbd>⌘J</kbd> on the page goes back to the source, the cursor where it was.
+**Show in page**, or <kbd>⌘J</kbd>, brings the page to where the cursor's text is set and marks it for a moment. <kbd>⌘J</kbd> on the page goes back to the source, the cursor where it was.
 
-**Find**, or <kbd>⌘F</kbd>, finds in the source and replaces. **Wrap** puts a long line under itself; off, each line stays on one line and the source scrolls sideways. The choice is kept, and is also among the settings, under Editing.
+**Find**, or <kbd>⌘F</kbd>, finds in the source and replaces. **Wrap** puts a long line under itself. Off, each line stays on one line and the source scrolls sideways. The choice is kept, and is also among the settings, under Editing.
 
 ## Spelling
 
-**Spelling**, at the right of the bar, underlines the misspelt words of the text in red; pressed again, it stops. Only the text is read: never code, a label, a reference, a file's name or an equation. A word in capitals, as OLS, and a name with its capital, as Hausman, are let be, and a word is not marked while you are still typing it.
+**Spelling**, at the right of the bar, underlines the misspelt words of the text in red, and stops when pressed again. Only the text is read: never code, a label, a reference, a file's name or an equation. A word in capitals, as OLS, and a name with its capital, as Hausman, are let be, and a word is not marked while you are still typing it.
 
-The language is the one the paper names, as `#set text(lang: "en", region: "us")` for American English, and British English where it names none; in British English both organise and organize are right. Zemp Lite carries word lists for British and American English, with the words of statistics added to each. In a paper that names another language nothing is underlined, and resting on **Spelling** says so. The word list is fetched the first time Spelling wants it. The choice is kept, and is also among the settings, under Editing.
+The language is the one the paper names, as `#set text(lang: "en", region: "us")` for American English, and British English where it names none. In British English both organise and organize are right. Zemp Lite carries word lists for British and American English, with the words of statistics added to each. In a paper that names another language nothing is underlined, and resting on **Spelling** says so. The word list is fetched the first time Spelling wants it. The choice is kept, and is also among the settings, under Editing.

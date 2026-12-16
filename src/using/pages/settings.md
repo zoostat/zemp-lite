@@ -4,9 +4,9 @@ How the window looks and how the script answers as you type, kept in this browse
 
 ## Opening Settings
 
-Settings is a place of its own, opened by the gear at the foot of the icons down the left, by <kbd>⌘,</kbd>, or from the list of commands, where `Settings` opens the place and each setting is found by its name. At the left a list of its groups goes to each: **Appearance**, **Editing**, **Keys**, **This browser** and **About**. Nothing in Settings changes a script or a result.
+Settings is a place of its own, opened by the gear at the foot of the icons down the left, by <kbd>⌘,</kbd>, or from the list of commands. There `Settings` opens the place and each setting is found by its name. At the left a list of its groups goes to each: **Appearance**, **Editing**, **Keys**, **This browser** and **About**. Nothing in Settings changes a script or a result.
 
-![The Settings place: at the left the list of its groups, Appearance, Editing, Keys, This browser and About; at the right Appearance, with the theme, the code's size and the interface's text size, each with its choices, and a sample of code under them.](the-settings-place)
+![The Settings place. At the left is the list of its groups, Appearance, Editing, Keys, This browser and About. At the right is Appearance, with the theme, the code's size and the interface's text size, each with its choices, and a sample of code under them.](the-settings-place)
 
 ## Appearance
 
@@ -17,14 +17,14 @@ Settings is a place of its own, opened by the gear at the foot of the icons down
 ## Editing
 
 - Close brackets and quotes: typing an opening bracket or a quote writes its closing half, which is stepped over when you type it.
-- After <kbd>⌘↵</kbd>: **Move on** takes the cursor to the next statement once a statement has run; **Stay** leaves it where it was. Either way the list of commands has the other.
+- After <kbd>⌘↵</kbd>: **Move on** takes the cursor to the next statement once a statement has run, and **Stay** leaves it where it was. Either way the list of commands has the other.
 - Completion opens: **After two letters** of a name, or **Only on ⌃Space**. Either way the list of names opens at once after a dot.
 - The run key on the cursor's line: shows or hides the small <kbd>⌘↵</kbd> at the right end of the line the cursor is on.
 - Wrap a paper's long lines, and Check a paper's spelling: the same as Wrap and Spelling, over a paper's source.
 
 ## Keys, This browser and About
 
-**Keys** lists the keys that matter most. They are fixed, so that a script's instructions read the same for everyone; [Keyboard shortcuts](keyboard-shortcuts) has every one.
+**Keys** lists the keys that matter most. They are fixed, so that a script's instructions read the same for everyone. [Keyboard shortcuts](keyboard-shortcuts) has every one.
 
 **This browser** says how many projects this browser keeps, how much room they take, whether the browser has agreed to keep them, and whether it keeps Zemp Lite itself, so that it opens with no network. **Export all projects** saves every project, each as a zip of its own.
 
@@ -32,4 +32,4 @@ Settings is a place of its own, opened by the gear at the foot of the icons down
 
 ## Where the settings are kept
 
-In this browser, on this computer, and nowhere else: they are not part of any project and are never sent anywhere. They stay as you left them when Zemp Lite is updated. Another browser, or another computer, starts with the usual settings; a private window forgets them when it is closed. See [Where the work is kept](where-the-work-is-kept).
+In this browser, on this computer, and nowhere else: they are not part of any project and are never sent anywhere. They stay as you left them when Zemp Lite is updated. Another browser, or another computer, starts with the usual settings, and a private window forgets them when it is closed. See [Where the work is kept](where-the-work-is-kept).

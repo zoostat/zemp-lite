@@ -1,6 +1,6 @@
 # Reporting a problem
 
-When a script fails in a way that looks like a fault of Zeff, the app builds a report for you to read and save; nothing is sent.
+When a script fails in a way that looks like a fault of Zeff, the app builds a report for you to read and save. Nothing is sent.
 
 ## Building the report
 

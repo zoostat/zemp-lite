@@ -35,12 +35,12 @@ export const USING: UsingPage[] = [
   {
     slug: "the-notes",
     title: "The notes beside each statement",
-    line: "Beside each statement a note says what it made; press one to see what the statement printed.",
+    line: "Beside each statement a note says what it made. Press one to see what the statement printed.",
   },
   {
     slug: "sections-and-the-outline",
     title: "Sections and the outline",
-    line: "A comment that begins with a hash makes a section; the Outline pane lists them, goes to them and runs them.",
+    line: "A comment that begins with a hash makes a section. The Outline pane lists them, goes to them and runs them.",
   },
   {
     slug: "the-data-place",
@@ -60,7 +60,7 @@ export const USING: UsingPage[] = [
   {
     slug: "writing-a-paper",
     title: "Writing a paper",
-    line: "Insert a heading, a table, a figure, a citation or a cross-reference from the bar over a paper's source; see its length and Typst's problems; find a line on the page, find and replace in the source, and have its spelling checked.",
+    line: "Insert a heading, a table, a figure, a citation or a cross-reference from the bar over a paper's source. See its length and Typst's problems, find a line on the page, find and replace in the source, and have its spelling checked.",
   },
   {
     slug: "finding-help",
@@ -90,7 +90,7 @@ export const USING: UsingPage[] = [
   {
     slug: "where-the-work-is-kept",
     title: "Where the work is kept",
-    line: "Your projects are kept in this browser, on this computer, and nowhere else; export what matters.",
+    line: "Your projects are kept in this browser, on this computer, and nowhere else. Export what matters.",
   },
   {
     slug: "on-a-shared-computer",
@@ -100,7 +100,7 @@ export const USING: UsingPage[] = [
   {
     slug: "reporting-a-problem",
     title: "Reporting a problem",
-    line: "When a script fails in a way that looks like a fault of Zeff, the app builds a report for you to read and save; nothing is sent.",
+    line: "When a script fails in a way that looks like a fault of Zeff, the app builds a report for you to read and save. Nothing is sent.",
   },
 ];
 

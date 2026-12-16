@@ -1,6 +1,6 @@
 # Sections and the outline
 
-A comment that begins with a hash makes a section; the Outline pane lists them, goes to them and runs them.
+A comment that begins with a hash makes a section. The Outline pane lists them, goes to them and runs them.
 
 ## Making sections
 

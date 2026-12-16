@@ -8,7 +8,7 @@ A paper is a Typst file of the project. Press **Paper** to write one: its source
 
 ![The Paper place with the sample paper open: its source in the middle, and at the right its first page, with its title, its author, its abstract, a figure and an equation.](the-paper-place)
 
-**New paper** asks for a name and makes the paper in the folder `paper` of the project; **Make** makes it, and **Cancel** leaves without one. A paper is saved as you type, as a script is. **Close** closes the paper and leaves its file; with no paper open, the place lists the papers of the project.
+**New paper** asks for a name and makes the paper in the folder `paper` of the project. **Make** makes it, and **Cancel** leaves without one. A paper is saved as you type, as a script is. **Close** closes the paper and leaves its file. With no paper open, the place lists the papers of the project.
 
 ## Its settings
 
@@ -20,7 +20,7 @@ Typst is fetched quietly once Zemp Lite has started, so that a paper opens at on
 
 ## The page
 
-The page is set again a moment after you stop typing. **Fit width** draws it to the width of its pane; **Smaller page** and **Larger page**, the two signs beside it, draw it a size smaller or larger. A page is black on white, whichever theme the window is in.
+The page is set again a moment after you stop typing. **Fit width** draws it to the width of its pane. **Smaller page** and **Larger page**, the two signs beside it, draw it a size smaller or larger. A page is black on white, whichever theme the window is in.
 
 Where Typst cannot set the text, or the template refuses a setting, the words stand under the line they are about, and above the page. The page of the text as it last set stays, marked as not the present text, until the text sets again.
 

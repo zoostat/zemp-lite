@@ -1,6 +1,6 @@
 # Where the work is kept
 
-Your projects are kept in this browser, on this computer, and nowhere else; export what matters.
+Your projects are kept in this browser, on this computer, and nowhere else. Export what matters.
 
 ## In this browser
 
@@ -8,9 +8,9 @@ A project lives in the private storage this browser gives the app. Nothing of it
 
 What you type is saved as you type it. The line at the top of a project says `saved` beside the file's name when it is.
 
-![The screen of projects on a first visit: at the left a column with Scratch project, New project, Open project and Open folder, and at its foot the note that says where projects are kept, with Export all projects under it and the note on a shared computer under that; at the right the table of projects, with the Scratch project alone in it, and three cards under the table.](the-screen-of-projects)
+![The screen of projects on a first visit. At the left is a column with Scratch project, New project, Open project and Open folder. At its foot is the note that says where projects are kept, with Export all projects under it and the note on a shared computer under that. At the right is the table of projects, with the Scratch project alone in it, and three cards under the table.](the-screen-of-projects)
 
-The settings (the theme, the code's size, the interface's text size, how the script answers as you type) are kept in this browser too, for every project, and are not part of any project. Another browser, or another computer, starts with the usual settings; Settings, the gear at the foot of the icons down the left, says so at its foot.
+The settings (the theme, the code's size, the interface's text size, how the script answers as you type) are kept in this browser too, for every project, and are not part of any project. Another browser, or another computer, starts with the usual settings. Settings, the gear at the foot of the icons down the left, says so at its foot.
 
 ## What can remove it
 
@@ -24,11 +24,11 @@ Anyone who uses this browser on this computer sees its projects. Before you go, 
 
 ## With no network
 
-Once Zemp Lite has been opened, this browser keeps the app itself as well as your projects: the page, the engine and Help. It then opens, runs scripts and reads Help with no network. Paper's files, Typst and its fonts, are kept the first time a paper asks for them, or quietly in the background where the browser is not saving data, so that a paper too is set with no network once it has been opened. While there is no network, the foot of the window says so; nothing the app does needs it.
+Once Zemp Lite has been opened, this browser keeps the app itself as well as your projects: the page, the engine and Help. It then opens, runs scripts and reads Help with no network. Paper's files, Typst and its fonts, are kept the first time a paper asks for them, or quietly in the background where the browser is not saving data. So a paper too is set with no network once it has been opened. While there is no network, the foot of the window says so, but nothing the app does needs it.
 
 Settings, under This browser, says whether the browser keeps Zemp Lite itself, and how much room it takes. Some browsers, and some private windows, keep nothing of a site: there the app needs the network to open, and Settings says so.
 
-When a newer version of Zemp Lite is published, the browser fetches it at your next visit and keeps it beside the one you have, whole, before it is used. A window already open goes on with its own version, and its foot says "Newer version ready: load again": press it to load the page again, which saves what you have typed first. The projects are not changed by a new version.
+When a newer version of Zemp Lite is published, the browser fetches it at your next visit and keeps it beside the one you have, whole, before it is used. A window already open goes on with its own version, and its foot says "Newer version ready: load again". Press it to load the page again, which saves what you have typed first. The projects are not changed by a new version.
 
 ## The reminder
 

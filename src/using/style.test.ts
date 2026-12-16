@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { USING, usingText } from "./pages";
 import { readUsing } from "./read";
 import { LONGEST, slips } from "./style";
 
@@ -68,5 +69,18 @@ describe("the house style of the app's own pages (#386)", () => {
     expect(
       rulesOf("![The Script place after a run; a note beside each statement here](a-picture)"),
     ).toEqual(["a semicolon between clauses"]);
+  });
+});
+
+describe("every page of Using Zemp Lite in the house style (#386, point 3; release 0.4, step 27c)", () => {
+  // A place that keeps its form on purpose would be named here with its reason. There is none.
+  const KEPT: { slug: string; sentence: string; reason: string }[] = [];
+  it.each(USING.map((page) => page.slug))("%s: the check finds nothing", async (slug) => {
+    const text = await usingText(slug);
+    expect(text).not.toBeNull();
+    const found = slips(readUsing(text ?? "")).filter(
+      (slip) => !KEPT.some((kept) => kept.slug === slug && kept.sentence === slip.sentence),
+    );
+    expect(found).toEqual([]);
   });
 });
