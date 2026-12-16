@@ -7,6 +7,7 @@ import {
   readViews,
   rightWidth,
   started,
+  startedAt,
   tabPath,
   topicOpen,
   unfoldToggled,
@@ -482,6 +483,24 @@ describe("the views a start begins from", () => {
       "file:data/wages.csv",
     );
     expect(started(left("view:help", ["view:help"])).active).toBeNull();
+  });
+
+  it("keep a place the reader turned to while the kept view was being read, and no file", () => {
+    const tabs = ["file:scripts/main.zeff", "file:scripts/iv.zeff"];
+    const kept = left("file:scripts/iv.zeff", tabs);
+    // A place pressed meanwhile is shown, its tab added, the files open as the project has them.
+    const paper = startedAt(kept, "view:paper");
+    expect(paper.active).toBe("view:paper");
+    expect(paper.tabs).toEqual([...tabs, "view:paper"]);
+    expect(startedAt(left("view:help", [...tabs, "view:help"]), "view:help").tabs).toEqual([
+      ...tabs,
+      "view:help",
+    ]);
+    // The usual view's file is no choice of the reader's: the project's own file is shown.
+    expect(startedAt(kept, "file:scripts/main.zeff")).toEqual(started(kept));
+    expect(startedAt(kept, null)).toEqual(started(kept));
+    // Everything else is as a start has it.
+    expect({ ...paper, tabs, active: "file:scripts/iv.zeff" }).toEqual(started(kept));
   });
 
   it("have every section of Topics closed, and keep everything else as the project has it", () => {

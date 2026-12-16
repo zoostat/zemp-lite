@@ -442,6 +442,19 @@ export function started(state: ViewState): ViewState {
   return { ...state, active, help: { topics: closed } };
 }
 
+/**
+ * The views a start begins from where the reader turned to a place while the project's kept
+ * view was still being read (release 0.4, step 28): the place stands, the reader having
+ * chosen it in the project now open, and everything else is as `started` gives it. A file
+ * shown then is the usual view's, not the reader's choice, and is left to `started`.
+ */
+export function startedAt(state: ViewState, shown: string | null): ViewState {
+  const begun = started(state);
+  return shown !== null && shown.startsWith("view:")
+    ? { ...begun, ...withTab(begun, shown) }
+    : begun;
+}
+
 /** The lines unfolded in `path` with the output of the statement at `line` unfolded or folded. */
 export function unfoldToggled(state: ViewState, path: string, line: number): number[] {
   const now = state.script.unfolded[path] ?? [];

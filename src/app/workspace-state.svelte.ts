@@ -169,7 +169,7 @@ import {
   pageShare,
   rightWidth,
   readViews,
-  started,
+  startedAt,
   tabPath,
   topicOpen,
   unfoldToggled,
@@ -521,6 +521,8 @@ export class Workspace {
   #busy: Promise<void> = Promise.resolve();
   #saving: Promise<void> = Promise.resolve();
   #keeping: ReturnType<typeof setTimeout> | null = null;
+  /** Whether the project's kept view has been read and is the view shown. */
+  #viewRead = false;
 
   /** The engine's language server, in a worker of its own; `null` where the window has none. */
   readonly language: Language | null;
@@ -958,8 +960,12 @@ export class Workspace {
     views.active =
       views.active !== null && tabs.includes(views.active) ? views.active : (tabs[0] ?? null);
     // A start opens on the Script place, and Help on Home with its topics closed, whatever
-    // the project was left on (open decision #220, item 8).
-    this.views = started(views);
+    // the project was left on (open decision #220, item 8). A place the reader has turned to
+    // meanwhile stands (release 0.4, step 28): the engine may be ready, and the places there
+    // to press, before the project's kept view has been read, and the reading then took the
+    // reader back to the Script place.
+    this.views = startedAt(views, this.views.active);
+    this.#viewRead = true;
     await this.refresh();
     for (const tab of tabs) {
       const path = tabPath(tab);
@@ -1365,7 +1371,9 @@ export class Workspace {
    * meanwhile is in the writing, which takes the state as it then stands.
    */
   #keep(): void {
-    if (this.#keeping !== null) return;
+    // Not before the project's kept view is read: what stands until then is the usual view,
+    // and writing it would replace the view the project keeps (release 0.4, step 28).
+    if (!this.#viewRead || this.#keeping !== null) return;
     this.#keeping = setTimeout(() => {
       this.#keeping = null;
       const text = writeViews($state.snapshot(this.views));

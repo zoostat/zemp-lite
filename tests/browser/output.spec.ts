@@ -121,6 +121,10 @@ for (const name of ["plain", "warning", "error", "refused", "binary"]) {
       // What the check found is on the line it names (release 0.4, step 12; open decision
       // #377): the engine's words, without its copy of the line.
       expect(await saidAsWritten(page)).toBe("");
+      // The mark is waited for (release 0.4, step 28): the status line says the run was
+      // refused a moment before the editor draws the error on its line, and on GitHub, once,
+      // the lines were read in that moment and held nothing.
+      await expect(page.getByTestId("show-error")).toHaveCount(1);
       expect(await errorsOnLines(page, press)).toBe(
         asOnLines(file(`tests/scripts/${name}.stderr`)),
       );
