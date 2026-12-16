@@ -138,6 +138,8 @@ Step 23 `[engine]` (#303, point 5) gave **Spelling**: the misspelt words of a pa
 
 **Green.** The test of Run to here on a line number: 360 of 360 in WebKit on this Mac (2 of 120 before); the new test 120 of 120 in WebKit. The routine: 1,051 unit tests; 1,382 browser tests in both engines, 1,378 passed and 4 skipped by design, none failing (1,380 at step 27, the new test in each engine); the 11 samples identical.
 
+**At the addresses** (commit cfdeede). GitHub's check green at its first run; the deployment green, 20 of 20 at the trial address and at `lite.zeff-lang.dev`, no second tries. First start: 722 and 1,640 ms at the trial address, 959 and 1,824 ms at the public one (Chromium and WebKit; the goal: 2,000).
+
 **Next.** Step 28 `[engine]`, the pre-release routine — model 1 · high.
 
 **For the owner to decide.** Nothing new.
