@@ -135,6 +135,8 @@ describe("the frames of every script's latest run (open decision #298, point 6)"
       },
       // A file of 0.3.2 put no suggestion off: there were none (release 0.4, step 10).
       putOff: {},
+      // Nor froze a column: every frame has the usual ones (release 0.4, step 27b).
+      frozen: {},
     });
     const groups = frameGroups(scripts, kept());
     const shown = chosenFrame(groups, read.data.frame, MAIN);

@@ -145,6 +145,20 @@ const SCREENS: Record<
     await expect(page.getByRole("dialog", { name: "Columns shown" })).toBeVisible();
     await see();
     await page.keyboard.press("Escape");
+    // The menu of a column's head (#390), opened by the right button: freeze, then set free.
+    const educ = page
+      .getByRole("grid")
+      .getByRole("columnheader", { name: "educ", exact: true })
+      .locator("button.pick");
+    const menu = page.getByRole("menu", { name: "The column educ" });
+    await educ.dispatchEvent("contextmenu", { button: 2 });
+    await expect(menu).toBeVisible();
+    await see();
+    await press(menu.getByRole("menuitem"));
+    await educ.dispatchEvent("contextmenu", { button: 2 });
+    await expect(menu.getByRole("menuitem")).toHaveText("Unfreeze");
+    await see();
+    await page.keyboard.press("Escape");
     await press(bar(page, "Data").getByRole("button", { name: "Variables", exact: true }));
     const variables = page.getByRole("region", { name: "Variables" });
     await expect(variables).toBeVisible();

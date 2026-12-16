@@ -51,6 +51,7 @@ describe("the view state of a project", () => {
       frame: "wages",
       variable: "wage",
       hidden: { wages: ["firm"] },
+      frozen: { wages: ["worker", "year"], "scripts/main.zeff\nw": [] },
       shown: {
         wages: { where: "year >= 2010", sort: { variable: "wage", desc: true }, search: "" },
         w2010: { where: "", sort: null, search: "Mining" },
@@ -76,6 +77,24 @@ describe("the view state of a project", () => {
     expect(read.data.putOff).toEqual({
       "scripts/main.zeff\nw": ["female:yes / no", "firm:a code"],
     });
+  });
+
+  it("reads the columns frozen for each frame, an empty list among them, and passes over the rest", () => {
+    const read = readViews(
+      JSON.stringify({
+        version: 7,
+        data: {
+          frozen: {
+            "scripts/main.zeff\nw": ["educ", "educ", 3, "wage"],
+            other: "educ",
+            none: [],
+          },
+        },
+      }),
+    );
+    expect(read.data.frozen).toEqual({ "scripts/main.zeff\nw": ["educ", "wage"], none: [] });
+    // A file of a build before step 27b says none: every frame has the usual ones.
+    expect(readViews(JSON.stringify({ version: 7, data: {} })).data.frozen).toEqual({});
   });
 
   it("reads each frame's view in the data viewer, and passes over one it cannot read", () => {

@@ -71,6 +71,12 @@ export interface ViewState {
     frame: string | null;
     variable: string | null;
     hidden: Record<string, string[]>;
+    /**
+     * For each frame, the columns the reader froze (open decision #390; release 0.4, step
+     * 27b), by their names: a frame not named has the usual ones, its first column or a
+     * panel's unit and time (`src/data/frozen.ts`); an empty list, none.
+     */
+    frozen: Record<string, string[]>;
     shown: Record<string, View>;
     /**
      * For each frame, the suggested kinds put off by **Not now** (open decision #305, point
@@ -203,7 +209,7 @@ export function usual(): ViewState {
     },
     right: { width: RIGHT_WIDTH.usual },
     script: { unfolded: {} },
-    data: { frame: null, variable: null, hidden: {}, shown: {}, putOff: {} },
+    data: { frame: null, variable: null, hidden: {}, frozen: {}, shown: {}, putOff: {} },
     help: { topics: {} },
     paper: { open: null, share: PAGE_SHARE.usual, size: "fit", settings: false, references: false },
     others: {},
@@ -316,6 +322,16 @@ export function readViews(text: string | null): ViewState {
         if (Array.isArray(names)) {
           const kept = [...new Set(names.filter((one): one is string => typeof one === "string"))];
           if (kept.length > 0) state.data.hidden[frame] = kept;
+        }
+      }
+    }
+    const frozen = data["frozen"];
+    if (typeof frozen === "object" && frozen !== null && !Array.isArray(frozen)) {
+      for (const [frame, names] of Object.entries(frozen as Record<string, unknown>)) {
+        if (Array.isArray(names)) {
+          state.data.frozen[frame] = [
+            ...new Set(names.filter((one): one is string => typeof one === "string")),
+          ];
         }
       }
     }

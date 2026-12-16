@@ -302,6 +302,21 @@
       hint: `the frames of the run · ${keyOf("data", mac)}`,
       run: () => workspace.openData(),
     },
+    // Frozen columns in Data (open decision #390): chosen by the pins of Columns ▾.
+    ...(workspace.shownFrame !== null
+      ? [
+          {
+            name: "Freeze columns",
+            hint: "in Data, by the pins of Columns ▾",
+            run: () => workspace.askFreeze(),
+          },
+          {
+            name: "Unfreeze all",
+            hint: "the frame's first column frozen again, or a panel's unit and time",
+            run: () => workspace.unfreezeAll(),
+          },
+        ]
+      : []),
     {
       name: "Place: Plots",
       hint: `the plots of the run · ${keyOf("plots", mac)}`,

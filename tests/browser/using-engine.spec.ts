@@ -230,7 +230,11 @@ for (const [scene, pieces] of quotedFrom) {
 
 test("every command a page names is a command of ⌘K, under that name", async ({ page, press }) => {
   await scratch(page, press);
-  // With the cursor in a section of the script, so that the commands of the cursor are there.
+  // After a run, so that the commands of a frame shown are there (release 0.4, step 27b:
+  // Freeze columns and Unfreeze all); and with the cursor in a section of the script, so that
+  // the commands of the cursor are there.
+  await press(page.getByRole("button", { name: "Run", exact: true }));
+  await expect(page.getByRole("status")).toHaveText("done");
   await cursorTo(page, 10);
   await page.keyboard.press("ControlOrMeta+k");
   const dialog = page.getByRole("dialog", { name: "Commands" });

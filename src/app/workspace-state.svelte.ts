@@ -3118,6 +3118,37 @@ export class Workspace {
     this.#keep();
   }
 
+  /**
+   * The columns of a frame the reader froze (open decision #390), or `undefined` where the
+   * usual ones stand: the first column, or a panel's unit and time (`src/data/frozen.ts`).
+   */
+  frozenOf(frame: KeptFrame): string[] | undefined {
+    return keptFor(this.views.data.frozen, frame);
+  }
+
+  /** Freeze columns of a frame, or set them free; `null` brings the usual ones back. */
+  setFrozen(frame: KeptFrame, frozen: string[] | null): void {
+    const kept = frozen?.filter((one, at) => frozen.indexOf(one) === at) ?? null;
+    this.views.data.frozen = keptAs(this.views.data.frozen, frame, kept);
+    this.#keep();
+  }
+
+  /**
+   * ⌘K's **Freeze columns**: Data opens with Columns ▾, where each variable has its pin. The
+   * Data place opens the list once it shows a frame, and lets the ask go.
+   */
+  freezeAsked = $state(false);
+  askFreeze(): void {
+    this.openData();
+    this.freezeAsked = true;
+  }
+
+  /** ⌘K's **Unfreeze all**: the frame shown has its usual frozen columns again. */
+  unfreezeAll(): void {
+    const frame = this.shownFrame;
+    if (frame !== null) this.setFrozen(frame, null);
+  }
+
   /** The suggested kinds of a frame put off by **Not now**, each by its variable and kind. */
   putOffOf(frame: KeptFrame): string[] {
     return keptFor(this.views.data.putOff, frame) ?? [];

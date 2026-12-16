@@ -165,6 +165,8 @@ export const HELD: Record<string, Record<string, Held>> = {
     "// ## By group": screen("a subsection typed"),
   },
   "the-data-place": {
+    "Freeze columns": command,
+    "Unfreeze all": command,
     NA: screen("the Data place, kept to the missing"),
     "year == 2012": screen("the Data place, kept to a condition"),
   },

@@ -5043,3 +5043,23 @@ On the owner's word ("continue"), on model 1 at high effort. The pre-release rou
 
 **For the owner.** Whether #390 is built now, as step 27b, or moved to Zemp Lite 0.5. Step 27c follows either way, then step 28 again from its start.
 
+## 16 December 2026: release 0.4, step 27b: frozen columns in Data, chosen by the reader
+
+On the owner's word ("Build it now"), on model 2 at medium effort (#390). Engineering choices. None changes the specification, whose section 5 ("frozen first column") the coordinating session amends, as #390 says (listed in `docs/releases/0.4-built.md`).
+
+**1. What is kept.** For each frame, by the same key as its hidden columns, the names the reader froze (`views.json`, `data.frozen`). A frame not named has the usual ones: its first column, or a panel's unit and time where the frame's header names a panel whose two variables it has. An empty list is kept as a choice of its own, no column frozen, so the usual ones can be set free too. **Unfreeze all** takes the frame's entry away, which brings the usual ones back, as the ruling says. A file of an earlier build names none, so every frame opens as it did. The file's version is unchanged, since a field it lacks is read as none.
+
+**2. How the grid draws them** (`src/data/frozen.ts`). The columns shown are laid out with the frozen first, in the frame's order, each after the row numbers and the frozen columns before it, the thin line after the last. The limit is half the grid's width with the row numbers, as the grid stands now. A column chosen that would pass it stays in its place among the rest, and a narrower one after it may still be frozen. A line over the grid names each such column ("educ is not frozen. Frozen columns take at most half the grid's width."). The limit follows the grid's width, so a card opened beside the grid can set a column free while it is open, and the line says so. A hidden column frozen is not drawn.
+
+**3. The three ways.** (a) The menu of a column's head, opened by the right button or the keyboard's menu key on the head's own button. It has one item, **Freeze this column** or **Unfreeze**, focused as it opens, and closes on Escape, a press elsewhere or a change of the window's size. The click on the head still opens the variable's card (#266). (b) A pin beside each variable in **Columns ▾**, a button named "Freeze <name>" and marked pressed while the column is frozen. (c) ⌘K, while a frame is shown: **Freeze columns** opens Data with **Columns ▾**, and **Unfreeze all**. The ruling writes "Freeze columns…": the ellipsis is left off, as every command's is since #263.
+
+**4. Kept by Show in Data and across visits,** as any view state of a frame: tested by opening the app again and by **Show in Data** from a card of Variables.
+
+**5. A change a reader sees in every panel.** The wages panel, the frame most screens show, had one frozen column and now has two, `worker` and `year`, the line after `year`. Every older test of Data and of the screens at 1,024 × 768 passed unchanged.
+
+**6. The page and its picture.** "The Data place" has a paragraph for it, in the house style (the check of step 28 finds nothing in it). **Freeze columns** and **Unfreeze all** are held as commands. **Freeze this column** and **Unfreeze** are seen on the screen by the help suite, which opens a head's menu. The picture of the Data place is made again and shows the two frozen columns.
+
+**7. One older test brought to it.** The test that every command a page names is a command of ⌘K read the list before any run. The two new commands are offered only while a frame is shown, so it now runs the script first, as it already put the cursor in a section for the cursor's commands. It holds every name it held.
+
+**Tests.** Unit (6): the usual columns, a panel's, the choice in the frame's order, freezing and setting free, the layout with the limit, the words of the line. Two of the view state: the choice read back with an empty list among them, and what is no list passed over; a file of 0.3.2 reading none. Browser, in both engines (5): the usual columns of a panel and of another frame; the head's menu, the card still opened by a click, the column staying at the left when the grid is scrolled to its end, Escape, and the usual ones set free; the pins and the keyboard, and ⌘K from another place; the limit and its line at 1,024 × 768; the choice kept for each frame, across a visit and by **Show in Data**. The five passed 30 of 30 in three runs.
+

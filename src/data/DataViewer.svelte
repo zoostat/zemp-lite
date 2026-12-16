@@ -15,6 +15,7 @@
   import { textSize } from "../theme/textsize.svelte";
   import { decimalsIn, withDecimals } from "./decimals";
   import { frameKey, type KeptFrame } from "./frames";
+  import { frozenOf, frozenWith, laidOut, refusedSaid } from "./frozen";
   import {
     byShares,
     dictionaryAsked,
@@ -956,7 +957,7 @@
   }
   async function copyCells(): Promise<void> {
     if (span === null || frame === null) return;
-    const columns = shown.slice(span.left, span.right + 1).map(({ at }) => at);
+    const columns = drawn.slice(span.left, span.right + 1).map(({ at }) => at);
     const found = await workspace.rows(frame, span.top, span.bottom - span.top + 1);
     const text = found.rows.map((row) => columns.map((at) => row[at] ?? "").join("\t")).join("\n");
     const rows = found.rows.length;
@@ -1024,6 +1025,67 @@
     }),
   );
   const numberWidth = $derived(Math.max(String(total).length * 8 + 22, 48));
+
+  // Frozen columns, chosen by the reader (open decision #390; release 0.4, step 27b): until
+  // a choice is made, the first column, or a panel's unit and time. They are drawn first, in
+  // the frame's order, and take at most half the grid's width (`frozen.ts`).
+  let gridWidth = $state(0);
+  const frozenNames = $derived(
+    frame === null || first === null
+      ? []
+      : frozenOf(
+          workspace.frozenOf(frame),
+          first.variables.map((one) => one.name),
+          panel,
+        ),
+  );
+  const laid = $derived(
+    laidOut(
+      shown.map((one) => ({ ...one, name: one.variable.name, width: widths[one.at] ?? 0 })),
+      frozenNames,
+      numberWidth,
+      gridWidth,
+    ),
+  );
+  /** The columns as the grid draws them: the frozen first, each with where it stands. */
+  const drawn = $derived(
+    laid.columns.map(({ column, frozen, left }) => ({
+      variable: column.variable,
+      at: column.at,
+      frozen,
+      left,
+    })),
+  );
+  function freeze(name: string, on: boolean): void {
+    if (frame === null) return;
+    workspace.setFrozen(frame, frozenWith(frozenNames, name, on));
+  }
+  // The menu of a column's head, opened by the right button or the keyboard's menu key: the
+  // click on the head still opens the variable's card (#266).
+  let headMenu = $state<{ name: string; left: number; top: number } | null>(null);
+  let headMenuList = $state<HTMLElement | null>(null);
+  function openHeadMenu(event: MouseEvent, name: string): void {
+    event.preventDefault();
+    const target = (event.currentTarget as HTMLElement).getBoundingClientRect();
+    // From the keyboard the event has no place of its own: the menu stands under the head.
+    const fromKeys = event.clientX === 0 && event.clientY === 0;
+    const wide = 200;
+    headMenu = {
+      name,
+      left: Math.max(
+        8,
+        Math.min(fromKeys ? target.left : event.clientX, window.innerWidth - wide - 8),
+      ),
+      top: Math.min(fromKeys ? target.bottom : event.clientY, window.innerHeight - 48),
+    };
+    void tick().then(() => headMenuList?.querySelector<HTMLElement>("button")?.focus());
+  }
+  // ⌘K's **Freeze columns** opens Columns ▾, where each variable has its pin.
+  $effect(() => {
+    if (!workspace.freezeAsked || first === null || columnsButton === null) return;
+    workspace.freezeAsked = false;
+    if (!columnsOpen) openColumns();
+  });
 </script>
 
 <svelte:window
@@ -1033,8 +1095,12 @@
     if (columnsOpen && !columnsList?.contains(target) && !columnsButton?.contains(target)) {
       columnsOpen = false;
     }
+    if (headMenu !== null && !headMenuList?.contains(target)) headMenu = null;
   }}
-  onresize={() => (columnsOpen = false)}
+  onresize={() => {
+    columnsOpen = false;
+    headMenu = null;
+  }}
 />
 
 {#snippet variables()}
@@ -1847,9 +1913,51 @@
             <span class="mono">{variable.name}</span>
             <span class="about">{typeInWords(variable)}</span>
           </label>
+          <!-- The pin (#390): the column frozen at the grid's left, or set free. -->
+          <button
+            class="pin"
+            class:on={frozenNames.includes(variable.name)}
+            aria-pressed={frozenNames.includes(variable.name)}
+            aria-label="Freeze {variable.name}"
+            title={frozenNames.includes(variable.name)
+              ? `${variable.name} is frozen at the grid's left: press to set it free`
+              : `Freeze ${variable.name} at the grid's left`}
+            onclick={() => freeze(variable.name, !frozenNames.includes(variable.name))}
+            ><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"
+              ><path d="M6 1.5h4l-.6 4.2 2.6 2.4v1.4H8.7V14L8 15l-.7-1V9.5H4V8.1l2.6-2.4z" /></svg
+            ></button
+          >
         </li>
       {/each}
     </ul>
+  </div>
+{/if}
+
+{#if headMenu !== null}
+  {@const name = headMenu.name}
+  {@const frozen = frozenNames.includes(name)}
+  <div
+    class="head-menu"
+    role="menu"
+    tabindex="-1"
+    aria-label="The column {name}"
+    bind:this={headMenuList}
+    style:left="{headMenu.left}px"
+    style:top="{headMenu.top}px"
+    onkeydown={(event) => {
+      if (event.key === "Escape") {
+        event.stopPropagation();
+        headMenu = null;
+      }
+    }}
+  >
+    <button
+      role="menuitem"
+      onclick={() => {
+        freeze(name, !frozen);
+        headMenu = null;
+      }}>{frozen ? "Unfreeze" : "Freeze this column"}</button
+    >
   </div>
 {/if}
 
@@ -1868,6 +1976,9 @@
           </p>
         {/if}
         {#if copied}<p class="said" data-testid="data-copied">{copied}</p>{/if}
+        {#if !variablesShown && laid.refused.length > 0}
+          <p class="said" data-testid="frozen-said">{refusedSaid(laid.refused)}</p>
+        {/if}
       {/if}
       {#if problem}<p class="problem" role="alert">{problem}</p>{/if}
       {#if variablesShown}
@@ -1889,6 +2000,7 @@
               onkeydown={keydown}
               bind:this={grid}
               bind:clientHeight={height}
+              bind:clientWidth={gridWidth}
               onscroll={() => (top = grid?.scrollTop ?? 0)}
             >
               <div
@@ -1900,14 +2012,16 @@
                 <div class="row head" role="row" aria-rowindex={1} style:top="0px">
                   <span class="cell num frozen" style:width="{numberWidth}px" role="columnheader"
                   ></span>
-                  {#each shown as { variable, at }, index (variable.name)}
+                  {#each drawn as { variable, at, frozen, left }, index (variable.name)}
                     <span
                       class="cell headcell"
-                      class:frozen-2={index === 0}
+                      class:frozen-2={frozen}
+                      class:frozen-last={frozen && index === laid.count - 1}
+                      data-frozen={frozen ? "" : undefined}
                       class:right={variable.right}
                       class:chosen={variable.name === inspected?.name}
                       style:width="{widths[at]}px"
-                      style:left={index === 0 ? `${numberWidth}px` : undefined}
+                      style:left={frozen ? `${left}px` : undefined}
                       role="columnheader"
                       aria-label={variable.name}
                     >
@@ -1918,6 +2032,7 @@
                           ? `${variable.name}: press for its card`
                           : variable.label}
                         onclick={() => workspace.selectVariable(variable.name)}
+                        oncontextmenu={(event) => openHeadMenu(event, variable.name)}
                         ><span class="vname">{variable.name}</span><span class="vfacts"
                           >{typeInWords(variable)}{#if variable.missing > 0}<span
                               class="miss"
@@ -1960,18 +2075,19 @@
                     {#if cells === null}
                       <span class="cell quiet">…</span>
                     {:else}
-                      {#each shown as { variable, at }, index (variable.name)}
+                      {#each drawn as { variable, at, frozen, left }, index (variable.name)}
                         {@const cell = cells[at] ?? ""}
                         <span
                           class="cell"
-                          class:frozen-2={index === 0}
+                          class:frozen-2={frozen}
+                          class:frozen-last={frozen && index === laid.count - 1}
                           class:right={variable.right}
                           class:na={cell === "NA"}
                           class:match={matches(cell)}
                           class:of-chosen={variable.name === inspected?.name}
                           class:selected={inRange(row, index)}
                           style:width="{widths[at]}px"
-                          style:left={index === 0 ? `${numberWidth}px` : undefined}
+                          style:left={frozen ? `${left}px` : undefined}
                           role="gridcell"
                           tabindex="-1"
                           aria-selected={inRange(row, index)}
@@ -2220,7 +2336,7 @@
   .frozen {
     left: 0;
   }
-  .frozen-2 {
+  .frozen-last {
     border-right: 1px solid var(--line-strong);
   }
   .na {
@@ -2612,6 +2728,81 @@
   }
   .columns label:hover {
     background: var(--soft);
+  }
+  .columns li {
+    align-items: center;
+    display: flex;
+    padding-right: 8px;
+  }
+  .columns li label {
+    flex: 1;
+    min-width: 0;
+  }
+  /* The pin of a column (#390): faint until the column is frozen. */
+  .pin {
+    align-items: center;
+    background: none;
+    border: none;
+    border-radius: 5px;
+    color: var(--ink-3);
+    cursor: pointer;
+    display: flex;
+    flex: none;
+    height: 24px;
+    justify-content: center;
+    opacity: 0.55;
+    padding: 0;
+    width: 24px;
+  }
+  .pin svg {
+    fill: none;
+    stroke: currentcolor;
+    stroke-linejoin: round;
+    stroke-width: 1.2;
+  }
+  .pin:hover {
+    background: var(--soft);
+    opacity: 1;
+  }
+  .pin.on {
+    color: var(--accent);
+    opacity: 1;
+  }
+  .pin.on svg {
+    fill: currentcolor;
+  }
+  .pin:focus-visible {
+    opacity: 1;
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+  /* The menu of a column's head (#390). */
+  .head-menu {
+    background: var(--window);
+    border: 1px solid var(--line-strong);
+    border-radius: 9px;
+    box-shadow: 0 8px 24px rgb(0 0 0 / 16%);
+    display: flex;
+    flex-direction: column;
+    min-width: 180px;
+    padding: 4px;
+    position: fixed;
+    z-index: 30;
+  }
+  .head-menu button {
+    background: none;
+    border: none;
+    border-radius: 6px;
+    color: var(--ink);
+    cursor: pointer;
+    font: inherit;
+    padding: 6px 10px;
+    text-align: left;
+  }
+  .head-menu button:hover,
+  .head-menu button:focus-visible {
+    background: var(--soft);
+    outline: none;
   }
   .columns label .about {
     display: inline;
