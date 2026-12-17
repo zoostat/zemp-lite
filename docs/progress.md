@@ -182,7 +182,9 @@ Step 23 `[engine]` (#303, point 5) gave **Spelling**: the misspelt words of a pa
 
 **Green.** The routine on the tree with the fixes: 1,086 unit tests; 1,394 browser tests in both engines, 1,389 passed and 5 skipped by design; the 11 samples identical. The step's first run of it failed one Paper test in Chromium with the Mac under load (a press a moment before the page was drawn anew); the test now waits for the page, 90 of 90. The address checks here: 18 of 20, the two of an address's packing as before.
 
-**Step 27c at the addresses** (commit 8d58d22). GitHub's check green at its first run; the deployment green, 20 of 20 at the trial address, 19 and the Help check at its second try at `lite.zeff-lang.dev`. First start: 991 and 2,481 ms at the trial address, 1,924 and 2,788 ms at the public one. This step's own check and deployment are recorded in the commit after its third.
+**Step 27c at the addresses** (commit 8d58d22). GitHub's check green at its first run; the deployment green, 20 of 20 at the trial address, 19 and the Help check at its second try at `lite.zeff-lang.dev`. First start: 991 and 2,481 ms at the trial address, 1,924 and 2,788 ms at the public one.
+
+**Step 28 at the addresses** (commit 0a0b749, the step's third). GitHub's check green at its first run: 1,389 browser tests passed and 5 skipped by design, on a slow machine again (55.8 minutes of browser tests, against 39.5 at the last green check before the step). The deployment green: 20 of 20 at the trial address and 20 of 20 at `lite.zeff-lang.dev`, with no second try at either, the Help check among them. First start: 1,881 and 2,540 ms at the trial address, 1,254 and 2,202 ms at the public one. First paper: 3.2 and 2.6 s at the trial address, 4.1 and 2.9 s at the public one. The address serves the keeper that answers one asking at a time.
 
 **Next.** The release itself, on the owner's word "Release 0.4" — model 1 · high. Every step of the checklist is ticked.
 
