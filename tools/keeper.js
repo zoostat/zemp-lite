@@ -121,11 +121,16 @@ async function isFile(file, bytes) {
   return page !== null && (await digest(page)) === file.sha256;
 }
 
-/** The file as a release already kept has it, checked when it was kept; or `null`. */
+/**
+ * The file as a release already kept has it, checked when it was kept; or `null`. Another
+ * release is looked in by its name and never opened: the browser makes a store that is opened
+ * under a name it does not hold, and a release removed a moment before would be left behind,
+ * empty (met at the pre-release routine of release 0.4).
+ */
 async function keptElsewhere(file) {
   for (const name of await caches.keys()) {
     if (!name.startsWith(PREFIX) || name === NAME) continue;
-    const found = await (await caches.open(name)).match(file.path);
+    const found = await caches.match(file.path, { cacheName: name });
     if (found !== undefined && found.headers.get(CHECKED) === file.sha256) return found;
   }
   return null;
@@ -299,7 +304,8 @@ async function ofThisRelease(file, request, event) {
 async function ofAnotherRelease(pathname, request) {
   for (const name of await caches.keys()) {
     if (!name.startsWith(PREFIX) || name === NAME) continue;
-    const kept = await (await caches.open(name)).match(pathname);
+    // Looked in by its name, and never opened (see `keptElsewhere`).
+    const kept = await caches.match(pathname, { cacheName: name });
     if (kept !== undefined) return kept;
   }
   return fetch(request);
@@ -363,16 +369,28 @@ self.addEventListener("fetch", (event) => {
   }
 });
 
+/**
+ * What the pages ask is answered one asking at a time (release 0.4, step 28). The counting of
+ * what is kept opens each release it has listed, and the browser makes a store that is opened
+ * under a name it does not hold: a counting begun just before a tidying, and reaching a
+ * release just after the tidying had removed it, left that release behind, empty, and no
+ * window asked for the tidying again.
+ */
+let turn = Promise.resolve();
+function inTurn(work) {
+  const done = turn.then(work, work);
+  turn = done.catch(() => {});
+  return done;
+}
+
 self.addEventListener("message", (event) => {
   const asked = event.data && event.data.zemp;
   const port = event.ports && event.ports[0];
   if (asked === "state") {
-    event.waitUntil(state().then((said) => port && port.postMessage(said)));
+    event.waitUntil(inTurn(state).then((said) => port && port.postMessage(said)));
   } else if (asked === "tidy") {
     event.waitUntil(
-      tidy()
-        .then(state)
-        .then((said) => port && port.postMessage(said)),
+      inTurn(() => tidy().then(state)).then((said) => port && port.postMessage(said)),
     );
   }
 });

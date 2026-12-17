@@ -90,6 +90,17 @@ function now(page: Page): Promise<Now> {
   });
 }
 
+/**
+ * The releases the browser keeps, by their ids, and nothing opened: the browser makes a store
+ * that is opened under a name it does not hold, so `now`, read at the moment the keeper removes
+ * a release, would itself leave that release behind, empty (met at release 0.4, step 28).
+ */
+function releasesKept(page: Page): Promise<string[]> {
+  return page.evaluate(async () =>
+    (await caches.keys()).map((name) => name.replace("zemp-lite-kept-", "")),
+  );
+}
+
 /** Wait until the keeper answers for the site with this release, and for this page. */
 async function keptIs(page: Page, served: Served): Promise<Now> {
   const id = served.release?.id ?? "no release";
@@ -359,7 +370,7 @@ test("a newer build replaces the old whole: a window that is open keeps its own 
   await press(page.getByRole("button", { name: "Start", exact: true }));
   // On to the app: the project it had open, where the browser kept it, or the projects.
   await expect(page.getByRole("button", { name: "Start", exact: true })).toHaveCount(0);
-  await expect.poll(async () => Object.keys((await now(page)).kept)).toEqual([newer.release!.id]);
+  await expect.poll(() => releasesKept(page)).toEqual([newer.release!.id]);
   // With the network cut, the newer release opens.
   at.cut();
   await context.setOffline(true);

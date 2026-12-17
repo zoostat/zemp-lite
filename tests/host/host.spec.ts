@@ -461,7 +461,13 @@ test("Paper is opened for the first time at the address: Typst as it travels, th
     const path = new URL(request.url()).pathname;
     if (!/zemp_paper_bg|\.otf$|\.ttf$/.test(path)) return;
     void (async () => {
-      const length = Number((await (await request.response())?.allHeaders())?.["content-length"]);
+      const headers = await (await request.response())?.allHeaders();
+      // An answer from what the keeper keeps did not travel: it bears the keeper's mark, and
+      // its length is the file's unpacked. Where Typst was being fetched ahead as the place
+      // was pressed (release 0.4, step 19), every file is asked for a second time and answered
+      // so; counted, those answers failed this check on a local server (release 0.4, step 28).
+      if (headers?.["x-zemp-sha256"] !== undefined) return;
+      const length = Number(headers?.["content-length"]);
       const sent = Number.isFinite(length) ? length : (await request.sizes()).responseBodySize;
       travelled[path] = Math.max(travelled[path] ?? 0, sent);
     })().catch(() => {});

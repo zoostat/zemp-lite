@@ -210,6 +210,8 @@ function storage() {
     kept,
     caches: {
       open: async (name) => cacheOf(name),
+      // As the browser's: a release looked in by its name is not made where it is not held.
+      match: async (address, how) => kept.get(how.cacheName)?.get(address)?.clone(),
       keys: async () => [...kept.keys()],
       delete: async (name) => kept.delete(name),
     },
@@ -649,6 +651,83 @@ test("tidying removes a release no window holds, and never this one or one that 
   locking.holding.length = 0;
   assert.deepEqual((await keeper.ask("tidy")).releases, [newest.release.id]);
   assert.equal((await keeper.ask("state")).bytes, startBytes(newest.release));
+});
+
+test("a counting asked for while a release is removed does not bring that release back, empty", async () => {
+  // The browser makes a store that is opened under a name it does not hold (as `storage`
+  // does). A counting that has listed an old release, and opens it after a tidying removed
+  // it, would leave its name behind; no window asks for the tidying twice.
+  const store = storage();
+  const locking = locks();
+  const old = made({ "/assets/app-1.js": "one" });
+  await keeperIn({ ...old, store, locking }).send("install");
+  const newest = made({ "/assets/app-1.js": "two" });
+  const keeper = keeperIn({ ...newest, store, locking });
+  await keeper.send("install");
+  await keeper.send("activate");
+  await new Promise((done) => setTimeout(done, 5));
+  locking.holding.length = 0;
+  const oldName = `zemp-lite-kept-${old.release.id}`;
+  assert.deepEqual([...store.kept.keys()].sort(), [oldName, keeper.name].sort());
+  // The counting is held up as it opens the old release, and the tidying is asked meanwhile.
+  const open = store.caches.open;
+  let reached;
+  const there = new Promise((done) => (reached = done));
+  let go;
+  const held = new Promise((done) => (go = done));
+  store.caches.open = async (name) => {
+    if (name === oldName) {
+      reached();
+      await held;
+    }
+    return open(name);
+  };
+  const counted = keeper.ask("state");
+  await there;
+  const tidied = keeper.ask("tidy");
+  await new Promise((done) => setTimeout(done, 5));
+  go();
+  assert.deepEqual((await counted).releases.sort(), [old.release.id, newest.release.id].sort());
+  assert.deepEqual((await tidied).releases, [newest.release.id]);
+  assert.deepEqual([...store.kept.keys()], [keeper.name]);
+});
+
+test("a file looked for in a release that was removed a moment before does not bring that release back", async () => {
+  const store = storage();
+  const locking = locks();
+  const old = made({ "/assets/app-1.js": "one" });
+  await keeperIn({ ...old, store, locking }).send("install");
+  const newest = made({ "/assets/app-1.js": "two" });
+  const keeper = keeperIn({ ...newest, store, locking });
+  await keeper.send("install");
+  await keeper.send("activate");
+  await new Promise((done) => setTimeout(done, 5));
+  const oldName = `zemp-lite-kept-${old.release.id}`;
+  // The old release goes just after the releases were listed, as where a tidying or a newer
+  // keeper removes it then.
+  const keys = store.caches.keys;
+  const removedAfterListing = () => {
+    store.caches.keys = async () => {
+      const names = await keys();
+      store.kept.delete(oldName);
+      store.caches.keys = keys;
+      return names;
+    };
+  };
+  // A window asks for a built file of no release this keeper holds: the host answers, here
+  // that it has no such file.
+  removedAfterListing();
+  const answer = await keeper.send("fetch", keeper.asking("/assets/app-0.js"));
+  assert.equal(answer.status, 503);
+  assert.deepEqual([...store.kept.keys()], [keeper.name]);
+  // And a keeper that looks in the older releases for a file it is to keep, the same.
+  await keeperIn({ ...old, store, locking }).send("install");
+  assert.deepEqual([...store.kept.keys()].sort(), [oldName, keeper.name].sort());
+  const next = made({ "/assets/app-1.js": "three" });
+  const third = keeperIn({ ...next, store, locking });
+  removedAfterListing();
+  await third.send("install");
+  assert.deepEqual([...store.kept.keys()].sort(), [keeper.name, third.name].sort());
 });
 
 test("a browser without locks removes nothing when asked to tidy, and the older releases when a keeper takes over", async () => {

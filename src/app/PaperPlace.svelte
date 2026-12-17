@@ -108,12 +108,18 @@
     if (workspace.ready) untrack(() => void workspace.giveSample());
   });
 
-  // A paper the place has open is read when the place is first shown with it, and Typst is
-  // fetched the first time a paper is open. Where the fetching failed it is not begun again
-  // of itself (the pane offers **Try again**), but the next paper opened asks afresh.
+  // A paper the place has open is read when the place is first shown with it.
   $effect(() => {
     if (!workspace.ready || path === null) return;
     if (buffer === undefined) void workspace.readPaper();
+  });
+  // And Typst is fetched the first time a paper is open. Where the fetching failed it is not
+  // begun again of itself (the pane offers **Try again**), but the next paper opened asks
+  // afresh. So this looks at which paper is open and at nothing else: beside the reading
+  // above it ran again each time the paper's text changed hands, and where the fetching had
+  // failed by then, on a slow machine, Typst was asked for a second time (release 0.4, step 28).
+  $effect(() => {
+    if (!workspace.ready || path === null) return;
     untrack(() => workspace.fetchPaper());
   });
   // The settings file is read with the paper, to be shown and to be set from as it is typed.
