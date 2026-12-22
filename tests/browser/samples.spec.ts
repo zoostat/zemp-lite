@@ -101,5 +101,5 @@ test("the specification's sample script, written for Zeff 1.0, is refused as `ze
   // lines goes on, and marks the two lines more that Zeff 0.10.0 cannot accept either.
   const shown = await errorsOnLines(page, press);
   expect(shown.startsWith(asOnLines(file("tests/scripts/specification-sample.stderr")))).toBe(true);
-  expect(shown.match(/^line \d+ /gm)).toEqual(["line 17 ", "line 46 ", "line 135 "]);
+  expect(shown.match(/^line \d+ /gm)).toEqual(["line 17 ", "line 50 ", "line 145 "]);
 });

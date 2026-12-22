@@ -1,6 +1,6 @@
 {
   "name": "zemp-lite",
-  "version": "0.4.0",
+  "version": "0.4.1-dev",
   "description": "Zemp Lite, the code-first workspace for the Zeff statistics language",
   "license": "Apache-2.0",
   "private": true,
@@ -28,7 +28,7 @@
     "build:paper": "node paper/build.mjs",
     "test:paper": "node --test paper/js/worker.test.mjs paper/js/spelling.test.mjs",
     "measure:paper": "node tools/measure-paper.mjs",
-    "check:facts": "node --test tools/facts.test.mjs tools/host-worker.test.mjs tools/keep-lib.test.mjs tools/bindgen-lib.test.mjs",
+    "check:facts": "node --test tools/goes-public.test.mjs tools/facts.test.mjs tools/host-worker.test.mjs tools/keep-lib.test.mjs tools/bindgen-lib.test.mjs",
     "check:samples": "node tools/check-samples.mjs",
     "browsers": "PLAYWRIGHT_BROWSERS_PATH=0 playwright install chromium webkit",
     "test:browser": "PLAYWRIGHT_BROWSERS_PATH=0 playwright test",

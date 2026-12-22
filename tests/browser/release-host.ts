@@ -18,6 +18,16 @@ export const VERSION = (
   JSON.parse(readFileSync(root("package.json"), "utf8")) as { version: string }
 ).version;
 
+/**
+ * The version of a pretended newer build: the patch after this build's, under way. It is never
+ * this build's own version, whatever release is being built (the tests named `0.4.1-dev`
+ * outright until release 0.4.1 was that version itself).
+ */
+export const NEWER = VERSION.replace(
+  /^(\d+\.\d+\.)(\d+).*$/,
+  (_whole, head: string, patch: string) => `${head}${Number(patch) + 1}-dev`,
+);
+
 /** The headers of one block of the host's headers file. */
 function hostHeaders(block: string): Record<string, string> {
   const headers: Record<string, string> = {};

@@ -93,3 +93,13 @@ Opened on the owner's word, planned (`docs/releases/0.4.md`, 28 steps, 33 with t
 **For the owner to decide.** Nothing. He confirmed the rule the same day, after the rows were explained to him: "okay, don't write anything to zeff repository from here".
 
 **For the Zeff session.** Section 15 of the Zemp Specification needs the row of 0.4.1, and rows 0.4 to 0.9 as #361, #366 and #368 ruled them, still owed since 0.4 opened. The releases named in #386, #392, #394, #399, #401, #402, #403 and #425 need amending. The wording comes with step 1, in `docs/releases/0.4.1-built.md`.
+
+## 23 December 2026: release 0.4.1, step 1, the release opened
+
+**The owner's word:** "go and continue till end with fable 5.2 effort high". Every step is done on model 1 at high effort and the steps follow without waiting (`docs/decisions.md` of this date, point 1).
+
+**Done.** The version is `0.4.1-dev`. A build under way is sent to the trial address, checked there and goes no further; only a version that is three numbers and nothing more is sent to `lite.zeff-lang.dev` (`tools/goes-public.mjs`, tested in `check:facts`; `deploy.yml`). `docs/spec/` is the Zeff repository's at d5f55628, thirteen files, three of them new. The list for the Zeff session is begun in `docs/releases/0.4.1-built.md`. Two tests that leant on the old version's name and on the sample script's line numbers are mended.
+
+**Green.** The routine: 1,086 unit tests; 1,394 browser tests, 1,389 passed and 5 skipped by design; the 11 samples identical; 57 tests of the tools. The address checks against the built app: 18 of 20, as at 0.4.
+
+**Next.** Step 2 `[engine]`, five kinds of control, one of everything, one edge (#425, points 1 to 3) — model 1 · high.

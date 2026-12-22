@@ -13,6 +13,7 @@ import {
   built,
   COUNTING_LINE,
   Host,
+  NEWER,
   releaseFrom,
   VERSION,
   type Served,
@@ -302,7 +303,7 @@ test("a newer build replaces the old whole: a window that is open keeps its own 
 }) => {
   test.slow();
   const older = releaseFrom(built());
-  const newer = releaseFrom(anotherBuild(built(), "0.4.1-dev"), "0.4.1-dev");
+  const newer = releaseFrom(anotherBuild(built(), NEWER), NEWER);
   expect(newer.release!.id).not.toBe(older.release!.id);
   const scriptOf = (served: Served) =>
     served.release!.files.find((file) => /^\/assets\/app-.*\.js$/.test(file.path))!.path;
@@ -348,7 +349,7 @@ test("a newer build replaces the old whole: a window that is open keeps its own 
   // The second window is loaded again: it is the newer release, whole. It says the newer
   // version, and every built file it loaded is a file of the newer release's list.
   await second.reload();
-  await expect(second.getByTestId("start-versions")).toContainText("Zemp Lite 0.4.1-dev");
+  await expect(second.getByTestId("start-versions")).toContainText(`Zemp Lite ${NEWER}`);
   expect((await now(second)).mine).toBe(newer.release!.id);
   const loaded = await second.evaluate(() =>
     performance
@@ -366,7 +367,7 @@ test("a newer build replaces the old whole: a window that is open keeps its own 
   );
   // It is loaded again from its foot: the newer release there too, and the old one goes.
   await press(page.getByTestId("newer-version"));
-  await expect(page.getByTestId("start-versions")).toContainText("Zemp Lite 0.4.1-dev");
+  await expect(page.getByTestId("start-versions")).toContainText(`Zemp Lite ${NEWER}`);
   await press(page.getByRole("button", { name: "Start", exact: true }));
   // On to the app: the project it had open, where the browser kept it, or the projects.
   await expect(page.getByRole("button", { name: "Start", exact: true })).toHaveCount(0);
@@ -690,8 +691,8 @@ test.describe("a file the host does not have, in a browser saving data, where a 
   function twoReleases(): { older: Served; newer: Served } {
     const older = releaseFrom(built());
     const newer = releaseFrom(
-      anotherBuild(built(), "0.4.1-dev", /^\/assets\/zemp_paper_bg-[^/]+\.wasm$/),
-      "0.4.1-dev",
+      anotherBuild(built(), NEWER, /^\/assets\/zemp_paper_bg-[^/]+\.wasm$/),
+      NEWER,
     );
     expect(newer.release!.id).not.toBe(older.release!.id);
     expect(typstOf(newer)).not.toBe(typstOf(older));
@@ -758,7 +759,7 @@ test.describe("a file the host does not have, in a browser saving data, where a 
     await expect(page.locator("header .file")).toHaveText("/ first.typ · saved");
     // Load again: the newer release, where the paper is found and set by the newer Typst.
     await press(thePage(page).getByRole("button", { name: "Load again" }));
-    await expect(page.getByTestId("start-versions")).toContainText("Zemp Lite 0.4.1-dev");
+    await expect(page.getByTestId("start-versions")).toContainText(`Zemp Lite ${NEWER}`);
     expect((await now(page)).mine).toBe(newer.release!.id);
     await backToPaper(page, press, "first", lasting);
     await expect(set(page)).toHaveText(SET, { timeout: 60_000 });
@@ -791,7 +792,7 @@ test.describe("a file the host does not have, in a browser saving data, where a 
     // Asked for once, and not again: a newer release was known already.
     expect(at.times(typstOf(older)) - before).toBe(1);
     await press(thePage(page).getByRole("button", { name: "Load again" }));
-    await expect(page.getByTestId("start-versions")).toContainText("Zemp Lite 0.4.1-dev");
+    await expect(page.getByTestId("start-versions")).toContainText(`Zemp Lite ${NEWER}`);
     await backToPaper(page, press, "first", lasting);
     await expect(set(page)).toHaveText(SET, { timeout: 60_000 });
     expect((await now(page)).mine).toBe(newer.release!.id);

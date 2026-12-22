@@ -52,7 +52,7 @@ let wages = import("data/wages.csv")
     .where(year >= 2010)
     .add(lwage = log(wage), exper2 = exper^2)
 
-wages.summary([lwage, educ, exper])                     // printed: not a `let`
+wages.summary([lwage, educ, exper])                   // printed: not a `let`
 let m = wages.reg(lwage ~ educ + exper, fe: firm, cluster: firm)
 report([m]).export("output/table1.docx")
 ```
@@ -65,7 +65,7 @@ report([m]).export("output/table1.docx")
 | Value of a block | A block's value is the value of its last statement when that statement is an expression; when it is a `let`, a `for` without brackets, `break`, `continue` or `return`, or the block is empty, the value is `Nothing` (section 3.7) |
 | Bindings | `let name = expr` binds a value; bindings never change. A later `let` with the same name shadows the earlier one |
 | Printing | A statement that is not a `let` prints its value; a frame prints its `describe` header and first ten rows |
-| Calls | Arguments are positional, in parameter order, or `name: value`; once one is named, the rest must be. An unknown name or a repeated argument is an error. Argument names and record field names may be any of the 26 reserved words, the eight reserved for later included (`model:`, `case:`, `type:`), since they always sit before a colon |
+| Calls | Arguments are positional, in parameter order, or `name: value`; once one is named, the rest must be. An unknown name or a repeated argument is an error. Argument names and record field names may be any of the 28 reserved words, the ten reserved for later included (`model:`, `case:`, `type:`), since they always sit before a colon |
 | Definitions | `name = expr` creates a name; `name: value` sets an option. In `add`, `update`, `aggregate`, `rename`, `derive` and `frame`, each `name = expr` defines a column, a new variable name or a derived quantity, while `by:` and `where:` set options: `wages.add(dev = lwage - mean(lwage), by: firm)`, `wages.rename(gross_wage = wage)`. Option records (`{se: robust}`, `types: {hours: Str}`) keep `:`, and model blocks keep lavaan's `:=` |
 | Methods | `x.f(a)` is the same call as `f(x, a)`, for every function, built in or user-written. `dist.`, `power.` and `spec.` are namespaces, not values: `dist.normal()` names a function |
 | Qualified names | `package::name` picks a function when two share a name: `functions::summary`, `data::summary` |
@@ -73,7 +73,7 @@ report([m]).export("output/table1.docx")
 | Names | Case-sensitive; ASCII letters, digits and `_`; file names that are not valid names in backticks (section 3.6) |
 | Comments | `//` to the end of the line; `///` directly before a function becomes its help text (section 5.3); `// zeff:` begins a pragma (section 11.1); `// # Title` on a line of its own between two statements begins a section of the script, and `// ## Title` a subsection, for an editor's outline and folding (to the engine it is a comment like any other). There are no block comments |
 | Indexing | Positions start at 1: `fits[1]`, and `slice(s, 1, 3)` for text; a frame's column by name: `wages["lwage"]`, and one value of a column by its row: `wages["lwage"][1]`; results by term name, never by position: `m.coef(educ)`, `m.std_errors(educ)`, `t.p_values()`; a record's field by name: `state.loglik` |
-| Reserved words | `let`, `fn`, `if`, `else`, `case`, `for`, `in`, `break`, `continue`, `return`, `use`, `model`, `dag`, `as`, `true`, `false`, `NA`, `Inf`; and, reserved for later use so that no edition is needed to add them, `type`, `while`, `match`, `mut`, `pub`, `loop`, `trait`, `impl` (section 3.6) |
+| Reserved words | `let`, `fn`, `if`, `else`, `case`, `for`, `in`, `break`, `continue`, `return`, `use`, `model`, `dag`, `as`, `true`, `false`, `NA`, `Inf`; and, reserved for later use so that no edition is needed to add them, `type`, `while`, `match`, `mut`, `pub`, `loop`, `trait`, `impl`, `each`, `diagram` (section 3.6) |
 
 ### 3.2 Literals
 
@@ -84,7 +84,7 @@ report([m]).export("output/table1.docx")
 | Int or Float | A number with a decimal point or an exponent is a Float, so `1e6` and `1e+6` are Floats and `1000000` an Int; Int and Float are both 64-bit (section 4). A Float literal denotes the nearest IEEE binary64 value (ties to even), so `0.1` is the same number on every platform |
 | Malformed numbers | `.5`, `5.` and a leading zero before another digit (`007`) are errors that show the accepted form (Z0310); an integer literal beyond 64 bits is a check-time error (Z0310), while `-9223372036854775808` is accepted as the smallest Int; `_` may stand only between two digits (`1_000_000`, `0.000_001`) |
 | Strings | Double quotes only; the escapes are `\n`, `\t`, `\r`, `\"`, `\\` and `\u{XXXX}` (one to six hex digits) for one Unicode scalar value. Any other backslash is an error (Z0311) whose help names the raw form: a raw string `r"\d+"` has no escapes and ends at the first `"`, and is the form for regular expressions and Windows paths (`r"D:\surveys"`; forward slashes work everywhere). A string does not span lines (Z0311); there is no interpolation, `format` and `join` build text |
-| Ranges | `2..5` is an Int range with step 1, both ends included; a range whose end is before its start, `5..2`, is empty; `x1..x9` is a variable range (section 3.7) |
+| Ranges | `2..5` is an Int range with step 1, both ends included; a range whose end is before its start, `5..2`, is empty; `x1..x9` is a variable range (section 3.7). An Int range is a value of type `Range` (section 4), held as its two ends and never as its items; one with more items than an Int counts is Z0211 |
 
 ### 3.3 Operators
 
@@ -190,7 +190,7 @@ dag_block   = "dag" "{" { NEWLINE } { dag_line NEWLINE { NEWLINE } } "}"   // se
 dag_line    = node { ( "->" | "<->" | "--" ) node } | ( "latent" | "selected" ) NAME { "," NAME }
 node        = NAME | "[" NAME { "," NAME } "]"
 CMP_OP      = "==" | "!=" | "<" | "<=" | ">" | ">="
-KEYWORD     = one of the 26 reserved words of section 3.1: the 18 in use and the 8 reserved for later
+KEYWORD     = one of the 28 reserved words of section 3.1: the 18 in use and the 10 reserved for later
 NAME        = ( LETTER | "_" ) { LETTER | DIGIT | "_" }
             | "`" { any character but "`" and a line break } "`"
             // "_" alone is not a NAME: it is the case catch-all; section 3.6
@@ -227,17 +227,21 @@ DOC         = "///" to the end of the line, directly above the fn it describes (
 
 ### 3.5 Style
 
-One style, enforced by `zeff fmt`, which has no settings; Zemp runs it on save and on all code it writes.
+One style, enforced by `zeff fmt`, which has no settings. Zemp indents each line as it is typed and writes its own code in the style; it formats a whole script or a selection only when asked, never on save.
 
 | Rule | Zeff style | Example |
 | --- | --- | --- |
 | Names | snake_case for bindings, variables and functions; PascalCase for types; built-in constants in capitals | `avg_sales`, `RegFit`, `PI` |
 | Indentation | 4 spaces, never tabs | |
 | Line length | At most 100 characters | |
-| Chains | A chain that does not fit on one line puts one `.method()` per line, the dot starting the line | see above |
-| Arguments | `name: value`, a space after the colon and none before; long calls break after a comma | `se: robust` |
+| Line breaks | The formatter decides where a statement breaks, so the same code has one layout however it was typed. Three signals keep a layout open: a break right after an opening bracket keeps the members one to a line, and the brace of a block, of a `case`, of a model and of a graph is such a bracket; a line begun with `.` keeps the chain one step to a line; a comment inside a construct keeps it open. A block of one statement that the author did not open stays on its line while it fits | `if m.is(Failed) { continue }` |
+| Chains | One `.method()` per line, the dot starting the line, four spaces in, when the chain does not fit on one line, when it is the value of a statement and has three methods or more, or when the author began a line with a dot; one or two methods that fit stay on the line. One method on a name keeps to the line of the name, and its arguments are broken | see above |
+| Arguments | `name: value`, a space after the colon and none before. A call too long for its line has its arguments on the following lines, one to a line, four spaces in, a comma after the last and the closing bracket on its own line; nothing is lined up under a bracket. Inside a chain the arguments stand one level deeper than the call's dot and the bracket closes under the dot. A mapping, a record and the parameters of a function are laid out in the same way. A last argument that opens a block stays beside the bracket, and the block closes with it | `se: robust`; `wages.add(age_group = case {` |
+| Lists | A list of plain names, numbers or strings (a signed number, `NA`, `Inf`, `true`, `false` and a range such as `eng1..eng6` among them) is on one line where it fits, and otherwise filled, as many to a line as fit, four spaces in | |
+| Formulas | A formula too long for its line breaks after an operator, the rest one level deeper than its first line | |
 | Spacing | Spaces around binary operators, `~`, `=~`, `~~` and `=>`; none around `^`, `:` and `..`, and none just inside brackets | `y ~ x + exper^2` |
 | Model blocks | One formula per line, operators aligned | section 7 |
+| Alignment | Columns are lined up only in the arrows of `case` arms, the operators of a model block and comments at the end of a line | |
 | Comments | Explain why, not what | `// cluster at firm: treatment assigned by firm` |
 
 Before and after `zeff fmt`:
@@ -257,7 +261,7 @@ let m = wages
 **Case sensitivity.** Zeff is case-sensitive everywhere: keywords, bindings, functions, argument names, types and variables. `Wage` and `wage` are different names, and `TRUE`, `True` and `NULL` are not Zeff words. Because survey and Stata files often differ from the code only in case, a name that matches only when case is ignored is an error with the exact spelling suggested, never a silent match.
 
 ```
-error[Z0102]: no variable `Wage` in `wages`; names are case-sensitive
+error[Z0102]: no variable `Wage` in `wages`. Names are case-sensitive
  --> scripts/main.zeff:6:12
   |
 6 | wages.mean(Wage)
@@ -319,10 +323,10 @@ This section fixes the rules an implementation needs beyond the grammar.
 
 | Kind | Words | Rule |
 | --- | --- | --- |
-| Reserved | The 18 of section 3.1, and the 8 reserved for later use | Never a name, except as an argument or record field name before `:` (section 3.1). A column with a reserved name, such as `case` or `model`, is written in backticks: `` wages.mean(`case`) `` |
+| Reserved | The 18 of section 3.1, and the 10 reserved for later use | Never a name, except as an argument or record field name before `:` (section 3.1). A column with a reserved name, such as `case` or `model`, is written in backticks: `` wages.mean(`case`) ``. A word reserved for later use is refused with a help line that says what to write today (Z0301). `each` and `diagram` are reserved from 0.11.0, for the marker of a call made once for each of several variables and for the `diagram { }` block (zeff_open_decisions.md, #80, #84 and #119) |
 | Contextual | `latent` and `selected` inside `dag { }`; `efa` inside `model { }`; `_` in `case` | Special only in their context; ordinary names elsewhere |
 | Namespaces | `dist`, `power` and `spec` | Only in `dist.normal(...)`, `power.t_test(...)` and `spec.penalized(...)`: the call has the shape of a method call, and the checker recognises the namespaced function from the function registry, so a column named `dist` stays an ordinary name |
-| Built-in names | Functions and constants of the packages | `core` names cannot be rebound; others may be shadowed by a `let`, with a warning (section 3.6) |
+| Built-in names | Functions and constants of the packages | `core` names cannot be rebound; others may be shadowed by a `let`, with a warning (section 3.6). `Diagram` and `RichText` are `core` names from 0.11.0, kept for the type of a diagram and for rich text in labels, with no constructor and no function in 1.0 (zeff_open_decisions.md, #119); a variable of a frame may still have either name |
 | Argument names | `by`, `where`, `se`, `fe` and every other parameter name | Never reserved: they have meaning only before a `:` in a call |
 
 **Types in expressions.**
@@ -337,7 +341,7 @@ This section fixes the rules an implementation needs beyond the grammar.
 | `Nothing` | `print`, `warn`, `assert` and an `if` without `else` have the type `Nothing`, which cannot be bound or passed (Z0206) and prints nothing; an `if` used as a value must have an `else`. `error` gives nothing because it never comes back, and may stand inside `attempt` |
 | Records | A record literal has a structural type, its field names and their types, inferred from the literal; `r.name` on a record without that field is a check-time error (Z0209). `Record` alone in a signature accepts any record, and the fields the function reads are checked at each call against the argument's type, so `iterate`'s state is checked where `iterate` is called |
 | Mappings | A `Mapping<K, V>` has one key type and one value type: `[0 => "male"]` is `Mapping<Int, Str>`, and the mappings of `re:` have `Var` keys and `Terms` values. Keys are unique and keep insertion order; `m[k]` for an absent key is an error (Z0204), and `is_in(k, keys(m))` tests first |
-| Functions as values | A function type is written `Fn(T1, T2) -> R`. A parameter of that type accepts a named function whose parameter types and return type match exactly, defaults ignored; any other function is an error listing both signatures (Z0205). It also accepts a function literal written where it is used, `fn(i) i / n`: its parameters take the function type's types unless written, `fn(i: Int) ...`, which must then agree; its body is one expression over the parameters and the bindings in sight where the literal stands, whose values it takes with it; a literal anywhere else is an error (Z0205). `map(list, f)`, `filter(list, f)` and `reduce(list, f, start)` of `core` take `f` typed by the list's items, `Fn(T) -> R` giving a `List<R>`, `Fn(T) -> Bool` giving the list's type, and `Fn(S, T) -> S` with `S` the type of `start`, so that `map(seq(1, n - 1), fn(i) i / n)` is the probabilities i/n, each computed exactly |
+| Functions as values | A function type is written `Fn(T1, T2) -> R`. A parameter of that type accepts a named function whose parameter types and return type match exactly, defaults ignored; any other function is an error listing both signatures (Z0205). It also accepts a function literal written where it is used, `fn(i) i / n`: its parameters take the function type's types unless written, `fn(i: Int) ...`, which must then agree; its body is one expression over the parameters and the bindings in sight where the literal stands, whose values it takes with it; a literal anywhere else is an error (Z0205), so a literal is not bound, is not a statement and is not what a function gives back, though a named function may be (section 5.3). `map(list, f)`, `filter(list, f)` and `reduce(list, f, start)` of `core` take `f` typed by the list's items, `Fn(T) -> R` giving a `List<R>`, `Fn(T) -> Bool` giving the list's type, and `Fn(S, T) -> S` with `S` the type of `start`, so that `map(seq(1, n - 1), fn(i) i / n)` is the probabilities i/n, each computed exactly |
 | Indexing | `xs[i]` outside `1..len(xs)` is an error naming the index (Z0207); indices are never negative; `xs[2..4]` is the sub-list from 2 to 4; a frame's `wages["lwage"]` names a column (Z0101 when absent); `x[i]` of a column is the value of its row `i`, `NA` where that is missing, with the same error outside `1..` the number of rows; `first(x)` and `last(x)` give the value of a column's first and last row; a column takes no range (Z0221), and `to(x, List)[2..4]` is the sub-list of its values |
 | Conversion | `to(x, T)` follows the table below; a value that cannot convert becomes `NA` with a warning giving the count and three failing values (W0203), never silently. `to(x, List)` of a column is the list of its values, one item for each row |
 | Dates | Date minus Date gives Int days; Date plus Int is not allowed: use `add_time`; two DateTimes are counted apart with `time_between`. This stays so when `Duration` arrives (section 4.3): `DateTime − DateTime`, an error in 1.0, then gives a Duration, and no existing script changes type |
@@ -348,7 +352,7 @@ This section fixes the rules an implementation needs beyond the grammar.
 | Bare `NA`, `[]`, `[NA]` | Take their type from the parameter, `case`, `if` or list they appear in; where nothing gives one (`let x = NA`, `let xs = []`) it is an error (Z0219) whose help gives the type at the use, `to(NA, Int)` |
 | Columns and scalars | A column is a value: `wages["lwage"]` is a `Column<Float>` of the frame's row count, usable with `len`, `frame(x = ...)` and every column function. Beside a column, a scalar stands for its value in every row. Two columns combine only when they belong to the same frame or have the same length; otherwise it is an error (Z0217) suggesting `merge`. Every built-in scalar function of `core`, `text` and `time` applies row by row when given a column and returns a column; a column of a type the function does not take is refused when the statement runs (Z0401), as one value of that type is refused when the script is checked, with the conversion that would make it fit (`to(x, Float)`, `to(x, Int)`). A project function is not lifted: its parameter types are taken literally, so `fn double(x: Float)` refuses a column (Z0218, "declare `x: Column<Float>` or write the expression inside `add`"). In `case`, arms may mix scalars and columns, and the result is a column when any condition or value is one |
 | Text | No operator joins or repeats text: `"a" + "b"` is an error (Z0215) suggesting `join` or `format`. `==`, `!=`, `<`, `<=`, `>` and `>=` compare code points and are case-sensitive (section 3.8) |
-| Words and types | A bare word such as `robust` exists as an argument whose parameter lists its allowed values and as the value of a field in a record literal: there a bare name that is no binding and that some parameter accepts as a word is that word, checked against the parameter's list when the record is spread into a call (`wages.reg(f, ..opts)`), and a name no parameter accepts is an unknown name (Z0101) where it is written. A record literal holds no bare variable name, since a variable is named only inside a frame's method; it carries a variable as `vars(firm)`, a list of one variable, which a parameter that takes one variable accepts as that variable wherever it is given (a list of two or more there is an error, Z0401), or through a binding that holds a `Var`. Anywhere else a bare word is an unknown name (Z0101), and a `Str` is not accepted in its place (Z0403, listing the words), so Zemp writes the word, never a string. A type name (`Str`, `Float`, `Failed`, `Date("%d/%m/%Y")`) is a value only for `to`, `is`, `type_of` comparisons and `types:`; `Date(format)` and `DateTime(format)` are the only type constructors; type names are `core` names and cannot be rebound |
+| Words and types | A bare word such as `robust` exists as an argument whose parameter lists its allowed values and as the value of a field in a record literal: there a bare name that is no binding and that some parameter accepts as a word is that word, checked against the parameter's list when the record is spread into a call (`wages.reg(f, ..opts)`), and a name no parameter accepts is an unknown name (Z0101) where it is written. A record literal holds no bare variable name, since a variable is named only inside a frame's method; it carries a variable as `vars(firm)`, a list of one variable, which a parameter that takes one variable accepts as that variable wherever it is given (a list of two or more there is an error, Z0401), or through a binding that holds a `Var`. Anywhere else a bare word is an unknown name (Z0101), and a `Str` is not accepted in its place (Z0403, listing the words), so Zemp writes the word, never a string. Inside the body of a function, a word parameter, `by: sd \| iqr`, is compared with text, `by == "sd"`, by its spelling; a text written there that is none of the parameter's words is an error when the script is checked (Z0403, listing the words), since the comparison could never be true. A function may be declared to give one of a list of words, `-> classical \| robust` (section 5.3): its call stands where the word would, `se: pick(true)`, or in a record's field, and the parameter that receives it checks the word against its own list; binding such a call with `let` is an error at the `let` (Z0206), since under a name the word could not be used again. A type name (`Str`, `Float`, `Failed`, `Date("%d/%m/%Y")`) is a value of type `Type`, which may be bound, passed and given back by a function declared `-> Type`, and which is used only by `to`, `is`, `type_of` comparisons and `types:`; `Date(format)` and `DateTime(format)` are the only type constructors; type names are `core` names and cannot be rebound |
 
 **Missing values: full truth table.** With T for true, F for false and N for `NA` (both operators are symmetric, so swapping `a` and `b` gives the same result):
 
@@ -365,7 +369,8 @@ This section fixes the rules an implementation needs beyond the grammar.
 
 | From → to | Rule |
 | --- | --- |
-| Int → Float | Implicit everywhere: arithmetic, comparisons, arguments, list and `case` joins, `Column<Int>` where `Column<Float>` is expected; exact up to 2^53 |
+| Int → Float | Implicit everywhere: arithmetic, comparisons, arguments, list and `case` joins, `Column<Int>` where `Column<Float>` is expected; exact up to 2^53. Where a project function is entered and left the Int *becomes* a Float: a parameter declared `Float` given `1` holds `1.0` (`x.is(Float)` is true), a default written `2` likewise, and a body declared `-> Float` that ends in `1` or returns it gives `1.0`, so the body's arithmetic is that of Floats whichever way the number was written. The same holds of a `Column<Int>` given or given back where `Column<Float>` is declared, of the items of a `List<Float>`, of a field of a record type and of the values of a `Mapping`. A parameter declared `Int`, or `List`, `Column` or `Record` alone, holds what it is given. A built-in function says on its page which kind of number it gives (`abs` and `sum` keep an Int) |
+| Range → List<Int> | Implicit wherever a list is expected: as an argument of a built-in function, for a parameter or a result declared `List<Int>`, `List<Float>` or `List`, as an item of a list, a field of a record or a value of a mapping, beside a list in an `if` or a `case`, under an operator, and where a statement prints it, one item to a line. `to(r, List)` writes the conversion out. A range stays a range where it stands alone: bound by `let`, given for a parameter or given back by a function declared `Range`, the value of an `if` or a `case` whose branches are all ranges, run over by `for`, indexed (`r[3]` is an Int and `r[2..4]` a list, both taken from the ends), and looked at by `len`, `type_of` and `is`. Inside a frame's method a bound name is typed when the script runs, and a range under it is the list |
 | Float → Int | Only by `to`; a whole-number value converts, any other (2.5, `Inf`) becomes `NA` with warning W0202 whose help names `round`, `floor` or `truncate` |
 | Str → Int, Float | Leading and trailing spaces ignored; the text must be a whole decimal literal (`"42"`, `"-7"`) or a Float literal (`"4.2e1"`); anything else, `"1_000"` and `"1,000"` included, is `NA` with a warning; grouped digits need `thousands:` at import |
 | Str → Bool | `true` or `false` in any case; everything else `NA` with a warning |
@@ -397,7 +402,7 @@ Every other operator and function gives `NA` when an input is `NA`, unless its e
 
 | Parameter type | A bare name means | Looked up in |
 | --- | --- | --- |
-| `Var`, `Vars`, `Terms`, `Formula` | A column, or a loop variable or parameter holding a `Var` | The receiver frame; in `merge`, `on:` names must exist in both frames with the same type (rename one first when the names differ); a `Var` passed to a project function is checked against the frame the function uses it with |
+| `Var`, `Vars`, `Terms`, `Formula` | A column, or a loop variable or parameter holding a `Var`, a `Vars` or, in a formula, `Terms`, which stands for the variables or terms it names; where the frame has no column of that name, a script binding holding a `Var` or a `Vars`, `let xs = vars(age, tenure)`, which stands for its variables in the same way, in a formula and in `instruments:` as in an argument; where both exist the column, with a warning (W0102) | The receiver frame; in `merge`, `on:` names must exist in both frames with the same type (rename one first when the names differ); a `Var` passed to a project function is checked against the frame the function uses it with |
 | A variable or a value (`Float \| Var`, `Var \| Float`, `Var \| Str`, `Float \| Date \| DateTime \| Var`) | A column; where the frame has none of that name, a script binding that holds a number, text or a date, as the parameter takes; where both exist the column, with a warning (W0102); a loop variable or parameter holding such a value is that value, and a clash with a column is an error (Z0106); inside the body of a function, a name the function binds is its binding, whatever the frame holds | The frame the call draws, when the statement runs; then the enclosing scopes |
 | A fixed list of words | A word | The parameter's list (Z0402 when absent) |
 | A term name (`coef`, `test`, `derive` and the other result methods) | A term of section 7.2; inside the body of a function, a name the function binds that holds a `Var` or a `Str` is the term it names, so that `coef(on)` in a function with a parameter `on` reads the coefficient of the variable `on` holds | The result's model matrix |
@@ -442,9 +447,9 @@ The rules of this section settle what language specifications usually settle and
 
 | Rule | Detail |
 | --- | --- |
-| CSV reading | RFC 4180: `,` delimiter unless `delim:` is given, with `;` or tab detected from the first line and noted; `"` quotes with doubled quotes inside; line breaks allowed inside quotes; CRLF and LF accepted; a last line without a line break accepted; a row with the wrong number of fields is an error naming the row (Z0607). The first row is the header unless `header: false`, in which case columns are `v1`, `v2`, …; a repeated or empty header name is an error (Z0605), and `names: snake` fixes awkward headers (section 3.6). `true` and `false` in any case make a Bool column; `0` and `1` stay Int. The file must be UTF-8, with or without a byte-order mark, unless `encoding:` names another encoding from the WHATWG list (`"windows-1252"`); an undecodable byte is an error naming the row (Z0608) |
+| CSV reading | RFC 4180: `,` delimiter unless `delim:` is given, with `;` or tab detected from the first line and noted; `"` quotes with doubled quotes inside; line breaks allowed inside quotes; CRLF and LF accepted; a last line without a line break accepted; a row with the wrong number of fields is an error naming the row (Z0607). The first row is the header unless `header: false`, in which case columns are `v1`, `v2`, …; a column whose header name is empty is named in the same way by its position, with a note, so that the file R's `write.csv` writes with row names is read (open decision #327); a repeated header name is an error (Z0605), and `names: snake` fixes awkward headers (section 3.6). A file read as one column whose every value, and its name, holds a space, or every one a tab, is warned of (W0603), unless `delim:` was given. `true` and `false` in any case make a Bool column; `0` and `1` stay Int. The file must be UTF-8, with or without a byte-order mark, unless `encoding:` names another encoding from the WHATWG list (`"windows-1252"`); an undecodable byte is an error naming the row (Z0608), and values that hold the replacement character U+FFFD, left by an earlier wrong decoding, are warned of with the number of rows and the first (W0604) |
 | CSV writing | UTF-8 without a byte-order mark unless `bom: true`; LF line endings; fields quoted only when needed; `NA` as an empty cell; `Inf` as `Inf`; Floats as the shortest text that reads back to the same number; dates in ISO 8601; categories as labels unless `codes: true`; variable labels and the panel declaration are not written, so Parquet is the format that keeps them |
-| Paths | Written with `/` on every system; `\` is neither a separator nor a valid escape (section 3.2); paths are checked for case (Z0702) and confined to the project and its data roots (Z0701) |
+| Paths | Written with `/` on every system; `\` is neither a separator nor a valid escape (section 3.2); paths are checked for case and for the form of accented letters (Z0702), so that a name typed on macOS is the file's name on Linux, and confined to the project and its data roots (Z0701). A script writes into `output/` and the folders `zeff.toml` declares writable (Z0707), never over a file a run has read (Z0718), and reads nothing of `.zeff/` or `.zemp/` (Z0719), as section 2 of the Engine and Project Specification sets out |
 | Exports | CSV writes an empty cell for `NA` and ISO 8601 dates; Stata files write `.`; Parquet and Arrow keep labels, categories, contrasts and panel declarations in schema metadata under the Zeff Parquet profile, and a Parquet file `save` writes is the same bytes on every platform (section 8.7 of the Engine and Project Specification) |
 
 | Zeff type | Arrow type | Note |
@@ -478,7 +483,7 @@ The rules of this section settle what language specifications usually settle and
 | `Int`, `Float` | An Int in full; a Float to six significant digits with trailing zeros dropped, in exponent form below 1e-4 and from 1e15 (`0.975002`, `4.90671e-198`), as R and Stata print; `to(x, Str)` and CSV writing keep the shortest text that reads back to the same value; `-0.0` prints as `0`; `NA`, `Inf` and `-Inf` as written; no locale, no thousands separator unless `format(x, big_mark:)` asks |
 | `Str`, `Bool`, `Date`, `DateTime` | The value itself; dates in ISO 8601 |
 | Frame | Its `describe` header and first ten rows (section 3.1) |
-| `Column<T>` | Its type and length on one line (`Column<Float> · 5 values`), then its values as a list prints them: one per line, up to 20, then the count of the rest; the values of an opaque column print as the opaque row below says |
+| `Column<T>` | Its type and length on one line (`Column<Float>: 5 values`), then its values as a list prints them: one per line, up to 20, then the count of the rest; the values of an opaque column print as the opaque row below says |
 | List, Record, Mapping | One line per item or field, up to 20, then the count of the rest |
 | Result | Its `summary`; tables round half to even: estimates, standard errors and confidence limits to 4 decimals, test statistics to 2, descriptive statistics to 3, p-values to 3 with `<0.001` below, and counts and degrees of freedom with thousands separators, as section 10.2 shows; a `report` table, which sets models side by side, rounds estimates and standard errors to 3 decimals; `report(digits:)` changes a table's precision; an estimate that is not zero and would print as zeros at a table's decimals is written to two significant digits with its sign, `-0.00048`, its standard error and the limits of its interval to the same decimals, and below one in a million with an exponent, `2.4e-9`; this holds in every table of estimates, a fit's own, `ci`, `margins`, a test's estimate and `report` alike, and the decimal points of a column stay one under another (zeff_open_decisions.md, #171 and #212) |
 | Table, Plot | Shown in the viewer or the console; `.export()` writes them |
@@ -501,17 +506,17 @@ Every value has one of the types below. Types are inferred everywhere and writte
 | --- | --- | --- | --- |
 | Scalar | `Bool`, `Int`, `Float`, `Str` | `true`, `42`, `0.05`, `"text"` | Int and Float are 64-bit; Int overflow is an error; Str is UTF-8 |
 | Time | `Date`, `DateTime` | `date("2026-10-15")` | Durations and time zones after 1.0 |
-| Column | `Column<T>` of Bool, Int, Float, Str, Date, DateTime or `Category`; opaque column types carried but not computed on (section 4.3) | a variable in a frame | One type per column, plus NA; text never becomes a Category silently |
-| Collection | `List<T>`, `Record`, `Mapping<K, V>`, `Range` | `[m1, m2]`, `{ se: robust }`, `[0 => "male"]`, `2..5` | A list holds one type, and any list may also hold `Failed` values (section 5.4); a record has the fields of its literal (a structural type); a mapping has one key and one value type and keeps insertion order (section 3.7) |
+| Column | `Column<T>` of Bool, Int, Float, Str, Date, DateTime or `Category`; opaque column types carried but not computed on (section 4.3) | a variable in a frame | One type per column, plus NA; text never becomes a Category silently. `Column<Category>` is written in a signature as any other column type is; `Category` is the type of a column's values and is not written by itself (Z0101). `Column` alone takes a column of any type |
+| Collection | `List<T>`, `Record`, `Mapping<K, V>`, `Range` | `[m1, m2]`, `{ se: robust }`, `[0 => "male"]`, `2..5` | A list holds one type, and any list may also hold `Failed` values (section 5.4); a record has the fields of its literal (a structural type); a mapping has one key and one value type and keeps insertion order (section 3.7). `List` written alone in a signature takes a list of any items, as `Record` alone takes any record: an item's type is then known when the script runs, and a result written so has the items its body gives. A `Range` is held as its two ends: `type_of(2..5)` is `Range`, `len` counts it and `for` walks it without listing it, so a long range costs nothing until its items are asked for, and it is the `List<Int>` of its items wherever a list is expected (section 3.7, "Conversions"). No list, record or mapping holds a range, since a range put into one is the list, and `List<Range>` is not a type (Z0101) |
 | Variables | `Var`, `Vars`, `Term` | `firm`; `[age, x1..x50]` in a frame method, `vars(age, x1..x50)` outside one; `educ` in `m.coef(educ)` | Variable names, checked against the frame where they are used; a `Term` names a column of a model matrix (section 7.2) and is checked against the result |
 | Data | `Frame`, `SurveyDesign` (1.17) | `import("data/wages.csv")`, `data.survey(...)` | A dataset; `panel()` adds unit and time to it; a survey design adds weights, strata and clusters |
 | Specification | `Formula`, `Terms`, `Model`, `Dag`, `Distribution` | `lwage ~ educ`, `firm + year`, `model { }`, `dag { }`, `dist.t(df: 24)` | Values like any other: `let f = lwage ~ educ + exper`. `Terms` is the right side of a formula without `~`, as `fe:` takes it. A distribution parameter outside its domain (`sd:` not positive, `df:` not positive) or a probability outside [0, 1] given to `quantile` is an error (Z0413) |
 | Result | `TestResult`, `RegFit`, `IvFit`, `GlmFit` in 1.0; `DidFit`, `SemFit`, `MixedFit`, `LassoFit`, `ForestFit`, `LcaFit`, `LcaFits` and more as packages arrive | `wages.reg(f)` | `Result` is the interface every one of them implements: the result and estimator interfaces of `results` (section 8.1 of the Engine and Project Specification, rule 5). A `TestResult` carries a statistic with its degrees of freedom, a p-value, an estimate with its interval, an effect size and the observations, and, from open decision #91, the hypotheses it printed and the alternative; they are read by the result interface, `estimates()`, `p_values()`, `ci()` and `n_obs()`, and by its own methods `statistic()`, `df()`, `effect_size()`, `h0()`, `h1()` and `alternative()` (open decision #94); where the result prints a table of several rows (the terms of a factorial `anova`, the comparisons of `posthoc`), `p_values`, `statistic`, `df` and `effect_size` read one row by its name, `p_values("dose")`, a bare name working as on a fit, and without a name give the figure of the whole test (open decision #100) |
-| Failure | `Failed` | `attempt(expr)` when `expr` errors | Holds the error code, message and line; may stand in any `List<T>`, so `[for ...]` with `attempt` gives `List<RegFit>` with some entries failed; `report` and `len` skip it with a count (section 5.4) |
+| Failure | `Failed` | `attempt(expr)` when `expr` errors | Holds the error code, message and line; may stand in any `List<T>`, so `[for ...]` with `attempt` gives `List<RegFit>` with some entries failed; `report` and `len` skip it with a count (section 5.4). `Failed` is a name for `is` and is not a parameter's type or a result's (Z0101), since `attempt(e)` has the type of `e` |
 | Output | `Table`, `Plot` | `report([m1, m2])`, `fit.plot()` | Matrix results (correlation, covariance, vcov) are Tables; exported with `.export(path)` |
 | Function | `Fn(T1, …) -> R` | a named `fn` | Functions can be passed as arguments to a parameter of matching type (section 3.7) |
 | Word | a fixed list in a signature, `se: classical \| robust` | `robust`, `many_to_one`, `holm` | A bare name where a parameter lists its allowed values; it exists only as such an argument or as a field's value in an option record (section 3.7) |
-| Type | `Type` | `Str`, `Float`, `Failed`, `Date("%d/%m/%Y")` | A type name used as a value, accepted only by `to`, `is`, `type_of` comparisons and `types:` (section 3.7) |
+| Type | `Type` | `Str`, `Float`, `Failed`, `Date("%d/%m/%Y")` | A type name used as a value: bound, passed, given back by a function declared `-> Type`, and used only by `to`, `is`, `type_of` comparisons and `types:` (section 3.7) |
 | Nothing | `Nothing` | `warn("...")`, `if c { ... }` | The type of a call that returns no value; cannot be bound or passed, prints nothing (section 3.7) |
 
 ### 4.1 Missing values, NaN and infinity
@@ -532,8 +537,8 @@ Zeff has one missing value, `NA`. Invalid results such as `0/0` become `NA` with
 | Groups | `NA` forms its own group, shown as `NA` | pandas drops it |
 | Merge keys | `NA` never matches; such rows are reported as unmatched | dplyr matches NA keys |
 | Sorting | `NA` last; `Inf` and `-Inf` sort as numbers | |
-| Testing | `is_missing(x)`, `is_finite(x)`, `n_missing(x)`, `fill_missing(x, 0)`, `coalesce(a, b)` | `x == NA` is always `NA`, so it is flagged as a mistake |
-| Import | `types: {col: Str}` overrides a guessed column type; a column guessed as Int from its first 1,000 rows is read as Float when a later row holds a decimal, with a note naming the row, and every other later value that does not fit its column stops the import (Z0606); empty cells, `NA` and `.` are missing; `Inf` and `-Inf` are infinity; `NaN` becomes `NA` with a note; `na_values: [-99, -98]` adds codes. Dates are read only when the form is unambiguous (ISO 8601, `2026-10-16`) or when `types:` names the format, `types: {sold: Date("%d/%m/%Y")}`; a column that looks like dates in any other form (`04/05/2026`) is read as text, with a note that names the column, shows three values and proposes the `types:` entry. A format is never guessed. A UTF-8 byte-order mark at the start of a file is removed with a note; `thousands: ","` reads grouped digits such as `1,234,567`; the CSV dialect, other encodings and Bool spellings are in section 3.8 |
+| Testing | `is_missing(x)`, `is_finite(x)`, `n_missing(x)`, `fill_missing(x, 0)`, `coalesce(a, b)` | `x == NA` is always `NA`, so it is flagged as a mistake. Inside a function, `is_missing` also says whether an optional variable or list of variables, `group: Var?`, was left out (section 5.3); any other variable given to it outside a frame's method is an error (Z0401) |
+| Import | `types: {col: Str}` overrides a guessed column type; a column guessed as Int from its first 1,000 rows is read as Float when a later row holds a decimal, with a note naming the row, and every other later value that does not fit its column stops the import (Z0606), whose message names each column with such a value, so that one run again with `types:` reads the file; empty cells, `NA` and `.` are missing, with a note that counts each in each column; `Inf` and `-Inf` are infinity; `NaN` becomes `NA` with a note; `na_values: [-99, -98]` adds codes. Dates are read only when the form is unambiguous (ISO 8601, `2026-10-16`) or when `types:` names the format, `types: {sold: Date("%d/%m/%Y")}`; a column that looks like dates in any other form (`04/05/2026`) is read as text, with a note that names the column, shows three values and proposes the `types:` entry. A format is never guessed. A UTF-8 byte-order mark at the start of a file is removed with a note; `thousands: ","` reads grouped digits such as `1,234,567`; the CSV dialect, other encodings and Bool spellings are in section 3.8 |
 | Export | Empty cell in CSV, `.` in Stata files; the full CSV writing rules are in section 3.8 | |
 
 `Inf` stays a value because it has honest uses, such as open ends in `bin(x, breaks: [-Inf, 0, 10, Inf])`. After 1.0, `na_values: [-99 => "refused", -98 => "dont_know"]` will keep the reason while the value still counts as `NA`.
@@ -542,8 +547,10 @@ Zeff has one missing value, `NA`. Invalid results such as `0/0` become `NA` with
 
 ```
 let wages = wages
-    .add(industry = category(industry),
-         edu = category(edu, levels: ["school", "college", "postgrad"], ordered: true))
+    .add(
+        industry = category(industry),
+        edu = category(edu, levels: ["school", "college", "postgrad"], ordered: true),
+    )
     .label(female, [0 => "male", 1 => "female"])
     .recode(industry, ["Mining" => "Other", "Utilities" => "Other"])
 
@@ -568,7 +575,7 @@ Zeff 1.0 computes on seven column types. Spatial, nested, binary, file-backed an
 
 **1. A column type is declared through one interface.** In the kernel, every column type declares its Arrow storage; its Arrow extension name and version, written into the field metadata so that Parquet and Arrow files carry the type; how a value prints and its type-row abbreviation; its NA rule; the relations it supports (comparison, identity or neither, section 3.7); and its conversions under `to`. The seven types of 1.0 are the first declarations. New column types are added by the engine with a minor release, never by a script or a third-party package (the sandbox of section 8.3 of the Engine and Project Specification, point 6 has no place for a type's printing or sorting), so the set of types an engine knows is closed, and every engine prints and sorts a type the same way.
 
-**2. Computable and opaque.** A column type is either *computable*, accepted by every verb, reducer, model and plot where its type fits (the seven types of 1.0), or *opaque*: the engine stores it, hashes it, prints it as a summary, keeps it through the row verbs (`where`, `sort`, `sample`, `select`, `drop`, `rename`, `merge`, `append`, `head`, `tail`, and `distinct` by identity), round-trips it through Parquet and Arrow with its extension metadata, and refuses it everywhere else with an ordinary check-time type error (a `Geometry` column where a Float is expected is a Z04xx error like any other). `save` to CSV, Excel, Stata or SPSS cannot hold an opaque column and is an error naming it and suggesting `drop`. An opaque type becomes computable when its package arrives, function by function, and nothing an earlier script did changes.
+**2. Computable and opaque.** A column type is either *computable*, accepted by every verb, reducer, model and plot where its type fits (the seven types of 1.0), or *opaque*: the engine stores it, hashes it, prints it as a summary, keeps it through the row verbs (`where`, `sort`, `sample`, `select`, `drop`, `rename`, `merge`, `append`, `head`, `tail`, and `distinct` by identity), round-trips it through Parquet and Arrow with its extension metadata, and refuses it everywhere else with an ordinary check-time type error (a `Geometry` column where a Float is expected is a Z04xx error like any other). Identity is that of what a value holds: two lists are the same when their items are, in their order, two records when their fields are, and binary data when the bytes are, `NA` with `NA`. `distinct`, `duplicates` and `equal` compare opaque values so. An opaque column is no key of a sort, a group or a merge, and no one value is taken out of it: `first`, an index and a definition under `by:` are refused, and never answered with `NA`. `append` stacks two opaque columns that hold the same kind of items and refuses two that do not (Z0609). `save` to CSV, Excel, Stata or SPSS cannot hold an opaque column and is an error naming it and suggesting `drop`. An opaque type becomes computable when its package arrives, function by function, and nothing an earlier script did changes.
 
 | Opaque type in 1.0 | Storage | Arrives from | Prints as | Computable from |
 | --- | --- | --- | --- | --- |
@@ -578,7 +585,7 @@ Zeff 1.0 computes on seven column types. Spatial, nested, binary, file-backed an
 | `FileRef` | A path relative to the project or a data root, with the file's content hash | Readers that list a folder of files (1.x) | `<file scans/0142.jpg>`; `<file>` | With the first package that reads media; `external()` from 1.1 |
 | `Geometry` | GeoArrow (WKB) with `crs` in the metadata | GeoParquet and GeoJSON geometry, later shapefile and GeoPackage | `<polygon>`, `<point>`; `<geom>` | The `spatial` package (section 14.1 of the Engine and Project Specification) |
 | `Duration` | Arrow duration | Time arithmetic after 1.0 | `3d 04:00`; `<dur>` | With time zones (section 15 of the Engine and Project Specification); `DateTime − DateTime`, an error in 1.0, then gives a Duration, while `Date − Date` stays Int days (section 3.8) |
-| `Period` | Int64 with the frequency in the metadata: year, quarter, month, week or day, and the first month of a fiscal year | Stata `%ty`, `%th`, `%tq`, `%tm` and `%tw` formats, Excel, later `to_long(names_type:)` | `2019Q4`, `2019-03`, `2019w05`, `FY2019-20`; `<per>` | 1.x: `panel(time:)` takes its frequency for gaps and lags, and the `series` package |
+| `Period` | Int64 with the frequency in the metadata: year, quarter, month, week or day, and the first month of a fiscal year | Stata `%ty`, `%tq` and `%tm` formats (#412), Excel, later `to_long(names_type:)` | `2019Q4`, `2019-03`, `2019w05`, `FY2019-20`; `<per>` | 1.x: `panel(time:)` takes its frequency for gaps and lags, and the `series` package |
 
 The names `Geometry`, `Bytes`, `FileRef`, `Duration`, `Period`, `Matrix`, `Vector` and `Network` (the last three are value types, not column types) are `core` names from 0.2.0, so no script or package can take them (section 3.6); `type_of` returns them and `is` tests them. A `FileRef` names a file without reading it: its content hash is computed when the frame is first read, cached in `.zeff/schemas/` under the path, size and modification time, and recorded in the run record like any input (section 2 of the Engine and Project Specification); the content is read only by a function that asks for it, so a frame may hold ten thousand scans or recordings within the memory budget.
 
@@ -629,7 +636,7 @@ let wages = wages.add(age_group = case {
 
 ### 5.2 for
 
-`for` runs over a `List`, a `Range` or `Vars`. In brackets it collects one result per pass into a list.
+`for` runs over a `List`, a `Range` or `Vars`. In brackets it collects one result per pass into a list. A range is walked one number a pass and never listed, whether it is written in place, held under a name or given by a function.
 
 ```
 let fits = [for y in vars(lwage, hours, union) {
@@ -673,19 +680,19 @@ report(wages.robustness(lwage ~ educ + exper)).export("output/table3.docx")
 
 | Rule | Detail |
 | --- | --- |
-| Types | Required on parameters and the result |
+| Types | Required on parameters and the result. `List`, `Column` and `Record` may be written alone, for any items, any column and any record. `Range` is a parameter's type and a result's, and is given a range, never a list (Z0401, Z0225). A result may be a list of words, `-> classical \| robust`, whose call is passed where a word is taken (section 3.7, "Words and types"), a `Type`, or a function type, `-> Fn(Float) -> Float`. `Failed` is neither a parameter's type nor a result's (section 4) |
 | Defaults | `cluster: Var = firm` makes a parameter optional; the default is evaluated at each call and a `Var` default names a column of the frame passed (section 3.7) |
-| Optional without a default | `group: Var?` may be left out; inside the function it is `NA` when absent, so one function can offer several forms, as `t_test` does |
+| Optional without a default | `group: Var?` may be left out; inside the function it is `NA` when absent, so one function can offer several forms, as `t_test` does. `is_missing(group)` is true when the caller left it out, for a variable or a list of variables as for a number |
 | Fixed lists | `effect: d \| g = g` accepts only the listed words |
 | Pure | A function cannot change anything outside itself; it returns new values |
 | Scope | A function body sees its parameters and other functions (built-in and the project's), never the script's bindings; anything else it needs is passed as an argument, so a function gives the same result wherever it is called; for the same reason a name the body binds comes before a column of the frame it is given, inside that frame's methods too (section 3.7, "Name lookup") |
-| Values | A named function can be passed to a parameter typed `Fn(...) -> R` (`minimize(f, start)`, `iterate(step: em_step, ...)`), and so can a function literal written there, `map(xs, fn(i) i / n)` (section 3.7, "Functions as values"); a literal bound to a name (`let f = fn(x) ...`) comes after 1.0 |
+| Values | A named function can be passed to a parameter typed `Fn(...) -> R` (`minimize(f, start)`, `iterate(step: em_step, ...)`), and so can a function literal written there, `map(xs, fn(i) i / n)` (section 3.7, "Functions as values"); a function declared `-> Fn(...) -> R` gives back a named function, never a literal (Z0205); a literal bound to a name (`let f = fn(x) ...`) comes after 1.0 |
 | Recursion | Not allowed: a function may not call itself directly or through other functions (Z0108); iteration is `for` and `iterate` |
 | Placement | `fn` appears only at the top level of a file (Z0309): in `functions/` for reuse, or in a script, where it is private to that script |
 | Order | Definitions are order-independent: a function may call one defined later in its file or in another module; a module file holds only `///` text, `fn` definitions and `use` lines, and `use` lines come before the first statement of a script |
 | Matching | Positional arguments fill parameters in order, optional ones included, and may not follow a named one; argument names match exactly, with no partial matching (`se: rob` is an error suggesting `robust`) |
-| Effects | `print`, `warn`, `note`, `error` and `assert` may be called from a function; `import`, `save`, `export`, `seed`, `today`, `now` and `timer` only from a script (Z0110) |
-| Help | `///` lines directly above a `fn` (no blank or `//` line between) become its help, hover text and the text of its Zemp dialog; a `///` line anywhere else is an error (Z0318). The first line is the summary shown in completion; `parameter: text` lines document the parameters, `returns:` the value, and a line `/// > statement` is an example whose expected printed output follows, which `zeff test` checks. A module function must have the complete page of section 9.1 of the Engine and Project Specification (Z0319); a script function needs the summary line (W0303 without it) |
+| Effects | `print`, `warn`, `note`, `error` and `assert` may be called from a function; `import`, `save`, `export`, `seed`, `today`, `now` and `timer` only from a script (Z0110). The notes the engine raises on the steps of a function's body are kept in the run record and are not printed, so that a function prints as a built-in does; its own `note` and every warning are printed (section 10.2) |
+| Help | `///` lines directly above a `fn` (no blank or `//` line between) become its help, hover text and the text of its Zemp dialog; a `///` line anywhere else is an error (Z0318). The first line is the summary shown in completion; `parameter: text` lines document the parameters, `returns:` the value, and a line `/// > statement` is an example whose expected printed output follows, which `zeff test` checks. A module function must have the complete page of section 9.1 of the Engine and Project Specification (Z0319), except a private one, whose name begins with `_`, which needs the summary line; a script function needs the summary line (W0303 without it) |
 | Zemp dialog | Built from the signature: `Frame` a selector, `Var` a drop zone, `Float` a number field showing the default |
 | Where they live | Modules: one file each in the project's `functions/` folder, brought in with `use functions::robustness` (every public function of `functions/robustness.zeff`) or `use functions::robustness::checks` (one function) |
 
@@ -698,7 +705,14 @@ report(wages.robustness(lwage ~ educ + exper)).export("output/table3.docx")
 **Built-in resampling** (from 1.1). Everything that takes `reps:` (bootstrap SEs, and later `bootstrap`, permutation tests and simulations) also takes `on_fail: stop | skip = stop` and `max_fail: Float = 0.01`. With `skip`, a draw that fails to converge or errors is left out and counted; the run stops if the failed share passes `max_fail`.
 
 ```
-let fit = wages.glm(union ~ educ + exper, family: binomial, se: bootstrap, reps: 2000, seed: 42, on_fail: skip)
+let fit = wages.glm(
+    union ~ educ + exper,
+    family: binomial,
+    se: bootstrap,
+    reps: 2000,
+    seed: 42,
+    on_fail: skip,
+)
 ```
 
 ```
@@ -712,7 +726,7 @@ warning[W0801]: 17 of 2,000 bootstrap draws did not converge and were skipped (l
 let fits = [for s in 1..200 {
     attempt(sims.where(rep == s).glm(y ~ treat + x, family: binomial))
 }]
-report(fits)      // warning[W0801]: 3 of 200 fits failed (Z0803 at line 51) and were skipped
+report(fits)                                          // warning[W0801]: 3 of 200 fits failed (Z0803 at line 51) and were skipped
 ```
 
 Every warning, including those the engine raises, is printed with its line and kept in the run record. Section 11 lists the diagnostics.
@@ -728,7 +742,7 @@ fn converged(old: Record, new: Record) -> Bool {
 }
 
 let s0 = {mu1: 0.0, mu2: 1.0, share: 0.5, loglik: -Inf}
-let fit = iterate(start: s0, step: em_step, args: {data: wages}, done: converged, max: 500)   // keep: true returns every state
+let fit = iterate(start: s0, step: em_step, args: {data: wages}, done: converged, max: 500)  // keep: true returns every state
 fit.loglik
 ```
 
@@ -755,7 +769,7 @@ Every problem that can arise while a correct-looking script runs is one of the f
 | `if` or `assert` on `NA` or on a column | Error | Z0203 |
 | `error(message)`, `assert(false, message)` | Error with the message | Z0001 |
 | A `Failed` value used outside a list | Error reporting the original failure's code and line (section 3.7) | Z0220 |
-| A step whose estimated memory exceeds the budget | Error before the step starts, with the estimate (section 8.3 of the Engine and Project Specification) | Z0704 |
+| A step whose estimated memory exceeds the budget | Error before the step starts, with the estimate (section 8.3 of the Engine and Project Specification); a packed file that unpacks past a fifth of the budget is stopped as it unpacks (section 6.1) | Z0704 |
 | A step cancelled from the interface | Error; nothing after it runs, and results so far stay in the session | Z0705 |
 | A file missing, unreadable, outside the project or changed since the schema pass | Error naming the path (section 2 of the Engine and Project Specification) | Z0701, Z0702 |
 | A CSV value that does not fit the type guessed from the first 1,000 rows: text in a numeric column, a value that is not a date in a Date column, a decimal in a column declared Int. A decimal in a column guessed as Int is not one: the column is read as Float, with a note naming the row | Error naming the row (section 11) | Z0606 |
@@ -774,7 +788,7 @@ A frame is never changed in place: every frame method returns a new frame, and `
 let firms = import("data/firms.csv")
 let ind_year = import("data/sales_wide.csv")
     .to_long("sales_", id: firm_id, names_to: "year", values_to: "sales")
-    .merge(firms, on: firm_id, relation: many_to_one)     // reports unmatched rows
+    .merge(firms, on: firm_id, relation: many_to_one)  // reports unmatched rows
     .aggregate(avg_sales = mean(sales), firms = n(), by: [industry, year])
 ```
 
@@ -784,7 +798,7 @@ let ind_year = import("data/sales_wide.csv")
 
 | Task | Functions |
 | --- | --- |
-| Look | `describe`, `head`, `tail`, `n_rows`, `n_cols`, `variables`, `summary`, `tabulate` |
+| Look | `describe`, `head`, `tail`, `n_rows`, `n_cols`, `variables`, `summary`, `tabulate`, `suggest_kinds` |
 | Rows | `where`, `sort`, `distinct`, `duplicates`, `sample`, `drop_missing` |
 | Variables | `select`, `drop`, `rename`, `add`, `update`, `label`, `recode`; `add` may replace an existing column, with a note naming it, while `update` changes values only where a condition holds |
 | Combine | `merge`, `append`; columns other than the keys that both frames share are an error (Z0604) listing them, unless `suffixes: ["_l", "_r"]` is given. `merge` with `join: semi` or `join: anti` keeps the left frame's rows that have, or lack, a match in the right frame, each once, and adds no column, so that nothing can clash and `suffixes:` is refused (Z0410) |
@@ -832,7 +846,7 @@ Because steps share columns and record row selections, a five-step chain on a 1 
 
 ### 6.1 Importing and saving data
 
-One function, `import(path, ...)`, picks the reader from the extension, or from `format:` when the extension is wrong, and applies the same cleaning options to every format: `na_values:`, `types:`, `names:`, `thousands:`, `encoding:`. Each import prints one note saying what the format carried (labels, categories, missing codes, dates) and what it could not. A compressed file (`.gz`, or a `.zip` holding one file) is read as its content. Nothing is fetched from a URL: `import("https://...")` is an error that points to `fetch` (section 8.6 of the Engine and Project Specification). Every imported file's hash is recorded in the run record (section 2 of the Engine and Project Specification). Every format but Parquet and Arrow is parsed once: the first import stores an Arrow copy in `.zeff/cache/`, keyed by the file's hash and the import options, and later runs read the copy until the file or an option changes (section 8.7 of the Engine and Project Specification).
+One function, `import(path, ...)`, picks the reader from the extension, or from `format:` when the extension is wrong, and applies the same cleaning options to every format: `na_values:`, `types:`, `names:`, `thousands:`, `encoding:`. Each import prints one note saying what the format carried (labels, categories, missing codes, dates) and what it could not. A packed file is read as its content, known by its first bytes whatever its name: a file packed with gzip (`.gz`) by the reader its name without `.gz` chooses, and a zip archive (`.zip`) of one file as that file, or of several as the one `file:` names, a zip of several without it being an error that lists them; unpacking stops at a fifth of the memory budget (Z0704), and a file packed twice is refused (Z0612; open decisions #117 and #415). Nothing is fetched from a URL: `import("https://...")` is an error that points to `fetch` (section 8.6 of the Engine and Project Specification). Every imported file's hash is recorded in the run record (section 2 of the Engine and Project Specification). Every format but Parquet and Arrow is parsed once: the first import stores an Arrow copy in `.zeff/cache/`, keyed by the file's hash and the import options, and later runs read the copy until the file or an option changes (section 8.7 of the Engine and Project Specification).
 
 | Format | Extensions | Options beyond the shared ones | What is kept | Release |
 | --- | --- | --- | --- | --- |
@@ -851,9 +865,33 @@ One function, `import(path, ...)`, picks the reader from the extension, or from 
 
 Every reader is pure Rust or permissively licensed (for example `calamine` for spreadsheets and ReadStat for SPSS and SAS), so the browser reads the same formats as the desktop; each format's help page has a "what is lost" line.
 
-**Readers.** `import` dispatches to readers behind one interface in the engine: `sniff` recognises a file from its extension and first bytes; `schema` gives column names, types and metadata (section 4.3) without reading the data, which is what `zeff check` caches in `.zeff/schemas/`; `read` reads with the column projection of `columns:` and, where the format allows, a row filter pushed down; `options` declares the reader's options as a typed signature, from which its help page and Zemp's import pane are generated. Every format in the table is one reader, and a format not in it is one reader away. From 2.0.0 (zeff_open_decisions.md, #123) a third-party package may ship a reader as a component: it receives the file's bytes and returns Arrow with metadata, and never opens a file itself, so the sandbox of section 8.3 of the Engine and Project Specification, point 6 holds. A reader that would need a C library (GDAL for ArcGIS geodatabases, for example) is not written; such a format is converted in its own tool to GeoParquet, or reached through `external()`.
+**Readers.** `import` dispatches to readers behind one interface in the engine: `sniff` recognises a file from its extension and first bytes; `schema` gives column names, types and metadata (section 4.3) without reading the data, which is what `zeff check` caches in `.zeff/schemas/`; `read` reads with the column projection of `columns:` and, where the format allows, a row filter pushed down; `options` declares the reader's options as a typed signature, from which its help page and Zemp's import pane are generated. Every format in the table is one reader, and a format not in it is one reader away. The reader is the one `format:` names, or else the one of the extension. Where the extension is no format's, the first bytes choose, and a file whose first bytes say nothing is read as delimited text. A file whose first bytes are of another kind than the reader chosen is never read as that reader would read it: it is refused by what it is (Z0612), whether a workbook named `wages.csv`, a zip archive or a PDF, and so is a file of a format that a later release reads, with that release. From 2.0.0 (zeff_open_decisions.md, #123) a third-party package may ship a reader as a component: it receives the file's bytes and returns Arrow with metadata, and never opens a file itself, so the sandbox of section 8.3 of the Engine and Project Specification, point 6 holds. A reader that would need a C library (GDAL for ArcGIS geodatabases, for example) is not written; such a format is converted in its own tool to GeoParquet, or reached through `external()`.
 
-**Saving.** `save(path)` mirrors `import`: CSV and TSV; Parquet and Arrow, lossless, the formats R, Python and Stata all read; Stata `.dta` version 118 with labels; Excel `.xlsx`; JSON records; SPSS `.sav` from 1.1. R users are served through Parquet (`arrow::read_parquet`) rather than `.rds`, whose format is R's internal serialisation. Parquet is written with fixed settings (zstd, row groups of 1,048,576 rows, statistics and a page index), so a file is byte-identical on every machine, and a panel is written sorted by unit and time so that a later `where` on unit or time skips whole row groups; the labels, categories and panel declaration travel under the Zeff Parquet profile (section 8.7 of the Engine and Project Specification). There is no file format of Zeff's own.
+**Arrow files of other tools.** A file Zeff wrote comes back as the frame that was saved. A file another tool wrote, R's `arrow` or `pyarrow`, gives each column an Arrow type, and each is read as the Zeff type that holds the same values (zeff_open_decisions.md, #405):
+
+| In the file | Read as | Said in a note |
+| --- | --- | --- |
+| Boolean | Bool | |
+| Whole numbers of 8 to 64 bits, signed or not | Int; an unsigned value beyond the range of an Int is an error naming the row (Z0606) | |
+| Floating point of 16, 32 or 64 bits | Float; `NaN` is read as `NA` (section 4.1) | the number of `NaN` |
+| Decimal of up to 38 digits | Float, each value the nearest one | that the column was a decimal |
+| Text | Str | |
+| Dictionary of text | Category, the levels in the dictionary's order, ordered where the file says so | |
+| Dictionary of anything else | the type of its values | |
+| Date, in days or milliseconds | Date | |
+| Timestamp, in seconds to nanoseconds | DateTime in UTC; a time finer than a microsecond is cut to the microsecond it lies in | the zone, where it is not UTC; the number of times cut |
+| Time of day | Str, as `09:30:00` | that the column was a time of day |
+| Duration | Duration | |
+| List, of fixed size or not | an opaque list column | |
+| Struct | an opaque record column | |
+| Binary | an opaque binary column | |
+| A column of nothing but nulls | Str, every value `NA` | |
+
+A column of any other type (an interval of months and days, a decimal of more than 38 digits, a union) stops the import with Z0613, which names it: no value is read as something it is not. An Arrow file may hold one batch of rows or many, and may be an Arrow stream kept in a file, which is known by its first bytes. Buffers packed with LZ4, as R's `write_feather` packs them, or with zstd are unpacked (zeff_open_decisions.md, #406). A Feather file of the first version is refused by name (Z0612). An Arrow file has its types and its missing values, so of the cleaning options it takes `names:` alone, and an option that reads text (`delim:`, `na_values:`, `types:` and the rest) is refused by name (Z0401) and never passed over. `columns:` names the columns to read, as the file names them, and the frame has them in the order asked, each once. A range, `[educ..age]`, runs over the columns in the file's order, as a range of variables runs over a frame's (section 6, "Names inside a frame's methods"). A name the file does not have is Z0101 with the nearest name. A panel declaration is kept when both of its variables are read, and is dropped with a note otherwise. `save` writes an Arrow file as one batch, not packed, the same bytes on every machine.
+
+**Parquet files of other tools.** A Parquet file is read as an Arrow file is: by the Arrow schema its writer left in it, as R's `arrow`, `pyarrow` and Zeff leave one, or else by its Parquet types, each column to the Zeff type of the table above with the same notes, and with the same options. Its columns may be packed with Snappy, gzip, LZ4, zstd or Brotli, each unpacked in Rust, or not packed (#406). A column packed with LZO, and an encrypted file, are refused by name (Z0612). Its rows may lie in one row group or many, with pages of either version and with or without dictionaries. A Parquet file has no type for a category. A writer keeps one as a dictionary of text and says so in its Arrow schema, and the levels are the dictionary each row group has for the column: those of the first row group in its order, then each value of a later one that the earlier ones lack, so that a level no row has is kept where the writer wrote it. Where a writer kept the values without a dictionary, the file has no levels: they are the values met, in the order met, and a note says so for each such column. With `columns:` only the columns named are unpacked.
+
+**Saving.** `save(path)` mirrors `import`: CSV and TSV; Parquet and Arrow, lossless, the formats R, Python and Stata all read; Stata `.dta` with labels, of version 118 unless `version:` names 113, 114, 115, 117 or 119 (#411); Excel `.xlsx`; SPSS `.sav` from 1.1. OpenDocument, JSON and fixed-width files are read by `import` and not written. R users are served through Parquet (`arrow::read_parquet`) rather than `.rds`, whose format is R's internal serialisation. Parquet is written with fixed settings (gzip at level 6 by #406, row groups of 1,048,576 rows, statistics and a page index), so a file is byte-identical on every machine, and a panel is written sorted by unit and time so that a later `where` on unit or time skips whole row groups; the labels, categories and panel declaration travel under the Zeff Parquet profile (section 8.7 of the Engine and Project Specification). There is no file format of Zeff's own.
 
 ---
 
@@ -878,6 +916,8 @@ One formula grammar covers every model, from OLS to SEM: R's notation for regres
 | `- 1` | No intercept | `y ~ x - 1` |
 | `y ~ 1` | The intercept-only model | `wages.reg(lwage ~ 1)` |
 | `f - term` | A formula binding less a term is a new formula | `wages.reg(f - female)` |
+| `f.with_outcome(v)` | The formula `f` with the variable `v` as its outcome, its terms and its intercept kept as written, so that a function handed a model fits it on an outcome of its own; `v` is one variable, checked when the formula meets a frame | `d.reg(f.with_outcome(work))` |
+| `y ~ d + xs` | A name bound to a list of variables or of terms, a `Vars` or `Terms` parameter of a function or a set made in the script, stands for them as terms of the formula, and likewise on either side of `instruments:`, under `fe:`, and in `f + xs` and `f - xs`; such a name is not the outcome, nor a part of an interaction or a product (Z0401) | `let xs = vars(age, tenure)`, then `staff.reg(productivity ~ training + xs)` |
 | `fe: fe1 + fe2` | Fixed effects absorbed, as fixest and reghdfe; `fe:` admits `+` and `:` only, and `*` is an error with help | `reg(y ~ x, fe: firm + year)` |
 | `instruments: endog ~ instr` | How the endogenous regressors, which appear in the formula, are instrumented; several of each are joined with `+` | `ivreg(y ~ exper + educ, instruments: educ ~ nearc4)`, `instruments: educ + exper ~ nearc4 + nearc2 + age2` |
 | `re: school` | Random intercept by group, in `mixed` and `growth` (from 1.11) | `mixed(y ~ x, re: school)` |
@@ -890,10 +930,14 @@ let m1 = wages.reg(lwage ~ educ + exper + exper^2, se: robust)
 let m2 = wages.reg(lwage ~ educ + exper + exper^2, fe: firm + year, cluster: firm)
 
 let card = import("data/card.csv")
-let iv = card.ivreg(lwage ~ exper + exper^2 + black + educ, fe: region,
-                    instruments: educ ~ nearc4, first: true)
+let iv = card.ivreg(
+    lwage ~ exper + exper^2 + black + educ,
+    fe: region,
+    instruments: educ ~ nearc4,
+    first: true,
+)
 let ml = pupils.mixed(score ~ ses + female, re: [school => 1 + ses, school:class => 1])
-let cr = reviews.mixed(rating ~ tenure, re: [employee => 1, rater => 1])   // crossed
+let cr = reviews.mixed(rating ~ tenure, re: [employee => 1, rater => 1])  // crossed
 ```
 
 Inside a formula the operators bind as section 3.3 gives them, tightest first: `^` and arithmetic functions, then `:`, then `*`, then `as`, then `+` and `-`, then `~`, `=~` and `~~`, and `:=` last. So `dem65 ~ ind60 as c + dem60 as b` labels each term, and `a * b:c` is `a * (b:c)`, as in R.
@@ -909,7 +953,7 @@ A formula becomes a design matrix through fixed rules, applied in this order. An
 | Intercept | Included unless `- 1` is written. With `- 1`, the first categorical variable gets all K indicators and later ones K − 1 |
 | Categories | K − 1 indicator columns, coded by the variable's contrast (section 4.2); the base level is the first or the one named by `base()`. A category in an interaction whose main effect is absent gets full coding, as R does |
 | Arithmetic | Inside brackets and function calls, operators are arithmetic: `log(a + b)` is one column and `(a + b)^2` squares the sum. Because R reads `(a + b)^2` as all two-way interactions, Zeff warns (W0503) and suggests `interact([a, b], order: 2)` |
-| Collinearity | After the fixed effects are projected out, each regressor is scaled to unit norm; a regressor whose remaining norm is below 1e-8 of its original norm is absorbed by the fixed effects and reported so ("absorbed by fe: firm"). Pivoted QR then runs on the scaled columns, each pivot tested relative to its own column's norm (tolerance 1e-7): a column that fails is dropped as collinear with the columns before it, named in a note, and shown as "(omitted)" by `report`. Coefficients and the variance matrix are unscaled afterwards. The condition number of the scaled R is reported, with warning W1001 above 1e8 |
+| Collinearity | After the fixed effects are projected out, each regressor is scaled to unit norm; a regressor whose remaining norm is below 1e-8 of its original norm is absorbed by the fixed effects and reported so ("absorbed by `fe: firm`"). Pivoted QR then runs on the scaled columns, each pivot tested relative to its own column's norm (tolerance 1e-7): a column that fails is dropped as collinear with the columns before it, named in a note, and shown as "(omitted)" by `report`. Coefficients and the variance matrix are unscaled afterwards. The condition number of the scaled R is reported, with warning W1001 above 1e8 |
 | Rows | Rows with `NA` in a model variable are dropped and counted; singletons in `fe:` groups are dropped and counted |
 | Fixed effects | Applied in this order: drop rows with `NA`, then singletons; project the fixed effects out of the outcome and regressors; then run pivoted QR on what remains. Projection uses alternating projections with acceleration, as fixest does, demeaning only the model's columns into a scratch buffer of about n × (k + 1) values, to a tolerance of 1e-8 recorded in the run. With `fe:` the intercept is absorbed, every category gets K − 1 indicators, and `- 1` has no effect |
 | Random effects (1.11) | `re:` builds a sparse Z matrix (compressed sparse column) beside the dense X |
@@ -957,7 +1001,7 @@ A directed cycle is an error naming it (Z0508), as are an edge from a node to it
 
 ```
 warning[W0510]: tenure lies on the path training → tenure → productivity
-  = help: adjusting for a mediator removes part of the effect of training; drop tenure to estimate the total effect
+  = help: adjusting for a mediator removes part of the effect of training. Drop tenure to estimate the total effect
 warning[W0511]: no sufficient adjustment set exists: ability is latent and confounds training and productivity
   = help: consider an instrument for training, or a front-door design
 ```
@@ -970,14 +1014,14 @@ warning[W0511]: no sufficient adjustment set exists: ability is latent and confo
 let pd = import("data/political_democracy.csv")
 let m = model {
     // measurement
-    ind60 =~ x1 + x2 + x3
-    dem60 =~ y1 + y2 + y3 + y4
-    dem65 =~ y5 + y6 + y7 + y8
+    ind60    =~ x1 + x2 + x3
+    dem60    =~ y1 + y2 + y3 + y4
+    dem65    =~ y5 + y6 + y7 + y8
     // structural paths, labelled
-    dem60 ~ ind60 as a
-    dem65 ~ ind60 as c + dem60 as b
+    dem60    ~ ind60 as a
+    dem65    ~ ind60 as c + dem60 as b
     // residual covariance and a defined effect
-    y1 ~~ y5
+    y1       ~~ y5
     indirect := a * b
 }
 let fit = pd.sem(m, se: bootstrap, reps: 2000, seed: 42, on_fail: skip)
@@ -1013,16 +1057,23 @@ Data leakage is information from the rows a model is judged on reaching the mode
 let d = loans.holdout(frac: 0.2, seed: 7, strata: default, group: borrower)
 
 let rec = recipe()
-    .impute([income, age], with: median)          // medians from the analysis rows only
-    .add(lincome = log(income))                   // row-wise: nothing to estimate
-    .standardize([lincome, age, x1..x9])          // means and sds from the analysis rows
-    .one_hot(industry, other: 0.01)               // levels fixed at fit; rare levels pooled
-    .pca([x1..x9], n: 5)                          // loadings from the analysis rows
+    .impute([income, age], with: median)              // medians from the analysis rows only
+    .add(lincome = log(income))                       // row-wise: nothing to estimate
+    .standardize([lincome, age, x1..x9])              // means and sds from the analysis rows
+    .one_hot(industry, other: 0.01)                   // levels fixed at fit; rare levels pooled
+    .pca([x1..x9], n: 5)                              // loadings from the analysis rows
 
-let cv    = d.training().folds(k: 10, repeats: 3, strata: default)
-let tuned = cv.tune(default ~ . - id, recipe: rec, model: spec.penalized(penalty: grid(20)), metric: auc)
-let fit   = d.training().learn(default ~ . - id, recipe: rec, model: spec.penalized(penalty: tuned.best()))
-fit.score(d.testing())                            // the one permitted look at the test rows
+let cv = d.training().folds(k: 10, repeats: 3, strata: default)
+let tuned = cv.tune(
+    default ~ . - id,
+    recipe: rec,
+    model: spec.penalized(penalty: grid(20)),
+    metric: auc,
+)
+let fit = d
+    .training()
+    .learn(default ~ . - id, recipe: rec, model: spec.penalized(penalty: tuned.best()))
+fit.score(d.testing())                                // the one permitted look at the test rows
 ```
 
 | Rule | Detail |
@@ -1054,16 +1105,16 @@ fit.score(d.testing())                            // the one permitted look at t
 A plot is built the way Wilkinson's *Grammar of Graphics* and ggplot2's layered form describe it: data and aesthetic mappings, then layers (a mark, or a statistical transformation drawn as marks), then scales, coordinates, facets and the theme. In Zeff a layer is a method, so there is no operator to overload and no new grammar; the defaults follow Observable Plot, so most plots are one layer. The renderer is built on this grammar from 0.7.0, and the ten plotting functions of section 9 of the Engine and Project Specification are shorthands over it that return the same `Plot` value.
 
 ```
-plot(wages, x: educ, y: lwage, color: female)      // data and aesthetic mappings
-    .points(alpha: 0.3)                            // a mark
-    .smooth(method: lm)                            // a statistical layer (from 1.2); .smooth(fit: m) draws a fitted model
-    .facet(by: industry, scales: free_y)           // small multiples
+plot(wages, x: educ, y: lwage, color: female)         // data and aesthetic mappings
+    .points(alpha: 0.3)                               // a mark
+    .smooth(method: lm)                               // a statistical layer (from 1.2); .smooth(fit: m) draws a fitted model
+    .facet(by: industry, scales: free_y)              // small multiples
     .scale_y(log)
     .labels(title: "Returns to schooling by industry", y: "log wage")
     .theme(journal)
     .export("output/fig2.pdf", size: two_column)
 
-wages.scatter(educ, lwage)                         // the shorthand: the same Plot value
+wages.scatter(educ, lwage)                            // the shorthand: the same Plot value
 ```
 
 **Mappings and constants.** In an aesthetic argument a bare name maps a variable (`color: female`) and a string sets a constant (`color: "steelblue"`); the parameter's type, `Var | Str`, decides, as it does for words and variables everywhere else (section 3.7). A bare name that is no variable of the frame and is bound to a string, or for `size:` to a number, is that value (section 3.7, "Resolution by parameter type"). A layer may name its own frame (`.points(data: outliers)`) or override a mapping.
@@ -1080,7 +1131,7 @@ wages.scatter(educ, lwage)                         // the shorthand: the same Pl
 | Composition and inspection | `arrange([p1, p2], cols:)` and `p.computed()` from 1.2 | `computed` returns each layer's computed data (the histogram's bins, the smooth's fitted values) as frames |
 | Result plots | `fit.plot()`, `fit.coef_plot()`, `coef_plot([fits])`, `fit.residual_plot()`, `fit.influence_plot()` | Built from the fit's estimates with `points` and `errorbars`; `plot` chooses the layers by result type (an event study for `did`, a coefficient plot for `reg`); `coef_plot` of a list draws several fits on one axis, and the two diagnostic plots draw a fit's residuals and the influence of its rows (0.10.0) |
 
-**Shorthands.** `histogram(x)` is `plot(x:).histogram()`; `scatter(x, y)` is `plot(x:, y:).points()`; `line` is `.lines()`; `bar` is `.bars()`; `boxplot(y, group:)` is `plot(x: group, y:).boxplot()`; `density` is `.density()`; `heatmap(vars)` computes the correlations and draws `.tile()`; `qq_plot` draws the quantile pairs with `points` and a reference `lines` layer. A shorthand that draws the rows of a frame, every one but `heatmap`, takes `by:`, which parts the plot into panels as `facet(by:)` does (`wages.histogram(lwage, by: female)`). Zemp's quick plots write the shorthands; its plot dialog shows the layers.
+**Shorthands.** `histogram(x)` is `plot(x:).histogram()`; `scatter(x, y)` is `plot(x:, y:).points()`; `line` is `.lines()`; `bar` is `.bars()`; `boxplot(y, group:)` is `plot(x: group, y:).boxplot()`; `density` is `.density()`; `heatmap(vars)` computes the correlations and draws `.tile()`; `qq_plot` draws the quantile pairs with `points` and a reference `lines` layer. A shorthand that draws the rows of a frame, every one but `heatmap`, takes `by:`, which parts the plot into panels as `facet(by:)` does (`wages.histogram(lwage, by: female)`). `scatter` takes `alpha:` as well, the opacity of its points alone, `.points(alpha:)`: a fitted line and its band are drawn as without it. Zemp's quick plots write the shorthands; its plot dialog shows the layers.
 
 **Defaults.** These are fixed, since they are where most of a plot's quality lies, and a figure re-renders identically on every machine.
 
@@ -1102,9 +1153,11 @@ Accuracy class: exact. The same data give the same scene, checked by snapshot te
 
 **Rendering and export.** A plot is a *scene*: marks in data coordinates with their scales, guides and layout, a versioned format of the engine (section 8.3 of the Engine and Project Specification, point 5) that Zemp draws at the size of its pane and that `export` writes as SVG or PDF, both vector, or PNG. The renderer is part of the engine, in Rust, with its own fonts embedded (Atkinson Hyperlegible Next for labels and titles and JetBrains Mono for code and aligned digits, both under the Open Font License; a character the first lacks, such as most of the Greek alphabet, is taken from the second, letter by letter) and never the system's, so a figure's SVG, PDF and PNG bytes are identical on every machine, as the numbers are; a PDF carries the fonts inside it, and an SVG, since not every program honours a font carried in one, draws its text as the outlines of the embedded fonts and keeps the words in the file for search, so that it looks the same wherever it is opened; text in non-Latin scripts uses Noto subsets fetched on first use and cached like a dataset (section 8.5 of the Engine and Project Specification), with the subset's hash recorded in the run record. Drawing beyond data plots stays inside the grammar: `annotate` is in 1.0; `segment`, `rect`, `arrow` and `path` marks, `.plot()` for SEM path diagrams (`g.plot()` for causal graphs is already in 1.0, section 7.3), maps through `coord(map, crs:)` and `arrange` for multi-panel figures are additive (section 14.1 of the Engine and Project Specification).
 
-**What a scene keeps for the viewer and reserves for later.** Each layer of a scene names the frame it draws, by its binding, and holds the row of that frame behind each mark, so that a viewer can show the row under the pointer and select the rows of the marks brushed; a figure written by `export` never carries a row of the data. Version 1 of the scene reserves four names for what later releases draw: `frame`, the place of a scene in an animation; `z`, a third coordinate, with `projection`; and `crs`, the coordinate system of a map. A reader that meets one it does not draw refuses the scene and says so. A layer may also be flagged `raster`, to be drawn as a grid of pixels inside a vector figure; the marks gain that option after 1.0.
+**What a scene keeps for the viewer and reserves for later.** Each layer of a scene names the frame it draws, by its binding, and holds the row of that frame behind each mark, so that a viewer can show the row under the pointer and select the rows of the marks brushed; a figure written by `export` never carries a row of the data. A layer also says, in `values`, what each mark stands for beyond its place, as named numbers, one for each mark: `count`, the rows a bin of a histogram, a bar that counts rows or a box is drawn from; `share`, a counted bar's part of the rows of its panel; and `se` and `p`, the standard error and the p value of an estimate of `coef_plot` or of the plot of an event study. A layer whose marks the engine computed from several rows says which computation in `computed` (`bins`, `count`, `boxplot`, `density`, `fit`); such a mark has no row of its own, and where the layer holds rows all the same, each is the first row of the group its mark belongs to. Both are members of version 1, written only where a layer has them. Version 1 of the scene reserves four names for what later releases draw: `frame`, the place of a scene in an animation; `z`, a third coordinate, with `projection`; and `crs`, the coordinate system of a map. A reader that meets one it does not draw refuses the scene and says so. A layer may also be flagged `raster`, to be drawn as a grid of pixels inside a vector figure; the marks gain that option after 1.0.
 
-**Diagrams.** A causal graph, and from later releases a flowchart, a sample flow and the path diagram of a structural equation model, are each first lowered to one *graph form* (zeff_open_decisions.md, #191): nodes (a name, a kind such as observed or latent, an outline, the lines of its label, whether the data are selected on it, the part it plays as exposure or outcome), edges (the two nodes it joins, each with the port it ends on where the diagram names one, and a kind: a path, a common cause, a link for drawing), groups of nodes, and ports, the named places on a node's border. The layout reads this form and nothing else. Every node, edge and group carries a stable element name made from the names the script gave, `node:tenure`, `edge:training->tenure`, `group:measurement`, which its primitives carry in the drawing. The scene of the figure keeps the form beside what was drawn, as its section `graph`, with a version of its own, so that a viewer finds the node or the edge under the pointer, a table view lists the structure a sighted reader sees, and the text exports are written from it. The section is written only when the scene draws a diagram, and a scene that has it is version 2: a reader of version 1, which does not know the section, must refuse it. A plot of data is version 1, as before. The form says what a thing is and never how it is drawn; a later kind of diagram adds kinds of node and edge and changes nothing else. Beside what the diagram is, the form holds how the script asks for it to be placed: the direction of the layers, the nodes to keep on one layer, the gaps, or a place on a grid for every node. A diagram is drawn with the primitives of every figure: a latent variable as an ellipse with a dashed outline and an observed one as a box; a variable the data are selected on with a second outline inside the first; the exposure and the outcome filled, their labels in the colour of the page; a path as a line with an arrow head, a common cause as a dashed line with a head at each end, a link as a plain line; and at the foot one line that says what the marks of this diagram mean. A diagram too large for the page is drawn in smaller type so that it fits, but in an export never in type below 8 pt (the rule for text in the table above): there the export is refused with Z0401, and the message says the page the diagram needs. One that leaves room is not enlarged.
+**A scene under a view.** A viewer looks closer at a kept plot without a run (zeff_open_decisions.md, #350): the engine lays the plot out again under a *view*, which sets limits along `x`, along `y` or both, asks that the axis left without limits be fitted to the marks in sight, and names keys of a legend to switch off. Limits of a view act as the limits of `scale_x` and `scale_y` act: the visible range and nothing more, no row dropped and nothing computed again, with the kind of the axis and the breaks and labels the script gave. The scene of a view is therefore the scene of the same plot with those limits written in its script, which is the statement a viewer's Save writes. A fitted axis takes the limits the plot would give the marks in sight: a mark is in sight when its reach along the limited axis meets the limits and its key is not switched off; an axis that each panel scales for itself is left as it is. A key switched off takes the marks of its group out of the drawing and of the scene, which lists the key in `hidden` (the scale and the place of the key on it, from 1; a member of version 1, written only where there is one); the marks that stay are as they were, so stacked bars keep the gap of a hidden group. The legend keeps the key in its place, drawn faint with a line through its label. An axis of categories takes no limits, and a diagram takes no view. With the figure the engine gives the frame of its layout: where each panel and each key of a legend stands on the page, and the scales along each panel's width and up its height, so that an interface reads the place of the pointer as a value. A view is never part of the plot: it is not kept, and `export` and print draw the plot as the script wrote it.
+
+**Diagrams.** A causal graph, and from later releases a flowchart, a sample flow and the path diagram of a structural equation model, are each first lowered to one *graph form* (zeff_open_decisions.md, #191): nodes (a name, a kind such as observed or latent, an outline, the lines of its label, whether the data are selected on it, the part it plays as exposure or outcome), edges (the two nodes it joins, each with the port it ends on where the diagram names one, and a kind: a path, a common cause, a link for drawing), groups of nodes, and ports, the named places on a node's border. The layout reads this form and nothing else. Every node, edge and group carries a stable element name made from the names the script gave, `node:tenure`, `edge:training->tenure`, `group:measurement`, which its primitives carry in the drawing. The scene of the figure keeps the form beside what was drawn, as its section `graph`, with a version of its own, so that a viewer finds the node or the edge under the pointer, a table view lists the structure a sighted reader sees, and the text exports are written from it. The section is written only when the scene draws a diagram, and a scene that has it is version 2: a reader of version 1, which does not know the section, must refuse it. A plot of data is version 1, as before. The section of a causal graph holds besides, under `causal`, what a viewer shows of the variable or the arrow under the pointer (zeff_open_decisions.md, #350): for each variable what it causes and is caused by and, where the figure is drawn for the effect of an exposure on an outcome, the part the variable plays, the paths between the two, and for each edge the paths that run along it. A variable has the first part that holds of it: exposure, outcome, mediator, common cause (latent common cause when it is not measured), instrument (with the variables it needs held fixed), common effect, cause of the exposure, cause of the outcome, effect of the outcome, effect of the exposure; a variable none holds of has no part. A path meets no variable twice and is causal, back-door or other, and says whether it is open with nothing held fixed but what the data are selected on. All of it is worked out by the functions of the graph (section 7.3), so that a figure and `instruments` cannot disagree, and is a member of version 1 of the graph form, which a reader that does not know it passes over. The form says what a thing is and never how it is drawn; a later kind of diagram adds kinds of node and edge and changes nothing else. Beside what the diagram is, the form holds how the script asks for it to be placed: the direction of the layers, the nodes to keep on one layer, the gaps, or a place on a grid for every node. A diagram is drawn with the primitives of every figure: a latent variable as an ellipse with a dashed outline and an observed one as a box; a variable the data are selected on with a second outline inside the first; the exposure and the outcome filled, their labels in the colour of the page; a path as a line with an arrow head, a common cause as a dashed line with a head at each end, a link as a plain line; and at the foot one line that says what the marks of this diagram mean. A diagram too large for the page is drawn in smaller type so that it fits, but in an export never in type below 8 pt (the rule for text in the table above): there the export is refused with Z0401, and the message says the page the diagram needs. One that leaves room is not enlarged.
 
 **What a figure is drawn with.** A scene is first laid out at the size of the page, and the layout is a list of primitives in points, which every writer of figures draws and nothing else: a point with a shape; a path of lines, cubic Bézier curves and arcs of ellipses; a polygon with holes; a rectangle; a segment with arrow heads; a run of text in styled spans, with an optional box; a grid of coloured cells; and a region that clips what is inside it. Every mark, and every later layer, diagram and map, is drawn with these. There are no gradients, no images from files and no blur. A primitive may carry a name for what it is (`axis:x`, `layer:1`), which becomes a named group of an exported SVG; a name never says which rows of the data a shape shows.
 
@@ -1123,14 +1176,16 @@ seed(20261015)
 // 1. Load and clean
 let wages = import("data/wages.csv", na_values: [-99])
     .where(year >= 2010)
-    .add(lwage = log(wage),
-         exper2 = exper^2,
-         industry = category(industry),
-         age_group = case {
-             age < 25 => "young",
-             age < 55 => "prime",
-             _        => "older",
-         })
+    .add(
+        lwage = log(wage),
+        exper2 = exper^2,
+        industry = category(industry),
+        age_group = case {
+            age < 25 => "young",
+            age < 55 => "prime",
+            _        => "older",
+        },
+    )
     .label(female, [0 => "male", 1 => "female"])
     .panel(unit: worker, time: year)
 
@@ -1154,9 +1209,14 @@ report(fits).export("output/table2.docx")
 
 // 4. Instrumental variables
 let card = import("data/card.csv")
-let iv = card.ivreg(lwage ~ exper + exper^2 + black + educ, fe: region,
-                    instruments: educ ~ nearc4, se: robust, first: true)
-iv.first_stage()                         // effective F and Kleibergen–Paap F
+let iv = card.ivreg(
+    lwage ~ exper + exper^2 + black + educ,
+    fe: region,
+    instruments: educ ~ nearc4,
+    se: robust,
+    first: true,
+)
+iv.first_stage()                                      // effective F and Kleibergen–Paap F
 
 // 5. Two-period difference-in-differences (staggered designs: `did` with `method: cs` from 1.19; the two-period `did` from 1.9)
 let counties = import("data/counties.csv").panel(unit: county, time: year)
@@ -1179,7 +1239,7 @@ Printed output is plain text with aligned columns, so it reads the same in Zemp,
 `wages.describe()`
 
 ```
-wages · 18,412 rows × 13 variables · panel worker × year
+wages: 18,412 rows × 13 variables, panel worker × year
 
   variable    type       non-missing   missing   example
   worker      Int             18,412         0   1042
@@ -1200,7 +1260,7 @@ wages · 18,412 rows × 13 variables · panel worker × year
 `wages.summary([lwage, educ, exper], by: female)`
 
 ```
-summary · by female
+summary: by female
 
   female   variable        N   missing     mean       sd      min      max
   male     lwage       9,604       118    3.214    0.512    0.693    5.991
@@ -1216,7 +1276,7 @@ warning[W0201]: 211 rows with NA in lwage and 22 with NA in exper were skipped (
 `m2` (a statement that is not a `let` prints its value)
 
 ```
-reg · lwage ~ educ + exper + exper2 + female · fe: industry + year
+reg: lwage ~ educ + exper + exper2 + female, fe: industry + year
 N = 18,184 (228 rows dropped for NA in model variables; no singletons)
 fixed effects: industry (12), year (12)
 standard errors: clustered by worker (3,911 clusters, CR1)
@@ -1227,13 +1287,13 @@ standard errors: clustered by worker (3,911 clusters, CR1)
   exper2       -0.0007      0.0001     -7.00    <0.001   [-0.0009, -0.0005]
   female       -0.1120      0.0215     -5.21    <0.001   [-0.1541, -0.0699]
 
-R² within 0.262 · R² overall 0.301
+R² within 0.262, R² overall 0.301
 ```
 
 `wages.t_test(lwage, group: female)`
 
 ```
-t_test · Welch two-sample · lwage by female
+t_test: Welch two-sample, lwage by female
   H0: the population means of lwage are equal in male and female        μ(male) − μ(female) = 0
   H1: the population means of lwage differ between male and female      μ(male) − μ(female) ≠ 0
 
@@ -1272,11 +1332,11 @@ Every test prints the two hypotheses it tests under its header, `H0:` and `H1:`,
 
 Under the legend the footer lists each fit's notes and warnings, headed by the number of its column, and then says where a column cannot be read against the column before it (zeff_open_decisions.md, #188): `(3) note: not directly comparable with (2): (2) explains log(wage), (3) explains wage` where the outcomes differ; `(5) note: not directly comparable with (4): (4) is least squares, (5) is logistic, so their coefficients are on different scales` where the scale of the coefficients does; and, where the two used other rows of one frame, the counts and the reason that can be read from the calls, `(2) note: 14,902 rows, against 15,366 in (1): 464 rows have NA in tenure, which only (2) holds`. Fits on different frames are said to be so, with their counts. Columns that agree add nothing, and every export of the table carries the lines.
 
-Warnings and notes print under the output they belong to and are kept in the run record:
+Warnings and notes print under the output they belong to and are kept in the run record. A project function prints as a built-in does: the notes the engine raises on the steps inside its body are kept in the run record and are not printed, while what the function says itself with `note`, and every warning, is printed at the line of the call (section 5.3):
 
 ```
 note: 211 values of wage read as NA from na_values -99 (line 5)
-note: seed 20261015 set at line 2; recorded in .zeff/runs/2026-10-15T21-04/
+note: seed 20261015 set at line 2; recorded in .zeff/runs/2026-10-15T21-04-07/
 warning[W0204]: 12 rows gave −Inf from log(sales) where sales = 0 (line 9 of another script)
   = help: use log1p(sales), or filter with where(sales > 0) first
 ```
@@ -1355,11 +1415,25 @@ Zeff reports problems the way Rust does: a code, the location, a marker under th
 | W0510 | A regressor of a fit that `check` finds on a causal path from the exposure to the outcome in the graph, or below a variable on one (a mediator, a descendant of a mediator, a descendant of the outcome): it takes away part of the effect. The regressor and the path are named; the fit is not changed (section 7.3) |
 | W0511 | Regressors of a fit that `check` finds are not a sufficient adjustment set: a back-door path none of them closes, or a path one of them opens as a collider or a descendant of one, or that the selection of the data opens, the path named with a set that would do; or no set of observed variables exists, with what stands in the way. The fit is not changed (section 7.3) |
 | W0512 | An instrument of a fit by instrumental variables that `exclusion_check` finds is no valid instrument by the graph: a path joins it to the outcome without passing through the instrumented regressor, the other regressors held fixed, and the path is named; or it is a descendant of the instrumented regressor; or a regressor of the fit is a descendant of the instrumented regressor; or the data are selected on a descendant of the instrumented regressor or of the outcome. The fit is not changed (section 7.3) |
-| Z0225 | A function whose body, or a `return` in it, gives a type other than the declared return type, or no value where one is declared (sections 3.7, "Inference", and 5.3) |
+| Z0225 | A function whose body, or a `return` in it, gives a type other than the declared return type, or no value where one is declared (sections 3.7, "Inference", and 5.3). A definition with an error of reading inside it (Z0301 to Z0318) is not checked for its types at all: what follows the error was not read, so the error of reading is the one reported |
 | Z0226 | `x == NA` or `x != NA` written with the literal `NA`: the comparison is `NA` whatever `x` holds, so the checker refuses it and names `is_missing(x)` (section 4.1, the row "Testing") |
 | Z0323 | A module file that is not one: a statement in a file of `functions/`, or a file whose name is not a name of the language or is a package's (section 5.3, "Modules") |
 | Z0712 to Z0715 | `zeff.toml` is not valid TOML; valid TOML but wrong for Zeff; a script named on the command line that the project lacks; `import` of a project path with no readable file |
 | Z0716 | An export path with no extension, or with one that names no format Zeff writes; the formats are listed |
+| Z0718 | `save` or `export` given the path of a file that a run has read, this run or a recorded one: an input is never overwritten, and the message names the run (section 2 of the Engine and Project Specification, "Writes") |
+| Z0719 | A script's read of a file in `.zeff/` or `.zemp/`, by the path as written or through a link (section 2 of the Engine and Project Specification, "Paths from the root") |
+| Z0720 | A data root that cannot be read: no folder on this machine, or a folder that is a whole disk, the home folder or one holding it, the user's Zeff folder or one in or above it, a folder holding the project, or one inside it (section 2 of the Engine and Project Specification, "Data roots") |
+| Z0721 | In a browser, a sample dataset or a file of the `zeff:` root asked for before the sample data have arrived: the engine for the browser travels without them and is given them after the start (section 2.1 of the Engine and Project Specification, the WebAssembly row). The native engine has them inside and never raises it |
+| Z0722 | A project held open by another program: in another window or console of this machine, whose process still runs, or by a lock that a synced folder brought from another machine, which `zeff unlock` clears (section 2 of the Engine and Project Specification, "No duplicate opening"). A lock whose program has ended is cleared with a note instead |
+| Z0723 | In a browser, a Parquet file, an Arrow file packed with zstd, or an Excel or OpenDocument workbook, imported before the readers have arrived: the engine for the browser travels without its large readers and is given them as a file of the same build, fetched the first time such a file is put into the project (section 2.1 of the Engine and Project Specification, the WebAssembly row). The writers of Parquet files and of Excel workbooks travel in the same file, so `save` to either before it has come is the same code. The native engine has every reader and writer inside and never raises it |
+| W0704 | A file of `output/`, or of a folder declared writable, read by a run that did not write it: the warning names the run that wrote it, or says that no recorded run did (section 2 of the Engine and Project Specification, "Paths from the root") |
+| W0705 | `zeff check` found a conflicted copy that a sync service left in `scripts/`, `functions/` or `data/`: a name marked by Dropbox, Nextcloud, ownCloud, Box or Syncthing, with the file it is a copy of (section 2 of the Engine and Project Specification, "No duplicate opening") |
+| W0706 | `zeff check` found a folder below the project that holds a `zeff.toml` of its own: another project, whose files this one cannot read (section 2 of the Engine and Project Specification, "Explicit sharing") |
+| W0707 | `zeff check` found a file that the project's data manifest lists and that is not there: the warning gives its size, the scripts that read it and, for a file a script writes, that script (section 2 of the Engine and Project Specification, "Data manifest") |
+| W0708 | `zeff check` found a file whose hash is not the one the project's data manifest holds: the file has changed since the scripts that read it last ran, or is not the file the project's results rest on (section 2 of the Engine and Project Specification, "Data manifest") |
+| W0709 | `zeff check` found a file of `output/` that the latest run of no script wrote: the warning names the run that last wrote it, or says that no recorded run did; `zeff run --clean-output` removes such files (section 2 of the Engine and Project Specification, "Recorded runs") |
+| W0710 | `zeff check` found a script that reads a file another script writes: the two are joined through the file, and the warning says which must run first (section 2 of the Engine and Project Specification, "Recorded runs" and "Data manifest") |
+| W0711 | `zeff export replication` leaves the files of a data root out of the package, and the record of a run on those files keeps words that can quote them: a message, a silenced warning, or what a loop held at each pass. One warning names each. `--messages codes` writes the records without them (section 2.1 of the Engine and Project Specification) |
 | Z0717 | An engine's archive that cannot be installed for a reason other than its checksum or signature, which are Z0711 (section 2.1 of the Engine and Project Specification): a file not named as an archive is, an engine for another kind of machine, a file that cannot be read, or a proved archive that cannot be unpacked; the engine store is left as it was (release 0.9.0) |
 | Z0601 | A panel declaration refused: a unit observed twice at one time, `NA` in the unit or the time variable, or a time variable that is not an Int or a `Date` (section 6, "Panels"; release 0.6.0) |
 | Z0602 | `lag`, `lead`, `diff` or `fill_missing` with `method:` outside `add` or `update`, or on a frame with no panel declaration where the function needs one (section 6, "Panels"; release 0.6.0) |
@@ -1368,6 +1442,10 @@ Zeff reports problems the way Rust does: a code, the location, a marker under th
 | Z0609 | A column of one type in the left frame of `append` and of another, not Int with Float, in the right (section 6, "Combine"; release 0.6.0) |
 | Z0610 | `to_long` with no column beginning with the stub, stub columns of different types, or a name that does not parse as `names_type:` says (section 6, "Reshape and summarise"; release 0.6.0) |
 | Z0611 | `to_wide` with two rows for one id and name, or two names that give one column name (section 6, "Reshape and summarise"; release 0.6.0) |
+| W0603 | `import` read a file as one column whose every value, and its name, holds a space (or every one a tab), without `delim:`: the help names `delim: " "` (section 3.8, "CSV reading"; open decision #326) |
+| W0604 | `import` read values that hold the replacement character U+FFFD, which marks letters lost to an earlier wrong decoding: the warning gives the number of rows and the first (section 3.8, "CSV reading"; open decision #326) |
+| Z0612 | `import` given a file that no reader of this release reads: a file of a format that a later release reads, by its extension or by `format:`, or a file whose first bytes are of another kind than the reader chosen, as an Excel workbook or a PDF named `wages.csv` is; or a file of the kind chosen that cannot be read as it stands: a Feather file of the first version, an encrypted Parquet file or one with a column packed with LZO, a file cut short or damaged; or a packed file that cannot be unpacked: a zip archive of several files without `file:`, an empty archive, a file packed twice, encrypted or packed by a method other than deflate, or one that unpacks past 4.3 GB where the run has no memory budget (section 6.1, "Readers"; release 0.11.0) |
+| Z0613 | `import` of an Arrow or Parquet file with a column of a type that no Zeff type holds, such as an interval of months and days, a decimal of more than 38 digits or a union: the message names the column and the type, and nothing is read (section 6.1, "Arrow files of other tools"; open decision #405) |
 
 Examples:
 
@@ -1446,7 +1524,7 @@ error[Z0606]: data row 14,206 (line 14,207) of `data/wages.csv` has text in a nu
  --> scripts/main.zeff:5:13
   |
 5 | let wages = import("data/wages.csv", na_values: [-99])
-  |             ^^^^^^ column `hours` read as Float from the first 1,000 rows; data row 14,206 holds "varies"
+  |             ^^^^^^ column `hours` read as Float from the first 1,000 rows, and data row 14,206 holds "varies"
   |
   = help: declare it with `types: {hours: Str}`, add "varies" to `na_values:`, or fix the file
 ```
@@ -1456,7 +1534,7 @@ error[Z0803]: glm: `female` perfectly predicts `union` (separation)
  --> scripts/main.zeff:49:16
    |
 49 | let lg = wages.glm(union ~ educ + exper + female, family: binomial, cluster: worker)
-   |                ^^^ estimates diverge; maximum likelihood does not exist
+   |                ^^^ estimates diverge. Maximum likelihood does not exist
    |
    = help: drop or combine the predictor, or check how `union` was coded
 ```
@@ -1496,7 +1574,7 @@ Zeff separates three kinds of problem: the script is wrong (Z01xx to Z08xx), the
 | Known-issues list and `zeff audit` | Each release ships a list of known wrong-result bugs with the engine versions and the functions and options they affect. `zeff audit` checks the project's run records against it, for example: "your run of 12 October used `reg` with `weights:`, affected by issue 123, fixed in 0.9.2" | 0.9.0 |
 | Patch releases | Wrong-result fixes ship as patch releases (0.9.1, 0.9.2), installed beside earlier engines. A project's pin is exact: it does not move to a patch release by itself, so its results stay reproducible, and wrong, until the user accepts "Update engine"; `zeff audit` and Zemp say this plainly when a pinned version is affected | 0.9.0 onwards |
 | Launcher and engines | The `zeff` command becomes a small launcher that selects the engine a project pins from the engine store `~/.zeff/engines/`, installs a missing one after verifying its checksum and signature, and keeps every version side by side; `zeff engine use` is "Update engine" from the command line (section 2.1 of the Engine and Project Specification) | 0.9.0 |
-| `zeff export replication` and `zeff verify` | The package is built from the command line as Zemp builds it; `zeff verify` re-runs it in a temporary folder with `--fresh --offline --no-external` and compares every result hash, output hash and warning with its run record, printing *identical* or what differs, exit code 0 or 1; `--engine` replays it on another engine (section 2.1 of the Engine and Project Specification) | 0.11.0 |
+| `zeff export replication` and `zeff verify` | The package is built from the command line as Zemp builds it; `zeff verify` re-runs it in a temporary folder with `--fresh --offline --no-external` and compares every result hash, output hash and warning with its run record, printing one of four verdicts, *identical*, *identical, external steps not verified*, *partly verified, data not available* or *differs* with what differs, exit code 0, 5, 6 or 1; `--engine` replays it on another engine (section 2.1 of the Engine and Project Specification) | 0.11.0 |
 
 ---
 

@@ -9,7 +9,7 @@ Every function ships with a help page in the form of R's manual pages; Usage and
 a model with shared arguments, generated warnings, accuracy and references
 
 ```
-reg — Linear regression by least squares, with fixed effects        regress · tier 2 · since 0.4.0 · 1.0 · closed form
+reg: Linear regression by least squares, with fixed effects             regress, tier 2, since 0.4.0, 1.0, closed form
 
 USAGE
     data.reg(formula, fe: Terms, weights: Var, weight_type: frequency | analytic | sampling = sampling,
@@ -85,7 +85,7 @@ EXAMPLES
 one name, three forms; Welch by default, with the reference that says so
 
 ```
-t_test — t-tests for one mean, two groups or paired measurements      stats · tier 1 · since 0.7.0 · 1.0 · closed form
+t_test: t-tests for one mean, two groups or paired measurements           stats, tier 1, since 0.7.0, 1.0, closed form
 
 USAGE
     data.t_test(var, mu: Float = 0, alternative: two_sided | less | greater = two_sided, level: Float = 0.95)
@@ -151,7 +151,7 @@ SEE ALSO
 EXAMPLES
     > let wages = import("zeff:wages.csv")
     > wages.t_test(lwage, group: female)
-    t_test · Welch two-sample · lwage by female
+    t_test: Welch two-sample, lwage by female
       H0: the population means of lwage are equal in male and female        μ(male) − μ(female) = 0
       H1: the population means of lwage differ between male and female      μ(male) − μ(female) ≠ 0
 
@@ -164,7 +164,7 @@ EXAMPLES
     Hedges' g = 0.30   95% CI [0.27, 0.33]
     decision at α = 0.05: reject H0 (p < 0.001)
     > wages.t_test(lwage, mu: 3, alternative: greater)
-    t_test · one-sample · lwage
+    t_test: one-sample, lwage
       H0: the population mean of lwage equals 3            μ = 3
       H1: the population mean of lwage is greater than 3   μ > 3
 
@@ -180,7 +180,7 @@ EXAMPLES
 a data verb: short, with the NA rule that differs from Stata
 
 ```
-where — Keep the rows where a condition is true                              data · tier 1 · since 0.2.0 · 1.0 · exact
+where: Keep the rows where a condition is true                                   data, tier 1, since 0.2.0, 1.0, exact
 
 USAGE
     data.where(condition)
@@ -235,7 +235,7 @@ EXAMPLES
     // The note counts the rows where the condition was `NA`.
     > wages.where(exper > 10).n_rows()
     7902
-    note: 13 rows dropped where `exper > 10` was NA; `wages.where(is_missing(exper))` lists them
+    note: 13 rows dropped where `exper > 10` was NA. `wages.where(is_missing(exper))` lists them
 ```
 
 ## `zeff help merge`
@@ -243,7 +243,7 @@ EXAMPLES
 a verb whose errors are part of its contract
 
 ```
-merge — Join two frames on key variables                                     data · tier 1 · since 0.6.0 · 1.0 · exact
+merge: Join two frames on key variables                                          data, tier 1, since 0.6.0, 1.0, exact
 
 IN BRIEF
     - `a.merge(b, on: id)`: every row of `a`, with the columns of `b` where the key matches.
@@ -317,7 +317,7 @@ EXAMPLES
     // Many rows of wages to one firm; the note counts the rows matched and unmatched.
     > let firms = import("zeff:firms.csv")
     > let wages = import("zeff:wages.csv").merge(firms, on: firm, relation: many_to_one)
-    merge: 18,201 rows matched; 0 left rows unmatched; 3 right rows unmatched (firms with no workers)
+    merge: 18,201 rows matched, 0 left rows unmatched, 3 right rows unmatched (firms with no workers)
 
     // The matched rows alone, with a column that both frames have told apart by its suffixes.
     > wages.merge(firms, on: firm, join: inner, suffixes: ["_w", "_f"]).n_rows()
@@ -325,7 +325,7 @@ EXAMPLES
 
     // The firms that have no worker in the wages: the left rows without a match, and no column added.
     > firms.merge(wages, on: firm, join: anti).n_rows()
-    merge: 3 left rows unmatched and kept; 397 left rows matched and dropped; 0 right rows unmatched
+    merge: 3 left rows unmatched and kept, 397 left rows matched and dropped, 0 right rows unmatched
     3
 ```
 
@@ -334,7 +334,7 @@ EXAMPLES
 a distribution and its four methods on one page
 
 ```
-dist.normal — The normal distribution                                dist · tier 1 · since 0.3.0 · 1.0 · distribution
+dist.normal: The normal distribution                                     dist, tier 1, since 0.3.0, 1.0, distribution
 
 USAGE
     dist.normal(mean: Float = 0, sd: Float = 1)
@@ -388,7 +388,7 @@ EXAMPLES
     > dist.normal().cdf(30, upper: true)
     4.90671e-198
     > dist.normal(mean: 100, sd: 15).draw(5, seed: 42)
-    Column<Float> · 5 values
+    Column<Float>: 5 values
     107.4
     93.1
     104.8
@@ -401,7 +401,7 @@ EXAMPLES
 a core function; the page explains a design decision as well as the call
 
 ```
-attempt — Run an expression and carry on if it fails                           core · tier 0 · since 0.5.0 · 1.0 · exact
+attempt: Run an expression and carry on if it fails                                core, tier 0, since 0.5.0, 1.0, exact
 
 USAGE
     attempt(expr)
@@ -432,7 +432,7 @@ A COMMON MISTAKE
     needed, and the error names the failure it holds:
 
     > attempt(sims.where(rep == 0).glm(y ~ treat + x, family: binomial)).coef()
-    error[Z0220]: a failed value cannot be used as an argument: it failed with Z0801 at line 1: no row remains to fit the model: the frame has no rows
+    error[Z0220]: a failed value cannot be used as an argument. It failed with Z0801 at line 1. No row remains to fit the model: the frame has no rows
       = help: test it first with `x.is(Failed)`, or keep it in a list for `report` and `len` to skip with a count (section 5.4)
 
     Test it first, `if f.is(Failed) { ... }`, or keep the results in a list.
@@ -468,7 +468,7 @@ EXAMPLES
 a causal-graph method with its canonical order and references
 
 ```
-adjustment_sets — Sufficient adjustment sets from a causal graph          identify · tier 3 · since 0.10.0 · 1.0 · exact
+adjustment_sets: Sufficient adjustment sets from a causal graph               identify, tier 3, since 0.10.0, 1.0, exact
 
 USAGE
     g.adjustment_sets(exposure: Var, outcome: Var, type: minimal | all = minimal)
@@ -534,7 +534,7 @@ EXAMPLES
 the contract of 0.8.0 (open decision #103): In brief before Usage, Missing values after Value, a heading inside Details, A common mistake with the diagnostic the engine prints, Coming from R or Stata as a table under the catalogue's equivalents, Related tasks, and a caption above every example
 
 ```
-tabulate — Frequencies and percentages, one- or two-way                data · tier 1 · since 0.7.0 · 1.0 · closed form
+tabulate: Frequencies and percentages, one- or two-way                     data, tier 1, since 0.7.0, 1.0, closed form
 
 IN BRIEF
     - `wages.tabulate(industry)`: counts and percentages of one variable, with a total.
@@ -588,7 +588,7 @@ A COMMON MISTAKE
     rows, so `percent:` is refused there, and the message gives the two ways out:
 
     > wages.tabulate(industry, percent: row)
-    error[Z0401]: `percent: row` and `percent: col` need two variables; one variable's table always shows the percentage of all rows
+    error[Z0401]: `percent: row` and `percent: col` need two variables. One variable's table always shows the percentage of all rows
       = help: give two variables, `tabulate([industry, female], percent: row)`, or leave `percent:` out
 
     Leave `percent:` out for one variable, or give two: `wages.tabulate([industry, female], percent: row)`.
@@ -626,7 +626,7 @@ EXAMPLES
     // A labelled variable: its labels, its counts and each one's share of all rows.
     > let wages = dataset(wages)
     > wages.tabulate(union)
-    tabulate · wages · union
+    tabulate: wages, union
 
       union        N       %
       no      12,556    68.2
@@ -636,7 +636,7 @@ EXAMPLES
 
     // A category with twelve levels, in the order of its levels.
     > wages.tabulate(industry)
-    tabulate · wages · industry
+    tabulate: wages, industry
 
       industry                     N       %
       Agriculture                535     2.9
@@ -656,7 +656,7 @@ EXAMPLES
 
     // A cross-table with the percentage of each row under its counts.
     > wages.tabulate([female, union], percent: row)
-    tabulate · wages · female × union · row %
+    tabulate: wages, female × union, row %
 
       female       no     yes    Total
       male      6,516   2,975    9,491
@@ -670,7 +670,7 @@ EXAMPLES
     // Missing values are a value of their own, last, so that the counts add up to the rows.
     > let small = frame(sex = ["f", "m", NA, "f", "m", "f"], smoker = [true, false, true, NA, false, false])
     > small.tabulate([sex, smoker])
-    tabulate · small · sex × smoker
+    tabulate: small, sex × smoker
 
       sex     false   true   NA   Total
       f           1      1    1       3
