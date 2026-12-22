@@ -5153,3 +5153,25 @@ GitHub's check of the step's second commit (24589cf) failed two browser tests of
 **The registers** are reviewed in the notes ("For the coordinating session: the registers"): every ruling placed at this release is built, with what differs listed in `docs/releases/0.4-built.md`; R4 is within every limit, with the first start in WebKit at its goal and no room; R10 to R13 as the notes say. Seven questions are the owner's, listed in the notes.
 
 **The GitHub release's title** is "Zemp Lite 0.4 — The engine of Zeff 0.10.0, Data rebuilt, Settings, work with no network, and Paper's second stage", after the notes' first paragraph, as the titles of 0.3 and 0.3.2 were made.
+
+## 23 December 2026: release 0.4.1 opened and planned
+
+**The plan.** On the owner's word ("start release zemp-lite 0.4.1"), after the reading the rule for starting a release asks: `docs/releases/0.4.1.md`, 25 steps, written before any code. `v0.4.0` is tagged on the head of `main` and the tree was clean; GitHub's check and deployment of it are green and no problem is open there. The release is #442 of the register (Zeff d5f55628), read there with #386, #392, #394, #399, #401, #402, #403, #425, #433 and #437, the draft in the handbook folder, and the code as it stands. What the reading found is in the plan ("What the reading found", findings 1 to 9).
+
+**Where the session sits.** The owner gave the word in a session opened in the Zeff folder. The work is done here, in this repository, on `main`. Whether that session may also write the specification's rows in the Zeff repository is put to him (question 1 of the plan); nothing is written there before his answer.
+
+**Engineering choices of the plan.**
+
+1. **The public address moves only at the release.** The deployment sends a build to `lite.zeff-lang.dev` only when its version has no `-dev` in it. During the release every green push stops at the trial address after its 20 checks; the commit "Release 0.4.1" is the first to go further. Chosen over a rule on the tag, because the deployment follows GitHub's check of a commit on `main` and a tag is made here only after that check is read green. Until step 1 changes the workflow, a push still reaches the address; the plan's own commit holds documents alone and the version 0.4.0, so the address is given the build it already has.
+2. **The specification is visited twice.** The decisions amend the Zemp Specification "at the step". The Zeff repository is at work on 0.11.0, and a visit at each of a dozen steps would cross that work a dozen times. So each step lists what it built in `docs/releases/0.4.1-built.md`; section 15 and the register are amended at step 1, and sections 2, 4, 5 and 8 with the design guide at step 22, logged with the steps named. #437 names step 16b for its amendment: it is made at step 22 with the others.
+3. **A step that takes a name off the screen mends the pages that use it,** in the same commit, since the Help suite holds the pages of Using Zemp Lite to the screen. Step 21 writes what is new and makes the pictures.
+4. **Step 21 at model 2.** The draft gave it to model 3 as documents only. The pages are listed in `src/using/pages.ts` and the pictures are made by `tools/pictures/pictures.spec.ts`; both are code, and model 3 writes none.
+5. **Step 20 in two.** 101 files of browser tests name the Scratch project and assert what its scripts print. Step 20a keeps its files as a project of the tests' own and changes nothing in the app; step 20b takes the Scratch project out of the app. Each ends green.
+6. **Step 17b's tables.** The five typed tables of the studies' papers are taken into its tests from the handbook folder, since the studies reach the repository a step later; step 18 holds the two lists together.
+7. **16a ships with a use.** A change tried on the page is first used by what Insert already has, so that the step is seen and tested in the browser by itself.
+8. **`lang` and Spelling.** Spelling checks British or American English as `lang` says. A paper in another language is not checked and the control says why. This is the reading of "Spelling stays English" in #442's draft; the other reading, English words underlined in a German paper, would mark every word.
+9. **A setting the carried Typst cannot give** is left out of a new paper's list and named here at step 12, since test 3 of the release lets nothing be asked of the owner.
+10. **The steps keep the numbers the register uses.** #437 and #442 name steps 16a, 16b, 17a and 17b; the draft's numbers stand, with 20 in two parts and 21 as one.
+11. **The version** is `0.4.1-dev` from step 1 and `0.4.1` at the release, the tag `v0.4.1`. The two tests that hold the version to the release's series already take any 0.4.x.
+
+**For the owner to know.** In a script, Find is the browser's own; only a paper has Zemp Lite's Find with replace. #399 reads as if a script had it too. Nothing decided asks for it at this release, and it is passed to the plan of 0.5.
