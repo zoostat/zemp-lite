@@ -82,10 +82,14 @@ Opened on the owner's word, planned (`docs/releases/0.4.md`, 28 steps, 33 with t
 
 **Done.** On the owner's word ("start release zemp-lite 0.4.1"): `v0.4.0` is tagged on the head of `main`, the tree was clean, and GitHub's check and deployment are green. The plan is `docs/releases/0.4.1.md`: 25 steps on Zeff 0.10.0, each held to the six tests of #442. The opening and the public address kept at 0.4 until the release; the new look (#425) and Lite's words (#386); the top bar, the files window and the file actions that put no file at risk (#403, #394); Find in project (#399); Help's examples without buttons (#392); a paper's settings and their colours, Paper in two bars, mathematics and typed tables (#401, #402, #403, #437); seven example studies in place of the Scratch project (#433); Using Zemp Lite; the pre-release routine. 0.4 is folded above. No code is written.
 
-**What the reading corrected in the draft** (the plan's finding 9, and `docs/decisions.md` of this date): the public address moves only for a version with no `-dev`; the specification is amended at steps 1 and 22, not at every step; a step that takes a name off the screen mends the pages that use it; step 21 is model 2, since the pages' list and pictures are code; step 20 is in two, the tests first.
+**What the reading corrected in the draft** (the plan's finding 9, and `docs/decisions.md` of this date): the public address moves only for a version with no `-dev`; the specification is amended by the Zeff session, from the list this release keeps in `docs/releases/0.4.1-built.md`; a step that takes a name off the screen mends the pages that use it; step 21 is model 2, since the pages' list and pictures are code; step 20 is in two, the tests first.
 
 **Green.** Nothing was run: the commit holds documents alone. The last routine and the last checks at the addresses are those of the release of 0.4.
 
 **Next.** On the owner's "go": step 1 `[engine]`, the release opened — model 1 · high.
 
-**For the owner to decide.** One question, in the plan: who writes the row of 0.4.1 into the Zemp Specification, which is kept in the Zeff repository. Recommended: this session, in documents alone, at steps 1 and 22.
+**Started again the same day** (the owner: "change to zemp-lite folder", then "restart release zemp-lite 0.4.1"). The first plan was made in a session opened in the Zeff folder and asked who writes the row of 0.4.1 into the Zemp Specification. The session now sits here, so the standing rule answers it: nothing is written in the Zeff repository, and step 1 lists the rows for the Zeff session. The plan is revised in finding 2, finding 9.2, the questions and steps 1 and 22; its 25 steps and their models are as they were.
+
+**For the owner to decide.** Nothing. His to overturn: that the Zeff session, not this one, writes the specification's rows.
+
+**For the Zeff session.** Section 15 of the Zemp Specification needs the row of 0.4.1, and rows 0.4 to 0.9 as #361, #366 and #368 ruled them, still owed since 0.4 opened. The releases named in #386, #392, #394, #399, #401, #402, #403 and #425 need amending. The wording comes with step 1, in `docs/releases/0.4.1-built.md`.
