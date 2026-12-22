@@ -43,6 +43,27 @@ describe("the colours", () => {
     expect(contrast(TOKENS.accent.dark, TOKENS.page.dark)).toBeCloseTo(9.4, 1);
   });
 
+  it("each place has the colour of the audit's working copy, and its line stands out from the grounds it is drawn on", () => {
+    expect(TOKENS["place-script"]).toEqual({ light: "#a8520c", dark: "#f4b77e" });
+    expect(TOKENS["place-data"]).toEqual({ light: "#0f7b8a", dark: "#6fd3dc" });
+    expect(TOKENS["place-plots"]).toEqual({ light: "#2448a8", dark: "#9db2ff" });
+    expect(TOKENS["place-paper"]).toEqual({ light: "#a3367c", dark: "#f29ac4" });
+    expect(TOKENS["place-help"]).toEqual({ light: "#646978", dark: "#9095a3" });
+    // Plots keeps the accent: the cobalt of every place until release 0.4.1.
+    expect(TOKENS["place-plots"]).toEqual(TOKENS.accent);
+    // A line or a sign is not words: 3 to 1 is asked of it, against the window and the page.
+    const short: string[] = [];
+    for (const place of ["script", "data", "plots", "paper", "help"] as const) {
+      for (const theme of ["light", "dark"] as ThemeName[]) {
+        for (const ground of ["window", "page"] as Token[]) {
+          const ratio = contrast(TOKENS[`place-${place}`][theme], TOKENS[ground][theme]);
+          if (ratio < 3) short.push(`${place} on ${ground}, ${theme}: ${ratio.toFixed(2)}`);
+        }
+      }
+    }
+    expect(short).toEqual([]);
+  });
+
   it("a function's name is teal and an operator slate grey, so no word of code looks like a control", () => {
     expect(TOKENS["code-function"]).toEqual({ light: "#0f7b8a", dark: "#6fd3dc" });
     expect(TOKENS["code-operator"]).toEqual({ light: "#5d6b82", dark: "#a3adbf" });

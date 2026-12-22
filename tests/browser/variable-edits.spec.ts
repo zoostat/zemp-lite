@@ -151,7 +151,7 @@ test("a label edited in the card: its statement shown first, added after the sta
   await expect(form(page)).toHaveCount(0);
   // and in Data, where the card is the same card: an edit begun there is the same edit, and
   // it is kept from one tab to the other.
-  await press(card(page).getByRole("button", { name: "Show in Data ›" }));
+  await press(card(page).getByRole("button", { name: "Show in Grid ›" }));
   await expect(grid(page).getByTestId("data-row").first()).toBeVisible({ timeout: 20_000 });
   await expect(card(page).getByTestId("variable-label")).toHaveText("Hourly wage, US dollars");
   await expect(card(page).getByTestId("variable-edits").getByRole("button")).toHaveText([
@@ -289,14 +289,17 @@ test("a name, value labels, a type and a category's levels: each written by its 
   await expect(listed.nth(0).getByRole("rowheader")).toHaveText(second);
   await expect(listed.nth(1).getByRole("rowheader")).toHaveText(first);
   // and in Data: the grid's heads and its cells.
-  await press(bar(page).getByRole("button", { name: "Data", exact: true }));
+  await press(bar(page).getByRole("button", { name: "Grid", exact: true }));
   await expect(grid(page).getByTestId("data-row").first()).toBeVisible({ timeout: 20_000 });
   const heads = (await grid(page).getByRole("columnheader").allInnerTexts()).map((one) =>
     one.replace(/\s+/g, " ").trim(),
   );
   expect(heads.some((one) => one.startsWith("employer"))).toBe(true);
   expect(heads.some((one) => one.startsWith("firm"))).toBe(false);
-  expect(heads.find((one) => one.startsWith("educ"))).toContain("decimal");
+  // The new type of `educ`, said where a number's type is said: in its head's tooltip.
+  await expect(
+    grid(page).getByRole("columnheader", { name: "educ", exact: true }).getByRole("button").first(),
+  ).toHaveAttribute("title", /^decimal · /);
   await expect(grid(page).getByTestId("data-row").first()).toContainText("man");
 });
 

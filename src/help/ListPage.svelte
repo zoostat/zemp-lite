@@ -131,9 +131,11 @@
     font-weight: 500;
     margin-right: 10px;
   }
+  /* A table is as wide as its columns, never stretched to the page (#425, point 6). */
   table {
     border-collapse: collapse;
-    width: 100%;
+    max-width: 100%;
+    width: auto;
   }
   th {
     font-weight: 400;

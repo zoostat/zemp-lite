@@ -32,6 +32,25 @@
   --pc: var(--accent);
 }
 
+/* The place in front gives its colour to its lines (release 0.4.1, step 3; open decision
+   #425, point 5): the side menu says which place that is. */
+.work:has(nav [aria-current="page"][data-place="script"]) {
+  --pc: var(--place-script);
+}
+.work:has(nav [aria-current="page"][data-place="data"]) {
+  --pc: var(--place-data);
+}
+.work:has(nav [aria-current="page"][data-place="plots"]) {
+  --pc: var(--place-plots);
+}
+.work:has(nav [aria-current="page"][data-place="paper"]) {
+  --pc: var(--place-paper);
+}
+.work:has(nav [aria-current="page"][data-place="help"]),
+.work:has(nav [aria-current="page"][data-place="settings"]) {
+  --pc: var(--place-help);
+}
+
 [data-kind="tool"],
 [data-kind="view"],
 [data-kind="filled"],

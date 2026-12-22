@@ -651,6 +651,8 @@
   .head {
     align-items: baseline;
     border-bottom: 1px solid var(--line);
+    /* The place's colour, as a line along the top of its row (#425, point 5). */
+    box-shadow: inset 0 2px 0 var(--pc);
     display: flex;
     flex: none;
     gap: 12px;

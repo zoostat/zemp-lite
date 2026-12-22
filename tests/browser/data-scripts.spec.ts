@@ -62,7 +62,7 @@ async function toData(page: Page, press: Press): Promise<void> {
   await expect(grid(page).getByTestId("data-row").first()).toBeVisible({ timeout: 20_000 });
 }
 
-test("each head holds the variable's name and its type in words, and its missing values in amber only where there are some; the label on hover", async ({
+test("each head holds the variable's name, its kind where it is not a number's, and its missing values in amber only where there are some; a number's type and the label on hover", async ({
   page,
   press,
 }) => {
@@ -75,10 +75,18 @@ test("each head holds the variable's name and its type in words, and its missing
   const words = async (name: string) =>
     (await head(page, name).getByRole("button").first().innerText()).replace(/\s+/g, " ").trim();
   // As the engine counts them: wage misses 188 values, exper 17, hours 30; educ none.
-  expect(await words("wage")).toBe("wage decimal · 188 NA");
-  expect(await words("exper")).toBe("exper whole number · 17 NA");
-  expect(await words("hours")).toBe("hours decimal · 30 NA");
-  expect(await words("educ")).toBe("educ whole number");
+  // A number's type is in the head's tooltip (release 0.4.1, step 3; open decision #425,
+  // point 6); the kinds a reader needs to read the cells stay under the name.
+  expect(await words("wage")).toBe("wage 188 NA");
+  expect(await words("exper")).toBe("exper 17 NA");
+  expect(await words("hours")).toBe("hours 30 NA");
+  expect(await words("educ")).toBe("educ");
+  const title = (name: string) => head(page, name).getByRole("button").first();
+  await expect(title("wage")).toHaveAttribute("title", /^decimal · /);
+  await expect(title("exper")).toHaveAttribute("title", /^whole number · /);
+  await expect(title("hours")).toHaveAttribute("title", /^decimal · /);
+  await expect(title("educ")).toHaveAttribute("title", /^whole number · /);
+  await expect(title("female")).not.toHaveAttribute("title", /^(whole number|decimal|labelled) · /);
   expect(await words("female")).toBe("female labelled");
   expect(await words("industry")).toBe("industry category");
   await expect(head(page, "educ").getByTestId("head-missing")).toHaveCount(0);
@@ -181,10 +189,12 @@ test("the menu of frames holds every script's latest run, grouped by script with
   await expect(page.getByTestId("frame-line")).toHaveText(/^· plots\.zeff, line \d+$/);
   await expect(framesButton(page)).toHaveText("wages ▾");
   await expect(grid(page).getByTestId("data-row").first()).toBeVisible();
-  await expect(head(page, "wage").getByRole("button").first()).toHaveText(/^wage\s*decimal$/);
-  await expect(head(page, "exper").getByRole("button").first()).toHaveText(
-    /^exper\s*whole number\s*· 22 NA$/,
+  await expect(head(page, "wage").getByRole("button").first()).toHaveText(/^wage$/);
+  await expect(head(page, "wage").getByRole("button").first()).toHaveAttribute(
+    "title",
+    /^decimal · /,
   );
+  await expect(head(page, "exper").getByRole("button").first()).toHaveText(/^exper\s*22 NA$/);
   expect(await runs(page)).toBe(2);
   expect(await asked("run")).toBe(3);
   // Another of plots.zeff's frames needs no run more.
@@ -199,9 +209,7 @@ test("the menu of frames holds every script's latest run, grouped by script with
   await expect(page.getByTestId("frame-header")).toContainText("15,571 rows × 13 variables", {
     timeout: 45_000,
   });
-  await expect(head(page, "wage").getByRole("button").first()).toHaveText(
-    /^wage\s*decimal\s*· 188 NA$/,
-  );
+  await expect(head(page, "wage").getByRole("button").first()).toHaveText(/^wage\s*188 NA$/);
   // The side menu counts the frames of both scripts.
   await expect(
     page.getByRole("navigation", { name: "Places" }).getByRole("button", { name: "Data" }),
@@ -227,7 +235,7 @@ test("Keep rows where keeps the rows; the line under the grid counts them and gi
   // The same line under the list of the Variables tab.
   await press(bar(page).getByRole("button", { name: "Variables", exact: true }));
   await expect(page.getByTestId("kept-by")).toHaveText("wages.where(is_missing(wage))");
-  await press(bar(page).getByRole("button", { name: "Data", exact: true }));
+  await press(bar(page).getByRole("button", { name: "Grid", exact: true }));
   // Cleared, the line counts the frame's rows again.
   await press(bar(page).getByRole("button", { name: "Clear", exact: true }));
   await expect(page.getByTestId("kept-count")).toHaveCount(0);

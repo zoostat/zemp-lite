@@ -57,7 +57,7 @@ async function scratch(page: Page, press: Press) {
   await useExample(page);
 }
 
-test("the logo, the badge, the filled button, the place shown, a link and a selection are cobalt, in both themes", async ({
+test("the logo, the badge, the filled button, a link and a selection are cobalt, and the place shown is in its own colour, in both themes", async ({
   page,
   press,
 }) => {
@@ -73,17 +73,18 @@ test("the logo, the badge, the filled button, the place shown, a link and a sele
   const shown = page.getByRole("navigation", { name: "Places" }).locator("button.on");
   const strokes = top.locator("svg g[stroke]").first();
   const centre = top.locator("svg polygon[fill]").first();
-  for (const [theme, colours, logo] of [
-    ["light", LIGHT, "rgb(20, 42, 102)"],
-    ["dark", DARK, "rgb(227, 233, 255)"],
+  for (const [theme, colours, logo, script] of [
+    ["light", LIGHT, "rgb(20, 42, 102)", "rgb(168, 82, 12)"],
+    ["dark", DARK, "rgb(227, 233, 255)", "rgb(244, 183, 126)"],
   ] as const) {
     if (theme === "dark") await press(top.getByRole("switch", { name: "Dark" }));
     // The one filled button, and its ink.
     expect(await drawn(run, "backgroundColor"), theme).toBe(colours.accent);
     expect(await drawn(run, "color"), theme).toBe(colours.ink);
-    // The place shown.
+    // The place shown, in the place's own colour: Script's brown (from release 0.4.1, step 3:
+    // open decision #425, point 5; until then every place was shown in the accent).
     await expect(shown).toHaveAccessibleName("Script");
-    expect(await drawn(shown, "color"), theme).toBe(colours.accent);
+    expect(await drawn(shown, "color"), theme).toBe(script);
     // The mark: its strokes are the accent itself.
     expect(await drawn(strokes, "stroke"), theme).toBe(colours.accent);
     expect(await drawn(centre, "fill"), theme).toBe(logo);

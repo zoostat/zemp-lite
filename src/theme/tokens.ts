@@ -36,6 +36,15 @@ export const TOKENS = {
   "accent-soft": { light: "#e9eefb", dark: "#181e38" },
   button: { light: "#2448a8", dark: "#9db2ff" },
   "button-ink": { light: "#ffffff", dark: "#0d1330" },
+  // The places, each by a colour of its own that is only ever a line (release 0.4.1, step 3;
+  // open decision #425, point 5, after #423): along the top of the place's row, under the
+  // chosen view and at the side menu's edge. Script brown, Data teal, Plots cobalt, Paper
+  // plum, Help and Settings grey. Never the colour of words.
+  "place-script": { light: "#a8520c", dark: "#f4b77e" },
+  "place-data": { light: "#0f7b8a", dark: "#6fd3dc" },
+  "place-plots": { light: "#2448a8", dark: "#9db2ff" },
+  "place-paper": { light: "#a3367c", dark: "#f29ac4" },
+  "place-help": { light: "#646978", dark: "#9095a3" },
   // States.
   warning: { light: "#8a5d00", dark: "#e2b552" },
   "warning-soft": { light: "#fbf6e9", dark: "#272215" },

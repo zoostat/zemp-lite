@@ -115,3 +115,13 @@ Opened on the owner's word, planned (`docs/releases/0.4.md`, 28 steps, 33 with t
 **Step 1 at GitHub.** Its check is green. The deployments of the two documents-only commits before it are red and stopped at the trial address, as `docs/decisions.md` explains (step 2, point 11).
 
 **Next.** Step 3 `[function]`, the places' colours as lines, and tables as wide as their contents (#425, points 5 and 6) — model 1 · high.
+
+## 23 December 2026: release 0.4.1, step 3, the places' colours and the tables' widths
+
+**Step 1 closed.** GitHub's check of its commit is green; its deployment passed the 20 checks at the trial address and stopped there with the notice. `lite.zeff-lang.dev` answers 0.4.0, the trial address 0.4.1-dev.
+
+**Done.** Each place has a colour of its own, only as a line: Script brown, Data teal, Plots cobalt, Paper plum, Help and Settings grey, along the top of the place's row, under the chosen view and at the side menu's edge. Data's views are **Grid** and **Variables**. A column of the grid is as wide as its name and its widest value; a number's type is in the head's tooltip, not under the name; the grid, the dictionary and Help's tables end where their columns end.
+
+**Green.** The routine: 1,101 unit tests; 1,506 browser tests, 1,499 passed and 7 skipped by design, 10 of them new (`tests/browser/places-lines.spec.ts`); the 11 samples identical. The address checks against the built app: 18 of 20, as at 0.4. Two runs of the routine before this one failed in WebKit on the engine's five-second start while another session was compiling on the same machine; the run that counts was made with the machine free.
+
+**Next.** Step 4 `[function]`, Zemp Lite's own words in the house style (#386, point 2; #425, point 4) — model 2 · medium; by the owner's word of 23 December every step of this release is done on model 1 · high.

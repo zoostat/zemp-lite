@@ -48,7 +48,7 @@ async function chooseFrame(
 const variablesPane = (page: Page) => page.getByRole("region", { name: "Variables" });
 const variablesLink = (page: Page) =>
   bar(page).getByRole("button", { name: "Variables", exact: true });
-const dataLink = (page: Page) => bar(page).getByRole("button", { name: "Data", exact: true });
+const dataLink = (page: Page) => bar(page).getByRole("button", { name: "Grid", exact: true });
 
 test("the frames of the run are a menu of the row, each by the statement that made it; the row says the frame's size and its line", async ({
   page,
@@ -70,8 +70,8 @@ test("the frames of the run are a menu of the row, each by the statement that ma
   await expect(page.getByTestId("frame-line")).toHaveText("· main.zeff, line 4");
   // What the place shows: the grid, and not the variables until they are asked for.
   const shows = bar(page).getByRole("group", { name: "What the place shows" });
-  await expect(shows.getByRole("button")).toHaveText(["Data", "Variables"]);
-  await expect(shows.getByRole("button", { name: "Data" })).toHaveAttribute("aria-pressed", "true");
+  await expect(shows.getByRole("button")).toHaveText(["Grid", "Variables"]);
+  await expect(shows.getByRole("button", { name: "Grid" })).toHaveAttribute("aria-pressed", "true");
   await expect(variablesLink(page)).toHaveAttribute("aria-pressed", "false");
   await expect(variablesPane(page)).toHaveCount(0);
   // The menu: every frame of the run, with its size and its line.
@@ -252,7 +252,7 @@ test("a whole number's least, median and greatest are said as the engine prints 
   expect(wage["max"]).toBe("152.390");
 });
 
-test("the rows of the table are 25 pixels high, under a head that holds each column's name, its type in words and, only when some are missing, their count in amber", async ({
+test("the rows of the table are 25 pixels high, under a head that holds each column's name, its kind where it is not a number's and, only when some are missing, their count in amber", async ({
   page,
   press,
 }) => {
@@ -269,7 +269,9 @@ test("the rows of the table are 25 pixels high, under a head that holds each col
   expect(tops.slice(1).map((top, at) => top - tops[at]!)).toEqual([25, 25, 25]);
   // Release 0.4, step 7 (open decision #266): no histogram and no summary line in a head.
   const head = (name: string) => grid.getByRole("columnheader", { name, exact: true });
-  await expect(head("wage").getByRole("button").first()).toHaveText(/^wage\s*decimal\s*· 211 NA$/);
+  // A number's type is in the head's tooltip (release 0.4.1, step 3; open decision #425).
+  await expect(head("wage").getByRole("button").first()).toHaveText(/^wage\s*211 NA$/);
+  await expect(head("wage").getByRole("button").first()).toHaveAttribute("title", /^decimal · /);
   await expect(head("wage").getByTestId("head-missing")).toHaveCSS(
     "color",
     await page.evaluate(() => {
@@ -281,7 +283,11 @@ test("the rows of the table are 25 pixels high, under a head that holds each col
       return colour;
     }),
   );
-  await expect(head("educ").getByRole("button").first()).toHaveText(/^educ\s*whole number$/);
+  await expect(head("educ").getByRole("button").first()).toHaveText(/^educ$/);
+  await expect(head("educ").getByRole("button").first()).toHaveAttribute(
+    "title",
+    /^whole number · /,
+  );
   await expect(head("educ").getByTestId("head-missing")).toHaveCount(0);
   await expect(head("female").getByRole("button").first()).toHaveText(/^female\s*labelled$/);
   await expect(head("industry").getByRole("button").first()).toHaveText(/^industry\s*category$/);
@@ -462,8 +468,8 @@ test("Variables is the dictionary: one row a variable, Find over names and label
   // The dictionary scrolls within its own width, at the card's left.
   expect(beside.x).toBeGreaterThanOrEqual(table.x + table.width - 1);
   expect(beside.x + beside.width).toBe(page.viewportSize()!.width);
-  // **Show in Data**: the grid, the same card at its right.
-  await press(card.getByRole("button", { name: "Show in Data ›" }));
+  // **Show in Grid**: the grid, the same card at its right.
+  await press(card.getByRole("button", { name: "Show in Grid ›" }));
   await expect(grid).toBeVisible();
   await expect(
     page.getByTestId("variable-card").getByRole("heading", { name: "wage", exact: true }),
@@ -850,13 +856,13 @@ test("the card changes nothing: an edit is offered as a statement, and looking a
     await expect(card.getByRole("textbox")).toHaveCount(0);
     await expect(card.getByRole("button", { name: /copy|add to script/i })).toHaveCount(0);
     // What it does offer: the way to Data and the card's ×, its edits, and the script's lines.
-    await expect(card.getByRole("button").nth(0)).toHaveText("Show in Data ›");
+    await expect(card.getByRole("button").nth(0)).toHaveText("Show in Grid ›");
     await expect(card.getByRole("button", { name: "Close the card" })).toHaveCount(1);
     await expect(card.getByTestId("variable-edits").getByRole("button")).toHaveText(
       offered[name] ?? [],
     );
     await expect(
-      card.getByRole("button").filter({ hasNotText: /^(Show in Data ›|×|line \d+)$/ }),
+      card.getByRole("button").filter({ hasNotText: /^(Show in Grid ›|×|line \d+)$/ }),
     ).toHaveCount((offered[name] ?? []).length);
   }
   // The script is as it was: the place wrote nothing into it.

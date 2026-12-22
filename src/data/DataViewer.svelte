@@ -77,6 +77,7 @@
     typeInWords,
     type Key,
   } from "./properties";
+  import { columnWidth, headFacts, headLine, headTitle } from "./widths";
   import { named, viewAsZeff } from "./zeff";
 
   let { workspace }: { workspace: Workspace } = $props();
@@ -1005,24 +1006,21 @@
   }
   const most = (bars: Bars) => Math.max(1, ...bars.counts);
 
-  // Each column as wide as its header or its widest cell of the first page, within bounds. The
-  // header holds the name (in the code face) over the type in words and the count of NA (in the text
-  // face), beside the sort button; with the padding, about 34 pixels are kept for it.
-  // Where the pointer is a finger those two buttons are 32 pixels each (open decision #243),
-  // and the column is made wider by as much, so that the name is not squeezed out of its header.
+  // Each column as wide as its name and its widest value of the first page (`widths.ts`;
+  // release 0.4.1, step 3; open decision #425, point 6). The head holds the name over the kind
+  // and the count of NA, beside the sort button; a number's type is in the head's tooltip and
+  // in Variables, not under its name. Where the pointer is a finger the head's two buttons are
+  // 32 pixels each (open decision #243), and the column is made wider by as much.
   const finger = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
   const widths = $derived(
-    (first?.variables ?? []).map((variable, at) => {
-      const facts =
-        typeInWords(variable).length +
-        (variable.missing > 0 ? ` · ${counted(variable.missing)} NA`.length : 0);
-      const head = Math.max(variable.name.length * 8, facts * 7) + (finger ? 88 : 52);
-      const longest = Math.max(
-        0,
-        ...(first?.rows ?? []).slice(0, 100).map((row) => (row[at] ?? "").length),
-      );
-      return Math.min(Math.max(head, longest * 8 + 24, 64), 280);
-    }),
+    (first?.variables ?? []).map((variable, at) =>
+      columnWidth(
+        variable.name,
+        headLine(typeInWords(variable), variable.missing),
+        (first?.rows ?? []).slice(0, 100).map((row) => row[at] ?? ""),
+        finger,
+      ),
+    ),
   );
   const numberWidth = $derived(Math.max(String(total).length * 8 + 22, 48));
 
@@ -1102,6 +1100,18 @@
     headMenu = null;
   }}
 />
+
+<!-- What stands in a column's head: its name, and under it its kind (unless it is a number's,
+     which the tooltip and Variables say) and how many of its values are missing. -->
+{#snippet under(variable: Variable)}
+  {@const facts = headFacts(typeInWords(variable), variable.missing)}
+  <span class="vname">{variable.name}</span>{#if facts.kind !== "" || facts.missing !== ""}<span
+      class="vfacts"
+      >{facts.kind}{#if facts.missing !== ""}<span class="miss" data-testid="head-missing"
+          >{facts.kind === "" ? "" : "\u00a0· "}{facts.missing}</span
+        >{/if}</span
+    >{/if}
+{/snippet}
 
 {#snippet variables()}
   <!-- The dictionary (#266, the row Variables): one row a variable, as a statistician's
@@ -1295,7 +1305,7 @@
         <aside class="card" aria-label="The variable {inspected.name}" data-testid="variable-card">
           <div class="card-tools">
             <button data-kind="tool" onclick={() => workspace.setPane("data", "variables", false)}
-              >Show in Data ›</button
+              >Show in Grid ›</button
             >
             <span class="gap"></span>
             <button
@@ -1817,7 +1827,7 @@
       data-kind="view"
       aria-pressed={!variablesShown}
       title="The rows of the frame"
-      onclick={() => workspace.setPane("data", "variables", false)}>Data</button
+      onclick={() => workspace.setPane("data", "variables", false)}>Grid</button
     >
     <button
       data-kind="view"
@@ -2056,19 +2066,10 @@
                         class="pick"
                         data-kind="row"
                         aria-pressed={variable.name === inspected?.name}
-                        title={variable.label === ""
-                          ? `${variable.name}: press for its card`
-                          : variable.label}
+                        title={headTitle(variable.name, typeInWords(variable), variable.label)}
                         onclick={() => workspace.selectVariable(variable.name)}
                         oncontextmenu={(event) => openHeadMenu(event, variable.name)}
-                        ><span class="vname">{variable.name}</span><span class="vfacts"
-                          >{typeInWords(variable)}{#if variable.missing > 0}<span
-                              class="miss"
-                              data-testid="head-missing"
-                            >
-                              &nbsp;· {counted(variable.missing)} NA</span
-                            >{/if}</span
-                        ></button
+                        >{@render under(variable)}</button
                       ><button
                         class="sort"
                         data-kind="row"
@@ -2278,6 +2279,10 @@
     font-weight: 500;
     position: sticky;
     z-index: 3;
+  }
+  /* The grid ends where its columns end: a hairline after the last of them. */
+  .row > .cell:last-child {
+    box-shadow: inset -1px 0 0 var(--line);
   }
   .cell {
     border-bottom: 1px solid var(--line);
@@ -2703,10 +2708,15 @@
     min-width: 0;
     overflow: auto;
   }
+  /* The dictionary is as wide as its columns, and ends where they end (#425, point 6). */
   .dict table {
     border-collapse: collapse;
     font-size: calc(12.5px * var(--ui-scale, 1));
-    width: 100%;
+    width: auto;
+  }
+  .dict thead th,
+  .dict tbody td {
+    padding-right: 28px;
   }
   .dict thead th {
     background: var(--window);

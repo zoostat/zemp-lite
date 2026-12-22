@@ -91,6 +91,9 @@ test("the menu of a column's head freezes it and sets it free; a click on the he
   press,
   mouseWorks,
 }) => {
+  // A window the frame is wider than: from release 0.4.1, step 3, a column is as wide as its
+  // name and its values, and the thirteen of `wages` fit a wider window with nothing to scroll.
+  await page.setViewportSize({ width: 1024, height: 768 });
   await ran(page, press);
   // A click opens the card, and no menu (#266).
   await press(head(page, "educ").locator("button.pick"));
@@ -195,7 +198,7 @@ test("frozen columns take at most half the grid's width, and the place says whic
   await expect(note).toHaveCount(0);
 });
 
-test("the choice is kept for each frame of the project, across a reload and by Show in Data", async ({
+test("the choice is kept for each frame of the project, across a reload and by Show in Grid", async ({
   page,
   press,
   mouseWorks,
@@ -221,13 +224,13 @@ test("the choice is kept for each frame of the project, across a reload and by S
   );
   await expect(page.getByTestId("frame-line")).toBeVisible();
   await expect.poll(() => frozen(page)).toEqual(["worker", "year", "educ"]);
-  // Show in Data, from a card of Variables, comes back to the same grid.
+  // Show in Grid, from a card of Variables, comes back to the same grid.
   const bar = page.getByRole("toolbar", { name: "Data: its panes and its controls" });
   await press(bar.getByRole("button", { name: "Variables", exact: true }));
   await press(
     page.locator('[data-testid="dictionary-row"][data-name="wage"]').getByRole("button").first(),
   );
-  await press(page.getByRole("button", { name: "Show in Data ›" }));
+  await press(page.getByRole("button", { name: "Show in Grid ›" }));
   await expect(grid(page)).toBeVisible();
   // With the card open the grid is narrower: what no longer fits in half of it is named.
   await expect(page.getByTestId("variable-card")).toBeVisible();

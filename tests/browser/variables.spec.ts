@@ -222,11 +222,11 @@ test("the card, the same in both tabs: its facts, distribution, numbers, five ex
   await expect(card.getByTestId("variable-shares")).toHaveText("male 51.7% · female 48.3% · no NA");
   await expect(card.getByRole("heading", { name: "Value labels" })).toBeVisible();
   await expect(card.getByTestId("variable-examples")).toHaveText("male, female");
-  // **Show in Data**: the grid, and the same card at its right.
+  // **Show in Grid**: the grid, and the same card at its right.
   const shown = async () =>
-    (await card.innerText()).replace(/Show in (Data|Variables) ›/, "").replace(/\s+/g, " ");
+    (await card.innerText()).replace(/Show in (Grid|Variables) ›/, "").replace(/\s+/g, " ");
   const inVariables = await shown();
-  await press(card.getByRole("button", { name: "Show in Data ›" }));
+  await press(card.getByRole("button", { name: "Show in Grid ›" }));
   await expect(grid(page)).toBeVisible();
   await expect(card.getByRole("heading", { name: "female", exact: true })).toBeVisible();
   await expect(card.getByTestId("variable-shares")).toBeVisible();

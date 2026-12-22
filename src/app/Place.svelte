@@ -179,6 +179,8 @@
     box-sizing: border-box;
     display: flex;
     flex: none;
+    /* The place's colour, as a line along the top of its row (#425, point 5). */
+    box-shadow: inset 0 2px 0 var(--pc);
     gap: 2px;
     min-height: 36px;
     padding: 0 8px;
