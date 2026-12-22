@@ -274,6 +274,8 @@
   />
   <button
     class="arr"
+    data-kind="tool"
+    data-sign
     aria-label="Earlier plots"
     title="Earlier plots"
     disabled={ends.start}
@@ -325,6 +327,7 @@
             >
               <button
                 class="thumb"
+                data-kind="row"
                 onclick={() => workspace.showPlot(plot)}
                 onkeydown={(event) => void key(event, at)}
                 aria-label="Show the plot {plot.title}"
@@ -356,6 +359,8 @@
   </ul>
   <button
     class="arr"
+    data-kind="tool"
+    data-sign
     aria-label="Later plots"
     title="Later plots"
     disabled={ends.end}
@@ -364,10 +369,8 @@
   <span class="gap"></span>
   <span class="group" role="group" aria-label="Size">
     {#each ["fit", "one_column", "two_column", "slide"] as const as one (one)}
-      <button
-        class:on={page === one}
-        aria-pressed={page === one}
-        onclick={() => workspace.setPage(one)}>{one === "fit" ? "Fit" : PAGES[one].name}</button
+      <button data-kind="view" aria-pressed={page === one} onclick={() => workspace.setPage(one)}
+        >{one === "fit" ? "Fit" : PAGES[one].name}</button
       >
     {/each}
   </span>
@@ -376,10 +379,10 @@
   {/if}
   {#if pinned.length > 0}
     <span class="about" data-testid="comparing">comparing {pinned.length}</span>
-    <button class="word" onclick={() => workspace.unpinAll()}>Unpin all</button>
+    <button data-kind="tool" onclick={() => workspace.unpinAll()}>Unpin all</button>
   {/if}
   {#if shown !== null && pinned.length === 0}
-    <button class="word" onclick={() => popOut(workspace, shown)}>Pop out</button>
+    <button data-kind="tool" onclick={() => popOut(workspace, shown)}>Pop out</button>
   {/if}
 {/snippet}
 
@@ -396,7 +399,8 @@
       <dt>Script</dt>
       <dd>
         <button
-          class="word place"
+          class="place"
+          data-kind="link"
           title="Go to the statement in the script"
           onclick={() => void workspace.goTo(shown.script, shown.line)}
           >{shown.script}, {shown.last > shown.line
@@ -451,7 +455,7 @@
           <p>Its latest run, at {aloneListed.clock}, ended in none.</p>
         {/if}
         <p class="open">
-          <button class="word" onclick={() => workspace.choosePlotsScript(null)}
+          <button data-kind="form" onclick={() => workspace.choosePlotsScript(null)}
             >Show every script</button
           >
         </p>
@@ -474,7 +478,7 @@
           <p data-testid="plots-drawers">{drawersLine(elsewhere, ranScript)}</p>
           <p class="open">
             {#each elsewhere as path (path)}
-              <button class="word" onclick={() => void workspace.open(path)}
+              <button data-kind="form" onclick={() => void workspace.open(path)}
                 >Open {path.split("/").pop()}</button
               >
             {/each}
@@ -526,7 +530,8 @@
                     {shownGroup?.clock ?? "its run"}.</span
                   >
                   <button
-                    class="word"
+                    class="again"
+                    data-kind="form"
                     disabled={workspace.running}
                     onclick={() => void workspace.run(shown.script)}
                     >Run {shownGroup?.name ?? shown.script}</button
@@ -561,12 +566,12 @@
               <h3>Save it</h3>
               <div class="saving">
                 <label class="about" for="plot-format">Save as</label>
-                <select id="plot-format" bind:value={format}>
+                <select id="plot-format" data-kind="field" bind:value={format}>
                   <option value="svg">SVG</option>
                   <option value="pdf">PDF</option>
                   <option value="png">PNG</option>
                 </select>
-                <button class="word filled" onclick={() => void save(shown)} disabled={saving}
+                <button data-kind="filled" onclick={() => void save(shown)} disabled={saving}
                   >Save</button
                 >
               </div>
@@ -574,7 +579,7 @@
                 <!-- The look of the file (open decision #349, point 5): the screen's first. -->
                 <div class="saving look">
                   <label class="about" for="plot-theme">In the theme</label>
-                  <select id="plot-theme" bind:value={savedIn}>
+                  <select id="plot-theme" data-kind="field" bind:value={savedIn}>
                     {#each SAVED_IN as one (one)}
                       <option value={one}
                         >{one === "screen" ? "screen, as shown" : "journal, for print"}</option
@@ -591,7 +596,7 @@
               <p class="about saves">The statement that saves this figure:</p>
               <code class="mono" data-testid="export-statement">{statement}</code>
               <p class="copying">
-                <button class="word" onclick={() => void copy()}
+                <button data-kind="form" onclick={() => void copy()}
                   >{copied ? "Copied" : "Copy as Zeff"}</button
                 >
               </p>
@@ -667,7 +672,7 @@
   .written {
     background: var(--window);
     border: 1px solid var(--line);
-    border-radius: 8px;
+    border-radius: var(--corner);
     margin: 2px 12px 8px;
     padding: 8px 10px;
   }
@@ -685,9 +690,6 @@
   .facts dd {
     color: var(--ink);
     margin: 0;
-  }
-  .facts .word {
-    padding: 0 7px;
   }
   .about-plot {
     color: var(--ink-3);
@@ -740,10 +742,6 @@
     justify-content: center;
     margin-top: 8px;
   }
-  .empty .word {
-    border: 1px solid var(--line-strong);
-    color: var(--ink);
-  }
   .gap {
     flex: 1;
   }
@@ -754,54 +752,12 @@
     white-space: nowrap;
   }
   /* The sizes, and the words after them, keep their room in the row: the strip gives way to
-     them, and scrolls. */
+     them, and scrolls. The sizes are views, with no frame round them (release 0.4.1, step 2;
+     open decision #425, point 3); the sheet of the controls draws them and every button here. */
   .group {
-    border: 1px solid var(--line-strong);
-    border-radius: 7px;
     display: inline-flex;
     flex: none;
-    overflow: hidden;
-  }
-  .group button {
-    background: transparent;
-    border: 0;
-    color: var(--ink-2);
-    font-size: calc(12.5px * var(--ui-scale, 1));
-    padding: 3px 11px;
-  }
-  .group button + button {
-    border-left: 1px solid var(--line-strong);
-  }
-  .group button.on {
-    background: var(--accent-soft);
-    color: var(--accent);
-  }
-  .word,
-  select {
-    background: var(--window);
-    border: 1px solid var(--line-strong);
-    border-radius: 7px;
-    color: var(--ink-2);
-    flex: none;
-    padding: 3px 11px;
-    white-space: nowrap;
-  }
-  .word:hover:not(:disabled) {
-    border-color: var(--accent);
-    color: var(--accent);
-  }
-  .word.filled {
-    background: var(--button);
-    border-color: var(--button);
-    color: var(--button-ink);
-  }
-  .word.filled:hover:not(:disabled) {
-    background: var(--accent-hover);
-    border-color: var(--accent-hover);
-    color: var(--button-ink);
-  }
-  .word:disabled {
-    opacity: 0.55;
+    gap: 2px;
   }
   /* The plot stands on its own ground: `screen`'s, light or dark as the app is, or white. */
   .stage {
@@ -840,7 +796,7 @@
   code {
     background: var(--window);
     border: 1px solid var(--line);
-    border-radius: 8px;
+    border-radius: var(--corner);
     color: var(--ink);
     display: block;
     font-size: calc(12.5px * var(--ui-scale, 1));
@@ -875,7 +831,7 @@
   /* A script's group: its head, held at the strip's left edge while its plots go past. */
   .grp {
     align-items: center;
-    border-radius: 8px;
+    border-radius: var(--corner);
     display: flex;
     flex: none;
     gap: 6px;
@@ -910,7 +866,7 @@
   }
   .grp.stale .gname {
     background: var(--warning-soft);
-    border-radius: 8px 0 0 8px;
+    border-radius: var(--corner) 0 0 var(--corner);
   }
   .tag {
     color: var(--warning);
@@ -923,51 +879,25 @@
     display: flex;
     gap: 6px;
   }
+  /* A plot of the strip has one edge, its picture's frame: the plot shown has that frame in
+     the place's colour, and a plot dragged over has it dashed. */
   .strip .one {
     align-items: center;
-    background: var(--window);
-    border: 1px solid var(--line);
-    border-radius: 8px;
     display: flex;
     flex: none;
     gap: 8px;
-    padding: 4px 8px 4px 4px;
+    padding: 0 8px 0 0;
   }
-  .strip .one.on {
-    background: var(--accent-soft);
-    border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  .strip .one.on .small {
+    border-color: var(--pc);
   }
-  .strip .one.over {
+  .strip .one.over .small {
     border-style: dashed;
   }
-  /* The arrows at the strip's ends: each fades where nothing lies further its way. */
+  /* The arrows at the strip's ends: each greys where nothing lies further its way. */
   .arr {
-    align-items: center;
-    background: var(--window);
-    border: 1px solid var(--line-strong);
-    border-radius: 7px;
-    color: var(--ink-2);
-    display: inline-flex;
-    flex: none;
     font-size: calc(16px * var(--ui-scale, 1));
     font-weight: 600;
-    height: 26px;
-    justify-content: center;
-    line-height: 1;
-    padding: 0;
-    width: 26px;
-  }
-  .arr:hover:not(:disabled) {
-    border-color: var(--accent);
-    color: var(--accent);
-  }
-  .arr:disabled {
-    cursor: default;
-    opacity: 0.35;
-  }
-  .arr:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: -2px;
   }
   /* A plot whose script has been edited since its run: faded, under a line that says so. */
   .faded :global(.figure img) {
@@ -977,7 +907,7 @@
     align-items: center;
     background: var(--warning-soft);
     border: 1px solid color-mix(in srgb, var(--warning) 45%, transparent);
-    border-radius: 8px;
+    border-radius: var(--corner);
     color: var(--ink);
     display: flex;
     font-size: calc(13px * var(--ui-scale, 1));
@@ -986,35 +916,35 @@
     max-width: 760px;
     padding: 7px 12px;
   }
-  .banner .word {
-    border-color: var(--accent);
-    color: var(--accent);
+  .banner .again {
     margin-left: auto;
   }
   .since {
     color: var(--warning);
   }
   /* The script and the line, a link: on as many lines as the pane's width asks. */
-  .facts .word.place {
+  .facts .place {
     overflow-wrap: anywhere;
     text-align: left;
     white-space: normal;
   }
-  .thumb {
+  /* A plot of the strip is a cell of a list: the sheet gives it the ground under the pointer,
+     and the frame of its picture marks the one shown, so it takes no line at its left. */
+  .strip .thumb {
     align-items: center;
-    background: none;
-    border: 0;
+    box-shadow: none;
     column-gap: 8px;
     display: grid;
+    font-weight: 400;
     grid-template-columns: 72px auto;
-    padding: 0;
-    text-align: left;
+    min-height: 0;
+    padding: 4px;
   }
   /* A thumbnail is a small picture of the figure the engine drew at a readable size. */
   .small {
     background: #ffffff;
     border: 1px solid var(--line);
-    border-radius: 5px;
+    border-radius: var(--corner);
     display: block;
     grid-row: 1 / span 2;
     height: 46px;

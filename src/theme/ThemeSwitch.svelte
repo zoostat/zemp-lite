@@ -13,6 +13,7 @@
 <button
   class="pill"
   class:dark
+  data-kind="switch"
   role="switch"
   aria-checked={dark}
   aria-label="Dark theme"
@@ -37,9 +38,8 @@
   .pill {
     background: var(--soft);
     border: 1px solid var(--line-strong);
-    border-radius: 999px;
+    border-radius: var(--corner);
     box-sizing: border-box;
-    cursor: pointer;
     flex: none;
     height: 26px;
     margin: 0;
@@ -47,10 +47,6 @@
     position: relative;
     transition: background-color 0.15s;
     width: 50px;
-  }
-  .pill:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
   }
   svg {
     fill: none;
@@ -76,11 +72,14 @@
   .moon path {
     fill: currentColor;
   }
-  /* The knob over the one not in use: over the moon in light, over the sun in dark. */
+  /* The knob over the one not in use: over the moon in light, over the sun in dark. It has
+     the one corner of the controls and a hairline where it had a shadow (release 0.4.1,
+     step 2; open decision #425). */
   .knob {
     background: var(--window);
-    border-radius: 50%;
-    box-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--corner);
+    box-sizing: border-box;
     height: 20px;
     left: 26px;
     position: absolute;

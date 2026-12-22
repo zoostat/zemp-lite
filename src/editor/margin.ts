@@ -117,6 +117,9 @@ class NoteWidget extends WidgetType {
     if (note.opens) {
       const button = dom as HTMLButtonElement;
       button.type = "button";
+      // A note that is pressed is a row of the notes' column to the sheet of the controls
+      // (release 0.4.1, step 2; #425).
+      button.dataset["kind"] = "row";
       part(this.#open ? "⌄" : "›", "cm-zemp-note-open");
       button.setAttribute("aria-expanded", String(this.#open));
       button.setAttribute(
@@ -127,6 +130,7 @@ class NoteWidget extends WidgetType {
     } else if (goes) {
       const button = dom as HTMLButtonElement;
       button.type = "button";
+      button.dataset["kind"] = "row";
       part("↗", "cm-zemp-note-open");
       button.dataset["place"] = place;
       button.title = `Open ${note.main} in ${PLACE[place]}`;
@@ -144,6 +148,10 @@ class NoteWidget extends WidgetType {
     const go = document.createElement("button");
     go.type = "button";
     go.className = "cm-zemp-note-go";
+    go.dataset["kind"] = "tool";
+    go.dataset["sign"] = "";
+    // It stands inside a line of the notes, and is as high as its line.
+    go.dataset["fit"] = "";
     go.dataset["testid"] = "note-go";
     go.dataset["line"] = String(note.line);
     go.dataset["place"] = place;
@@ -298,16 +306,17 @@ const look = EditorView.theme({
     gap: "8px",
     overflow: "hidden",
     whiteSpace: "nowrap",
-    background: "none",
+    // The hairline at its left is the notes' column's, not an edge of the note.
     border: "none",
     borderLeftStyle: "solid",
     borderLeftWidth: "1px",
     borderLeftColor: "var(--line)",
-    font: "inherit",
     fontSize: "calc(var(--code-size, 14px) - 1.5px)",
     color: "var(--ink-2)",
     textAlign: "left",
     cursor: "default",
+    // A note is as high as its line: a row of the sheet of the controls, with no least height.
+    minHeight: "0",
   },
   "button.cm-zemp-note": { cursor: "pointer" },
   // A note with the arrow to its place beside it: the two share the notes' column, the note
@@ -327,28 +336,18 @@ const look = EditorView.theme({
     flex: "1 1 0",
     minWidth: "0",
   },
-  ".cm-zemp-note-go": {
+  // The arrow to the place: a toolbar sign of the sheet of the controls, quiet until the
+  // pointer is on it, as high as its line and as wide as its sign.
+  "button.cm-zemp-note-go": {
     flex: "none",
-    background: "none",
-    border: "none",
-    borderRadius: "5px",
-    color: "var(--accent)",
-    cursor: "pointer",
-    font: "inherit",
+    color: "var(--ink-3)",
     fontSize: "calc(var(--code-size, 14px) - 1.5px)",
+    height: "auto",
     padding: "0 8px",
+    width: "auto",
   },
-  ".cm-zemp-note-go:hover, .cm-zemp-note-go:focus-visible": {
-    background: "var(--soft)",
-    outline: "none",
-  },
-  ".cm-zemp-note-go:focus-visible": { boxShadow: "inset 0 0 0 2px var(--accent)" },
+  "button.cm-zemp-note-go:hover": { color: "var(--ink)" },
   "button.cm-zemp-note[data-place] .cm-zemp-note-open": { color: "var(--accent)" },
-  "button.cm-zemp-note:hover, button.cm-zemp-note:focus-visible": {
-    background: "var(--soft)",
-    outline: "none",
-  },
-  "button.cm-zemp-note:focus-visible": { boxShadow: "inset 0 0 0 2px var(--accent)" },
   ".cm-zemp-note-dot": {
     alignSelf: "center",
     borderRadius: "50%",
@@ -408,6 +407,7 @@ class RunToMarker extends GutterMarker {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "cm-zemp-runto";
+    button.dataset["kind"] = "tool";
     button.dataset["testid"] = "run-to-here";
     button.dataset["line"] = String(this.#line);
     // Reached by the pointer over the line number; the keyboard has the command in ⌘K.
@@ -452,10 +452,10 @@ const runToGutter = gutter({
 const runToLook = EditorView.theme({
   ".cm-zemp-runto-gutter": { width: "0", overflow: "visible" },
   ".cm-zemp-runto-gutter .cm-gutterElement": { position: "relative", overflow: "visible" },
+  // A toolbar button of the sheet of the controls that lies over the line's number: it takes
+  // no ground of its own under the pointer, which would hide the number, and shows its words
+  // beside the number on the ground the pointer gives a toolbar button.
   ".cm-zemp-runto": {
-    background: "transparent",
-    border: "none",
-    cursor: "pointer",
     height: "100%",
     padding: "0",
     position: "absolute",
@@ -464,10 +464,11 @@ const runToLook = EditorView.theme({
     width: "52px",
     zIndex: "2",
   },
+  "button.cm-zemp-runto:hover": { background: "transparent" },
   ".cm-zemp-runto span": {
-    background: "var(--soft)",
-    borderRadius: "6px",
-    color: "var(--accent)",
+    background: "var(--hover)",
+    borderRadius: "var(--corner)",
+    color: "var(--ink)",
     fontFamily: '"Atkinson Hyperlegible Next", system-ui, sans-serif',
     fontSize: "calc(12.5px * var(--ui-scale, 1))",
     left: "52px",

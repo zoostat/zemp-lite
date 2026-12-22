@@ -127,6 +127,9 @@ class LinkWidget extends WidgetType {
     const link = document.createElement("button");
     link.type = "button";
     link.className = `cm-zemp-error-link cm-zemp-${word}-link`;
+    // It stands in the notes' column where the line's note would, and like a note it is a row
+    // of that column to the sheet of the controls (release 0.4.1, step 2; #425).
+    link.dataset["kind"] = "row";
     link.dataset["testid"] = `show-${word}`;
     link.dataset["line"] = String(this.#line);
     link.textContent = this.#open ? "Fold" : `Show ${word}`;
@@ -232,6 +235,7 @@ class BlockWidget extends WidgetType {
         links.className = "cm-zemp-error-links";
         const page = document.createElement("a");
         page.setAttribute("role", "link");
+        page.dataset["kind"] = "link";
         page.tabIndex = 0;
         page.dataset["testid"] = "error-page";
         page.textContent = `Page of ${code}`;
@@ -586,16 +590,16 @@ const look = EditorView.theme({
   ".cm-zemp-problem-line .cm-zemp-note, .cm-zemp-problem-line .cm-zemp-note-with": {
     display: "none",
   },
+  // The sheet of the controls gives it the ground under the pointer and shows its focus on
+  // its own edge; it is as high as its line, in the colour of what it shows.
   ".cm-zemp-error-link": {
-    background: "none",
-    border: "none",
     boxSizing: "border-box",
     color: "var(--error)",
-    cursor: "pointer",
     fontFamily: '"Atkinson Hyperlegible Next", system-ui, sans-serif',
     fontSize: "calc(var(--code-size, 14px) - 1px)",
     fontWeight: "500",
     left: "100%",
+    minHeight: "0",
     overflow: "hidden",
     padding: "0 10px 0 15px",
     position: "absolute",
@@ -605,11 +609,6 @@ const look = EditorView.theme({
     width: "var(--zemp-margin, 0px)",
   },
   ".cm-zemp-error-link.cm-zemp-warning-link": { color: "var(--warning)" },
-  ".cm-zemp-error-link:hover": { textDecoration: "underline", textUnderlineOffset: "2px" },
-  ".cm-zemp-error-link:focus-visible": {
-    boxShadow: "inset 0 0 0 2px currentColor",
-    outline: "none",
-  },
   // With the notes' column closed, the link stands at the line's right end: where the run key
   // would be on a red line, which has no key; just before the key on an amber line, which
   // keeps it (rule 6). The line leaves room for the link's words.
@@ -655,17 +654,6 @@ const look = EditorView.theme({
     fontSize: "0.96em",
     gap: "18px",
     marginTop: "5px",
-  },
-  ".cm-zemp-error-links a": {
-    color: "var(--accent)",
-    cursor: "pointer",
-    textDecoration: "underline",
-    textUnderlineOffset: "2px",
-  },
-  ".cm-zemp-error-links a:focus-visible": {
-    borderRadius: "3px",
-    boxShadow: "0 0 0 2px var(--accent)",
-    outline: "none",
   },
 });
 

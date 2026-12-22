@@ -109,6 +109,8 @@ class SaidWidget extends WidgetType {
       const use = document.createElement("button");
       use.type = "button";
       use.className = "cm-zemp-use";
+      // A form button, drawn by the sheet of the controls (release 0.4.1, step 2; #425).
+      use.dataset["kind"] = "form";
       use.dataset["testid"] = "said-use";
       use.textContent = `Use ${mend.now}`;
       use.title = `Write ${mend.now} in the place of ${mend.was} on this line (${

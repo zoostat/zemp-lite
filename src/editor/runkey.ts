@@ -95,6 +95,11 @@ class KeyWidget extends WidgetType {
     button.type = "button";
     button.tabIndex = -1;
     button.dataset["testid"] = "run-key";
+    // A toolbar sign to the sheet of the controls (release 0.4.1, step 2; #425).
+    button.dataset["kind"] = "tool";
+    button.dataset["sign"] = "";
+    // It stands in the gutter beside a line of the script, and is as high as that line.
+    button.dataset["fit"] = "";
     button.dataset["line"] = String(line);
     button.setAttribute("aria-label", `Run this statement, ${key}`);
     // The key is drawn from an attribute, and what it says is put on the page only while the
@@ -257,15 +262,13 @@ const look = EditorView.theme({
     display: "flex",
     alignItems: "center",
   },
+  // The key is quiet until the pointer is on it, and as wide as its signs and no higher than
+  // its line; the sheet of the controls draws the rest.
   ".cm-zemp-runkey button": {
-    background: "var(--window)",
-    border: "1px solid var(--accent)",
-    borderRadius: "5px",
-    color: "var(--accent)",
-    cursor: "pointer",
-    font: "inherit",
-    lineHeight: "1",
+    color: "var(--ink-3)",
+    height: "auto",
     padding: "2px 6px",
+    width: "auto",
   },
   ".cm-zemp-runkey kbd": {
     font: "inherit",
@@ -274,7 +277,7 @@ const look = EditorView.theme({
     fontWeight: "600",
     whiteSpace: "nowrap",
   },
-  ".cm-zemp-runkey button:hover": { background: "var(--accent-soft)" },
+  ".cm-zemp-runkey button:hover": { color: "var(--ink)" },
   ".cm-zemp-runkey kbd::before": { content: "attr(data-key)" },
 });
 

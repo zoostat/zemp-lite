@@ -41,7 +41,7 @@
       You may go on at your own risk. Your projects and the engine work as on a computer, but parts
       of the screens will not fit a window this narrow.
     </p>
-    <button onclick={ongo}>Go on anyway</button>
+    <button data-kind="form" onclick={ongo}>Go on anyway</button>
   </div>
 </dialog>
 
@@ -113,18 +113,11 @@
     line-height: 1.55;
     margin: 0 0 14px;
   }
+  /* A form button of the sheet of the controls (release 0.4.1, step 2; open decision #425),
+     placed under the words. This page is shown where the window is a phone's, so the button
+     keeps a finger's height whatever the browser says of its pointer. */
   button {
-    background: var(--window);
-    border: 1px solid var(--line-strong);
-    border-radius: 8px;
-    font-size: calc(16px * var(--ui-scale, 1));
-    font-weight: 600;
     margin-top: 10px;
     min-height: 44px;
-    padding: 8px 20px;
-  }
-  button:hover {
-    border-color: var(--accent);
-    color: var(--accent);
   }
 </style>

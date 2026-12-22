@@ -107,7 +107,7 @@
 >
   <header>
     <h2>{kind === "facts" ? "The run" : "What the run said"}</h2>
-    <button class="act" onclick={onclose}>Close</button>
+    <button data-kind="tool" onclick={onclose}>Close</button>
   </header>
   {#if run === null}
     <p class="quiet">Nothing has run yet.</p>
@@ -125,7 +125,7 @@
       {:else}
         The seed is set at line{seeds.length === 1 ? "" : "s"}
         {#each seeds as line, at (line)}{at > 0 ? ", " : " "}<button
-            class="act"
+            data-kind="link"
             onclick={() => go(line)}>{line}</button
           >{/each}.
       {/if}
@@ -134,7 +134,7 @@
     <ol class="list" data-testid="times">
       {#each times as one (one.line)}
         <li>
-          <button class="act" onclick={() => go(one.line)}>line {one.line}</button>
+          <button data-kind="link" onclick={() => go(one.line)}>line {one.line}</button>
           <span class="mono what">{lineText(one.line)}</span>
           <span class="num">{took(one.ms)}</span>
           <span class="num quiet">{total > 0 ? `${Math.round((100 * one.ms) / total)}%` : ""}</span>
@@ -148,7 +148,7 @@
       <ol class="list" data-testid="memory">
         {#each memory as one (one.line)}
           <li>
-            <button class="act" onclick={() => go(one.line)}>line {one.line}</button>
+            <button data-kind="link" onclick={() => go(one.line)}>line {one.line}</button>
             <span class="mono what">{one.name}</span>
             <span class="num">{counted(one.own)} bytes</span>
             {#if one.kept > 0}<span class="num quiet">keeping {counted(one.kept)} of a parent</span
@@ -180,7 +180,7 @@
               {#if one.code !== null}
                 {@const code = one.code}
                 <button
-                  class="act"
+                  data-kind="link"
                   onclick={() => {
                     void workspace.explainAt(code, one.line ?? under[one.raw] ?? null);
                     onclose();
@@ -188,7 +188,7 @@
                 >
                 {#if code.startsWith("Z9")}
                   <button
-                    class="act"
+                    data-kind="form"
                     onclick={() => {
                       void workspace.reportProblem();
                       onclose();
@@ -198,7 +198,7 @@
               {/if}
               {#if one.line !== null}
                 {@const line = one.line}
-                <button class="act" onclick={() => go(line)}>line {line}</button>
+                <button data-kind="link" onclick={() => go(line)}>line {line}</button>
               {/if}
             </li>
           {/each}
@@ -209,11 +209,13 @@
 </div>
 
 <style>
+  /* The panel's buttons are drawn by the sheet of the controls (release 0.4.1, step 2; open
+     decision #425): Close a toolbar button, a way to a line or to Help a link. */
   .panel {
     background: var(--window);
     border: 1px solid var(--line);
-    border-radius: 12px;
-    box-shadow: 0 8px 30px color-mix(in srgb, var(--ink) 14%, transparent);
+    border-radius: var(--corner);
+    box-shadow: var(--menu-shadow);
     color: var(--ink);
     font-size: calc(13.5px * var(--ui-scale, 1));
     max-height: min(70vh, 620px);
@@ -291,17 +293,5 @@
   }
   .note .kind {
     color: var(--ink-2);
-  }
-  .act {
-    background: none;
-    border: 0;
-    border-radius: 6px;
-    color: var(--accent);
-    cursor: pointer;
-    font: inherit;
-    padding: 1px 4px;
-  }
-  .act:hover {
-    background: var(--soft);
   }
 </style>

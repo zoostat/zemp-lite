@@ -65,7 +65,7 @@
                   <tr data-function={called}>
                     <td>
                       <button
-                        class="link"
+                        data-kind="link"
                         title="Open the page of {called}"
                         aria-label="{zeff}: open the page of {called}"
                         onclick={() => onopen(stopOf(pkg.name, one))}
@@ -121,7 +121,7 @@
   .facts li {
     background: var(--soft);
     border: 1px solid var(--line);
-    border-radius: 20px;
+    border-radius: var(--corner);
     color: var(--ink-2);
     font-size: calc(12.5px * var(--ui-scale, 1));
     line-height: 1.5;
@@ -135,10 +135,6 @@
   }
   .scroll {
     overflow-x: auto;
-  }
-  .scroll:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
   }
   table {
     border-collapse: collapse;
@@ -162,21 +158,5 @@
   }
   code {
     font-size: max(12.5px, 0.86em);
-  }
-  button.link {
-    background: none;
-    border: 0;
-    color: var(--accent);
-    cursor: pointer;
-    font: inherit;
-    padding: 0;
-    text-align: left;
-  }
-  button.link:hover code {
-    text-decoration: underline;
-  }
-  button.link:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 1px;
   }
 </style>

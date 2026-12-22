@@ -177,6 +177,7 @@
       <form class="naming" style:padding-left="{26 + depth * 18}px" onsubmit={make}>
         <input
           class="mono"
+          data-kind="field"
           bind:value={named}
           use:focus
           aria-label={naming.kind === "script"
@@ -194,8 +195,8 @@
             }
           }}
         />
-        <button class="word" type="submit">Create</button>
-        <button class="word" type="button" onclick={endNaming}>Cancel</button>
+        <button data-kind="form" type="submit">Create</button>
+        <button data-kind="form" type="button" onclick={endNaming}>Cancel</button>
       </form>
       {#if refused}<p class="refused" role="alert">{refused}</p>{/if}
     </li>
@@ -214,6 +215,7 @@
       {#if asking.kind === "rename"}
         <input
           class="mono"
+          data-kind="field"
           value={node.name}
           use:stem
           aria-label="The new name of {node.name}"
@@ -226,9 +228,10 @@
           }}
           onkeydown={leave}
         />
-        <button class="word" type="submit">Rename</button>
+        <button data-kind="form" type="submit">Rename</button>
       {:else}
         <select
+          data-kind="field"
           bind:value={answer}
           use:focus
           aria-label="The folder to move {node.name} into"
@@ -239,9 +242,11 @@
             <option value={folder}>{folder === "" ? "the project's own folder" : folder}</option>
           {/each}
         </select>
-        <button class="word" type="submit">Move</button>
+        <button data-kind="form" type="submit">Move</button>
       {/if}
-      <button class="word" type="button" onclick={() => (workspace.asking = null)}>Cancel</button>
+      <button data-kind="form" type="button" onclick={() => (workspace.asking = null)}
+        >Cancel</button
+      >
     </form>
     {#if problem}<p class="refused" role="alert">{problem}</p>{/if}
   {:else if asking !== null && asking.path === node.path}
@@ -260,10 +265,10 @@
             ? " and the file in it"
             : ` and the ${files} files in it`}? It cannot be brought back.
       </p>
-      <button class="word danger" onkeydown={leave} onclick={() => void deleted(node.path)}
+      <button data-kind="form" data-danger onkeydown={leave} onclick={() => void deleted(node.path)}
         >Delete</button
       >
-      <button class="word" use:focus onkeydown={leave} onclick={() => (workspace.asking = null)}
+      <button data-kind="form" use:focus onkeydown={leave} onclick={() => (workspace.asking = null)}
         >Keep</button
       >
     </div>
@@ -283,6 +288,7 @@
           <div class="line">
             <button
               class="row"
+              data-kind="row"
               style:padding-left="{8 + depth * 18}px"
               aria-expanded={!folded}
               onclick={() => workspace.toggleFolder(node.path)}
@@ -299,10 +305,14 @@
         {:else}
           <div class="line">
             {#if editable(node.path) || isPaper(node.path) || workspace.readable[node.path] === true}
+              {@const on =
+                workspace.views.active === fileTab(node.path) ||
+                (workspace.views.active === PAPER && workspace.views.paper.open === node.path)}
               <button
                 class="row file"
-                class:on={workspace.views.active === fileTab(node.path) ||
-                  (workspace.views.active === PAPER && workspace.views.paper.open === node.path)}
+                class:on
+                data-kind="row"
+                data-on={on ? "" : undefined}
                 style:padding-left="{26 + depth * 18}px"
                 onclick={() => void workspace.open(node.path)}
               >
@@ -357,13 +367,13 @@
     <ul>
       {#each workspace.named.where as place (`${place.script}:${place.line}`)}
         <li>
-          <button class="word" onclick={() => void workspace.goTo(place.script, place.line)}
+          <button data-kind="link" onclick={() => void workspace.goTo(place.script, place.line)}
             >{place.script}, line {place.line}</button
           >
         </li>
       {/each}
     </ul>
-    <button class="word" onclick={() => (workspace.named = null)}>Dismiss</button>
+    <button data-kind="tool" onclick={() => (workspace.named = null)}>Dismiss</button>
   </div>
 {/if}
 
@@ -375,52 +385,18 @@
     height: 34px;
     padding-right: 4px;
   }
-  .naming input {
-    background: var(--window);
-    border: 1px solid var(--line-strong);
-    border-radius: 6px;
-    color: var(--ink);
-    flex: 1;
-    font-size: calc(13px * var(--ui-scale, 1));
-    min-width: 0;
-    padding: 3px 7px;
-  }
-  .naming input:focus-visible {
-    border-color: var(--accent);
-    outline: 1px solid var(--accent);
-  }
-  .word {
-    background: none;
-    border: 0;
-    border-radius: 6px;
-    color: var(--ink-2);
-    cursor: pointer;
-    flex: none;
-    font: inherit;
-    font-size: calc(13px * var(--ui-scale, 1));
-    padding: 3px 6px;
-  }
-  .word:hover {
-    background: var(--line);
-  }
-  .word:focus-visible {
-    outline: 2px solid var(--accent);
-  }
+  /* The field, the list of folders and the buttons of a row that asks are drawn by the sheet
+     of the controls (release 0.4.1, step 2; open decision #425): fields and form buttons.
+     Here they are only placed. */
+  .naming input,
   .naming select {
-    background: var(--window);
-    border: 1px solid var(--line-strong);
-    border-radius: 6px;
-    color: var(--ink);
     flex: 1;
-    font: inherit;
-    font-size: calc(13px * var(--ui-scale, 1));
     min-width: 0;
-    padding: 3px 4px;
   }
   .confirm {
     align-items: center;
     background: var(--soft);
-    border-radius: 7px;
+    border-radius: var(--corner);
     display: flex;
     flex-wrap: wrap;
     gap: 2px 4px;
@@ -437,10 +413,6 @@
     margin: 0 0 2px;
     overflow-wrap: anywhere;
   }
-  .word.danger {
-    color: var(--error);
-    font-weight: 600;
-  }
   .named {
     border-top: 1px solid var(--line);
     color: var(--ink-2);
@@ -456,8 +428,7 @@
   .named ul {
     margin: 0 0 4px;
   }
-  .named li .word {
-    color: var(--accent);
+  .named li button {
     overflow-wrap: anywhere;
     text-align: left;
   }
@@ -501,13 +472,11 @@
     flex: 1;
     min-width: 0;
   }
+  /* A row of the tree: a row of the sheet of the controls where it is pressed, the open file
+     marked by the line at its left. A file that cannot be opened is a row in grey. */
   .row {
     align-items: center;
-    background: transparent;
-    border: 0;
-    border-radius: 7px;
     box-sizing: border-box;
-    color: var(--ink-2);
     display: flex;
     gap: 7px;
     height: 30px;
@@ -516,19 +485,14 @@
     white-space: nowrap;
     width: 100%;
   }
-  button.row:hover {
-    background: var(--line);
+  div.row {
+    color: var(--ink-2);
   }
   /* On the ground of a row pointed at, a file's size and a folder's mark are set a shade
      darker: at their usual grey they stood at 4.47 to 1 there in the light theme. */
   button.row:hover em,
   button.row:hover .chevron {
     color: var(--ink-2);
-  }
-  .row.on {
-    background: var(--accent-soft);
-    color: var(--accent);
-    font-weight: 600;
   }
   .row .name {
     overflow: hidden;

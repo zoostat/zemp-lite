@@ -48,7 +48,9 @@ h6 {
   font-family: "JetBrains Mono", ui-monospace, Menlo, monospace;
 }
 /* Where the pointer is a finger (a tablet held sideways: open decision #243), whatever is
-   pressed is at least 32 pixels high and wide. With a mouse the drawn sizes hold. */
+   pressed is at least 32 pixels high and wide. With a mouse the drawn sizes hold. The rule
+   outweighs every other (release 0.4.1, step 2): a row that is as high as its line of a list
+   or of the script says so for a mouse, and is still a finger high for a finger. */
 @media (pointer: coarse) {
   button,
   select,
@@ -59,26 +61,21 @@ h6 {
   [role="tab"],
   [role="menuitem"],
   [role="option"] {
-    min-height: 32px;
-    min-width: 32px;
+    min-height: 32px !important;
+    min-width: 32px !important;
   }
   /* A list to choose from takes no least height in some browsers, so it is given its height. */
   select {
     height: 32px;
   }
 }
-:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
 /* What the run key says while the pointer rests on it (open decision #255). It is put on the
    page itself, over the script, and not in the script's own lines. */
 .zemp-note-tip {
   background: var(--window);
   border: 1px solid var(--line-strong);
-  border-radius: 9px;
-  box-shadow: 0 14px 40px -14px rgb(0 0 0 / 35%);
+  border-radius: var(--corner);
+  box-shadow: var(--menu-shadow);
   color: var(--ink-2);
   font-size: calc(13px * var(--ui-scale, 1));
   line-height: 1.45;
@@ -96,8 +93,8 @@ h6 {
 .zemp-runkey-tip {
   background: var(--window);
   border: 1px solid var(--line-strong);
-  border-radius: 9px;
-  box-shadow: 0 14px 40px -14px rgb(0 0 0 / 35%);
+  border-radius: var(--corner);
+  box-shadow: var(--menu-shadow);
   color: var(--ink-2);
   font-size: calc(13px * var(--ui-scale, 1));
   line-height: 1.45;

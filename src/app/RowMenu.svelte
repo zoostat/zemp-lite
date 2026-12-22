@@ -152,6 +152,8 @@
   <button
     class={words === undefined ? "more" : "worded"}
     class:outlined
+    data-kind="tool"
+    data-sign={words === undefined ? "" : undefined}
     {disabled}
     bind:this={button}
     aria-label={words === undefined ? label : undefined}
@@ -171,6 +173,7 @@
     <div
       class="list"
       class:wide
+      data-menu
       role="menu"
       aria-label={label}
       bind:this={list}
@@ -182,6 +185,7 @@
     >
       {#snippet item(action: RowAction)}
         <button
+          data-kind="item"
           role="menuitem"
           tabindex="-1"
           data-keys={action.keys}
@@ -211,76 +215,13 @@
 {/if}
 
 <style>
+  /* The button, the list and its items are drawn by the sheet of the controls (release 0.4.1,
+     step 2; open decision #425): a toolbar button (the three dots a sign alone), a menu, and
+     its items. What is here places them. */
   .more {
-    background: none;
-    border: 0;
-    border-radius: 6px;
-    color: var(--ink-3);
-    cursor: pointer;
-    flex: none;
-    font: inherit;
     font-size: calc(15px * var(--ui-scale, 1));
-    line-height: 1;
-    padding: 4px 7px;
-  }
-  .more:hover,
-  .more[aria-expanded="true"] {
-    background: var(--line);
-    color: var(--ink);
-  }
-  /* A word of a bar: quiet until it is pointed at or its list is open. */
-  .worded {
-    align-items: center;
-    background: transparent;
-    border: 0;
-    border-radius: 7px;
-    color: var(--ink-2);
-    display: inline-flex;
-    flex: none;
-    font-weight: 600;
-    height: 28px;
-    padding: 0 9px;
-  }
-  .worded:hover:not(:disabled),
-  .worded[aria-expanded="true"] {
-    background: var(--soft);
-    color: var(--ink);
-  }
-  .worded:disabled {
-    color: var(--ink-3);
-    cursor: default;
-  }
-  .worded.outlined {
-    background: var(--window);
-    border: 1px solid var(--line-strong);
-    border-radius: 8px;
-    color: var(--ink);
-    cursor: pointer;
-    font: inherit;
-    font-weight: 700;
-    padding: 0 11px;
-    white-space: nowrap;
-  }
-  .worded.outlined:hover:not(:disabled),
-  .worded.outlined[aria-expanded="true"] {
-    background: var(--window);
-    border-color: var(--accent);
-  }
-  .worded.outlined:disabled {
-    color: var(--ink-3);
-    cursor: default;
-  }
-  .more:focus-visible,
-  .worded:focus-visible,
-  .list button:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: -2px;
   }
   .list {
-    background: var(--window);
-    border: 1px solid var(--line-strong);
-    border-radius: 8px;
-    box-shadow: 0 6px 22px rgb(0 0 0 / 14%);
     display: flex;
     flex-direction: column;
     min-width: 180px;
@@ -294,17 +235,11 @@
   .list.wide {
     max-width: 360px;
   }
+  /* A long name goes on to a second row inside the list's width, as it did. */
   .list button {
     flex: none;
-    background: none;
-    border: 0;
-    border-radius: 6px;
-    color: var(--ink);
-    cursor: pointer;
-    font: inherit;
-    font-size: calc(13.5px * var(--ui-scale, 1));
-    padding: 6px 10px;
-    text-align: left;
+    padding-block: 5px;
+    white-space: normal;
   }
   /* The heading of a group of items: a script and the time of its run. */
   .ghead {
@@ -325,9 +260,9 @@
     font-weight: 600;
     margin-left: 8px;
   }
-  .list button:hover,
+  /* The item the keys are at. */
   .list button:focus {
-    background: var(--soft);
+    background: var(--hover);
   }
   /* The keys of an item, at its end: drawn from the item's own note of them, so that the
      item's words are its name alone. */

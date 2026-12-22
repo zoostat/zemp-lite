@@ -63,7 +63,7 @@
   >
     <header>
       <h2>Report a problem</h2>
-      <button class="word" onclick={close}>Close</button>
+      <button data-kind="tool" onclick={close}>Close</button>
     </header>
     {#if report.building}
       <p class="about" role="status">
@@ -81,7 +81,7 @@
       </p>
       <pre class="mono text" data-testid="report-text">{report.text}</pre>
       <footer>
-        <button class="primary" onclick={save}>Save the report</button>
+        <button data-kind="filled" onclick={save}>Save the report</button>
         <span class="mono about">{report.name}</span>
         {#if saved}<span class="about" data-testid="report-saved">{saved}</span>{/if}
       </footer>
@@ -99,8 +99,7 @@
   .report {
     background: var(--window);
     border: 1px solid var(--line-strong);
-    border-radius: 10px;
-    box-shadow: 0 12px 40px rgb(0 0 0 / 0.18);
+    box-shadow: var(--menu-shadow);
     display: flex;
     flex-direction: column;
     gap: 8px;
@@ -137,7 +136,7 @@
   }
   .text {
     background: var(--soft);
-    border-radius: 8px;
+    border-radius: var(--corner);
     flex: 1;
     font-size: calc(12.5px * var(--ui-scale, 1));
     margin: 0;
@@ -145,28 +144,5 @@
     overflow: auto;
     padding: 10px 12px;
     white-space: pre;
-  }
-  .word {
-    background: none;
-    border: 0;
-    border-radius: 6px;
-    color: var(--ink-2);
-    cursor: pointer;
-    font: inherit;
-    font-size: calc(13px * var(--ui-scale, 1));
-    padding: 2px 6px;
-  }
-  .word:hover {
-    background: var(--soft);
-  }
-  .primary {
-    background: var(--accent);
-    border: 0;
-    border-radius: 7px;
-    color: var(--window);
-    cursor: pointer;
-    font: inherit;
-    font-size: calc(13px * var(--ui-scale, 1));
-    padding: 5px 12px;
   }
 </style>

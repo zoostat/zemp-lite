@@ -83,8 +83,8 @@
       <HexIcon name={ICON[panel.key] ?? "book"} />
       <div class="words">
         <h4 id="help-home-{panel.key}">
-          <!-- The button is the whole card's: it is stretched over it, under the links inside. -->
-          <button class="open" onclick={() => onopen(panel.to)}>
+          <!-- The button is the whole part's: it is stretched over it, under the links inside. -->
+          <button class="open" data-kind="row" onclick={() => onopen(panel.to)}>
             <span class="name"><Named text={panel.name} /></span>
             <span class="count">{panel.count}</span>
           </button>
@@ -102,6 +102,7 @@
               <li>
                 <button
                   class="mono package"
+                  data-kind="link"
                   title="Open the page of the package {one.name}"
                   onclick={() => onopen({ kind: "package", name: one.name })}>{one.name}</button
                 >
@@ -138,23 +139,20 @@
     line-height: 1.1;
     margin: 2px 0 18px;
   }
-  /* A card of the project screen's kind: white, a hairline, rounded, a soft shade under it;
-     its icon in a hexagon at the left. One under another. */
+  /* A part of Home: its icon in a hexagon at the left, a hairline over it, one under another
+     (release 0.4.1, step 2; open decision #425: no card box, no corner and no shade). */
   .panel {
     align-items: flex-start;
-    background: var(--window);
-    border: 1px solid var(--line);
-    border-radius: 14px;
-    box-shadow: 0 24px 48px -36px rgba(20, 42, 102, 0.5);
+    border-top: 1px solid var(--line);
     display: flex;
     gap: 16px;
-    margin-bottom: 12px;
-    padding: 16px 20px;
+    padding: 14px 12px;
     position: relative;
   }
-  .panel.link:hover,
-  .panel.link:focus-within {
-    border-color: var(--accent);
+  /* A part that opens is a row of a list: the whole of it takes the ground its heading's
+     button takes under the pointer. */
+  .panel.link:hover {
+    background: var(--hover);
   }
   .words {
     flex: 1;
@@ -184,7 +182,7 @@
   }
   .stage {
     border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
-    border-radius: 999px;
+    border-radius: var(--corner);
     color: var(--accent);
     font-size: calc(12.5px * var(--ui-scale, 1));
     font-weight: 400;
@@ -198,34 +196,18 @@
       serif;
     margin: 26px 0 12px;
   }
-  button {
-    background: none;
-    border: 0;
-    color: inherit;
-    cursor: pointer;
-    font: inherit;
-    padding: 0;
-  }
   .open {
     align-items: center;
     display: flex;
     flex: 1;
     gap: 8px;
-    text-align: left;
+    padding: 0;
   }
-  /* The whole card answers to the pointer as its heading's button does. */
+  /* The whole part answers to the pointer as its heading's button does. */
   .open::after {
-    border-radius: 14px;
     content: "";
     inset: 0;
     position: absolute;
-  }
-  .open:focus-visible {
-    outline: none;
-  }
-  .open:focus-visible::after {
-    outline: 2px solid var(--accent);
-    outline-offset: 1px;
   }
   .name {
     font-weight: 700;
@@ -249,29 +231,16 @@
     margin: 8px 0 0;
     padding: 0;
   }
-  /* The packages' links stand over the card's own button. */
+  /* The packages' links stand over the part's own button. */
   .package {
-    background: var(--softer);
-    border: 1px solid var(--line-strong);
-    border-radius: 7px;
-    color: var(--accent);
-    font-family: "JetBrains Mono", ui-monospace, Menlo, monospace;
     font-size: max(12.5px, 0.95em);
-    padding: 1px 8px;
     position: relative;
     z-index: 1;
-  }
-  .package:hover {
-    border-color: var(--accent);
-  }
-  .package:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 1px;
   }
   code {
     background: var(--softer);
     border: 1px solid var(--line);
-    border-radius: 4px;
+    border-radius: var(--corner);
     font-size: max(12.5px, 0.95em);
     padding: 0 4px;
   }

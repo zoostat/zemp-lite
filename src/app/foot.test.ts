@@ -3,7 +3,16 @@
 import { describe, expect, it } from "vitest";
 import { begin, end, hear, type Run } from "../output/run";
 import { RANGES, TEXT, ran } from "../paper/script-fixture";
-import { drawnStatus, footCount, footExport, footRun, runSentence, type Footed } from "./foot";
+import {
+  drawnStatus,
+  footCount,
+  footExport,
+  footedOf,
+  footRun,
+  runSentence,
+  toRun,
+  type Footed,
+} from "./foot";
 
 /** The fixture's run, as the tenth of a window, begun at 23:39: four statements, one note. */
 function tenth(): Run {
@@ -141,6 +150,52 @@ describe("the run's sentence, in each of the four states", () => {
       head: "Run 11",
       rest: "23:41 · stopped at line 5",
     });
+  });
+});
+
+describe("whether there is something for Run to run (release 0.4.1, step 2; open decision #425)", () => {
+  it("a script not run yet: Run is the filled button", () => {
+    expect(toRun(footRun(at({ run: null })).state)).toBe(true);
+  });
+
+  it("a script edited since its run: filled", () => {
+    expect(toRun(footRun(at({ edited: true })).state)).toBe(true);
+  });
+
+  it("a run that stopped at an error: filled", () => {
+    const run = saying({ 5: "error[Z0001]: no variable `wagez` in the frame (line 5)\n" }, 5);
+    expect(toRun(footRun(at({ run })).state)).toBe(true);
+  });
+
+  it("a script run to its end and not edited since: quiet, the only state in which it is", () => {
+    expect(toRun(footRun(at()).state)).toBe(false);
+    for (const state of [
+      "running",
+      "checking",
+      "not run",
+      "refused",
+      "checked",
+      "edited",
+      "failed",
+      "stopped",
+    ] as const) {
+      expect(toRun(state), state).toBe(true);
+    }
+  });
+
+  it("is read from the workspace as the bar reads it", () => {
+    const workspace = {
+      lastRun: tenth(),
+      running: false,
+      status: "done",
+      edited: false,
+      refusedErrors: 0,
+      refusedRun: null,
+      checkedSummary: null,
+    };
+    expect(footRun(footedOf(workspace)).state).toBe("in sync");
+    expect(footRun(footedOf({ ...workspace, edited: true })).state).toBe("edited");
+    expect(footRun(footedOf({ ...workspace, lastRun: null })).state).toBe("not run");
   });
 });
 

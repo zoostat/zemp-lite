@@ -67,6 +67,7 @@
 {#snippet link(pane: Pane, side: "left" | "right")}
   <button
     class="link {side}"
+    data-kind="view"
     aria-pressed={pane.open}
     title={pane.title}
     onclick={() => pane.set(!pane.open)}
@@ -81,6 +82,8 @@
       <h2>{pane.label}</h2>
       <button
         class="close"
+        data-kind="tool"
+        data-sign
         aria-label="Close {pane.label}"
         title="Close"
         onclick={() => pane.set(false)}>×</button
@@ -176,7 +179,7 @@
     box-sizing: border-box;
     display: flex;
     flex: none;
-    gap: 4px;
+    gap: 2px;
     min-height: 36px;
     padding: 0 8px;
   }
@@ -200,37 +203,6 @@
     display: flex;
     flex: none;
     gap: 6px;
-  }
-  /* A pane's word: quiet where its pane is closed, in the accent where it is open. */
-  .link {
-    background: transparent;
-    border: 1px solid transparent;
-    border-radius: 7px;
-    color: var(--ink-2);
-    cursor: pointer;
-    flex: none;
-    font: inherit;
-    font-weight: 600;
-    height: 27px;
-    padding: 0 10px;
-    white-space: nowrap;
-  }
-  .link:hover {
-    background: var(--soft);
-    color: var(--ink);
-  }
-  .link:focus-visible {
-    outline: 2px solid var(--accent);
-  }
-  .link[aria-pressed="true"] {
-    background: var(--accent-soft);
-    border-color: color-mix(in srgb, var(--accent) 25%, transparent);
-    color: var(--accent);
-  }
-  @media (pointer: coarse) {
-    .link {
-      height: 32px;
-    }
   }
   .columns {
     background: var(--window);
@@ -268,6 +240,11 @@
     justify-content: space-between;
     padding: 10px 10px 4px 14px;
   }
+  /* A pane's word and its cross are drawn by the sheet of the controls (`controls.css`): a
+     view, the open pane's word in ink with the place's line under it, and a toolbar sign. */
+  .close {
+    font-size: calc(16px * var(--ui-scale, 1));
+  }
   .block h2 {
     color: var(--ink-3);
     font-size: calc(12.5px * var(--ui-scale, 1));
@@ -275,23 +252,5 @@
     letter-spacing: 0.05em;
     margin: 0;
     text-transform: uppercase;
-  }
-  .close {
-    background: none;
-    border: 0;
-    border-radius: 5px;
-    color: var(--ink-3);
-    cursor: pointer;
-    font-size: calc(16px * var(--ui-scale, 1));
-    height: 22px;
-    line-height: 1;
-    width: 22px;
-  }
-  .close:hover {
-    background: var(--soft);
-    color: var(--ink);
-  }
-  .close:focus-visible {
-    outline: 2px solid var(--accent);
   }
 </style>

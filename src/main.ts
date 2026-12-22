@@ -3,6 +3,7 @@ import { mount } from "svelte";
 import App from "./app/App.svelte";
 import "./theme/fonts.css";
 import "./theme/base.css";
+import "./theme/controls.css";
 import { startCodeSize } from "./theme/codesize.svelte";
 import { startTheme } from "./theme/theme.svelte";
 import { startClosing } from "./theme/brackets.svelte";

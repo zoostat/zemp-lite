@@ -32,7 +32,8 @@
 {/if}
 {#if offline.newer}
   <button
-    class="newer"
+    data-kind="tool"
+    data-fit
     type="button"
     data-testid="newer-version"
     title="A newer version of Zemp Lite has been fetched and is kept in this browser. This window goes on with its own until the page is loaded again."
@@ -56,23 +57,5 @@
     height: 8px;
     margin-right: 7px;
     width: 8px;
-  }
-  .newer {
-    background: none;
-    border: 0;
-    border-radius: 0;
-    color: var(--accent);
-    cursor: pointer;
-    flex: none;
-    font: inherit;
-    padding: 0;
-    white-space: nowrap;
-  }
-  .newer:hover {
-    text-decoration: underline;
-  }
-  .newer:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
   }
 </style>

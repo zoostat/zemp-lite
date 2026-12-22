@@ -331,7 +331,7 @@
     ".cm-tooltip": {
       background: "var(--window)",
       border: "1px solid var(--line)",
-      borderRadius: "8px",
+      borderRadius: "var(--corner)",
       color: "var(--ink)",
     },
     // The list of completions (open decision #262, as amended from the mockup): about 300
@@ -339,7 +339,7 @@
     // faint word for its kind; under them a foot, for which the list leaves room.
     ".cm-tooltip.cm-tooltip-autocomplete": {
       borderColor: "var(--line-strong)",
-      boxShadow: "0 14px 40px -14px rgb(0 0 0 / 35%)",
+      boxShadow: "var(--menu-shadow)",
       paddingBottom: "27px",
     },
     ".cm-tooltip.cm-tooltip-autocomplete > ul": {
@@ -421,7 +421,7 @@
     // The panel beside the list, for the row that is marked.
     ".cm-tooltip.cm-completionInfo": {
       borderColor: "var(--line-strong)",
-      boxShadow: "0 14px 40px -14px rgb(0 0 0 / 35%)",
+      boxShadow: "var(--menu-shadow)",
       boxSizing: "border-box",
       maxWidth: "360px",
       padding: "10px 13px 11px",
@@ -458,7 +458,7 @@
     ".cm-zemp-told .told-facts dd": { color: "var(--ink)", margin: "0" },
     ".cm-zemp-told .told-code": {
       background: "var(--soft)",
-      borderRadius: "7px",
+      borderRadius: "var(--corner)",
       fontFamily: '"JetBrains Mono", ui-monospace, Menlo, monospace',
       fontSize: "12.5px",
       margin: "7px 0 0",
@@ -485,14 +485,11 @@
     },
     ".cm-zemp-said strong": { fontWeight: "600" },
     // The nearest name to one that is not there, to be written in its place by one press.
+    // It is a form button of the sheet of the controls (release 0.4.1, step 2; open decision
+    // #425), as high as the words it stands among and no higher.
     ".cm-zemp-said .cm-zemp-use": {
-      background: "var(--window)",
-      border: "1px solid currentColor",
-      borderRadius: "6px",
-      color: "inherit",
-      cursor: "pointer",
-      font: "inherit",
-      fontWeight: "600",
+      fontSize: "inherit",
+      height: "auto",
       marginLeft: "4px",
       padding: "1px 8px",
     },
@@ -526,7 +523,7 @@
     ".cm-search .cm-textfield": {
       background: "var(--window)",
       border: "1px solid var(--line-strong)",
-      borderRadius: "6px",
+      borderRadius: "var(--corner)",
       color: "var(--ink)",
       font: "inherit",
       fontFamily: '"JetBrains Mono", ui-monospace, Menlo, monospace',
@@ -539,7 +536,7 @@
       backgroundImage: "none",
       background: "var(--window)",
       border: "1px solid var(--line-strong)",
-      borderRadius: "6px",
+      borderRadius: "var(--corner)",
       color: "var(--ink)",
       cursor: "pointer",
       font: "inherit",
@@ -598,7 +595,7 @@
     },
     ".cm-zemp-card pre": {
       background: "var(--soft)",
-      borderRadius: "7px",
+      borderRadius: "var(--corner)",
       fontWeight: "500",
       lineHeight: "1.5",
       margin: "6px 0",
@@ -610,7 +607,7 @@
     ".cm-zemp-card button": {
       background: "none",
       border: "0",
-      borderRadius: "4px",
+      borderRadius: "var(--corner)",
       color: "var(--accent)",
       cursor: "pointer",
       font: "inherit",

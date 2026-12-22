@@ -552,6 +552,7 @@
           <button
             class="go"
             class:on={index === under}
+            data-kind="row"
             style:padding-left="{14 + (Math.min(row.level, 6) - 1) * 14}px"
             aria-current={index === under ? "location" : undefined}
             disabled={row.line === null && !pageOpen}
@@ -587,12 +588,14 @@
       <span class="sources" role="group" aria-label="The source shown beside the page">
         <button
           class="view"
+          data-kind="view"
           aria-pressed={source === path}
           onclick={() => void workspace.showPaperSource("writing")}
           title="The paper's writing, {path}">Writing</button
         >
         <button
           class="view"
+          data-kind="view"
           aria-pressed={source === settings}
           onclick={() => void workspace.showPaperSource("settings")}
           title="The paper's settings, {settings}: its title, its authors, its page"
@@ -601,6 +604,7 @@
         {#if references !== null}
           <button
             class="view"
+            data-kind="view"
             aria-pressed={source === references}
             onclick={() => void workspace.showPaperSource("references")}
             title="The works the paper cites from, {references}">References</button
@@ -610,6 +614,7 @@
     {/if}
     <button
       class="word"
+      data-kind="tool"
       onclick={() => workspace.closePaper()}
       title="Close the paper; it stays in the project">Close</button
     >
@@ -617,12 +622,14 @@
   <span class="gap"></span>
   <button
     class="word"
+    data-kind="tool"
     onclick={begin}
     title="A new paper, made in the folder {PAPERS} of this project">New paper</button
   >
   {#if path !== null}
     <button
       class="word"
+      data-kind="tool"
       onclick={() => void workspace.exportPdf()}
       title="The paper as a PDF, set by Typst, saved to this computer">Export PDF</button
     >
@@ -653,6 +660,7 @@
       <input
         id="paper-name"
         class="mono"
+        data-kind="field"
         bind:this={field}
         bind:value={name}
         autocomplete="off"
@@ -665,8 +673,10 @@
           }
         }}
       />
-      <button class="word strong" type="submit" disabled={making}>Make</button>
-      <button class="word" type="button" onclick={() => (naming = false)}>Cancel</button>
+      <button class="word strong" data-kind="form" type="submit" disabled={making}>Make</button>
+      <button class="word" data-kind="form" type="button" onclick={() => (naming = false)}
+        >Cancel</button
+      >
       <span class="says" id="paper-name-says" role="note" aria-live="polite">
         {#if problem !== null}
           <span class="problem">{problem}</span>
@@ -689,7 +699,9 @@
         <ul>
           {#each shown.papers as paper (paper)}
             <li>
-              <button class="paper mono" onclick={() => void workspace.open(paper)}>{paper}</button>
+              <button class="paper mono" data-kind="row" onclick={() => void workspace.open(paper)}
+                >{paper}</button
+              >
             </li>
           {/each}
         </ul>
@@ -697,7 +709,7 @@
         <p>This project has no paper yet.</p>
       {/if}
       <p>
-        <button class="word strong" onclick={begin}>New paper</button>
+        <button class="word strong" data-kind="form" onclick={begin}>New paper</button>
         <span class="quiet"
           >made in the folder <span class="mono">{PAPERS}</span> of the project</span
         >
@@ -729,6 +741,7 @@
               {:else}
                 <button
                   class="problems"
+                  data-kind="tool"
                   data-testid="paper-problems"
                   title="Go to the next of Typst's problems"
                   onclick={nextOne}>{problems} ›</button
@@ -739,6 +752,7 @@
             {#if writing}
               <button
                 class="tool"
+                data-kind="tool"
                 disabled={live === null}
                 title="Show where the cursor's text is set on the page ({mac ? '⌘J' : 'Ctrl J'})"
                 aria-keyshortcuts={mac ? "Meta+J" : "Control+J"}
@@ -747,12 +761,14 @@
             {/if}
             <button
               class="tool"
+              data-kind="tool"
               title="Find in the source, and replace ({mac ? '⌘F' : 'Ctrl F'})"
               aria-keyshortcuts={mac ? "Meta+F" : "Control+F"}
               onclick={() => editor?.find()}>Find</button
             >
             <button
               class="tool"
+              data-kind="view"
               aria-pressed={editing.wrap}
               title={editing.wrap
                 ? "Long lines go on under themselves; press to keep each on one line"
@@ -762,6 +778,7 @@
             {#if writing}
               <button
                 class="tool"
+                data-kind="view"
                 data-testid="paper-spelling"
                 data-list={spelt?.list ?? ""}
                 aria-pressed={editing.spelling}
@@ -811,12 +828,15 @@
               <span class="gap"></span>
               <button
                 class="view"
+                data-kind="view"
                 aria-pressed={size === "fit"}
                 onclick={() => workspace.setPageSize("fit")}
                 title="Draw the page to the width of this pane">Fit width</button
               >
               <button
                 class="view step"
+                data-kind="tool"
+                data-sign
                 aria-label="Smaller page"
                 title="A size smaller"
                 disabled={percent <= PAGE_SIZE.least}
@@ -825,6 +845,8 @@
               <span class="percent" aria-live="polite" data-testid="paper-size">{percent}%</span>
               <button
                 class="view step"
+                data-kind="tool"
+                data-sign
                 aria-label="Larger page"
                 title="A size larger"
                 disabled={percent >= PAGE_SIZE.most}
@@ -853,17 +875,21 @@
                 ></progress>
               {:else if fetching.state === "failed"}
                 {#if mendOf(fetching) === "load-again"}
-                  <button class="word strong" onclick={() => void loadAgain()}>Load again</button>
+                  <button class="word strong" data-kind="form" onclick={() => void loadAgain()}
+                    >Load again</button
+                  >
                 {:else}
-                  <button class="word strong" onclick={() => workspace.fetchPaper()}
-                    >Try again</button
+                  <button
+                    class="word strong"
+                    data-kind="form"
+                    onclick={() => workspace.fetchPaper()}>Try again</button
                   >
                 {/if}
                 {#if particularsOf(fetching) !== null}
                   <!-- What the server answered, for whoever is asked to report it: out of the
                        sentence, and closed until it is opened. -->
                   <details class="particulars" data-testid="paper-fetch-details">
-                    <summary>Details</summary>
+                    <summary data-kind="link">Details</summary>
                     <p>{particularsOf(fetching)}</p>
                   </details>
                 {/if}
@@ -896,6 +922,7 @@
                   references, and the project holds no such file.
                   <button
                     class="make"
+                    data-kind="form"
                     onclick={async () => {
                       unmade = (await workspace.makeReferences(file)) ?? "";
                     }}>Make {file.slice(file.lastIndexOf("/") + 1)}</button
@@ -910,6 +937,7 @@
                       {#if one.line !== null && source !== null}
                         <button
                           class="where"
+                          data-kind="link"
                           onclick={() => void workspace.goTo(source, one.line ?? 1)}
                           title="Go to this line of the source">{one.where}</button
                         >
@@ -917,6 +945,7 @@
                         {@const to = one.go}
                         <button
                           class="where"
+                          data-kind="link"
                           onclick={() => void workspace.goTo(to.file, to.line)}
                           title="Go to this line of {to.file}">{one.where}</button
                         >
@@ -1044,46 +1073,15 @@
     vertical-align: 1px;
     width: 7px;
   }
+  /* The controls of the bar over the source, of the place's row and of the page's row are
+     drawn by the sheet of the controls (release 0.4.1, step 2; open decision #425): toolbar
+     buttons; Wrap, Spelling, Fit width and the source shown, which stay chosen, views. */
+  /* Typst's problems, counted, which goes to the next of them: a toolbar button in the colour
+     of an error on its soft ground, which gives way to the pointer's ground. */
   .problems {
     background: var(--error-soft);
-    border: 0;
-    border-radius: 6px;
     color: var(--error);
-    cursor: pointer;
-    flex: none;
-    font: inherit;
-    font-size: calc(13px * var(--ui-scale, 1));
     font-weight: 600;
-    padding: 2px 8px;
-    white-space: nowrap;
-  }
-  .tool {
-    background: none;
-    border: 0;
-    border-radius: 6px;
-    color: var(--ink-2);
-    cursor: pointer;
-    flex: none;
-    font: inherit;
-    font-size: calc(13.5px * var(--ui-scale, 1));
-    padding: 3px 6px;
-    white-space: nowrap;
-  }
-  .tool:hover:not(:disabled) {
-    background: var(--soft);
-  }
-  .tool:disabled {
-    color: var(--ink-3);
-    cursor: default;
-  }
-  .tool[aria-pressed="true"] {
-    background: var(--accent-soft);
-    color: var(--accent);
-    font-weight: 600;
-  }
-  .tool:focus-visible,
-  .problems:focus-visible {
-    outline: 2px solid var(--accent);
   }
   /* Where the cursor's text is set on the page, marked a moment (Show in page). */
   .marked {
@@ -1133,37 +1131,6 @@
     min-width: 44px;
     text-align: center;
   }
-  .view {
-    background: none;
-    border: none;
-    border-radius: 6px;
-    color: var(--ink-2);
-    cursor: pointer;
-    font: inherit;
-    font-size: calc(13.5px * var(--ui-scale, 1));
-    padding: 3px 6px;
-    text-decoration: underline dashed var(--line-strong);
-    text-underline-offset: 4px;
-  }
-  .view.step {
-    min-width: 26px;
-    text-decoration: none;
-  }
-  .view:hover:not(:disabled) {
-    background: var(--soft);
-  }
-  .view:disabled {
-    color: var(--ink-3);
-    cursor: default;
-  }
-  .view[aria-pressed="true"] {
-    color: var(--accent);
-    font-weight: 600;
-  }
-  .view:focus-visible,
-  .where:focus-visible {
-    outline: 2px solid var(--accent);
-  }
   .pages {
     flex: 1;
     min-height: 0;
@@ -1190,12 +1157,7 @@
     margin-top: 10px;
   }
   .particulars summary {
-    cursor: pointer;
     width: fit-content;
-  }
-  .particulars summary:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
   }
   .particulars p {
     margin: 4px 0 0;
@@ -1252,35 +1214,19 @@
   }
   /* The offer to make the file of references the settings name. */
   .make {
-    background: var(--window);
-    border: 1px solid var(--line-strong);
-    border-radius: 6px;
-    color: var(--accent);
-    cursor: pointer;
-    font: inherit;
-    font-weight: 600;
     margin-left: 4px;
-    padding: 1px 8px;
   }
   .unmade {
     color: var(--error);
     margin-left: 6px;
   }
+  /* Where a thing is: grey words, or a link to its line. */
   .told .where {
-    background: none;
-    border: 0;
-    border-radius: 5px;
-    color: var(--ink-3);
     flex: none;
-    font: inherit;
-    padding: 0;
     white-space: nowrap;
   }
-  .told button.where {
-    color: var(--accent);
-    cursor: pointer;
-    text-decoration: underline;
-    text-underline-offset: 3px;
+  .told span.where {
+    color: var(--ink-3);
   }
   /* The headings of the paper, by level, each with its line; the one the cursor is under marked. */
   .outline {
@@ -1288,34 +1234,13 @@
     margin: 0;
     padding: 0 0 10px;
   }
+  /* A heading is a row of the list, drawn by the sheet of the controls; this lays it out. */
   .go {
     align-items: baseline;
-    background: none;
-    border: 0;
-    color: var(--ink-2);
-    cursor: pointer;
     display: flex;
-    font: inherit;
-    font-size: calc(13.5px * var(--ui-scale, 1));
     gap: 8px;
-    padding: 4px 12px 4px 14px;
-    text-align: left;
+    padding: 5px 12px 5px 14px;
     width: 100%;
-  }
-  .go:hover:not(:disabled) {
-    background: var(--soft);
-  }
-  .go:disabled {
-    cursor: default;
-  }
-  .go:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: -2px;
-  }
-  .go.on {
-    background: var(--accent-soft);
-    color: var(--accent);
-    font-weight: 600;
   }
   .go .title {
     flex: 1;
@@ -1363,7 +1288,7 @@
   }
   .sheet figcaption {
     background: var(--error-soft);
-    border-radius: 0 0 0 6px;
+    border-radius: 0 0 0 var(--corner);
     color: var(--error);
     font-size: calc(12.5px * var(--ui-scale, 1));
     padding: 2px 8px;
@@ -1401,23 +1326,9 @@
     margin: 0 0 16px;
     padding: 0;
   }
+  /* A paper of the project: a row of the list. */
   .paper {
-    background: none;
-    border: 0;
-    border-radius: 6px;
-    color: var(--accent);
-    cursor: pointer;
-    font-size: calc(13.5px * var(--ui-scale, 1));
-    padding: 4px 6px;
-    text-align: left;
-  }
-  .paper:hover {
-    background: var(--soft);
-  }
-  .paper:focus-visible,
-  .word:focus-visible,
-  input:focus-visible {
-    outline: 2px solid var(--accent);
+    padding: 5px 6px;
   }
   .quiet {
     color: var(--ink-3);
@@ -1445,25 +1356,6 @@
   .gap {
     flex: 1;
   }
-  .word {
-    background: none;
-    border: 0;
-    border-radius: 6px;
-    color: var(--ink-2);
-    cursor: pointer;
-    flex: none;
-    font: inherit;
-    white-space: nowrap;
-    font-size: calc(13.5px * var(--ui-scale, 1));
-    padding: 3px 8px;
-  }
-  .word:hover:not(:disabled) {
-    background: var(--soft);
-  }
-  .word.strong {
-    border: 1px solid var(--line-strong);
-    color: var(--ink);
-  }
   .naming {
     align-items: center;
     background: var(--softer);
@@ -1484,12 +1376,6 @@
     margin-right: -4px;
   }
   .naming input {
-    background: var(--window);
-    border: 1px solid var(--line-strong);
-    border-radius: 6px;
-    color: var(--ink);
-    font-size: calc(13px * var(--ui-scale, 1));
-    padding: 4px 8px;
     width: 220px;
   }
   .says {

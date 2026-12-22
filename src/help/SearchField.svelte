@@ -138,6 +138,7 @@
     bind:this={field}
     bind:value={typed}
     type="text"
+    data-kind="field"
     role="combobox"
     aria-label="Search Help: a function, a package, a dataset, a code, or an R or Stata name"
     aria-expanded={shown}
@@ -172,8 +173,8 @@
         <li
           id="help-found-{at}"
           role="option"
+          data-kind="item"
           aria-selected={at === marked}
-          class:on={at === marked}
           onclick={() => go(one)}
           onpointermove={() => (marked = at)}
         >
@@ -214,30 +215,20 @@
     top: 0;
     z-index: 2;
   }
+  /* The field is drawn by the sheet of the controls (release 0.4.1, step 2; open decision
+     #425); its end is kept clear for the key that brings the cursor to it. */
   input {
-    background: var(--window);
-    border: 1px solid var(--line-strong);
-    border-radius: 8px;
-    box-sizing: border-box;
-    color: var(--ink);
-    font: inherit;
-    font-size: calc(13px * var(--ui-scale, 1));
-    height: 30px;
     min-width: 0;
-    padding: 4px 30px 4px 9px;
+    padding-right: 30px;
     text-overflow: ellipsis;
     width: 100%;
   }
   input::placeholder {
     color: var(--ink-3);
   }
-  input:focus-visible {
-    border-color: var(--accent);
-    outline: 3px solid var(--accent-soft);
-  }
   kbd {
     border: 1px solid var(--line-strong);
-    border-radius: 4px;
+    border-radius: var(--corner);
     color: var(--ink-3);
     font: inherit;
     font-size: calc(12.5px * var(--ui-scale, 1));
@@ -262,13 +253,17 @@
     margin: 0;
     padding: 0;
   }
+  /* A match is a choice of the list, drawn by the sheet; it holds a few short lines, so its
+     words break and it is as high as they need. The one marked, by the arrow keys or by the
+     pointer, has the ground a choice has under the pointer. */
   li {
-    border-radius: 6px;
     cursor: pointer;
+    display: block;
     padding: 5px 8px;
+    white-space: normal;
   }
-  li.on {
-    background: var(--accent-soft);
+  li[aria-selected="true"] {
+    background: var(--hover);
   }
   .kind {
     color: var(--ink-3);
@@ -305,8 +300,9 @@
     display: block;
     font-size: calc(12.5px * var(--ui-scale, 1));
   }
-  li.on .kind,
-  li.on .of {
+  /* On that ground the faintest ink is one step stronger. */
+  li[aria-selected="true"] .kind,
+  li[aria-selected="true"] .of {
     color: var(--ink-2);
   }
 </style>

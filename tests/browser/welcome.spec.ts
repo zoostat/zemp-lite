@@ -87,7 +87,8 @@ test("the screen: the name in the bar, a column of what can be done, and the pro
   expect(boxes.map((box) => box.top)).toEqual(
     [...boxes.map((box) => box.top)].sort((a, b) => a - b),
   );
-  // The Scratch project is the one filled entry: in the accent, its words in the button's ink.
+  // The entries are rows of one list, the first no different from the others (from release
+  // 0.4.1, step 2: open decision #425; until then the Scratch project was filled).
   const painted = await page.evaluate(() => {
     const of = (query: string) =>
       getComputedStyle(document.querySelector(query) as HTMLElement).backgroundColor;
@@ -98,7 +99,8 @@ test("the screen: the name in the bar, a column of what can be done, and the pro
     probe.remove();
     return { first: of(".act.primary"), second: of(".act:not(.primary)"), button };
   });
-  expect(painted.first).toBe(painted.button);
+  expect(painted.button).not.toBe("rgba(0, 0, 0, 0)");
+  expect(painted.first).toBe("rgba(0, 0, 0, 0)");
   expect(painted.second).toBe("rgba(0, 0, 0, 0)");
 
   // The projects are at the column's right, under their heading, with the field at its end.

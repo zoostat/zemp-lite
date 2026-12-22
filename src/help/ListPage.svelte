@@ -53,6 +53,7 @@
                 <button
                   class="link"
                   class:title={list.titles}
+                  data-kind="link"
                   aria-label={called.replaceAll("`", "")}
                   title="Open the page of {called.replaceAll('`', '')}"
                   onclick={() => onopen(row.to)}
@@ -112,7 +113,7 @@
   .facts li {
     background: var(--soft);
     border: 1px solid var(--line);
-    border-radius: 20px;
+    border-radius: var(--corner);
     color: var(--ink-2);
     font-size: calc(12.5px * var(--ui-scale, 1));
     line-height: 1.5;
@@ -150,7 +151,7 @@
   td code {
     background: var(--soft);
     border: 1px solid var(--line);
-    border-radius: 4px;
+    border-radius: var(--corner);
     color: var(--ink);
     font-size: max(12.5px, 0.86em);
     padding: 0 4px;
@@ -159,23 +160,13 @@
   tr + tr td {
     border-top: 1px solid var(--line);
   }
-  button.link {
-    background: var(--accent-soft);
-    border: 0;
-    border-radius: 4px;
-    color: var(--accent);
-    cursor: pointer;
-    font-family: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  /* A name that opens its page is a link, drawn by the sheet of the controls (release 0.4.1,
+     step 2; open decision #425): cobalt words in the code's face, with no box round them. */
+  .link .mono {
     font-size: max(12.5px, 0.86em);
-    line-height: inherit;
-    padding: 0 5px;
-  }
-  button.link .mono {
-    font-family: inherit;
   }
   /* Which function of its name a row is: in the app's type, after the name. */
-  button.link .of {
-    font-family: "Atkinson Hyperlegible Next", sans-serif;
+  .link .of {
     margin-left: 7px;
   }
   /* A function's usage under its one line, on the chooser of a name's functions. */
@@ -188,18 +179,7 @@
     width: fit-content;
   }
   /* A title, not a name of the engine's: in the app's type. */
-  button.link.title {
-    background: none;
-    font-family: inherit;
-    font-size: 1em;
+  .link.title {
     font-weight: 600;
-    padding: 0;
-  }
-  button.link:hover {
-    text-decoration: underline;
-  }
-  button:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 1px;
   }
 </style>

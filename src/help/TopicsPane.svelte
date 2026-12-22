@@ -102,6 +102,7 @@
   <h3>
     <button
       class="fold"
+      data-kind="row"
       aria-expanded={open(key)}
       aria-controls="help-topic-{key}"
       onclick={() => workspace.toggleTopic(key)}
@@ -121,8 +122,8 @@
   <li>
     <button
       class="row"
+      data-kind="row"
       class:code={kind === "codes"}
-      class:on={row.here}
       aria-current={row.here ? "page" : undefined}
       title={kind === "codes" ? undefined : row.words}
       onclick={() => void workspace.showHelpStop(row.to)}
@@ -141,7 +142,7 @@
   <SearchField {workspace} bind:showing={searching} />
   <div class="index">
     {#if beside}
-      <button class="all" onclick={() => (all = true)}>
+      <button class="all" data-kind="link" onclick={() => (all = true)}>
         <span aria-hidden="true">‹</span> <span>All topics</span>
       </button>
       {#each around as group (group.name)}
@@ -150,6 +151,7 @@
             {#if group.to !== null}
               <button
                 class="fold"
+                data-kind="row"
                 title="Open the page of {group.name}"
                 onclick={() => group.to !== null && void workspace.showHelpStop(group.to)}
               >
@@ -194,7 +196,7 @@
             <li>
               <button
                 class="row"
-                class:on={here}
+                data-kind="row"
                 aria-current={here ? "page" : undefined}
                 title={one.title}
                 onclick={() => void workspace.showHelpStop(one.to)}
@@ -217,6 +219,7 @@
               <li>
                 <button
                   class="row family"
+                  data-kind="row"
                   aria-expanded={open(key)}
                   aria-controls="help-topic-{key}"
                   onclick={() => workspace.toggleTopic(key)}
@@ -232,7 +235,7 @@
                       <li>
                         <button
                           class="row"
-                          class:on={here}
+                          data-kind="row"
                           aria-current={here ? "page" : undefined}
                           title={one.summary}
                           onclick={() =>
@@ -260,7 +263,7 @@
               <li>
                 <button
                   class="row"
-                  class:on={here}
+                  data-kind="row"
                   aria-current={here ? "page" : undefined}
                   title={one.summary.replaceAll("`", "")}
                   onclick={() => void workspace.showHelpStop({ kind: "language", name: one.name })}
@@ -283,7 +286,7 @@
               <li>
                 <button
                   class="row"
-                  class:on={here}
+                  data-kind="row"
                   aria-current={here ? "page" : undefined}
                   title="Open the page of the package {one.name}"
                   onclick={() => void workspace.showHelpStop({ kind: "package", name: one.name })}
@@ -306,7 +309,7 @@
               <li>
                 <button
                   class="row"
-                  class:on={one.here}
+                  data-kind="row"
                   aria-current={one.here ? "page" : undefined}
                   title={one.words}
                   onclick={() => void workspace.showHelpStop(one.to)}
@@ -332,6 +335,7 @@
               <li>
                 <button
                   class="row family"
+                  data-kind="row"
                   aria-expanded={open(key)}
                   aria-controls="help-topic-{key}"
                   onclick={() => workspace.toggleTopic(key)}
@@ -350,7 +354,7 @@
                       <li>
                         <button
                           class="row code"
-                          class:on={here}
+                          data-kind="row"
                           aria-current={here ? "page" : undefined}
                           onclick={() => void workspace.showCode(one.code)}
                         >
@@ -377,7 +381,7 @@
               <li>
                 <button
                   class="row"
-                  class:on={here}
+                  data-kind="row"
                   aria-current={here ? "page" : undefined}
                   title={one.line}
                   onclick={() => void workspace.showHelpStop({ kind: "using", page: one.slug })}
@@ -418,26 +422,13 @@
     margin: 0;
     padding: 0 0 6px;
   }
-  button {
-    background: none;
-    border: 0;
-    border-radius: 7px;
-    color: var(--ink);
-    cursor: pointer;
-    font: inherit;
-    padding: 5px 8px;
-    text-align: left;
-    width: 100%;
-  }
-  button:hover {
-    background: var(--line);
-  }
-  button:focus-visible {
-    outline: 2px solid var(--accent);
-  }
-  /* On the darker ground of a row rested on, the faintest ink is one step stronger. */
-  button:hover .mark,
-  button:hover .count {
+  /* A head that folds and a row are rows of a list, drawn by the sheet of the controls
+     (release 0.4.1, step 2; open decision #425): a ground under the pointer, and the page
+     open marked by a line at its left. On that ground the faintest ink is one step stronger. */
+  .fold:hover .mark,
+  .fold:hover .count,
+  .row:hover .mark,
+  .row:hover .count {
     color: var(--ink-2);
   }
   .fold,
@@ -445,12 +436,13 @@
     align-items: baseline;
     display: flex;
     gap: 6px;
+    padding: 5px 8px;
+    width: 100%;
   }
   /* All topics: the way from a page's neighbours back to the sections. */
   .all {
-    color: var(--accent);
     font-size: calc(13.5px * var(--ui-scale, 1));
-    margin-top: 4px;
+    margin: 9px 8px 5px;
   }
   /* The holder of the neighbours, where it is the page open: a heading, not a link. */
   .fold.here {
@@ -517,13 +509,5 @@
   }
   .row.code .title {
     color: var(--ink-2);
-  }
-  .on {
-    background: var(--accent-soft);
-    color: var(--accent);
-    font-weight: 600;
-  }
-  .on .title {
-    color: inherit;
   }
 </style>

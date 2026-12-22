@@ -40,6 +40,8 @@
 <div class="veil" onclick={(event) => event.target === event.currentTarget && onclose()}>
   <div class="box" role="dialog" aria-modal="true" aria-label="Commands">
     <input
+      data-kind="field"
+      data-fit
       use:focus
       bind:value={typed}
       oninput={() => (chosen = 0)}
@@ -60,8 +62,8 @@
         <li
           id="palette-{at}"
           role="option"
+          data-kind="item"
           aria-selected={at === chosen}
-          class:chosen={at === chosen}
           onclick={() => run(command)}
           onpointermove={() => (chosen = at)}
         >
@@ -86,21 +88,24 @@
     position: fixed;
     z-index: 20;
   }
+  /* The box has the one corner and the shadow of a menu (release 0.4.1, step 2; open
+     decision #425, point 2). */
   .box {
     background: var(--window);
     border: 1px solid var(--line-strong);
-    border-radius: 12px;
-    box-shadow: 0 20px 50px -20px rgba(0, 0, 0, 0.4);
+    border-radius: var(--corner);
+    box-shadow: var(--menu-shadow);
     overflow: hidden;
     width: min(560px, 92%);
   }
+  /* The field is the head of the box: as wide as it, with the box's edge for its own on three
+     sides and a hairline under it, and set larger than a field of a form. The sheet of the
+     controls shows its focus on its edge. */
   input {
-    background: var(--window);
-    border: 0;
-    border-bottom: 1px solid var(--line);
-    box-sizing: border-box;
+    border-radius: 0;
+    border-width: 0 0 1px;
     font-size: calc(15px * var(--ui-scale, 1));
-    outline: none;
+    height: auto;
     padding: 14px 16px;
     width: 100%;
   }
@@ -111,15 +116,13 @@
     overflow: auto;
     padding: 6px 0;
   }
+  /* A command is a choice of a menu, drawn by the sheet, which gives the one the arrow keys
+     are on the ground the pointer gives; it stands under the field's words. */
   li {
     cursor: pointer;
-    display: flex;
     gap: 12px;
     justify-content: space-between;
-    padding: 8px 16px;
-  }
-  li.chosen {
-    background: var(--accent-soft);
+    padding: 0 16px;
   }
   li em {
     color: var(--ink-3);
@@ -129,5 +132,6 @@
   li.none {
     color: var(--ink-3);
     cursor: default;
+    padding: 8px 16px;
   }
 </style>

@@ -123,16 +123,19 @@
 <!-- A line of prose: code, the functions and codes it names as links, a reference's titles. -->
 {#snippet prose(text: string, titles: boolean = false, link: string | null = null)}
   {#each pieces(text, titles) as piece, at (at)}{#if piece.kind === "text"}{piece.text}{:else if piece.kind === "code" && piece.text === link}<button
-        class="mono chip link"
+        class="mono chip"
+        data-kind="link"
         title="Open the page of {piece.text}"
         onclick={() => onname(piece.text)}>{piece.text}</button
       >{:else if piece.kind === "code"}<code class="mono chip">{piece.text}</code
       >{:else if piece.kind === "call"}<button
-        class="mono chip link"
+        class="mono chip"
+        data-kind="link"
         title="Open the page of {piece.name}"
         onclick={() => onname(piece.name)}>{piece.text}</button
       >{:else if piece.kind === "coded"}<button
-        class="mono coded link"
+        class="mono coded"
+        data-kind="link"
         title="Open the page of {piece.text}"
         onclick={() => oncode(piece.text)}>{piece.text}</button
       >{:else}<em>{piece.text}</em>{/if}{/each}
@@ -143,8 +146,11 @@
   <ul class="names">
     {#each all as name (name)}
       <li>
-        <button class="mono chip link" title="Open the page of {name}" onclick={() => onname(name)}
-          >{name}</button
+        <button
+          class="mono chip"
+          data-kind="link"
+          title="Open the page of {name}"
+          onclick={() => onname(name)}>{name}</button
         >
       </li>
     {/each}
@@ -196,6 +202,7 @@
                 {:else}
                   <button
                     class="mono badge {row.kind}"
+                    data-kind="link"
                     title="Open the page of {row.key}"
                     onclick={() => oncode(row.key)}>{row.key}</button
                   >
@@ -268,7 +275,8 @@
         {#each block.rows as row, index (index)}
           <dt>
             <button
-              class="mono chip link"
+              class="mono chip"
+              data-kind="link"
               title="Open the page of {row.on === null ? row.name : `${row.name} · ${row.on}`}"
               onclick={() => (onuse === undefined ? onname(row.name) : onuse(row))}
               >{row.name}</button
@@ -292,7 +300,8 @@
         {#each block.items as item (item.label)}
           <li>
             <button
-              class="chip link"
+              class="chip"
+              data-kind="link"
               title="Open the page of {item.label}"
               onclick={() => onopen?.(item.to)}><Titled text={item.label} /></button
             >
@@ -389,7 +398,7 @@
   .facts li {
     background: var(--soft);
     border: 1px solid var(--line);
-    border-radius: 20px;
+    border-radius: var(--corner);
     color: var(--ink-2);
     font-size: calc(12.5px * var(--ui-scale, 1));
     line-height: 1.5;
@@ -416,48 +425,20 @@
   .compare code {
     font-size: max(12.5px, 0.86em);
   }
+  /* Code that is not pressed keeps its ground. A name or a code that opens a page is a link,
+     drawn by the sheet of the controls (release 0.4.1, step 2; open decision #425): cobalt
+     words in the code's face, with no box round them. */
   code.chip {
     background: var(--soft);
     border: 1px solid var(--line);
-    border-radius: 4px;
+    border-radius: var(--corner);
     overflow-wrap: anywhere;
     padding: 0 4px;
-  }
-  button.link,
-  button.badge {
-    border: 0;
-    cursor: pointer;
-    font-family: inherit;
-    line-height: inherit;
-  }
-  button.mono {
-    font-family: "JetBrains Mono", ui-monospace, Menlo, monospace;
-  }
-  button.chip {
-    background: var(--accent-soft);
-    border-radius: 4px;
-    color: var(--accent);
-    padding: 0 5px;
-  }
-  button.coded {
-    background: none;
-    border-bottom: 1px dotted currentColor;
-    color: var(--accent);
-    padding: 0;
-  }
-  button.link:hover,
-  button.badge:hover {
-    text-decoration: underline;
-  }
-  button:focus-visible,
-  [tabindex]:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 1px;
   }
   .block {
     background: var(--soft);
     border: 1px solid var(--line);
-    border-radius: 8px;
+    border-radius: var(--corner);
     font-size: calc(var(--code-size, 14px) - 1px);
     line-height: 1.55;
     margin: 0 0 0.7em;
@@ -498,14 +479,14 @@
   }
   .type {
     background: var(--soft);
-    border-radius: 4px;
+    border-radius: var(--corner);
     color: var(--ink-2);
     overflow-wrap: anywhere;
     padding: 0 6px;
   }
   .shared {
     border: 1px solid var(--line-strong);
-    border-radius: 10px;
+    border-radius: var(--corner);
     color: var(--ink-3);
     font-size: calc(12.5px * var(--ui-scale, 1));
     line-height: 1.4;
@@ -565,23 +546,17 @@
   .codes tr + tr td {
     border-top: 1px solid var(--line);
   }
+  /* A code of the table: a note is a small box of grey words, a warning's or an error's code
+     a link to its page. */
   .badge {
-    border-radius: 5px;
-    display: inline-block;
     font-size: calc(12.5px * var(--ui-scale, 1));
-    padding: 1px 7px;
   }
   .badge.note {
     background: var(--soft);
+    border-radius: var(--corner);
     color: var(--ink-2);
-  }
-  .badge.warning {
-    background: var(--warning-soft);
-    color: var(--warning);
-  }
-  .badge.error {
-    background: var(--error-soft);
-    color: var(--error);
+    display: inline-block;
+    padding: 1px 7px;
   }
   .references {
     list-style: none;

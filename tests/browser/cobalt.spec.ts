@@ -89,11 +89,13 @@ test("the logo, the badge, the filled button, the place shown, a link and a sele
     expect(await drawn(centre, "fill"), theme).toBe(logo);
   }
   await press(top.getByRole("switch", { name: "Dark" }));
-  // A selection: the command the palette marks. A link: a package's, on the home page of Help.
+  // A selection: the command the palette marks, on the ground of a choice under the pointer
+  // (from release 0.4.1, step 2: open decision #425; until then, the soft cobalt). A link: a
+  // package's, on the home page of Help.
   await page.keyboard.press("ControlOrMeta+k");
   const marked = page.getByRole("dialog").getByRole("option", { selected: true });
   await expect(marked).toBeVisible();
-  expect(await drawn(marked, "backgroundColor")).toBe(LIGHT.soft);
+  expect(await drawn(marked, "backgroundColor")).toBe("rgb(233, 235, 239)");
   await page.keyboard.press("Escape");
   await press(
     page.getByRole("navigation", { name: "Places" }).getByRole("button", { name: "Help" }),

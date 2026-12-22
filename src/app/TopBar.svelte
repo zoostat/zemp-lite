@@ -70,6 +70,7 @@
   <span class="gap"></span>
   <button
     class="search"
+    data-kind="form"
     onclick={onpalette}
     aria-label="Commands"
     title="Every command of the window"
@@ -125,18 +126,13 @@
   .gap {
     flex: 1;
   }
-  /* The field of ⌘K: an outlined field, the key at its end. */
+  /* The field of ⌘K: a form button as wide as a field, its words grey until it is pressed and
+     the key at its end. The sheet of the controls draws it. */
   .search {
-    align-items: center;
-    background: transparent;
-    border: 1px solid var(--line);
-    border-radius: 7px;
     color: var(--ink-3);
-    display: inline-flex;
+    font-weight: 400;
     gap: 8px;
-    height: 28px;
     margin-right: 4px;
-    padding: 0 9px;
     width: 232px;
   }
   .search span {
@@ -149,11 +145,6 @@
     color: var(--ink-3);
     font-size: calc(12.5px * var(--ui-scale, 1));
   }
-  .search:hover,
-  .search:focus-visible {
-    border-color: var(--line-strong);
-    color: var(--ink-2);
-  }
   .switch {
     display: inline-flex;
     margin: 0 4px 0 8px;
@@ -162,9 +153,6 @@
   @media (pointer: coarse) {
     .top {
       height: 44px;
-    }
-    .search {
-      height: 32px;
     }
   }
 </style>

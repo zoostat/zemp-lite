@@ -100,6 +100,18 @@ async function choose(page: Page, plots: Locator, press: Press, begins: string):
 }
 
 /** Where the strip stands: how far it has moved, its width, and the width of all it holds. */
+/** The colour a control's words are drawn in. */
+const colourOf = (control: Locator) => control.evaluate((one) => getComputedStyle(one).color);
+/** The grey of the small print, in which a control that can do nothing is drawn (#425). */
+const small = (page: Page) =>
+  page.evaluate(() => {
+    const probe = document.createElement("i");
+    probe.style.color = "var(--ink-3)";
+    document.body.append(probe);
+    const colour = getComputedStyle(probe).color;
+    probe.remove();
+    return colour;
+  });
 const moved = (plots: Locator) =>
   strip(plots).evaluate((list) => ({
     left: list.scrollLeft,
@@ -224,9 +236,10 @@ test("‹ and › move the strip by its width less one picture, each fading wher
   // At the strip's start ‹ has faded: nothing lies further that way.
   await toEnd(plots, earlier, press);
   expect((await moved(plots)).left).toBe(0);
-  await expect(earlier).toHaveCSS("opacity", "0.35");
+  await expect(earlier).toBeDisabled();
+  expect(await colourOf(earlier)).toBe(await small(page));
   await expect(later).toBeEnabled();
-  await expect(later).toHaveCSS("opacity", "1");
+  expect(await colourOf(later)).not.toBe(await small(page));
   // › moves the strip by its width less one picture.
   const picture = await strip(plots)
     .getByRole("listitem")
@@ -246,7 +259,8 @@ test("‹ and › move the strip by its width less one picture, each fading wher
   await toEnd(plots, later, press);
   const end = await moved(plots);
   expect(end.left + end.width).toBeGreaterThanOrEqual(end.whole - 1);
-  await expect(later).toHaveCSS("opacity", "0.35");
+  await expect(later).toBeDisabled();
+  expect(await colourOf(later)).toBe(await small(page));
   await expect(earlier).toBeEnabled();
   const edges = await strip(plots).evaluate((list) => {
     const head = list.querySelector('[data-script="scripts/plots.zeff"] .gname')!;

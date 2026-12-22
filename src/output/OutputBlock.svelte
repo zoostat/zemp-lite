@@ -78,7 +78,7 @@
           : ` · pass ${block.pass.pass.toLocaleString("en-GB")}${block.pass.of === null ? "" : ` of ${block.pass.of.toLocaleString("en-GB")}`}`}</span
       >
       {#if oncancel}
-        <button class="cancel" onclick={oncancel}>Cancel</button>
+        <button data-kind="tool" onclick={oncancel}>Cancel</button>
       {/if}
     {:else}
       {#if block.state === "failed"}<span class="state bad">failed</span>{/if}
@@ -87,17 +87,17 @@
     {#if workspace !== null && block.line !== null && block.state !== "running"}
       <span class="gap"></span>
       {#if block.printed !== ""}
-        <button class="act" onclick={() => void workspace.copyText(block.line as number)}
+        <button data-kind="tool" onclick={() => void workspace.copyText(block.line as number)}
           >Copy as text</button
         >
       {/if}
       {#if plot !== null}
-        <button class="act" onclick={() => workspace.openPlotAt(block.line as number)}
+        <button data-kind="link" onclick={() => workspace.openPlotAt(block.line as number)}
           >Open in Plots ↗</button
         >
       {/if}
       {#if onfold && block.state !== "failed"}
-        <button class="act" onclick={onfold}>Fold</button>
+        <button data-kind="tool" onclick={onfold}>Fold</button>
       {/if}
     {/if}
   </header>
@@ -122,7 +122,8 @@
           {#if workspace !== null && one.code !== null}
             {@const code = one.code}
             <button
-              class="act explain"
+              class="explain"
+              data-kind="link"
               title="The page of {code} in Help, which leads back to this line"
               onclick={() => void workspace.explainAt(code, block.line)}>Explain</button
             >
@@ -141,7 +142,9 @@
               <ol>
                 {#each trail as link, at (at)}
                   <li class:raised={link.raised}>
-                    <button class="act" onclick={() => void workspace.goTo(link.file, link.line)}
+                    <button
+                      data-kind="link"
+                      onclick={() => void workspace.goTo(link.file, link.line)}
                       >{link.file}:{link.line}</button
                     >
                     <span class={link.raised ? "sentence" : "mono given"}>{link.text}</span>
@@ -152,7 +155,7 @@
           {/if}
         {/if}
         {#if workspace !== null && one.code !== null && one.code.startsWith("Z9")}
-          <button class="act" onclick={() => void workspace?.reportProblem()}
+          <button class="report" data-kind="form" onclick={() => void workspace?.reportProblem()}
             >Report a problem</button
           >
         {/if}
@@ -191,7 +194,7 @@
           </tbody>
         </table>
         {#if !allPasses && block.passes.length > 20}
-          <button class="act" onclick={() => (allPasses = true)}
+          <button data-kind="tool" onclick={() => (allPasses = true)}
             >Show all {counted(block.passes.length)}</button
           >
         {/if}
@@ -206,11 +209,12 @@
 
 <style>
   /* The output unfolded under its statement, across the code's column and the notes' (the
-     design, 7.4), on the softer ground with a hairline, a header of words. */
+     design, 7.4), on the softer ground with a hairline, a header of words. A result has no
+     corner, and its buttons are drawn by the sheet of the controls (release 0.4.1, step 2;
+     open decision #425, points 1 and 2). */
   .block {
     background: var(--softer);
     border: 1px solid var(--line);
-    border-radius: 8px;
     display: block;
     font-family: "Atkinson Hyperlegible Next", sans-serif;
     line-height: 1.5;
@@ -245,10 +249,6 @@
   .line + .time::before {
     content: "· ";
     margin-left: -4px;
-  }
-  .block header .act {
-    color: var(--accent);
-    font-weight: 600;
   }
   .block .body {
     min-width: 0;
@@ -303,14 +303,6 @@
       animation: none;
     }
   }
-  .cancel {
-    background: var(--window);
-    border: 1px solid var(--line-strong);
-    border-radius: 7px;
-    color: var(--ink-2);
-    font-size: calc(12.5px * var(--ui-scale, 1));
-    padding: 2px 10px;
-  }
   pre {
     font-size: calc(var(--code-size, 14px) - 1px);
     line-height: 1.6;
@@ -318,7 +310,7 @@
     overflow-x: auto;
   }
   .said {
-    border-radius: 8px;
+    border-radius: var(--corner);
     font-size: calc(13.5px * var(--ui-scale, 1));
     line-height: 1.5;
     margin-top: 8px;
@@ -386,25 +378,9 @@
   .gap {
     flex: 1;
   }
-  .act {
-    background: none;
-    border: 0;
-    border-radius: 6px;
-    color: var(--ink-2);
-    cursor: pointer;
-    font: inherit;
-    font-size: calc(12.5px * var(--ui-scale, 1));
-    padding: 1px 6px;
-  }
-  .act:hover {
-    background: var(--soft);
-    color: var(--accent);
-  }
-  .act:focus-visible {
-    outline: 2px solid var(--accent);
-  }
+  /* Explain, at the line's end: a link to the code's page in Help, in the colour of the
+     message it explains where that is a warning or an error. */
   .explain {
-    font-weight: 700;
     margin-left: auto;
   }
   .warning .explain {
@@ -412,6 +388,9 @@
   }
   .error .explain {
     color: var(--error);
+  }
+  .report {
+    margin-top: 6px;
   }
   .trail {
     margin-top: 6px;

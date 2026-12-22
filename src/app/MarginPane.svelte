@@ -422,11 +422,13 @@
     <span class="gap"></span>
     <button
       class="view"
+      data-kind="tool"
       onclick={() => workspace.setUnfolded(path, [])}
       title="Fold every output; an error stays">Fold all</button
     >
     <button
       class="view"
+      data-kind="tool"
       onclick={() => workspace.setUnfolded(path, opening)}
       disabled={opening.length === 0}
       title="Unfold every output under its statement">Unfold all</button
@@ -462,13 +464,17 @@
         <span>
           <span class="mono">{path}</span> has not been run, so it has no output to set.
         </span>
-        <button class="word strong" onclick={() => void workspace.exportScript("run")}
-          >Run, then export</button
+        <button
+          class="word strong"
+          data-kind="form"
+          onclick={() => void workspace.exportScript("run")}>Run, then export</button
         >
-        <button class="word" onclick={() => void workspace.exportScript("alone")}
+        <button class="word" data-kind="form" onclick={() => void workspace.exportScript("alone")}
           >Export the script alone</button
         >
-        <button class="word" onclick={() => (workspace.exportAsking = null)}>Cancel</button>
+        <button class="word" data-kind="form" onclick={() => (workspace.exportAsking = null)}
+          >Cancel</button
+        >
       </div>
     {/if}
     {#if reading}
@@ -564,35 +570,6 @@
   .gap {
     flex: 1;
   }
-  /* A command of the bar that is a word, and the line that asks before a script not yet run
-     is exported. */
-  .word {
-    background: none;
-    border: 0;
-    border-radius: 7px;
-    color: var(--ink-2);
-    cursor: pointer;
-    flex: none;
-    font: inherit;
-    font-weight: 600;
-    height: 27px;
-    padding: 0 10px;
-    white-space: nowrap;
-  }
-  .word:hover:not(:disabled) {
-    background: var(--soft);
-  }
-  .word:disabled {
-    color: var(--ink-3);
-    cursor: default;
-  }
-  .word:focus-visible {
-    outline: 2px solid var(--accent);
-  }
-  .word.strong {
-    border: 1px solid var(--line-strong);
-    color: var(--ink);
-  }
   .reading {
     background: var(--softer);
     border-bottom: 1px solid var(--line-strong);
@@ -618,36 +595,10 @@
     color: var(--ok);
     font-size: calc(13px * var(--ui-scale, 1));
   }
-  /* Fold all and Unfold all, at the row's right end: words as the others are. */
+  /* Fold all and Unfold all, at the row's right end, are toolbar buttons, and the three
+     answers of the line that asks before a script not yet run is exported are form buttons:
+     the sheet of the controls draws both (release 0.4.1, step 2; open decision #425). */
   .view {
-    background: none;
-    border: none;
-    border-radius: 7px;
-    color: var(--ink-2);
-    cursor: pointer;
-    flex: none;
-    font: inherit;
-    font-weight: 600;
     margin-left: -8px;
-    height: 27px;
-    padding: 0 10px;
-    white-space: nowrap;
-  }
-  .view:hover {
-    background: var(--soft);
-  }
-  .view:disabled {
-    color: var(--ink-3);
-    cursor: default;
-  }
-  .view:focus-visible {
-    outline: 2px solid var(--accent);
-  }
-  /* Where the pointer is a finger the row's words are taller than they are drawn. */
-  @media (pointer: coarse) {
-    .word,
-    .view {
-      height: 32px;
-    }
   }
 </style>

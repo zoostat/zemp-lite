@@ -103,3 +103,15 @@ Opened on the owner's word, planned (`docs/releases/0.4.md`, 28 steps, 33 with t
 **Green.** The routine: 1,086 unit tests; 1,394 browser tests, 1,389 passed and 5 skipped by design; the 11 samples identical; 57 tests of the tools. The address checks against the built app: 18 of 20, as at 0.4.
 
 **Next.** Step 2 `[engine]`, five kinds of control, one of everything, one edge (#425, points 1 to 3) — model 1 · high.
+
+## 23 December 2026: release 0.4.1, step 2, five kinds of control
+
+**Done.** One sheet draws every control (`src/theme/controls.css`): toolbar button, view, filled, form button, link, and beside them the rows of lists, the choices of menus, fields and switches. Each control says its kind; the components place them and no longer draw them (about 2,000 lines of drawing gone). 26 px in a row, 30 px in a list, one corner of 3 px, words of 13.5 px; the focus on the control's own edge, never a second line; the framed groups without their frame. **Run** is filled only while there is something to run. The ground under the pointer is a colour of its own, held to 4.5 to 1.
+
+**Green.** The routine: 1,091 unit tests; 1,496 browser tests, 1,489 passed and 7 skipped by design, 102 of them the new check of 24 screens in both themes (`tests/browser/kinds.spec.ts`); the 11 samples identical. The address checks against the built app: 18 of 20, as at 0.4.
+
+**Shown to the owner.** Pictures of every place in both themes, in the handbook folder (`zemp-lite-0.4.1-shown/step-2`). One thing for his eye: a link in running words is cobalt and not underlined until the pointer is on it, as #425 has it.
+
+**Step 1 at GitHub.** Its check is green. The deployments of the two documents-only commits before it are red and stopped at the trial address, as `docs/decisions.md` explains (step 2, point 11).
+
+**Next.** Step 3 `[function]`, the places' colours as lines, and tables as wide as their contents (#425, points 5 and 6) — model 1 · high.

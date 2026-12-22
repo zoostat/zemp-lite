@@ -1,0 +1,299 @@
+/* The controls of Zemp Lite (release 0.4.1, step 2; open decision #425, points 1 to 3). A
+   button or a link is one of five kinds, and says which by `data-kind`:
+
+     tool     a toolbar button: words in ink, no border, no ground until the pointer is on it;
+     view     what a place shows: grey words, the chosen one in ink with a 2 px line under it;
+     filled   the one filled button of a screen;
+     form     a button in a form, a question or the body of a pane: ink words in a hairline box;
+     link     cobalt words, only for going somewhere, underlined under the pointer.
+
+   Beside the five, the parts of a list and of a form, which are not buttons in a row:
+
+     row      a row or a cell of a list or a table that is pressed;
+     item     a choice of a menu;
+     field    a field that is typed in, or a list to choose from;
+     switch   a setting that is on or off.
+
+   One of everything: a control in a row is 26 px high and a row of a list at least 30 px; a
+   control, a field and a menu have one corner of 3 px, a pane and a result none; a control's
+   words are 13.5 px. One edge, never two: no control has a second line round it, at rest or
+   with the focus, in either theme. The focus is shown by the control's own edge turning into
+   a 2 px line, drawn on the edge with no gap; a filled button's turns ink, since cobalt on
+   cobalt cannot be seen; a link, which has no edge, keeps a ring just outside its words.
+
+   A component places its controls (margins, order, what grows) and never draws them. */
+:root {
+  --ctl: 26px;
+  --row: 30px;
+  --corner: 3px;
+  --ctl-words: calc(13.5px * var(--ui-scale, 1));
+  --menu-shadow: 0 2px 8px rgb(0 0 0 / 12%);
+  /* The colour of the place in front. */
+  --pc: var(--accent);
+}
+
+[data-kind="tool"],
+[data-kind="view"],
+[data-kind="filled"],
+[data-kind="form"] {
+  align-items: center;
+  box-shadow: none;
+  box-sizing: border-box;
+  display: inline-flex;
+  flex: none;
+  font-family: inherit;
+  font-size: var(--ctl-words);
+  gap: 6px;
+  height: var(--ctl);
+  line-height: 1;
+  margin: 0;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+/* Kind 1. Toolbar button. */
+[data-kind="tool"] {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--corner);
+  color: var(--ink);
+  font-weight: 500;
+  padding: 0 8px;
+}
+[data-kind="tool"]:hover:not(:disabled),
+[data-kind="tool"][aria-expanded="true"],
+[data-kind="tool"][aria-pressed="true"] {
+  background: var(--hover);
+}
+[data-kind="tool"]:disabled,
+[data-kind="tool"][aria-disabled="true"] {
+  color: var(--ink-3);
+}
+/* A toolbar button that is a sign alone (a cross, three dots, an arrow) is square. */
+[data-kind="tool"][data-sign] {
+  color: var(--ink-2);
+  justify-content: center;
+  padding: 0;
+  width: var(--ctl);
+}
+[data-kind="tool"][data-sign]:disabled {
+  color: var(--ink-3);
+}
+/* A toolbar button of a bar with a height of its own (the foot of the window) is as high as
+   its bar, and its words are the bar's. */
+[data-kind="tool"][data-fit] {
+  border-radius: 0;
+  font-size: inherit;
+  font-weight: inherit;
+  height: 100%;
+}
+[data-kind="tool"] .caret,
+[data-kind="form"] .caret {
+  color: var(--ink-3);
+}
+
+/* Kind 2. View: the chosen one in ink, with a line under it in the place's colour. */
+[data-kind="view"] {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  color: var(--ink-2);
+  font-weight: 500;
+  padding: 0 8px;
+}
+[data-kind="view"]:hover:not(:disabled) {
+  background: var(--hover);
+  color: var(--ink);
+}
+[data-kind="view"][aria-pressed="true"],
+[data-kind="view"][aria-selected="true"],
+[data-kind="view"][aria-current="page"],
+[data-kind="view"][aria-current="true"],
+[data-kind="view"][aria-checked="true"],
+[data-kind="view"][data-on] {
+  background: transparent;
+  box-shadow: inset 0 -2px 0 var(--pc);
+  color: var(--ink);
+}
+[data-kind="view"]:disabled {
+  color: var(--ink-3);
+}
+
+/* Kind 3. Filled: at most one on a screen. */
+[data-kind="filled"] {
+  background: var(--button);
+  border: 1px solid var(--button);
+  border-radius: var(--corner);
+  color: var(--button-ink);
+  font-weight: 600;
+  padding: 0 14px;
+}
+[data-kind="filled"]:hover:not(:disabled) {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+[data-kind="filled"]:disabled {
+  background: var(--window);
+  border-color: var(--line-strong);
+  color: var(--ink-3);
+}
+
+/* Kind 4. Form button: a hairline box. */
+[data-kind="form"] {
+  background: var(--window);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--corner);
+  color: var(--ink);
+  font-weight: 500;
+  padding: 0 10px;
+}
+[data-kind="form"]:hover:not(:disabled) {
+  border-color: var(--ink-3);
+}
+[data-kind="form"]:disabled {
+  color: var(--ink-3);
+}
+[data-kind="form"][data-danger]:not(:disabled) {
+  color: var(--error);
+}
+
+/* Kind 5. Link: only for going somewhere. It is set in the words it stands among. */
+[data-kind="link"] {
+  background: none;
+  border: 0;
+  border-radius: 2px;
+  box-shadow: none;
+  color: var(--accent);
+  cursor: pointer;
+  padding: 0;
+  text-align: inherit;
+  text-decoration: none;
+}
+[data-kind="link"]:hover {
+  text-decoration: underline;
+}
+
+/* A row or a cell of a list: a ground under the pointer, and the chosen one by a line at its
+   left in the place's colour. What a row holds, and how, is the list's own. */
+[data-kind="row"] {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  box-sizing: border-box;
+  color: var(--ink);
+  min-height: var(--row);
+  padding: 0;
+  text-align: left;
+  text-decoration: none;
+}
+[data-kind="row"]:hover:not(:disabled) {
+  background: var(--hover);
+}
+[data-kind="row"][aria-current="true"],
+[data-kind="row"][aria-current="page"],
+[data-kind="row"][aria-current="location"],
+[data-kind="row"][aria-pressed="true"],
+[data-kind="row"][aria-selected="true"],
+[data-kind="row"][data-on] {
+  box-shadow: inset 2px 0 0 var(--pc);
+  font-weight: 600;
+}
+[data-kind="row"]:disabled {
+  color: var(--ink-3);
+}
+
+/* A menu, and a choice of one. */
+[data-menu] {
+  background: var(--window);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--corner);
+  box-shadow: var(--menu-shadow);
+}
+[data-kind="item"] {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  border-radius: var(--corner);
+  box-sizing: border-box;
+  color: var(--ink);
+  display: flex;
+  font-size: var(--ctl-words);
+  min-height: var(--row);
+  padding: 0 10px;
+  text-align: left;
+  white-space: nowrap;
+  width: 100%;
+}
+[data-kind="item"]:hover:not(:disabled),
+[data-kind="item"]:focus,
+[data-kind="item"][aria-expanded="true"],
+[data-kind="item"][aria-selected="true"] {
+  background: var(--hover);
+}
+[data-kind="item"]:disabled {
+  color: var(--ink-3);
+}
+
+/* A field, and a list to choose from. */
+[data-kind="field"] {
+  background: var(--window);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--corner);
+  box-shadow: none;
+  box-sizing: border-box;
+  color: var(--ink);
+  font-size: var(--ctl-words);
+  height: var(--ctl);
+  padding: 0 8px;
+}
+/* A list to choose from is drawn here whole, its arrow too: left to itself one browser rounds
+   it and draws it by its own rules, whatever corner and edge it is given. */
+select[data-kind="field"] {
+  appearance: none;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--ink-3) 50%),
+    linear-gradient(135deg, var(--ink-3) 50%, transparent 50%);
+  background-position:
+    calc(100% - 13px) 50%,
+    calc(100% - 8px) 50%;
+  background-repeat: no-repeat;
+  background-size: 5px 5px;
+  padding-right: 26px;
+}
+[data-kind="field"]:hover:not(:disabled) {
+  border-color: var(--ink-3);
+}
+
+/* The focus: one edge, never two. */
+:focus-visible {
+  box-shadow: none;
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+[data-kind="view"]:focus-visible[aria-pressed="true"],
+[data-kind="view"]:focus-visible[aria-selected="true"],
+[data-kind="view"]:focus-visible[aria-current="page"],
+[data-kind="view"]:focus-visible[aria-current="true"],
+[data-kind="view"]:focus-visible[aria-checked="true"],
+[data-kind="view"]:focus-visible[data-on],
+[data-kind="row"]:focus-visible {
+  box-shadow: none;
+}
+[data-kind="filled"]:focus-visible,
+[data-kind="switch"]:focus-visible {
+  outline-color: var(--ink);
+}
+/* A tick and a round choice are too small to hold a line inside them, and a link has no edge. */
+input[type="checkbox"]:focus-visible,
+input[type="radio"]:focus-visible,
+a:focus-visible,
+[data-kind="link"]:focus-visible {
+  border-radius: 2px;
+  outline-offset: 2px;
+}
+a[data-kind="row"]:focus-visible,
+a[data-kind="tool"]:focus-visible,
+a[data-kind="form"]:focus-visible {
+  outline-offset: -2px;
+}

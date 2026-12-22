@@ -225,7 +225,9 @@
         nothing installed. The same script gives the same numbers wherever it runs.
       </p>
       <div class="go">
-        <button class="open" bind:this={open} disabled={!ready} onclick={onopen}>Start</button>
+        <button class="open" data-kind="filled" bind:this={open} disabled={!ready} onclick={onopen}
+          >Start</button
+        >
         <p class="hint" data-testid="open-hint">
           {#if ready}
             The engine is ready · press <kbd>Return</kbd>
@@ -321,16 +323,16 @@
         <p class="problem" role="alert">
           {problem.words}.
           {#if problem.mend === "load-again"}
-            <button class="word" onclick={() => window.location.reload()}>Load again</button>
+            <button data-kind="form" onclick={() => window.location.reload()}>Load again</button>
           {:else}
-            <button class="word" onclick={() => void begin()}>Try again</button>
+            <button data-kind="form" onclick={() => void begin()}>Try again</button>
           {/if}
         </p>
         {#if problem.particulars !== null}
           <!-- What the server answered, for whoever is asked to report it: out of the
                sentence, and closed until it is opened. -->
           <details class="particulars" data-testid="start-fetch-details">
-            <summary>Details</summary>
+            <summary data-kind="link">Details</summary>
             <p>{problem.particulars}</p>
           </details>
         {/if}
@@ -358,7 +360,7 @@
       ><Named text={`Zemp Lite ${versionShown(VERSION)} · engine Zeff ${ENGINE}`} /></span
     >
     <span>Apache 2.0 licence</span>
-    <a class="counted" href="/counted.html">What is counted</a>
+    <a class="counted" data-kind="link" href="/counted.html">What is counted</a>
     <NetworkNote />
     <span class="gap"></span>
     <span class="report">Something wrong? In a project, ⌘K → <b>Report a problem</b></span>
@@ -417,25 +419,13 @@
     gap: 16px;
     margin-bottom: 30px;
   }
+  /* Start is the filled button of the sheet of the controls (release 0.4.1, step 2; open
+     decision #425), at the size this page is set in until the page is made again (step 5). */
   .open {
-    background: var(--button);
-    border: 1px solid transparent;
-    border-radius: 9px;
-    box-shadow: 0 8px 24px -10px color-mix(in srgb, var(--button) 70%, transparent);
-    color: var(--button-ink);
-    flex: none;
     font-size: calc(17px * var(--ui-scale, 1));
     font-weight: 700;
+    height: auto;
     padding: 13px 34px;
-  }
-  .open:hover:not(:disabled) {
-    background: var(--accent-hover);
-  }
-  .open:disabled {
-    background: var(--soft);
-    border-color: var(--line-strong);
-    box-shadow: none;
-    color: var(--ink-3);
   }
   .hint {
     color: var(--ink-3);
@@ -632,23 +622,11 @@
     padding: 0 18px 12px;
   }
   .particulars summary {
-    cursor: pointer;
     width: fit-content;
-  }
-  .particulars summary:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
   }
   .particulars p {
     margin: 4px 0 0;
     overflow-wrap: anywhere;
-  }
-  .word {
-    background: none;
-    border: 0;
-    color: var(--accent);
-    padding: 0;
-    text-decoration: underline;
   }
   /* What a run looks like: the script in the editor's colours, its print under it. */
   .peek {

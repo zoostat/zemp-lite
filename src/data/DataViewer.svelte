@@ -1111,6 +1111,7 @@
     <div class="dict-tools">
       <input
         class="find"
+        data-kind="field"
         type="search"
         placeholder="Find a variable or a label"
         aria-label="Find a variable or a label"
@@ -1118,8 +1119,11 @@
       />
       <span class="chips" role="group" aria-label="Which variables">
         {#each chips as one (one.which)}
-          <button class="chip" aria-pressed={chip === one.which} onclick={() => (chip = one.which)}
-            ><b>{one.words}</b> {one.count}</button
+          <button
+            class="chip"
+            data-kind="view"
+            aria-pressed={chip === one.which}
+            onclick={() => (chip = one.which)}><b>{one.words}</b> {one.count}</button
           >
         {/each}
       </span>
@@ -1167,6 +1171,7 @@
                   <span class="named"
                     ><button
                       class="vpick"
+                      data-kind="row"
                       aria-pressed={variable.name === inspected?.name}
                       onclick={() => workspace.selectVariable(variable.name)}
                       ><span class="vn mono"
@@ -1180,6 +1185,7 @@
                   <span class="vl"
                     ><button
                       class="starts"
+                      data-kind="row"
                       tabindex="-1"
                       title="Edit the label"
                       aria-label="Edit the label of {variable.name}"
@@ -1194,6 +1200,7 @@
                 <td
                   >{#if offers(variable, "type")}<button
                       class="starts"
+                      data-kind="row"
                       tabindex="-1"
                       title="Edit the type"
                       aria-label="Edit the type of {variable.name}"
@@ -1205,6 +1212,7 @@
                   {#if valuesOf(variable) === ""}<span class="dash">—</span
                     >{:else if offers(variable, isCategory(variable) ? "levels" : "labels")}<button
                       class="starts"
+                      data-kind="row"
                       tabindex="-1"
                       title={isCategory(variable) ? "Edit the levels" : "Edit the value labels"}
                       aria-label="Edit the {isCategory(variable)
@@ -1286,12 +1294,14 @@
       {#if inspected !== null}
         <aside class="card" aria-label="The variable {inspected.name}" data-testid="variable-card">
           <div class="card-tools">
-            <button class="word" onclick={() => workspace.setPane("data", "variables", false)}
+            <button data-kind="tool" onclick={() => workspace.setPane("data", "variables", false)}
               >Show in Data ›</button
             >
             <span class="gap"></span>
             <button
-              class="word close"
+              class="close"
+              data-kind="tool"
+              data-sign
               aria-label="Close the card"
               title="Close the card"
               onclick={() => workspace.selectVariable(inspected.name)}>×</button
@@ -1368,7 +1378,7 @@
       <span class="quiet-words">Edit</span>
       {#each editsOf(inspected) as offered (offered.kind)}
         <button
-          class="word"
+          data-kind="form"
           aria-label="Edit the {offered.of} of {inspected.name}"
           onclick={() => begin(inspected, offered.kind)}>{offered.word}</button
         >
@@ -1394,6 +1404,7 @@
         <label
           ><span>New name</span><input
             class="mono"
+            data-kind="field"
             type="text"
             spellcheck="false"
             autocomplete="off"
@@ -1406,6 +1417,7 @@
       {:else if held.kind === "label"}
         <label
           ><span>Label</span><input
+            data-kind="field"
             type="text"
             autocomplete="off"
             value={held.text}
@@ -1419,6 +1431,7 @@
           {#each held.labels as one, at (one.code)}
             <label class="coded"
               ><span class="mono">{one.code}</span><input
+                data-kind="field"
                 type="text"
                 autocomplete="off"
                 aria-label="Label of {one.code}"
@@ -1433,6 +1446,7 @@
         <label
           ><span>New type</span><select
             class="mono"
+            data-kind="field"
             value={held.to}
             onchange={(event) => {
               held.to = event.currentTarget.value as typeof held.to;
@@ -1452,7 +1466,8 @@
                 <span>{level}</span>
                 <button
                   type="button"
-                  class="word"
+                  data-kind="tool"
+                  data-sign
                   aria-label="Move {level} up"
                   title="Move up"
                   disabled={at === 0}
@@ -1460,7 +1475,8 @@
                 >
                 <button
                   type="button"
-                  class="word"
+                  data-kind="tool"
+                  data-sign
                   aria-label="Move {level} down"
                   title="Move down"
                   disabled={at === held.levels.length - 1}
@@ -1490,17 +1506,17 @@
       <div class="edit-buttons">
         <button
           type="button"
-          class="word edged main"
+          data-kind="form"
           disabled={written === null || place === null || !writable}
           onclick={() => void addEdit()}>Add to script</button
         >
         <button
           type="button"
-          class="word edged"
+          data-kind="form"
           disabled={written === null}
           onclick={() => void copyEdit()}>Copy</button
         >
-        <button type="button" class="word edged" onclick={() => (editing = null)}>Cancel</button>
+        <button type="button" data-kind="form" onclick={() => (editing = null)}>Cancel</button>
         <span class="quiet-words" role="status">{copiedEdit ? "Copied" : ""}</span>
       </div>
       <p class="saying" data-testid="edit-where">
@@ -1550,6 +1566,7 @@
           <div class="words">
             <label
               ><span class="mono">0 =&gt;</span><input
+                data-kind="field"
                 type="text"
                 autocomplete="off"
                 aria-label="What 0 means"
@@ -1560,6 +1577,7 @@
             >
             <label
               ><span class="mono">1 =&gt;</span><input
+                data-kind="field"
                 type="text"
                 autocomplete="off"
                 aria-label="What 1 means"
@@ -1575,13 +1593,13 @@
         <div class="edit-buttons">
           {#if suggestedStatement !== null}
             <button
-              class="word edged main"
+              data-kind="form"
               disabled={place === null || !writable || wordsWanted}
               onclick={() => void accept()}
               >{accepting !== null ? "Write into the script" : "Accept"}</button
             >
           {/if}
-          <button class="word edged" onclick={notNow}>Not now</button>
+          <button data-kind="form" onclick={notNow}>Not now</button>
         </div>
         {#if suggestedStatement !== null}
           <p class="saying" data-testid="suggested-where">{@render whereAdded()}</p>
@@ -1742,7 +1760,8 @@
       {#if madeBy !== null}
         <p>
           Made by <button
-            class="word line-link"
+            class="line-link"
+            data-kind="link"
             onclick={() => frame !== null && void workspace.goTo(frame.script, madeBy.line)}
             >line {madeBy.line}</button
           > <span class="mono">{brief(madeBy.text)}</span>
@@ -1754,7 +1773,8 @@
         {#each readers as reader, at (reader.line)}
           <p>
             {at === 0 ? "Read by " : ""}<button
-              class="word line-link"
+              class="line-link"
+              data-kind="link"
               onclick={() => frame !== null && void workspace.goTo(frame.script, reader.line)}
               >line {reader.line}</button
             > <span class="mono">{brief(reader.text)}</span>
@@ -1794,11 +1814,13 @@
   {/if}
   <span class="shows" role="group" aria-label="What the place shows">
     <button
+      data-kind="view"
       aria-pressed={!variablesShown}
       title="The rows of the frame"
       onclick={() => workspace.setPane("data", "variables", false)}>Data</button
     >
     <button
+      data-kind="view"
       aria-pressed={variablesShown}
       title="Show or hide the variables of the frame"
       onclick={() => workspace.setPane("data", "variables", !variablesShown)}>Variables</button
@@ -1807,7 +1829,7 @@
   {#if frame !== null}
     <!-- At the interface's larger text sizes the words before the field go into it, as its
          example, so that the row keeps to the window (release 0.4, step 16). -->
-    <label class="where">
+    <label class="where" data-kind="field">
       {#if textSize.size === "standard"}<span>Keep rows where</span>{/if}
       <input
         class="mono"
@@ -1827,9 +1849,10 @@
         }}
       />
     </label>
-    <button class="word edged" onclick={keep}>Keep</button>
+    <button data-kind="tool" onclick={keep}>Keep</button>
     <input
-      class="find search"
+      class="search"
+      data-kind="field"
       type="search"
       placeholder="Search the cells"
       aria-label="Search the cells"
@@ -1837,7 +1860,7 @@
       oninput={(event) => search(event.currentTarget.value)}
     />
     {#if span !== null}
-      <button class="word edged" onclick={() => void copyCells()}
+      <button data-kind="tool" onclick={() => void copyCells()}
         >Copy {counted(span.bottom - span.top + 1)} × {counted(span.right - span.left + 1)} cells</button
       >
     {/if}
@@ -1845,7 +1868,7 @@
       <!-- Columns (#266): which of the frame's variables the grid shows, the whole of what
            the Variables tab did until 0.4. Hiding is the view's alone. -->
       <button
-        class="word edged"
+        data-kind="tool"
         bind:this={columnsButton}
         aria-haspopup="dialog"
         aria-expanded={columnsOpen}
@@ -1862,13 +1885,13 @@
       >
     {/if}
     <button
-      class="word edged"
+      data-kind="tool"
       disabled={statement === null}
       title="The statement that gives what the view shows, put on the clipboard"
       onclick={copyView}>Copy as Zeff</button
     >
     {#if view.where !== "" || view.sort !== null || view.search !== ""}
-      <button class="word" onclick={clearView}>Clear</button>
+      <button data-kind="tool" onclick={clearView}>Clear</button>
     {/if}
   {/if}
 {/snippet}
@@ -1876,6 +1899,7 @@
 {#if columnsOpen && first !== null}
   <div
     class="columns"
+    data-menu
     role="dialog"
     tabindex="-1"
     aria-label="Columns shown"
@@ -1896,14 +1920,14 @@
         >{counted(shown.length)} of {counted(first.variables.length)} shown</span
       >
       <span class="gap"></span>
-      <button class="word" onclick={() => hideAll(false)}>Show all</button>
+      <button data-kind="tool" onclick={() => hideAll(false)}>Show all</button>
       <span class="about" aria-hidden="true">·</span>
-      <button class="word" onclick={() => hideAll(true)}>Hide all</button>
+      <button data-kind="tool" onclick={() => hideAll(true)}>Hide all</button>
     </div>
     <ul>
       {#each first.variables as variable (variable.name)}
         <li>
-          <label>
+          <label data-kind="row">
             <input
               type="checkbox"
               checked={!hidden.includes(variable.name)}
@@ -1916,7 +1940,8 @@
           <!-- The pin (#390): the column frozen at the grid's left, or set free. -->
           <button
             class="pin"
-            class:on={frozenNames.includes(variable.name)}
+            data-kind="tool"
+            data-sign
             aria-pressed={frozenNames.includes(variable.name)}
             aria-label="Freeze {variable.name}"
             title={frozenNames.includes(variable.name)
@@ -1938,6 +1963,7 @@
   {@const frozen = frozenNames.includes(name)}
   <div
     class="head-menu"
+    data-menu
     role="menu"
     tabindex="-1"
     aria-label="The column {name}"
@@ -1952,6 +1978,7 @@
     }}
   >
     <button
+      data-kind="item"
       role="menuitem"
       onclick={() => {
         freeze(name, !frozen);
@@ -2027,6 +2054,7 @@
                     >
                       <button
                         class="pick"
+                        data-kind="row"
                         aria-pressed={variable.name === inspected?.name}
                         title={variable.label === ""
                           ? `${variable.name}: press for its card`
@@ -2043,6 +2071,7 @@
                         ></button
                       ><button
                         class="sort"
+                        data-kind="row"
                         class:on={view.sort?.variable === variable.name}
                         aria-label="Sort by {variable.name}"
                         title={view.sort?.variable === variable.name
@@ -2112,12 +2141,14 @@
               data-testid="variable-card"
             >
               <div class="card-tools">
-                <button class="word" onclick={() => workspace.chooseVariable(inspected.name)}
+                <button data-kind="tool" onclick={() => workspace.chooseVariable(inspected.name)}
                   >Show in Variables ›</button
                 >
                 <span class="gap"></span>
                 <button
-                  class="word close"
+                  class="close"
+                  data-kind="tool"
+                  data-sign
                   aria-label="Close the card"
                   title="Close the card"
                   onclick={() => workspace.selectVariable(inspected.name)}>×</button
@@ -2155,10 +2186,6 @@
     font-size: calc(15px * var(--ui-scale, 1));
     font-weight: 600;
     margin: 4px 14px 0;
-  }
-  .one .word {
-    align-self: flex-start;
-    margin: 0 8px;
   }
   .about {
     color: var(--ink-3);
@@ -2209,48 +2236,15 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  /* What the place shows: Data, the rows of the frame, or Variables. Two words in one box,
-     the one shown on the window's ground. */
+  /* What the place shows: Data, the rows of the frame, or Variables. Two views side by side,
+     with no box round them (release 0.4.1, step 2; open decision #425, point 3): the one shown
+     is in ink with the place's line under it, as the sheet of the controls draws a view. The
+     buttons of the row, of the card and of an edit are drawn by that sheet too
+     (`controls.css`); what is left here places them. */
   .shows {
-    background: var(--soft);
-    border: 1px solid var(--line);
-    border-radius: 8px;
     display: inline-flex;
     flex: none;
-    padding: 1px;
-  }
-  .shows button {
-    background: transparent;
-    border: 0;
-    border-radius: 6px;
-    color: var(--ink-2);
-    font: inherit;
-    font-weight: 600;
-    height: 25px;
-    padding: 0 10px;
-  }
-  .shows button[aria-pressed="true"] {
-    background: var(--window);
-    box-shadow: 0 1px 2px rgb(0 0 0 / 12%);
-    color: var(--ink);
-  }
-  .shows button:focus-visible {
-    outline: 2px solid var(--accent);
-  }
-  .word.edged {
-    border: 1px solid var(--line-strong);
-    border-radius: 7px;
-    color: var(--ink);
-    flex: none;
-    font-size: calc(13px * var(--ui-scale, 1));
-    font-weight: 600;
-    height: 27px;
-    padding: 0 10px;
-    white-space: nowrap;
-  }
-  .word.edged:hover:not(:disabled) {
-    background: var(--window);
-    border-color: var(--accent);
+    gap: 2px;
   }
   /* The variables of the frame, in place of the grid: a column of their own at the left. */
   /* The Variables tab: the dictionary's tools over it, and the card at its right. */
@@ -2261,35 +2255,12 @@
     min-height: 0;
     min-width: 0;
   }
-  @media (pointer: coarse) {
-    .shows button,
-    .word.edged {
-      height: 32px;
-    }
-  }
-  .word {
-    background: none;
-    border: 0;
-    border-radius: 6px;
-    color: var(--ink-2);
-    cursor: pointer;
-    font: inherit;
-    font-size: calc(13px * var(--ui-scale, 1));
-    padding: 2px 6px;
-  }
-  .word:hover {
-    background: var(--soft);
-  }
   .grid {
     flex: 1;
     font-size: calc(12.5px * var(--ui-scale, 1));
     min-height: 0;
     overflow: auto;
     position: relative;
-  }
-  .grid:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: -2px;
   }
   .sheet {
     position: relative;
@@ -2355,13 +2326,14 @@
   .headcell.chosen {
     background: var(--accent-soft);
   }
-  .pick {
-    background: none;
-    border: 0;
+  /* A column's name, pressed for its card: a cell of the grid's head, as high as the head
+     makes it. The chosen column is marked by its cell, so the name carries no line of its own. */
+  .headcell .pick {
+    box-shadow: none;
     color: inherit;
-    cursor: pointer;
     flex: 1;
-    font: inherit;
+    font-weight: inherit;
+    min-height: 0;
     min-width: 0;
     padding: 0;
     text-align: inherit;
@@ -2380,30 +2352,6 @@
   }
   .miss {
     color: var(--warning);
-  }
-  .find {
-    background: var(--soft);
-    border: 0;
-    border-radius: 6px;
-    color: var(--ink);
-    font: inherit;
-    font-size: calc(13px * var(--ui-scale, 1));
-    padding: 3px 8px;
-    width: 100%;
-  }
-  .vpick {
-    background: none;
-    border: 0;
-    color: var(--ink);
-    cursor: pointer;
-    display: flex;
-    flex: 1;
-    font: inherit;
-    font-size: calc(13px * var(--ui-scale, 1));
-    gap: 8px;
-    justify-content: space-between;
-    padding: 2px 0;
-    text-align: left;
   }
   .label {
     color: var(--ink-2);
@@ -2523,35 +2471,31 @@
     color: var(--ink-3);
     padding: 10px 14px;
   }
-  /* The two fields of the row: each a box with its words inside it, the first with its label
-     before what is typed. They share what room the row has, and never give up the room a
-     condition or a value needs: the frame's facts give way before them. */
+  /* The two fields of the row, each drawn as a field by the sheet of the controls. The first
+     is its label: one box with its words inside it, before what is typed. They share what room
+     the row has, and never give up the room a condition or a value needs: the frame's facts
+     give way before them. */
   .where {
     align-items: center;
-    border: 1px solid var(--line);
-    border-radius: 7px;
-    box-sizing: border-box;
-    color: var(--ink-3);
     display: flex;
     flex: 1.3 1 200px;
-    font-size: calc(13px * var(--ui-scale, 1));
     gap: 6px;
-    height: 27px;
     min-width: 170px;
-    padding: 0 4px 0 9px;
     white-space: nowrap;
   }
-  /* The keyboard in a field: marked as every other field is, its edge and a ring in the
-     accent (open decision #232, P12). */
-  .where:focus-within,
-  .search:focus {
-    border-color: var(--accent);
-    outline: 1px solid var(--accent);
+  .where span {
+    color: var(--ink-3);
+  }
+  /* The keyboard in that field is shown on the box's own edge, as on every field (release
+     0.4.1, step 2; open decision #425, point 3): the box is the field, so what is typed in has
+     no edge and no line of its own inside it. */
+  .where:focus-within {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
   }
   .where input {
     background: transparent;
     border: 0;
-    color: var(--ink);
     flex: 1;
     font-size: calc(12.5px * var(--ui-scale, 1));
     min-width: 40px;
@@ -2559,29 +2503,8 @@
     padding: 0;
   }
   .search {
-    background: transparent;
-    border: 1px solid var(--line);
-    border-radius: 7px;
-    box-sizing: border-box;
     flex: 1 1 130px;
-    height: 27px;
     min-width: 64px;
-    outline: none;
-    padding: 0 9px;
-    width: auto;
-  }
-  @media (pointer: coarse) {
-    .where,
-    .search {
-      height: 32px;
-    }
-  }
-  .word:disabled {
-    color: var(--ink-3);
-    cursor: default;
-  }
-  .word:disabled:hover {
-    background: none;
   }
   .said {
     color: var(--ink-2);
@@ -2593,21 +2516,15 @@
   .said.problem {
     color: var(--error);
   }
-  .sort {
-    background: none;
-    border: 0;
-    border-radius: 4px;
+  /* The sign that sorts by a column: a cell of the head too, grey until the column is sorted. */
+  .headcell .sort {
     color: var(--ink-3);
-    cursor: pointer;
     flex: none;
-    font: inherit;
+    min-height: 0;
     padding: 0 3px;
   }
-  .sort.on {
+  .headcell .sort.on {
     color: var(--accent);
-  }
-  .sort:hover {
-    background: var(--soft);
   }
   .cell.match {
     background: var(--tint);
@@ -2660,7 +2577,6 @@
   }
   .card-tools .close {
     font-size: calc(16px * var(--ui-scale, 1));
-    line-height: 1;
   }
   /* The line under the grid: the rows, the statement that keeps them, the columns. */
   .foot {
@@ -2686,12 +2602,9 @@
     color: var(--ink-3);
     margin-left: 12px;
   }
-  /* Columns ▾: the variables of the frame, each shown in the grid or not. */
+  /* Columns ▾: the variables of the frame, each shown in the grid or not. The sheet of the
+     controls draws its box, as it draws a menu's. */
   .columns {
-    background: var(--window);
-    border: 1px solid var(--line-strong);
-    border-radius: 9px;
-    box-shadow: 0 8px 24px rgb(0 0 0 / 16%);
     display: flex;
     flex-direction: column;
     min-height: 0;
@@ -2702,11 +2615,11 @@
     z-index: 30;
   }
   .columns-head {
-    align-items: baseline;
+    align-items: center;
     border-bottom: 1px solid var(--line);
     display: flex;
     gap: 4px;
-    padding: 2px 10px 6px;
+    padding: 0 4px 4px 10px;
   }
   .columns-head .about {
     display: inline;
@@ -2724,10 +2637,7 @@
     cursor: pointer;
     display: flex;
     gap: 8px;
-    padding: 3px 12px;
-  }
-  .columns label:hover {
-    background: var(--soft);
+    padding: 0 12px;
   }
   .columns li {
     align-items: center;
@@ -2738,71 +2648,25 @@
     flex: 1;
     min-width: 0;
   }
-  /* The pin of a column (#390): faint until the column is frozen. */
-  .pin {
-    align-items: center;
-    background: none;
-    border: none;
-    border-radius: 5px;
-    color: var(--ink-3);
-    cursor: pointer;
-    display: flex;
-    flex: none;
-    height: 24px;
-    justify-content: center;
-    opacity: 0.55;
-    padding: 0;
-    width: 24px;
-  }
+  /* The pin of a column (#390): a toolbar sign, drawn in outline until the column is frozen
+     and filled once it is. */
   .pin svg {
     fill: none;
     stroke: currentcolor;
     stroke-linejoin: round;
     stroke-width: 1.2;
   }
-  .pin:hover {
-    background: var(--soft);
-    opacity: 1;
-  }
-  .pin.on {
-    color: var(--accent);
-    opacity: 1;
-  }
-  .pin.on svg {
+  .pin[aria-pressed="true"] svg {
     fill: currentcolor;
   }
-  .pin:focus-visible {
-    opacity: 1;
-    outline: 2px solid var(--accent);
-    outline-offset: -2px;
-  }
-  /* The menu of a column's head (#390). */
+  /* The menu of a column's head (#390): its box and its choice are the sheet's. */
   .head-menu {
-    background: var(--window);
-    border: 1px solid var(--line-strong);
-    border-radius: 9px;
-    box-shadow: 0 8px 24px rgb(0 0 0 / 16%);
     display: flex;
     flex-direction: column;
     min-width: 180px;
     padding: 4px;
     position: fixed;
     z-index: 30;
-  }
-  .head-menu button {
-    background: none;
-    border: none;
-    border-radius: 6px;
-    color: var(--ink);
-    cursor: pointer;
-    font: inherit;
-    padding: 6px 10px;
-    text-align: left;
-  }
-  .head-menu button:hover,
-  .head-menu button:focus-visible {
-    background: var(--soft);
-    outline: none;
   }
   .columns label .about {
     display: inline;
@@ -2820,28 +2684,14 @@
   .dict-tools .find {
     width: 250px;
   }
+  /* Which variables are listed: views, the chosen one with the place's line under it. */
   .chips {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
-  }
-  .chip {
-    background: none;
-    border: 1px solid var(--line-strong);
-    border-radius: 12px;
-    color: var(--ink-2);
-    cursor: pointer;
-    font: inherit;
-    font-size: calc(12.5px * var(--ui-scale, 1));
-    padding: 2px 9px;
+    gap: 2px;
   }
   .chip b {
     font-weight: 600;
-  }
-  .chip[aria-pressed="true"] {
-    background: var(--accent-soft);
-    border-color: color-mix(in srgb, var(--accent) 40%, transparent);
-    color: var(--accent);
   }
   .dict-and-card {
     display: flex;
@@ -2889,15 +2739,13 @@
     text-align: right;
     width: 26px;
   }
+  /* A variable's name, pressed for its card: a cell of the table, as high as its words. The
+     chosen variable is marked by its row, so the name carries no line of its own. */
   .dict .vpick {
-    background: none;
-    border: 0;
-    color: var(--ink);
-    cursor: pointer;
+    box-shadow: none;
     display: block;
-    font: inherit;
+    min-height: 0;
     padding: 0;
-    text-align: left;
   }
   .dict .vn {
     font-size: calc(13.5px * var(--ui-scale, 1));
@@ -2930,7 +2778,7 @@
   .ty {
     background: var(--soft);
     border: 1px solid var(--line);
-    border-radius: 4px;
+    border-radius: var(--corner);
     color: var(--ink-2);
     font-size: calc(12.5px * var(--ui-scale, 1));
     padding: 1px 7px;
@@ -2980,7 +2828,7 @@
   }
   .role {
     background: var(--accent-soft);
-    border-radius: 4px;
+    border-radius: var(--corner);
     color: var(--accent);
     display: inline-block;
     font-size: calc(12.5px * var(--ui-scale, 1));
@@ -2992,7 +2840,7 @@
   /* Suggested kinds: the band over the dictionary, the kind in its column, and the card's box. */
   .sg {
     background: color-mix(in srgb, var(--warning) 22%, var(--window));
-    border-radius: 4px;
+    border-radius: var(--corner);
     color: var(--ink);
     display: inline-block;
     flex: none;
@@ -3032,7 +2880,7 @@
   }
   .suggested {
     border: 1px solid color-mix(in srgb, var(--warning) 55%, var(--line));
-    border-radius: 6px;
+    border-radius: var(--corner);
     margin: 0 14px 4px;
     padding: 8px 10px;
   }
@@ -3050,10 +2898,6 @@
   }
   .suggested p b {
     color: var(--ink);
-  }
-  .suggested .word {
-    align-self: center;
-    margin: 0;
   }
   .suggested .saying {
     margin: 0;
@@ -3075,36 +2919,18 @@
     flex: none;
   }
   .suggested .words input {
-    background: var(--window);
-    border: 1px solid var(--accent);
-    border-radius: 6px;
-    box-sizing: border-box;
-    color: var(--ink);
-    font: inherit;
-    font-size: calc(14px * var(--ui-scale, 1));
-    height: 28px;
     min-width: 0;
-    padding: 0 7px;
     width: 100%;
   }
-  /* An edit: where it begins, its fields, and the statement it writes. */
+  /* An edit: where it begins, its fields, and the statement it writes. What begins one is a
+     cell of the table, as high as its words and in their colour, with the pointer of a place
+     that is typed in. */
   .starts {
-    background: none;
-    border: 0;
-    border-radius: 4px;
     color: inherit;
     cursor: text;
-    font: inherit;
     margin: 0;
+    min-height: 0;
     padding: 0;
-    text-align: left;
-  }
-  .starts:hover {
-    background: var(--soft);
-    box-shadow: 0 0 0 2px var(--soft);
-  }
-  .starts:focus-visible {
-    outline: 2px solid var(--accent);
   }
   .named {
     align-items: baseline;
@@ -3124,20 +2950,11 @@
     display: flex;
     flex-wrap: wrap;
     font-size: calc(13px * var(--ui-scale, 1));
-    gap: 2px;
+    gap: 6px;
     margin: 4px 14px 8px;
-  }
-  .edits .word {
-    align-self: center;
-    color: var(--accent);
-    margin: 0;
   }
   .edit {
     margin: 6px 14px 10px;
-  }
-  .edit .word {
-    align-self: center;
-    margin: 0;
   }
   .edit h4 {
     margin-left: 0;
@@ -3166,20 +2983,7 @@
   }
   .edit input[type="text"],
   .edit select {
-    background: var(--window);
-    border: 1px solid var(--accent);
-    border-radius: 6px;
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
-    box-sizing: border-box;
-    color: var(--ink);
-    font-size: calc(14px * var(--ui-scale, 1));
-    height: 30px;
-    padding: 0 8px;
     width: 100%;
-  }
-  .edit input[type="text"]:not(.mono),
-  .edit select:not(.mono) {
-    font-family: inherit;
   }
   .edit .coded {
     align-items: center;
@@ -3220,7 +3024,7 @@
   .writes {
     background: var(--soft);
     border: 1px solid var(--line);
-    border-radius: 6px;
+    border-radius: var(--corner);
     font-size: calc(12.5px * var(--ui-scale, 1));
     margin: 0;
     overflow-wrap: anywhere;
@@ -3233,20 +3037,6 @@
     flex-wrap: wrap;
     gap: 6px;
     margin: 8px 0 6px;
-  }
-  .word.edged.main {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: var(--window);
-  }
-  .word.edged.main:hover:not(:disabled) {
-    background: var(--accent);
-    filter: brightness(1.08);
-  }
-  .word.edged.main:disabled {
-    background: none;
-    border-color: var(--line-strong);
-    color: var(--ink-3);
   }
   .sketch {
     display: block;
@@ -3267,10 +3057,9 @@
     font-size: calc(12.5px * var(--ui-scale, 1));
     margin: 2px 0;
   }
+  /* A line of the script, gone to when pressed: a link, its number in the code's letters. */
   .line-link {
-    color: var(--accent);
     font-family: "JetBrains Mono", monospace;
-    padding: 0;
   }
   /* The numbers, as tiles: three to a row. */
   .stats[data-testid="variable-statistics"] tbody {
@@ -3280,7 +3069,7 @@
   }
   .stats[data-testid="variable-statistics"] tr {
     border: 1px solid var(--line);
-    border-radius: 6px;
+    border-radius: var(--corner);
     display: flex;
     flex-direction: column;
     padding: 5px 8px;

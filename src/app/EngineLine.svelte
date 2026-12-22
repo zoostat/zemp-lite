@@ -20,7 +20,9 @@
         <span class="mono" data-testid="engine-said">{workspace.engineRefusal}</span>
       {/if}
     </span>
-    <button onclick={() => void workspace.moveEngine()}>Move to Zeff {workspace.carried}</button>
+    <button data-kind="tool" onclick={() => void workspace.moveEngine()}
+      >Move to Zeff {workspace.carried}</button
+    >
   </p>
 {:else if workspace.movedFrom !== null}
   <p class="engine-line moved" role="note" aria-live="polite" data-testid="engine-line">
@@ -28,7 +30,7 @@
       >This project now names Zeff {workspace.carried}; it named {workspace.movedFrom}. Run it to
       see its results on this engine.</span
     >
-    <button onclick={() => (workspace.movedFrom = null)}>Close</button>
+    <button data-kind="tool" onclick={() => (workspace.movedFrom = null)}>Close</button>
   </p>
 {/if}
 
@@ -47,16 +49,5 @@
   .engine-line.moved {
     background: var(--soft);
     color: var(--ink);
-  }
-  button {
-    background: none;
-    border: 1px solid currentColor;
-    border-radius: 6px;
-    color: inherit;
-    flex: none;
-    padding: 2px 10px;
-  }
-  button:hover {
-    background: var(--window);
   }
 </style>

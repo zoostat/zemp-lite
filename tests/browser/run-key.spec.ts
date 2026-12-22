@@ -298,20 +298,21 @@ for (const theme of ["light", "dark"] as const) {
       afterText: true,
       inWindow: true,
     });
-    // In the accent, in an outlined box.
+    // Quiet, like every toolbar button (from release 0.4.1, step 2: open decision #425; until
+    // then in the accent, in an outlined box): the small print's grey, and no box round it.
     const drawn = await key(page).evaluate((button) => {
       const probe = document.createElement("i");
-      probe.style.color = "var(--accent)";
+      probe.style.color = "var(--ink-3)";
       document.body.append(probe);
-      const accent = getComputedStyle(probe).color;
+      const quiet = getComputedStyle(probe).color;
       probe.remove();
       const style = getComputedStyle(button);
       return {
-        accent: style.color === accent,
-        outlined: style.borderTopWidth === "1px" && style.borderTopColor === accent,
+        quiet: style.color === quiet,
+        boxed: style.borderTopStyle !== "none" && style.borderTopColor !== "rgba(0, 0, 0, 0)",
       };
     });
-    expect(drawn).toEqual({ accent: true, outlined: true });
+    expect(drawn).toEqual({ quiet: true, boxed: false });
     // With the notes hidden the key is at the right end of the script itself.
     await press(
       page

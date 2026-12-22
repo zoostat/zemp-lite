@@ -85,6 +85,7 @@
       <!-- Named apart from the top bar's Run, which runs the script. -->
       <button
         class="run"
+        data-kind="tool"
         aria-label="Run the example"
         title="Run the example · ⌘↵ in its statements (Ctrl in place of ⌘ on Windows and Linux)"
         disabled={going}
@@ -92,6 +93,7 @@
       >
       <button
         class="reset"
+        data-kind="tool"
         aria-label="Reset the example"
         title="Put back the statements of the page, and run them"
         disabled={going || !changed(item.held)}
@@ -99,6 +101,7 @@
       >
       <button
         class="copy"
+        data-kind="tool"
         title="Put these statements into the open script, at the cursor"
         onclick={() => void page.copy(item)}>Copy to script</button
       >
@@ -106,6 +109,7 @@
            (release 0.3.1, step 11b; open decision #245). -->
       <button
         class="try"
+        data-kind="tool"
         title="Put the example's last statement in the console below, to change and run in your project; what it needs from the statements above it is run there first"
         onclick={() => page.try(item)}>Try in the console</button
       >
@@ -125,6 +129,7 @@
         tabindex="0"
         data-testid="example-output">{#each part.lines as line, at (at)}{#if at > 0}{BREAK}{/if}{#each saidOf(line) as piece, index (index)}{#if piece.kind === "code"}<button
                 class="mono coded"
+                data-kind="link"
                 title="Open the page of {piece.code}"
                 onclick={() => oncode(piece.code)}>{piece.code}</button
               >{:else}{piece.text}{/if}{/each}{/each}</pre>
@@ -159,7 +164,7 @@
   .example {
     background: var(--soft);
     border: 1px solid var(--line);
-    border-radius: 8px;
+    border-radius: var(--corner);
     font-size: calc(var(--code-size, 14px) - 1px);
     line-height: 1.55;
     margin: 0 0 0.7em;
@@ -206,10 +211,6 @@
     white-space: pre;
     width: 100%;
   }
-  textarea:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
-  }
   textarea::selection {
     background: color-mix(in srgb, var(--accent) 28%, transparent);
     color: transparent;
@@ -218,6 +219,8 @@
     color: var(--ink-3);
     user-select: none;
   }
+  /* The example's buttons are toolbar buttons, drawn by the sheet of the controls (release
+     0.4.1, step 2; open decision #425), and a code in what it printed is a link. */
   .bar {
     align-items: center;
     display: flex;
@@ -227,34 +230,6 @@
     line-height: 1.4;
     margin: 8px 0 2px;
   }
-  .bar button {
-    background: var(--window);
-    border: 1px solid var(--line-strong);
-    border-radius: 6px;
-    color: var(--ink);
-    cursor: pointer;
-    font: inherit;
-    padding: 2px 10px;
-  }
-  /* Outlined: the one filled button of the app is the top bar's Run, of the script. */
-  .bar button.run {
-    border-color: var(--accent);
-    color: var(--accent);
-    font-weight: 600;
-  }
-  /* A button that cannot be pressed is quieter, and still read at 4.5 to 1. */
-  .bar button:disabled {
-    border-color: var(--line-strong);
-    color: var(--ink-3);
-    cursor: default;
-    font-weight: 400;
-  }
-  .bar button:focus-visible,
-  .out:focus-visible,
-  .coded:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 1px;
-  }
   .status {
     color: var(--ink-2);
   }
@@ -263,24 +238,11 @@
     margin-top: 6px;
     overflow-x: auto;
   }
-  button.coded {
-    background: none;
-    border: 0;
-    border-bottom: 1px dotted currentColor;
-    color: var(--accent);
-    cursor: pointer;
-    font-size: inherit;
-    line-height: inherit;
-    padding: 0;
-  }
-  button.coded:hover {
-    text-decoration: underline;
-  }
   .frame {
     /* The ground is the figure's own, set on the element: white for a theme of print. */
     background: #ffffff;
     border: 1px solid var(--line);
-    border-radius: 8px;
+    border-radius: var(--corner);
     margin-top: 8px;
     max-width: 100%;
     overflow: hidden;

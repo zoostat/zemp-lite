@@ -140,14 +140,13 @@
     /* The ground is the figure's own, set on the element: white for a theme of print. */
     background: #ffffff;
     border: 1px solid var(--line);
-    border-radius: 8px;
+    border-radius: var(--corner);
     overflow: hidden;
     position: relative;
   }
   /* A page of a journal is shown as a sheet of paper. */
   .frame.page {
-    border-radius: 2px;
-    box-shadow: 0 1px 6px rgba(0, 0, 0, 0.12);
+    border-radius: 0;
   }
   img {
     display: block;
@@ -157,7 +156,7 @@
   .drawing,
   .problem {
     background: color-mix(in srgb, #ffffff 85%, transparent);
-    border-radius: 6px;
+    border-radius: var(--corner);
     font-size: calc(12.5px * var(--ui-scale, 1));
     margin: 0;
     padding: 2px 8px;

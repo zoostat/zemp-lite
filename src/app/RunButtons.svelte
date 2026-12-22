@@ -3,7 +3,10 @@
   // window, which reads Stop while the engine runs. From release 0.3.2, step 8 (open decision
   // #263) they stand at the right end of Script's row, and Run alone at the end of Paper's,
   // and no longer in the top bar. Run names the keys that run the whole script, ⌘⇧↵: in
-  // Script ⌘↵ runs the statement at the cursor.
+  // Script ⌘↵ runs the statement at the cursor. From release 0.4.1, step 2 (open decision
+  // #425, point 1) Check is a toolbar button, and Run is filled only while there is something
+  // to run: once the script and its results agree it is a quiet button in a hairline box.
+  import { footedOf, footRun, toRun } from "./foot";
   import { isMac } from "./mac";
   import type { Workspace } from "./workspace-state.svelte";
 
@@ -17,11 +20,12 @@
   } = $props();
 
   const mac = isMac();
+  const needed = $derived(toRun(footRun(footedOf(workspace)).state));
 </script>
 
 {#if check}
   <button
-    class="outlined"
+    data-kind="tool"
     onclick={() => void workspace.check()}
     title="Check the script as Zeff does before it runs it; nothing is run"
     disabled={workspace.running || !workspace.ready}>Check</button
@@ -30,13 +34,14 @@
 {#if workspace.running && workspace.status !== "checking"}
   <!-- While the engine runs, Run reads Stop: what has finished is kept (the design, 7.8). -->
   <button
-    class="outlined filled"
+    data-kind="filled"
     onclick={() => workspace.cancel()}
     title="Stop the run; what has finished is kept">Stop</button
   >
 {:else}
   <button
-    class="outlined filled"
+    data-kind={needed ? "filled" : "form"}
+    data-testid="run"
     onclick={() => void workspace.run()}
     aria-label="Run"
     title="Run the script · ⌘⇧↵ (Ctrl in place of ⌘ on Windows and Linux)"
@@ -47,54 +52,9 @@
 {/if}
 
 <style>
-  .outlined {
-    align-items: center;
-    background: var(--window);
-    border: 1px solid var(--line-strong);
-    border-radius: 8px;
-    color: var(--ink);
-    cursor: pointer;
-    display: inline-flex;
-    flex: none;
-    font: inherit;
-    font-weight: 700;
-    gap: 7px;
-    height: 28px;
-    padding: 0 12px;
-    white-space: nowrap;
-  }
-  .outlined:hover:not(:disabled) {
-    border-color: var(--accent);
-  }
-  .outlined:disabled {
-    color: var(--ink-3);
-    cursor: default;
-  }
-  .outlined:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 1px;
-  }
-  .filled {
-    background: var(--button);
-    border-color: var(--button);
-    color: var(--button-ink);
-  }
-  .filled kbd {
+  kbd {
     font-size: calc(12.5px * var(--ui-scale, 1));
     font-weight: 400;
     opacity: 0.85;
-  }
-  .filled:hover:not(:disabled) {
-    background: var(--accent-hover);
-    border-color: var(--accent-hover);
-  }
-  .filled:disabled {
-    color: var(--button-ink);
-    opacity: 0.55;
-  }
-  @media (pointer: coarse) {
-    .outlined {
-      height: 32px;
-    }
   }
 </style>

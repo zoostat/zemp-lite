@@ -32,6 +32,7 @@
       <li class:sub={section.level === 2} class:on={section.line === current}>
         <button
           class="go"
+          data-kind="row"
           aria-current={section.line === current ? "location" : undefined}
           title="Go to line {section.line}"
           onclick={() => ongo(section)}
@@ -41,6 +42,8 @@
         </button>
         <button
           class="run"
+          data-kind="tool"
+          data-sign
           aria-label="Run section {section.title}"
           title="Run this section: its statements, with what they need"
           disabled={running}
@@ -65,37 +68,22 @@
   }
   li {
     align-items: center;
-    border-radius: 7px;
     display: flex;
   }
-  li:hover {
-    background: var(--line);
-  }
-  li.on {
-    background: var(--accent-soft);
-  }
+  /* A section is a row of the list and its run a toolbar sign: the sheet of the controls
+     draws both, the section the cursor is in by a line at its left (release 0.4.1, step 2;
+     open decision #425). What is here lays the row out. */
   .go {
     align-items: baseline;
-    background: none;
-    border: 0;
-    border-radius: 7px;
-    color: var(--ink);
-    cursor: pointer;
     display: flex;
     flex: 1;
-    font: inherit;
     gap: 8px;
     min-width: 0;
     padding: 5px 8px;
-    text-align: left;
   }
   li.sub .go {
     color: var(--ink-2);
     padding-left: 24px;
-  }
-  li.on .go {
-    color: var(--accent);
-    font-weight: 600;
   }
   .title {
     overflow: hidden;
@@ -108,27 +96,13 @@
     font-size: calc(12.5px * var(--ui-scale, 1));
     font-weight: 400;
   }
+  /* The run of a section is shown while the pointer is on its row or the keys are on it. */
   .run {
-    background: none;
-    border: 0;
-    border-radius: 6px;
-    color: var(--accent);
-    cursor: pointer;
-    flex: none;
     font-size: calc(12.5px * var(--ui-scale, 1));
     opacity: 0;
-    padding: 4px 9px;
   }
   li:hover .run,
   .run:focus-visible {
     opacity: 1;
-  }
-  .run:disabled {
-    color: var(--ink-3);
-    cursor: default;
-  }
-  .go:focus-visible,
-  .run:focus-visible {
-    outline: 2px solid var(--accent);
   }
 </style>

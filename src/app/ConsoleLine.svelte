@@ -12,7 +12,7 @@
   // Until 0.3.2 the foot was a line of words: "in sync" after a dot, the run, its warnings, a
   // sentence on the browser's storage, "done". What each part says is `foot.ts`'s.
   import { closing } from "../theme/brackets.svelte";
-  import { drawnStatus, footCount, footExport, footRun, type Footed } from "./foot";
+  import { drawnStatus, footCount, footExport, footedOf, footRun, type Footed } from "./foot";
   import { isMac } from "./mac";
   import { narrowed, onOneLine } from "./ranlist";
   import { typedIn } from "./pairs";
@@ -25,18 +25,7 @@
   const mac = isMac();
   // How the page stands to its last run. The engine is also busy while a document is set or
   // a file saved, which is no run: then the status says what it does, and the run is at rest.
-  const footed = $derived<Footed>({
-    run: workspace.lastRun,
-    running:
-      workspace.running &&
-      (workspace.status === "checking" ||
-        workspace.status === "running" ||
-        workspace.lastRun?.state === "running"),
-    checking: workspace.status === "checking",
-    edited: workspace.edited,
-    refusal: workspace.refusedErrors > 0 ? workspace.refusedRun : null,
-    checked: workspace.checkedSummary,
-  });
+  const footed = $derived<Footed>(footedOf(workspace));
   const run = $derived(footRun(footed));
   // The errors and warnings on the script's lines, counted (open decision #377, rule 7).
   const count = $derived(footCount(workspace.problemCount, footed.running));
@@ -289,6 +278,8 @@
       <span class="prompt mono" aria-hidden="true">›</span>
       <input
         class="mono"
+        data-kind="field"
+        data-fit
         bind:this={box}
         bind:value={typing}
         onkeydown={key}
@@ -321,6 +312,8 @@
     {:else}
       <button
         class="part run {run.light}"
+        data-kind="tool"
+        data-fit
         data-testid="foot-run"
         data-state={run.state}
         aria-haspopup="dialog"
@@ -335,6 +328,8 @@
       <!-- Edited since the run: the results are out of date, and Run is beside the words. -->
       <button
         class="part act"
+        data-kind="tool"
+        data-fit
         data-testid="foot-rerun"
         aria-label="Run the script"
         disabled={!workspace.ready}
@@ -347,6 +342,8 @@
       <!-- Pressed, or F8 from any place: the next error or warning in turn, opened in Script. -->
       <button
         class="part {count.kind === 'error' ? 'error' : 'warned'}"
+        data-kind="tool"
+        data-fit
         data-testid="foot-count"
         title="Open the next error or warning in turn, in Script · F8 (⇧F8 the one before)"
         onclick={() => void workspace.nextProblem()}>{count.words} ›</button
@@ -364,7 +361,11 @@
     {#if kept !== null}
       <span class="part kept" data-testid="reminder" title={workspace.reminder}>
         <span class:amber={kept.amber} data-testid="exported">{kept.words}</span>
-        <button class="export" onclick={() => void workspace.exportProject()}>Export project</button
+        <button
+          class="export"
+          data-kind="tool"
+          data-fit
+          onclick={() => void workspace.exportProject()}>Export project</button
         >
       </span>
     {/if}
@@ -456,21 +457,13 @@
   .part:first-child {
     border-left: 0;
   }
-  button.part,
+  /* A part that is pressed (the run, Run beside it, the count, the export) is a toolbar button
+     as high as the bar, drawn by the sheet of the controls (release 0.4.1, step 2; open
+     decision #425): no ground until the pointer is on it. Its words are the bar's, a shade
+     quieter than a toolbar's. */
+  button.part:not(:disabled, .warned, .error),
   .export {
-    background: none;
-    border-radius: 0;
-    color: inherit;
-    cursor: pointer;
-    font: inherit;
-  }
-  button.part:hover:not(:disabled) {
-    background: var(--soft);
-  }
-  button.part:focus-visible,
-  .export:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: -2px;
+    color: var(--ink-2);
   }
   /* The console: about a quarter of the bar, and never less than a statement needs. */
   .console {
@@ -483,22 +476,20 @@
     color: var(--accent);
     font-weight: 700;
   }
+  /* The console's line is not a boxed field. The keyboard on it is marked as on every other
+     control, by a 2 px line on its own edge (the sheet of the controls); the line has a little
+     room at each end, taken back by its margins, so that the mark never touches the words
+     and is never cut by the foot (open decision #232, P11). */
   input {
     background: transparent;
     border: 0;
+    border-radius: var(--corner);
     color: var(--ink);
     flex: 1 1 0;
     font-size: calc(12.5px * var(--ui-scale, 1));
+    margin: 0 -4px;
     min-width: 0;
-    outline: none;
-    padding: 0;
-  }
-  /* The keyboard on the field: the field marked as every other one is, its ring drawn just
-     outside the words, so that it is never cut by the foot (open decision #232, P11). */
-  input:focus-visible {
-    border-radius: 4px;
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
+    padding: 0 4px;
   }
   input::placeholder {
     color: var(--ink-3);
@@ -552,38 +543,28 @@
       animation: none;
     }
   }
-  /* Run, beside a script edited since its run. */
-  .part.act {
-    background: var(--accent-soft);
-    color: var(--accent);
-    font-weight: 700;
-  }
-  button.part.act:hover:not(:disabled) {
-    background: var(--accent-soft);
-    text-decoration: underline;
-  }
+  /* Run, beside a script edited since its run: a toolbar button like the others. */
   .act kbd {
     font-size: calc(12.5px * var(--ui-scale, 1));
     font-weight: 400;
   }
-  /* The run's warnings and its error: buttons that go to the line. */
-  .part.warned {
+  /* The count of errors and warnings, which goes to the next of them: in the colour of its
+     state, on that state's soft ground, which gives way to the pointer's ground as every
+     toolbar button's does (the two grounds are written so that they never outweigh the
+     sheet's rule for the pointer). */
+  :where(.part).warned {
     background: var(--warning-soft);
+  }
+  :where(.part).error {
+    background: var(--error-soft);
+  }
+  .part.warned {
     color: var(--warning);
     font-weight: 700;
   }
   .part.error {
-    background: var(--error-soft);
     color: var(--error);
     font-weight: 700;
-  }
-  button.part.warned:hover:not(:disabled) {
-    background: var(--warning-soft);
-    text-decoration: underline;
-  }
-  button.part.error:hover:not(:disabled) {
-    background: var(--error-soft);
-    text-decoration: underline;
   }
   /* Space, which takes what room there is; what was last done is said in it, quietly, and
      cut short where it is long, its whole in its title. */
@@ -607,19 +588,11 @@
   }
   /* The export: a word or two on the project's keeping, and the one thing to press. */
   .kept {
-    gap: 8px;
+    gap: 4px;
+    padding-right: 4px;
   }
   .kept .amber {
     color: var(--warning);
-  }
-  .kept .export {
-    border: 0;
-    color: var(--accent);
-    font-weight: 700;
-    padding: 0;
-  }
-  .export:hover {
-    text-decoration: underline;
   }
   .engine {
     color: var(--ink-2);

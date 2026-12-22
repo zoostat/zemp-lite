@@ -266,7 +266,7 @@
         {#each sections as section (section.line)}
           <li class:entry={section.entry}>
             <button
-              class:on={section.line === inView}
+              data-kind="row"
               aria-current={section.line === inView ? "location" : undefined}
               onclick={() => goTo(section.line)}><Named text={section.title} /></button
             >
@@ -284,6 +284,7 @@
             <li>
               <button
                 class="mono"
+                data-kind="link"
                 title="Open the page of {name}"
                 onclick={() => void workspace.showHelp(name)}>{name}</button
               >
@@ -303,6 +304,8 @@
   <div class="nav" role="group" aria-label="Moving through Help">
     <button
       class="step"
+      data-kind="tool"
+      data-sign
       aria-label="Back"
       title={earlier === null ? "Back" : `Back: ${called(earlier, workspace.helpIndex)}`}
       disabled={earlier === null}
@@ -312,6 +315,8 @@
     </button>
     <button
       class="step"
+      data-kind="tool"
+      data-sign
       aria-label="Forward"
       title={later === null ? "Forward" : `Forward: ${called(later, workspace.helpIndex)}`}
       disabled={later === null}
@@ -321,7 +326,7 @@
     </button>
     <button
       class="step home"
-      class:on={atHome}
+      data-kind="view"
       aria-current={atHome ? "page" : undefined}
       title="Home: where Help starts"
       onclick={() => void workspace.showHelpHome()}
@@ -342,6 +347,7 @@
             {#if step.to !== null}
               <button
                 class:mono={step.name}
+                data-kind="link"
                 onclick={() => step.to !== null && void workspace.showHelpStop(step.to)}
                 ><Named text={step.label} /></button
               >
@@ -373,7 +379,7 @@
             <!-- The page of a code that Explain opened links back to the line that raised it
                  (release 0.3.1, step 6b; open decision #245). -->
             <p class="raised" data-testid="help-raised">
-              <button onclick={() => void workspace.backToRaised()}
+              <button data-kind="tool" onclick={() => void workspace.backToRaised()}
                 >Back to line {raised.line} of {raised.path.split("/").at(-1)}</button
               >{raisedBy}
             </p>
@@ -474,27 +480,6 @@
     color: var(--ink-3);
     padding: 0 6px;
   }
-  .trail button {
-    background: none;
-    border: 0;
-    border-radius: 5px;
-    color: var(--accent);
-    cursor: pointer;
-    display: inline;
-    font: inherit;
-    padding: 1px 3px;
-    width: auto;
-  }
-  .trail button.mono,
-  .trail .here.mono {
-    font-family: "JetBrains Mono", ui-monospace, Menlo, monospace;
-  }
-  .trail button:hover {
-    text-decoration: underline;
-  }
-  .trail button:focus-visible {
-    outline: 2px solid var(--accent);
-  }
   .trail .here {
     color: var(--ink);
     font-weight: 600;
@@ -508,22 +493,8 @@
     flex: none;
     gap: 2px;
   }
-  .step {
-    align-items: center;
-    background: none;
-    border: 1px solid transparent;
-    border-radius: 7px;
-    color: var(--ink-2);
-    cursor: pointer;
-    display: inline-flex;
-    font: inherit;
-    font-size: calc(13px * var(--ui-scale, 1));
-    gap: 6px;
-    height: 28px;
-    justify-content: center;
-    padding: 0;
-    width: 30px;
-  }
+  /* Back, Forward and Home are drawn by the sheet of the controls (release 0.4.1, step 2;
+     open decision #425): two toolbar signs, and a view marked while Home is the page open. */
   .step svg {
     fill: none;
     height: 16px;
@@ -532,31 +503,6 @@
     stroke-linejoin: round;
     stroke-width: 1.7;
     width: 16px;
-  }
-  .step:hover:not(:disabled) {
-    background: var(--soft);
-  }
-  .step:focus-visible {
-    outline: 2px solid var(--accent);
-  }
-  /* Greyed where there is nowhere to go: an arrow with no word, fainter than any text is set. */
-  .step:disabled {
-    color: var(--ink-3);
-    cursor: default;
-  }
-  .step:disabled svg {
-    opacity: 0.45;
-  }
-  .step.home {
-    border-color: var(--line-strong);
-    padding: 0 10px 0 8px;
-    width: auto;
-  }
-  .step.home.on {
-    background: var(--accent-soft);
-    border-color: transparent;
-    color: var(--accent);
-    font-weight: 600;
   }
   .page {
     flex: 1;
@@ -587,18 +533,6 @@
     color: var(--ink-2);
     margin: 0 0 14px;
   }
-  .raised button {
-    background: none;
-    border: 0;
-    border-radius: 4px;
-    color: var(--accent);
-    font: inherit;
-    font-weight: 600;
-    padding: 0;
-  }
-  .raised button:hover {
-    text-decoration: underline;
-  }
   .otp {
     font-size: calc(13px * var(--ui-scale, 1));
   }
@@ -624,7 +558,7 @@
     font-weight: 600;
     margin: 0 0 6px;
   }
-  /* See also: the names the page gives, each a small link in the code's face. */
+  /* See also: the names the page gives, each a link in the code's face. */
   .also {
     font-size: calc(13px * var(--ui-scale, 1));
     margin: 20px 0 0;
@@ -637,54 +571,22 @@
     margin: 0;
     padding: 0 2px 2px 0;
   }
-  .also button {
-    background: none;
-    border: 1px solid var(--line-strong);
-    border-radius: 6px;
-    color: var(--accent);
-    cursor: pointer;
-    font-size: calc(12.5px * var(--ui-scale, 1));
-    padding: 2px 7px;
-  }
-  .also button:hover {
-    background: var(--accent-soft);
-  }
-  .also button:focus-visible {
-    outline: 2px solid var(--accent);
-  }
   .outline {
     border-left: 1px solid var(--line-strong);
     list-style: none;
     margin: 0;
     padding: 0;
   }
+  /* A section of the page is a row of the list: the one in view has the sheet's line at its
+     left, which lies over the list's own hairline. */
   .outline button {
-    background: none;
-    border: 0;
-    border-left: 2px solid transparent;
-    color: var(--ink-2);
-    cursor: pointer;
-    display: block;
-    font: inherit;
+    align-items: center;
+    display: flex;
     margin-left: -1px;
     padding: 3px 8px 3px 12px;
-    text-align: left;
     width: 100%;
   }
-  .outline button:hover {
-    color: var(--accent);
-  }
-  .outline button:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: -2px;
-  }
   .outline .entry button {
-    color: var(--ink);
-    font-weight: 600;
-  }
-  .outline .on {
-    border-left-color: var(--accent);
-    color: var(--accent);
     font-weight: 600;
   }
 </style>

@@ -135,6 +135,43 @@ export function footRun(input: Footed): FootRun {
   return { state: "in sync", light: "green", ...sentence };
 }
 
+/**
+ * Whether there is something for **Run** to run (release 0.4.1, step 2; open decision #425,
+ * point 1): the script has not been run yet, has been edited since its run, or its run did not
+ * reach its end. Run is the filled button of the window then; once the script and its results
+ * agree it is a quiet button in a hairline box, which runs the script again all the same.
+ */
+export function toRun(state: Standing): boolean {
+  return state !== "in sync";
+}
+
+/** What a workspace says of its run, from which the bar and **Run** are made. */
+export interface Standings {
+  lastRun: Run | null;
+  running: boolean;
+  status: string;
+  edited: boolean;
+  refusedErrors: number;
+  refusedRun: Run | null;
+  checkedSummary: string | null;
+}
+
+/** What the bar is made from, as a workspace has it now. */
+export function footedOf(workspace: Standings): Footed {
+  return {
+    run: workspace.lastRun,
+    running:
+      workspace.running &&
+      (workspace.status === "checking" ||
+        workspace.status === "running" ||
+        workspace.lastRun?.state === "running"),
+    checking: workspace.status === "checking",
+    edited: workspace.edited,
+    refusal: workspace.refusedErrors > 0 ? workspace.refusedRun : null,
+    checked: workspace.checkedSummary,
+  };
+}
+
 /** Where a button of the bar goes: a line of a script, with the words the button says. */
 export interface FootLink {
   words: string;

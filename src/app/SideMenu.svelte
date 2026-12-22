@@ -95,6 +95,8 @@
 {#snippet entry(place: Keyed)}
   <button
     class:on={shown === place}
+    data-kind="view"
+    data-edge
     aria-label={NAMES[place]}
     aria-current={shown === place ? "page" : undefined}
     aria-describedby="side-{place}"
@@ -127,6 +129,8 @@
        from the places of the work. -->
   <button
     class:on={workspace.views.active === SETTINGS}
+    data-kind="view"
+    data-edge
     aria-label="Settings"
     aria-current={workspace.views.active === SETTINGS ? "page" : undefined}
     aria-describedby="side-settings"
@@ -145,7 +149,13 @@
       <kbd>{mac ? "⌘," : "Ctrl ,"}</kbd></span
     >
   </button>
-  <button aria-label="All projects" aria-describedby="side-projects" onclick={onclose}>
+  <button
+    data-kind="view"
+    data-edge
+    aria-label="All projects"
+    aria-describedby="side-projects"
+    onclick={onclose}
+  >
     {@render icon("projects")}
     <span class="tip" role="tooltip" id="side-projects"
       ><b>All projects</b>back to the projects of this browser</span
@@ -168,13 +178,13 @@
     width: 52px;
     z-index: 8;
   }
+  /* An entry is a view (the sheet of the controls; release 0.4.1, step 2; open decision
+     #425): grey until the pointer is on it, a square of its own size, and the place shown
+     marked not by the sheet's line under it but by a line at the window's edge, in the
+     place's colour, as its sign is. */
   button {
-    background: transparent;
-    border: 0;
-    border-radius: 10px;
-    color: var(--ink-3);
+    border-radius: var(--corner);
     display: grid;
-    flex: none;
     height: 38px;
     padding: 0;
     place-items: center;
@@ -190,29 +200,20 @@
     stroke-width: 1.7;
     width: 21px;
   }
-  button:hover,
-  button:focus-visible {
-    background: var(--soft);
-    color: var(--ink);
+  button.on,
+  button.on:hover {
+    background: transparent;
+    box-shadow: none;
+    color: var(--pc);
   }
-  button:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: -2px;
-  }
-  button.on {
-    background: var(--accent-soft);
-    color: var(--accent);
-  }
-  /* The place shown: a bar at the window's edge. */
   button.on::before {
-    background: var(--accent);
-    border-radius: 0 3px 3px 0;
-    bottom: 9px;
+    background: var(--pc);
+    bottom: 6px;
     content: "";
     left: -7px;
     position: absolute;
-    top: 9px;
-    width: 3px;
+    top: 6px;
+    width: 2px;
   }
   .rule {
     background: var(--line);
@@ -228,10 +229,11 @@
      when the keyboard is on it. */
   .tip {
     background: var(--ink);
-    border-radius: 8px;
-    box-shadow: 0 16px 48px -16px rgb(0 0 0 / 40%);
+    border-radius: var(--corner);
+    box-shadow: var(--menu-shadow);
     color: var(--window);
     font-size: calc(12.5px * var(--ui-scale, 1));
+    font-weight: 400;
     left: 46px;
     line-height: 1.35;
     padding: 6px 10px;

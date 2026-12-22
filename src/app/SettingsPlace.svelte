@@ -214,6 +214,7 @@
       {#each GROUPS as group (group.id)}
         <a
           href="#{group.id}"
+          data-kind="row"
           class:on={inView === group.id}
           aria-current={inView === group.id ? "true" : undefined}
           onclick={(event) => {
@@ -245,7 +246,11 @@
             </div>
             <div class="segments" role="radiogroup" aria-labelledby="set-theme">
               {#each THEMES as one (one.value)}
-                <label class:on={theme.choice === one.value}>
+                <label
+                  data-kind="view"
+                  class:on={theme.choice === one.value}
+                  data-on={theme.choice === one.value ? "" : undefined}
+                >
                   <input
                     type="radio"
                     name="theme"
@@ -265,6 +270,7 @@
             </div>
             <div class="sizes" role="group" aria-labelledby="set-code-size">
               <button
+                data-kind="form"
                 aria-label="Smaller code text"
                 disabled={codeSize.px <= CODE_SIZES[0]}
                 onclick={codeSmaller}>A−</button
@@ -273,6 +279,7 @@
                 >{codeSize.px}</output
               >
               <button
+                data-kind="form"
                 aria-label="Larger code text"
                 disabled={codeSize.px >= (CODE_SIZES.at(-1) ?? 22)}
                 onclick={codeLarger}>A+</button
@@ -289,7 +296,11 @@
             </div>
             <div class="segments" role="radiogroup" aria-labelledby="set-text-size">
               {#each TEXT as one (one.value)}
-                <label class:on={textSize.size === one.value}>
+                <label
+                  data-kind="view"
+                  class:on={textSize.size === one.value}
+                  data-on={textSize.size === one.value ? "" : undefined}
+                >
                   <input
                     type="radio"
                     name="text-size"
@@ -331,6 +342,7 @@
             </div>
             <button
               class="toggle"
+              data-kind="switch"
               role="switch"
               aria-checked={closing.on}
               aria-labelledby="set-brackets"
@@ -354,7 +366,10 @@
               </p>
             </div>
             <div class="segments" role="radiogroup" aria-labelledby="set-after-run">
-              <label class:on={!editing.stay}
+              <label
+                data-kind="view"
+                class:on={!editing.stay}
+                data-on={!editing.stay ? "" : undefined}
                 ><input
                   type="radio"
                   name="after-run"
@@ -362,7 +377,10 @@
                   onchange={() => chooseEditing("stay", false)}
                 />Move on</label
               >
-              <label class:on={editing.stay}
+              <label
+                data-kind="view"
+                class:on={editing.stay}
+                data-on={editing.stay ? "" : undefined}
                 ><input
                   type="radio"
                   name="after-run"
@@ -378,7 +396,10 @@
               <p>The list of names. At once after a dot, either way.</p>
             </div>
             <div class="segments" role="radiogroup" aria-labelledby="set-completion">
-              <label class:on={!editing.onKey}
+              <label
+                data-kind="view"
+                class:on={!editing.onKey}
+                data-on={!editing.onKey ? "" : undefined}
                 ><input
                   type="radio"
                   name="completion"
@@ -386,7 +407,10 @@
                   onchange={() => chooseEditing("onKey", false)}
                 />After two letters</label
               >
-              <label class:on={editing.onKey}
+              <label
+                data-kind="view"
+                class:on={editing.onKey}
+                data-on={editing.onKey ? "" : undefined}
                 ><input
                   type="radio"
                   name="completion"
@@ -403,6 +427,7 @@
             </div>
             <button
               class="toggle"
+              data-kind="switch"
               role="switch"
               aria-checked={editing.runKey}
               aria-labelledby="set-run-key"
@@ -420,6 +445,7 @@
             </div>
             <button
               class="toggle"
+              data-kind="switch"
               role="switch"
               aria-checked={editing.wrap}
               aria-labelledby="set-paper-wrap"
@@ -439,6 +465,7 @@
             </div>
             <button
               class="toggle"
+              data-kind="switch"
               role="switch"
               aria-checked={editing.spelling}
               aria-labelledby="set-paper-spelling"
@@ -465,7 +492,7 @@
           </dl>
           <p class="more">
             <button
-              class="link"
+              data-kind="link"
               onclick={() =>
                 void workspace.showHelpStop({ kind: "using", page: "keyboard-shortcuts" })}
               >Every key, in Help: Keyboard shortcuts ›</button
@@ -526,7 +553,7 @@
               {#if said !== ""}<p class="said" role="status">{said}</p>{/if}
             </div>
             <button
-              class="plain"
+              data-kind="form"
               disabled={exporting || kept === null || kept.length === 0}
               onclick={() => void exportAll()}>Export all projects</button
             >
@@ -558,7 +585,7 @@
                 British and American English, for <b>Spelling</b> in a paper: the lists of SCOWL, by
                 Kevin Atkinson and others, with the words of statistics added.
                 <button
-                  class="link"
+                  data-kind="form"
                   aria-expanded={notice !== null}
                   aria-controls="set-word-lists-notice"
                   onclick={() => void showNotice()}>Their notice ›</button
@@ -576,14 +603,14 @@
             <div>
               <dt>Counted</dt>
               <dd>
-                <a href="/counted.html" target="_blank" rel="noopener"
+                <a data-kind="link" href="/counted.html" target="_blank" rel="noopener"
                   >What is counted, and what never is ›</a
                 >
               </dd>
             </div>
           </dl>
           <p class="more">
-            <button class="plain" onclick={() => void workspace.reportProblem()}
+            <button data-kind="form" onclick={() => void workspace.reportProblem()}
               >Report a problem</button
             >
           </p>
@@ -600,7 +627,7 @@
             browser resets them and removes your projects. A project opened elsewhere uses the
             settings of the browser it is opened in.
             <button
-              class="link"
+              data-kind="link"
               onclick={() =>
                 void workspace.showHelpStop({ kind: "using", page: "where-the-work-is-kept" })}
               >Where the work is kept ›</button
@@ -655,19 +682,10 @@
     padding: 12px 8px;
     width: 210px;
   }
+  /* A group's name is a row of the sheet of the controls (release 0.4.1, step 2; open
+     decision #425): the one in view is marked by the line at its left. */
   .groups a {
-    border-radius: 7px;
-    color: var(--ink-2);
     padding: 6px 10px;
-    text-decoration: none;
-  }
-  .groups a:hover {
-    background: var(--soft);
-  }
-  .groups a.on {
-    background: var(--accent-soft);
-    color: var(--accent);
-    font-weight: 600;
   }
   /* The column that scrolls holds whatever is placed inside it (release 0.4, step 22a): a part
      placed absolutely is placed in it, and never makes the page taller than the window. */
@@ -727,30 +745,20 @@
     color: var(--ink-3);
     margin-top: 4px;
   }
+  /* The choices of a setting stand in a row with no frame round them (release 0.4.1, step 2;
+     open decision #425, point 3): each is a view of the sheet of the controls, the chosen one
+     in ink with the line under it. */
   .segments {
-    border: 1px solid var(--line-strong);
-    border-radius: 7px;
     display: inline-flex;
     flex: none;
-    overflow: hidden;
+    gap: 2px;
   }
   /* Each choice holds its hidden input, which stands over it and goes nowhere else. */
   .segments label {
-    border-left: 1px solid var(--line-strong);
-    color: var(--ink-2);
     cursor: pointer;
-    padding: 5px 12px;
     position: relative;
-    white-space: nowrap;
   }
-  .segments label:first-child {
-    border-left: 0;
-  }
-  .segments label.on {
-    background: var(--accent-soft);
-    color: var(--accent);
-    font-weight: 600;
-  }
+  /* The focus is the input's, which cannot be seen: its choice shows it, on its own edge. */
   .segments label:has(input:focus-visible) {
     outline: 2px solid var(--accent);
     outline-offset: -2px;
@@ -759,6 +767,7 @@
     height: 1px;
     margin: 0;
     opacity: 0;
+    outline: none;
     overflow: hidden;
     position: absolute;
     width: 1px;
@@ -769,27 +778,6 @@
     flex: none;
     gap: 8px;
   }
-  .sizes button,
-  .plain {
-    background: var(--window);
-    border: 1px solid var(--line-strong);
-    border-radius: 7px;
-    color: var(--ink-2);
-    cursor: pointer;
-    flex: none;
-    font: inherit;
-    padding: 4px 9px;
-  }
-  .sizes button:hover:not(:disabled),
-  .plain:hover:not(:disabled) {
-    border-color: var(--accent);
-    color: var(--accent);
-  }
-  .sizes button:disabled,
-  .plain:disabled {
-    cursor: default;
-    opacity: 0.5;
-  }
   .sizes output {
     color: var(--ink);
     min-width: 2ch;
@@ -798,7 +786,7 @@
   .sample {
     background: var(--softer);
     border: 1px solid var(--line);
-    border-radius: 8px;
+    border-radius: var(--corner);
     margin: 12px 0 0;
     padding: 10px 0;
   }
@@ -822,11 +810,11 @@
     text-align: right;
     width: 1.5em;
   }
+  /* A switch keeps its own drawing, with the one corner of the controls. */
   .toggle {
     background: var(--line-strong);
     border: 0;
-    border-radius: 999px;
-    cursor: pointer;
+    border-radius: var(--corner);
     flex: none;
     height: 22px;
     padding: 0;
@@ -838,7 +826,7 @@
   }
   .toggle span {
     background: var(--window);
-    border-radius: 50%;
+    border-radius: var(--corner);
     height: 16px;
     left: 3px;
     position: absolute;
@@ -848,10 +836,6 @@
   }
   .toggle[aria-checked="true"] span {
     left: 19px;
-  }
-  .toggle:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
   }
   .keys,
   .facts {
@@ -883,7 +867,7 @@
   .notice {
     background: var(--softer);
     border: 1px solid var(--line);
-    border-radius: 6px;
+    border-radius: var(--corner);
     color: var(--ink-2);
     margin: 8px 0 2px;
     max-height: 260px;
@@ -909,20 +893,6 @@
   }
   .more {
     margin: 10px 0 0;
-  }
-  .link {
-    background: none;
-    border: 0;
-    color: var(--accent);
-    cursor: pointer;
-    font: inherit;
-    padding: 0;
-  }
-  .link:hover {
-    text-decoration: underline;
-  }
-  a {
-    color: var(--accent);
   }
   .kept {
     border-top: 1px solid var(--line);

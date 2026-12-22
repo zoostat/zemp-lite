@@ -110,6 +110,7 @@
 
 <button
   class="insert"
+  data-kind="tool"
   {disabled}
   bind:this={button}
   title="Write a heading, a table or a figure from a script, an equation, a footnote, a citation or a cross-reference at the cursor"
@@ -125,6 +126,7 @@
   <!-- svelte-ignore a11y_interactive_supports_focus -->
   <div
     class="list"
+    data-menu
     role="menu"
     aria-label="Insert"
     bind:this={list}
@@ -135,6 +137,7 @@
     {#each items as item, index (item.name)}
       {@const unable = item.unable ?? null}
       <button
+        data-kind="item"
         role="menuitem"
         tabindex="-1"
         aria-disabled={unable !== null}
@@ -158,9 +161,16 @@
     {/each}
     {#if sub !== null && items[sub]?.choices !== undefined}
       {@const item = items[sub]}
-      <div class="side" role="menu" aria-label={item?.name} bind:this={side} style:top="{subTop}px">
+      <div
+        class="side"
+        data-menu
+        role="menu"
+        aria-label={item?.name}
+        bind:this={side}
+        style:top="{subTop}px"
+      >
         {#each item?.choices ?? [] as choice (choice.name)}
-          <button role="menuitem" tabindex="-1" onclick={() => choose(choice.run)}
+          <button data-kind="item" role="menuitem" tabindex="-1" onclick={() => choose(choice.run)}
             ><span class="name mono">{choice.name}</span>{#if choice.hint !== undefined}<span
                 class="hint">{choice.hint}</span
               >{/if}</button
@@ -172,42 +182,11 @@
 {/if}
 
 <style>
-  .insert {
-    align-items: center;
-    background: transparent;
-    border: 0;
-    border-radius: 7px;
-    color: var(--ink-2);
-    cursor: pointer;
-    display: inline-flex;
-    flex: none;
-    font: inherit;
-    font-size: calc(13.5px * var(--ui-scale, 1));
-    font-weight: 600;
-    height: 26px;
-    padding: 0 8px;
-    white-space: nowrap;
-  }
-  .insert:hover:not(:disabled),
-  .insert[aria-expanded="true"] {
-    background: var(--soft);
-    color: var(--ink);
-  }
-  .insert:disabled {
-    color: var(--ink-3);
-    cursor: default;
-  }
-  .insert:focus-visible,
-  .list button:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: -2px;
-  }
+  /* The button, the two lists and their choices are drawn by the sheet of the controls
+     (release 0.4.1, step 2; open decision #425): a toolbar button, a menu, and its items.
+     What is here places them, and lays a choice out as its name and its hint. */
   .list,
   .side {
-    background: var(--window);
-    border: 1px solid var(--line-strong);
-    border-radius: 9px;
-    box-shadow: 0 8px 24px rgb(0 0 0 / 16%);
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
@@ -227,25 +206,15 @@
   }
   .list button {
     align-items: baseline;
-    background: none;
-    border: 0;
-    border-radius: 6px;
-    color: var(--ink);
-    cursor: pointer;
-    display: flex;
-    font: inherit;
-    font-size: calc(13.5px * var(--ui-scale, 1));
+    flex: none;
     gap: 18px;
     justify-content: space-between;
-    padding: 6px 10px;
-    text-align: left;
-    white-space: nowrap;
+    padding-block: 5px;
   }
-  .list button:hover,
+  /* The choice the keys are at, and the one whose list stands open beside it. */
   .list button:focus,
   .list button.on {
-    background: var(--soft);
-    outline: none;
+    background: var(--hover);
   }
   .list button[aria-disabled="true"] {
     color: var(--ink-3);

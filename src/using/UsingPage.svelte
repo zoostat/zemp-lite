@@ -32,6 +32,7 @@
       >{:else if piece.kind === "key"}<kbd>{piece.text}</kbd>{:else}<button
         class="link"
         class:mono={piece.to.kind !== "using"}
+        data-kind="link"
         title="Open the page of {piece.text}"
         onclick={() => onopen(piece.to)}><Named text={piece.text} /></button
       >{/if}{/each}
@@ -117,7 +118,7 @@
   /* A picture of the screen: as wide as the page allows, never wider than it was taken. */
   img {
     border: 1px solid var(--line-strong);
-    border-radius: 8px;
+    border-radius: var(--corner);
     box-sizing: border-box;
     display: block;
     height: auto;
@@ -127,7 +128,7 @@
   code {
     background: var(--soft);
     border: 1px solid var(--line);
-    border-radius: 4px;
+    border-radius: var(--corner);
     font-size: max(12.5px, 0.86em);
     padding: 0 4px;
   }
@@ -135,35 +136,16 @@
     background: var(--window);
     border: 1px solid var(--line-strong);
     border-bottom-width: 2px;
-    border-radius: 5px;
+    border-radius: var(--corner);
     font: inherit;
     font-size: max(12.5px, 0.86em);
     padding: 0 5px;
     white-space: nowrap;
   }
-  button.link {
-    background: none;
-    border: 0;
-    color: var(--accent);
-    cursor: pointer;
-    font: inherit;
-    padding: 0;
-    text-decoration: underline;
-    text-underline-offset: 2px;
-  }
-  button.link.mono {
-    background: var(--accent-soft);
-    border-radius: 4px;
-    font-family: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  /* A link to another page is drawn by the sheet of the controls (release 0.4.1, step 2; open
+     decision #425): cobalt words, underlined under the pointer; a name of code in the code's
+     face, at the size code has in a line of prose. */
+  .link.mono {
     font-size: max(12.5px, 0.86em);
-    padding: 0 5px;
-    text-decoration: none;
-  }
-  button.link:hover {
-    text-decoration: underline;
-  }
-  button:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 1px;
   }
 </style>

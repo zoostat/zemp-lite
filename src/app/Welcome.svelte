@@ -420,6 +420,7 @@
   {#if now.kind === "rename" || now.kind === "duplicate"}
     <form class="row" onsubmit={(event) => void answered(event, project)}>
       <input
+        data-kind="field"
         value={now.kind === "rename" ? project.name : `${project.name} copy`}
         use:whole
         aria-label={now.kind === "rename"
@@ -433,8 +434,10 @@
         }}
         onkeydown={leave}
       />
-      <button class="filled" type="submit">{now.kind === "rename" ? "Rename" : "Duplicate"}</button>
-      <button type="button" class="plain" onclick={() => (asking = null)}>Cancel</button>
+      <button data-kind="filled" type="submit"
+        >{now.kind === "rename" ? "Rename" : "Duplicate"}</button
+      >
+      <button type="button" data-kind="form" onclick={() => (asking = null)}>Cancel</button>
     </form>
   {:else}
     <div
@@ -459,13 +462,13 @@
         {/if}
       </p>
       <div class="row">
-        <button class="plain" onkeydown={leave} onclick={() => void exportOne(project)}
+        <button data-kind="form" onkeydown={leave} onclick={() => void exportOne(project)}
           >Export project first</button
         >
-        <button class="plain danger" onkeydown={leave} onclick={() => void removed(project)}
+        <button data-kind="form" data-danger onkeydown={leave} onclick={() => void removed(project)}
           >{now.kind === "reset" ? "Reset" : "Delete"}</button
         >
-        <button class="plain" use:keep onkeydown={leave} onclick={() => (asking = null)}
+        <button data-kind="form" use:keep onkeydown={leave} onclick={() => (asking = null)}
           >Keep</button
         >
       </div>
@@ -483,7 +486,7 @@
   <section class="finish" aria-labelledby="finish-heading">
     <div class="finish-head">
       <h3 id="finish-heading" tabindex="-1">Finish on a shared computer</h3>
-      <button class="link" onclick={stopFinishing}>Close</button>
+      <button data-kind="tool" onclick={stopFinishing}>Close</button>
     </div>
     <p class="finish-about">
       Tick your own projects in the table, save them, then take them off this browser so the next
@@ -510,7 +513,7 @@
               {count} ticked: {namesOf(tickedNames)}. Each is saved as a zip, to your USB stick,
               drive or downloads.
             </p>
-            <button class="filled" disabled={working} onclick={() => void saveTicked()}
+            <button data-kind="filled" disabled={working} onclick={() => void saveTicked()}
               >Save {projectsWord(toSave.length)}</button
             >
           {/if}
@@ -532,7 +535,8 @@
           </p>
         {:else}
           <button
-            class="plain danger"
+            data-kind="form"
+            data-danger
             disabled={!mayRemove(pass) || working}
             title={mayRemove(pass)
               ? "Remove the projects ticked from this browser"
@@ -567,7 +571,7 @@
   <main class="body">
     <section class="side" aria-label="Start">
       <h2 class="over">Start</h2>
-      <button class="act primary" onclick={scratch}>
+      <button class="act primary" data-kind="row" onclick={scratch}>
         <span class="what">Scratch project</span>
         <span class="about">Two worked examples, ready to run</span>
       </button>
@@ -576,6 +580,7 @@
           <label for="project-name">The name of the new project</label>
           <input
             id="project-name"
+            data-kind="field"
             bind:value={name}
             use:focus
             autocomplete="off"
@@ -583,10 +588,10 @@
             oninput={() => (problem = "")}
           />
           <div class="row">
-            <button class="filled" type="submit">Create</button>
+            <button data-kind="filled" type="submit">Create</button>
             <button
               type="button"
-              class="plain"
+              data-kind="form"
               onclick={() => {
                 naming = false;
                 problem = "";
@@ -596,17 +601,17 @@
           {#if problem}<p class="problem" role="alert"><Named text={problem} /></p>{/if}
         </form>
       {:else}
-        <button class="act" onclick={() => (naming = true)}>
+        <button class="act" data-kind="row" onclick={() => (naming = true)}>
           <span class="what">New project</span>
           <span class="about">An empty project with a first script</span>
         </button>
       {/if}
-      <button class="act" onclick={() => zipChooser?.click()}>
+      <button class="act" data-kind="row" onclick={() => zipChooser?.click()}>
         <span class="what">Open project</span>
         <span class="about">A project's zip: one that Export project wrote, or a folder zipped</span
         >
       </button>
-      <button class="act off" disabled>
+      <button class="act off" data-kind="row" disabled>
         <span class="what">Open folder <span class="tag">desktop app</span></span>
         <span class="about">A project folder on this computer</span>
       </button>
@@ -641,7 +646,7 @@
           </div>
         {/if}
         <button
-          class="link"
+          data-kind="tool"
           disabled={recent.length === 0 || exporting}
           title="Save every project of this browser to this computer, each as a zip of its own"
           onclick={() => void exportAll()}>Export all projects</button
@@ -653,10 +658,10 @@
             <b>A shared computer?</b> Projects belong to this browser, not to a person: anyone who uses
             it sees them.
           </p>
-          <button class="link" aria-pressed={finishing} onclick={startFinishing}
+          <button data-kind="view" aria-pressed={finishing} onclick={startFinishing}
             >Finish on a shared computer</button
           >
-          <a class="link quiet" href={APART}>How to keep work apart ›</a>
+          <a class="quiet" data-kind="link" href={APART}>How to keep work apart ›</a>
         </div>
       {:else}
         <div class="shared private" data-testid="shared-note">
@@ -687,6 +692,7 @@
         </div>
         <input
           class="find"
+          data-kind="field"
           type="search"
           bind:value={finding}
           aria-label="Find a project"
@@ -718,7 +724,7 @@
             <tr class="project" data-testid="first-visit" onclick={() => void scratch()}>
               {#if finishing}<td class="tick"></td>{/if}
               <th scope="row">
-                <button class="name" onclick={() => void scratch()}>
+                <button class="name" data-kind="row" onclick={() => void scratch()}>
                   <b>Scratch</b>
                   <small>Two worked examples, ready to run</small>
                 </button>
@@ -729,7 +735,7 @@
               <td>{when(null, now)}</td>
               <td><span class="chip none">never</span></td>
               <td class="acts">
-                <button class="link" onclick={() => void scratch()}
+                <button data-kind="tool" onclick={() => void scratch()}
                   >Open <span class="hid">Scratch</span></button
                 >
               </td>
@@ -755,7 +761,7 @@
                   </td>
                 {/if}
                 <th scope="row">
-                  <button class="name" onclick={() => onopen(project.folder)}>
+                  <button class="name" data-kind="row" onclick={() => onopen(project.folder)}>
                     <b>{project.name}</b>
                     <small>{scriptsLine(project.scripts)}</small>
                   </button>
@@ -772,10 +778,10 @@
                   {/if}
                 </td>
                 <td class="acts">
-                  <button class="link" onclick={() => onopen(project.folder)}
+                  <button data-kind="tool" onclick={() => onopen(project.folder)}
                     >Open <span class="hid">{project.name}</span></button
                   >
-                  <button class="link" onclick={() => void exportOne(project)}
+                  <button data-kind="tool" onclick={() => void exportOne(project)}
                     >Export <span class="hid">{project.name}</span></button
                   >
                   <RowMenu label="Actions for {project.name}" actions={actionsOf(project)} />
@@ -800,7 +806,7 @@
       <p class="said" role="status"><Named text={said} /></p>
 
       <div class="learn" role="group" aria-label="Where to begin">
-        <button class="card" onclick={() => void scratch()}>
+        <button class="card" data-kind="row" onclick={() => void scratch()}>
           <span class="k">Learn</span>
           <b>Your first analysis</b>
           <span
@@ -808,7 +814,7 @@
             figure.</span
           >
         </button>
-        <a class="card" href={COMING}>
+        <a class="card" data-kind="row" href={COMING}>
           <span class="k">Help</span>
           <b>Coming from R or Stata</b>
           <span
@@ -816,7 +822,7 @@
             know: <span class="mono">lm</span> finds <span class="mono">reg</span>.</span
           >
         </a>
-        <a class="card" href={REG}>
+        <a class="card" data-kind="row" href={REG}>
           <span class="k">Reference</span>
           <b><span class="mono">reg</span>, the workhorse</b>
           <span>Least squares with fixed effects and clustered errors.</span>
@@ -829,7 +835,7 @@
     <span class="state">No project open</span>
     <span class="gap"></span>
     <NetworkNote />
-    <a class="counted" href="/counted.html">What is counted</a>
+    <a class="counted" data-kind="link" href="/counted.html">What is counted</a>
     <span class="engine">engine Zeff {ENGINE} · in this browser</span>
   </footer>
 </div>
@@ -882,19 +888,14 @@
     margin: 0 0 6px;
     text-transform: uppercase;
   }
+  /* An entry of the Start list is a row of the sheet of the controls (release 0.4.1, step 2;
+     open decision #425): a ground under the pointer, and the first no different from the
+     others. Here it is placed, and what it holds is set. */
   .act {
-    background: none;
-    border: 1px solid transparent;
-    border-radius: 10px;
     display: block;
     padding: 9px 12px;
     text-align: left;
     width: 100%;
-  }
-  .act:hover:not(:disabled),
-  .act:focus-visible {
-    background: var(--window);
-    border-color: var(--line-strong);
   }
   .what {
     display: block;
@@ -909,20 +910,6 @@
     /* A short line wraps evenly, never one word alone on its last row (#232, P8). */
     text-wrap: balance;
   }
-  /* The one filled entry: where a first visit starts. */
-  .act.primary {
-    background: var(--button);
-    border-color: var(--button);
-    color: var(--button-ink);
-  }
-  .act.primary .about {
-    color: inherit;
-  }
-  .act.primary:hover,
-  .act.primary:focus-visible {
-    background: var(--accent-hover);
-    border-color: var(--accent-hover);
-  }
   /* The entry that waits for the desktop app: its words keep their contrast, and the dashed
      tag says why it does nothing here. */
   .act.off .what,
@@ -931,7 +918,7 @@
   }
   .tag {
     border: 1px dashed var(--line-strong);
-    border-radius: 999px;
+    border-radius: var(--corner);
     font-size: calc(12.5px * var(--ui-scale, 1));
     font-weight: 400;
     margin-left: 4px;
@@ -941,7 +928,7 @@
   .naming {
     background: var(--window);
     border: 1px solid var(--accent);
-    border-radius: 10px;
+    border-radius: var(--corner);
     box-sizing: border-box;
     padding: 10px 12px 12px;
   }
@@ -956,41 +943,13 @@
     flex-wrap: wrap;
     gap: 8px;
   }
+  /* The fields and the buttons of this screen are drawn by the sheet of the controls: a
+     field, the one filled button of a form, form buttons, toolbar buttons. Here they are only
+     placed. */
   .naming input {
-    background: var(--window);
-    border: 1px solid var(--line-strong);
-    border-radius: 7px;
-    box-sizing: border-box;
-    color: var(--ink);
-    font: inherit;
-    font-size: calc(15px * var(--ui-scale, 1));
     margin-bottom: 8px;
     min-width: 0;
-    padding: 5px 9px;
     width: 100%;
-  }
-  .filled,
-  .plain {
-    border-radius: 7px;
-    font-size: calc(14px * var(--ui-scale, 1));
-    padding: 5px 13px;
-  }
-  .filled {
-    background: var(--button);
-    border: 1px solid var(--button);
-    color: var(--button-ink);
-  }
-  .filled:hover:not(:disabled) {
-    background: var(--accent-hover);
-    border-color: var(--accent-hover);
-  }
-  .plain {
-    background: var(--window);
-    border: 1px solid var(--line-strong);
-  }
-  .plain.danger {
-    color: var(--error);
-    font-weight: 600;
   }
   .problem {
     color: var(--warning);
@@ -1017,7 +976,7 @@
   }
   .usage {
     background: var(--line);
-    border-radius: 999px;
+    border-radius: var(--corner);
     height: 6px;
     margin: 8px 0 2px;
     overflow: hidden;
@@ -1027,30 +986,15 @@
     display: block;
     height: 100%;
   }
-  .link {
-    background: none;
-    border: 0;
-    border-radius: 5px;
-    color: var(--accent);
-    font: inherit;
-    font-size: calc(13px * var(--ui-scale, 1));
-    font-weight: 600;
-    padding: 2px 3px;
-  }
-  .link:hover:not(:disabled) {
-    text-decoration: underline;
-  }
-  .link:disabled {
-    color: var(--ink-3);
-  }
-  .store .link {
-    margin: 6px 0 0 -3px;
+  /* The button's words stand under the words above it: its own padding is taken back. */
+  .store button {
+    margin: 6px 0 0 -9px;
   }
   /* The second note: a shared computer (#304, points 1 and 3). */
   .shared {
     background: var(--accent-soft);
     border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
-    border-radius: 8px;
+    border-radius: var(--corner);
     display: flex;
     flex-direction: column;
     align-items: flex-start;
@@ -1070,21 +1014,17 @@
   .shared b {
     color: var(--ink);
   }
-  .shared .link {
-    font-size: calc(12.5px * var(--ui-scale, 1));
-    margin: 5px 0 0 -3px;
-    text-align: left;
-    text-decoration: none;
+  .shared button {
+    margin: 5px 0 0 -8px;
   }
-  .shared .link.quiet {
-    font-weight: 400;
+  .shared .quiet {
+    font-size: calc(12.5px * var(--ui-scale, 1));
     margin-top: 2px;
   }
   /* The band of Finish on a shared computer, above the table. */
   .finish {
     background: var(--accent-soft);
     border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
-    border-radius: 10px;
     margin: 0 0 14px;
     padding: 12px 16px 14px;
   }
@@ -1116,7 +1056,6 @@
   .step {
     background: var(--window);
     border: 1px solid var(--line);
-    border-radius: 8px;
     display: flex;
     flex-direction: column;
     align-items: flex-start;
@@ -1135,7 +1074,7 @@
   }
   .step h4 i {
     border: 1.5px solid var(--line-strong);
-    border-radius: 50%;
+    border-radius: var(--corner);
     display: inline-grid;
     flex: none;
     font-size: calc(12.5px * var(--ui-scale, 1));
@@ -1173,15 +1112,6 @@
   .step .removed {
     color: var(--ok);
     font-weight: 600;
-  }
-  .step .filled,
-  .step .plain {
-    font-size: calc(13px * var(--ui-scale, 1));
-    padding: 4px 12px;
-  }
-  .step .plain.danger:disabled {
-    color: var(--ink-3);
-    font-weight: 400;
   }
   th.tick,
   td.tick {
@@ -1223,24 +1153,11 @@
     margin: 0;
   }
   .find {
-    background: var(--window);
-    border: 1px solid var(--line-strong);
-    border-radius: 9px;
-    box-sizing: border-box;
-    color: var(--ink);
     flex: 0 1 300px;
-    font: inherit;
-    font-size: calc(14px * var(--ui-scale, 1));
-    height: 32px;
     min-width: 150px;
-    padding: 0 10px;
   }
   .find::placeholder {
     color: var(--ink-3);
-  }
-  .find:focus-visible {
-    border-color: var(--accent);
-    outline: 3px solid var(--accent-soft);
   }
   table {
     border-collapse: collapse;
@@ -1284,11 +1201,10 @@
     padding: 4px 6px;
     width: 100%;
   }
+  /* A project's name is a row of the sheet of the controls, as high as its cell makes it. */
   .name {
-    background: none;
-    border: 0;
-    border-radius: 7px;
     display: block;
+    min-height: 0;
     padding: 6px;
     text-align: left;
     width: 100%;
@@ -1309,7 +1225,7 @@
     font-size: calc(12.5px * var(--ui-scale, 1));
   }
   .chip {
-    border-radius: 999px;
+    border-radius: var(--corner);
     display: inline-block;
     font-size: calc(12.5px * var(--ui-scale, 1));
     font-weight: 600;
@@ -1339,8 +1255,8 @@
     padding-right: 4px;
     text-align: right;
   }
-  .acts .link {
-    margin-left: 8px;
+  .acts button {
+    margin-left: 2px;
   }
   .acts :global(.more) {
     margin-left: 6px;
@@ -1356,19 +1272,8 @@
     align-items: center;
   }
   .asked input {
-    background: var(--window);
-    border: 1px solid var(--line-strong);
-    border-radius: 7px;
-    color: var(--ink);
     flex: 1;
-    font: inherit;
-    font-size: calc(15px * var(--ui-scale, 1));
     min-width: 0;
-    padding: 6px 10px;
-  }
-  .asked input:focus-visible {
-    border-color: var(--accent);
-    outline: 1px solid var(--accent);
   }
   .confirm p {
     font-size: calc(15px * var(--ui-scale, 1));
@@ -1393,23 +1298,15 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
     margin-top: 18px;
   }
+  /* Each is a row of the sheet of the controls, with no box round it: one hairline above. */
   .card {
     align-items: flex-start;
-    background: color-mix(in srgb, var(--window) 80%, transparent);
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    color: var(--ink);
+    border-top: 1px solid var(--line);
     display: flex;
     flex-direction: column;
     justify-content: flex-start;
-    font: inherit;
     padding: 14px 16px;
     text-align: left;
-    text-decoration: none;
-  }
-  .card:hover,
-  .card:focus-visible {
-    border-color: var(--accent);
   }
   .card b {
     display: block;
@@ -1453,8 +1350,7 @@
   .gap {
     flex: 1;
   }
-  .bottom .engine,
-  .bottom .counted {
+  .bottom .engine {
     color: var(--ink-2);
   }
   /* Where the table has less room, the count of scripts gives way: they are named under the

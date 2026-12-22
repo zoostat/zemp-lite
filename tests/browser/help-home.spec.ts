@@ -349,12 +349,14 @@ for (const theme of ["light", "dark"] as const) {
   });
 }
 
-test("Home is in the look of 0.2.4's screens: each part a white card with its icon in a hexagon, the title in the display type, and the way on said", async ({
+test("Home is in the plain look: each part on the page's own ground with no box round it, its icon in a hexagon, the title in the display type, and the way on said", async ({
   page,
   press,
 }) => {
   // Release 0.2.4, step 12 (open decision #220, item 9). What Home holds is unchanged (#211,
-  // item 14), which the tests above hold; this one holds how it is drawn.
+  // item 14), which the tests above hold; this one holds how it is drawn. From release 0.4.1,
+  // step 2 (open decision #425, point 2) a part is no card: no corner, no shadow, no ground of
+  // its own, a hairline above it.
   await page.setViewportSize({ width: 1440, height: 900 });
   await scratch(page, press);
   await press(places(page).getByRole("button", { name: "Help" }));
@@ -370,7 +372,7 @@ test("Home is in the look of 0.2.4's screens: each part a white card with its ic
         const icon = card.querySelector(":scope > svg");
         const words = card.querySelector(".words") as HTMLElement;
         return {
-          white: style.backgroundColor === window,
+          white: style.backgroundColor === window || style.backgroundColor === "rgba(0, 0, 0, 0)",
           rounded: parseFloat(style.borderTopLeftRadius),
           shade: style.boxShadow !== "none",
           icon: icon !== null && icon.querySelector("polygon.hx") !== null,
@@ -389,8 +391,8 @@ test("Home is in the look of 0.2.4's screens: each part a white card with its ic
   expect(look.cards).toHaveLength(7);
   for (const card of look.cards) {
     expect(card.white).toBe(true);
-    expect(card.rounded).toBeGreaterThanOrEqual(12);
-    expect(card.shade).toBe(true);
+    expect(card.rounded).toBe(0);
+    expect(card.shade).toBe(false);
     // The icon is a drawing beside the words, which say what the card is: it is not read out.
     expect(card.icon).toBe(true);
     expect(card.hidden).toBe("true");
