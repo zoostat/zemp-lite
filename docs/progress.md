@@ -90,6 +90,6 @@ Opened on the owner's word, planned (`docs/releases/0.4.md`, 28 steps, 33 with t
 
 **Started again the same day** (the owner: "change to zemp-lite folder", then "restart release zemp-lite 0.4.1"). The first plan was made in a session opened in the Zeff folder and asked who writes the row of 0.4.1 into the Zemp Specification. The session now sits here, so the standing rule answers it: nothing is written in the Zeff repository, and step 1 lists the rows for the Zeff session. The plan is revised in finding 2, finding 9.2, the questions and steps 1 and 22; its 25 steps and their models are as they were.
 
-**For the owner to decide.** Nothing. His to overturn: that the Zeff session, not this one, writes the specification's rows.
+**For the owner to decide.** Nothing. He confirmed the rule the same day, after the rows were explained to him: "okay, don't write anything to zeff repository from here".
 
 **For the Zeff session.** Section 15 of the Zemp Specification needs the row of 0.4.1, and rows 0.4 to 0.9 as #361, #366 and #368 ruled them, still owed since 0.4 opened. The releases named in #386, #392, #394, #399, #401, #402, #403 and #425 need amending. The wording comes with step 1, in `docs/releases/0.4.1-built.md`.
