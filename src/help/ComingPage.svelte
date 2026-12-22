@@ -110,22 +110,19 @@
   .quiet {
     color: var(--ink-2);
   }
+  /* The page's facts: plain grey words in a row, not boxed labels (#386, point 2). */
   .facts {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
+    gap: 2px 18px;
     list-style: none;
     margin: 0;
     padding: 0;
   }
   .facts li {
-    background: var(--soft);
-    border: 1px solid var(--line);
-    border-radius: var(--corner);
     color: var(--ink-2);
     font-size: calc(12.5px * var(--ui-scale, 1));
     line-height: 1.5;
-    padding: 1px 10px;
   }
   h4 {
     font-size: 1.05em;

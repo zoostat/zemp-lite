@@ -701,6 +701,16 @@
   const writable = $derived(
     frame !== null && workspace.buffers[frame.script]?.readOnly !== true && scriptNow !== null,
   );
+  /** Why a statement cannot be added to the script from here, as a greyed button says it. */
+  const noPlace = $derived(
+    scriptNow === undefined
+      ? "The script is still being read"
+      : !writable
+        ? `${scriptName} cannot be written to here`
+        : place === null
+          ? `No statement of ${scriptName} makes ${frame?.name ?? "this frame"}`
+          : null,
+  );
   /** The statements after that place that name the variable: a new name is not theirs yet. */
   const namedAfter = $derived(
     edit?.kind !== "name" || place === null || inspected === null || !scriptNow
@@ -1479,7 +1489,7 @@
                   data-kind="tool"
                   data-sign
                   aria-label="Move {level} up"
-                  title="Move up"
+                  title={at === 0 ? "This is the first level" : "Move up"}
                   disabled={at === 0}
                   onclick={() => moveLevel(at, -1)}>↑</button
                 >
@@ -1488,7 +1498,7 @@
                   data-kind="tool"
                   data-sign
                   aria-label="Move {level} down"
-                  title="Move down"
+                  title={at === held.levels.length - 1 ? "This is the last level" : "Move down"}
                   disabled={at === held.levels.length - 1}
                   onclick={() => moveLevel(at, 1)}>↓</button
                 >
@@ -1518,12 +1528,16 @@
           type="button"
           data-kind="form"
           disabled={written === null || place === null || !writable}
+          title={written === null
+            ? (unwritten ?? "There is no statement to add yet")
+            : (noPlace ?? undefined)}
           onclick={() => void addEdit()}>Add to script</button
         >
         <button
           type="button"
           data-kind="form"
           disabled={written === null}
+          title={written === null ? (unwritten ?? "There is no statement to copy yet") : undefined}
           onclick={() => void copyEdit()}>Copy</button
         >
         <button type="button" data-kind="form" onclick={() => (editing = null)}>Cancel</button>
@@ -1605,6 +1619,9 @@
             <button
               data-kind="form"
               disabled={place === null || !writable || wordsWanted}
+              title={wordsWanted
+                ? "Give a word for each of the two values first"
+                : (noPlace ?? undefined)}
               onclick={() => void accept()}
               >{accepting !== null ? "Write into the script" : "Accept"}</button
             >
@@ -1897,7 +1914,9 @@
     <button
       data-kind="tool"
       disabled={statement === null}
-      title="The statement that gives what the view shows, put on the clipboard"
+      title={statement === null
+        ? "No frame is shown"
+        : "The statement that gives what the view shows, put on the clipboard"}
       onclick={copyView}>Copy as Zeff</button
     >
     {#if view.where !== "" || view.sort !== null || view.search !== ""}
@@ -2382,13 +2401,12 @@
     color: var(--ink);
     margin: 0;
   }
+  /* A part of the card: a plain heading, not small capitals (#386, point 2). */
   .one h4 {
-    color: var(--ink-3);
+    color: var(--ink-2);
     font-size: calc(12.5px * var(--ui-scale, 1));
-    font-weight: 500;
-    letter-spacing: 0.05em;
+    font-weight: 600;
     margin: 14px 14px 6px;
-    text-transform: uppercase;
   }
   /* The variable's distribution, drawn from the engine's bins or counts as its header is. */
   .shape {
@@ -2785,13 +2803,11 @@
     border-radius: 2px;
     color: inherit;
   }
+  /* A variable's type as the engine names it: grey words in the code face, not a boxed chip
+     (#386, point 2). */
   .ty {
-    background: var(--soft);
-    border: 1px solid var(--line);
-    border-radius: var(--corner);
     color: var(--ink-2);
     font-size: calc(12.5px * var(--ui-scale, 1));
-    padding: 1px 7px;
   }
   .dash {
     color: var(--ink-3);
@@ -2836,27 +2852,22 @@
     flex-direction: column;
     line-height: 1.25;
   }
+  /* A variable's part in a panel ("panel unit"): plain grey words, not a pill (#386, point 2). */
   .role {
-    background: var(--accent-soft);
-    border-radius: var(--corner);
-    color: var(--accent);
+    color: var(--ink-2);
     display: inline-block;
     font-size: calc(12.5px * var(--ui-scale, 1));
-    font-weight: 600;
+    font-weight: 400;
     margin-top: 2px;
-    padding: 0 6px;
     width: max-content;
   }
   /* Suggested kinds: the band over the dictionary, the kind in its column, and the card's box. */
   .sg {
-    background: color-mix(in srgb, var(--warning) 22%, var(--window));
-    border-radius: var(--corner);
-    color: var(--ink);
+    color: var(--ink-2);
     display: inline-block;
     flex: none;
     font-size: calc(12.5px * var(--ui-scale, 1));
-    font-weight: 600;
-    padding: 0 6px;
+    font-weight: 400;
     white-space: nowrap;
   }
   /* The column Suggested stays in sight where the table is wider than its place. */

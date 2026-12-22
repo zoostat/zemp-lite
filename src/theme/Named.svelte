@@ -4,10 +4,8 @@
   import Name from "./Name.svelte";
   import { named } from "./named";
 
-  let { text, filled = false }: { text: string; filled?: boolean } = $props();
+  let { text }: { text: string } = $props();
   const pieces = $derived(named(text));
 </script>
 
-{#each pieces as piece, at (at)}{#if "name" in piece}<Name
-      {filled}
-    />{:else}{piece.text}{/if}{/each}
+{#each pieces as piece, at (at)}{#if "name" in piece}<Name />{:else}{piece.text}{/if}{/each}

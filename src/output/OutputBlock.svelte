@@ -73,7 +73,7 @@
       <span class="state warn">{word}</span>
     {:else if block.state === "running"}
       <span class="running" data-testid="running"
-        ><i aria-hidden="true"></i>running{block.pass === null
+        >running{block.pass === null
           ? "…"
           : ` · pass ${block.pass.pass.toLocaleString("en-GB")}${block.pass.of === null ? "" : ` of ${block.pass.of.toLocaleString("en-GB")}`}`}</span
       >
@@ -199,7 +199,7 @@
           >
         {/if}
         <p class="quiet small">
-          The engine reports each pass by its number, and the interface times it; the loop variable,
+          The engine reports each pass by its number, and the interface times it. The loop variable,
           the rows, the result and what each pass said come when the engine reports them.
         </p>
       </div>
@@ -279,29 +279,9 @@
   .state.bad {
     color: var(--error);
   }
+  /* A statement under way is said in words, with no dot before them (release 0.4.1, step 4). */
   .running {
-    align-items: center;
     color: var(--accent);
-    display: inline-flex;
-    gap: 6px;
-  }
-  .running i {
-    animation: beat 1s ease-in-out infinite;
-    background: var(--accent);
-    border-radius: 50%;
-    flex: none;
-    height: 7px;
-    width: 7px;
-  }
-  @keyframes beat {
-    50% {
-      opacity: 0.25;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .running i {
-      animation: none;
-    }
   }
   pre {
     font-size: calc(var(--code-size, 14px) - 1px);

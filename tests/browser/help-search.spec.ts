@@ -427,7 +427,10 @@ test("the field stands at the top of the index and not in the bar, and stays the
   await scratch(page, press);
   await expect(bar(page).getByRole("combobox")).toHaveCount(0);
   await expect(field(page)).toBeVisible();
-  await expect(field(page)).toHaveAttribute("title", /an R or a Stata name, or a code$/);
+  await expect(field(page)).toHaveAttribute(
+    "title",
+    /an R or a Stata name, or a code\. \/ puts the cursor here$/,
+  );
   // Above every section of the index.
   const top = async (of: Locator) => (await of.boundingBox())!.y;
   const first = index(page).getByRole("region", { name: "Start here" });

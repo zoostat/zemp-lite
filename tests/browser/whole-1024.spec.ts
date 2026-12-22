@@ -1,5 +1,5 @@
 // Every screen at a tablet's width, 1,024 by 768 pixels, the narrowest window Zemp Lite is laid
-// out for (release 0.3.1, step 3; open decision #243, option A: a tablet held sideways is a
+// out for (release 0.3.1, step 3; open decision #243, option A: a tablet turned sideways is a
 // small laptop): the computer's layout with nothing hidden, cut or overlapping, no sideways
 // scroll, nothing under 12.5 pixels and nothing fainter than 4.5 to 1, in both themes. Each
 // screen has tests of its own for what it does; this one takes every place through its states

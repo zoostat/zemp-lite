@@ -83,7 +83,7 @@ async function free(
     }
     if (entry.name.toLowerCase() === name.toLowerCase()) {
       throw new ProjectError(
-        `\`${there}\` is already in this project, and differs from that name only in capitals; most computers cannot keep both. Choose another name.`,
+        `\`${there}\` is already in this project, and differs from that name only in capitals. Most computers cannot keep both. Choose another name.`,
       );
     }
   }

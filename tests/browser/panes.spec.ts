@@ -60,8 +60,10 @@ test("the Script place opens with Notes open and Project closed; its row holds t
   const run = bar(page).getByRole("button", { name: "Run", exact: true });
   const last = (await run.boundingBox())!;
   expect(row.x + row.width - (last.x + last.width)).toBeLessThan(16);
-  // Run names the keys that run the whole script; ⌘↵ runs the statement at the cursor.
-  await expect(run).toContainText(/⌘⇧↵|Ctrl ⇧ ↵/);
+  // Run is the word alone; its tooltip names the keys that run the whole script (release
+  // 0.4.1, step 4). ⌘↵ runs the statement at the cursor.
+  await expect(run).toHaveText("Run");
+  await expect(run).toHaveAttribute("title", /⌘⇧↵|Ctrl ⇧ ↵/);
   // The run's line is not in the row: the foot has it, in every place.
   await expect(bar(page).getByTestId("foot-run")).toHaveCount(0);
   await expect(bar(page)).not.toContainText("not run yet");

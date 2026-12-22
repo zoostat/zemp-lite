@@ -12,7 +12,7 @@ The strip keeps the latest run of every script of the project, not only the last
 
 The panel at the right gives the plot's script and its line, which open the script at the statement, the run that drew it, and under them the format, **Save** and the statement that saves the figure. **The plot**, at the end of the row, hides the panel and shows it again, so that the plot can have the place's whole width.
 
-A plot is drawn in the theme of the window, light or dark, unless its script names a theme of its own. When the sun-and-moon switch turns, every plot is drawn again in the other theme, and nothing is run.
+A plot is drawn in the theme of the window, light or dark, unless its script names a theme of its own. When **Dark** in the top bar is pressed, every plot is drawn again in the other theme, and nothing is run.
 
 ## A script edited since its run
 

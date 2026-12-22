@@ -389,7 +389,9 @@ test("a script edited since its run has its group hatched and marked edited, and
   const main = group(plots, "main.zeff");
   const other = group(plots, "plots.zeff");
   // Its group is hatched and marked; the other script's is as it was.
-  await expect(main.locator(".gname")).toHaveText(new RegExp(`^main\\.zeff · ${CLOCK}\\s*edited$`));
+  await expect(main.locator(".gname")).toHaveText(
+    new RegExp(`^main\\.zeff · ${CLOCK}\\s*\\(edited\\)$`),
+  );
   await expect(main).toHaveClass(/stale/);
   expect(await main.evaluate((node) => getComputedStyle(node).backgroundImage)).toContain(
     "repeating-linear-gradient",

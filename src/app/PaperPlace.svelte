@@ -556,12 +556,14 @@
             style:padding-left="{14 + (Math.min(row.level, 6) - 1) * 14}px"
             aria-current={index === under ? "location" : undefined}
             disabled={row.line === null && !pageOpen}
-            title={(row.figure?.caption ? `${row.figure.caption} · ` : "") +
-              (row.line === null
-                ? `Go to page ${row.page + 1}`
-                : row.from === null
-                  ? `Go to line ${row.line}, and to page ${row.page + 1}`
-                  : `Go to line ${row.line}, which names ${row.from}, and to page ${row.page + 1}`)}
+            title={row.line === null && !pageOpen
+              ? "This is found only on the page, and the Page pane is closed"
+              : (row.figure?.caption ? `${row.figure.caption} · ` : "") +
+                (row.line === null
+                  ? `Go to page ${row.page + 1}`
+                  : row.from === null
+                    ? `Go to line ${row.line}, and to page ${row.page + 1}`
+                    : `Go to line ${row.line}, which names ${row.from}, and to page ${row.page + 1}`)}
             onclick={() => goTo(row)}
           >
             <span class="title" class:figure={row.figure !== undefined}
@@ -616,7 +618,7 @@
       class="word"
       data-kind="tool"
       onclick={() => workspace.closePaper()}
-      title="Close the paper; it stays in the project">Close</button
+      title="Close the paper. It stays in the project">Close</button
     >
   {/if}
   <span class="gap"></span>
@@ -673,7 +675,13 @@
           }
         }}
       />
-      <button class="word strong" data-kind="form" type="submit" disabled={making}>Make</button>
+      <button
+        class="word strong"
+        data-kind="form"
+        type="submit"
+        disabled={making}
+        title={making ? "The paper is being made" : undefined}>Make</button
+      >
       <button class="word" data-kind="form" type="button" onclick={() => (naming = false)}
         >Cancel</button
       >
@@ -728,16 +736,14 @@
               <span
                 class="length"
                 data-testid="paper-length"
-                title="The text of the paper: headings, paragraphs and captions; not the code, the equations or the tables"
+                title="The text of the paper: headings, paragraphs and captions. The code, the equations and the tables are not counted"
                 >{length}</span
               >
               <span class="divider" aria-hidden="true"></span>
             {/if}
             {#if outcome !== null}
               {#if told.length === 0}
-                <span class="clear" data-testid="paper-problems"
-                  ><span class="dot" aria-hidden="true"></span>{problems}</span
-                >
+                <span class="clear" data-testid="paper-problems">{problems}</span>
               {:else}
                 <button
                   class="problems"
@@ -754,7 +760,9 @@
                 class="tool"
                 data-kind="tool"
                 disabled={live === null}
-                title="Show where the cursor's text is set on the page ({mac ? '⌘J' : 'Ctrl J'})"
+                title={live === null
+                  ? "The page has not been set yet"
+                  : `Show where the cursor's text is set on the page (${mac ? "⌘J" : "Ctrl J"})`}
                 aria-keyshortcuts={mac ? "Meta+J" : "Control+J"}
                 onclick={() => void showInPage()}>Show in page</button
               >
@@ -771,8 +779,8 @@
               data-kind="view"
               aria-pressed={editing.wrap}
               title={editing.wrap
-                ? "Long lines go on under themselves; press to keep each on one line"
-                : "Each line is kept on one line, and the source scrolls sideways; press to wrap"}
+                ? "Long lines go on under themselves. Press to keep each on one line"
+                : "Each line is kept on one line, and the source scrolls sideways. Press to wrap"}
               onclick={() => chooseEditing("wrap", !editing.wrap)}>Wrap</button
             >
             {#if writing}
@@ -838,7 +846,7 @@
                 data-kind="tool"
                 data-sign
                 aria-label="Smaller page"
-                title="A size smaller"
+                title={percent <= PAGE_SIZE.least ? "This is the smallest size" : "A size smaller"}
                 disabled={percent <= PAGE_SIZE.least}
                 onclick={() => workspace.setPageSize(pageSizeStep(percent, -1))}>−</button
               >
@@ -848,7 +856,7 @@
                 data-kind="tool"
                 data-sign
                 aria-label="Larger page"
-                title="A size larger"
+                title={percent >= PAGE_SIZE.most ? "This is the largest size" : "A size larger"}
                 disabled={percent >= PAGE_SIZE.most}
                 onclick={() => workspace.setPageSize(pageSizeStep(percent, 1))}>+</button
               >
@@ -1063,23 +1071,12 @@
   .clear {
     flex: none;
   }
-  /* A small green circle, drawn: no text smaller than the app's least size. */
-  .clear .dot {
-    background: var(--ok);
-    border-radius: 50%;
-    display: inline-block;
-    height: 7px;
-    margin-right: 6px;
-    vertical-align: 1px;
-    width: 7px;
-  }
   /* The controls of the bar over the source, of the place's row and of the page's row are
      drawn by the sheet of the controls (release 0.4.1, step 2; open decision #425): toolbar
      buttons; Wrap, Spelling, Fit width and the source shown, which stay chosen, views. */
   /* Typst's problems, counted, which goes to the next of them: a toolbar button in the colour
-     of an error on its soft ground, which gives way to the pointer's ground. */
+     of an error, as words alone, like the count in the foot (release 0.4.1, step 4). */
   .problems {
-    background: var(--error-soft);
     color: var(--error);
     font-weight: 600;
   }
@@ -1173,11 +1170,12 @@
   }
   /* A file the paper lacks that a script writes: what to do, in words. */
   .lacking {
-    border-left: 3px solid var(--accent);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--corner);
     color: var(--ink);
     font-size: calc(13.5px * var(--ui-scale, 1));
     margin: 0 0 8px;
-    padding: 2px 0 2px 10px;
+    padding: 4px 10px;
   }
   /* A table or a figure whose script has changed since it wrote it: hatched, as a stale
      result is in the Script place, and said in words. */
@@ -1187,8 +1185,6 @@
       transparent 0 6px,
       color-mix(in srgb, var(--warning) 9%, transparent) 6px 12px
     );
-    border-left-color: var(--warning);
-    padding: 4px 8px 4px 10px;
   }
   /* What Typst says, each thing with where it is; its own line of the source is gone to. */
   .told {
@@ -1200,17 +1196,18 @@
     padding: 0;
   }
   .told li {
-    border-left: 3px solid var(--error);
+    border: 1px solid var(--error);
+    border-radius: var(--corner);
     color: var(--ink-2);
     display: flex;
     gap: 8px;
-    padding: 2px 0 2px 10px;
+    padding: 2px 10px;
   }
   .told li + li {
     margin-top: 4px;
   }
   .told li.warning {
-    border-left-color: var(--warning);
+    border-color: var(--warning);
   }
   /* The offer to make the file of references the settings name. */
   .make {
@@ -1309,12 +1306,10 @@
     margin: 0 0 10px;
   }
   .none h3 {
-    color: var(--ink-3);
+    color: var(--ink-2);
     font-size: calc(12.5px * var(--ui-scale, 1));
-    font-weight: 500;
-    letter-spacing: 0.05em;
+    font-weight: 600;
     margin: 22px 0 6px;
-    text-transform: uppercase;
   }
   .none p {
     color: var(--ink-2);

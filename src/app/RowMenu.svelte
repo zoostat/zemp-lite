@@ -33,6 +33,7 @@
     words,
     outlined = false,
     disabled = false,
+    why,
     wide = false,
   }: {
     label: string;
@@ -50,6 +51,11 @@
      */
     outlined?: boolean;
     disabled?: boolean;
+    /**
+     * Why the button is unavailable, said as its tooltip while it is greyed (release 0.4.1,
+     * step 4; open decision #425, point 4: a greyed control says why).
+     */
+    why?: string;
     /**
      * Whether the list is wide enough for a line of several facts (release 0.4, step 6: the
      * scripts of **Every script ▾**, each with its count of plots and the time of its run).
@@ -157,7 +163,7 @@
     {disabled}
     bind:this={button}
     aria-label={words === undefined ? label : undefined}
-    title={label}
+    title={disabled && why !== undefined ? why : label}
     aria-haspopup="menu"
     aria-expanded={open}
     onclick={(event) => {
@@ -204,7 +210,7 @@
             data-testid="menu-group"
           >
             <div class="ghead mono" class:stale={set.stale} aria-hidden="true">
-              {set.name}{#if set.stale}<span class="tag">edited</span>{/if}
+              {set.name}{#if set.stale}<span class="tag">(edited)</span>{/if}
             </div>
             {#each set.actions as action (action.name)}{@render item(action)}{/each}
           </div>
@@ -254,11 +260,12 @@
       color-mix(in srgb, var(--warning) 14%, transparent) 6px 8px
     );
   }
+  /* Plain words after the name, in brackets (release 0.4.1, step 4: no tag). */
   .ghead .tag {
     color: var(--warning);
     font-family: "Atkinson Hyperlegible Next", sans-serif;
-    font-weight: 600;
-    margin-left: 8px;
+    font-weight: 400;
+    margin-left: 6px;
   }
   /* The item the keys are at. */
   .list button:focus {

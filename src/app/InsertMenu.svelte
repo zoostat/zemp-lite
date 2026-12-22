@@ -27,7 +27,16 @@
     unable?: string | null;
   }
 
-  let { items, disabled = false }: { items: Item[]; disabled?: boolean } = $props();
+  let {
+    items,
+    disabled = false,
+    why,
+  }: {
+    items: Item[];
+    disabled?: boolean;
+    /** Why the button is unavailable, said as its tooltip while it is greyed. */
+    why?: string;
+  } = $props();
 
   let open = $state(false);
   /** The item whose list is open beside the menu, by its index. */
@@ -113,7 +122,9 @@
   data-kind="tool"
   {disabled}
   bind:this={button}
-  title="Write a heading, a table or a figure from a script, an equation, a footnote, a citation or a cross-reference at the cursor"
+  title={disabled && why !== undefined
+    ? why
+    : "Write a heading, a table or a figure from a script, an equation, a footnote, a citation or a cross-reference at the cursor"}
   aria-haspopup="menu"
   aria-expanded={open}
   onclick={(event) => {

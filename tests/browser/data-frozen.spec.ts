@@ -4,7 +4,7 @@
 // its pin in Columns ▾, and from ⌘K; frozen columns gather at the left in the frame's order,
 // take at most half the grid's width, and are kept for each frame of the project.
 import type { Locator, Page } from "@playwright/test";
-import { expect, test, write } from "./support";
+import { expect, frameShown, test, write } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 type Press = (target: Locator) => Promise<void>;
@@ -24,7 +24,7 @@ async function ran(page: Page, press: Press): Promise<void> {
   await press(
     page.getByRole("navigation", { name: "Places" }).getByRole("button", { name: "Data" }),
   );
-  await expect(page.getByTestId("frame-line")).toBeVisible();
+  await frameShown(page);
 }
 
 const grid = (page: Page) => page.getByRole("grid");
@@ -222,7 +222,7 @@ test("the choice is kept for each frame of the project, across a reload and by S
   await press(
     page.getByRole("navigation", { name: "Places" }).getByRole("button", { name: "Data" }),
   );
-  await expect(page.getByTestId("frame-line")).toBeVisible();
+  await frameShown(page);
   await expect.poll(() => frozen(page)).toEqual(["worker", "year", "educ"]);
   // Show in Grid, from a card of Variables, comes back to the same grid.
   const bar = page.getByRole("toolbar", { name: "Data: its panes and its controls" });

@@ -101,16 +101,8 @@ class NoteWidget extends WidgetType {
       span.textContent = text;
       dom.append(span);
     };
-    // A small dot in the colour of its kind (open decision #247, K5), before the words, which
-    // still say the kind: the dot is for the eye alone.
-    if (note.kind !== null) {
-      const dot = document.createElement("span");
-      dot.className = `cm-zemp-note-dot cm-zemp-note-dot-${note.kind}`;
-      dot.dataset["testid"] = "note-dot";
-      dot.dataset["kind"] = note.kind;
-      dot.setAttribute("aria-hidden", "true");
-      dom.append(dot);
-    }
+    // No dot stands before the words (release 0.4.1, step 4; open decision #425, point 4,
+    // which revises #247, K5): the words say the kind.
     if (note.main !== "") part(note.main, "cm-zemp-note-main");
     if (note.sub !== "") part(note.sub, "cm-zemp-note-sub");
     for (const tag of note.tags) part(tag.text, `cm-zemp-note-tag cm-zemp-note-${tag.kind}`);
@@ -124,7 +116,7 @@ class NoteWidget extends WidgetType {
       button.setAttribute("aria-expanded", String(this.#open));
       button.setAttribute(
         "aria-label",
-        `${words(note).join(", ")}; ${this.#open ? "fold" : "unfold"} the output of line ${note.line}`,
+        `${words(note).join(", ")}. ${this.#open ? "Fold" : "Unfold"} the output of line ${note.line}`,
       );
       button.addEventListener("click", () => this.#onnote(note.line));
     } else if (goes) {
@@ -134,7 +126,7 @@ class NoteWidget extends WidgetType {
       part("↗", "cm-zemp-note-open");
       button.dataset["place"] = place;
       button.title = `Open ${note.main} in ${PLACE[place]}`;
-      button.setAttribute("aria-label", `${words(note).join(", ")}; open in ${PLACE[place]}`);
+      button.setAttribute("aria-label", `${words(note).join(", ")}. Open in ${PLACE[place]}`);
       button.addEventListener("click", () => this.#onplace?.(note));
     } else {
       dom.setAttribute("aria-label", `line ${note.line}: ${words(note).join(", ")}`);
@@ -348,18 +340,6 @@ const look = EditorView.theme({
   },
   "button.cm-zemp-note-go:hover": { color: "var(--ink)" },
   "button.cm-zemp-note[data-place] .cm-zemp-note-open": { color: "var(--accent)" },
-  ".cm-zemp-note-dot": {
-    alignSelf: "center",
-    borderRadius: "50%",
-    flex: "none",
-    height: "7px",
-    marginRight: "-1px",
-    width: "7px",
-  },
-  ".cm-zemp-note-dot-frame": { background: "var(--dot-frame)" },
-  ".cm-zemp-note-dot-table": { background: "var(--dot-table)" },
-  ".cm-zemp-note-dot-fit": { background: "var(--dot-fit)" },
-  ".cm-zemp-note-dot-plot": { background: "var(--dot-plot)" },
   ".cm-zemp-note-main": { color: "var(--ink)", fontWeight: "500" },
   ".cm-zemp-note-sub": {
     fontFamily: '"Atkinson Hyperlegible Next", system-ui, sans-serif',

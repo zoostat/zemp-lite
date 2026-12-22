@@ -307,7 +307,9 @@
       data-kind="tool"
       data-sign
       aria-label="Back"
-      title={earlier === null ? "Back" : `Back: ${called(earlier, workspace.helpIndex)}`}
+      title={earlier === null
+        ? "No earlier page of Help has been opened"
+        : `Back: ${called(earlier, workspace.helpIndex)}`}
       disabled={earlier === null}
       onclick={() => void workspace.helpBack()}
     >
@@ -318,7 +320,9 @@
       data-kind="tool"
       data-sign
       aria-label="Forward"
-      title={later === null ? "Forward" : `Forward: ${called(later, workspace.helpIndex)}`}
+      title={later === null
+        ? "No later page: this is the last one opened"
+        : `Forward: ${called(later, workspace.helpIndex)}`}
       disabled={later === null}
       onclick={() => void workspace.helpForward()}
     >

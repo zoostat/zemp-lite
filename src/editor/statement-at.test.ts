@@ -56,10 +56,10 @@ describe("what the run key says it runs", () => {
 
   it("names first the statements it reads, by their lines", () => {
     expect(runs({ line: 4, end: 4 }, [1])).toBe(
-      "Runs line 4; first, the statement it reads (line 1).",
+      "Runs line 4, after the statement it reads (line 1).",
     );
     expect(runs({ line: 14, end: 15 }, [5, 9])).toBe(
-      "Runs lines 14 to 15; first, the statements it reads (lines 5 and 9).",
+      "Runs lines 14 to 15, after the statements it reads (lines 5 and 9).",
     );
     expect(named([1, 2, 5])).toBe("lines 1, 2 and 5");
   });

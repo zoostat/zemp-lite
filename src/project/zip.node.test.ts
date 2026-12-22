@@ -224,7 +224,7 @@ describe("a zip that is refused, whole, with the reason", () => {
       "z = zipfile.ZipFile(path, 'w')\nz.writestr('data/Wages.csv', b'1')\nz.writestr('data/wages.csv', b'2')\nz.close()",
     );
     expect(await refused(capitals)).toBe(
-      "That zip holds `data/Wages.csv` and `data/wages.csv`, which differ only in capitals; most computers cannot keep both.",
+      "That zip holds `data/Wages.csv` and `data/wages.csv`, which differ only in capitals. Most computers cannot keep both.",
     );
     const folders = written(
       "folders.zip",

@@ -111,7 +111,7 @@
   >
     {@render icon(place)}
     <span class="tip" role="tooltip" id="side-{place}"
-      ><b>{NAMES[place]}</b><Named text={said[place]} filled /> ·
+      ><b>{NAMES[place]}</b><Named text={said[place]} /> ·
       <kbd>{keyOf(place, mac)}</kbd></span
     >
   </button>

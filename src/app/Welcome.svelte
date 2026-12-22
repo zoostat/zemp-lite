@@ -16,7 +16,7 @@
   // first, each with its scripts, how its last run went, its size, when it was opened and
   // exported, and **Open**, **Export** and ⋯ at its end. A field over the table keeps the
   // rows whose name or script holds what is typed. Under it three cards lead to a first
-  // analysis and into Help. The watermark stands faint behind. On a shared computer (release
+  // analysis and into Help. No watermark stands behind (it went at release 0.4.1, step 4). On a shared computer (release
   // 0.4, step 17; open decision #304) a second note under the first says that projects
   // belong to the browser, not to a person, with **Finish on a shared computer**: a band
   // above the table, a box on each row, and three steps, to save the projects ticked, then
@@ -36,7 +36,6 @@
   } from "../project/projects";
   import { addressOf } from "../help/address";
   import Named from "../theme/Named.svelte";
-  import Watermark from "../theme/Watermark.svelte";
   import FrontBar from "./FrontBar.svelte";
   import { filtered, lastRun, scriptsLine, sizeOf, usedOf } from "./projects-list";
   import RowMenu from "./RowMenu.svelte";
@@ -494,7 +493,7 @@
     </p>
     <ol class="steps">
       <li class="step" class:now={!done && (count === 0 || toSave.length > 0)}>
-        <h4><i>{count > 0 && toSave.length === 0 ? "✓" : "1"}</i>Save your projects</h4>
+        <h4><i>{count > 0 && toSave.length === 0 ? "✓" : "1."}</i>Save your projects</h4>
         {#if count === 0}
           <p>
             {recent.length === 0
@@ -513,20 +512,28 @@
               {count} ticked: {namesOf(tickedNames)}. Each is saved as a zip, to your USB stick,
               drive or downloads.
             </p>
-            <button data-kind="filled" disabled={working} onclick={() => void saveTicked()}
-              >Save {projectsWord(toSave.length)}</button
+            <button
+              data-kind="filled"
+              disabled={working}
+              title={working ? "The projects ticked are being saved or removed" : undefined}
+              onclick={() => void saveTicked()}>Save {projectsWord(toSave.length)}</button
             >
           {/if}
         {/if}
       </li>
       <li class="step" class:now={mayRemove(pass)}>
-        <h4><i>{done ? "✓" : "2"}</i>Take them off this browser</h4>
+        <h4><i>{done ? "✓" : "2."}</i>Take them off this browser</h4>
         <p>
           {count === 0 ? "The projects ticked are" : `The ${projectsWord(count)} ticked are`} removed
           from this browser. The zips you saved keep them.
         </p>
         <label class="check">
-          <input type="checkbox" bind:checked={settingsBack} disabled={working} />
+          <input
+            type="checkbox"
+            bind:checked={settingsBack}
+            disabled={working}
+            title={working ? "The projects ticked are being saved or removed" : undefined}
+          />
           Also put the settings back to the usual ones
         </label>
         {#if done}
@@ -538,16 +545,18 @@
             data-kind="form"
             data-danger
             disabled={!mayRemove(pass) || working}
-            title={mayRemove(pass)
-              ? "Remove the projects ticked from this browser"
-              : "Save the projects ticked first: nothing is removed until it has been saved"}
+            title={working
+              ? "The projects ticked are being saved or removed"
+              : mayRemove(pass)
+                ? "Remove the projects ticked from this browser"
+                : "Save the projects ticked first: nothing is removed until it has been saved"}
             onclick={() => void removeTicked()}
             >{count === 0 ? "Remove" : `Remove ${projectsWord(count)}`}</button
           >
         {/if}
       </li>
       <li class="step" class:now={done}>
-        <h4><i>3</i>Done</h4>
+        <h4><i>3.</i>Done</h4>
         {#if done}
           <p data-testid="finish-done">
             <b>Nothing of yours is left in this browser{settingsWent ? "" : " but the settings"}.</b
@@ -564,9 +573,10 @@
 {/snippet}
 
 <div class="screen">
-  <Watermark faint />
   <FrontBar heading>
-    <span class="report">Something wrong? In a project, ⌘K → <b>Report a problem</b></span>
+    <span class="report"
+      >Something wrong? In a project, press ⌘K and choose <b>Report a problem</b></span
+    >
   </FrontBar>
   <main class="body">
     <section class="side" aria-label="Start">
@@ -611,8 +621,13 @@
         <span class="about">A project's zip: one that Export project wrote, or a folder zipped</span
         >
       </button>
-      <button class="act off" data-kind="row" disabled>
-        <span class="what">Open folder <span class="tag">desktop app</span></span>
+      <button
+        class="act off"
+        data-kind="row"
+        disabled
+        title="A folder on this computer is opened by the desktop app, not in a browser"
+      >
+        <span class="what">Open folder <span class="tag">(desktop app)</span></span>
         <span class="about">A project folder on this computer</span>
       </button>
       <input
@@ -632,11 +647,11 @@
             {#if used !== null}<span data-testid="used">{used.words}.</span>{/if}
             Clearing the site's data removes the projects{keeping === "kept"
               ? ", and the browser has agreed not to clear it on its own"
-              : ", and the browser may clear it when the computer runs short of room"}; export the
+              : ", and the browser may clear it when the computer runs short of room"}. Export the
             ones you keep.
           {:else}
             <b class="warn">Not kept.</b> This browser gives a page no private storage, so a project lasts
-            only until this tab is closed; export the ones you keep.
+            only until this tab is closed. Export the ones you keep.
           {/if}
         </p>
         {#if lasting && used !== null && used.share !== null}
@@ -648,7 +663,11 @@
         <button
           data-kind="tool"
           disabled={recent.length === 0 || exporting}
-          title="Save every project of this browser to this computer, each as a zip of its own"
+          title={recent.length === 0
+            ? "There is no project to export"
+            : exporting
+              ? "The zips are being made"
+              : "Save every project of this browser to this computer, each as a zip of its own"}
           onclick={() => void exportAll()}>Export all projects</button
         >
       </div>
@@ -756,6 +775,7 @@
                       aria-label="Tick {project.name}"
                       checked={ticked.includes(project.folder)}
                       disabled={working}
+                      title={working ? "The projects ticked are being saved or removed" : undefined}
                       onchange={(event) => tickOne(project.folder, event.currentTarget.checked)}
                     />
                   </td>
@@ -818,7 +838,7 @@
           <span class="k">Help</span>
           <b>Coming from R or Stata</b>
           <span
-            >Every function beside what you write in R and in Stata; and search Help by the name you
+            >Every function beside what you write in R and in Stata. Search Help by the name you
             know: <span class="mono">lm</span> finds <span class="mono">reg</span>.</span
           >
         </a>
@@ -850,10 +870,6 @@
     overflow: hidden;
     position: relative;
   }
-  .screen > :global(*:not(.watermark)) {
-    position: relative;
-    z-index: 1;
-  }
   .report {
     color: var(--ink-3);
     font-size: calc(13.5px * var(--ui-scale, 1));
@@ -879,14 +895,13 @@
     overflow: auto;
     padding: 22px 18px 16px;
   }
+  /* A plain heading, in sentence case (release 0.4.1, step 4; open decision #386, point 2). */
   .over {
-    color: var(--ink-3);
+    color: var(--ink-2);
     font: inherit;
     font-size: calc(12.5px * var(--ui-scale, 1));
-    font-weight: 500;
-    letter-spacing: 0.06em;
+    font-weight: 600;
     margin: 0 0 6px;
-    text-transform: uppercase;
   }
   /* An entry of the Start list is a row of the sheet of the controls (release 0.4.1, step 2;
      open decision #425): a ground under the pointer, and the first no different from the
@@ -916,13 +931,10 @@
   .act.off .about {
     color: var(--ink-3);
   }
+  /* What qualifies a name stands in brackets after it, in plain words: no box round it. */
   .tag {
-    border: 1px dashed var(--line-strong);
-    border-radius: var(--corner);
     font-size: calc(12.5px * var(--ui-scale, 1));
     font-weight: 400;
-    margin-left: 4px;
-    padding: 1px 8px;
     white-space: nowrap;
   }
   .naming {
@@ -1072,21 +1084,10 @@
     gap: 8px;
     margin: 0;
   }
+  /* A step's number is a plain figure with its stop, not a badge. */
   .step h4 i {
-    border: 1.5px solid var(--line-strong);
-    border-radius: var(--corner);
-    display: inline-grid;
     flex: none;
-    font-size: calc(12.5px * var(--ui-scale, 1));
     font-style: normal;
-    height: 20px;
-    place-items: center;
-    width: 20px;
-  }
-  .step.now h4 i {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: var(--button-ink);
   }
   .step p {
     color: var(--ink-2);
@@ -1166,13 +1167,11 @@
   }
   thead th {
     border-bottom: 1px solid var(--line-strong);
-    color: var(--ink-3);
+    color: var(--ink-2);
     font-size: calc(12.5px * var(--ui-scale, 1));
     font-weight: 600;
-    letter-spacing: 0.05em;
     padding: 8px 12px;
     text-align: left;
-    text-transform: uppercase;
     white-space: nowrap;
   }
   tbody th,
@@ -1224,32 +1223,18 @@
     color: var(--ink-3);
     font-size: calc(12.5px * var(--ui-scale, 1));
   }
+  /* A state of a project is said in plain words, not in a chip: grey, and a warning or an
+     error in its own colour (release 0.4.1, step 4; open decision #386, point 2). */
   .chip {
-    border-radius: var(--corner);
-    display: inline-block;
-    font-size: calc(12.5px * var(--ui-scale, 1));
-    font-weight: 600;
-    padding: 2px 9px;
-  }
-  .chip.ok {
-    background: color-mix(in srgb, var(--ok) 7%, transparent);
-    color: var(--ok);
+    color: var(--ink-2);
+    font-size: calc(13px * var(--ui-scale, 1));
+    font-weight: 400;
   }
   .chip.warning {
-    background: color-mix(in srgb, var(--warning) 8%, transparent);
     color: var(--warning);
   }
   .chip.error {
-    background: color-mix(in srgb, var(--error) 7%, transparent);
     color: var(--error);
-  }
-  .chip.none {
-    background: var(--soft);
-    color: var(--ink-3);
-  }
-  tr.project:hover .chip.none {
-    background: var(--line);
-    color: var(--ink-2);
   }
   td.acts {
     padding-right: 4px;
@@ -1320,12 +1305,10 @@
     line-height: 1.45;
   }
   .card .k {
-    color: var(--accent);
+    color: var(--ink-2);
     font-size: calc(12.5px * var(--ui-scale, 1));
-    font-weight: 700;
-    letter-spacing: 0.07em;
+    font-weight: 600;
     margin-bottom: 6px;
-    text-transform: uppercase;
   }
   /* Said to a screen reader and not drawn: whose Open and whose Export a button is. */
   .hid {

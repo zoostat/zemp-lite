@@ -374,7 +374,7 @@
     },
     {
       name: "Help: search",
-      hint: "the cursor in the search field of Help; / in Help",
+      hint: "the cursor in the search field of Help · / in Help",
       run: () => workspace.searchHelp(),
     },
     // Back and Forward through the pages of Help opened, where there is one to go to.
@@ -383,7 +383,7 @@
       : [
           {
             name: "Help: back",
-            hint: `to ${called(helpEarlier, workspace.helpIndex)}; ⌘[ in Help`,
+            hint: `to ${called(helpEarlier, workspace.helpIndex)} · ⌘[ in Help`,
             run: () => {
               workspace.openHelp();
               void workspace.helpBack();
@@ -395,7 +395,7 @@
       : [
           {
             name: "Help: forward",
-            hint: `to ${called(helpLater, workspace.helpIndex)}; ⌘] in Help`,
+            hint: `to ${called(helpLater, workspace.helpIndex)} · ⌘] in Help`,
             run: () => {
               workspace.openHelp();
               void workspace.helpForward();

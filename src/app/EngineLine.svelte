@@ -14,7 +14,7 @@
   <p class="engine-line" role="note" aria-live="polite" data-testid="engine-line">
     <span>
       This project names Zeff {workspace.otherEngine} in its <span class="mono">zeff.toml</span>,
-      and Zemp Lite carries Zeff {workspace.carried}. A project runs only on the engine it names.
+      and Zemp Lite runs Zeff {workspace.carried}. A project runs only on the engine it names.
       {#if workspace.engineRefusal !== null}
         The engine refused the run:
         <span class="mono" data-testid="engine-said">{workspace.engineRefusal}</span>
@@ -27,7 +27,7 @@
 {:else if workspace.movedFrom !== null}
   <p class="engine-line moved" role="note" aria-live="polite" data-testid="engine-line">
     <span
-      >This project now names Zeff {workspace.carried}; it named {workspace.movedFrom}. Run it to
+      >This project now names Zeff {workspace.carried}. It named {workspace.movedFrom}. Run it to
       see its results on this engine.</span
     >
     <button data-kind="tool" onclick={() => (workspace.movedFrom = null)}>Close</button>

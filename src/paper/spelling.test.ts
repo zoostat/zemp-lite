@@ -151,22 +151,22 @@ describe("what the control says", () => {
 
   it("where it rests: what it does, the language, or why nothing is underlined", () => {
     expect(spellingWords(false, null, false)).toBe(
-      "Underline the misspelt words of the text; never code, labels, file names or equations",
+      "Underline the misspelt words of the text. Code, labels, file names and equations are never underlined",
     );
     expect(spellingWords(true, null, false)).toBe(
-      "Misspelt words of the text are underlined; press to stop",
+      "Misspelt words of the text are underlined. Press to stop",
     );
     expect(spellingWords(true, found(null, null, "en-GB"), false)).toBe(
-      "Misspelt words of the text are underlined, in British English; press to stop",
+      "Misspelt words of the text are underlined, in British English. Press to stop",
     );
     expect(spellingWords(true, found("en", "us", "en-US"), false)).toBe(
-      "Misspelt words of the text are underlined, in American English; press to stop",
+      "Misspelt words of the text are underlined, in American English. Press to stop",
     );
     expect(spellingWords(true, found("de", null, null), false)).toBe(
       "Zemp Lite has no word list for German, the language this paper names: nothing is underlined",
     );
     expect(spellingWords(true, null, true)).toBe(
-      "The word list could not be fetched, so nothing is underlined; it is asked for again as you type",
+      "The word list could not be fetched, so nothing is underlined. It is asked for again as you type",
     );
     // Where the browser keeps a newer release than this window's, the list is one the host no
     // longer has: asking again does not bring it, and the page is to be loaded again.

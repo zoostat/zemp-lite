@@ -158,7 +158,7 @@
       </ol>
     {/if}
     <p class="quiet small">
-      The times are measured by <Name /> between the engine's messages; the bytes are the engine's count.
+      The times are measured by <Name /> between the engine's messages. The bytes are the engine's count.
       Full run records, with the inputs and outputs of every run, come with Zeff 0.11.0.
     </p>
   {:else}

@@ -1,11 +1,11 @@
 <script lang="ts">
   // The top bar of a project (release 0.3.1, step 4; open decision #245): one bar of 38 pixels
   // with the mark, **Projects ▾** (all projects, export, rename, report a problem), the project
-  // and its file with whether it is saved, the field of ⌘K, and the theme's sun-and-moon switch
-  // (release 0.4, step 15; open decision #300, point 8, in place of the word Dark). The places are the side
+  // and its file with whether it is saved, the field of ⌘K, and the theme's word, Dark (release 0.4.1,
+  // step 4; open decision #425, point 4). The field's key is in its tooltip. The places are the side
   // menu (`SideMenu.svelte`). From release 0.3.2, step 8 (open decision #263) the size of code
   // text, Check and Run are no longer here: they stand in the rows of the places that edit
-  // code, Script and Paper. Every control is a word but the theme's switch.
+  // code, Script and Paper. Every control is a word.
   import Logo from "../theme/Logo.svelte";
   import ThemeSwitch from "../theme/ThemeSwitch.svelte";
   import { exportKeys } from "./keys";
@@ -73,8 +73,8 @@
     data-kind="form"
     onclick={onpalette}
     aria-label="Commands"
-    title="Every command of the window"
-    ><span>Search or run a command</span><kbd class="mono">{mac ? "⌘K" : "Ctrl K"}</kbd></button
+    title="Every command of the window · {mac ? '⌘K' : 'Ctrl K'}"
+    aria-keyshortcuts="Meta+K Control+K"><span>Search or run a command</span></button
   >
   <span class="switch"><ThemeSwitch /></span>
 </header>
@@ -140,10 +140,6 @@
     overflow: hidden;
     text-align: left;
     text-overflow: ellipsis;
-  }
-  .search kbd {
-    color: var(--ink-3);
-    font-size: calc(12.5px * var(--ui-scale, 1));
   }
   .switch {
     display: inline-flex;

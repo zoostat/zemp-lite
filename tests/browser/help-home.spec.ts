@@ -79,7 +79,7 @@ test("Home is a landing page: Zeff and Zemp Lite with their versions, and a pane
   // Zeff: its version and its counts are the engine's.
   await expect(panel(page, "Zeff 0.10.0").getByRole("heading")).toHaveText(/^Zeff\s*0\.10\.0$/);
   await expect(panel(page, "Zeff 0.10.0")).toContainText(
-    "A language for statistics. You write a script; the engine reads the data, runs the tests, fits the models and prints tables and plots. The same script gives the same numbers on every computer, and every function is checked against R.",
+    "A language for statistics. You write a script. The engine reads the data, runs the tests, fits the models and prints tables and plots. The same script gives the same numbers on every computer, and every function is checked against R.",
   );
   await expect(page.getByTestId("help-engine")).toHaveText("0.10.0");
   await expect(page.getByTestId("help-counts")).toHaveText(
@@ -92,7 +92,7 @@ test("Home is a landing page: Zeff and Zemp Lite with their versions, and a pane
     new RegExp(`^Zemp Lite\\s*${VERSION.replaceAll(".", "\\.")}\\s*alpha$`),
   );
   await expect(zemp).toContainText(
-    "The editor for Zeff in a browser: a script with a note beside each statement, the data and the plots in places of their own, and this Help. Nothing is installed and nothing is sent; the engine runs on this computer and the projects stay in this browser.",
+    "The editor for Zeff in a browser: a script with a note beside each statement, the data and the plots in places of their own, and this Help. Nothing is installed and nothing is sent. The engine runs on this computer and the projects stay in this browser.",
   );
   // Under Topics, a panel for each section of the Topics pane, with its count and a sentence.
   await expect(home(page).getByText("Topics", { exact: true })).toBeVisible();
@@ -349,7 +349,7 @@ for (const theme of ["light", "dark"] as const) {
   });
 }
 
-test("Home is in the plain look: each part on the page's own ground with no box round it, its icon in a hexagon, the title in the display type, and the way on said", async ({
+test("Home is in the plain look: each part on the page's own ground with no box round it and no icon, the title in the display type, and the way on said", async ({
   page,
   press,
 }) => {
@@ -369,17 +369,11 @@ test("Home is in the plain look: each part on the page's own ground with no box 
       topics: getComputedStyle(article.querySelector(".label") as HTMLElement).fontFamily,
       cards: cards.map((card) => {
         const style = getComputedStyle(card);
-        const icon = card.querySelector(":scope > svg");
-        const words = card.querySelector(".words") as HTMLElement;
         return {
           white: style.backgroundColor === window || style.backgroundColor === "rgba(0, 0, 0, 0)",
           rounded: parseFloat(style.borderTopLeftRadius),
           shade: style.boxShadow !== "none",
-          icon: icon !== null && icon.querySelector("polygon.hx") !== null,
-          hidden: icon?.getAttribute("aria-hidden"),
-          iconLeft:
-            icon !== null &&
-            icon.getBoundingClientRect().right <= words.getBoundingClientRect().left,
+          icons: card.querySelectorAll("svg").length,
           go: card.querySelector(".go")?.textContent ?? null,
           goHidden: card.querySelector(".go")?.getAttribute("aria-hidden") ?? null,
         };
@@ -393,20 +387,19 @@ test("Home is in the plain look: each part on the page's own ground with no box 
     expect(card.white).toBe(true);
     expect(card.rounded).toBe(0);
     expect(card.shade).toBe(false);
-    // The icon is a drawing beside the words, which say what the card is: it is not read out.
-    expect(card.icon).toBe(true);
-    expect(card.hidden).toBe("true");
-    expect(card.iconLeft).toBe(true);
+    // The words say what the part is: the hexagon that stood before them left at release
+    // 0.4.1, step 4 (open decision #425, point 4).
+    expect(card.icons).toBe(0);
   }
   // Zeff and Zemp Lite are what they are; a topic's card leads on, and says so.
   expect(look.cards.map((card) => card.go)).toEqual([
     null,
     null,
-    "Open →",
-    "Open →",
-    "Open →",
-    "Open →",
-    "Open →",
+    "Open",
+    "Open",
+    "Open",
+    "Open",
+    "Open",
   ]);
   expect(look.cards.slice(2).map((card) => card.goHidden)).toEqual([
     "true",

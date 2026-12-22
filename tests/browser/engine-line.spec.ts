@@ -109,7 +109,7 @@ test("a project that names another engine says so, is refused a run in the engin
   await expect.poll(() => scriptText(page)).toBe(SCRIPT);
   // The line under the bar, in plain words, with the one way on.
   await expect(line(page)).toHaveText(
-    "This project names Zeff 0.8.0 in its zeff.toml, and Zemp Lite carries Zeff 0.10.0. A project runs only on the engine it names. Move to Zeff 0.10.0",
+    "This project names Zeff 0.8.0 in its zeff.toml, and Zemp Lite runs Zeff 0.10.0. A project runs only on the engine it names. Move to Zeff 0.10.0",
   );
   await expect(line(page)).toHaveAttribute("role", "note");
   const move = line(page).getByRole("button", { name: "Move to Zeff 0.10.0", exact: true });
@@ -135,7 +135,7 @@ test("a project that names another engine says so, is refused a run in the engin
   await expect(move).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(line(page)).toHaveText(
-    "This project now names Zeff 0.10.0; it named 0.8.0. Run it to see its results on this engine. Close",
+    "This project now names Zeff 0.10.0. It named 0.8.0. Run it to see its results on this engine. Close",
   );
   expect(await faintText(line(page))).toEqual([]);
   // It runs, and prints what its script prints.
@@ -178,7 +178,7 @@ test("the manifest edited by hand names what it names: the line comes and goes w
   await write(page, OF_080.replace('"0.8.0"', '"0.7.0"'));
   await expect(line(page)).toContainText("This project names Zeff 0.7.0");
   await palette(page, "Project: move to Zeff 0.10.0");
-  await expect(line(page)).toContainText("This project now names Zeff 0.10.0; it named 0.7.0.");
+  await expect(line(page)).toContainText("This project now names Zeff 0.10.0. It named 0.7.0.");
   // The open tab shows the manifest as it now is.
   await expect.poll(() => scriptText(page)).toBe(MOVED);
 });

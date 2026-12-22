@@ -1,7 +1,7 @@
 // The Settings place (release 0.4, step 15; open decision #300, points 1 and 3 to 9): the gear
 // at the foot of the side menu, ⌘, and ⌘K, each setting found by its name; each control, kept
 // in this browser after a reload; the theme as the computer, following the computer's setting;
-// a quick control and its setting together; and the sun-and-moon switch, by the keyboard and
+// a quick control and its setting together; and the theme's word, Dark, by the keyboard and
 // in a screen reader's words, in a project, on the projects screen and on the front page.
 import type { Locator, Page } from "@playwright/test";
 import { cursorTo, editor, expect, scriptText, test, write } from "./support";
@@ -111,7 +111,7 @@ test("the theme light, dark or as the computer, the switch in the top bar with i
   await expect(radio("Light")).toBeChecked();
   await expect(themeSwitch(page)).toHaveAttribute(
     "title",
-    "The light theme is on. Click for the dark theme",
+    "The light theme is on. Press for the dark theme",
   );
   // Kept after a reload, under the key the website uses.
   await reload(page, press);
@@ -272,7 +272,7 @@ test("Keys, This browser and About say what is true of this build, and Export al
     /The browser has agreed to keep them|The browser has not agreed|Not kept: this browser gives/,
   );
   await expect(place(page).getByTestId("settings-version")).toHaveText(/^0\.4/);
-  await expect(place(page)).toContainText("Zeff 0.10.0, carried by this release");
+  await expect(place(page)).toContainText("Zeff 0.10.0, which this release runs");
   await expect(place(page)).toContainText("Apache 2.0");
   await expect(
     place(page).getByRole("link", { name: "What is counted, and what never is ›" }),
@@ -293,7 +293,7 @@ test("Keys, This browser and About say what is true of this build, and Export al
   await expect(page.getByRole("heading", { name: "Keyboard shortcuts", level: 3 })).toBeVisible();
 });
 
-test("the sun-and-moon switch stands on the projects screen and the front page too, and says the theme to a screen reader", async ({
+test("the word Dark stands on the projects screen and the front page too, and says the theme to a screen reader", async ({
   page,
 }) => {
   await page.emulateMedia({ colorScheme: "light" });
@@ -302,18 +302,18 @@ test("the sun-and-moon switch stands on the projects screen and the front page t
   const one = themeSwitch(page);
   await expect(one).toHaveCount(1);
   await expect(one).toHaveAttribute("aria-checked", "false");
-  await expect(one).toHaveText("");
+  await expect(one).toHaveText("Dark");
   await one.focus();
   await page.keyboard.press("Enter");
   await expect(one).toHaveAttribute("aria-checked", "true");
   await expect.poll(() => shownTheme(page)).toBe("dark");
-  await expect(one).toHaveAttribute("title", "The dark theme is on. Click for the light theme");
+  await expect(one).toHaveAttribute("title", "The dark theme is on. Press for the light theme");
 });
 
 test.describe("at a first visit", () => {
   test.use({ firstVisit: true });
 
-  test("the front page has the sun-and-moon switch", async ({ page }) => {
+  test("the front page has the word Dark", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "light" });
     await page.goto("/");
     await expect(page.getByRole("button", { name: "Start", exact: true })).toBeVisible();

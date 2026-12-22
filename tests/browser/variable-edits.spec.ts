@@ -229,7 +229,7 @@ test("a name, value labels, a type and a category's levels: each written by its 
   const typed = 'let wages = wages.add(educ = educ.to(Float)).label(educ, "Years of schooling")';
   await expect(statement(page)).toHaveText(typed);
   await expect(where(page)).toHaveText(
-    "Added after line 9 of main.zeff, where wages is made. Nothing changes until the script runs. add makes the variable anew: its unit (years) is not carried.",
+    "Added after line 9 of main.zeff, where wages is made. Nothing changes until the script runs. add makes the variable anew: its unit (years) is not kept.",
   );
   await add(page, press, 10, typed);
 

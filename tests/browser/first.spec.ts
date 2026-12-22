@@ -202,9 +202,10 @@ test.describe("a first visit, in a browser that has never opened Zemp Lite", () 
     await expect(start.getByRole("heading", { level: 1 })).toHaveText(
       "Reproducible empirical research, in your browser.",
     );
-    await expect(page.getByTestId("version")).toContainText("0.4");
-    await expect(page.getByTestId("alpha")).toHaveText("alpha");
-    await expect(page.getByText("The first public preview: much is still to come")).toBeVisible();
+    // Alpha is said once, after the version; the strip that said it under the bar is gone
+    // (release 0.4.1, step 4).
+    await expect(page.getByTestId("version")).toHaveText(/^0\.4[\w.-]* alpha$/);
+    await expect(page.getByTestId("alpha")).toHaveCount(0);
     // The three steps, each done in turn, under one bar; the size is the size that travels
     // (`start.spec.ts` holds it to the build's own figure).
     await expect(start.getByTestId("step-fetch")).toHaveClass(/done/);
@@ -223,7 +224,7 @@ test.describe("a first visit, in a browser that has never opened Zemp Lite", () 
     await expect(open).toBeEnabled();
     await press(open);
     await expect(page.getByRole("button", { name: /^Scratch project/ })).toBeVisible();
-    await expect(page.getByTestId("alpha")).toHaveText("alpha");
+    await expect(page.getByTestId("version")).toHaveText(/ alpha$/);
     await expect(page.getByText("Report a problem", { exact: true })).toBeVisible();
 
     // The next visit opens straight on the welcome screen.

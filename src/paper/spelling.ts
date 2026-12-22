@@ -88,19 +88,19 @@ export function spellingWords(
   newer = false,
 ): string {
   if (!on) {
-    return "Underline the misspelt words of the text; never code, labels, file names or equations";
+    return "Underline the misspelt words of the text. Code, labels, file names and equations are never underlined";
   }
   if (failed && newer) {
     return "Zemp Lite was updated while this window was open, and the server no longer has this window's word list. Load the page again to check spelling";
   }
   if (failed) {
-    return "The word list could not be fetched, so nothing is underlined; it is asked for again as you type";
+    return "The word list could not be fetched, so nothing is underlined. It is asked for again as you type";
   }
-  if (found === null) return "Misspelt words of the text are underlined; press to stop";
+  if (found === null) return "Misspelt words of the text are underlined. Press to stop";
   const language = languageWords(found.lang, found.region);
   return found.list === null
     ? `Zemp Lite has no word list for ${language}, the language this paper names: nothing is underlined`
-    : `Misspelt words of the text are underlined, in ${language}; press to stop`;
+    : `Misspelt words of the text are underlined, in ${language}. Press to stop`;
 }
 
 /**

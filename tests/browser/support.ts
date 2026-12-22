@@ -225,6 +225,18 @@ export const test = base.extend<Each, Shared>({
 export { expect };
 
 /**
+ * Data's row has come to rest. The row first names the frame alone, and gains the frame's
+ * size (`18,412 rows × 11 variables`) when its first rows arrive, which moves every word
+ * after it. A press aimed at one of those words between the two is lost now and then in
+ * WebKit under the whole suite's load (3 and 13 December 2026; on GitHub's machine at release
+ * 0.4.1, step 3, in `data.spec.ts`). So a test waits for the size before it presses.
+ */
+export async function frameShown(page: Page): Promise<void> {
+  await expect(page.getByTestId("frame-line")).toBeVisible();
+  await expect(page.getByTestId("frame-header")).toContainText(" × ");
+}
+
+/**
  * Count the runs asked of the engine from here on, by the messages to its worker: every run,
  * whether a reader began it or the interface made it for itself. To be called before the page
  * is loaded; gives what reads the count.
@@ -615,10 +627,6 @@ export async function smallestText(page: Page): Promise<number> {
   return page.evaluate(() => {
     let least = Infinity;
     for (const node of document.querySelectorAll("body *")) {
-      // The badge of the drawn name is a mark, not text of the interface: its size is the
-      // owner's ruling for it (never under 11 pixels; open decision #220, item 5), and a test
-      // of its own holds it there (`name.spec.ts`).
-      if (node.closest("[data-name-badge]") !== null) continue;
       if (node.textContent?.trim() && node.children.length === 0) {
         least = Math.min(least, parseFloat(getComputedStyle(node).fontSize));
       }
@@ -782,7 +790,7 @@ export async function chooseVariable(
   // The place is ready once it says which frame it shows: a press made while the row was
   // still being drawn was lost once, in WebKit on GitHub's machine (3 December 2026). So the
   // frame's line is waited for, and the word is pressed until the view is there.
-  await expect(page.getByTestId("frame-line")).toBeVisible();
+  await frameShown(page);
   await expect(async () => {
     if ((await link.getAttribute("aria-pressed")) !== "true") await press(link);
     await expect(view).toBeVisible({ timeout: 2_000 });

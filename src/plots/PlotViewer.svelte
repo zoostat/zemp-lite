@@ -184,7 +184,7 @@
       copied = true;
       setTimeout(() => (copied = false), 1500);
     } catch {
-      problem = "The browser did not let the statement be copied; select it and copy it by hand.";
+      problem = "The browser did not let the statement be copied. Select it and copy it by hand.";
     }
   }
 
@@ -277,7 +277,7 @@
     data-kind="tool"
     data-sign
     aria-label="Earlier plots"
-    title="Earlier plots"
+    title={ends.start ? "No plot lies further this way" : "Earlier plots"}
     disabled={ends.start}
     onclick={() => step(-1)}>‹</button
   >
@@ -298,7 +298,8 @@
         data-script={group.script}
       >
         <span class="gname mono" title="{group.script}, run {group.number} at {group.clock}"
-          ><b>{group.name}</b> · {group.clock}{#if edited}<span class="tag">edited</span>{/if}</span
+          ><b>{group.name}</b> · {group.clock}{#if edited}<span class="tag">(edited)</span
+            >{/if}</span
         >
         <!-- Each plot is an item of the strip's list, whatever group it stands in. -->
         <div class="of">
@@ -347,6 +348,10 @@
                   checked={workspace.pinnedPlot(plot)}
                   disabled={!workspace.pinnedPlot(plot) &&
                     workspace.views.plots.pinned.length >= MOST_PINNED}
+                  title={!workspace.pinnedPlot(plot) &&
+                  workspace.views.plots.pinned.length >= MOST_PINNED
+                    ? `${MOST_PINNED} plots are compared at most. Untick one first`
+                    : undefined}
                   onchange={() => workspace.pinPlot(plot)}
                 />
                 Compare
@@ -362,7 +367,7 @@
     data-kind="tool"
     data-sign
     aria-label="Later plots"
-    title="Later plots"
+    title={ends.end ? "No plot lies further this way" : "Later plots"}
     disabled={ends.end}
     onclick={() => step(1)}>›</button
   >
@@ -501,7 +506,7 @@
                     <h2>
                       <span class="mono">{group?.name ?? plot.script} · line {plot.line}</span>
                       {plot.title}{#if workspace.editedSince(plot.script)}<span class="tag"
-                          >edited</span
+                          >(edited)</span
                         >{/if}
                     </h2>
                     <Figure
@@ -533,6 +538,7 @@
                     class="again"
                     data-kind="form"
                     disabled={workspace.running}
+                    title={workspace.running ? "A run is under way" : undefined}
                     onclick={() => void workspace.run(shown.script)}
                     >Run {shownGroup?.name ?? shown.script}</button
                   >
@@ -571,8 +577,11 @@
                   <option value="pdf">PDF</option>
                   <option value="png">PNG</option>
                 </select>
-                <button data-kind="filled" onclick={() => void save(shown)} disabled={saving}
-                  >Save</button
+                <button
+                  data-kind="filled"
+                  onclick={() => void save(shown)}
+                  disabled={saving}
+                  title={saving ? "The file is being written" : undefined}>Save</button
                 >
               </div>
               {#if themeShown?.themed === false}
@@ -643,13 +652,12 @@
     padding: 6px 0 14px;
     width: 300px;
   }
+  /* A part of the side: a plain heading, not small capitals (#386, point 2). */
   .side h3 {
-    color: var(--ink-3);
+    color: var(--ink-2);
     font-size: calc(12.5px * var(--ui-scale, 1));
-    font-weight: 500;
-    letter-spacing: 0.05em;
+    font-weight: 600;
     margin: 10px 14px 6px;
-    text-transform: uppercase;
   }
   .saving {
     align-items: center;
@@ -868,11 +876,12 @@
     background: var(--warning-soft);
     border-radius: var(--corner) 0 0 var(--corner);
   }
+  /* "(edited)" after a name: plain words in the state's colour, not a tag (#386, point 2). */
   .tag {
     color: var(--warning);
     font-family: "Atkinson Hyperlegible Next", sans-serif;
     font-size: calc(12.5px * var(--ui-scale, 1));
-    font-weight: 600;
+    font-weight: 400;
     margin-left: 6px;
   }
   .of {

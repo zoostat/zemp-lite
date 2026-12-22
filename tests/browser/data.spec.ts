@@ -3,7 +3,16 @@
 // as the engine prints it.
 import { readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
-import { EXAMPLE, chooseVariable, expect, scriptText, test, useExample, write } from "./support";
+import {
+  chooseVariable,
+  EXAMPLE,
+  expect,
+  frameShown,
+  scriptText,
+  test,
+  useExample,
+  write,
+} from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 
@@ -27,7 +36,7 @@ async function ran(page: Page, press: (target: ReturnType<Page["locator"]>) => P
   // The place is ready once it says which frame it shows: a press on a word of its row made
   // while the row was still being drawn is lost now and then in WebKit (3 December 2026, and
   // again on 13 December, in "Hide all and Show all", under the whole suite's load).
-  await expect(page.getByTestId("frame-line")).toBeVisible();
+  await frameShown(page);
 }
 
 // The panes of the Data place (release 0.2.1, step 7a; open decision #203): the frames of the

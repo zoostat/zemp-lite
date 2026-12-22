@@ -20,7 +20,7 @@ export const YEARS: readonly [number, number] = [1800, 2100];
 export const MOST_PAIRS = 8;
 
 export type Kind =
-  "yes / no" | "category" | "a code" | "panel unit" | "panel time" | "dates held as text";
+  "yes / no" | "category" | "a code" | "panel unit" | "panel time" | "dates written as text";
 
 /**
  * Whether a variable already carries what a kind would give it: a label, value labels, a
@@ -201,16 +201,23 @@ export interface Suggestion {
   reason: string;
 }
 
+/**
+ * The name a kind has in a key. Release 0.4 named the dates' kind otherwise, and a project
+ * keeps the keys of the suggestions put off: the older name stays in the key, so that a
+ * suggestion put off at 0.4 stays put off. It is never shown.
+ */
+const KEYED_AS: Partial<Record<Kind, string>> = { "dates written as text": "dates held as text" };
+
 /** The key a suggestion is put off by (**Not now**): its variable and its kind. */
 export const keyOf = (suggestion: Pick<Suggestion, "variable" | "kind">): string =>
-  `${suggestion.variable}:${suggestion.kind}`;
+  `${suggestion.variable}:${KEYED_AS[suggestion.kind] ?? suggestion.kind}`;
 
 const values = (count: number) => `${counted(count)} ${count === 1 ? "value" : "values"}`;
 
 /**
  * The suggestions of a frame, by the rules of #305, point 2, in the order of its columns: a
  * panel first, of the first pair of a unit and a time that together pick out every row once;
- * then, of each other variable that carries nothing, a yes or no, a code, dates held as text
+ * then, of each other variable that carries nothing, a yes or no, a code, dates written as text
  * or a category. A measurement is given none.
  */
 export function suggest(
@@ -267,8 +274,8 @@ export function suggest(
     } else if (isDates(one)) {
       found.push({
         ...basis,
-        kind: "dates held as text",
-        title: "Looks like dates held as text.",
+        kind: "dates written as text",
+        title: "Looks like dates written as text.",
         reason:
           `${one.present === 1 ? "Its one value reads" : `Every one of its ${values(one.present)} reads`} ` +
           `as a date written like 2026-10-16. As a Date it is ordered in time, and the ` +
@@ -334,7 +341,7 @@ export function statementOf(
       }
       case "category":
         return `add(${v} = category(${v}))`;
-      case "dates held as text":
+      case "dates written as text":
         return `add(${v} = to(${v}, Date))`;
       case "panel unit":
       case "panel time":

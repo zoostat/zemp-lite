@@ -71,7 +71,7 @@ test("Spelling underlines the misspelt words of the text, and never code, a labe
   await expect(spelling(page)).toHaveAttribute("aria-pressed", "false");
   await expect(spelling(page)).toHaveAttribute(
     "title",
-    "Underline the misspelt words of the text; never code, labels, file names or equations",
+    "Underline the misspelt words of the text. Code, labels, file names and equations are never underlined",
   );
   await typed(page, TEXT);
   await expect(marks(page)).toHaveCount(0);
@@ -82,7 +82,7 @@ test("Spelling underlines the misspelt words of the text, and never code, a labe
   await expect.poll(() => underlined(page)).toEqual(["schoolng", "estimtes", "yeer"]);
   await expect(spelling(page)).toHaveAttribute(
     "title",
-    "Misspelt words of the text are underlined, in British English; press to stop",
+    "Misspelt words of the text are underlined, in British English. Press to stop",
   );
   await expect(spelling(page)).toHaveAttribute("data-list", "en-GB");
   // The British list and the words of statistics were fetched now, and the American not.
@@ -152,7 +152,7 @@ test("the language is the one the paper names: American English, and no list for
   await expect(spelling(page)).toHaveAttribute("data-list", "en-US");
   await expect(spelling(page)).toHaveAttribute(
     "title",
-    "Misspelt words of the text are underlined, in American English; press to stop",
+    "Misspelt words of the text are underlined, in American English. Press to stop",
   );
   expect(asked).toContain("paper-words-en-us");
   // A language the app has no word list for: nothing is underlined, and the foot says why.
@@ -200,7 +200,7 @@ test.describe("with the host not answering for the word lists", () => {
     await press(spelling(page));
     await expect(spelling(page)).toHaveAttribute(
       "title",
-      "The word list could not be fetched, so nothing is underlined; it is asked for again as you type",
+      "The word list could not be fetched, so nothing is underlined. It is asked for again as you type",
     );
     await expect(page.getByRole("status")).toHaveText(
       "the word list could not be fetched: spelling is not checked",
@@ -213,7 +213,7 @@ test.describe("with the host not answering for the word lists", () => {
     await expect.poll(() => underlined(page)).toEqual(["wrng"]);
     await expect(spelling(page)).toHaveAttribute(
       "title",
-      "Misspelt words of the text are underlined, in British English; press to stop",
+      "Misspelt words of the text are underlined, in British English. Press to stop",
     );
     await expect(page.getByRole("status")).toHaveText(
       "spelling is checked again, in British English",

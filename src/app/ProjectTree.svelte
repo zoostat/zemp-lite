@@ -439,16 +439,16 @@
     margin: 0;
     padding: 0 8px 6px 26px;
   }
+  /* The project's name as a plain heading, as it is written (release 0.4.1, step 4; open
+     decision #386, point 2: no small capitals above a heading). */
   .head {
     align-items: center;
-    color: var(--ink-3);
+    color: var(--ink-2);
     display: flex;
     font-size: calc(12.5px * var(--ui-scale, 1));
     font-weight: 600;
     justify-content: space-between;
-    letter-spacing: 0.06em;
     padding: 14px 16px 8px;
-    text-transform: uppercase;
   }
   .head span {
     overflow: hidden;

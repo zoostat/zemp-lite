@@ -4,7 +4,7 @@
   // browser.", its line, **Start** and three facts; at the right the card of the engine being
   // started, with its three numbered steps under one bar and, under them, three lines of
   // script with what the engine prints for them, taken from the carried engine when the app is
-  // built (`facts.ts`; #220's rule). The watermark stands faint behind, and a line at the foot
+  // built (`facts.ts`; #220's rule). A line at the foot
   // gives the versions, the licence, what is counted and how to report a problem. What follows
   // is the page as it was built, which the redrawing keeps:
   //
@@ -24,7 +24,6 @@
   import type { Engine } from "../engine/engine";
   import Code from "../editor/Code.svelte";
   import Named from "../theme/Named.svelte";
-  import Watermark from "../theme/Watermark.svelte";
   import { FACTS, megabytes } from "./facts";
   import FrontBar from "./FrontBar.svelte";
   import NetworkNote from "./NetworkNote.svelte";
@@ -215,7 +214,6 @@
 {/snippet}
 
 <div class="screen">
-  <Watermark faint />
   <FrontBar />
   <main class="start-main" data-testid="start">
     <section class="hero">
@@ -250,7 +248,7 @@
         </li>
         <li>
           <b>No account</b>
-          <span>Nothing to sign up for; open the page and start.</span>
+          <span>Nothing to sign up for. Open the page and start.</span>
         </li>
       </ul>
     </section>
@@ -363,7 +361,9 @@
     <a class="counted" data-kind="link" href="/counted.html">What is counted</a>
     <NetworkNote />
     <span class="gap"></span>
-    <span class="report">Something wrong? In a project, ⌘K → <b>Report a problem</b></span>
+    <span class="report"
+      >Something wrong? In a project, press ⌘K and choose <b>Report a problem</b></span
+    >
   </footer>
 </div>
 
@@ -376,10 +376,6 @@
     min-height: 0;
     overflow: auto;
     position: relative;
-  }
-  .screen > :global(*:not(.watermark)) {
-    position: relative;
-    z-index: 1;
   }
   .start-main {
     align-items: center;
@@ -636,12 +632,10 @@
     padding: 14px 18px 16px;
   }
   .peek figcaption {
-    color: var(--ink-3);
+    color: var(--ink-2);
     font-size: calc(12.5px * var(--ui-scale, 1));
     font-weight: 600;
-    letter-spacing: 0.06em;
     margin-bottom: 6px;
-    text-transform: uppercase;
   }
   /* The script and its print are whole in the card at every width the page is laid out for:
      the print, a regression's table, sets the card's least width and is never broken (open

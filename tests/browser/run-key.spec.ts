@@ -156,7 +156,7 @@ test("resting on the key says what it runs, naming the lines; on a statement of 
   await expect(key(page)).toHaveAttribute("aria-describedby", (await said.getAttribute("id"))!);
   // The statements it reads are asked of the engine, and named: `f` is made on line 1.
   await expect(said).toHaveText(
-    `Run this statement · ${await written(page)}Runs line 4; first, the statement it reads (line 1).`,
+    `Run this statement · ${await written(page)}Runs line 4, after the statement it reads (line 1).`,
     { useInnerText: false },
   );
   if (mouseWorks) {
@@ -193,7 +193,7 @@ test("resting on the key says what it runs, naming the lines; on a statement of 
   await toLine(page, 4);
   await expect(tip(page)).toHaveCount(0);
   await key(page).dispatchEvent("pointerenter");
-  await expect(tip(page)).toContainText("Runs line 4; first, the statement it reads (line 1).");
+  await expect(tip(page)).toContainText("Runs line 4, after the statement it reads (line 1).");
 });
 
 test("a press on the key does exactly what the key's own keys do there", async ({

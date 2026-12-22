@@ -1,0 +1,190 @@
+// The screens of Zemp Lite, each with how the app is brought to it (release 0.4.1, step 2):
+// the tests that hold every screen to a rule walk this list. Step 2's holds each control to
+// its kind (`kinds.spec.ts`), and step 4's holds the words to the house style
+// (`words.spec.ts`).
+import type { Locator, Page } from "@playwright/test";
+import { readFileSync } from "node:fs";
+import { cursorTo, expect, write } from "./support";
+
+export const READY = "engine Zeff 0.10.0 ready";
+export const SIZE = { width: 1200, height: 750 };
+export type Press = (target: Locator) => Promise<void>;
+
+export const places = (page: Page) => page.getByRole("navigation", { name: "Places" });
+export const bar = (page: Page, place: string) =>
+  page.getByRole("toolbar", { name: `${place}: its panes and its controls` });
+
+export async function scratch(page: Page, press: Press): Promise<void> {
+  await page.goto("/");
+  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await expect(page.getByRole("status")).toHaveText(READY);
+}
+
+export async function ran(page: Page, press: Press): Promise<void> {
+  await scratch(page, press);
+  await press(page.getByRole("button", { name: "Run", exact: true }));
+  await expect(page.getByRole("status")).toHaveText("done");
+}
+
+export async function paper(page: Page, press: Press): Promise<void> {
+  await scratch(page, press);
+  await page.evaluate(() => localStorage.removeItem("zemp-scratch-paper"));
+  await press(places(page).getByRole("button", { name: "Paper" }));
+  await expect(page.getByTestId("paper-pages")).toHaveText("2 pages", { timeout: 60_000 });
+}
+
+/** A script that fails, as the tests of the report have it: a file that is not there. */
+export const FAILING = readFileSync(
+  new URL("../scripts/report/error.zeff", import.meta.url),
+  "utf8",
+);
+
+/** The screens: what each is, and how the app is brought to it. */
+export const SCREENS: Record<string, (page: Page, press: Press) => Promise<void>> = {
+  "the screen of projects on a first visit": async (page) => {
+    await page.goto("/");
+    await expect(page.getByRole("button", { name: /^Scratch project/ })).toBeVisible();
+  },
+  "the screen of projects, a project being named": async (page, press) => {
+    await page.goto("/");
+    await press(page.getByRole("button", { name: "New project" }));
+    await expect(page.getByLabel("The name of the new project")).toBeVisible();
+  },
+  "the menu of a project's row": async (page, press) => {
+    await page.goto("/");
+    await press(page.getByRole("button", { name: "New project" }));
+    await page.getByLabel("The name of the new project").fill("Returns to schooling");
+    await press(page.getByRole("button", { name: "Create" }));
+    await expect(page.getByRole("status")).toHaveText(READY);
+    await press(places(page).getByRole("button", { name: "All projects" }));
+    await press(page.getByRole("button", { name: "Actions for Returns to schooling" }));
+    await expect(page.getByRole("menuitem", { name: "Export project" })).toBeVisible();
+  },
+  "finishing on a shared computer": async (page, press) => {
+    await scratch(page, press);
+    await press(places(page).getByRole("button", { name: "All projects" }));
+    await press(page.getByRole("button", { name: "Finish on a shared computer" }));
+    await press(page.getByRole("checkbox", { name: "Tick Scratch", exact: true }));
+    await expect(page.getByRole("button", { name: /^Save / })).toBeVisible();
+  },
+  "Script, not run yet": scratch,
+  "Script after a run": ran,
+  "Script with the Project pane": async (page, press) => {
+    await scratch(page, press);
+    await press(bar(page, "Script").getByRole("button", { name: "Project", exact: true }));
+    await expect(page.getByRole("region", { name: "Project" })).toBeVisible();
+  },
+  "Script with the Outline pane and the outputs folded": async (page, press) => {
+    await ran(page, press);
+    await press(page.getByRole("button", { name: "Fold all", exact: true }));
+    await press(bar(page, "Script").getByRole("button", { name: "Outline", exact: true }));
+    await expect(page.getByRole("region", { name: "Outline" })).toBeVisible();
+  },
+  "Script after a run that failed": async (page, press) => {
+    await scratch(page, press);
+    await write(page, FAILING);
+    await press(page.getByRole("button", { name: "Run", exact: true }));
+    await expect(page.getByRole("status")).toHaveText(/^ended with exit code \d$/);
+  },
+  "the export's menu": async (page, press) => {
+    await scratch(page, press);
+    await press(
+      bar(page, "Script")
+        .getByRole("button", { name: /^Export/ })
+        .first(),
+    );
+    await expect(page.getByRole("menu").first()).toBeVisible();
+  },
+  "the menu of projects": async (page, press) => {
+    await scratch(page, press);
+    await press(page.getByRole("button", { name: /^Projects/ }).first());
+    await expect(page.getByRole("menu").first()).toBeVisible();
+  },
+  "the list of commands": async (page, press) => {
+    await scratch(page, press);
+    await cursorTo(page, 10);
+    await page.keyboard.press("ControlOrMeta+k");
+    await page.getByRole("combobox", { name: "Type a command" }).fill("run");
+    await expect(page.getByRole("dialog", { name: "Commands" })).toBeVisible();
+  },
+  "the console line": async (page, press) => {
+    await ran(page, press);
+    await page.keyboard.press("Control+Backquote");
+    await page.keyboard.type("print(6 * 7)");
+    await page.keyboard.press("Enter");
+    await expect(
+      page.getByRole("log", { name: "Console output" }).getByTestId("entry"),
+    ).toHaveCount(1);
+  },
+  "the report of a problem": async (page, press) => {
+    await scratch(page, press);
+    await write(page, FAILING);
+    await press(page.getByRole("button", { name: "Run", exact: true }));
+    await expect(page.getByRole("status")).toHaveText(/^ended with exit code \d$/);
+    await page.keyboard.press("ControlOrMeta+k");
+    await page.getByRole("combobox", { name: "Type a command" }).fill("report a problem");
+    await page.keyboard.press("Enter");
+    await expect(
+      page.getByRole("dialog", { name: "Report a problem" }).getByTestId("report-text"),
+    ).toBeVisible();
+  },
+  "Data, a frame as a grid": async (page, press) => {
+    await ran(page, press);
+    await press(places(page).getByRole("button", { name: "Data" }));
+    await expect(page.getByRole("grid")).toBeVisible();
+  },
+  "Data, the variables": async (page, press) => {
+    await ran(page, press);
+    await press(places(page).getByRole("button", { name: "Data" }));
+    await press(page.getByRole("button", { name: "Variables", exact: true }).first());
+    await expect(page.getByTestId("dictionary")).toBeVisible();
+  },
+  Plots: async (page, press) => {
+    await ran(page, press);
+    await press(places(page).getByRole("button", { name: "Plots" }));
+    await expect(
+      page.getByRole("list", { name: "Plots of each script's latest run" }),
+    ).toBeVisible();
+  },
+  "Paper, the sample paper": paper,
+  "Paper, its settings": async (page, press) => {
+    await paper(page, press);
+    await press(page.getByRole("button", { name: "Settings", exact: true }).last());
+  },
+  "Paper, Insert open at the tables of a script": async (page, press) => {
+    await paper(page, press);
+    await page
+      .getByRole("region", { name: "The paper's source" })
+      .locator(".cm-content .cm-line")
+      .nth(7)
+      .click({ position: { x: 1, y: 4 } });
+    await press(page.getByRole("button", { name: "Insert ▾" }));
+    const menu = page.getByRole("menu", { name: "Insert", exact: true });
+    await press(menu.getByRole("menuitem", { name: /^Table from a script/ }));
+    await expect(menu.getByRole("menu", { name: "Table from a script" })).toBeVisible();
+  },
+  "Help, its first page": async (page, press) => {
+    await scratch(page, press);
+    await press(places(page).getByRole("button", { name: "Help" }));
+    await expect(page.getByTestId("help-counts")).toBeVisible();
+  },
+  "Help, what a search found": async (page, press) => {
+    await scratch(page, press);
+    await press(places(page).getByRole("button", { name: "Help" }));
+    await expect(page.getByTestId("help-counts")).toBeVisible();
+    await page.getByRole("combobox", { name: /^Search Help/ }).pressSequentially("lm");
+    await expect(page.getByRole("listbox", { name: "What was found" })).toBeVisible();
+  },
+  "Help, a function's page": async (page, press) => {
+    await scratch(page, press);
+    await press(places(page).getByRole("button", { name: "Help" }));
+    await page.getByRole("combobox", { name: /^Search Help/ }).fill("reg");
+    await page.keyboard.press("Enter");
+    await expect(page.getByTestId("help-title")).toHaveText("reg");
+  },
+  Settings: async (page, press) => {
+    await scratch(page, press);
+    await press(page.getByRole("button", { name: "Settings", exact: true }));
+    await expect(page.getByRole("heading", { name: "Settings", level: 2 })).toBeVisible();
+  },
+};

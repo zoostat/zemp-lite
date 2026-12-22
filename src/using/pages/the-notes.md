@@ -6,9 +6,9 @@ Beside each statement a note says what it made. Press one to see what the statem
 
 A note names what its statement made, in the engine's words: the name it bound, the type, and its size. The size of a frame is its rows and variables, as `wages Frame · 15,571 × 13`, and that of a fit or a test the observations it used, as `m3 RegFit · N 15,366`. A statement that only prints has the head of what it printed.
 
-A dot before the note has the colour of what was made: plum for a frame, olive for a table, pink for a fit and orange for a plot. The dot repeats what the note's words say, so nothing rests on the colour alone. A number, a text or a list has no dot. A note too long for its place is cut short: rest the pointer on it, or reach it with the Tab key, to read it whole.
+A note too long for its place is cut short: rest the pointer on it, or reach it with the Tab key, to read it whole.
 
-![The Script place after a run with every output folded: beside each statement a note with a dot of its kind's colour, a name, a type and a size, and nothing between the lines of the script.](the-notes)
+![The Script place after a run with every output folded: beside each statement a note with a name, a type and a size, and nothing between the lines of the script.](the-notes)
 
 ## Folding and unfolding
 

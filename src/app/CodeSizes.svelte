@@ -14,6 +14,7 @@
     data-kind="tool"
     onclick={codeSmaller}
     disabled={codeSize.px === smallest}
+    title={codeSize.px === smallest ? "This is the smallest size" : undefined}
     aria-label="Smaller code text">A−</button
   >
   <span aria-live="polite">{codeSize.px}</span>
@@ -21,6 +22,7 @@
     data-kind="tool"
     onclick={codeLarger}
     disabled={codeSize.px === largest}
+    title={codeSize.px === largest ? "This is the largest size" : undefined}
     aria-label="Larger code text">A+</button
   >
 </span>

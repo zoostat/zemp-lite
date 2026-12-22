@@ -270,7 +270,7 @@
     const page = document.createElement("button");
     page.type = "button";
     page.dataset["testid"] = "hover-page";
-    page.textContent = "Open its page →";
+    page.textContent = "Open its page";
     page.title = "The page of this function in Help · F1 with the cursor on its name";
     page.addEventListener("click", () => onhelp?.(shown.card.name, line, character));
     more.append(page);
@@ -466,21 +466,24 @@
       padding: "6px 8px",
       whiteSpace: "pre-wrap",
     },
-    // What is said of a line, under it: words of the interface, not code.
+    // What is said of a line, under it: words of the interface, not code. A note has a thin
+    // border on all four sides, and no coloured bar down its side (release 0.4.1, step 4;
+    // open decision #386, point 2).
     ".cm-zemp-said": {
       backgroundColor: "var(--error-soft)",
-      borderLeft: "3px solid var(--error)",
+      border: "1px solid var(--error)",
+      borderRadius: "var(--corner)",
       color: "var(--error)",
       fontFamily: '"Atkinson Hyperlegible Next", system-ui, sans-serif',
       fontSize: "13px",
       lineHeight: "1.45",
       margin: "2px 0 4px",
-      padding: "4px 12px 5px 13px",
+      padding: "3px 12px 4px",
       whiteSpace: "normal",
     },
     ".cm-zemp-said.warning": {
       backgroundColor: "var(--warning-soft)",
-      borderLeftColor: "var(--warning)",
+      borderColor: "var(--warning)",
       color: "var(--warning)",
     },
     ".cm-zemp-said strong": { fontWeight: "600" },

@@ -41,12 +41,12 @@ The line at the foot of the window, after the sign ›, runs a statement without
 
 ## How the run went
 
-The foot of the window says how the last run went, in every place, with a light and one sentence:
+The foot of the window says how the last run went, in every place, in one sentence:
 
-- green: the run's number, the time it began, how many statements it ran and how long they took. The results on the page are those of the script as it stands.
-- amber: the script has been edited since that run, and the sentence ends `results out of date`, with **Run** beside the words.
-- blue, while a run goes: `Running`, and the statement it is at.
-- red: an error ended the run, and the sentence says the line it stopped at.
+- After a run: the run's number, the time it began, how many statements it ran and how long they took. The results on the page are those of the script as it stands.
+- After an edit: that the script has been edited since that run, ending `results out of date`, with **Run** beside the words.
+- While a run goes: `Running`, and the statement it is at.
+- After an error: the run's number and the line it stopped at.
 
 Press the sentence for the run's facts: the engine, the seed, and where the time and the memory went. Beside it the foot counts the errors and warnings on the script's lines: press the count, as <kbd>F8</kbd> does, to open the next of them in turn. A Run that the check refuses runs nothing, and the sentence says so: `Not run`, with the number of errors found. At its right end the foot names the engine and says that it runs in this browser.
 

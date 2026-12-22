@@ -11,6 +11,7 @@ import {
   test,
   useExample,
   write,
+  frameShown,
 } from "./support";
 
 test.use({ keptProfile: true });
@@ -426,6 +427,7 @@ test("a suggested kind put off by Not now is kept with the project: after a relo
     await press(page.getByRole("button", { name: "Run", exact: true }));
     await expect(page.getByRole("status")).toHaveText("done");
     await press(places.getByRole("button", { name: "Data" }));
+    await frameShown(page);
     if (!(await pane.isVisible())) {
       await press(
         page

@@ -87,7 +87,9 @@
         class="run"
         data-kind="tool"
         aria-label="Run the example"
-        title="Run the example · ⌘↵ in its statements (Ctrl in place of ⌘ on Windows and Linux)"
+        title={going
+          ? "The example is running"
+          : "Run the example · ⌘↵ in its statements (Ctrl in place of ⌘ on Windows and Linux)"}
         disabled={going}
         onclick={() => void page.run(item)}>Run</button
       >
@@ -95,7 +97,11 @@
         class="reset"
         data-kind="tool"
         aria-label="Reset the example"
-        title="Put back the statements of the page, and run them"
+        title={going
+          ? "The example is running"
+          : !changed(item.held)
+            ? "The statements are the page's own: nothing to put back"
+            : "Put back the statements of the page, and run them"}
         disabled={going || !changed(item.held)}
         onclick={() => void page.reset(item)}>Reset</button
       >
@@ -110,7 +116,7 @@
       <button
         class="try"
         data-kind="tool"
-        title="Put the example's last statement in the console below, to change and run in your project; what it needs from the statements above it is run there first"
+        title="Put the example's last statement in the console below, to change and run in your project. What it needs from the statements above it is run there first"
         onclick={() => page.try(item)}>Try in the console</button
       >
       <!-- Not the app's one status line, which says how the reader's own run stands. -->

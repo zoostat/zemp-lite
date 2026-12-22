@@ -7,7 +7,7 @@
 // its last run went, its size, when it was opened and exported, and **Open**, **Export** and
 // ⋯ at its end. A field over the table keeps the rows whose name or script holds what is
 // typed. Under it three cards lead to a first analysis and into Help. A first visit's table
-// has the Scratch project alone, not yet made. The watermark stands faint behind.
+// has the Scratch project alone, not yet made. Nothing is drawn behind (from release 0.4.1).
 import type { Download, Page } from "@playwright/test";
 import {
   expect,
@@ -61,9 +61,10 @@ test("the screen: the name in the bar, a column of what can be done, and the pro
   // The one heading of the first rank is the name, in the bar.
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Zemp Lite");
   await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
-  await expect(page.getByTestId("alpha")).toHaveText("alpha");
+  await expect(page.getByTestId("version")).toHaveText(/^0\.4[\w.-]* alpha$/);
+  await expect(page.getByTestId("alpha")).toHaveCount(0);
   await expect(
-    page.getByText("Something wrong? In a project, ⌘K → Report a problem"),
+    page.getByText("Something wrong? In a project, press ⌘K and choose Report a problem"),
   ).toBeVisible();
 
   // The column: its heading, and four entries one under another.
@@ -73,7 +74,7 @@ test("the screen: the name in the bar, a column of what can be done, and the pro
     /^\s*Scratch project\s*Two worked examples, ready to run\s*$/,
     /^\s*New project\s*An empty project with a first script\s*$/,
     /^\s*Open project\s*A project's zip: one that Export project wrote, or a folder zipped\s*$/,
-    /^\s*Open folder\s*desktop app\s*A project folder on this computer\s*$/,
+    /^\s*Open folder\s*\(desktop app\)\s*A project folder on this computer\s*$/,
   ]);
   await expect(entries.nth(3)).toBeDisabled();
   await expect(page.getByRole("button", { name: "Open project" })).toBeEnabled();
@@ -135,12 +136,12 @@ test("the screen: the name in the bar, a column of what can be done, and the pro
   // (The WebKit these tests drive gives a page no private storage, and the note says that.)
   if (browserName === "webkit") {
     await expect(note).toContainText(
-      "Not kept. This browser gives a page no private storage, so a project lasts only until this tab is closed; export the ones you keep.",
+      "Not kept. This browser gives a page no private storage, so a project lasts only until this tab is closed. Export the ones you keep.",
     );
   } else {
     await expect(note).toContainText("Kept in this browser.");
     await expect(note).toContainText("Clearing the site's data removes the projects");
-    await expect(note).toContainText("export the ones you keep.");
+    await expect(note).toContainText("Export the ones you keep.");
   }
   const everything = note.getByRole("button", { name: "Export all projects" });
   await expect(everything).toBeDisabled();
@@ -158,10 +159,8 @@ test("the screen: the name in the bar, a column of what can be done, and the pro
   expect(foot.side - foot.second.bottom).toBeLessThan(24);
   expect(foot.second.top - foot.note).toBeGreaterThanOrEqual(0);
   expect(foot.second.top - foot.note).toBeLessThanOrEqual(16);
-  // The watermark stands behind, at half the strength it had.
-  const mark = page.locator(".watermark");
-  await expect(mark).toHaveClass(/faint/);
-  expect(await mark.evaluate((node) => getComputedStyle(node).opacity)).toBe("0.08");
+  // The watermark that stood behind left at release 0.4.1, step 4 (open decision #425, point 4).
+  await expect(page.locator(".watermark")).toHaveCount(0);
   // What the screen was is nowhere on it.
   for (const old of ["Open a project's zip", "Recent", "Taking a project out.", "No project yet"]) {
     await expect(page.getByText(old, { exact: true })).toHaveCount(0);
@@ -468,7 +467,7 @@ test("the three cards under the table lead to the Scratch project and into Help"
   const cards = projectsOf(page).getByRole("group", { name: "Where to begin" }).locator(".card");
   await expect(cards).toHaveText([
     "Learn Your first analysis Five steps in the Scratch project: a sample, a summary, three models, a table, a figure.",
-    "Help Coming from R or Stata Every function beside what you write in R and in Stata; and search Help by the name you know: lm finds reg.",
+    "Help Coming from R or Stata Every function beside what you write in R and in Stata. Search Help by the name you know: lm finds reg.",
     "Reference reg, the workhorse Least squares with fixed effects and clustered errors.",
   ]);
   // Side by side, and as high as one another.

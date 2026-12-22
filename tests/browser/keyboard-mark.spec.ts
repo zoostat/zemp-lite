@@ -6,7 +6,7 @@
 // while the keyboard is on it, where it was not before: the mark is looked for in what the
 // screen shows, so that a mark cut off by its pane, or drawn in no colour, does not pass.
 import type { Locator, Page } from "@playwright/test";
-import { expect, test, useExample } from "./support";
+import { expect, frameShown, test, useExample } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 
@@ -119,7 +119,7 @@ for (const theme of ["light", "dark"] as const) {
       );
       // P12: Keep rows where, reached back from **Keep**, after it in Data's row.
       await press(places(page).getByRole("button", { name: "Data" }));
-      await expect(page.getByTestId("frame-line")).toBeVisible();
+      await frameShown(page);
       const row = page.getByRole("toolbar", { name: "Data: its panes and its controls" });
       await marked(
         page,

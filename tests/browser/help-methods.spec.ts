@@ -44,7 +44,7 @@ test("Home opens its topics with the methods and the language, each with its cou
   await openHelp(page, press);
   await expect(opener(page, "Methods 98")).toHaveText(/^Methods\s*98\s*$/);
   await expect(panel(page, "Methods 98")).toContainText(
-    "Each method in a few sentences: the call that runs it, an example on a shipped dataset run in the page, the functions and options it uses, and how R and Stata write the same.",
+    "Each method in a few sentences: the call that runs it, an example on a built-in dataset run in the page, the functions and options it uses, and how R and Stata write the same.",
   );
   await expect(panel(page, "Methods 98")).toContainText("98 methods in 17 topics");
   await expect(opener(page, "The language 18")).toHaveText(/^The language\s*18\s*$/);

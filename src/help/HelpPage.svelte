@@ -387,22 +387,19 @@
     font-size: 1.12em;
     margin: 6px 0 10px;
   }
+  /* The page's facts: plain grey words in a row, not boxed labels (#386, point 2). */
   .facts {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
+    gap: 2px 18px;
     list-style: none;
     margin: 0;
     padding: 0;
   }
   .facts li {
-    background: var(--soft);
-    border: 1px solid var(--line);
-    border-radius: var(--corner);
     color: var(--ink-2);
     font-size: calc(12.5px * var(--ui-scale, 1));
     line-height: 1.5;
-    padding: 1px 10px;
   }
   section section {
     padding-top: 6px;
@@ -546,17 +543,13 @@
   .codes tr + tr td {
     border-top: 1px solid var(--line);
   }
-  /* A code of the table: a note is a small box of grey words, a warning's or an error's code
-     a link to its page. */
+  /* A code of the table: a note is grey words in the code's face, with no box (#386, point
+     2), a warning's or an error's code a link to its page. */
   .badge {
     font-size: calc(12.5px * var(--ui-scale, 1));
   }
   .badge.note {
-    background: var(--soft);
-    border-radius: var(--corner);
     color: var(--ink-2);
-    display: inline-block;
-    padding: 1px 7px;
   }
   .references {
     list-style: none;

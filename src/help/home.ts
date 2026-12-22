@@ -11,12 +11,12 @@ import { CODES, type Stop } from "./history";
 /** The words of Home's panels. */
 export const HOME_WORDS = {
   title: "Help",
-  zeff: "A language for statistics. You write a script; the engine reads the data, runs the tests, fits the models and prints tables and plots. The same script gives the same numbers on every computer, and every function is checked against R.",
-  zemp: "The editor for Zeff in a browser: a script with a note beside each statement, the data and the plots in places of their own, and this Help. Nothing is installed and nothing is sent; the engine runs on this computer and the projects stay in this browser.",
+  zeff: "A language for statistics. You write a script. The engine reads the data, runs the tests, fits the models and prints tables and plots. The same script gives the same numbers on every computer, and every function is checked against R.",
+  zemp: "The editor for Zeff in a browser: a script with a note beside each statement, the data and the plots in places of their own, and this Help. Nothing is installed and nothing is sent. The engine runs on this computer and the projects stay in this browser.",
   stage: "alpha",
   topics: "Topics",
   methods:
-    "Each method in a few sentences: the call that runs it, an example on a shipped dataset run in the page, the functions and options it uses, and how R and Stata write the same.",
+    "Each method in a few sentences: the call that runs it, an example on a built-in dataset run in the page, the functions and options it uses, and how R and Stata write the same.",
   language:
     "How a script is written: values and missing values, names, operators, lists and frames, loops and functions of your own, formulas and plots, each with its rules and an example.",
   packages:

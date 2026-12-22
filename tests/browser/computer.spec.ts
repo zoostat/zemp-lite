@@ -32,7 +32,7 @@ for (const [width, height, what] of [
       // What it says: the window's width, what the screens are laid out for, and the way on.
       await expect(notice(page)).toContainText(`This window is ${width} pixels wide.`);
       await expect(notice(page)).toContainText(
-        "laid out for a window at least 1,000 pixels wide: a laptop, a desktop, or a tablet held sideways",
+        "laid out for a window at least 1,000 pixels wide: a laptop, a desktop, or a tablet turned sideways",
       );
       await expect(notice(page)).toContainText(
         "You may go on at your own risk. Your projects and the engine work as on a computer",

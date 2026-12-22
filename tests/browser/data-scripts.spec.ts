@@ -264,7 +264,7 @@ test("a script edited since its run has its group of frames hatched and marked e
   );
   await expect(groups.nth(0).locator(".ghead")).toHaveClass(/stale/);
   await expect(groups.nth(0).locator(".ghead")).toHaveText(
-    new RegExp(`^main\\.zeff · ${CLOCK}\\s*edited$`),
+    new RegExp(`^main\\.zeff · ${CLOCK}\\s*\\(edited\\)$`),
   );
   await expect(groups.nth(1).locator(".ghead")).not.toHaveClass(/stale/);
   // The frames of the edited script are still listed and shown.

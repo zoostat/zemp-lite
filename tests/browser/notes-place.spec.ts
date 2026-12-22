@@ -34,7 +34,7 @@ test("a frame's note opens that frame in Data, by a press and by the keyboard", 
   // The two frames of the example: each note is a button named for what it does.
   const wages = note(page, 4);
   const w2010 = note(page, 5);
-  await expect(wages).toHaveAccessibleName("wages, Frame · 18,412 × 11; open in Data");
+  await expect(wages).toHaveAccessibleName("wages, Frame · 18,412 × 11. Open in Data");
   await expect(wages).toHaveAttribute("title", "Open wages in Data");
   await expect(wages).not.toHaveAttribute("aria-expanded");
   await expect(arrow(page, 4)).toHaveCount(0);

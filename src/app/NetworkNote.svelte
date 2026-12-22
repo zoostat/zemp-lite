@@ -27,7 +27,7 @@
     aria-live="polite"
     data-testid="no-network"
     title="There is no network. Zemp Lite goes on working from what this browser keeps: nothing it does needs the network."
-    ><i aria-hidden="true"></i>No network</span
+    >No network</span
   >
 {/if}
 {#if offline.newer}
@@ -42,20 +42,12 @@
 {/if}
 
 <style>
+  /* The words say it: no dot before them (release 0.4.1, step 4; open decision #425, point 4). */
   .none {
     align-items: center;
     color: var(--ink-2);
     display: inline-flex;
     flex: none;
     white-space: nowrap;
-  }
-  .none i {
-    background: var(--warning);
-    border-radius: 50%;
-    display: block;
-    flex: none;
-    height: 8px;
-    margin-right: 7px;
-    width: 8px;
   }
 </style>

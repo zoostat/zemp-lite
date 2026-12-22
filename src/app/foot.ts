@@ -1,11 +1,13 @@
 // The foot of the window as a status bar (release 0.3.2, step 11; open decision #263, as
-// amended on 1 December 2026, option A): what its parts say. The run is a light and one
-// sentence, a few words in bold and the rest after them:
+// amended on 1 December 2026, option A): what its parts say. The run is one sentence, a few
+// words in bold and the rest after them. Until release 0.4.1, step 4, a light stood before it,
+// in a colour for the state; the words say the state, and the light went with the other dots
+// (open decision #425, point 4):
 //
-//   in sync               green   Run 10 · 23:39 · 7 statements in 14 ms
-//   edited and not run    amber   Edited since run 10 · 23:39 · results out of date
-//   running               blue    Running · statement 4 of 7
-//   stopped at an error   red     Run 11 · 23:41 · stopped at line 5
+//   in sync               Run 10 · 23:39 · 7 statements in 14 ms
+//   edited and not run    Edited since run 10 · 23:39 · results out of date
+//   running               Running · statement 4 of 7
+//   stopped at an error   Run 11 · 23:41 · stopped at line 5
 //
 // with the states the four leave unsaid: a script not run yet, one the check refuses, one
 // just checked, and a run that was stopped. Beside it the bar has a button that counts the
@@ -13,9 +15,6 @@
 // until then, a button for the run's error or its warnings); the export; and the engine.
 import { counted } from "../margin/notes";
 import { said, took, type Run } from "../output/run";
-
-/** The colour of the run's light. */
-export type Light = "green" | "amber" | "blue" | "red" | "quiet";
 
 /** How the page stands to its last run, in one word for each state. */
 export type Standing =
@@ -47,7 +46,6 @@ export interface Footed {
 /** The run's part of the bar. */
 export interface FootRun {
   state: Standing;
-  light: Light;
   /** The words in bold, and what follows them after a dot; `""` where nothing does. */
   head: string;
   rest: string;
@@ -81,16 +79,19 @@ export function runSentence(run: Run): { head: string; rest: string } {
   return { head, rest: `${run.clock} · ${run.state} after ${statements(ran)}` };
 }
 
-/** The run's part: its light and its sentence, by how the page stands to its last run. */
+/**
+ * The run's part: one sentence, by how the page stands to its last run. The state is in its
+ * words alone: the light that stood before them is gone (release 0.4.1, step 4; open decision
+ * #425, point 4, no dots).
+ */
 export function footRun(input: Footed): FootRun {
   const { run } = input;
   if (input.running) {
-    if (input.checking) return { state: "checking", light: "blue", head: "Checking", rest: "" };
+    if (input.checking) return { state: "checking", head: "Checking", rest: "" };
     const of = run?.of ?? null;
     const at = run?.statements.length ?? 0;
     return {
       state: "running",
-      light: "blue",
       head: "Running",
       rest: of === null || run?.state !== "running" ? "" : `statement ${at} of ${of}`,
     };
@@ -99,7 +100,6 @@ export function footRun(input: Footed): FootRun {
     const errors = said(input.refusal.beforeRaw).filter((one) => one.kind === "error").length;
     return {
       state: "refused",
-      light: "red",
       head: "Not run",
       rest: `${errors} error${errors === 1 ? "" : "s"} found by the check`,
     };
@@ -108,31 +108,24 @@ export function footRun(input: Footed): FootRun {
     const found = input.checked.replace(/^checked /, "");
     return {
       state: "checked",
-      // Green where it found nothing, red where it found an error, amber for warnings alone.
-      light: /no problems$/.test(found)
-        ? "green"
-        : /\b[1-9]\d* errors?\b/.test(found)
-          ? "red"
-          : "amber",
       head: "Checked",
       rest: found,
     };
   }
-  if (run === null) return { state: "not run", light: "quiet", head: "Not run yet", rest: "" };
+  if (run === null) return { state: "not run", head: "Not run yet", rest: "" };
   if (input.edited) {
     return {
       state: "edited",
-      light: "amber",
       head: run.checkOnly ? "Edited since the check" : `Edited since run ${run.number}`,
       rest: `${run.clock} · ${run.checkOnly ? "not run" : "results out of date"}`,
     };
   }
   const sentence = runSentence(run);
-  if (run.state === "failed") return { state: "failed", light: "red", ...sentence };
+  if (run.state === "failed") return { state: "failed", ...sentence };
   if (run.state === "cancelled" || run.state === "stopped") {
-    return { state: "stopped", light: "amber", ...sentence };
+    return { state: "stopped", ...sentence };
   }
-  return { state: "in sync", light: "green", ...sentence };
+  return { state: "in sync", ...sentence };
 }
 
 /**

@@ -84,7 +84,8 @@ test("Help opens on Home, and Back and Forward go through the pages opened, grey
   await press(back(page));
   await isHome(page);
   await expect(back(page)).toBeDisabled();
-  await expect(back(page)).toHaveAttribute("title", "Back");
+  // Greyed, it says why (release 0.4.1, step 4).
+  await expect(back(page)).toHaveAttribute("title", "No earlier page of Help has been opened");
 
   // And forward again, to the last.
   await press(forward(page));

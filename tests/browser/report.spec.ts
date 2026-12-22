@@ -37,14 +37,14 @@ test("Report a problem builds the report zeff report-bug writes, shows it whole,
   await report(page);
   const window_ = page.getByRole("dialog", { name: "Report a problem" });
   await expect(window_.getByTestId("report-what")).toHaveText(
-    "an error, Z0715; 1 of the 4 statements of scripts/main.zeff are kept",
+    "an error, Z0715, with 1 of the 4 statements of scripts/main.zeff kept",
   );
   const released = file("tests/scripts/report/main-Z0715-120f5888.md").replace(
     "- platform: aarch64 macos",
     "- platform: wasm32 browser",
   );
   expect(await window_.getByTestId("report-text").textContent()).toBe(released);
-  await expect(window_).toContainText("nothing has been sent");
+  await expect(window_).toContainText("Nothing has been sent.");
   // Saved as a file of the user's own; the name is the engine's.
   const saving = page.waitForEvent("download");
   await press(window_.getByRole("button", { name: "Save the report" }));

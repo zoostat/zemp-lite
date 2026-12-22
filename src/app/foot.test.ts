@@ -103,31 +103,28 @@ const at = (more: Partial<Footed> = {}): Footed => ({
 });
 
 describe("the run's sentence, in each of the four states", () => {
-  it("in sync: a green light, the run's number, when it began, its statements and its length", () => {
+  it("in sync: the run's number, when it began, its statements and its length", () => {
     expect(footRun(at())).toEqual({
       state: "in sync",
-      light: "green",
       head: "Run 10",
       rest: "23:39 · 4 statements in 14 ms",
     });
   });
 
-  it("edited and not run: an amber light, and that the results are out of date", () => {
+  it("edited and not run: that the results are out of date", () => {
     expect(footRun(at({ edited: true }))).toEqual({
       state: "edited",
-      light: "amber",
       head: "Edited since run 10",
       rest: "23:39 · results out of date",
     });
   });
 
-  it("running: a blue light, and the statement it is at", () => {
+  it("running: the statement it is at", () => {
     const run = begin("scripts/main.zeff", TEXT, 0, "23:40");
     hear(run, { type: "ranges", statements: RANGES }, 0);
     // Before the engine has said how many statements there are.
     expect(footRun(at({ run, running: true }))).toEqual({
       state: "running",
-      light: "blue",
       head: "Running",
       rest: "",
     });
@@ -136,17 +133,15 @@ describe("the run's sentence, in each of the four states", () => {
     hear(run, { type: "started", statement: 2, of: 4, line: 4 }, 3);
     expect(footRun(at({ run, running: true }))).toEqual({
       state: "running",
-      light: "blue",
       head: "Running",
       rest: "statement 2 of 4",
     });
   });
 
-  it("stopped at an error: a red light, and the line it stopped at", () => {
+  it("stopped at an error: the line it stopped at", () => {
     const run = saying({ 5: "error[Z0001]: no variable `wagez` in the frame (line 5)\n" }, 5);
     expect(footRun(at({ run }))).toEqual({
       state: "failed",
-      light: "red",
       head: "Run 11",
       rest: "23:41 · stopped at line 5",
     });
@@ -203,7 +198,6 @@ describe("the states the four leave unsaid", () => {
   it("a script not run yet", () => {
     expect(footRun(at({ run: null }))).toEqual({
       state: "not run",
-      light: "quiet",
       head: "Not run yet",
       rest: "",
     });
@@ -213,27 +207,29 @@ describe("the states the four leave unsaid", () => {
     const refusal = refusedRun();
     expect(footRun(at({ refusal }))).toEqual({
       state: "refused",
-      light: "red",
       head: "Not run",
       rest: "2 errors found by the check",
     });
   });
 
-  it("a script just checked: what the check said, green where it found nothing", () => {
+  it("a script just checked: what the check said", () => {
     expect(footRun(at({ checked: "checked scripts/main.zeff: no problems" }))).toEqual({
       state: "checked",
-      light: "green",
       head: "Checked",
       rest: "scripts/main.zeff: no problems",
     });
-    expect(footRun(at({ checked: "scripts/main.zeff: 0 errors, 2 warnings" })).light).toBe("amber");
-    expect(footRun(at({ checked: "scripts/main.zeff: 1 error, 0 warnings" })).light).toBe("red");
+    // What it found is in its words: the count of errors and of warnings, as the engine says.
+    expect(footRun(at({ checked: "scripts/main.zeff: 0 errors, 2 warnings" })).rest).toBe(
+      "scripts/main.zeff: 0 errors, 2 warnings",
+    );
+    expect(footRun(at({ checked: "scripts/main.zeff: 1 error, 0 warnings" })).rest).toBe(
+      "scripts/main.zeff: 1 error, 0 warnings",
+    );
   });
 
   it("checking, while the engine checks", () => {
     expect(footRun(at({ running: true, checking: true }))).toEqual({
       state: "checking",
-      light: "blue",
       head: "Checking",
       rest: "",
     });
@@ -244,7 +240,6 @@ describe("the states the four leave unsaid", () => {
     expect(run.state).toBe("cancelled");
     expect(footRun(at({ run }))).toEqual({
       state: "stopped",
-      light: "amber",
       head: "Run 11",
       rest: "23:41 · cancelled after 2 statements",
     });

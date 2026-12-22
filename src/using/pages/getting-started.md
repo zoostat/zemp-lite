@@ -10,7 +10,7 @@ Zemp Lite runs the Zeff engine inside this browser. Nothing is installed, there 
 2. Press **Run**, at the right end of the row over the script, or <kbd>⌘⇧↵</kbd> (<kbd>Ctrl ⇧ ↵</kbd> on Windows and Linux). The script runs from its first statement to its last, and the foot of the window says how the run went.
 3. Read the note beside each statement: it says what the statement made. A note with more to show is a button. Press it to unfold what the statement printed.
 
-![The Script place after a run. The script has its line numbers, and a note beside each statement says what it made. Under the tenth line is the table it printed, with a warning above it. Over the script is the row with Check and Run at its right end, and at the foot of the window the run's sentence beside a green light.](the-script-after-a-run)
+![The Script place after a run. The script has its line numbers, and a note beside each statement says what it made. Under the tenth line is the table it printed, with a warning above it. Over the script is the row with Check and Run at its right end, and at the foot of the window the run's sentence.](the-script-after-a-run)
 
 ## The places
 

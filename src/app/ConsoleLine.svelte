@@ -2,7 +2,8 @@
   // The foot of the window, a status bar of parts (release 0.3.2, step 11; open decision #263,
   // as amended on 1 December 2026, option A): one bar of 26 pixels, the same in every place,
   // each part set off from the next by a hairline. From left to right: the console, which
-  // runs a statement without adding it to the script; the run, a light and one sentence;
+  // runs a statement without adding it to the script; the run, one sentence (its light
+  // went at release 0.4.1, step 4, with the other dots: open decision #425, point 4);
   // beside it a button that counts the errors and warnings on the script's lines and opens
   // the next (release 0.4, step 13), and **Run** where
   // the script has been edited since; space, where what was last done is said while no part
@@ -296,22 +297,22 @@
         disabled={!workspace.ready}
         aria-label="Console: a statement to run without adding it to the script"
         placeholder={listing ? "Search the statements run" : "Type a statement"}
-        title="Type a statement and press Return: it runs without being added to the script. ⌃` puts the cursor here."
+        title={workspace.ready
+          ? "Type a statement and press Return. It runs without being added to the script. ⌃` puts the cursor here"
+          : "The engine is still starting"}
         autocomplete="off"
         spellcheck="false"
       />
-      <kbd class="mono" aria-hidden="true">⌃`</kbd>
     </div>
-    <!-- The run: a light and one sentence. Pressed, where there is a run, its facts. -->
+    <!-- The run: one sentence. Pressed, where there is a run, its facts. -->
     {#if workspace.lastRun === null}
-      <span class="part run {run.light}" data-testid="foot-run" data-state={run.state}>
-        <i aria-hidden="true"></i><strong>{run.head}</strong>{#if run.rest !== ""}<span class="rest"
-            >{` · ${run.rest}`}</span
+      <span class="part run" data-testid="foot-run" data-state={run.state}>
+        <strong>{run.head}</strong>{#if run.rest !== ""}<span class="rest">{` · ${run.rest}`}</span
           >{/if}
       </span>
     {:else}
       <button
-        class="part run {run.light}"
+        class="part run"
         data-kind="tool"
         data-fit
         data-testid="foot-run"
@@ -319,8 +320,7 @@
         aria-haspopup="dialog"
         title="The run's facts: the engine, the seed, where the time and the memory went"
         onclick={() => (workspace.panel = workspace.panel === "facts" ? null : "facts")}
-        ><i aria-hidden="true"></i><strong>{run.head}</strong>{#if run.rest !== ""}<span
-            class="rest">{` · ${run.rest}`}</span
+        ><strong>{run.head}</strong>{#if run.rest !== ""}<span class="rest">{` · ${run.rest}`}</span
           >{/if}</button
       >
     {/if}
@@ -333,9 +333,10 @@
         data-testid="foot-rerun"
         aria-label="Run the script"
         disabled={!workspace.ready}
-        title="Run the script · ⌘⇧↵ (Ctrl in place of ⌘ on Windows and Linux)"
-        onclick={() => void workspace.run()}
-        >Run <kbd class="mono" aria-hidden="true">{mac ? "⌘⇧↵" : "Ctrl ⇧ ↵"}</kbd></button
+        title={workspace.ready
+          ? `Run the script · ${mac ? "⌘⇧↵" : "Ctrl ⇧ ↵"}`
+          : "The engine is still starting"}
+        onclick={() => void workspace.run()}>Run</button
       >
     {/if}
     {#if count !== null}
@@ -494,23 +495,10 @@
   input::placeholder {
     color: var(--ink-3);
   }
-  .console kbd {
-    color: var(--ink-3);
-    font-size: calc(12.5px * var(--ui-scale, 1));
-  }
-  /* The run: its light, a few words in bold, and the rest. */
+  /* The run: a few words in bold, and the rest. */
   .part.run {
     color: var(--ink-2);
     gap: 0;
-  }
-  .run i {
-    background: var(--ink-3);
-    border-radius: 50%;
-    display: block;
-    flex: none;
-    height: 8px;
-    margin-right: 9px;
-    width: 8px;
   }
   .rest,
   .where {
@@ -520,44 +508,8 @@
     color: var(--ink);
     font-weight: 700;
   }
-  .run.green i {
-    background: var(--ok);
-  }
-  .run.amber i {
-    background: var(--warning);
-  }
-  .run.red i {
-    background: var(--error);
-  }
-  .run.blue i {
-    animation: pulse 1.4s ease-in-out infinite;
-    background: var(--accent);
-  }
-  @keyframes pulse {
-    50% {
-      opacity: 0.35;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .run.blue i {
-      animation: none;
-    }
-  }
-  /* Run, beside a script edited since its run: a toolbar button like the others. */
-  .act kbd {
-    font-size: calc(12.5px * var(--ui-scale, 1));
-    font-weight: 400;
-  }
   /* The count of errors and warnings, which goes to the next of them: in the colour of its
-     state, on that state's soft ground, which gives way to the pointer's ground as every
-     toolbar button's does (the two grounds are written so that they never outweigh the
-     sheet's rule for the pointer). */
-  :where(.part).warned {
-    background: var(--warning-soft);
-  }
-  :where(.part).error {
-    background: var(--error-soft);
-  }
+     state, as words alone, with no tinted cell (release 0.4.1, step 4; the plain style). */
   .part.warned {
     color: var(--warning);
     font-weight: 700;

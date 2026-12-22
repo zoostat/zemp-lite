@@ -10,7 +10,7 @@ Settings is a place of its own, opened by the gear at the foot of the icons down
 
 ## Appearance
 
-- Theme: **Light**, **Dark**, or **As the computer**, which follows the computer's own setting and changes when it does. The sun-and-moon switch in the top bar changes it too, and shows the theme in use. Tables and plots that are exported are always in the light print theme.
+- Theme: **Light**, **Dark**, or **As the computer**, which follows the computer's own setting and changes when it does. **Dark** in the top bar changes it too, and has a line under it while the dark theme is in use. Tables and plots that are exported are always in the light print theme.
 - Code size: the size of the script, its outputs, the notes and the console line, from 12 to 22. The buttons A− and A+, in the row over the script and over a paper, change it too.
 - Interface text size: **Standard**, **Large** or **Larger**, for the menus, the rows, the labels and Help. The code keeps its own size.
 

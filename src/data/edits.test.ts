@@ -87,10 +87,10 @@ describe("the statement an edit writes (open decision #266, the row Edits in Var
     );
     // What add does not carry is said under the statement.
     expect(notCarried({ kind: "type", to: "Str" }, "USD per hour", false)).toBe(
-      "add makes the variable anew: its unit (USD per hour) is not carried.",
+      "add makes the variable anew: its unit (USD per hour) is not kept.",
     );
     expect(notCarried({ kind: "type", to: "Float" }, "years", true)).toBe(
-      "add makes the variable anew: its unit (years) and its value labels are not carried.",
+      "add makes the variable anew: its unit (years) and its value labels are not kept.",
     );
     expect(notCarried({ kind: "type", to: "Float" }, "", false)).toBe("");
     expect(notCarried({ kind: "label", text: "x" }, "years", true)).toBe("");

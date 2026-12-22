@@ -25,7 +25,7 @@
         : report.code !== null
           ? `${report.kind === "error" ? "an error" : report.kind}, ${report.code}`
           : `an ${report.kind}`;
-    return `${kind}; ${counted(report.kept)} of the ${counted(report.of)} statements of ${report.script} are kept${report.reduced || report.of === 0 ? "" : " (every statement up to the failure)"}`;
+    return `${kind}, with ${counted(report.kept)} of the ${counted(report.of)} statements of ${report.script} kept${report.reduced || report.of === 0 ? "" : " (every statement up to the failure)"}`;
   });
 
   function save(): void {
@@ -75,7 +75,7 @@
     {:else}
       <p class="about" data-testid="report-what">{what}</p>
       <p class="about">
-        Built in this browser; nothing has been sent. Read it whole before you attach it to an
+        Built in this browser. Nothing has been sent. Read it whole before you attach it to an
         issue: it holds statements of your script and the names and types of your variables, never a
         row of your data.
       </p>

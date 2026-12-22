@@ -244,7 +244,7 @@ describe("the kinds suggested, by the rules of #305, point 2", () => {
     expect(isDates(days)).toBe(true);
     expect(isDates({ ...days, dates: 899 })).toBe(false);
     const found = suggest([days], [], 900);
-    expect(found.map((one) => one.kind)).toEqual(["dates held as text"]);
+    expect(found.map((one) => one.kind)).toEqual(["dates written as text"]);
     expect(found[0]?.reason).toMatch(/^Every one of its 900 values reads as a date/);
     expect(statementOf("d", found[0]!)).toBe("let d = d.add(x = to(x, Date))");
     // More texts than a category is suggested for: the card says why none is.

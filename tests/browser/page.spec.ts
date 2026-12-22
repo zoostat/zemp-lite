@@ -51,7 +51,7 @@ test("the welcome screen opens, names the release and says where projects are ke
   ).toBeVisible();
   // And how a project is taken out of the browser, whichever of the two holds: the note
   // says to export the ones one keeps, and has what exports them all under it.
-  await expect(page.getByTestId("kept")).toContainText("export the ones you keep.");
+  await expect(page.getByTestId("kept")).toContainText("Export the ones you keep.");
   await expect(
     page.getByTestId("kept").getByRole("button", { name: "Export all projects" }),
   ).toBeVisible();

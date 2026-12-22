@@ -56,28 +56,9 @@
       a {
         color: var(--accent);
       }
-      /* The name drawn, as in the app (`src/theme/Name.svelte`): Zemp with a raised Lite badge. */
+      /* The name, in words, as in the app (`src/theme/Name.svelte`): never parted at a line's end. */
       .zl {
         white-space: nowrap;
-      }
-      .zl .sp {
-        font-size: 0;
-      }
-      .zl .lite {
-        border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
-        border-radius: 999px;
-        color: var(--accent);
-        display: inline-block;
-        font:
-          700 max(0.3em, 11.5px) / 1 "Atkinson Hyperlegible Next",
-          system-ui,
-          sans-serif;
-        letter-spacing: 0.04em;
-        margin-left: 0.12em;
-        padding: 0.22em 0.5em 0.2em;
-        position: relative;
-        top: -0.15em;
-        vertical-align: super;
       }
     </style>
   </head>
@@ -85,9 +66,7 @@
     <main>
       <h1>What is counted</h1>
       <p>
-        <span class="zl" data-name
-          >Zemp<span class="sp"> </span><sup class="lite" data-name-badge>Lite</sup></span
-        >
+        <span class="zl" data-name>Zemp Lite</span>
         runs in your browser. Your projects, scripts and data are kept in this browser's private
         storage on your computer, and the engine that runs them runs here too: nothing of them is
         sent anywhere.
@@ -114,12 +93,7 @@
       </p>
 
       <p>
-        <a href="/"
-          >Back to
-          <span class="zl" data-name
-            >Zemp<span class="sp"> </span><sup class="lite" data-name-badge>Lite</sup></span
-          ></a
-        >
+        <a href="/">Back to <span class="zl" data-name>Zemp Lite</span></a>
       </p>
     </main>
   </body>

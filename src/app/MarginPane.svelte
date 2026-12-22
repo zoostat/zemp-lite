@@ -86,7 +86,6 @@
           sub: link.text,
           // A step of an error's trail has no result of its own to head.
           heading: "",
-          kind: null,
           tags: link.raised && code !== null ? [{ text: code, kind: "error" }] : [],
           state: link.raised ? "failed" : "fresh",
           opens: false,
@@ -424,14 +423,16 @@
       class="view"
       data-kind="tool"
       onclick={() => workspace.setUnfolded(path, [])}
-      title="Fold every output; an error stays">Fold all</button
+      title="Fold every output. An error stays">Fold all</button
     >
     <button
       class="view"
       data-kind="tool"
       onclick={() => workspace.setUnfolded(path, opening)}
       disabled={opening.length === 0}
-      title="Unfold every output under its statement">Unfold all</button
+      title={opening.length === 0
+        ? "Nothing to unfold: no statement has an output"
+        : "Unfold every output under its statement"}>Unfold all</button
     >
     <span class="rule" aria-hidden="true"></span>
     {#if path.endsWith(".zeff")}
@@ -441,6 +442,7 @@
         words="Export ▾"
         outlined
         disabled={workspace.running}
+        why="A run is under way"
         actions={exporting}
       />
     {/if}

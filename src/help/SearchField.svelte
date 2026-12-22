@@ -146,7 +146,7 @@
     aria-autocomplete="list"
     aria-activedescendant={shown && marked !== null ? `help-found-${marked}` : undefined}
     placeholder="Search: a name, a word, R or Stata"
-    title="Search Help by a function's name, a word of what it does, an R or a Stata name, or a code"
+    title="Search Help by a function's name, a word of what it does, an R or a Stata name, or a code. / puts the cursor here"
     autocomplete="off"
     spellcheck="false"
     oninput={() => {
@@ -157,7 +157,6 @@
     onblur={close}
     onkeydown={keys}
   />
-  <kbd aria-hidden="true">/</kbd>
 </div>
 {#if shown}
   <!-- A press on the list is not to take the cursor from the field before it is answered. -->
@@ -225,18 +224,6 @@
   }
   input::placeholder {
     color: var(--ink-3);
-  }
-  kbd {
-    border: 1px solid var(--line-strong);
-    border-radius: var(--corner);
-    color: var(--ink-3);
-    font: inherit;
-    font-size: calc(12.5px * var(--ui-scale, 1));
-    line-height: 1.2;
-    padding: 0 5px;
-    pointer-events: none;
-    position: absolute;
-    right: 7px;
   }
   /* What was found: in the pane, in the index's place, each match a few short lines. */
   .found {

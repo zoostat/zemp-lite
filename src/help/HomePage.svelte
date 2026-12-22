@@ -4,14 +4,15 @@
   // owner's choice of 24 November 2026): a landing page of soft panels, one under another.
   // Under the title **Help**, a panel for Zeff (its version, what it is, its counts) and one
   // for Zemp Lite (its version, its stage, what it is); then, under **Topics**, a panel for
-  // each section of the Topics pane, with its count, a sentence on what it holds and an
-  // arrow, a click opening it: from release 0.4 (step 4) **Methods** and **The language**,
+  // each section of the Topics pane, with its count, a sentence on what it holds and the
+  // word Open, a click opening it: from release 0.4 (step 4) **Methods** and **The language**,
   // where the engine gives them; **Packages**, with the packages' names as small links inside
   // it; **Errors and warnings**; **Using Zemp Lite**. Zeff's version and every count are the
   // engine's; the words are Zemp's (`home.ts`). The index of functions that stood here at
   // step 4 is gone: every function is reached from its package, from search and from links.
+  // From release 0.4.1 (step 4; open decisions #386, point 2, and #425, point 4) no part has
+  // an icon before it, and the stage is plain words after the version.
   import { VERSION, shown } from "../app/version";
-  import HexIcon, { type HexName } from "../theme/HexIcon.svelte";
   import Name from "../theme/Name.svelte";
   import Named from "../theme/Named.svelte";
   import type { CodeFamily, HelpIndex, LanguageIndex, MethodsIndex } from "../engine/messages";
@@ -38,14 +39,6 @@
   } = $props();
 
   const panels = $derived(topicPanels(index, families, methods, language));
-  /** The icon of each topic's card, in the look of 0.2.4's screens (open decision #220, item 9). */
-  const ICON: Record<string, HexName> = {
-    methods: "bars",
-    language: "teach",
-    packages: "packages",
-    codes: "codes",
-    using: "book",
-  };
 </script>
 
 <article class="home" data-testid="help-page">
@@ -53,7 +46,6 @@
   {@render under?.()}
 
   <section class="panel" data-line="0" aria-labelledby="help-home-zeff">
-    <HexIcon name="zeff" />
     <div class="words">
       <h4 id="help-home-zeff">
         <span class="name">Zeff</span>
@@ -65,7 +57,6 @@
   </section>
 
   <section class="panel" data-line="1" aria-labelledby="help-home-zemp">
-    <HexIcon name="app" />
     <div class="words">
       <h4 id="help-home-zemp">
         <span class="name"><Name /></span>
@@ -80,7 +71,6 @@
 
   {#each panels as panel, at (panel.key)}
     <section class="panel link" data-line={at + 2} aria-labelledby="help-home-{panel.key}">
-      <HexIcon name={ICON[panel.key] ?? "book"} />
       <div class="words">
         <h4 id="help-home-{panel.key}">
           <!-- The button is the whole part's: it is stretched over it, under the links inside. -->
@@ -118,7 +108,7 @@
           <p>{HOME_WORDS.using}</p>
         {/if}
         <!-- The way on, as the project screen's cards say it; the card's button says where. -->
-        <span class="go" aria-hidden="true">Open →</span>
+        <span class="go" aria-hidden="true">Open</span>
       </div>
     </section>
   {/each}
@@ -139,8 +129,8 @@
     line-height: 1.1;
     margin: 2px 0 18px;
   }
-  /* A part of Home: its icon in a hexagon at the left, a hairline over it, one under another
-     (release 0.4.1, step 2; open decision #425: no card box, no corner and no shade). */
+  /* A part of Home: a hairline over it, one under another (release 0.4.1, steps 2 and 4;
+     open decision #425: no card box, no corner, no shade and no icon before it). */
   .panel {
     align-items: flex-start;
     border-top: 1px solid var(--line);
@@ -180,14 +170,11 @@
     font-size: calc(12.5px * var(--ui-scale, 1));
     font-weight: 400;
   }
+  /* The stage ("alpha") follows the version in plain grey words (#425, point 4). */
   .stage {
-    border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
-    border-radius: var(--corner);
-    color: var(--accent);
+    color: var(--ink-2);
     font-size: calc(12.5px * var(--ui-scale, 1));
     font-weight: 400;
-    line-height: 1.5;
-    padding: 0 8px;
   }
   .label {
     color: var(--ink);

@@ -186,7 +186,7 @@ test("the length of the writing is said as one types, with the tables and figure
   await expect(length(page)).toHaveText("130 words · 1 table · 1 figure");
   await expect(length(page)).toHaveAttribute(
     "title",
-    "The text of the paper: headings, paragraphs and captions; not the code, the equations or the tables",
+    "The text of the paper: headings, paragraphs and captions. The code, the equations and the tables are not counted",
   );
   await box(page).focus();
   await page.keyboard.press("ControlOrMeta+End");

@@ -125,3 +125,15 @@ Opened on the owner's word, planned (`docs/releases/0.4.md`, 28 steps, 33 with t
 **Green.** The routine: 1,101 unit tests; 1,506 browser tests, 1,499 passed and 7 skipped by design, 10 of them new (`tests/browser/places-lines.spec.ts`); the 11 samples identical. The address checks against the built app: 18 of 20, as at 0.4. Two runs of the routine before this one failed in WebKit on the engine's five-second start while another session was compiling on the same machine; the run that counts was made with the machine free.
 
 **Next.** Step 4 `[function]`, Zemp Lite's own words in the house style (#386, point 2; #425, point 4) — model 2 · medium; by the owner's word of 23 December every step of this release is done on model 1 · high.
+
+## 23 December 2026: release 0.4.1, step 4, Zemp Lite's own words in the house style
+
+**Done.** The name is the two words Zemp Lite, with no badge; "alpha" follows the version; the strip under the bar and the watermark are gone. The theme is the word **Dark**. No dot before a note, before the run's sentence in the foot or before a state; no pill, chip or tag; no small capitals; no bar down a side; no tinted cell; no hexagons in Help. Key signs stand in menus and tooltips alone. Each of the 46 places a control can be greyed gives it a tooltip that says why. About fifty sentences are reworded. Two checks hold it: every word the app shows is read by the check of the Using pages (`src/using/app-words.node.test.ts`), and 24 drawn screens are read for what was taken away (`tests/browser/words.spec.ts`). The Using pages that named a thing removed are mended. `docs/decisions.md` of this date has what was left as it is, each by name and for its reason.
+
+**Found on the way.** Two of the console's messages join clauses with a semicolon, and they are the engine's own words: the tests hold them to the engine's stored output, so they stay until the engine's console changes.
+
+**Green.** The routine: 1,095 unit tests; 1,560 browser tests, 1,552 passed and 8 skipped by design, 56 of them the new check of the drawn screens (`tests/browser/words.spec.ts`); the 11 samples identical. The address checks against the built app: 18 of 20, as at 0.4, the first start in 382 ms and 440 ms.
+
+**Step 3 at GitHub.** Its check is red on one test in WebKit, and its deployment did not run: in `data.spec.ts` a press on **Variables** was lost. The cause is known and is the tests': Data's row names the frame first and gains its size when the first rows arrive, which moves the words after it, and a press aimed between the two misses (seen on 3 and 13 December too). The Data tests now wait for the size before they press (`frameShown` in `tests/browser/support.ts`); 126 tests of Data pass in both browsers. Nothing of step 3 is changed.
+
+**Next.** Step 5 `[function]`, the landing page (#425, point 7) — model 2 · medium; on model 1 · high by the owner's word of 23 December.

@@ -193,7 +193,7 @@
       keys: mac ? "⌥↵" : "Alt ↵",
       words: "Fold or unfold the output of the statement at the cursor",
     },
-    { keys: "F1 · ⇧F1", words: "Help at the function's page; the function's card" },
+    { keys: "F1 · ⇧F1", words: "Help at the function's page, or the function's card" },
     { keys: `${mod}K`, words: "The list of commands" },
     { keys: `${mod}1 to ${mod}5`, words: "Script, Data, Plots, Paper, Help" },
     { keys: `${mod},`, words: "Settings" },
@@ -240,9 +240,7 @@
               <p>
                 <i>As the computer</i> follows the computer's own setting, and changes when it does.
               </p>
-              <p class="also">
-                Also the sun-and-moon switch in the top bar, which shows the theme in use.
-              </p>
+              <p class="also">Also <b>Dark</b> in the top bar.</p>
             </div>
             <div class="segments" role="radiogroup" aria-labelledby="set-theme">
               {#each THEMES as one (one.value)}
@@ -272,6 +270,7 @@
               <button
                 data-kind="form"
                 aria-label="Smaller code text"
+                title={codeSize.px <= CODE_SIZES[0] ? "This is the smallest size" : undefined}
                 disabled={codeSize.px <= CODE_SIZES[0]}
                 onclick={codeSmaller}>A−</button
               >
@@ -281,6 +280,9 @@
               <button
                 data-kind="form"
                 aria-label="Larger code text"
+                title={codeSize.px >= (CODE_SIZES.at(-1) ?? 22)
+                  ? "This is the largest size"
+                  : undefined}
                 disabled={codeSize.px >= (CODE_SIZES.at(-1) ?? 22)}
                 onclick={codeLarger}>A+</button
               >
@@ -290,7 +292,7 @@
             <div class="words">
               <h4 id="set-text-size">Interface text size</h4>
               <p>
-                Menus, rows, labels and Help. Never smaller than the standard size; the code keeps
+                Menus, rows, labels and Help. Never smaller than the standard size. The code keeps
                 its own.
               </p>
             </div>
@@ -459,7 +461,7 @@
                 In a paper's source, a misspelt word of the text is underlined: never code, a label,
                 a file's name or an equation. The language is the one the paper names in
                 <code>#set text(lang: "en", region: "us")</code>, and British English where it names
-                none. Zemp Lite carries word lists for British and American English.
+                none. Zemp Lite has word lists for British and American English.
               </p>
               <p class="also">Also <b>Spelling</b>, over the source in Paper.</p>
             </div>
@@ -526,21 +528,20 @@
               <dt>Kept</dt>
               <dd data-testid="settings-kept">
                 {#if !lasting}
-                  <span class="dot warn" aria-hidden="true"></span>Not kept: this browser gives a
-                  page no private storage, so a project lasts only until this tab is closed
+                  Not kept: this browser gives a page no private storage, so a project lasts only
+                  until this tab is closed
                 {:else if keeping === "kept"}
-                  <span class="dot ok" aria-hidden="true"></span>The browser has agreed to keep them
+                  The browser has agreed to keep them
                 {:else}
-                  <span class="dot warn" aria-hidden="true"></span>The browser has not agreed to
-                  keep them, and may clear them when the computer runs short of room
+                  The browser has not agreed to keep them, and may clear them when the computer runs
+                  short of room
                 {/if}
               </dd>
             </div>
             <div>
               <dt>Zemp Lite itself</dt>
               <dd data-testid="settings-app" data-kept={offline.kept}>
-                <span class="dot" class:ok={app.good} class:warn={!app.good} aria-hidden="true"
-                ></span>{app.words}{offline.kept === "kept" && offline.bytes > 0
+                {app.words}{offline.kept === "kept" && offline.bytes > 0
                   ? ` (${sizeOf(offline.bytes)})`
                   : ""}
               </dd>
@@ -554,6 +555,13 @@
             </div>
             <button
               data-kind="form"
+              title={exporting
+                ? "The zip is being made"
+                : kept === null
+                  ? "The projects are still being counted"
+                  : kept.length === 0
+                    ? "There is no project to export"
+                    : undefined}
               disabled={exporting || kept === null || kept.length === 0}
               onclick={() => void exportAll()}>Export all projects</button
             >
@@ -571,7 +579,7 @@
             <div>
               <dt>Engine</dt>
               <dd>
-                Zeff {ENGINE}, carried by this release; a project names its engine in
+                Zeff {ENGINE}, which this release runs. A project names its engine in
                 <code>zeff.toml</code>
               </dd>
             </div>
@@ -622,10 +630,10 @@
             <b>Where these settings are kept.</b> In this browser, on this computer, and nowhere
             else: they are not part of any project and are never sent anywhere. Here they stay as
             you left them, also after Zemp Lite is updated. Another browser, another profile of this
-            one, or another computer starts with the usual settings, so set them there too; a
-            private window forgets them when it is closed, and clearing this site's data in the
-            browser resets them and removes your projects. A project opened elsewhere uses the
-            settings of the browser it is opened in.
+            one, or another computer starts with the usual settings, so set them there too. A
+            private window forgets them when it is closed. Clearing this site's data in the browser
+            resets them and removes your projects. A project opened elsewhere uses the settings of
+            the browser it is opened in.
             <button
               data-kind="link"
               onclick={() =>
@@ -879,19 +887,6 @@
   }
   kbd {
     color: var(--ink);
-  }
-  .dot {
-    border-radius: 50%;
-    display: inline-block;
-    height: 8px;
-    margin-right: 7px;
-    width: 8px;
-  }
-  .dot.ok {
-    background: var(--ok);
-  }
-  .dot.warn {
-    background: var(--warning);
   }
   .more {
     margin: 10px 0 0;

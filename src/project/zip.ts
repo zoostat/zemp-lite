@@ -129,7 +129,7 @@ export async function writeZip(held: ZipHeld, at: Date): Promise<Uint8Array> {
   ].sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
   if (entries.length > MOST_ENTRIES) {
     throw new ZipError(
-      `A zip of this kind holds at most 65,535 files and folders; this would hold ${entries.length.toLocaleString("en-GB")}.`,
+      `A zip of this kind holds at most 65,535 files and folders. This would hold ${entries.length.toLocaleString("en-GB")}.`,
     );
   }
   const seen = new Set<string>();
@@ -151,7 +151,7 @@ export async function writeZip(held: ZipHeld, at: Date): Promise<Uint8Array> {
     const packed = deflated !== null && deflated.length < entry.bytes.length;
     const data = packed ? deflated : entry.bytes;
     if (entry.bytes.length > MOST_BYTES || offset + data.length + name.length + 30 > MOST_BYTES) {
-      throw new ZipError("A zip of this kind holds at most 4 GB; this would be larger.");
+      throw new ZipError("A zip of this kind holds at most 4 GB. This would be larger.");
     }
     const crc = crc32(entry.bytes);
     const local = new DataView(new ArrayBuffer(30));
@@ -187,7 +187,7 @@ export async function writeZip(held: ZipHeld, at: Date): Promise<Uint8Array> {
   }
   const size = directory.reduce((sum, part) => sum + part.length, 0);
   if (offset + size + 22 > MOST_BYTES) {
-    throw new ZipError("A zip of this kind holds at most 4 GB; this would be larger.");
+    throw new ZipError("A zip of this kind holds at most 4 GB. This would be larger.");
   }
   const end = new DataView(new ArrayBuffer(22));
   end.setUint32(0, END, true);
@@ -266,7 +266,7 @@ export async function readZip(archive: Uint8Array, limits: ZipLimits): Promise<Z
       met.set(path.toLowerCase(), { path, kind });
     } else if (before.path !== path) {
       throw new ZipError(
-        `That zip holds \`${before.path}\` and \`${path}\`, which differ only in capitals; most computers cannot keep both.`,
+        `That zip holds \`${before.path}\` and \`${path}\`, which differ only in capitals. Most computers cannot keep both.`,
       );
     } else if (before.kind !== kind) {
       throw new ZipError(`That zip holds \`${path}\` both as a file and as a folder.`);

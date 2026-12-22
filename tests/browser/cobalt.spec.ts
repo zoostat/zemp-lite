@@ -1,4 +1,5 @@
-// The accent is cobalt (release 0.3.1, step 2; open decision #244): the logo, the Lite badge,
+// The accent is cobalt (release 0.3.1, step 2; open decision #244): the logo (the Lite badge,
+// which was cobalt too, left at release 0.4.1, step 4),
 // the one filled button, a link, the place shown and what is selected are drawn in it, in both
 // themes, and nothing the build writes holds a value of the violet it replaced, nor the blue
 // that function names had. That code is coloured anew is held in `editor.spec.ts`; that the
@@ -57,16 +58,20 @@ async function scratch(page: Page, press: Press) {
   await useExample(page);
 }
 
-test("the logo, the badge, the filled button, a link and a selection are cobalt, and the place shown is in its own colour, in both themes", async ({
+test("the logo, the filled button, a link and a selection are cobalt, the name is in the ink of its line, and the place shown is in its own colour, in both themes", async ({
   page,
   press,
 }) => {
   await page.goto("/");
-  // The projects screen: the name's badge, and the mark's strokes and centre.
-  const badge = page.locator("[data-name-badge]").first();
-  await expect(badge).toBeVisible();
-  expect(await drawn(badge, "color")).toBe(LIGHT.accent);
-  expect(await drawn(badge, "backgroundColor")).toBe(LIGHT.soft);
+  // The projects screen: the name is two words in the colour of the words about it, with no
+  // badge and no ground of its own.
+  const name = page.locator("[data-name]").first();
+  await expect(name).toHaveText("Zemp Lite");
+  await expect(page.locator("[data-name-badge]")).toHaveCount(0);
+  expect(await drawn(name, "backgroundColor")).toBe("rgba(0, 0, 0, 0)");
+  expect(await drawn(name, "color")).toBe(
+    await name.evaluate((one) => getComputedStyle(one.parentElement as Element).color),
+  );
   await scratch(page, press);
   const top = page.getByRole("banner");
   const run = page.getByRole("button", { name: "Run", exact: true });

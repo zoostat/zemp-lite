@@ -45,7 +45,9 @@
           data-kind="tool"
           data-sign
           aria-label="Run section {section.title}"
-          title="Run this section: its statements, with what they need"
+          title={running
+            ? "A run is under way"
+            : "Run this section: its statements, with what they need"}
           disabled={running}
           onclick={() => onrun(section)}>▶</button
         >

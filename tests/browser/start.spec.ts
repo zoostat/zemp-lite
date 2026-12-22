@@ -2,7 +2,7 @@
 // headline "Reproducible empirical research, in your browser.", its line, **Start**, grey
 // until the engine runs, and three facts; the card **Starting the engine**, one bar over
 // three steps, with three lines of script and what the engine prints for them, taken from
-// the carried engine at the build; the watermark faint behind; a foot with the versions, the
+// the carried engine at the build; no watermark behind (from release 0.4.1); a foot with the versions, the
 // licence, what is counted and how to report a problem. As built at 0.2.4 (step 6; open
 // decision #220, item 3): a failure with its sentence and **Try again**. And item 10 (step 6b): the bar
 // glides however fast the steps finish, the button opens when the bar is full, and the first
@@ -398,7 +398,7 @@ test("the page: the headline with its last words in the accent, its line, three 
   await expect(facts3).toHaveText([
     "Runs here The engine runs in this browser, and your scripts and data are never sent anywhere. Once loaded, it works with no network.",
     "Stays here Projects live in this browser until you export them.",
-    "No account Nothing to sign up for; open the page and start.",
+    "No account Nothing to sign up for. Open the page and start.",
   ]);
   const tops = await facts3.evaluateAll((every) =>
     every.map((one) => Math.round(one.getBoundingClientRect().top)),
@@ -410,10 +410,8 @@ test("the page: the headline with its last words in the accent, its line, three 
   for (const old of ["Zeff in your browser.", "The next visit opens at once", "or press ↵"]) {
     await expect(page.getByText(old)).toHaveCount(0);
   }
-  // The watermark stands behind, at half the strength it had.
-  expect(await page.locator(".watermark").evaluate((node) => getComputedStyle(node).opacity)).toBe(
-    "0.08",
-  );
+  // The watermark that stood behind left at release 0.4.1, step 4 (open decision #425, point 4).
+  await expect(page.locator(".watermark")).toHaveCount(0);
   // The foot: the versions, the licence, what is counted, and how to report a problem.
   const foot = page.getByRole("contentinfo");
   await expect(page.getByTestId("start-versions")).toHaveText(
@@ -424,7 +422,9 @@ test("the page: the headline with its last words in the accent, its line, three 
     "href",
     "/counted.html",
   );
-  await expect(foot).toContainText("Something wrong? In a project, ⌘K → Report a problem");
+  await expect(foot).toContainText(
+    "Something wrong? In a project, press ⌘K and choose Report a problem",
+  );
   // The page keeps to one screen at a laptop's size and at a tablet's held sideways.
   for (const [width, height] of [
     [1440, 900],

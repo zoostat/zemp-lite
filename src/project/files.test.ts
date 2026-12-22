@@ -166,7 +166,7 @@ describe("a script, a folder and a file made in a project", () => {
       "`scripts/main.zeff` is already in this project. Choose another name.",
     );
     await expect(newScript(files, "Clean")).rejects.toThrow(
-      "`scripts/clean.zeff` is already in this project, and differs from that name only in capitals; most computers cannot keep both. Choose another name.",
+      "`scripts/clean.zeff` is already in this project, and differs from that name only in capitals. Most computers cannot keep both. Choose another name.",
     );
     await expect(newFolder(files, "Data")).rejects.toThrow(
       /differs from that name only in capitals/,

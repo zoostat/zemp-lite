@@ -134,7 +134,7 @@ test("⇧F1 shows the card of the word the cursor is on, by the keyboard alone, 
   await expect(card(page).getByTestId("hover-equivalents")).toHaveText(
     "Equivalents: R data(); Stata sysuse, webuse.",
   );
-  await expect(card(page).getByTestId("hover-page")).toHaveText("Open its page →");
+  await expect(card(page).getByTestId("hover-page")).toHaveText("Open its page");
   // Escape takes it away and leaves the keyboard in the script.
   await page.keyboard.press("Escape");
   await expect(card(page)).toHaveCount(0);

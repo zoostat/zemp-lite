@@ -248,11 +248,9 @@
     font-size: calc(16px * var(--ui-scale, 1));
   }
   .block h2 {
-    color: var(--ink-3);
+    color: var(--ink-2);
     font-size: calc(12.5px * var(--ui-scale, 1));
-    font-weight: 500;
-    letter-spacing: 0.05em;
+    font-weight: 600;
     margin: 0;
-    text-transform: uppercase;
   }
 </style>

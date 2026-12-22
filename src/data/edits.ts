@@ -163,7 +163,7 @@ export function notCarried(edit: Edit, unit: string, labelled: boolean): string 
     ...(edit.kind === "type" && labelled ? ["its value labels"] : []),
   ];
   if (lost.length === 0) return "";
-  return `add makes the variable anew: ${lost.join(" and ")} ${lost.length > 1 ? "are" : "is"} not carried.`;
+  return `add makes the variable anew: ${lost.join(" and ")} ${lost.length > 1 ? "are" : "is"} not kept.`;
 }
 
 /** A statement of a script, by its lines and its text. */

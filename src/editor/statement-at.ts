@@ -91,5 +91,5 @@ export function runs(statement: Lines, first: readonly number[] | null): string 
       ? `lines ${statement.line} to ${statement.end}`
       : `line ${statement.line}`;
   if (first === null || first.length === 0) return `Runs ${own}.`;
-  return `Runs ${own}; first, ${first.length === 1 ? "the statement" : "the statements"} it reads (${named(first)}).`;
+  return `Runs ${own}, after ${first.length === 1 ? "the statement" : "the statements"} it reads (${named(first)}).`;
 }
