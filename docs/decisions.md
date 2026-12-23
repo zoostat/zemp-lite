@@ -5485,3 +5485,21 @@ Open decision #401, part 1, as #442 takes it into 0.4.1, with finding 9.9. The n
 **12. What is said of the settings file is in the order of its lines,** whoever says it. The words over the page still count Zemp Lite's own warnings with Typst's ("Typst set the paper, with 1 warning."), and they stand in the same list.
 
 **Tests.** Unit: the list (29 settings, each default, each choice's values, the 30 later names); a new paper's file (every setting of the list and no other, the three written, the headings, each note made from the list, the column of the notes, the length of a line); a name not read, with its nearest name, under an author, and where it is not looked for; the three sentences; a face not carried; the place of a setting's name in its line; the live paper (the warnings at their lines and gone when mended; a font file given as the paper's own, not given twice, and the paper opened afresh when it is no longer named). The Paper module under Node: 14 tests (each font setting, the sizes, a font of the project's own given as a file, a face neither carried nor given, the DOI's link, PDF/A-2b checked by Typst with and without a day, the tags, and a new paper's file set by Typst as made and with every line put to use); the worker, one (a paper's own font does not stay for the next paper). Browser, both engines: three tests in `paper-font-settings.spec.ts` (the new file with lines put to use, the archival PDF among them; a mistyped setting marked and mended by press, by undo and by key; a font file added to the project and read).
+
+## 23 December 2026: release 0.4.1, step 13, settings files coloured
+
+Open decision #402, as #442 takes it into 0.4.1. The colours are #402's. What it left to the step is settled here; the owner was asked nothing.
+
+**1. A reader by shape, after the pattern of the Typst colouring.** `src/editor/yaml.ts` reads a line into its pieces and `src/editor/yaml-language.ts` gives them the colours of code, the theme's own, so a settings file, a paper and a script are coloured alike in both themes. It is not a parser of YAML: where the two differ only a colour is wrong, and what the file says is Typst's to read. The file is unchanged.
+
+**2. The pieces.** A setting's name is an option, with the colon after it a sign. A value is text; a number or a size is a number (`3`, `0.05`, `11pt`, `2.5cm`, `25mm`, `1in`, `100%`, `4:3`); `true`, `false` and `none` are keywords. Text in quotes is text with the signs it holds. The dash of a list's item, `[ ]`, `{ }`, the comma between their parts and the `|` or `>` that begins a text of several lines are signs. A colon is a name's only where a space or the line's end follows it, so `4:3` is a value.
+
+**3. A note** begins at a `#` that stands at the line's beginning or after a space, as YAML has it. So a line of a new paper's file not yet put to use is a note whole, and the settings written stand out from it.
+
+**4. A name inside a group** (`margin: {top: 2.5cm}`) is coloured as a name. The file drawn for #401 coloured it as text, which was the drawing's short way and not the decision's words ("a setting's name as an option").
+
+**5. Over lines.** The lines of a text of several lines (`abstract: |`) are text to the first line not set in further, a `#` among them too. A list or a group left open at a line's end is read on the lines after it.
+
+**6. Every YAML file.** A `.yml` or `.yaml` file that is no paper's settings is coloured the same where Script shows it. Until now Script read such a file as a script of Zeff and coloured it so.
+
+**Tests.** Unit: the complete file drawn for #401, 63 settings under nine tabs, piece by piece in ten tests, and ten more of what a settings file may hold besides (quotes, a `#` that is no note, a text of several lines, lists and groups over lines, the dashes, a sign that closes nothing). Browser, both engines: a paper's settings file in both themes, eighteen pieces each against the theme's colour for its kind, the file what was typed and read by Typst as before; and a YAML file in Script, in both themes.

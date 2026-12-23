@@ -11,6 +11,7 @@
   // characters), wider with the code, and the 300 pixels of the notes beside it.
   import { tick } from "svelte";
   import Editor from "../editor/Editor.svelte";
+  import { isYaml } from "../paper/template";
   import { notesOf } from "../margin/notes";
   import { marks } from "../margin/stale";
   import { trailOf } from "../margin/trail";
@@ -497,7 +498,7 @@
                 bind:this={editor}
                 text={buffer.text}
                 label={reading ? "The file, read only" : "The script"}
-                language={reading ? "plain" : "zeff"}
+                language={isYaml(path) ? "yaml" : reading ? "plain" : "zeff"}
                 readOnly={reading}
                 onchange={(text) => workspace.edit(path, text)}
                 onrun={() => void workspace.run()}

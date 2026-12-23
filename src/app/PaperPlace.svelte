@@ -38,7 +38,7 @@
   import InsertMenu, { type Item } from "./InsertMenu.svelte";
   import { comesFrom, lackingWords } from "../paper/exports";
   import { share } from "../paper/fetching";
-  import { isBib, languageOf } from "../paper/template";
+  import { isBib, isYaml, languageOf } from "../paper/template";
   import { staleWords } from "../paper/written";
   import { PAPER_TRAVELS } from "../paper/lazy";
   import {
@@ -808,7 +808,7 @@
                 : source === settings
                   ? "The paper's settings"
                   : "The paper's references"}
-              language={source === path ? "typst" : "plain"}
+              language={source === path ? "typst" : isYaml(source) ? "yaml" : "plain"}
               wrap={editing.wrap}
               findable
               onshow={source === path ? (line, column) => void showInPage(line, column) : undefined}

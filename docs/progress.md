@@ -136,3 +136,15 @@ The owner's word for the whole release: "go and continue till end with fable 5.2
 **Steps 10 and 11 at GitHub.** Step 10's check is green and its build is at the trial address. Step 11's check was still running when this step was committed; it is read with step 13.
 
 **Next.** Step 13 `[function]`, settings files coloured (#402) — model 2 · medium.
+
+## 23 December 2026: release 0.4.1, step 13, settings files coloured
+
+**Done.** A `.yml` file is coloured in the editor with the colours of code, the same in both themes (#402): a setting's name, its value (text, a number or a size, `true`, `false` and `none`), a note after `#`, and the signs of lists and groups. In a new paper's settings file the three settings written stand out from the lines not yet put to use, which are notes. The file is unchanged. A YAML file that is no paper's settings is coloured the same in Script.
+
+**Decided at the step** (`docs/decisions.md`, 6 points). A name inside a group (`{top: 2.5cm}`) is coloured as a name, where the drawing for #401 had it as text. A `#` begins a note at a line's beginning or after a space.
+
+**Green.** The routine: 1,237 unit tests, 20 of them new; 1,636 browser tests, 1,628 passed and 8 skipped by design, 4 of them new (`tests/browser/yaml-colours.spec.ts`); the 11 samples identical. The address checks on the built app: 18 of 20.
+
+**Steps 11 and 12 at GitHub.** Step 11's check is green and its build is at the trial address. Step 12's check was still running when this step was committed; it is read with step 14.
+
+**Next.** Step 14 `[function]`, Paper in two bars (#403, points 5 to 7) — model 2 · high.

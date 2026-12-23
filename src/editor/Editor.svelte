@@ -36,6 +36,7 @@
   import { marginNotes, showNotes, showRunTo, type MarginNotes, type RunTo } from "./margin";
   import { zeffLanguage } from "./language";
   import { typstLanguage } from "./typst-language";
+  import { yamlLanguage } from "./yaml-language";
   import { runKey, showRunKey, type RunKey } from "./runkey";
   import { saidAtLines, showSaid, type SaidAt } from "./said";
   import { openSearchPanel } from "@codemirror/search";
@@ -155,8 +156,11 @@
     onusage?: (line: number, character: number) => Promise<Omit<Usage, "pos"> | null>;
     /** F1: the help page of the name at the cursor, with where the name begins (from 0). */
     onhelp?: (name: string, line: number, character: number) => void;
-    /** What the text is read and coloured as: a script of Zeff, the source of a paper, or nothing. */
-    language?: "zeff" | "typst" | "plain";
+    /**
+     * What the text is read and coloured as: a script of Zeff, the source of a paper, a
+     * settings file (YAML), or nothing.
+     */
+    language?: "zeff" | "typst" | "yaml" | "plain";
     /** Whether the text is shown to be read and cannot be changed here. */
     readOnly?: boolean;
     /** Whether a long line wraps where the editor scrolls itself (a paper's paragraphs do). */
@@ -643,9 +647,7 @@
   // made again.
   const pairs = new Compartment();
   const closes = (on: boolean) =>
-    on && language !== "typst" && language !== "plain"
-      ? [closeBrackets(), keymap.of(closeBracketsKeymap)]
-      : [];
+    on && language === "zeff" ? [closeBrackets(), keymap.of(closeBracketsKeymap)] : [];
   $effect(() => {
     const on = closing.on;
     view?.dispatch({ effects: pairs.reconfigure(closes(on)) });
@@ -679,7 +681,13 @@
           bracketMatching(),
           indentUnit.of("    "),
           EditorState.tabSize.of(4),
-          language === "typst" ? typstLanguage() : language === "plain" ? [] : zeffLanguage(),
+          language === "typst"
+            ? typstLanguage()
+            : language === "yaml"
+              ? yamlLanguage()
+              : language === "plain"
+                ? []
+                : zeffLanguage(),
           pairs.of(closes(closing.on)),
           // Text typed over a selection of several lines goes into the script at once, without
           // the page being read for it (`typed-over.ts`).
