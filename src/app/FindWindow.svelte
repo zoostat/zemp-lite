@@ -8,15 +8,7 @@
   // it is typed (`find-project.ts`). What was typed last, and its ways, stay while the project
   // is open: the window opened again shows the same matches, for the next of them.
   import { onMount, tick } from "svelte";
-  import {
-    LARGEST,
-    UNREADABLE,
-    counted,
-    findIn,
-    reading,
-    type Found,
-    type Match,
-  } from "./find-project";
+  import { LARGEST, counted, findIn, reading, type Found, type Match } from "./find-project";
   import type { Workspace } from "./workspace-state.svelte";
 
   let { workspace }: { workspace: Workspace } = $props();
@@ -114,9 +106,22 @@
     }
   }
 
-  /** The parts of a sentence that names controls in `**`: the names are set bold. */
-  const parts = (sentence: string): { text: string; bold: boolean }[] =>
-    sentence.split("**").map((text, index) => ({ text, bold: index % 2 === 1 }));
+  /**
+   * The parts of a sentence that names a control between `**` and a sign between backticks:
+   * the name is set bold and the sign as code, and the marks themselves are not shown.
+   */
+  function parts(sentence: string): { text: string; as: "bold" | "code" | "plain" }[] {
+    return sentence
+      .split(/(\*\*[^*]+\*\*|`[^`]+`)/)
+      .filter((piece) => piece !== "")
+      .map((piece) =>
+        piece.startsWith("**")
+          ? { text: piece.slice(2, -2), as: "bold" as const }
+          : piece.startsWith("`")
+            ? { text: piece.slice(1, -1), as: "code" as const }
+            : { text: piece, as: "plain" as const },
+      );
+  }
 </script>
 
 <!-- A press outside the window closes it; the keyboard closes it with Escape. -->
@@ -172,9 +177,8 @@
     </div>
     {#if problem !== ""}
       <p class="said problem" role="alert">
-        {#each parts(problem === UNREADABLE ? UNREADABLE : problem) as part, index (index)}{#if part.bold}<b
-              >{part.text}</b
-            >{:else}{part.text}{/if}{/each}
+        {#each parts(problem) as part, index (index)}{#if part.as === "bold"}<b>{part.text}</b
+            >{:else if part.as === "code"}<code>{part.text}</code>{:else}{part.text}{/if}{/each}
       </p>
     {:else}
       <p class="said" role="status" data-testid="find-count">
@@ -300,6 +304,10 @@
   }
   .said.problem {
     color: var(--warning);
+  }
+  .said code {
+    font-family: var(--mono);
+    font-size: inherit;
   }
   .said.large {
     border-top: 1px solid var(--line);

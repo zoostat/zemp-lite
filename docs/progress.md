@@ -164,8 +164,10 @@ Opened on the owner's word, planned (`docs/releases/0.4.md`, 28 steps, 33 with t
 
 **Green.** The routine: 1,168 unit tests, 19 of them new; 1,636 browser tests, 1,628 passed and 8 skipped by design, 22 of them new (`tests/browser/find-project.spec.ts`, and three screens more in the checks of the look); the 11 samples identical. The address checks on the built app: 18 of 20, the two that need a real address apart.
 
-**Shown to the owner.** Forty-eight pictures (light and dark, 1,280 and 1,024 wide), in the handbook folder, `zemp-lite-0.4.1-shown/step-9`. **Owed.** Two small things seen in the pictures and said on that page, not yet mended: the sentence for an unreadable expression shows its code marks as they are typed, and on a long line a match far to the right can be cut off by the window's edge. They are mended first at the next sitting, with the routine. The Mac was on its battery at 37 per cent, so the sitting stopped here.
+**Shown to the owner.** Forty-eight pictures (light and dark, 1,280 and 1,024 wide), in the handbook folder, `zemp-lite-0.4.1-shown/step-9`.
 
-**Steps 7 and 8 at GitHub.** Both checks were still running when this step was committed; they are read at the next sitting.
+**Mended after the pictures, in a second commit.** The sentence for an unreadable expression sets its signs as code and its control's name bold, without their marks. A match on a long line begins near the left of what is shown, so a narrow window never cuts it off. The routine again: 1,169 unit tests; 1,636 browser tests, 1,628 passed and 8 skipped by design; the 11 samples identical; the address checks 18 of 20. The pictures were taken again.
 
-**Next.** The two mendings of step 9 and its pictures; then step 10 `[function]`, Help's examples without buttons (#392) — on model 1 · high by the owner's word of 23 December.
+**Steps 7, 8 and 9 at GitHub.** Each check is red on one test in both engines, and no deployment ran: in `file-actions.spec.ts` the test confirmed a move by ↵ on the list of folders, which a browser on a Mac takes and one on Linux does not. The slip is the test's, and the app is as it was: the test now presses **Move**, as the other tests of a move do. Every other test passed there, the new ones of steps 8 and 9 among them.
+
+**Next.** Step 10 `[function]`, Help's examples without buttons (#392) — model 2 · medium; on model 1 · high by the owner's word of 23 December.

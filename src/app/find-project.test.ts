@@ -117,6 +117,14 @@ describe("a long line is shown about its match", () => {
     expect(one?.shown.slice(one.from, one.to)).toBe("needle");
   });
 
+  it("a match near the end of a long line still begins near the left of what is shown", () => {
+    const line = `${"x".repeat(300)}needle`;
+    const read = reading("needle", PLAIN) as RegExp;
+    const [one] = matchesIn(line, read, PLAIN).matches;
+    expect(one?.shown).toBe(`…${"x".repeat(40)}needle`);
+    expect([one?.from, one?.to]).toEqual([41, 47]);
+  });
+
   it("a short line is shown whole", () => {
     const read = reading("b", PLAIN) as RegExp;
     expect(matchesIn("  a b c", read, PLAIN).matches).toEqual([

@@ -114,8 +114,9 @@ function showing(
   to: number,
 ): { shown: string; from: number; to: number } {
   if (line.length <= WIDTH) return { shown: line, from, to };
-  const start = Math.max(0, Math.min(from - BEFORE, line.length - WIDTH));
-  const end = Math.min(line.length, Math.max(start + WIDTH, Math.min(to, start + WIDTH)));
+  // The match begins near the left of what is shown, so that a narrow window still shows it.
+  const start = Math.max(0, from - BEFORE);
+  const end = Math.min(line.length, start + WIDTH);
   const head = start > 0 ? "…" : "";
   const tail = end < line.length ? "…" : "";
   return {

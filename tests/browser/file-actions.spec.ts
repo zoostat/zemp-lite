@@ -261,7 +261,8 @@ test("each item of the right-click menu does what it says: Open, Rename, Duplica
   await expect(where).toBeFocused();
   // (Its own name is taken in scripts, and the move there is refused in the row.)
   await where.selectOption("scripts");
-  await where.press("Enter");
+  // (By the button: ↵ on a list of choices confirms in a browser on a Mac, and not on Linux.)
+  await press(window.getByRole("button", { name: "Move", exact: true }));
   await expect(window.getByRole("alert")).toContainText("is already in this project");
   await where.press("Escape");
   await expect(line(page, "drafts/figures copy.zeff")).toBeVisible();

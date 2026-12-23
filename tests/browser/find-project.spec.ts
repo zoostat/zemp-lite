@@ -208,9 +208,10 @@ test("the three ways of matching; an expression that cannot be read is said plai
   // One that cannot be read is said plainly, and nothing is listed.
   await field(page).fill("log(");
   await expect(find(page).getByRole("alert")).toHaveText(
-    "That is not an expression that can be read. A bracket may be left open, or a `*`, `+` or `?` may have nothing before it. To find the letters as they are typed, switch Regular expression off.",
+    "That is not an expression that can be read. A bracket may be left open, or a *, + or ? may have nothing before it. To find the letters as they are typed, switch Regular expression off.",
   );
   await expect(find(page).getByRole("alert").locator("b")).toHaveText("Regular expression");
+  await expect(find(page).getByRole("alert").locator("code")).toHaveText(["*", "+", "?"]);
   await expect(field(page)).toHaveAttribute("aria-invalid", "true");
   await expect(find(page).getByRole("option")).toHaveCount(0);
   await expect(count(page)).toHaveCount(0);
