@@ -774,6 +774,18 @@ export class Project {
     return files.move(this.#files, from, to);
   }
 
+  /**
+   * Move several files and folders into one folder, all or none; `mover` makes each move.
+   * Gives the moves made.
+   */
+  moveAll(
+    paths: readonly string[],
+    folder: string,
+    mover: (from: string, to: string) => Promise<void>,
+  ): Promise<files.Move[]> {
+    return files.moveAll(this.#files, paths, folder, mover);
+  }
+
   /** Make a copy of a file or a folder beside it, under a name with "copy" in it; its path. */
   duplicate(path: string): Promise<string> {
     return files.duplicate(this.#files, path);

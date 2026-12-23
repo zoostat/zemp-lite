@@ -273,6 +273,106 @@ export async function move(files: Folder, from: string, to: string): Promise<voi
   await files.remove(from);
 }
 
+/** One move of several: the path a thing has, and the path it is given. */
+export interface Move {
+  from: string;
+  to: string;
+}
+
+/** Of several paths, those that do not lie in a folder that is among them: a folder takes what it holds. */
+export function topmost(paths: readonly string[]): string[] {
+  const each = [...new Set(paths)];
+  return each.filter(
+    (path) => !each.some((other) => other !== path && path.startsWith(`${other}/`)),
+  );
+}
+
+/**
+ * Hold that several files and folders can all be moved into one folder, before any is moved
+ * (release 0.4.1, step 8; open decision #394, point 6), and give the moves to make, in the
+ * order asked. What lies in a folder that is moved too goes with its folder, and what is in
+ * the folder already stays: neither is a move. The rest must every one be movable there:
+ * none fixed, no folder into itself, no name taken in the folder, and no two of one name.
+ * The first that cannot is the reason, and then nothing is to be moved.
+ */
+export async function movable(
+  files: Folder,
+  paths: readonly string[],
+  folder: string,
+): Promise<Move[]> {
+  if (folder !== "" && own(folder)) {
+    throw new ProjectError(`\`${folder}\` is kept by Zemp and the engine. Choose another place.`);
+  }
+  if (folder !== "" && (await files.kind(folder)) !== "folder") {
+    throw new ProjectError(`There is no folder \`${folder}\` in this project.`);
+  }
+  const moves: Move[] = [];
+  const taken = new Map<string, string>();
+  for (const entry of await files.list(folder)) {
+    taken.set(entry.name.toLowerCase(), inside(folder, entry.name));
+  }
+  for (const from of topmost(paths)) {
+    const kind = await there(files, from);
+    const { parent, name } = placeOf(from);
+    if (parent === folder) continue;
+    if (fixed(from)) throw new ProjectError(fixedWhy(from, "renamed or moved"));
+    const to = inside(folder, name);
+    if (kind === "folder" && under(to, from)) {
+      throw new ProjectError(`A folder is not moved into itself: \`${to}\` lies in \`${from}\`.`);
+    }
+    const there_ = taken.get(name.toLowerCase());
+    if (there_ !== undefined) {
+      throw new ProjectError(
+        moves.some((move) => move.to === there_)
+          ? `Two of those chosen are named \`${name}\`: one folder cannot hold both. Move them one at a time, and rename one.`
+          : `\`${there_}\` is already in this project. Rename one of the two first.`,
+      );
+    }
+    taken.set(name.toLowerCase(), to);
+    moves.push({ from, to });
+  }
+  return moves;
+}
+
+/**
+ * Move several files and folders into one folder: all of them, or none (release 0.4.1, step
+ * 8; open decision #394, point 6). All are held to be movable first (`movable`). Each is
+ * then moved as one is (`move`, unchanged); where a move fails on the way, those made are
+ * made back, and the reason is given. `mover` makes one move: the app's own, which takes
+ * what is open with the file, or `move` itself where none is given. Gives the moves made.
+ */
+export async function moveAll(
+  files: Folder,
+  paths: readonly string[],
+  folder: string,
+  mover: (from: string, to: string) => Promise<void> = (from, to) => move(files, from, to),
+): Promise<Move[]> {
+  const moves = await movable(files, paths, folder);
+  const made: Move[] = [];
+  for (const one of moves) {
+    try {
+      await mover(one.from, one.to);
+      made.push(one);
+    } catch (error) {
+      let back = true;
+      for (const done of made.reverse()) {
+        try {
+          await mover(done.to, done.from);
+        } catch {
+          back = false;
+        }
+      }
+      const why = error instanceof Error ? error.message : String(error);
+      throw new ProjectError(
+        back
+          ? `Nothing was moved. ${why}`
+          : `${why} Some of the others were moved and could not be put back: look where each is.`,
+      );
+    }
+  }
+  return made;
+}
+
 /** A name with "copy" in it that no neighbour has: `main copy.zeff`, then `main copy 2.zeff`. */
 async function copyName(files: Folder, path: string, kind: "file" | "folder"): Promise<string> {
   const { parent, name } = placeOf(path);

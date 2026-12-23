@@ -23,6 +23,7 @@ The sign ⌃ is the Control key itself, on every computer.
 - <kbd>Delete</kbd>: delete it, after the app asks. On a Mac, <kbd>⌘⌫</kbd> does the same.
 - <kbd>⌘D</kbd>: duplicate it.
 - <kbd>⌘C</kbd>: copy it. <kbd>⌘V</kbd> pastes the copy into the folder of the row the keyboard is on.
+- <kbd>⇧↓</kbd> and <kbd>⇧↑</kbd>: choose several rows, from the row the keyboard is on. <kbd>Delete</kbd> then asks of them all, once.
 
 The same keys answer on a file or a folder of the list beside Files, in the menu Projects.
 

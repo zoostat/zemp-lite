@@ -185,7 +185,7 @@ import type { FilesView } from "./all-files";
 import { pasteInto, refusal, type Deed, type Row } from "./file-actions";
 import type { Section } from "../editor/sections";
 import { exportFolder, exportProject } from "../project/export";
-import { own, placeOf } from "../project/files";
+import { fixed, fixedWhy, own, placeOf, topmost } from "../project/files";
 import { READ_LIMIT, isText } from "../project/text";
 import { reminderOf, type Keeping } from "../project/keeping";
 import { noteLeft, takeLeft } from "./left";
@@ -4421,7 +4421,12 @@ export class Workspace {
    * renamed file is not a reason to rewrite a reader's script. The reader is told, and goes
    * to each place himself.
    */
-  named = $state<{ was: string; where: { script: string; line: number }[] } | null>(null);
+  named = $state<{
+    was: string;
+    /** The other paths no longer there, where several were moved or deleted at once. */
+    also?: string[];
+    where: { script: string; line: number }[];
+  } | null>(null);
 
   /** The folders of the project, each by its path; `""` is the project's own. */
   get folders(): string[] {
@@ -4627,6 +4632,86 @@ export class Workspace {
     } catch (error) {
       return error instanceof ProjectError ? error.message : String(error);
     }
+  }
+
+  /**
+   * Move several files and folders into one folder, all or none (release 0.4.1, step 8; open
+   * decision #394, points 4 and 6: several chosen, or dragged onto a folder). Each is moved
+   * as one is (`moveTo`), so what is open follows; where one cannot be, none is. Where the
+   * scripts name the old paths the reader is told, in one note for all. Gives the reason, as
+   * a sentence, where it cannot be done, and `null` where it was.
+   */
+  async moveSeveral(paths: readonly string[], folder: string): Promise<string | null> {
+    this.problem = "";
+    const notes: NonNullable<Workspace["named"]>[] = [];
+    try {
+      await this.settle();
+      const made = await this.project.moveAll(paths, folder, async (from, to) => {
+        // A paper's settings file has gone with its paper, where both were chosen.
+        if ((await this.project.kind(from)) === null && (await this.project.kind(to)) !== null) {
+          return;
+        }
+        const refusal = await this.moveTo(from, to);
+        if (refusal !== null) throw new ProjectError(refusal);
+        if (this.named !== null) notes.push(this.named);
+      });
+      this.unfoldFolder(folder);
+      const [first, ...rest] = notes;
+      this.named =
+        first === undefined
+          ? null
+          : {
+              was: first.was,
+              ...(rest.length === 0 ? {} : { also: rest.map((one) => one.was) }),
+              where: notes.flatMap((one) => one.where),
+            };
+      if (made.length > 1) {
+        this.status = `moved ${made.length} into ${folder === "" ? "the project's own folder" : folder}`;
+      }
+      return null;
+    } catch (error) {
+      // What was moved was moved back: no script names a path that is gone.
+      this.named = null;
+      await this.refresh();
+      return error instanceof ProjectError ? error.message : String(error);
+    }
+  }
+
+  /**
+   * Delete several files and folders, after the one question that counts them (release
+   * 0.4.1, step 8; open decision #394, point 6). None is deleted where one of them is what
+   * the engine and Zemp open by name. Each is then deleted as one is (`deleteAt`); what lies
+   * in a folder that is deleted too goes with its folder. Gives the reason, as a sentence,
+   * where it cannot be done, and `null` where it was.
+   */
+  async deleteSeveral(paths: readonly string[]): Promise<string | null> {
+    this.problem = "";
+    const each = topmost(paths);
+    const kept = each.find((path) => fixed(path));
+    if (kept !== undefined) return `Nothing was deleted. ${fixedWhy(kept, "deleted")}`;
+    const notes: NonNullable<Workspace["named"]>[] = [];
+    let gone = 0;
+    for (const path of each) {
+      const refusal = await this.deleteAt(path);
+      if (refusal !== null) {
+        return gone === 0
+          ? refusal
+          : `${gone} of the ${each.length} ${gone === 1 ? "was" : "were"} deleted, and then: ${refusal}`;
+      }
+      gone += 1;
+      if (this.named !== null) notes.push(this.named);
+    }
+    const [first, ...rest] = notes;
+    this.named =
+      first === undefined
+        ? null
+        : {
+            was: first.was,
+            ...(rest.length === 0 ? {} : { also: rest.map((one) => one.was) }),
+            where: notes.flatMap((one) => one.where),
+          };
+    if (gone > 1) this.status = `deleted ${gone} files and folders`;
+    return null;
   }
 
   /** How many files a path of the project is: one, or those a folder holds. */

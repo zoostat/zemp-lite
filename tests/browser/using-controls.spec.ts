@@ -107,6 +107,14 @@ const SCREENS: Record<
     await openFiles(page, press);
     await press(page.getByRole("button", { name: /^Actions for .*second\.zeff$/ }));
     await see();
+    await page.keyboard.press("Escape");
+    // Two rows chosen from the keyboard: the window counts them, and has what is done with both.
+    await page.locator('[data-row="scripts/main.zeff"] .row').focus();
+    await page.keyboard.press("Shift+ArrowDown");
+    await expect(page.getByTestId("several")).toBeVisible();
+    await see();
+    await press(page.getByTestId("several").getByRole("button", { name: "Clear" }));
+    await press(page.getByRole("button", { name: /^Actions for .*second\.zeff$/ }));
     // Copied, a folder's menu has Paste.
     await press(page.getByRole("menuitem", { name: "Copy", exact: true }));
     await press(page.getByRole("button", { name: "Actions for scripts", exact: true }));

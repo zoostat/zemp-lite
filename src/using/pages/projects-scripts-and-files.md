@@ -35,6 +35,10 @@ The keys do the same for the row the keyboard is on. Press <kbd>↓</kbd> to go 
 
 The files Zeff opens by name, the main script and `zeff.toml` among them, keep their names and places: their menus have no rename, move or delete, and the keys say why.
 
+Several rows can be chosen at once. Hold Shift and press a row to choose every row from the one pressed last. Hold ⌘ and press a row to add it, or to take it out. From the keyboard, <kbd>⇧↓</kbd> and <kbd>⇧↑</kbd> choose. The window then counts the rows chosen, with **Move to**, **Delete** and **Clear**. They are moved together, all of them or none, and deleted together after one question that counts them.
+
+Drag a file or a folder onto a folder to move it there. Drag one of several chosen rows, and the others go with it. Drag files from this computer onto a folder to add them there.
+
 ## When a script names a file
 
 If you rename, move or delete a file that a script names, the app says which script names it, and on which line. It never rewrites a script for you.

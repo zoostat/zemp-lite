@@ -12,15 +12,22 @@
   // of what is made in the project; a file's menu begins with **Open**; and the row the
   // keyboard is on answers F2, Delete, ⌘D, ⌘C and ⌘V (`file-actions.ts`).
   //
+  // From step 8 (open decision #394, points 4 and 6) a ⇧-click and a ⌘-click choose several
+  // rows, which are moved or deleted together after one question that counts them; a row, or
+  // the rows chosen, dragged onto a folder move there; and files dragged from the computer
+  // onto a folder are added there (`several.ts`).
+  //
   // Until 0.4.1 the files were the Project pane at the left of Script and of Paper (#203).
   // The rows, their menus (#208), and the way a file is named, renamed, moved and deleted in
   // its own row are the pane's, and nothing of how a file is kept is changed.
   import { onDestroy, onMount, tick } from "svelte";
   import type { TreeNode } from "../project/projects";
-  import { inside, placeOf } from "../project/files";
+  import { fixed, inside, own, placeOf, topmost } from "../project/files";
   import { changedAt, filesOf, find, latestFirst, type Found } from "./all-files";
   import { deedOfKey, itemsOf, refusal, type Deed } from "./file-actions";
   import { size } from "./format";
+  import { isMac } from "./mac";
+  import { ROWS, carried, dropped, question, rangeOf, takes, toggled } from "./several";
   import RowMenu, { type RowAction } from "./RowMenu.svelte";
   import { PAPER, fileTab } from "./views";
   import type { Making, Workspace } from "./workspace-state.svelte";
@@ -257,14 +264,197 @@
     }));
   }
 
+  // Several rows chosen together (step 8; open decision #394, point 6).
+  /** The rows a ⇧-click or a ⌘-click chose, by their paths. */
+  let picked = $state<string[]>([]);
+  /** The row the choosing began at: a ⇧-click chooses from it. */
+  let began = $state<string | null>(null);
+  /** The rows chosen that are drawn now, in the order they were chosen. */
+  const several = $derived(picked.filter((path) => stops.some((one) => one.path === path)));
+  /** What the chosen rows are asked together: the folder to move into, or whether to delete. */
+  let together = $state<"move" | "delete" | null>(null);
+  let into2 = $state("");
+  /** Why the several cannot be moved or deleted, as a sentence. */
+  let unable = $state("");
+
+  /** The folders the chosen rows may all be moved into. */
+  const targets = $derived(workspace.folders.filter((folder) => takes(folder, topmost(several))));
+  /** The chosen rows as the question before a deletion counts them. */
+  const counted = $derived(
+    topmost(several).map((path) => {
+      const kind = stops.find((one) => one.path === path)?.kind ?? "file";
+      return { kind, files: kind === "folder" ? workspace.filesAt(path) : 1 };
+    }),
+  );
+
+  function clear(): void {
+    picked = [];
+    began = null;
+    together = null;
+    unable = "";
+  }
+
+  /** A row that takes the keyboard (by Tab, or by a press) is the row the keys are on. */
+  function onto(event: FocusEvent): void {
+    const target = event.target as HTMLElement;
+    if (!target.classList.contains("row")) return;
+    const path = target.closest<HTMLElement>("[data-row]")?.dataset["row"];
+    if (path !== undefined) moved = path;
+  }
+
+  /**
+   * A press on a row. With ⇧ it chooses from where the choosing began to this row; with ⌘
+   * (Ctrl on Windows and Linux) it adds this row, or takes it out; alone it opens a file, and
+   * folds or unfolds a folder, as before, and nothing stays chosen.
+   */
+  function pressed(event: MouseEvent, node: Listed): void {
+    const command = isMac() ? event.metaKey : event.ctrlKey;
+    if (event.shiftKey || command) {
+      const from = began ?? at;
+      picked = event.shiftKey
+        ? rangeOf(
+            stops.map((one) => one.path),
+            from,
+            node.path,
+          )
+        : toggled(several, node.path);
+      began = event.shiftKey ? from : node.path;
+      moved = node.path;
+      together = null;
+      unable = "";
+      return;
+    }
+    clear();
+    began = node.path;
+    if (node.kind === "folder") workspace.toggleFolder(node.path);
+    else if (opens(node.path)) void workspace.open(node.path);
+  }
+
+  function askTogether(what: "move" | "delete"): void {
+    unable = "";
+    into2 = targets[0] ?? "";
+    together = what;
+  }
+
+  async function moveTogether(event: SubmitEvent): Promise<void> {
+    event.preventDefault();
+    const refusal = await workspace.moveSeveral(several, into2);
+    if (refusal === null) clear();
+    else unable = refusal;
+  }
+
+  async function deleteTogether(): Promise<void> {
+    const refusal = await workspace.deleteSeveral(several);
+    if (refusal === null) clear();
+    else unable = refusal;
+  }
+
+  /** Escape in the question asked of several gives it up; the rows stay chosen. */
+  function leaveTogether(event: KeyboardEvent): void {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      together = null;
+      unable = "";
+    }
+  }
+
+  /** What is done with the rows chosen together: the items of their menu. */
+  const togetherActions: RowAction[] = [
+    { name: "Move to", run: () => askTogether("move") },
+    { name: "Delete", run: () => askTogether("delete") },
+  ];
+
+  // Rows dragged (step 8; open decision #394, point 4).
+  /** The paths being dragged from this window; none while nothing is. */
+  let dragging = $state<string[]>([]);
+  /** The folder the drag is over, where it may be dropped. */
+  let over = $state<string | null>(null);
+
+  /** A row may be dragged unless the engine and Zemp open it by its name. */
+  const drags = (path: string): boolean => !fixed(path) && !own(path);
+
+  /** A drag begins on a row: it carries the row, or the rows chosen where it is one of them. */
+  function dragStart(event: DragEvent, node: Listed): void {
+    const paths =
+      several.length > 1 && several.includes(node.path) ? topmost(several) : [node.path];
+    dragging = paths;
+    event.dataTransfer?.setData(ROWS, carried(paths));
+    if (event.dataTransfer) event.dataTransfer.effectAllowed = "move";
+  }
+
+  function dragEnd(): void {
+    dragging = [];
+    over = null;
+  }
+
+  /** What a folder is given by a drag over it: rows of the project, files of the computer, or nothing it takes. */
+  function given(event: DragEvent, folder: string): "rows" | "files" | null {
+    const types = [...(event.dataTransfer?.types ?? [])];
+    if (types.includes(ROWS)) {
+      return dragging.length === 0 || takes(folder, dragging) ? "rows" : null;
+    }
+    return types.includes("Files") && !own(folder) ? "files" : null;
+  }
+
+  function dragOver(event: DragEvent, folder: string): void {
+    const kind = given(event, folder);
+    if (kind === null) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (event.dataTransfer) event.dataTransfer.dropEffect = kind === "rows" ? "move" : "copy";
+    over = folder;
+  }
+
+  function dragLeave(event: DragEvent, folder: string): void {
+    const line = event.currentTarget as HTMLElement;
+    if (over === folder && !line.contains(event.relatedTarget as Node | null)) over = null;
+  }
+
+  /** Rows dropped on a folder move there, all or none; files of the computer are added there. */
+  async function drop(event: DragEvent, folder: string): Promise<void> {
+    const kind = given(event, folder);
+    over = null;
+    if (kind === null) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (kind === "rows") {
+      const paths = dropped(event.dataTransfer?.getData(ROWS) ?? "");
+      dragging = [];
+      if (paths === null) return;
+      const refusal = await workspace.moveSeveral(paths, folder);
+      if (refusal === null) clear();
+      else workspace.problem = refusal;
+    } else {
+      const files = [...(event.dataTransfer?.files ?? [])];
+      if (files.length === 0) return;
+      await workspace.addFiles(files, folder);
+      workspace.unfoldFolder(folder);
+    }
+  }
+
+  /**
+   * A file of the computer dropped beside the folders is not opened by the browser in the
+   * app's place: the window takes the drop and does nothing with it.
+   */
+  function dropBeside(event: DragEvent): void {
+    if ([...(event.dataTransfer?.types ?? [])].includes("Files")) {
+      event.preventDefault();
+      if (event.type === "dragover" && event.dataTransfer) event.dataTransfer.dropEffect = "none";
+    }
+  }
+
   /** The menu a right-click opens, where the pointer is; and the row it is the menu of. */
   let pointer = $state<ReturnType<typeof RowMenu> | null>(null);
   let pointed = $state<Listed | null>(null);
+  /** Whether that menu is of the rows chosen together. */
+  let pointedSeveral = $state(false);
 
-  /** A right-click on a row: its menu, where the pointer is. */
+  /** A right-click on a row: its menu, where the pointer is; on one of several chosen, theirs. */
   function menuAt(event: MouseEvent, node: Listed): void {
     event.preventDefault();
     event.stopPropagation();
+    pointedSeveral = several.length > 1 && several.includes(node.path);
+    if (!pointedSeveral) clear();
     const line = event.currentTarget as HTMLElement;
     const row = line.querySelector<HTMLElement>(".row");
     // From the keyboard the event has no place of its own: the menu opens under the row.
@@ -283,6 +473,7 @@
     // A field keeps the menu the browser gives it: what is copied is pasted from there.
     if ((event.target as HTMLElement).closest("form, [data-row]") !== null) return;
     event.preventDefault();
+    pointedSeveral = false;
     pointed = whole;
     pointer?.showAt(event.clientX, event.clientY, field);
   }
@@ -336,7 +527,26 @@
       return;
     } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
-      step(event.key === "ArrowDown" ? 1 : -1);
+      const by = event.key === "ArrowDown" ? 1 : -1;
+      if (event.shiftKey && target !== field && target.closest("[data-row]") !== null) {
+        // ⇧↓ and ⇧↑ choose from where the choosing began to the row the keys go to.
+        const from = began ?? at;
+        const here = stops.findIndex((one) => one.path === at);
+        const to = stops[Math.max(0, Math.min(stops.length - 1, here + by))]?.path ?? null;
+        if (to === null) return;
+        moved = to;
+        began = from;
+        picked = rangeOf(
+          stops.map((one) => one.path),
+          from,
+          to,
+        );
+        void tick().then(() => list?.querySelector<HTMLElement>("[data-at]")?.focus());
+      } else {
+        clear();
+        began = null;
+        step(by);
+      }
     } else if (target === field) {
       // In the field ↵ opens the file the keys are on; every other key is the field's own.
       if (event.key === "Enter" && at !== null) {
@@ -365,7 +575,10 @@
       if (deed === "open") return;
       event.preventDefault();
       moved = on.path;
-      does(deed, on);
+      // Delete on one of several chosen asks of them all, once.
+      if (deed === "delete" && several.length > 1 && several.includes(on.path)) {
+        askTogether("delete");
+      } else does(deed, on);
     }
   }
 
@@ -488,6 +701,11 @@
   {/if}
 {/snippet}
 
+<!-- That a row is one of those chosen together, for a screen reader: the eye has its ground. -->
+{#snippet heard(path: string)}
+  {#if several.includes(path)}<span class="heard">, chosen</span>{/if}
+{/snippet}
+
 <!-- A file's size and when it changed, at the end of its row. -->
 {#snippet facts(bytes: number, changed: number | null)}
   <em class="size">{size(bytes)}</em>
@@ -504,18 +722,31 @@
         {#if node.kind === "folder"}
           {@const folded = workspace.views.folded.includes(node.path)}
           <!-- svelte-ignore a11y_no_static_element_interactions -->
-          <div class="line" data-row={node.path} oncontextmenu={(event) => menuAt(event, node)}>
+          <div
+            class="line"
+            data-row={node.path}
+            data-drop={over === node.path ? "" : undefined}
+            draggable={drags(node.path)}
+            ondragstart={(event) => dragStart(event, node)}
+            ondragend={dragEnd}
+            ondragover={(event) => dragOver(event, node.path)}
+            ondragleave={(event) => dragLeave(event, node.path)}
+            ondrop={(event) => void drop(event, node.path)}
+            oncontextmenu={(event) => menuAt(event, node)}
+          >
             <button
               class="row"
               data-kind="row"
               data-at={at === node.path ? "" : undefined}
+              data-chosen={several.includes(node.path) ? "" : undefined}
               style:padding-left="{8 + depth * 18}px"
               aria-expanded={!folded}
-              onclick={() => workspace.toggleFolder(node.path)}
+              onclick={(event) => pressed(event, node)}
             >
               <span class="chevron" class:open={!folded} aria-hidden="true">›</span>
               <span class="name">{node.name}</span>
               {#if node.children.length === 0}<em class="when">empty</em>{/if}
+              {@render heard(node.path)}
             </button>
             <RowMenu label="Actions for {node.path}" actions={actionsOf(node)} />
           </div>
@@ -525,30 +756,44 @@
           {/if}
         {:else}
           <!-- svelte-ignore a11y_no_static_element_interactions -->
-          <div class="line" data-row={node.path} oncontextmenu={(event) => menuAt(event, node)}>
+          <div
+            class="line"
+            data-row={node.path}
+            draggable={drags(node.path)}
+            ondragstart={(event) => dragStart(event, node)}
+            ondragend={dragEnd}
+            oncontextmenu={(event) => menuAt(event, node)}
+          >
             {#if opens(node.path)}
               <button
                 class="row file"
                 data-kind="row"
                 data-on={shown(node.path) ? "" : undefined}
                 data-at={at === node.path ? "" : undefined}
+                data-chosen={several.includes(node.path) ? "" : undefined}
                 style:padding-left="{26 + depth * 18}px"
-                onclick={() => void workspace.open(node.path)}
+                onclick={(event) => pressed(event, node)}
               >
                 <span class="name">{node.name}</span>
                 {@render facts(node.size, node.changed ?? null)}
+                {@render heard(node.path)}
               </button>
             {:else}
-              <!-- A file that is not opened is no button; the arrow keys reach it, for its own keys. -->
+              <!-- A file that is not opened is no button; the arrow keys reach it, for its own
+                   keys, and a ⇧-click or a ⌘-click chooses it. -->
+              <!-- svelte-ignore a11y_click_events_have_key_events -->
               <div
                 class="row file plain"
                 tabindex="-1"
                 title={workspace.closedWhy(node.path)}
                 data-at={at === node.path ? "" : undefined}
+                data-chosen={several.includes(node.path) ? "" : undefined}
                 style:padding-left="{26 + depth * 18}px"
+                onclick={(event) => pressed(event, node)}
               >
                 <span class="name">{node.name}</span>
                 {@render facts(node.size, node.changed ?? null)}
+                {@render heard(node.path)}
               </div>
             {/if}
             <RowMenu label="Actions for {node.path}" actions={actionsOf(node)} />
@@ -583,6 +828,8 @@
     tabindex="-1"
     data-testid="files"
     onkeydown={keys}
+    ondragover={dropBeside}
+    ondrop={dropBeside}
   >
     <header>
       <h2 title={project}>{project}</h2>
@@ -623,6 +870,7 @@
       id="files-list"
       bind:this={list}
       data-view={flat === null ? "tree" : "list"}
+      onfocusin={onto}
       oncontextmenu={menuOfAll}
     >
       {#if flat === null}
@@ -644,18 +892,24 @@
                     data-kind="row"
                     data-on={shown(row.path) ? "" : undefined}
                     data-at={at === row.path ? "" : undefined}
-                    onclick={() => void workspace.open(row.path)}
+                    data-chosen={several.includes(row.path) ? "" : undefined}
+                    onclick={(event) => pressed(event, node)}
                   >
                     {@render words(found)}
+                    {@render heard(row.path)}
                   </button>
                 {:else}
+                  <!-- svelte-ignore a11y_click_events_have_key_events -->
                   <div
                     class="row file plain flat"
                     tabindex="-1"
                     title={workspace.closedWhy(row.path)}
                     data-at={at === row.path ? "" : undefined}
+                    data-chosen={several.includes(row.path) ? "" : undefined}
+                    onclick={(event) => pressed(event, node)}
                   >
                     {@render words(found)}
+                    {@render heard(row.path)}
                   </div>
                 {/if}
                 <RowMenu label="Actions for {row.path}" actions={actionsOf(node)} />
@@ -674,6 +928,52 @@
         </ul>
       {/if}
     </div>
+    {#if several.length > 1}
+      <!-- The rows chosen together: how many, and what is done with them all. -->
+      <div class="several" role="group" aria-label="The rows chosen" data-testid="several">
+        {#if together === "move"}
+          <form class="naming" onsubmit={moveTogether}>
+            <select
+              data-kind="field"
+              bind:value={into2}
+              use:focus
+              aria-label="The folder to move the {several.length} chosen into"
+              onkeydown={leaveTogether}
+              onchange={() => (unable = "")}
+            >
+              {#each targets as folder (folder)}
+                <option value={folder}>{folder === "" ? "the project's own folder" : folder}</option
+                >
+              {/each}
+            </select>
+            <button data-kind="form" type="submit" disabled={targets.length === 0}>Move</button>
+            <button data-kind="form" type="button" onclick={() => (together = null)}>Cancel</button>
+          </form>
+        {:else if together === "delete"}
+          <div class="confirm" role="group" aria-label="Delete the {several.length} chosen?">
+            <p>{question(counted)}</p>
+            <button
+              data-kind="form"
+              data-danger
+              onkeydown={leaveTogether}
+              onclick={() => void deleteTogether()}>Delete</button
+            >
+            <button
+              data-kind="form"
+              use:focus
+              onkeydown={leaveTogether}
+              onclick={() => (together = null)}>Keep</button
+            >
+          </div>
+        {:else}
+          <span class="count" role="status">{several.length} chosen</span>
+          <button data-kind="tool" onclick={() => askTogether("move")}>Move to</button>
+          <button data-kind="tool" onclick={() => askTogether("delete")}>Delete</button>
+          <button data-kind="tool" onclick={clear}>Clear</button>
+        {/if}
+      </div>
+      {#if unable}<p class="problem" role="alert">{unable}</p>{/if}
+    {/if}
     {#if workspace.problem}<p class="problem" role="alert">{workspace.problem}</p>{/if}
     {#if workspace.named !== null}
       <!-- Scripts that name a path no longer there: said, each a way to its place, none rewritten. -->
@@ -685,7 +985,10 @@
         data-testid="named"
       >
         <p>
-          <span class="mono">{workspace.named.was}</span> is named in
+          <span class="mono">{workspace.named.was}</span
+          >{#each workspace.named.also ?? [] as other (other)}, <span class="mono">{other}</span
+            >{/each}
+          {(workspace.named.also ?? []).length === 0 ? "is" : "are"} named in
           {workspace.named.where.length === 1 ? "a line" : `${workspace.named.where.length} lines`} of
           the project's scripts, which {workspace.named.where.length === 1 ? "is" : "are"} not changed:
         </p>
@@ -704,10 +1007,12 @@
     <RowMenu
       bare
       bind:this={pointer}
-      label={pointed === null || pointed.path === ""
-        ? "Actions for the project's files"
-        : `Actions for ${pointed.path}`}
-      actions={pointed === null ? [] : actionsOf(pointed)}
+      label={pointedSeveral
+        ? `Actions for the ${several.length} chosen`
+        : pointed === null || pointed.path === ""
+          ? "Actions for the project's files"
+          : `Actions for ${pointed.path}`}
+      actions={pointedSeveral ? togetherActions : pointed === null ? [] : actionsOf(pointed)}
     />
     <footer>
       {#each actionsOf(whole).filter((action) => action.name !== "Paste") as action (action.name)}
@@ -892,6 +1197,45 @@
   }
   div.row {
     color: var(--ink-2);
+  }
+  /* A row chosen with others: a ground of the accent, light enough for its words. */
+  .row[data-chosen] {
+    background: color-mix(in srgb, var(--accent) 16%, transparent);
+  }
+  /* Said to a screen reader, and not drawn. */
+  .heard {
+    clip-path: inset(50%);
+    height: 1px;
+    overflow: hidden;
+    position: absolute;
+    white-space: nowrap;
+    width: 1px;
+  }
+  /* The folder a drag is over, where it may be dropped. */
+  .line[data-drop] {
+    border-radius: var(--corner);
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+  /* The rows chosen together: how many, and what is done with them. */
+  .several {
+    align-items: center;
+    border-top: 1px solid var(--line);
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    gap: 2px 4px;
+    padding: 6px 10px;
+  }
+  .several .count {
+    color: var(--ink);
+    font-size: calc(13px * var(--ui-scale, 1));
+    margin-right: 8px;
+  }
+  .several .naming,
+  .several .confirm {
+    flex: 1;
+    margin: 0;
   }
   /* A file that is not opened, while the arrow keys are on it. */
   div.row[data-at] {

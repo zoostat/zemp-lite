@@ -9,13 +9,16 @@ import {
   duplicate,
   fixed,
   fixedWhy,
+  movable,
   move,
+  moveAll,
   nameProblem,
   newFolder,
   newPaper,
   newScript,
   newText,
   remove,
+  topmost,
 } from "./files";
 import { MemoryFolder } from "./folder";
 
@@ -305,6 +308,148 @@ describe("a file or a folder renamed and moved", () => {
     expect(await two.kind("results")).toBeNull();
     expect(await all(two, "output")).toEqual(["output/figures/one.svg", "output/table.csv"]);
     expect(await two.kind("output/empty")).toBe("folder");
+  });
+});
+
+describe("several files and folders moved into one folder", () => {
+  it("moves all of them, each under its own name, a folder with all it holds", async () => {
+    const files = await project();
+    await files.make("archive");
+    const made = await moveAll(files, ["data/pay.csv", "scripts/clean.zeff", "output"], "archive");
+    expect(made).toEqual([
+      { from: "data/pay.csv", to: "archive/pay.csv" },
+      { from: "scripts/clean.zeff", to: "archive/clean.zeff" },
+      { from: "output", to: "archive/output" },
+    ]);
+    expect(await all(files, "archive")).toEqual([
+      "archive/clean.zeff",
+      "archive/output/figures/one.svg",
+      "archive/output/table.csv",
+      "archive/pay.csv",
+    ]);
+    expect(await files.kind("archive/output/empty")).toBe("folder");
+    expect(await files.kind("data/pay.csv")).toBeNull();
+    expect(await files.kind("output")).toBeNull();
+    // Into the project's own folder too.
+    expect(await moveAll(files, ["archive/pay.csv"], "")).toEqual([
+      { from: "archive/pay.csv", to: "pay.csv" },
+    ]);
+  });
+
+  it("takes what lies in a folder that is moved too with its folder, and leaves what is there already", async () => {
+    const files = await project();
+    await files.make("archive");
+    expect(
+      topmost(["output/table.csv", "output", "data/pay.csv", "output/figures", "output"]),
+    ).toEqual(["output", "data/pay.csv"]);
+    // (A name that begins as a folder's does is not in it.)
+    expect(topmost(["output", "output2/x.csv"])).toEqual(["output", "output2/x.csv"]);
+    expect(await movable(files, ["output/table.csv", "output", "data/pay.csv"], "archive")).toEqual(
+      [
+        { from: "output", to: "archive/output" },
+        { from: "data/pay.csv", to: "archive/pay.csv" },
+      ],
+    );
+    // What is in the folder already stays, and is no move; with nothing else, nothing is moved.
+    expect(await movable(files, ["data/pay.csv", "scripts/clean.zeff"], "data")).toEqual([
+      { from: "scripts/clean.zeff", to: "data/clean.zeff" },
+    ]);
+    expect(await moveAll(files, ["data/pay.csv"], "data")).toEqual([]);
+    expect(await read(files, "data/pay.csv")).toBe("id,wage\n1,23.5\n");
+  });
+
+  it("moves none where one cannot be: what is fixed, a folder into itself, a name taken there, two of one name, a folder that is not there", async () => {
+    const files = await project();
+    await files.make("archive");
+    await files.write("archive/pay.csv", text("old\n"));
+    await files.write("output/PAY.CSV", text("other\n"));
+    const before = await all(files);
+    const refused = async (paths: string[], folder: string, why: string | RegExp) => {
+      await expect(moveAll(files, paths, folder), paths.join(", ")).rejects.toThrow(why);
+      await expect(moveAll(files, paths, folder)).rejects.toBeInstanceOf(ProjectError);
+      expect(await all(files), paths.join(", ")).toEqual(before);
+    };
+    // What the engine and Zemp open by name, though the first chosen could be moved.
+    await refused(
+      ["scripts/clean.zeff", "scripts/main.zeff"],
+      "archive",
+      "`scripts/main.zeff` is not renamed or moved: the engine and Zemp open it by this name.",
+    );
+    await refused(
+      ["scripts/clean.zeff", "zeff.toml"],
+      "archive",
+      fixedWhy("zeff.toml", "renamed or moved"),
+    );
+    // A folder into itself, or into what lies in it.
+    await refused(
+      ["scripts/clean.zeff", "output"],
+      "output/figures",
+      "A folder is not moved into itself: `output/figures/output` lies in `output`.",
+    );
+    // A name taken in the folder, and one that differs from it only in capitals.
+    await refused(
+      ["scripts/clean.zeff", "data/pay.csv"],
+      "archive",
+      "`archive/pay.csv` is already in this project. Rename one of the two first.",
+    );
+    await refused(["output/PAY.CSV"], "archive", "`archive/pay.csv` is already in this project.");
+    // Two of those chosen with one name.
+    await refused(
+      ["data/pay.csv", "output/PAY.CSV"],
+      "scripts",
+      "Two of those chosen are named `PAY.CSV`: one folder cannot hold both.",
+    );
+    // A folder that is not there, one that is a file, one that is Zemp's own; a thing that is not there.
+    await refused(
+      ["scripts/clean.zeff"],
+      "nowhere",
+      "There is no folder `nowhere` in this project.",
+    );
+    await refused(
+      ["scripts/clean.zeff"],
+      "zeff.toml",
+      "There is no folder `zeff.toml` in this project.",
+    );
+    await refused(
+      ["scripts/clean.zeff"],
+      ".zemp",
+      "`.zemp` is kept by Zemp and the engine. Choose another place.",
+    );
+    await refused(
+      ["scripts/clean.zeff", "data/none.csv"],
+      "archive",
+      "There is no `data/none.csv` in this project.",
+    );
+  });
+
+  it("puts back those it moved where a later one fails on the way, so that all are where they were", async () => {
+    const files = (await project(new Failing())) as Failing;
+    await files.make("archive");
+    const before = await all(files);
+    // The second of three fails as it is written: the first is moved back, the third never moved.
+    files.failAt = "archive/pay.csv";
+    await expect(
+      moveAll(files, ["scripts/clean.zeff", "data/pay.csv", "output"], "archive"),
+    ).rejects.toThrow(
+      "Nothing was moved. `data/pay.csv` could not be moved, and is where it was: the storage is full.",
+    );
+    expect(await all(files)).toEqual(before);
+    expect(await read(files, "scripts/clean.zeff")).toBe("print(2)\n");
+    expect(await files.kind("output/empty")).toBe("folder");
+    // Where one cannot be put back either, that is said.
+    const stuck = (await project(new Failing())) as Failing;
+    await stuck.make("archive");
+    let moves = 0;
+    await expect(
+      moveAll(stuck, ["scripts/clean.zeff", "data/pay.csv"], "archive", async (from, to) => {
+        moves += 1;
+        if (moves > 1) throw new Error("It could not be moved.");
+        await move(stuck, from, to);
+      }),
+    ).rejects.toThrow(
+      "It could not be moved. Some of the others were moved and could not be put back: look where each is.",
+    );
+    expect(await stuck.kind("archive/clean.zeff")).toBe("file");
   });
 });
 

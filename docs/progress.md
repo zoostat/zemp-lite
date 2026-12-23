@@ -177,3 +177,13 @@ Opened on the owner's word, planned (`docs/releases/0.4.md`, 28 steps, 33 with t
 **Step 6 at GitHub.** Its check and its deployment to the trial address are green.
 
 **Next.** Step 8 `[function]`, dragging and several rows at once (#394, points 4 and 6) — model 2 · high; on model 1 · high by the owner's word of 23 December.
+
+## 23 December 2026: release 0.4.1, step 8, dragging, and several rows at once
+
+**Done.** In the files window a file or a folder dragged onto a folder's row moves there, and files dragged from the computer onto a folder's row are added there. A press with ⇧ held, a press with ⌘ held, and ⇧↓ and ⇧↑ choose several rows; a bar at the window's foot counts them, with **Move to**, **Delete** and **Clear**. Several are moved all or none, and deleted after one question that counts them. One of the chosen, dragged, takes the others with it. The note of the lines that name an old path is one note for several. The file operations of 0.2.2 are unchanged. **Decided at the step** (`docs/decisions.md`): only a folder's row takes a drop; a drag in Firefox is tried by hand at step 22, which now says so.
+
+**Green.** The routine: 1,149 unit tests, 13 of them new; 1,614 browser tests, 1,606 passed and 8 skipped by design, 8 of them new (`tests/browser/several.spec.ts`, four in each engine); the 11 samples identical. The address checks on the built app: 18 of 20, the two that need a real address apart.
+
+**Step 7 at GitHub.** Its check was still running when this step was committed (its words job green); it is read with step 9.
+
+**Next.** Step 9 `[function]`, Find in project (#399, the finding) — model 2 · high; on model 1 · high by the owner's word of 23 December.

@@ -50,6 +50,14 @@ const HELD: Record<string, [string, string]> = {
     "file-actions",
     "the row the keyboard is on answers F2, Delete, ⌘D, ⌘C and ⌘V, and Return opens it; in the field those keys are the field's own",
   ],
+  "⇧↓": [
+    "several",
+    "several rows are deleted together after one question that counts them; by the keyboard ⇧↓ and ⇧↑ choose, and Delete asks of them all",
+  ],
+  "⇧↑": [
+    "several",
+    "several rows are deleted together after one question that counts them; by the keyboard ⇧↓ and ⇧↑ choose, and Delete asks of them all",
+  ],
   "⇧⌘E": [
     "names",
     "⇧⌘E exports the project from every place, and is shown in Projects ▾ and in ⌘K",
