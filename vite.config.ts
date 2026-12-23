@@ -7,6 +7,7 @@ import { brotliDecompressSync } from "node:zlib";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
 import { KEEPER, writeKeeper } from "./tools/keep-lib.mjs";
 import { packedOf } from "./tools/paper-lib.mjs";
+import { listOf } from "./tools/studies-lib.mjs";
 import type { Plugin } from "vite";
 import { defineConfig } from "vitest/config";
 
@@ -269,10 +270,56 @@ function comingPage(building: boolean): Plugin {
   };
 }
 
+/**
+ * The studies of the example projects (release 0.4.1, step 18b; open decision #433, as
+ * amended; `tools/studies-lib.mjs`). The build makes one zip of each study kept in
+ * `examples/studies/` and writes it among the built files, at an address that holds the head
+ * of its digest; and the list of them, each study's words with its zip's address, size and
+ * SHA-256, is a module of the app, so that the page has the list with no asking and holds what
+ * it fetches to the digest. No study is in the app itself, and none is fetched before its
+ * reader asks for it (`tools/keep-lib.mjs`). The development server answers the same addresses
+ * from the studies as they are kept.
+ */
+function studiesServed(building: boolean): Plugin {
+  const id = "virtual:zemp-studies";
+  const resolved = `\0${id}`;
+  const root = fileURLToPath(new URL(".", import.meta.url));
+  let made: ReturnType<typeof listOf> | null = null;
+  const all = () => (made ??= listOf(root));
+  return {
+    name: "zemp-studies",
+    resolveId: (asked) => (asked === id ? resolved : null),
+    async load(asked) {
+      if (asked !== resolved) return null;
+      return `export default ${JSON.stringify((await all()).list)};`;
+    },
+    async buildStart() {
+      if (!building) return;
+      for (const [address, zip] of (await all()).zips) {
+        this.emitFile({ type: "asset", fileName: address.slice(1), source: zip });
+      }
+    },
+    configureServer(server) {
+      server.middlewares.use((request, response, next) => {
+        const asked = (request.url ?? "").split("?")[0] ?? "";
+        const asks = request.method === "GET" || request.method === "HEAD";
+        if (!asks || !/^\/assets\/study-[^/]+\.zip$/.test(asked)) return next();
+        all().then(({ zips }) => {
+          const zip = zips.get(asked);
+          if (zip === undefined) return next();
+          response.setHeader("Content-Type", "application/zip");
+          response.setHeader("Content-Length", zip.length);
+          response.end(request.method === "HEAD" ? undefined : zip);
+        }, next);
+      });
+    },
+  };
+}
+
 export default defineConfig(({ command }) => {
   const building = command === "build";
   return {
-    plugins: [svelte(), asAtTheHost, enginePacked(), comingPage(building)],
+    plugins: [svelte(), asAtTheHost, enginePacked(), comingPage(building), studiesServed(building)],
     server: { headers: isolation },
     preview: { headers: isolation },
     // The engine's worker is a module worker, which waits for the engine to load before it

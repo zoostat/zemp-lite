@@ -18,6 +18,7 @@
     "playwright.pictures.config.ts",
     "tests/**/*.ts",
     "tools/pictures/*.ts",
-    "src/**/*.node.test.ts"
+    "src/**/*.node.test.ts",
+    "src/globals.d.ts"
   ]
 }

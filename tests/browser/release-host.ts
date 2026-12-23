@@ -59,6 +59,8 @@ const TYPES: Record<string, string> = {
   webp: "image/webp",
   png: "image/png",
   svg: "image/svg+xml",
+  json: "application/json",
+  zip: "application/zip",
 };
 const typeOf = (address: string) =>
   TYPES[address.endsWith("/") ? "html" : address.slice(address.lastIndexOf(".") + 1)] ??

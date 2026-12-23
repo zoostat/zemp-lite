@@ -151,3 +151,19 @@ The owner's word for the whole release: "go and continue till end with fable 5.2
 **Step 17b at GitHub.** Its check is green and its build is at the trial address.
 
 **Next.** Step 18b `[engine]`, the seven studies zipped, listed and served (#433, as amended) — model 1 · high.
+
+## 23 December 2026: release 0.4.1, step 18b, the seven studies zipped, listed and served
+
+**Done.** The build makes one zip of each of the seven studies and a list of them: title, question, study, data and licence, in the words and the order of the mockup of 0.5, with each zip's address, size and digest (#433, as amended, points 1 to 3). The zips are served beside the app and no study is fetched until it is asked for. The part of the app that fetches a study is written and tested: it checks the study against its digest, keeps it in the browser, and makes a project of the reader's own of it, and a fresh copy under the next free name. Nothing is on the screen yet: that is step 19.
+
+**The sizes, as they travel.** Cholera 92 kB, the two drugs 83 kB, the O-rings 53 kB, Project STAR 475 kB, the return to schooling 102 kB, the training course 72 kB, engagement 95 kB: 972 kB for all seven, 29% of the 3.3 MB they unpack to. The table is in `docs/decisions.md`.
+
+**Decided at the step** (`docs/decisions.md`, 16 points). The words of the list stand beside each study, in a file that does not travel. A zip is the same bytes whenever it is built from the same files. The list is part of the app, so there is no list to fetch. A study is kept twice: by the keeper with its release, and by the page itself in the browser's private file system, which is what lasts across releases. A study that did not come whole leaves nothing, and the reasons are told apart: no network, refused, not at the host yet, stopped, wrong. A downloaded project is named by the study's title, and its name enters no result.
+
+**Found.** (1) A project's name changes nothing a study writes or prints: two studies under other names were held byte for byte. (2) A project with no `scripts/main.zeff` opens with no script shown, and every study is such a project. **Open** at step 19 opens a study on its first script. (3) The keeper's list is seven lines longer, which is the 0.4 kB by which the interface's own files grew, to 424.5 kB.
+
+**Green.** The routine: 1,620 unit tests, 26 of them new; 1,768 browser tests, 1,760 passed and 8 skipped by design, the new one in each engine (a study fetched from the built app, kept, the network cut, had again, opened and run); the 11 samples and the 7 studies identical; 77 tests of the tools, 10 of them new.
+
+**Step 18a at GitHub.** Its check is green and its build is at the trial address.
+
+**Next.** Step 19 `[function]`, the projects screen and the page Example projects (#433, amended, points 1 and 2) — model 2 · high.

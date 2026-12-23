@@ -45,3 +45,13 @@ declare module "virtual:zemp-coming-from" {
   const coming: import("./help/coming").ComingFrom | null;
   export default coming;
 }
+
+/**
+ * The list of the example projects (release 0.4.1, step 18b; open decision #433), made by the
+ * build from the studies kept in `examples/studies/` (`tools/studies-lib.mjs`): each study's
+ * words, and its zip's address, size and SHA-256.
+ */
+declare module "virtual:zemp-studies" {
+  const studies: import("./studies/list").Study[];
+  export default studies;
+}

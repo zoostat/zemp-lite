@@ -396,6 +396,50 @@ test("what else the host answers that is not the file is passed on by its status
   }
 });
 
+test("a study of the example projects is a built file: one the host has is passed on as it is, and one it does not have is answered as a missing file", async () => {
+  // Release 0.4.1, step 18b (open decision #433): a study is one zip under `/assets/`, named
+  // by the head of its digest. A page kept as a study would be refused by its digest, but only
+  // after the browser had been told to keep it for a year.
+  const STUDY = "/assets/study-orings-0123456789.zip";
+  const zip = Buffer.from("PK\u0003\u0004 a study, zipped");
+  const env = host({ [STUDY]: { bytes: zip, type: "application/zip" } });
+  const answer = await worker.fetch(asking(STUDY), env);
+  assert.equal(answer.status, 200);
+  assert.equal(answer.headers.get("content-type"), "application/zip");
+  // A zip is packed already: it is sent as it is, and no packed file is looked for beside it.
+  assert.equal(answer.headers.get("content-encoding"), null);
+  assert.equal(answer.headers.get("cache-control"), HEADERS["Cache-Control"]);
+  assert.equal(Buffer.from(await answer.arrayBuffer()).equals(zip), true);
+  assert.deepEqual(env.asked, [STUDY]);
+  // A study this place of the host does not have, which the host answers with the app's page.
+  const other = "/assets/study-orings-9876543210.zip";
+  const early = await worker.fetch(asking(other), env);
+  assert.equal(early.status, 503);
+  assert.equal(early.headers.get("cache-control"), "no-store");
+  assert.equal(early.headers.get("retry-after"), "5");
+  assert.match(early.headers.get("content-type"), /^text\/plain/);
+  assert.equal(early.headers.get("Cross-Origin-Embedder-Policy"), "require-corp");
+  assert.equal(await early.text(), "This file is not at this place of the host yet.\n");
+  // And one the host says it has not: passed on by its status, and not to be kept.
+  const none = {
+    ASSETS: {
+      async fetch() {
+        return new Response("Not found", {
+          status: 404,
+          headers: {
+            "content-type": "text/plain",
+            "cache-control": "public, max-age=31536000, immutable",
+          },
+        });
+      },
+    },
+  };
+  const gone = await worker.fetch(asking(other), none);
+  assert.equal(gone.status, 404);
+  assert.equal(gone.headers.get("cache-control"), "no-store");
+  assert.equal(await gone.text(), "The host has no such file.\n");
+});
+
 test("what is not a built file asked for, the function leaves to the host as it was", async () => {
   // The routes give the function `/assets/*` alone; were it given more, it would pass it on.
   const page = {

@@ -5844,3 +5844,54 @@ Open decision #433, as amended on 23 December 2026. Every choice below was the b
 **14. Left for 18b.** The words of the list (each study's name, question, study, data and licence, as the mockup of 0.5 gives them), the zips and their digests, and the sizes as they travel.
 
 **Tests.** The routine's new check: seven studies, byte for byte. Of the tools, 12 new (`tools/studies-lib.test.mjs`), 67 in all. With Typst under Node, 17 new (`src/studies/papers.node.test.ts`): seven folders and no other; each study pinned, whole, numbered from 1, with its prints and its licence; seven papers set; the five typed tables.
+
+## 23 December 2026: release 0.4.1, step 18b, the seven studies zipped, listed and served
+
+Open decision #433, as amended on 23 December 2026: points 1 to 3 of how the studies reach the reader. Every choice below was the build's to take, by the six tests of #442, and none asked of the owner.
+
+**1. The words of the list stand beside each study,** in `examples/studies/<name>/about.json`: its place in the list, its title, its question, the study, the data and the licence. They are the words of the mockup of Zemp Lite 0.5, which the owner approved, to the letter, and the places are the mockup's order: cholera, the two drugs, the O-rings, Project STAR, the return to schooling, the training course, engagement. The title is written there and not read from the study's first page, because the list's title is not always the page's ("The return to schooling", where the page says "What a year of schooling adds to the wage"). The file is the build's alone and does not travel to a reader, as the kept prints do not. The build stops, naming the file and the reason, where a word is missing, where a word is one the list does not show, where the licence is not one of the three the list knows (Public domain, CC0, CC BY 4.0), or where the places are not 1 to 7, each once. A test holds each licence to the one the study's first page gives for its data.
+
+**2. One zip a study, the same bytes twice.** The build writes each study with the app's own writer of zips (`src/project/zip.ts`, which **Export** uses), so a study is opened through the same door as any project a reader brings. The files are in the order of their names, and every one is stamped with one fixed moment, 1 January 1980, the earliest a zip can say. So the same files give the same bytes whenever and wherever they are zipped on the same Node: a test zips each study twice, and again after its files are written on another day, and one byte changed in one file gives another zip. A zip holds what a reader is given: not the kept prints, not `about.json`.
+
+**3. The sizes, as they travel.**
+
+| Study | Files | Unpacked | As its zip | Share |
+| --- | ---: | ---: | ---: | ---: |
+| Cholera and the water companies | 24 | 264,400 | 91,765 | 35% |
+| Two drugs for sleep | 19 | 269,898 | 83,295 | 31% |
+| The O-rings of the Challenger | 16 | 152,317 | 53,273 | 35% |
+| Small classes in Tennessee | 26 | 1,821,017 | 474,911 | 26% |
+| The return to schooling | 21 | 325,664 | 101,871 | 31% |
+| What a training course is worth | 16 | 207,863 | 72,131 | 35% |
+| Six statements about work | 16 | 304,142 | 95,191 | 31% |
+| All seven | 138 | 3,345,301 | 972,437 | 29% |
+
+Bytes. No study is over half a megabyte, and the seven together are under one. The tests hold each under 600 kB and under half its unpacked size.
+
+**4. No digest is written in a test.** The packing is Node's own, and another Node may pack the same files to other bytes. Nothing depends on it: the list and the zips are made by one build, from one run of the same code, so a list always names the zips it stands beside.
+
+**5. The address of a study is a built file's:** `/assets/study-<name>-<the first 10 characters of its digest>.zip`. The host keeps such a file as never changing, which is right, since a study that changes has another digest and so another address, and the others keep theirs (a test changes one study and reads the seven addresses).
+
+**6. The list is part of the app, not a file fetched.** The build gives it to the app as a module (`virtual:zemp-studies`, read by `src/studies/list.ts`): each study's name, title, question, study, data, licence, address, size, digest, and the count and size of its files unpacked. So there is no list to fetch, to check or to keep, and a page can never hold a list that is not its own release's. At this step nothing in the app reads it, so it is not yet in the built scripts: the screen of step 19 brings it, about 2 kB.
+
+**7. Served beside the app, and never fetched unasked.** The seven zips are files of the release, in the keeper's list with their digests. They are marked as fetched later (`tools/keep-lib.mjs`), as Paper's files and Spelling's word lists are, and nothing fetches them ahead: fetching ahead names Paper's own files and no others. The tests hold it at the first visit, at the second, and after a paper is set: each of the seven zips was asked of the host no times.
+
+**8. Kept twice, for two reasons.** The keeper keeps a study that passes through it, as it keeps any file of its release: only when its digest is the list's, as `application/zip`. But the keeper keeps one release, and a newer release would take the study away with the old one. So the page keeps the zip itself, once it has checked it, in the browser's private file system: `studies/<name>.<the first 16 characters of the digest>.zip`, in a folder beside the projects'. That copy is what makes a study work with no network from then on, across releases, and in a browser with no keeper. The price is a second copy of each study a reader has downloaded, under a megabyte for all seven.
+
+**9. Whether a study is here** is told by that file's name and its size, with nothing read, so the list can ask every time it is shown. Read, the file is checked again by its digest. One that is not the study (cut short, or changed) is removed, and the study is then not here until it is fetched again. A study that a later release changes is kept under another name, so it is not here until fetched again, and the older zip goes once the newer is kept.
+
+**10. Nothing is left of a study that did not come whole.** Every byte is checked before one is written. The fetching is Paper's (`src/paper/fetching.ts`): a file the host does not have yet is asked for again, a stream that stalls is asked for afresh and then given up. The reasons are told apart, for the screen of step 19 to say: no answer (no network), refused, not there yet, stopped, and wrong. A study that ends before its size, or whose connection breaks, has *stopped*; one of the right size or more with another digest, or the app's page in its place, is *wrong*. Where the browser cannot write the file whole (no room), what was written is removed and the failure is the browser's own words. The one thing that can remain, where a page is closed in the instant of the keeping, is an empty file under the study's name: its size is not the study's, so it is never taken for it, and the next Download writes over it.
+
+**11. A project of the reader's own, named by the study's title** (#433, point 3; the mockup lists a downloaded study under its title). The project is made through the door a zip opens, whole or not at all. A second copy takes the next free name ("The O-rings of the Challenger 2"), so a fresh copy never touches a copy the reader has changed. Every file is the study's to the byte, but for the one line of `zeff.toml` that gives the project its name. Tried before it was built: the O-rings under its title and Project STAR under "Small classes in Tennessee 2" write and print exactly what the kept studies do, so a project's name enters no result.
+
+**12. A study kept is not a project.** It is listed nowhere among the reader's projects, a project removed takes nothing of it, and **Finish on a shared computer** does not touch it: it is published material, the same for every reader. No way to remove a kept study is built, since no step asks for one.
+
+**13. The host's function is unchanged.** A study is a built file under `/assets/`, which it already answers: one the host has is passed on as it is, not packed again, since a zip is packed already; one it does not have is answered as a missing file, 503 with the time to ask again, and never with the app's page. A test holds both. The checks of an address fetch every file of the keeper's list and hold it to its digest, so from this step they hold the seven zips at the host after each deployment: 78 files where there were 71.
+
+**14. On the development server** the zips are answered from memory at the same addresses, so the app can be tried there. The preview the tests are served by answers them from the built files, as the host does.
+
+**15. The tests under Node know the list's module** through `src/globals.d.ts`, which `tsconfig.node.json` now reads. The tool that makes the list has its types beside it (`tools/studies-lib.d.mts`), as the other tools the build imports have.
+
+**16. Found, and left for step 19.** A project that holds no `scripts/main.zeff` opens with no script shown, and every study is such a project: its scripts are numbered. The browser test of this step opens the first script from the window of all the files. **Open** at step 19 opens a study on its first script.
+
+**Tests.** Of the tools, 10 new, 77 in all: seven of the list and the zips (`tools/studies-lib.test.mjs`), two of the keeper (a study not asked for when a release is kept, kept as a zip when it passes, answered from what is kept with the host gone; one that is not the study never kept), one of the host's function. Unit, 26 new: five of the list as the page has it (`src/studies/list.node.test.ts`) and 21 of a study fetched, checked, kept, read and copied (`src/studies/studies.test.ts`), among them a wrong digest, the app's page in a study's place, a study that ends early, a connection that breaks, a stream that stalls, no network, a host that refuses, a browser with no room, a kept file cut short, a kept file with one byte changed, and a study changed by a later release. Browser, one new in each engine (`tests/browser/offline.spec.ts`): no study asked for until it is wanted; fetched from the built app and kept by its digest; the network cut; had again, the same bytes; opened as a project with every file of the study; its first script run, printing what is kept of it to the letter. The three older tests of that file that count what a release keeps now leave the seven zips out, and hold that none was asked for.

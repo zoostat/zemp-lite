@@ -14,6 +14,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { travels } from "../../tools/studies-lib.mjs";
 import { typedAt } from "../paper/tables/changes";
 import { argumentsOf, codeClose } from "../paper/tables/scan";
 import tried from "../paper/tables/studies.typ?raw";
@@ -80,8 +81,8 @@ function set(name: string): { told: Set; paper: Paper; files: string[] } {
   paper.put_text(MAIN, mainOf(PAPER, SETTINGS));
   paper.put_text(ARTICLE, ARTICLE_TEXT);
   paper.put_text(LIST, LIST_TEXT);
-  // What the reader is given, but for the prints kept for the routine.
-  const files = filesOf(folder).filter((file) => !file.startsWith("expected/"));
+  // What the reader is given: not the prints kept for the routine, nor the words for the list.
+  const files = filesOf(folder).filter(travels);
   for (const file of files) {
     const bytes = readFileSync(at(`${folder}/${file}`));
     if (/\.(svg|png|jpg|jpeg|gif|webp|pdf)$/i.test(file)) paper.put_bytes(file, bytes);
@@ -137,8 +138,9 @@ describe("the seven studies of the example projects are here, each a whole proje
         expect(files).toContain(`expected/${stem}.stderr`);
       }
       // Nothing but these: no cache of the engine's, no packed copy, no PDF, no hidden file.
+      // From step 18b, the words the list of example projects shows for the study too.
       const kinds =
-        /^(README\.md|refs\.bib|zeff\.toml|data\/[^/]+\.(csv|zeff)|scripts\/[^/]+\.zeff|output\/[^/]+\.(typ|svg)|paper\/paper\.(typ|yml)|expected\/[^/]+\.(stdout|stderr))$/;
+        /^(about\.json|README\.md|refs\.bib|zeff\.toml|data\/[^/]+\.(csv|zeff)|scripts\/[^/]+\.zeff|output\/[^/]+\.(typ|svg)|paper\/paper\.(typ|yml)|expected\/[^/]+\.(stdout|stderr))$/;
       expect(files.filter((file) => !kinds.test(file))).toEqual([]);
       // Where the data come from, and by what licence they may be passed on, is said in the
       // study's first page, beside its data.

@@ -123,6 +123,10 @@ test("the Paper module, a paper's fonts and the word lists are kept when asked f
       "/assets/paper-words-notice-1.js": "export const british = 'notice'",
       "/assets/paper-math-pictures-1.json": '{"pictures":{}}',
       "/assets/paper-1.js": "console.log('the Paper place')",
+      // And the studies of the example projects (release 0.4.1, step 18b), each fetched only
+      // when its reader asks for it. A zip that is not a study's is kept with the rest.
+      "/assets/study-orings-0123456789.zip": "a study",
+      "/assets/other-1.zip": "another zip",
     }),
     "1.2.3",
   ).release;
@@ -133,9 +137,11 @@ test("the Paper module, a paper's fonts and the word lists are kept when asked f
       "/assets/paper-math-pictures-1.json",
       "/assets/paper-words-en-gb-1.js",
       "/assets/paper-words-notice-1.js",
+      "/assets/study-orings-0123456789.zip",
       "/assets/zemp_paper_bg-1.wasm",
     ],
   );
+  assert.equal(spelt.files.find((file) => file.path === "/assets/other-1.zip").start, true);
 });
 
 test("two releases that differ in one byte, or one file, are two releases", () => {
@@ -586,6 +592,41 @@ test("a paper's file is passed on from the host the first time, kept if it is th
   const second = await keeper.send("fetch", keeper.asking("/assets/zemp_paper_bg-1.wasm"));
   assert.equal(await second.text(), "typst");
   assert.equal(keeper.asked.length, 1);
+});
+
+test("a study is not asked of the host when a release is kept: asked for, it is passed on, kept as a zip if it is the file, and answered from what is kept after", async () => {
+  const study = "/assets/study-orings-0123456789.zip";
+  const { release, answers } = made({ [study]: "a study, zipped" });
+  const keeper = keeperIn({ release, answers });
+  await keeper.send("install");
+  assert.equal(
+    keeper.asked.some((one) => one.startsWith(study)),
+    false,
+  );
+  assert.equal(keeper.store.kept.get(keeper.name).has(study), false);
+  keeper.asked.length = 0;
+  const first = await keeper.send("fetch", keeper.asking(study));
+  assert.equal(await first.text(), "a study, zipped");
+  assert.deepEqual(keeper.asked, [`${study} passed on`]);
+  const kept = keeper.store.kept.get(keeper.name).get(study);
+  assert.equal(kept.headers.get("Content-Type"), "application/zip");
+  assert.equal(kept.headers.get("Content-Length"), "15");
+  // With the host gone the study is answered all the same.
+  answers.delete(study);
+  const second = await keeper.send("fetch", keeper.asking(study));
+  assert.equal(await second.text(), "a study, zipped");
+  assert.equal(keeper.asked.length, 1);
+});
+
+test("a study the host answers with something else is passed on as sent and never kept", async () => {
+  const study = "/assets/study-orings-0123456789.zip";
+  const { release, answers } = made({ [study]: "a study, zipped" });
+  answers.set(study, "a study, cut sh");
+  const keeper = keeperIn({ release, answers });
+  await keeper.send("install");
+  const answer = await keeper.send("fetch", keeper.asking(study));
+  assert.equal(await answer.text(), "a study, cut sh");
+  assert.equal(keeper.store.kept.get(keeper.name).has(study), false);
 });
 
 test("a paper's file that is not the file is passed on as the host sent it, and never kept", async () => {

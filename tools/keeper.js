@@ -10,7 +10,9 @@
 // file, R13) is asked for once more, past whatever the browser had kept by itself, and if it
 // is wrong again nothing of this release is used: the keeper is not installed, and the browser
 // tries again at a later visit. The Paper module and its fonts are large and are not fetched
-// here; they are kept, checked in the same way, when a paper first asks for them.
+// here; they are kept, checked in the same way, when a paper first asks for them. Nor is a
+// study of the example projects (release 0.4.1, step 18b): its zip is asked of the host only
+// when its reader asks for the study, and is kept, checked in the same way, as it passes.
 //
 // A release is kept whole, under a name of its own, and never mixed with another. A newer
 // release is a newer copy of this file: the browser sees that it has changed, the new keeper
@@ -50,6 +52,7 @@ const TYPES = {
   png: "image/png",
   svg: "image/svg+xml",
   json: "application/json; charset=utf-8",
+  zip: "application/zip",
 };
 
 const FILES = new Map(RELEASE.files.map((file) => [file.path, file]));

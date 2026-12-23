@@ -5,8 +5,29 @@
 // keeping its own until it is loaded again; a browser that holds the files of 0.3.2, which had
 // no keeper, takes up this release; and a file answered with the app's page is refused. Each
 // test has a host of its own (`release-host.ts`), which changes what it serves and can be cut.
+//
+// From release 0.4.1, step 18b (open decision #433, as amended), the release holds the seven
+// studies of the example projects, one zip each. None is asked of the host until its reader
+// asks for it; asked for, a study is kept by its digest as any file of the release is, and
+// with the network cut it is had again and opened as a project that runs.
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import type { Locator, Page } from "@playwright/test";
-import { beginPaper, expect, printed, test, useExample } from "./support";
+import { filesOf, listOf, travels } from "../../tools/studies-lib.mjs";
+import {
+  beginPaper,
+  expect,
+  filesWindow,
+  onPage,
+  openFiles,
+  placeOf,
+  printed,
+  saidOnPage,
+  scriptText,
+  test,
+  useExample,
+  wholeScript,
+} from "./support";
 import {
   anotherBuild,
   beforeTheKeeper,
@@ -31,6 +52,13 @@ const READY = "engine Zeff 0.10.0 ready";
  */
 const wordList = (file: { path: string }): boolean =>
   /^\/assets\/paper-words-[^/]+\.js$/.test(file.path);
+/**
+ * A study of the example projects (release 0.4.1, step 18b): one zip. Not fetched at the
+ * start, nor with Paper's files, nor at all until its reader asks for it.
+ */
+const study = (file: { path: string }): boolean => /^\/assets\/study-[^/]+\.zip$/.test(file.path);
+/** What the app fetches of itself, at the start and ahead: neither a word list nor a study. */
+const ofItself = (file: { path: string }): boolean => !wordList(file) && !study(file);
 type Press = (target: Locator) => Promise<void>;
 
 let host: Host | null = null;
@@ -216,13 +244,17 @@ test("a first visit: the release is kept whole, each file with the digest the bu
   // ahead once that is done (release 0.4, step 19), the eleven of Paper's: the module, its
   // nine fonts and, from release 0.4.1, step 16b, the pictures of the notation. The four files
   // of Spelling's word lists (step 23) are neither: each is kept when Spelling first wants it.
+  // Nor are the seven studies of the example projects (release 0.4.1, step 18b): none is
+  // asked of the host before its reader asks for it.
   expect(Object.keys(kept.kept)).toEqual([release.id]);
   const starting = release.files.filter((file) => file.start);
   const lists = release.files.filter(wordList);
+  const studies = release.files.filter(study);
   expect(lists.map((file) => file.start)).toEqual([false, false, false, false]);
-  expect(starting.length).toBe(release.files.length - 11 - lists.length);
+  expect(studies.map((file) => file.start)).toEqual(Array.from({ length: 7 }, () => false));
+  expect(starting.length).toBe(release.files.length - 11 - lists.length - studies.length);
   for (const file of starting) expect(kept.kept[release.id], file.path).toContain(file.path);
-  const unasked = release.files.filter((file) => !wordList(file));
+  const unasked = release.files.filter(ofItself);
   await expect
     .poll(async () => (await now(page)).kept[release.id])
     .toEqual(unasked.map((file) => file.path).sort());
@@ -231,7 +263,7 @@ test("a first visit: the release is kept whole, each file with the digest the bu
   for (const file of unasked) {
     expect(files[file.path]?.sha256, file.path).toBe(file.sha256);
   }
-  for (const file of lists) expect(at.times(file.path), file.path).toBe(0);
+  for (const file of [...lists, ...studies]) expect(at.times(file.path), file.path).toBe(0);
   expect(files["/"]?.type).toBe("text/html; charset=utf-8");
   expect(files[starting.find((file) => file.path.endsWith(".wasm"))!.path]?.type).toBe(
     "application/wasm",
@@ -262,10 +294,11 @@ test("a second visit with the network cut: the app opens, isolated, the Scratch 
   await start(page, press, at.address);
   await keptIs(page, served);
   // Kept, Paper's files fetched ahead with the rest (release 0.4, step 19): all but the
-  // word lists of Spelling, which no one has asked for (step 23).
+  // word lists of Spelling (step 23) and the studies of the example projects (release 0.4.1,
+  // step 18b), which no one has asked for.
   await expect
     .poll(async () => (await now(page)).kept[served.release!.id]?.length)
-    .toBe(served.release!.files.filter((file) => !wordList(file)).length);
+    .toBe(served.release!.files.filter(ofItself).length);
   // The network is cut: the browser is told so, and the host answers nothing.
   at.cut();
   await context.setOffline(true);
@@ -510,17 +543,20 @@ test("a paper's files are kept as they are first fetched, each by its digest, an
   // The first paper: Typst, its fonts and the pictures of the notation are asked of the host,
   // through the keeper. Not the word lists of Spelling (step 23), which a paper does not ask
   // for until it is to be spelt.
-  const later = release.files.filter((file) => !file.start && !wordList(file));
+  const later = release.files.filter((file) => !file.start && ofItself(file));
   const lists = release.files.filter(wordList);
+  const studies = release.files.filter(study);
   expect(later.length).toBe(11);
   expect(lists.length).toBe(4);
+  expect(studies.length).toBe(7);
   await paper("first");
   for (const file of later) expect(at.times(file.path), file.path).toBeGreaterThan(0);
-  for (const file of lists) expect(at.times(file.path), file.path).toBe(0);
-  // Each is kept as it arrives, with the list's digest: all of the release but those lists.
+  for (const file of [...lists, ...studies]) expect(at.times(file.path), file.path).toBe(0);
+  // Each is kept as it arrives, with the list's digest: all of the release but those lists
+  // and the studies of the example projects.
   await expect
     .poll(async () => Object.keys(await keptFiles(page, release.id)).length)
-    .toBe(release.files.length - lists.length);
+    .toBe(release.files.length - lists.length - studies.length);
   const files = await keptFiles(page, release.id);
   for (const file of later) expect(files[file.path]?.sha256, file.path).toBe(file.sha256);
   // The network is cut and the address visited again: another paper is set all the same,
@@ -531,6 +567,119 @@ test("a paper's files are kept as they are first fetched, each by its digest, an
   await page.goto(at.address);
   await expect(page.getByTestId("no-network")).toHaveText("No network");
   await paper("second");
+  expect(at.asked.filter((one) => one !== "/sw.js")).toEqual([]);
+});
+
+test("a study is not asked of the host until it is asked for: fetched, it is kept by its digest, and with the network cut it is had again and opened as a project that runs", async ({
+  page,
+  context,
+  press,
+}) => {
+  test.slow();
+  // The interface prints at the width of its place, and what is kept of a study's prints was
+  // printed at 118 characters: the window is given the width at which the place is so wide.
+  await page.setViewportSize({ width: 1100, height: 3200 });
+  const served = releaseFrom(built());
+  const release = served.release!;
+  const at = await hosting(served);
+  await start(page, press, at.address);
+  await keptIs(page, served);
+  // Everything the app fetches of itself has come, Paper's files ahead with the rest, and no
+  // study is among it: none was asked of the host.
+  const zips = release.files.filter(study);
+  expect(zips.length).toBe(7);
+  await expect
+    .poll(async () => (await now(page)).kept[release.id]?.length, { timeout: 30_000 })
+    .toBe(release.files.filter(ofItself).length);
+  for (const zip of zips) expect(at.times(zip.path), zip.path).toBe(0);
+  // The build's zips are the studies the repository keeps, each at the address the list gives.
+  const repository = fileURLToPath(new URL("../../", import.meta.url));
+  const { list } = await listOf(repository);
+  expect(zips.map((zip) => [zip.path, zip.bytes, zip.sha256]).sort()).toEqual(
+    list.map((one) => [one.url, one.bytes, one.sha256]).sort(),
+  );
+  const wanted = list.find((one) => one.name === "orings")!;
+  const other = list.find((one) => one.name === "star")!;
+  /** A file asked for by the page, as Download will ask: what came, or that nothing did. */
+  const asked = (address: string) =>
+    page.evaluate(async (path) => {
+      let answer: Response;
+      try {
+        answer = await fetch(path);
+      } catch {
+        return null;
+      }
+      const bytes = new Uint8Array(await answer.arrayBuffer());
+      const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+      let binary = "";
+      for (const byte of bytes) binary += String.fromCharCode(byte);
+      return {
+        status: answer.status,
+        type: answer.headers.get("Content-Type"),
+        sha256: [...digest].map((byte) => byte.toString(16).padStart(2, "0")).join(""),
+        base64: btoa(binary),
+      };
+    }, address);
+  const first = await asked(wanted.url);
+  expect(first?.status).toBe(200);
+  expect(first?.sha256).toBe(wanted.sha256);
+  expect(first?.type).toBe("application/zip");
+  expect(at.times(wanted.url)).toBe(1);
+  // It is kept as it passes, by the list's digest, as a zip. No other study was asked for.
+  await expect
+    .poll(async () => (await keptFiles(page, release.id))[wanted.url]?.sha256)
+    .toBe(wanted.sha256);
+  expect((await keptFiles(page, release.id))[wanted.url]?.type).toBe("application/zip");
+  for (const zip of zips) {
+    if (zip.path !== wanted.url) expect(at.times(zip.path), zip.path).toBe(0);
+  }
+  // The network is cut and the address visited again.
+  at.cut();
+  await context.setOffline(true);
+  at.asked.length = 0;
+  await page.goto(at.address);
+  await expect(page.getByTestId("no-network")).toHaveText("No network");
+  // The study that was fetched is had again, the same bytes. One that never was cannot be had.
+  const again = await asked(wanted.url);
+  expect(again?.status).toBe(200);
+  expect(again?.sha256).toBe(wanted.sha256);
+  expect(again?.type).toBe("application/zip");
+  expect(await asked(other.url)).toBeNull();
+  expect(Object.keys(await keptFiles(page, release.id))).not.toContain(other.url);
+  // Opened, through the door a zip opens: a project of the reader's own, with every file the
+  // study gives its reader and nothing else.
+  await page.getByLabel("A project's zip to open").setInputFiles({
+    name: "orings.zip",
+    mimeType: "application/zip",
+    buffer: Buffer.from(again!.base64, "base64"),
+  });
+  await expect(page).toHaveURL(/#\/p\/orings$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("orings");
+  await expect(page.getByRole("status")).toHaveText(READY);
+  const folder = `${repository}examples/studies/orings`;
+  const kept = (file: string) => readFileSync(`${folder}/${file}`, "utf8");
+  const given = filesOf(folder).filter(travels);
+  expect(given.length).toBe(wanted.files);
+  const window = await openFiles(page, press, "Latest first");
+  const rows = window.locator("#files-list .row.file .name");
+  await expect(rows).toHaveCount(given.length);
+  expect((await rows.allTextContents()).sort()).toEqual(
+    given.map((file) => file.slice(file.lastIndexOf("/") + 1)).sort(),
+  );
+  // Its first script, opened from that window, is the study's. With no network it runs, and
+  // prints what is kept of it, to the letter, and says what the engine said.
+  await press(window.getByRole("button", { name: /^1_the_flights\.zeff/ }));
+  await expect(filesWindow(page)).toHaveCount(0);
+  await expect.poll(() => scriptText(page)).toBe(kept("scripts/1_the_flights.zeff"));
+  await placeOf(page, 118);
+  await expect(page.locator(".sheet")).toHaveAttribute("data-width", "118");
+  await press(page.getByRole("button", { name: "Run", exact: true }));
+  await expect(page.getByRole("status")).toHaveText("done", { timeout: 60_000 });
+  await wholeScript(page);
+  await expect(page.locator(".sheet")).toHaveAttribute("data-width", "118");
+  expect(await printed(page)).toBe(kept("expected/1_the_flights.stdout"));
+  expect(await saidOnPage(page, press)).toBe(onPage(kept("expected/1_the_flights.stderr")));
+  // Nothing was asked of the host for any of it.
   expect(at.asked.filter((one) => one !== "/sw.js")).toEqual([]);
 });
 

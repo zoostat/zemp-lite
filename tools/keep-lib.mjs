@@ -29,19 +29,23 @@ export const KINDS = [
   "png",
   "svg",
   "json",
+  "zip",
 ];
 
 /**
  * What is not fetched when a release is first kept, for its size: the Paper module and the
  * fonts a paper is set in, the word lists of Spelling (release 0.4, step 23), and the
  * pictures of the notation, which travel with the module (release 0.4.1, step 16b). Each is
- * kept, checked as the others are, when a paper asks for it.
+ * kept, checked as the others are, when a paper asks for it. And the studies of the example
+ * projects, one zip each (release 0.4.1, step 18b; open decision #433): none is fetched
+ * before its reader asks for it, whatever its size.
  */
 const LATER = [
   /^\/assets\/zemp_paper_bg-[^/]+\.wasm$/,
   /^\/assets\/paper-[^/]+\.(otf|ttf)$/,
   /^\/assets\/paper-words-[^/]+\.js$/,
   /^\/assets\/paper-math-[^/]+\.json$/,
+  /^\/assets\/study-[^/]+\.zip$/,
 ];
 
 /** Where the app's page says its release: the build puts the id between the quotes. */
