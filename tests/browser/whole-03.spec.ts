@@ -110,13 +110,6 @@ for (const theme of ["light", "dark"] as const) {
         timeout: 30_000,
       });
       await floor(page, "a function's page, its examples run");
-      // An example edited, and not run: its words, and its buttons.
-      const first = page.getByTestId("example").first();
-      await first.getByRole("textbox").first().focus();
-      await page.keyboard.press("End");
-      await page.keyboard.type(" ");
-      await expect(first.getByTestId("example-status")).toHaveText("edited · not run");
-      await floor(page, "an example edited and not run");
     });
 
     test("Paper in each of its states", async ({ page, press, browserName }) => {

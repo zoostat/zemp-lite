@@ -171,3 +171,14 @@ Opened on the owner's word, planned (`docs/releases/0.4.md`, 28 steps, 33 with t
 **Steps 7, 8 and 9 at GitHub.** Each check is red on one test in both engines, and no deployment ran: in `file-actions.spec.ts` the test confirmed a move by ↵ on the list of folders, which a browser on a Mac takes and one on Linux does not. The slip is the test's, and the app is as it was: the test now presses **Move**, as the other tests of a move do. Every other test passed there, the new ones of steps 8 and 9 among them.
 
 **Next.** Step 10 `[function]`, Help's examples without buttons (#392) — model 2 · medium; on model 1 · high by the owner's word of 23 December.
+
+## 23 December 2026: release 0.4.1, step 10, no buttons in Help's examples
+
+**Done.** An example in Help is its code and what the reader's engine gives: **Run**, **Reset**, **Copy to script** and **Try in the console** are gone (#392). The code is text in the editor's colours, selected and copied as any text, and not edited in place. The output still comes from running a page's examples as it opens, and the line under the code still says how that run stands. The example on the page of an error or a warning is an illustration and is never run. What served the four buttons alone is removed from the app, and the page "Finding help" has the section "The examples". Every test removed is named in `docs/decisions.md`.
+
+**Green.** The routine: 1,161 unit tests; 1,620 browser tests, 1,612 passed and 8 skipped by design (16 fewer than at step 9: the tests of the four buttons went, and four came); the 11 samples identical. The address checks on the built app: 18 of 20, the two that need a real address apart.
+
+**Step 9 at GitHub.** The check of its second commit, with the mended test, was still running when this step was committed; it is read with step 11.
+
+**Next.** Step 11 `[engine]`, a paper's settings, part one: the document and the page (#401, part 1) — model 1 · high.
+

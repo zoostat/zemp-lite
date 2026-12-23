@@ -29,17 +29,15 @@ Rest the pointer on a function's name in the script, and a card says what the fu
 
 After two letters of a name, or the dot that follows a name, a list opens under the cursor with the names that fit. Each has one word for its kind. The names your script made come first, and after a frame's name and a dot the functions that take a frame. Beside the list a panel says what the name marked is, in the engine's words. <kbd>Tab</kbd> or <kbd>↵</kbd> takes it, and <kbd>⌃Space</kbd> opens the list where it is not open. A function taken comes with its brackets, and its usage stands under the line while you fill them, the argument you are at underlined.
 
-## Running an example
+## The examples
 
-Every example on a function's page can be run where it stands. The engine in your browser runs a page's examples as the page opens, so what stands under each, and any plot, is what your engine gives. Change the statements, then press **Run**, or <kbd>⌘↵</kbd> in them, to see what the change does. **Reset** puts the page's own statements back. The code of a warning or an error under an example opens its page.
+An example on a function's page is its code and what the code gives. The engine in your browser runs a page's examples as the page opens, so what stands under each, and any plot, is what your engine gives. The code of a warning or an error under an example opens its page.
+
+The code is text, and it is not changed where it stands. Select it and copy it as you copy any text. Paste it into your script, or into the console line, to try it on your own data.
 
 An example runs in a session of its own. It sees the datasets that come with Zeff and nothing of your project, and it changes nothing there: your script, its results and your files stay as they are. An example is run together with those above it on its page, because a later one often uses what an earlier one made.
 
-**Copy to script** puts an example's statements, as they stand, into your open script at the cursor, and shows the script. Undo takes them out again.
-
-**Try in the console** puts the example's last statement in the console's field, at the foot of the window, with the cursor in it: change it if you wish, and press <kbd>↵</kbd> to run it in your own project, after your script. A statement of an example often uses a name bound above it on the page, such as the frame it reads. Those bindings are run in the console first, so that the statement finds them. Nothing is added to your script.
-
-On the page of an error or a warning the example is an illustration of the message. It is not run until you press **Run**, and it may name a frame that the page does not make.
+On the page of an error or a warning the example is an illustration of the message. It is not run, and it may name a frame that the page does not make.
 
 ## A name with two functions
 

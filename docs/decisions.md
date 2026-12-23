@@ -5387,3 +5387,35 @@ Open decision #399, its finding, as #442 takes it into 0.4.1. **Replace all** st
 **Tests.** Unit: `find-project.test.ts` (17: the three ways and their combinations, the signs of an expression as letters, a match of nothing, a bad expression, a long line, the files searched and left out, the grouping, the count, the first 500) and `keys.test.ts` (2). Browser, both engines, `find-project.spec.ts` (2: a name found in two scripts and a paper, a press to the line in Script and ↵ to the line in Paper, Esc; the three ways, a bad expression, the list of commands, what is not yet written). The screens whose look is checked gain three: the window with a name found, with a bad expression, and the files window with two rows chosen (step 8).
 
 **After the step, the same day.** Two mendings of the window, seen in the pictures: the sentence of point 5 is drawn with its signs as code and the control's name bold; a long line is shown from 40 letters before its match, never from further left, so the match is in view at any width. And one test of step 7 mended, which GitHub's check found: `file-actions.spec.ts` confirmed a move by ↵ on the list of folders. A browser on a Mac submits a form from a list of choices by ↵ and a browser on Linux does not, so the test passed here and failed there. The app promises no such key; the test presses **Move**.
+
+## 23 December 2026: release 0.4.1, step 10, no buttons in Help's examples
+
+Open decision #392, as #442 takes it into 0.4.1. What it left to the step is settled here; the owner was asked nothing.
+
+**1. The output still comes from running the example as its page opens** (#392, point 3). Help given as data (#388), whose examples carry their output, belongs to 0.5 and its engine. So what stands under an example is, as before, what the reader's engine prints, and its plots are drawn by that engine.
+
+**2. An example is text.** Its statements are a block of text in the editor's colours: no field, nothing edited in place. They are selected and copied as any text is. The sign `> ` that opens each line is the print's: it is not selected or copied with the statements, and is not read out. The block is reached by the Tab key, by its name, so that a wide line can be scrolled by the keys, as what the example printed is.
+
+**3. The line under the statements stays,** in the app's words, since it is no button: "waiting to run", "running…", "run by the engine in 12 ms", that it was stopped as too slow, that it was not reached, that the engine could not be asked, and "the page's illustration · not run". It says that what stands under the statements is the reader's engine's own. "edited · not run" is gone with the editing.
+
+**4. An illustration is never run.** The example on the page of an error or a warning was run only by **Run**. It now stands as the page has it, and says so.
+
+**5. What served the four buttons alone is removed:** an example's edited text and the text it last ran with (its statements are the page's own); the page's deeds to copy, try and reset; the workspace's copy of an example into the script and its placing of a statement in the console's field; the console's working-out of which of an example's bindings it had still to run. The console line, ⌘↵ on it, and a statement typed there are as they were.
+
+**6. The page "Finding help"** has a section "The examples" in place of "Running an example", and names two keys fewer. No picture of the Using pages shows an example, so none is taken again here.
+
+**Tests removed, each with what it held and what holds it now.**
+
+- `help-run.spec.ts`, "an example is changed where it stands, run again, and put back as the page has it": **Run**, **Reset** and the field. Nothing holds it: there is none of the three.
+- `help-run.spec.ts`, "an example changed into an error shows the engine's words, its code opens the page, and the examples under it say they were not run": it needed an edit. That an error's code opens its page is now in the first test of the file. An example not reached is held by the unit tests of an example's states.
+- `help-run.spec.ts`, "an example that runs beyond its time is stopped, and says so beside what it had printed": only an edited example could be slow. The stop is held by the unit tests of the examples' queue and of an example's states.
+- `help-run.spec.ts`, "an example is reached and run through the keyboard, and its words are no smaller than 12.5 pixels": replaced by "an example's code and what it printed are reached by the Tab key, each by its name, and its words are no smaller than 12.5 pixels".
+- `help-run.spec.ts`, "the example of an explained code is the page's illustration: not run as the page opens, and run as it stands when Run is pressed": replaced by the same test without **Run**.
+- `help-run.spec.ts`, the two tests of **Copy to script** (into the open script at the cursor, and from a page opened by its address).
+- `help-run.spec.ts`, "the reader's script and its results are untouched by the examples, and the reader's run goes before them": kept for its first half, under a new title. Its second half ran a slow, edited example beside the reader's run. That the reader's run goes first is held by the unit tests of the queue.
+- `help-try.spec.ts`, the whole file, four tests of **Try in the console** (the statement in the console's field, by the keyboard alone, and its sizes and contrast in each theme).
+- `whole-03.spec.ts` and `whole-1024.spec.ts`: the screens "an example edited and not run" and "an example tried in the console".
+- Unit: in `examples.test.ts`, "is edited until it is run again, and is the page's own again when reset" and the four tests of what **Try in the console** takes; in `runs.svelte.test.ts`, the tests of copying and of trying; in `console.test.ts`, the three tests of the statements an example brings to the console.
+
+**Tests added.** Unit: an example run with no edit (its statements the page's own before and after); a page's examples have no deed but to be run; an illustration is not run. Browser, both engines: an example has no button and no field, its code is coloured, selected and copied as text, and typing at it changes nothing and runs nothing; a function's page with its output, its codes that open their pages, and its plots; an illustrative example not run.
+

@@ -180,11 +180,8 @@ export type Phase = "kept" | "waiting" | "running" | "ran" | "slow" | "unreached
 
 /** An example of a page as the page holds it. */
 export interface Held {
-  /** Its statements as the page has them, and as they stand now. */
+  /** Its statements, as the page has them: they are not edited (open decision #392). */
   own: string;
-  text: string;
-  /** The text last run, where it has run. */
-  ranText: string | null;
   phase: Phase;
   /** What it shows under its statements: the page's kept lines until the engine's arrive. */
   parts: Part[];
@@ -199,8 +196,6 @@ export function fresh(example: PageExample): Held {
   const own = example.code.join("\n");
   return {
     own,
-    text: own,
-    ranText: null,
     phase: "kept",
     parts: example.kept.length > 0 ? [{ kind: "text", lines: example.kept }] : [],
     ms: null,
@@ -208,24 +203,11 @@ export function fresh(example: PageExample): Held {
   };
 }
 
-/** Whether its statements are not the page's own. */
-export const changed = (held: Held): boolean => linesOf(held.text).join("\n") !== held.own;
-
-/** Whether its statements have been changed since what is shown under them was made. */
-export const stale = (held: Held): boolean =>
-  linesOf(held.text).join("\n") !== (held.ranText ?? held.own);
-
 /** Whether it is asked for and not yet answered. */
 export const busy = (held: Held): boolean => held.phase === "waiting" || held.phase === "running";
 
 /** The example after the engine's answer for it: what it gave, and how the run ended for it. */
-export function answered(
-  held: Held,
-  ranText: string,
-  given: Given,
-  outcome: ExampleOutcome,
-  ms: number,
-): Held {
+export function answered(held: Held, given: Given, outcome: ExampleOutcome, ms: number): Held {
   // An example the run never reached keeps what it showed: nothing of it was run.
   if (!given.ran && given.parts.length === 0 && outcome.exitCode !== 0) {
     return { ...held, phase: outcome.stopped === "slow" ? "slow" : "unreached", ms: null };
@@ -234,7 +216,6 @@ export function answered(
   const slow = outcome.stopped === "slow" && given.failed;
   return {
     ...held,
-    ranText: linesOf(ranText).join("\n"),
     phase: slow ? "slow" : "ran",
     parts: given.parts,
     ms,
@@ -243,14 +224,13 @@ export function answered(
 }
 
 /**
- * What stands beside an example's buttons, in the app's words: nothing while it shows the
+ * What stands under an example's statements, in the app's words: nothing while it shows the
  * page's kept text unasked.
  */
 export function statusOf(held: Held, seconds: number): string {
   if (held.phase === "waiting") return "waiting to run";
   if (held.phase === "running") return "running…";
   if (held.phase === "refused") return `not run: ${held.problem}`;
-  if (stale(held)) return "edited · not run";
   if (held.phase === "slow") return `stopped: the examples ran for more than ${seconds} seconds`;
   if (held.phase === "unreached")
     return "not run: the engine stopped at an error in another example";
@@ -275,60 +255,4 @@ export function saidOf(line: string): Said[] {
     { kind: "code", code: found[2] ?? "" },
     { kind: "text", text: found[3] ?? "" },
   ];
-}
-
-/**
- * The statements some lines hold, each with its lines (release 0.3.1, step 11b). A line set
- * in from the margin, or begun with a dot or a closing bracket, goes on with the statement
- * before it; an empty line and a line of comment are no statement.
- */
-export function statementsIn(lines: string[]): string[][] {
-  const all: string[][] = [];
-  for (const line of lines) {
-    const text = line.trimStart();
-    if (text === "" || text.startsWith("//")) continue;
-    const goesOn = line !== text || /^[.)\]}]/.test(text);
-    const last = all.at(-1);
-    if (goesOn && last !== undefined) last.push(line);
-    else all.push([line]);
-  }
-  return all;
-}
-
-/** The name a statement binds with `let`, or none. */
-export const boundBy = (statement: string): string | null =>
-  /^let\s+([A-Za-z_][A-Za-z0-9_]*)/.exec(statement.trimStart())?.[1] ?? null;
-
-/** What **Try in the console** takes of an example. */
-export interface Tried {
-  /**
-   * The statements the last one may need, in order: the bindings of the examples above it on
-   * the page, and whatever stands before it in its own example.
-   */
-  before: string[];
-  /** The example's last statement, on one line, for the console's field. */
-  last: string;
-}
-
-/**
- * What **Try in the console** takes of an example (release 0.3.1, step 11b; open decision
- * #245): its last statement, on one line, to stand in the console's field; and before it what
- * that statement may need, since an example of a page uses what those above it bound: the
- * `let` statements of the examples above, as they stand in the page, and every statement of
- * its own before the last. None where the example holds no statement.
- */
-export function triedOf(above: string[], own: string[]): Tried | null {
-  const mine = statementsIn(own);
-  const last = mine.at(-1);
-  if (last === undefined) return null;
-  const whole = (statement: string[]) => statement.join("\n");
-  return {
-    before: [
-      ...statementsIn(above)
-        .map(whole)
-        .filter((statement) => boundBy(statement) !== null),
-      ...mine.slice(0, -1).map(whole),
-    ],
-    last: last.map((line) => line.trim()).join(" "),
-  };
 }

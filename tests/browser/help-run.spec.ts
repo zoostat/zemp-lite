@@ -1,19 +1,13 @@
-// The examples of Help run in the page (release 0.3, step 9; open decision #211, item 11):
-// **Run** under every example, its statements changed where they stand, **Reset**, what the
-// engine printed and said, a code opening its page, the plots drawn by the engine; each
-// example run as its page opens, in a session of its own that holds nothing of the reader's
-// project and leaves the reader's results as they were.
+// The examples of Help, shown in the page (release 0.3, step 9; open decision #211, item 11),
+// as release 0.4.1 has them (step 10; open decision #392): an example is its code, coloured,
+// not edited in place and selectable as text, then what the reader's engine printed and
+// said, a code opening its page, and the plots drawn by the engine. Each example is run as
+// its page opens, in a session of its own that holds nothing of the reader's project and
+// leaves the reader's results as they were. No example has a button: **Run**, **Reset**,
+// **Copy to script** and **Try in the console** are gone, and the tests of them with them
+// (each named in `docs/decisions.md`, 23 December 2026, step 10).
 import type { Locator, Page } from "@playwright/test";
-import {
-  countAsked,
-  editor,
-  expect,
-  printed,
-  scriptText,
-  test,
-  useExample,
-  write,
-} from "./support";
+import { countAsked, expect, printed, test, useExample } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 const shown = (page: Page) => page.getByTestId("help-page");
@@ -24,10 +18,11 @@ const examples = (page: Page) => shown(page).getByTestId("example");
 /** Those of the page's EXAMPLES, which run one after another as one script. */
 const listed = (page: Page) =>
   shown(page).getByRole("region", { name: "Examples", exact: true }).getByTestId("example");
-const run = (example: Locator) => example.getByRole("button", { name: "Run the example" });
-const reset = (example: Locator) => example.getByRole("button", { name: "Reset the example" });
-const field = (example: Locator) =>
-  example.getByRole("textbox", { name: /^The statements of the example/ });
+/** The statements of an example: text to read, not a field. */
+const code = (example: Locator) => example.getByTestId("example-code");
+/** The buttons of an example that are not a code of a warning or an error, which is a link. */
+const buttons = (example: Locator) =>
+  example.getByRole("button").filter({ hasNotText: /^[WZ]\d{4}$/ });
 const status = (example: Locator) => example.getByTestId("example-status");
 const output = (example: Locator) => example.getByTestId("example-output");
 const RAN = /^run by the engine in [\d.]+ m?s$/;
@@ -38,9 +33,6 @@ async function allRan(page: Page): Promise<void> {
     timeout: 20_000,
   });
 }
-
-/** A slow example: a loop the engine is asked about its end between every two passes. */
-const SLOW = "for i in 1..2000000 {\n    let rows = dataset(wages).where(year == 2015).n_rows()\n}";
 
 test("a page opens and its examples are run, each showing what this engine gave, which is what the page says", async ({
   page,
@@ -53,7 +45,7 @@ test("a page opens and its examples are run, each showing what this engine gave,
   // or after: it is the same text.
   await allRan(page);
   const first = listed(page).first();
-  await expect(field(first)).toHaveValue("let wages = dataset(wages)\nwages.mean(wage)");
+  expect(await code(first).textContent()).toBe("> let wages = dataset(wages)\n> wages.mean(wage)");
   await expect(output(first)).toHaveText(
     "27.3695\nwarning[W0201]: 211 rows with NA in wage were skipped (line 2)",
   );
@@ -68,79 +60,63 @@ test("a page opens and its examples are run, each showing what this engine gave,
   // the wrong call after them. No run of the reader's was made.
   expect(await asked("example")).toBe(2);
   expect(await asked("run")).toBe(0);
-  // A code of a warning opens its page.
+  // A code of a warning opens its page, and so does the code of an error.
   await listed(page).first().getByRole("button", { name: "W0201" }).click();
   await expect(title(page)).toHaveText("W0201");
-});
-
-test("an example is changed where it stands, run again, and put back as the page has it", async ({
-  page,
-  press,
-}) => {
   await page.goto("/#/help/name/mean");
   await expect(title(page)).toHaveText("mean");
   await allRan(page);
-  const first = listed(page).first();
-  const second = listed(page).nth(1);
-  await expect(reset(first)).toBeDisabled();
-  const secondBefore = await output(second).textContent();
-  // The mean of the hours in place of the wages.
-  await field(first).fill("let wages = dataset(wages)\nwages.mean(hours)");
-  await expect(status(first)).toHaveText("edited · not run");
-  await expect(reset(first)).toBeEnabled();
-  // What stood under it stands until it is run.
-  await expect(output(first)).toContainText("27.3695");
-  await press(run(first));
-  await expect(status(first)).toHaveText(RAN);
-  await expect(output(first)).toHaveText(
-    /^37\.9446\nwarning\[W0201\]: 35 rows with NA in hours were skipped \(line 2\)$/,
-  );
-  // The statements are shown in the editor's colours as they now stand.
-  await expect(first.getByTestId("code").nth(1)).toHaveText("wages.mean(hours)");
-  // The examples under it are not run by this: they stand as they were.
-  expect(await output(second).textContent()).toBe(secondBefore);
-  // ⌘↵ in the field runs it, as it runs a statement of the script.
-  await field(first).fill("let wages = dataset(wages)\nwages.mean(educ)");
-  await field(first).press("ControlOrMeta+Enter");
-  await expect(output(first)).toHaveText("13.4914");
-  // Reset: the page's statements again, and what they print.
-  await press(reset(first));
-  await expect(field(first)).toHaveValue("let wages = dataset(wages)\nwages.mean(wage)");
-  await expect(output(first)).toContainText("27.3695");
-  await expect(status(first)).toHaveText(RAN);
-  await expect(reset(first)).toBeDisabled();
+  await output(examples(page).filter({ hasText: "dataset(wages).mean(log(wage))" }))
+    .getByRole("button", { name: "Z0401" })
+    .click();
+  await expect(title(page)).toHaveText("Z0401");
 });
 
-test("an example changed into an error shows the engine's words, its code opens the page, and the examples under it say they were not run", async ({
+test("an example has no button and no field: its code is text, selected and copied as any text is, and typing changes nothing", async ({
   page,
-  press,
 }) => {
+  const asked = await countAsked(page);
   await page.goto("/#/help/name/mean");
+  await expect(title(page)).toHaveText("mean");
   await allRan(page);
+  expect(await examples(page).count()).toBeGreaterThan(3);
+  // No Run, Reset, Copy to script or Try in the console, on any example of the page: the
+  // only buttons in an example are the codes of what the engine said, which are links.
+  await expect(buttons(examples(page))).toHaveCount(0);
+  for (const gone of ["Run", "Reset", "Copy to script", "Try in the console"]) {
+    await expect(shown(page).getByRole("button", { name: gone }), gone).toHaveCount(0);
+  }
+  await expect(examples(page).getByRole("textbox")).toHaveCount(0);
+  await expect(examples(page).locator("textarea, input, [contenteditable]")).toHaveCount(0);
+  // The code is coloured as in the script: a name the language keeps has its own colour.
   const first = listed(page).first();
-  const second = listed(page).nth(1);
-  await field(first).fill("let wages = dataset(wages)\nwages.mean(nosuch)");
-  await press(run(first));
-  await expect(output(first)).toHaveText(/^error\[Z0101\]: no variable `nosuch` in `wages`/);
-  await expect(status(first)).toHaveText(RAN);
-  // An example under it is run with those above it, as the engine runs a page's examples:
-  // the engine stops at the error above, and this one says so and keeps what it showed.
-  const before = await output(second).textContent();
-  await press(run(second));
-  await expect(status(second)).toHaveText(
-    "not run: the engine stopped at an error in another example",
+  const inks = await code(first).evaluate((node) => [
+    ...new Set([...node.querySelectorAll("span")].map((one) => getComputedStyle(one).color)),
+  ]);
+  expect(inks.length).toBeGreaterThan(2);
+  // Selected as text: the statements, without the sign the print opens each line with.
+  await code(first).selectText();
+  expect(await page.evaluate(() => getSelection()!.toString())).toBe(
+    "let wages = dataset(wages)\nwages.mean(wage)",
   );
-  expect(await output(second).textContent()).toBe(before);
-  // The first put right, the second runs.
-  await press(reset(first));
-  await expect(output(first)).toContainText("27.3695");
-  await press(run(second));
-  await expect(status(second)).toHaveText(RAN);
-  // The code of the error opens its page.
-  await field(first).fill("let wages = dataset(wages)\nwages.mean(nosuch)");
-  await press(run(first));
-  await press(output(first).getByRole("button", { name: "Z0101" }));
-  await expect(title(page)).toHaveText("Z0101");
+  // Copied as any text is: what the copy takes is what is selected.
+  await page.evaluate(() => {
+    document.addEventListener("copy", () => {
+      (window as unknown as { taken: string }).taken = getSelection()!.toString();
+    });
+  });
+  await page.keyboard.press("ControlOrMeta+c");
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { taken?: string }).taken))
+    .toBe("let wages = dataset(wages)\nwages.mean(wage)");
+  // Typed at, the code does not change, and nothing more is run.
+  const runs = await asked("example");
+  await code(first).focus();
+  await page.keyboard.type("x = 1");
+  await page.keyboard.press("Delete");
+  expect(await code(first).textContent()).toBe("> let wages = dataset(wages)\n> wages.mean(wage)");
+  await expect(status(first)).toHaveText(RAN);
+  expect(await asked("example")).toBe(runs);
 });
 
 test("a plot of an example is drawn by the engine in the page, in `screen` light or dark as the app is, and laid out again when the page is made narrower", async ({
@@ -228,7 +204,7 @@ test("a plot of an example is drawn by the engine in the page, in `screen` light
   expect(await asked("example")).toBe(before + 1);
 });
 
-test("the reader's script and its results are untouched by the examples, and the reader's run goes before them", async ({
+test("the reader's script and its results are untouched by the examples, which hold nothing of the reader's project", async ({
   page,
   press,
 }) => {
@@ -255,19 +231,12 @@ test("the reader's script and its results are untouched by the examples, and the
   await allRan(page);
   expect(await asked("example")).toBe(2);
 
-  // A slow example, and the reader's run begun while it goes: the run is not kept waiting.
-  const first = listed(page).first();
-  await field(first).fill(SLOW);
-  await press(run(first));
-  await expect(status(first)).toHaveText("running…");
+  // The reader's run, made from Help beside the examples that have run there.
   // (Help has no Run, from release 0.3.2: the keys run the script from any place. They are
   // pressed with the keyboard on no control, so that they are the window's alone.)
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   await page.keyboard.press("ControlOrMeta+Shift+Enter");
   await expect(page.getByRole("status")).toHaveText("done", { timeout: 8_000 });
-  // The example is run again after it, from its start. Then the page of Help is left, and
-  // the example is dropped: the engine is not kept by it.
-  await expect(status(first)).toHaveText("running…");
   await press(places(page).getByRole("button", { name: "Script" }));
   // The reader's results: the run just made, of the same text, prints the same, and the
   // figure of line 17 is the same drawing.
@@ -291,143 +260,48 @@ test("the reader's script and its results are untouched by the examples, and the
   ).toHaveText([/^wages · /, /^w2010 · /]);
 });
 
-test("the example of an explained code is the page's illustration: not run as the page opens, and run as it stands when Run is pressed", async ({
+test("the example of an explained code is the page's illustration: it is not run, says so, and shows what the page says it prints", async ({
   page,
-  press,
 }) => {
   const asked = await countAsked(page);
   await page.goto("/#/help/code/Z0401");
   await expect(title(page)).toHaveText("Z0401");
   await expect(page.getByRole("status")).toHaveText(READY);
   const one = examples(page).first();
+  await expect(one).toHaveAttribute("data-phase", "kept");
   await expect(status(one)).toHaveText("the page's illustration · not run");
   await expect(output(one)).toHaveText(
     /^error\[Z0401\]: `var` of `mean` must be a Var, but this is a Str/,
   );
+  // Nothing asks for it to be run: it has no button, and the engine was not asked.
+  await expect(buttons(one)).toHaveCount(0);
+  await expect(one.getByRole("textbox")).toHaveCount(0);
   expect(await asked("example")).toBe(0);
-  // Made whole, it runs to the message the page explains.
-  await field(one).fill('dataset(wages).mean("wage")');
-  await press(run(one));
-  await expect(status(one)).toHaveText(RAN);
-  await expect(output(one)).toHaveText(/^error\[Z0401\]: /);
-  expect(await asked("example")).toBe(1);
 });
 
-test("an example that runs beyond its time is stopped, and says so beside what it had printed", async ({
-  page,
-  press,
-}) => {
-  test.slow();
-  await page.goto("/#/help/name/mean");
-  await allRan(page);
-  const first = listed(page).first();
-  await field(first).fill(`print("started")\n${SLOW}`);
-  await press(run(first));
-  await expect(status(first)).toHaveText("running…");
-  await expect(status(first)).toHaveText("stopped: the examples ran for more than 10 seconds", {
-    timeout: 25_000,
-  });
-  await expect(output(first)).toHaveText(/^started\nerror\[Z0705\]: the run was cancelled/);
-  // The engine goes on: the page's own runs again.
-  await press(reset(first));
-  await expect(status(first)).toHaveText(RAN);
-  await expect(output(first)).toContainText("27.3695");
-});
-
-test("an example is reached and run through the keyboard, and its words are no smaller than 12.5 pixels", async ({
+test("an example's code and what it printed are reached by the Tab key, each by its name, and its words are no smaller than 12.5 pixels", async ({
   page,
 }) => {
   await page.goto("/#/help/name/mean");
   await allRan(page);
   const first = listed(page).first();
-  await field(first).focus();
-  await page.keyboard.press("End");
-  // Tab leaves the field: it does not keep the key, and nothing is typed into it.
-  await page.keyboard.press("Tab");
-  await expect(field(first)).not.toBeFocused();
-  await expect(field(first)).toHaveValue("let wages = dataset(wages)\nwages.mean(wage)");
-  // Run and Reset are buttons, pressed by the keys that press a button.
-  await field(first).fill("let wages = dataset(wages)\nwages.mean(educ)");
-  await expect(status(first)).toHaveText("edited · not run");
-  await run(first).press("Enter");
-  await expect(output(first)).toHaveText("13.4914");
-  await reset(first).press("Space");
-  await expect(output(first)).toContainText("27.3695");
-  await expect(status(first)).toHaveText(RAN);
-  // What it printed is reached by the Tab key, by its name, and scrolls where it is wide.
+  // The code is reached by Tab, by its name, so that a wide line can be scrolled by the keys.
+  const statements = first.getByRole("group", { name: "The statements of the example" });
+  await expect(statements).toHaveAttribute("tabindex", "0");
+  await statements.focus();
+  await expect(statements).toBeFocused();
+  // What it printed is reached by the Tab key too, by its name, and scrolls where it is wide.
   await expect(first.getByRole("group", { name: "What the example printed" })).toHaveAttribute(
     "tabindex",
     "0",
   );
+  // The sign that opens each line is not read out with the statements.
+  await expect(code(first).locator(".prompt").first()).toHaveAttribute("aria-hidden", "true");
   const sizes = await first.evaluate((node) =>
-    [...node.querySelectorAll<HTMLElement>("button, .status, pre, textarea")].map((one) =>
+    [...node.querySelectorAll<HTMLElement>("button, .status, pre")].map((one) =>
       Number.parseFloat(getComputedStyle(one).fontSize),
     ),
   );
+  expect(sizes.length).toBeGreaterThan(2);
   expect(Math.min(...sizes)).toBeGreaterThanOrEqual(12.5);
-});
-
-test("Copy to script puts an example's statements, as they stand, into the open script at the cursor, and undo takes them out", async ({
-  page,
-  press,
-}) => {
-  await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
-  await expect(page.getByRole("status")).toHaveText(READY);
-  await write(page, "let a = 6\n\nprint(a)\n");
-  // The cursor on the blank second line of the script.
-  await editor(page).locator(".cm-line").nth(1).click();
-  await press(places(page).getByRole("button", { name: "Help" }));
-  await page.getByRole("combobox", { name: /^Search Help/ }).fill("mean");
-  await page.keyboard.press("Enter");
-  await expect(title(page)).toHaveText("mean");
-  await allRan(page);
-  // The first example as the page has it: its statements, without its comment or its output.
-  const first = listed(page).first();
-  await press(first.getByRole("button", { name: "Copy to script" }));
-  // The script is shown, with the statements where the cursor was.
-  await expect(places(page).getByRole("button", { name: "Script" })).toHaveAttribute(
-    "aria-current",
-    "page",
-  );
-  await expect
-    .poll(() => scriptText(page))
-    .toBe("let a = 6\nlet wages = dataset(wages)\nwages.mean(wage)\nprint(a)\n");
-  // Undo in the script takes them out, as one edit.
-  await editor(page).press("ControlOrMeta+z");
-  await expect.poll(() => scriptText(page)).toBe("let a = 6\n\nprint(a)\n");
-  // An example changed in the page is copied as it stands; on a line that holds a statement it
-  // goes on lines of its own after it.
-  await editor(page).locator(".cm-line").nth(2).click();
-  await press(places(page).getByRole("button", { name: "Help" }));
-  await expect(title(page)).toHaveText("mean");
-  const second = listed(page).nth(1);
-  await field(second).fill("wages.mean(hours, by: female)");
-  await press(second.getByRole("button", { name: "Copy to script" }));
-  await expect
-    .poll(() => scriptText(page))
-    .toBe("let a = 6\n\nprint(a)\nwages.mean(hours, by: female)\n");
-});
-
-test("Copy to script from a page opened by its address puts the statements at the end of the script, where the cursor has not been", async ({
-  page,
-  press,
-}) => {
-  await page.goto("/#/help/name/mean");
-  await expect(title(page)).toHaveText("mean");
-  await allRan(page);
-  await press(listed(page).first().getByRole("button", { name: "Copy to script" }));
-  await expect(places(page).getByRole("button", { name: "Script" })).toHaveAttribute(
-    "aria-current",
-    "page",
-  );
-  const statements = "let wages = dataset(wages)\nwages.mean(wage)";
-  await expect.poll(() => scriptText(page)).toContain(statements);
-  const copied = await scriptText(page);
-  await editor(page).press("ControlOrMeta+z");
-  await expect.poll(() => scriptText(page)).not.toContain(statements);
-  const before = await scriptText(page);
-  // After everything the script held: on its last line where that is empty.
-  expect(copied.startsWith(before.replace(/\n$/, ""))).toBe(true);
-  expect(copied.trimEnd().endsWith(statements)).toBe(true);
 });

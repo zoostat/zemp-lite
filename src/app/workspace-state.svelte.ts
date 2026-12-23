@@ -79,7 +79,6 @@ import {
   type History as HelpHistory,
   type Stop,
 } from "../help/history";
-import { boundBy } from "../help/examples";
 import { askedOf, formIn, formsOf } from "../help/forms";
 import { namesFor, shownFor, type Shown as Card } from "../help/hover";
 import type { ComingFrom } from "../help/coming";
@@ -149,15 +148,7 @@ import {
   type KeptFrame,
 } from "../data/frames";
 import { NOT_BEGUN, Session } from "../project/session";
-import {
-  CONSOLE_HELP,
-  History,
-  composed,
-  consoleRun,
-  outcomeOf,
-  stillToRun,
-  type Entry,
-} from "./console";
+import { CONSOLE_HELP, History, composed, consoleRun, outcomeOf, type Entry } from "./console";
 import { ENGINE } from "./version";
 import { parts } from "../project/folder";
 import {
@@ -368,8 +359,6 @@ export class Workspace {
       return outcome === null ? null : { outcome, figures, ms };
     },
     drop: (owner) => this.#examples.drop(owner),
-    copy: (text) => this.copyExample(text),
-    try: (before, last) => void this.tryInConsole(before, last),
   };
   readonly session: Session;
 
@@ -1429,29 +1418,6 @@ export class Workspace {
     await this.open(path);
     this.#insertions += 1;
     this.inserting = { path, text: statement, count: this.#insertions };
-  }
-
-  /**
-   * Copy to script, under an example of Help (release 0.3, step 10): the example's statements
-   * put into the open script at the cursor, as one edit that undo takes back, and the script
-   * shown, as ⌘↵ on the console line does it. The cursor is where the reader left it in that
-   * script; in a script the cursor has not been in, the statements go at its end. `false`
-   * where no script is open: none is opened for it.
-   */
-  async copyExample(text: string): Promise<boolean> {
-    const statements = text.replace(/\n+$/, "");
-    const path = [this.activePath, ...this.views.tabs.map(tabPath)].find(
-      (one): one is string => one !== null && one.endsWith(".zeff"),
-    );
-    if (path === undefined || statements.trim() === "") return false;
-    const line = this.cursor?.path === path ? this.cursor.line : Number.MAX_SAFE_INTEGER;
-    await this.open(path);
-    // The editor of a place that was not shown opens with its cursor at the top: it is put
-    // back first, and the statements then go in there.
-    this.reveal = { path, line, count: (this.reveal?.count ?? 0) + 1, top: false };
-    this.#insertions += 1;
-    this.inserting = { path, text: statements, count: this.#insertions };
-    return true;
   }
 
   /**
@@ -4070,45 +4036,22 @@ export class Workspace {
       await this.#command(statement);
       return;
     }
-    await this.#entered(statement, [statement], true);
+    await this.#entered(statement);
   }
 
   /**
-   * A statement asked of the console from elsewhere, to stand in its field with the cursor
-   * (**Try in the console**, under an example of a help page); the field takes it and sets
-   * this down again.
+   * Run what was entered in the console, after the script and the statements kept. Once it
+   * has run, the console keeps it.
    */
-  consoleAsked = $state<string | null>(null);
-
-  /**
-   * Try in the console (release 0.3.1, step 11b; open decision #245): `last`, the last
-   * statement of an example of a help page, stands in the console's field for the reader to
-   * change and to run with Return, in this project and after its script. What it may need,
-   * `before`, is run in the console first, as one entry, where the console has not kept it
-   * already (`stillToRun`); it is not added to what ↑ recalls, the reader not having typed it.
-   */
-  async tryInConsole(before: string[], last: string): Promise<void> {
-    this.consoleOpen = true;
-    this.consoleAsked = last;
-    const wanted = stillToRun(this.#kept, before, boundBy);
-    if (wanted.length > 0) await this.#entered(wanted.join("\n"), wanted);
-  }
-
-  /**
-   * Run what was entered in the console, after the script and the statements kept; `keep` is
-   * what the console keeps of it once it has run: the statement itself, or, of several
-   * brought together from an example, each by itself.
-   */
-  async #entered(statement: string, keep: string[], remember = false): Promise<void> {
+  async #entered(statement: string): Promise<void> {
     this.entries.push({ statement, state: "running", printed: "", said: [], told: "" });
     const entry = this.entries[this.entries.length - 1] as Entry;
     // A statement entered while something runs waits its turn: none is dropped.
     const before = this.#busy;
     const work = (async () => {
       await before;
-      // Typed by the reader, it goes into the history as it begins to run, after what ran
-      // before it (#302); what an example of a help page brought is not the reader's.
-      if (remember) this.#remember([statement]);
+      // It goes into the history as it begins to run, after what ran before it (#302).
+      this.#remember([statement]);
       const script = this.scriptPath;
       await this.#load(script);
       const { text, from } = composed(this.buffers[script]?.text ?? "", this.#kept, statement);
@@ -4120,7 +4063,7 @@ export class Workspace {
         told.end(outcome);
         Object.assign(entry, outcomeOf(told.run, from));
         // A statement that ran is kept, so that the next one typed sees what it made.
-        if (entry.state === "done") this.#kept.push(...keep);
+        if (entry.state === "done") this.#kept.push(statement);
         this.frames = outcome.frames;
         // A frame the console line makes is shown with the script's, as it was at 0.3.2.
         this.framesBy[script] = {

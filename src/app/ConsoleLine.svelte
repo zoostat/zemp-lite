@@ -184,21 +184,6 @@
     }
   }
 
-  // **Try in the console**, under an example of a help page (release 0.3.1, step 11b; open
-  // decision #245): the statement asked for stands in the field, the cursor at its end, for
-  // the reader to change and to run with Return.
-  $effect(() => {
-    const asked = workspace.consoleAsked;
-    if (asked === null || box === null) return;
-    workspace.consoleAsked = null;
-    typing = asked;
-    const field = box;
-    requestAnimationFrame(() => {
-      field.focus();
-      field.setSelectionRange(asked.length, asked.length);
-    });
-  });
-
   // The newest line of the drawer is kept in view.
   $effect(() => {
     void workspace.entries.length;

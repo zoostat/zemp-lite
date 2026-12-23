@@ -4,19 +4,14 @@ import {
   answered,
   apartFrom,
   asPages,
-  boundBy,
   busy,
-  changed,
   composed,
   examplesOf,
   fresh,
   givenBy,
   isExcerpt,
   saidOf,
-  stale,
-  statementsIn,
   statusOf,
-  triedOf,
   type Held,
 } from "./examples";
 import { readPage } from "./read";
@@ -282,19 +277,12 @@ describe("an example's states", () => {
     const held = fresh(example);
     expect(held).toEqual({
       own: "let a = 1\na + 1",
-      text: "let a = 1\na + 1",
-      ranText: null,
       phase: "kept",
       parts: [{ kind: "text", lines: ["2"] }],
       ms: null,
       problem: "",
     });
-    expect([changed(held), stale(held), busy(held), statusOf(held, 10)]).toEqual([
-      false,
-      false,
-      false,
-      "",
-    ]);
+    expect([busy(held), statusOf(held, 10)]).toEqual([false, ""]);
   });
 
   it("keeps the kept output while it waits and runs, and shows the engine's own once it has run", () => {
@@ -304,29 +292,22 @@ describe("an example's states", () => {
     held = { ...held, phase: "running" };
     expect([busy(held), statusOf(held, 10)]).toEqual([true, "running…"]);
     const ran = outcome([statement(1, ""), statement(2, "2\n")]);
-    held = answered(held, held.text, givenBy(ran, ranges)[0]!, ran, 12.4);
+    held = answered(held, givenBy(ran, ranges)[0]!, ran, 12.4);
     expect(held.phase).toBe("ran");
     expect(held.parts).toEqual([{ kind: "text", lines: ["2"] }]);
     expect(statusOf(held, 10)).toBe("run by the engine in 12 ms");
     expect(statusOf({ ...held, ms: 1430 }, 10)).toBe("run by the engine in 1.4 s");
   });
 
-  it("is edited until it is run again, and is the page's own again when reset", () => {
-    const ran = outcome([statement(1, ""), statement(2, "2\n")]);
-    let held = answered(fresh(example), fresh(example).text, givenBy(ran, ranges)[0]!, ran, 5);
-    held = { ...held, text: "let a = 1\na + 2\n" };
-    expect([changed(held), stale(held), statusOf(held, 10)]).toEqual([
-      true,
-      true,
-      "edited · not run",
-    ]);
-    const again = outcome([statement(1, ""), statement(2, "3\n")]);
-    held = answered(held, held.text, givenBy(again, ranges)[0]!, again, 5);
-    expect([changed(held), stale(held)]).toEqual([true, false]);
-    expect(held.parts).toEqual([{ kind: "text", lines: ["3"] }]);
-    // Reset: the page's statements stand again, and what is under them is of the edited ones.
-    held = { ...held, text: held.own };
-    expect([changed(held), stale(held)]).toEqual([false, true]);
+  it("is run with no edit: its statements are the page's own before and after, and only what is under them changes", () => {
+    // (Release 0.4.1, step 10; open decision #392: an example is not edited in place.)
+    const ran = outcome([statement(1, ""), statement(2, "3\n")]);
+    const before = fresh(example);
+    const after = answered(before, givenBy(ran, ranges)[0]!, ran, 5);
+    expect(after.own).toBe(before.own);
+    expect(Object.keys(after).sort()).toEqual(["ms", "own", "parts", "phase", "problem"]);
+    expect(after.parts).toEqual([{ kind: "text", lines: ["3"] }]);
+    expect(statusOf(after, 10)).toBe("run by the engine in 5 ms");
   });
 
   it("says so where it was stopped as too slow, where it was not reached, and where the engine could not be asked", () => {
@@ -337,21 +318,19 @@ describe("an example's states", () => {
       ],
       { exitCode: 1, stopped: "slow" },
     );
-    let held = answered(fresh(example), "x", givenBy(slow, ranges)[0]!, slow, 10_000);
+    let held = answered(fresh(example), givenBy(slow, ranges)[0]!, slow, 10_000);
     expect(held.phase).toBe("slow");
     expect(held.parts).toEqual([
       { kind: "text", lines: ["started", "error[Z0705]: the run was cancelled"] },
     ]);
-    expect(statusOf({ ...held, text: "x" }, 10)).toBe(
-      "stopped: the examples ran for more than 10 seconds",
-    );
+    expect(statusOf(held, 10)).toBe("stopped: the examples ran for more than 10 seconds");
     // An example the run never reached keeps what it showed.
     const failed = outcome(
       [statement(1, "", "error[Z0601]: no\n", { error: {} }), statement(2, "", "", { ran: false })],
       { exitCode: 1 },
     );
     const two = composed(["a", "b"]).ranges;
-    held = answered(fresh(example), "b", givenBy(failed, two)[1]!, failed, 3);
+    held = answered(fresh(example), givenBy(failed, two)[1]!, failed, 3);
     expect(held.phase).toBe("unreached");
     expect(held.parts).toEqual([{ kind: "text", lines: ["2"] }]);
     expect(statusOf(held, 10)).toBe("not run: the engine stopped at an error in another example");
@@ -374,58 +353,5 @@ describe("a line of an example's output", () => {
     expect(saidOf("  wage       18,201       211")).toEqual([
       { kind: "text", text: "  wage       18,201       211" },
     ]);
-  });
-});
-
-describe("what Try in the console takes of an example", () => {
-  it("is its last statement, with the bindings above it on the page and what stands before it in its own", () => {
-    // The page of `reg`, as the specification prints it: the first example binds the frame
-    // and the fit, the second uses the fit.
-    const first = [
-      'let wages = import("zeff:wages.csv")',
-      "let m = wages.reg(lwage ~ educ)",
-      "m.coef(educ)",
-    ];
-    expect(triedOf([], first)).toEqual({
-      before: ['let wages = import("zeff:wages.csv")', "let m = wages.reg(lwage ~ educ)"],
-      last: "m.coef(educ)",
-    });
-    // Of the examples above, the bindings alone: what they printed is not asked for again.
-    expect(triedOf(first, ["m.std_errors(educ)"])).toEqual({
-      before: ['let wages = import("zeff:wages.csv")', "let m = wages.reg(lwage ~ educ)"],
-      last: "m.std_errors(educ)",
-    });
-    // An example of one statement, with nothing above it.
-    expect(triedOf([], ["mean([1, 2, 3])"])).toEqual({ before: [], last: "mean([1, 2, 3])" });
-  });
-
-  it("takes a statement written on several lines whole, and sets the last on one line", () => {
-    const own = [
-      "let d = wages",
-      "  .where(year >= 2010)",
-      "d",
-      "  .reg(lwage ~ educ,",
-      "       cluster: firm)",
-    ];
-    expect(statementsIn(own)).toEqual([own.slice(0, 2), own.slice(2)]);
-    expect(triedOf(["wages.n_rows()", "let wages = dataset(", '  "wages"', ")"], own)).toEqual({
-      before: ['let wages = dataset(\n  "wages"\n)', "let d = wages\n  .where(year >= 2010)"],
-      last: "d .reg(lwage ~ educ, cluster: firm)",
-    });
-  });
-
-  it("passes over empty lines and lines of comment, and is nothing where no statement stands", () => {
-    expect(
-      statementsIn(["// The rows that meet two conditions.", "", "wages.n_rows()", "  "]),
-    ).toEqual([["wages.n_rows()"]]);
-    expect(triedOf([], ["// only a comment", ""])).toBeNull();
-    expect(triedOf(["let a = 1"], [])).toBeNull();
-  });
-
-  it("knows the name a statement binds", () => {
-    expect(boundBy('let wages = dataset("wages")')).toBe("wages");
-    expect(boundBy("  let m_2 = wages.reg(y ~ x)")).toBe("m_2");
-    expect(boundBy("wages.reg(y ~ x)")).toBeNull();
-    expect(boundBy("letter.count()")).toBeNull();
   });
 });

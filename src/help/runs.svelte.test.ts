@@ -1,17 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ExampleOutcome, StatementInfo } from "../engine/messages";
 import { readPage } from "./read";
-import {
-  IN_CONSOLE,
-  NOTHING_TO_TRY,
-  NO_SCRIPT,
-  PageRuns,
-  exampleBlocks,
-  examplesKey,
-  type ExampleRuns,
-  type Item,
-  type Ran,
-} from "./runs.svelte";
+import { PageRuns, exampleBlocks, examplesKey, type ExampleRuns, type Ran } from "./runs.svelte";
 
 const PAGE = [
   "mean — The mean of a variable                                  stats · tier 1",
@@ -41,8 +31,6 @@ class Stand implements ExampleRuns {
   seconds = 10;
   asked: string[] = [];
   dropped: string[] = [];
-  copied: string[] = [];
-  open = true;
   answer: (text: string) => ExampleOutcome | null = (text) => ({
     exitCode: 0,
     stdout: "",
@@ -64,16 +52,6 @@ class Stand implements ExampleRuns {
 
   drop(owner: string): void {
     this.dropped.push(owner);
-  }
-
-  copy(text: string): Promise<boolean> {
-    if (this.open) this.copied.push(text);
-    return Promise.resolve(this.open);
-  }
-
-  tried: { before: string[]; last: string }[] = [];
-  try(before: string[], last: string): void {
-    this.tried.push({ before, last });
   }
 }
 
@@ -109,25 +87,25 @@ describe("the examples of a page, as the page holds them", () => {
     ]);
   });
 
-  it("run an example with those above it, as they stand, and leave those under it as they were", async () => {
+  it("run an example with those above it, as the page has them, and leave those under it as they were", async () => {
     const stand = new Stand();
     const page = new PageRuns(readPage(PAGE), stand);
     const [first, second] = page.chain;
-    first!.held = { ...first!.held, text: "let wages = dataset(wages)\nwages.mean(hours)" };
     await page.run(first!);
-    expect(stand.asked).toEqual(["let wages = dataset(wages)\nwages.mean(hours)\n"]);
+    expect(stand.asked).toEqual(["let wages = dataset(wages)\nwages.mean(wage)\n"]);
     expect(shown(page).slice(0, 2)).toEqual([
-      ["ran", "<wages.mean(hours)>"],
+      ["ran", "<wages.mean(wage)>"],
       ["kept", "0.318053"],
     ]);
-    // The second runs with the first as it now stands; Reset puts the page's own back and runs.
+    // The second runs with the first above it; neither is edited, before or after.
     await page.run(second!);
     expect(stand.asked.at(-1)).toBe(
-      "let wages = dataset(wages)\nwages.mean(hours)\nwages.mean(union)\n",
+      "let wages = dataset(wages)\nwages.mean(wage)\nwages.mean(union)\n",
     );
-    await page.reset(first!);
-    expect(first!.held.text).toBe(first!.held.own);
-    expect(stand.asked.at(-1)).toBe("let wages = dataset(wages)\nwages.mean(wage)\n");
+    expect(page.chain.map((item) => item.held.own)).toEqual([
+      "let wages = dataset(wages)\nwages.mean(wage)",
+      "wages.mean(union)",
+    ]);
   });
 
   it("are found by the place of their block in the page, and are the same page's where it is read again to the same lines", () => {
@@ -146,13 +124,21 @@ describe("the examples of a page, as the page holds them", () => {
     );
   });
 
-  it("are illustrations on a code's page: not run as it opens, and run when asked", async () => {
+  it("are illustrations on a code's page: not run as it opens, and they stand as the page has them", async () => {
     const stand = new Stand();
     const page = new PageRuns(readPage(PAGE), stand, true);
     await page.open();
     expect(stand.asked).toEqual([]);
-    await page.run(page.chain[0]!);
-    expect(stand.asked).toHaveLength(1);
+    expect(page.all.map((item) => item.held.phase)).toEqual(["kept", "kept", "kept"]);
+  });
+
+  it("have no deed but to be run: nothing copies, tries, resets or edits one (#392)", () => {
+    const page = new PageRuns(readPage(PAGE), new Stand());
+    for (const gone of ["copy", "try", "reset"]) {
+      expect(gone in page, gone).toBe(false);
+    }
+    expect("note" in page.chain[0]!).toBe(false);
+    expect("text" in page.chain[0]!.held).toBe(false);
   });
 
   it("keep what they showed where they are dropped or the engine cannot be asked, and ask for nothing once the page is left", async () => {
@@ -170,56 +156,5 @@ describe("the examples of a page, as the page holds them", () => {
     const asked = stand.asked.length;
     await page.open();
     expect(stand.asked).toHaveLength(asked);
-  });
-
-  it("copy an example's statements to the script as they stand, and say so where no script is open", async () => {
-    const stand = new Stand();
-    const page = new PageRuns(readPage(PAGE), stand);
-    const first = page.chain[0]!;
-    first.held = { ...first.held, text: "let wages = dataset(wages)\nwages.mean(hours)\n\n" };
-    await page.copy(first);
-    expect(stand.copied).toEqual(["let wages = dataset(wages)\nwages.mean(hours)"]);
-    expect(first.note).toBe("");
-    stand.open = false;
-    await page.copy(first);
-    expect(first.note).toBe(NO_SCRIPT);
-    // The next thing done with it takes the words away.
-    await page.run(first);
-    expect(first.note).toBe("");
-  });
-
-  it("try an example in the console: its last statement, with the bindings above it and what stands before it", async () => {
-    const stand = new Stand();
-    const page = new PageRuns(readPage(PAGE), stand);
-    const [first, second] = page.chain as [Item, Item];
-    // The first example of the page: its binding goes before, its last statement to the field.
-    page.try(first);
-    expect(stand.tried).toEqual([
-      { before: ["let wages = dataset(wages)"], last: "wages.mean(wage)" },
-    ]);
-    expect(first.note).toBe(IN_CONSOLE);
-    // The second uses what the first bound; as the reader has changed them, both.
-    first.held = { ...first.held, text: "let wages = dataset(sleep)\nwages.mean(wage)" };
-    second.held = { ...second.held, text: "wages.mean(hours)\n" };
-    page.try(second);
-    expect(stand.tried[1]).toEqual({
-      before: ["let wages = dataset(sleep)"],
-      last: "wages.mean(hours)",
-    });
-    // One that stands apart from the page's EXAMPLES comes after all of them, as it is run.
-    page.try(page.apart[0]!);
-    expect(stand.tried[2]).toEqual({
-      before: ["let wages = dataset(sleep)"],
-      last: "dataset(wages).mean(log(wage))",
-    });
-    // Nothing is run in the page for it, and an example emptied says so.
-    expect(stand.asked).toEqual([]);
-    second.held = { ...second.held, text: "// nothing\n" };
-    page.try(second);
-    expect(second.note).toBe(NOTHING_TO_TRY);
-    expect(stand.tried).toHaveLength(3);
-    // The next thing done with it takes the words away.
-    await page.run(second);
-    expect(second.note).toBe("");
   });
 });

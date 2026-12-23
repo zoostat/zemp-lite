@@ -180,10 +180,8 @@ test("links go from one page to another and to the engine's pages, each into the
     "Tab",
     "↵",
     "⌃Space",
-    // From 0.3 the section on running an example names the keys that run one.
-    "⌘↵",
-    // From 0.3.1 it names the key that runs a statement tried in the console.
-    "↵",
+    // (Until 0.4.1 the section on the examples named ⌘↵, which ran one, and ↵, which ran a
+    // statement tried in the console: an example has no button and no key now, #392.)
     // The section on a name with two functions names the key once more.
     "F1",
     "⌘[",

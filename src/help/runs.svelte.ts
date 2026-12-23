@@ -11,8 +11,6 @@ import {
   examplesOf,
   fresh,
   givenBy,
-  linesOf,
-  triedOf,
   type Held,
   type PageExample,
 } from "./examples";
@@ -52,17 +50,6 @@ export interface ExampleRuns {
   run(owner: string, text: string, width: number, began?: () => void): Promise<Ran | null>;
   /** Drop what an owner has asked for and not yet had. */
   drop(owner: string): void;
-  /**
-   * Put statements into the open script at the cursor, the script shown. `false` where no
-   * script is open.
-   */
-  copy(text: string): Promise<boolean>;
-  /**
-   * Try in the console: `last` is put in the console's field with the cursor, and the
-   * statements `before`, which it may need, are run there first where the console has not
-   * kept them already.
-   */
-  try(before: string[], last: string): void;
   /** The seconds an example may run. */
   readonly seconds: number;
 }
@@ -78,9 +65,6 @@ export class Item {
   held: Held;
   /** Its figures, by the place of each plot among its pieces. */
   figures = $state<Record<number, Drawn>>({});
-  /** What the app says of it beside its buttons until the next thing is done with it. */
-  note = $state("");
-
   constructor(example: PageExample, chained: boolean) {
     this.example = example;
     this.chained = chained;
@@ -92,13 +76,6 @@ export class Item {
     return this.example.code.length > 0;
   }
 }
-
-/** What an example says where **Copy to script** finds no script open. */
-export const NO_SCRIPT = "no script is open: open one in the Script place, then copy again";
-/** What an example says where **Try in the console** finds no statement in it. */
-export const NOTHING_TO_TRY = "there is no statement here to try";
-/** What an example says once its statement stands in the console. */
-export const IN_CONSOLE = "in the console below: press Return there to run it";
 
 let pages = 0;
 
@@ -119,7 +96,7 @@ export class PageRuns {
   /**
    * `illustrated`: the page's examples are illustrations the engine does not hold to itself
    * (an explained code's: it may name a frame the page does not make, or stand for a longer
-   * text). They are not run as the page opens, and say so; **Run** runs one as it stands.
+   * text). They are not run, and say so.
    */
   constructor(doc: HelpDoc, runs: ExampleRuns, illustrated = false) {
     this.#runs = runs;
@@ -176,74 +153,37 @@ export class PageRuns {
   }
 
   /**
-   * Copy to script: the statements of an example, as they stand in the page, go into the open
-   * script at the cursor, and the script is shown. Where no script is open the example says so.
-   */
-  async copy(item: Item): Promise<void> {
-    item.note = "";
-    if (!(await this.#runs.copy(statementsOf(item)))) item.note = NO_SCRIPT;
-  }
-
-  /**
-   * Try in the console (release 0.3.1, step 11b; open decision #245): the example's last
-   * statement, as it stands in the page, goes to the console's field for the reader to change
-   * and run in their own project; what it may need is run there before it (`triedOf`): the
-   * bindings of the examples above it on the page, and what stands before it in its own.
-   */
-  try(item: Item): void {
-    const at = this.chain.indexOf(item);
-    const above = (at >= 0 ? this.chain.slice(0, at) : this.chain).flatMap((one) =>
-      linesOf(one.held.text),
-    );
-    const tried = triedOf(above, linesOf(item.held.text));
-    if (tried === null) {
-      item.note = NOTHING_TO_TRY;
-      return;
-    }
-    item.note = IN_CONSOLE;
-    this.#runs.try(tried.before, tried.last);
-  }
-
-  /** The statements of an example are put back as the page has them, and run. */
-  async reset(item: Item): Promise<void> {
-    item.held = { ...item.held, text: item.held.own };
-    await this.run(item);
-  }
-
-  /**
-   * Run an example as it stands: one of the page's EXAMPLES with those above it, which are
-   * shown afresh with it; one that stands apart after all of them, alone shown afresh.
+   * Run an example: one of the page's EXAMPLES with those above it, which are shown afresh
+   * with it; one that stands apart after all of them, alone shown afresh. The page runs its
+   * examples as it opens; no button asks for it (open decision #392).
    */
   async run(item: Item): Promise<void> {
-    item.note = "";
-    await this.#run(item, (one) => one.held.text);
+    await this.#run(item);
   }
 
   /**
-   * Lay the figures out again at a new width: each example is run again as it last ran (not
-   * as it may have been edited since), since a session holds the plots of its last run only.
+   * Lay the figures out again at a new width: each example is run again, since a session
+   * holds the plots of its last run only.
    */
   async relayout(width: number): Promise<void> {
     if (Math.abs(width - this.width) < 8) return;
     this.width = width;
     const drawn = (item: Item) => Object.keys(item.figures).length > 0;
-    const asRan = (one: Item) => one.held.ranText ?? one.held.own;
     const lastDrawn = this.chain.filter(drawn).at(-1);
     await Promise.all([
-      ...(lastDrawn === undefined ? [] : [this.#run(lastDrawn, asRan, true)]),
-      ...this.apart.filter(drawn).map((item) => this.#run(item, asRan, true)),
+      ...(lastDrawn === undefined ? [] : [this.#run(lastDrawn, true)]),
+      ...this.apart.filter(drawn).map((item) => this.#run(item, true)),
     ]);
   }
 
-  async #run(item: Item, textOf: (one: Item) => string, quiet = false): Promise<void> {
+  async #run(item: Item, quiet = false): Promise<void> {
     if (this.#left || !item.runnable) return;
     // The examples the script runs, and those shown afresh from it.
     const at = this.chain.indexOf(item);
     const before = at >= 0 ? this.chain.slice(0, at) : this.chain;
     const ran = [...before, item];
     const shown = at >= 0 ? ran : [item];
-    const texts = ran.map(textOf);
-    const script = composed(texts);
+    const script = composed(ran.map((one) => one.held.own));
     const was = shown.map((one) => one.held.phase);
     if (!quiet) for (const one of shown) one.held = { ...one.held, phase: "waiting" };
     let back: Ran | null;
@@ -277,7 +217,7 @@ export class PageRuns {
       // A call that stands apart from the page's EXAMPLES is shown as the engine's pages
       // show it, without the excerpt of a script the page does not show.
       const mine = one.chained ? raw : apartFrom(raw);
-      one.held = answered(one.held, texts[index] ?? "", mine, back.outcome, ms);
+      one.held = answered(one.held, mine, back.outcome, ms);
       // An example the run never reached keeps its figures with what it showed.
       if (one.held.phase === "unreached" || (one.held.phase === "slow" && !mine.ran)) continue;
       const figures: Record<number, Drawn> = {};
@@ -314,6 +254,3 @@ export function examplesKey(doc: HelpDoc): string {
     ]),
   );
 }
-
-/** The statements of an example as a reader copies or runs them: its lines, as they stand. */
-export const statementsOf = (item: Item): string => linesOf(item.held.text).join("\n");
