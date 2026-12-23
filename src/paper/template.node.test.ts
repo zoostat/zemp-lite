@@ -6,14 +6,25 @@
 // A4 and US Letter one setting away, and what the template refuses is said of the setting.
 // From release 0.4.1, step 11 (open decision #401, part 1): the twelve settings of the
 // document and the page, each with its values and its default, and a paper that names none
-// of them set as 0.4 set it.
+// of them set as 0.4 set it. From step 12: the settings of fonts, links and the PDF, and a
+// new paper's settings file, which Typst sets with every one of its lines put to use.
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import type { Said } from "./messages";
-import { ARTICLE, ARTICLE_TEXT, LIST, LIST_TEXT, MAIN, mainOf, placed } from "./template";
+import {
+  ARTICLE,
+  ARTICLE_TEXT,
+  LIST,
+  LIST_TEXT,
+  MAIN,
+  firstSettings,
+  mainOf,
+  placed,
+  unread,
+} from "./template";
 
 const root = new URL("../../", import.meta.url);
 const at = (path: string) => fileURLToPath(new URL(path, root));
@@ -21,6 +32,8 @@ const at = (path: string) => fileURLToPath(new URL(path, root));
 interface Paper {
   add_font(bytes: Uint8Array): number;
   put_text(path: string, text: string): boolean;
+  put_bytes(path: string, bytes: Uint8Array): boolean;
+  set_today(year: number, month: number, day: number): void;
   set(): string;
   pdf(created: number): Uint8Array;
   outline(): string;
@@ -40,11 +53,15 @@ const PAPER = "paper/paper.typ";
 const SETTINGS = "paper/paper.yml";
 const WRITING = "= Introduction\n\nA paragraph, with $x^2$ in it.\n";
 
-/** A paper set by the template from these settings: what Typst said, and the paper. */
+/**
+ * A paper set by the template from these settings: what Typst said, and the paper. `day` is
+ * the reader's day, for a paper that asks for it (`date: today`).
+ */
 function set(
   settings: string | null,
   writing = WRITING,
   more: Record<string, string> = {},
+  day: [number, number, number] | null = null,
 ): { told: Set; paper: Paper } {
   const built = at("paper/pkg/node/zemp_paper.js");
   expect(existsSync(built), "the Paper module is not built: run `npm run build:paper` first").toBe(
@@ -61,6 +78,7 @@ function set(
   paper.put_text(PAPER, writing);
   if (settings !== null) paper.put_text(SETTINGS, settings);
   for (const [path, text] of Object.entries(more)) paper.put_text(path, text);
+  if (day !== null) paper.set_today(...day);
   const told = JSON.parse(paper.set()) as Set;
   return { told: { ...told, said: placed(told.said, SETTINGS, settings) }, paper };
 }
@@ -201,7 +219,8 @@ describe("a paper set by the Article template from its settings file", () => {
     const { told } = set("title: A\nfont: Nosuch Face\n");
     expect(told.ok).toBe(true);
     expect(told.said[0]).toMatchObject({ severity: "warning", file: SETTINGS, line: 2 });
-    expect(told.said[0]?.message).toMatch(/^unknown font family/);
+    // Said plainly, from release 0.4.1, step 12: Typst's own words were "unknown font family".
+    expect(told.said[0]?.message).toMatch(/^font: Zemp Lite has no face named `Nosuch Face`/);
     // A face that is carried is used with nothing said.
     expect(set("font: DejaVu Sans Mono\n").told.said).toEqual([]);
   });
@@ -587,5 +606,287 @@ describe("the settings of the document and the page (release 0.4.1, step 11; ope
       "corresponding: this setting is `true` or `false`",
       3,
     ]);
+  });
+});
+
+describe("the settings of fonts, links and the PDF (release 0.4.1, step 12; open decision #401)", () => {
+  const BIB =
+    "@article{card1999,\n  author = {Card, David},\n  title = {The causal effect},\n  journal = {Handbook},\n  year = {1999},\n  doi = {10.1016/S1573}\n}\n";
+  const TEXT = "= One\n\nAs @card1999 shows. `code here` and $x^2$.\n\n== Two\n\nMore.\n";
+  const HEAD = "title: A title\nbibliography: ../refs.bib\n";
+  const made = (settings: string) => set(HEAD + settings, TEXT, { "refs.bib": BIB });
+  const bytes = (paper: Paper) => Buffer.from(paper.pdf(Number.NaN)).toString("latin1");
+  const digest = (paper: Paper) => createHash("sha256").update(paper.pdf(Number.NaN)).digest("hex");
+  /** The faces the PDF holds, each by its name. */
+  const faces = (paper: Paper) =>
+    [
+      ...new Set(
+        (bytes(paper).match(/\/BaseFont\s*\/[A-Za-z+-]+/g) ?? []).map((one) =>
+          one.replace(/\/BaseFont\s*\/([A-Z]+\+)?/, "").replace(/-Identity-H$/, ""),
+        ),
+      ),
+    ].sort();
+  const heights = (paper: Paper) =>
+    (JSON.parse(paper.outline()) as { headings: { y: number }[] }).headings.map((one) => one.y);
+  const links = (paper: Paper) => (bytes(paper).match(/\/URI\s*\(/g) ?? []).length;
+  const base = made("");
+
+  it("sets a paper that names none of them, or each as the template has it, byte for byte as before", () => {
+    expect(base.told.ok).toBe(true);
+    expect(base.told.said).toEqual([]);
+    const written = made(
+      "heading-font: Libertinus Serif\nmath-font: Libertinus Math\ncode-font: DejaVu Sans Mono\nfont-size: 11pt\ndoi-links: true\npdf-standard: none\ntagged-pdf: true\n",
+    );
+    expect(written.told.said).toEqual([]);
+    expect(digest(written.paper)).toBe(digest(base.paper));
+    expect(faces(base.paper)).toEqual([
+      "DejaVuSansMono",
+      "LibertinusMath-Regular",
+      "LibertinusSerif-Bold",
+      "LibertinusSerif-Italic",
+      "LibertinusSerif-Regular",
+    ]);
+  });
+
+  it("sets the headings and the title in the face `heading-font` names, the body's where it names none", () => {
+    const { told, paper } = made("heading-font: DejaVu Sans Mono\n");
+    expect(told.said).toEqual([]);
+    // The bold of the headings is now the other face's, and the body's bold is not used.
+    expect(faces(paper)).toContain("DejaVuSansMono-Bold");
+    expect(faces(paper)).not.toContain("LibertinusSerif-Bold");
+    // With `font`, the headings follow the body where no face is named for them.
+    const body = made("font: DejaVu Sans Mono\n");
+    expect(faces(body.paper)).toContain("DejaVuSansMono-Bold");
+    expect(faces(body.paper)).not.toContain("LibertinusSerif-Regular");
+    const both = made("font: DejaVu Sans Mono\nheading-font: Libertinus Serif\n");
+    expect(faces(both.paper)).toContain("LibertinusSerif-Bold");
+    expect(faces(both.paper)).not.toContain("DejaVuSansMono-Bold");
+  });
+
+  it("sets what is written as code in the face `code-font` names", () => {
+    const { told, paper } = made("code-font: Libertinus Serif\n");
+    expect(told.said).toEqual([]);
+    expect(faces(paper)).not.toContain("DejaVuSansMono");
+  });
+
+  it("sets the mathematics in the face `math-font` names, with Typst's own word of a face not made for it", () => {
+    const { told, paper } = made("math-font: Libertinus Serif\n");
+    expect(told.ok).toBe(true);
+    // The figures and the signs are the other face's. (A letter of the mathematics is still
+    // Libertinus Math's where the face named has none of its own: Typst falls back to it.)
+    expect(digest(paper)).not.toBe(digest(base.paper));
+    expect(paper.page_svg(0)).not.toBe(base.paper.page_svg(0));
+    expect(told.said.map((one) => [one.severity, one.message, one.file])).toEqual([
+      ["warning", "current font is not designed for math", PAPER],
+    ]);
+  });
+
+  it("sets the body at 10, 11 or 12 points, every other size with it, and refuses another", () => {
+    const [small, usual, large] = ["10pt", "11pt", "12pt"].map((size) =>
+      made(`font-size: ${size}\n`),
+    );
+    expect(heights(usual!.paper)).toEqual(heights(base.paper));
+    expect(digest(usual!.paper)).toBe(digest(base.paper));
+    // The second heading stands higher on the page at 10 points and lower at 12, and the
+    // steps are equal: every size is the same share of the body's.
+    const second = (one: { paper: Paper }) => heights(one.paper)[1] ?? 0;
+    const first = (one: { paper: Paper }) => heights(one.paper)[0] ?? 0;
+    expect(second(small!)).toBeLessThan(second(usual!));
+    expect(second(large!)).toBeGreaterThan(second(usual!));
+    const step = (one: { paper: Paper }) => second(one) - first(one);
+    expect(step(small!) / step(usual!)).toBeCloseTo(10 / 11, 2);
+    expect(step(large!) / step(usual!)).toBeCloseTo(12 / 11, 2);
+    const { told } = made("font-size: 9pt\n");
+    expect(told.ok).toBe(false);
+    expect(told.said[0]).toMatchObject({
+      severity: "error",
+      file: SETTINGS,
+      line: 3,
+      message: "font-size: this setting is `10pt`, `11pt` or `12pt`",
+    });
+  });
+
+  it("says plainly of a face neither carried nor given, once, at the setting that names it, and sets the paper", () => {
+    const { told } = made("heading-font: Nosuch Face\n");
+    expect(told.ok).toBe(true);
+    // Typst says it of the headings and of the title: of the setting it is one thing.
+    expect(told.said).toHaveLength(1);
+    expect(told.said[0]).toMatchObject({
+      severity: "warning",
+      file: SETTINGS,
+      line: 3,
+      message:
+        "heading-font: Zemp Lite has no face named `Nosuch Face`, and no file of `font-files` gives one. Its faces are Libertinus Serif, Libertinus Math and DejaVu Sans Mono.",
+    });
+    for (const name of ["math-font", "code-font"]) {
+      const said = made(`${name}: Nosuch Face\n`).told.said;
+      expect(said[0]?.message, name).toMatch(new RegExp(`^${name}: Zemp Lite has no face`));
+      expect(said[0]?.line, name).toBe(3);
+    }
+  });
+
+  it("sets a paper in a font of the project's own, named in `font-files` and given as a file", () => {
+    // A paper that is not given the face code is written in: Zemp Lite does not carry it here.
+    const built = at("paper/pkg/node/zemp_paper.js");
+    const module = createRequire(import.meta.url)(built) as { Paper: new (main: string) => Paper };
+    const paper = new module.Paper(MAIN);
+    for (const name of readdirSync(at("paper/fonts")).sort()) {
+      if (/^Libertinus.*\.otf$/.test(name)) paper.add_font(readFileSync(at(`paper/fonts/${name}`)));
+    }
+    const settings = "title: A title\ncode-font: DejaVu Sans Mono\n";
+    paper.put_text(MAIN, mainOf(PAPER, SETTINGS));
+    paper.put_text(ARTICLE, ARTICLE_TEXT);
+    paper.put_text(LIST, LIST_TEXT);
+    paper.put_text(PAPER, "= One\n\nSome `code here`.\n");
+    paper.put_text(SETTINGS, settings);
+    const without = JSON.parse(paper.set()) as Set;
+    expect(placed(without.said, SETTINGS, settings)[0]?.message).toMatch(
+      /^code-font: Zemp Lite has no face named `DejaVu Sans Mono`/,
+    );
+    expect(faces(paper)).not.toContain("DejaVuSansMono");
+    // The settings name the file: Typst asks for it, since the template reads it.
+    const named = `${settings}font-files: [fonts/Mono.ttf]\n`;
+    paper.put_text(SETTINGS, named);
+    const asked = JSON.parse(paper.set()) as Set;
+    expect(asked.ok).toBe(false);
+    expect(asked.missing).toEqual(["paper/fonts/Mono.ttf"]);
+    expect(placed(asked.said, SETTINGS, named)[0]).toMatchObject({
+      file: SETTINGS,
+      line: 3,
+      message: "font-files: file not found (searched at paper/fonts/Mono.ttf)",
+    });
+    // Given, as a font and as the file, the paper is set in it with nothing said.
+    const font = readFileSync(at("paper/fonts/DejaVuSansMono.ttf"));
+    expect(paper.add_font(new Uint8Array(font))).toBe(1);
+    paper.put_bytes("paper/fonts/Mono.ttf", new Uint8Array(font));
+    const given = JSON.parse(paper.set()) as Set;
+    expect(given.ok).toBe(true);
+    expect(given.said).toEqual([]);
+    expect(given.read).toContain("paper/fonts/Mono.ttf");
+    expect(faces(paper)).toContain("DejaVuSansMono");
+  });
+
+  it("refuses a file of `font-files` that is no font file by its name, at the setting's line", () => {
+    const { told } = made("font-files: fonts/Mine.txt\n");
+    expect(told.ok).toBe(false);
+    expect(told.said[0]).toMatchObject({
+      file: SETTINGS,
+      line: 3,
+      message:
+        "font-files: this setting names a font file of the project, as `fonts/Inter.otf`, or a list of such files",
+    });
+  });
+
+  it("links a work's DOI in the list of references, and does not where `doi-links` is false", () => {
+    expect(links(base.paper)).toBe(1);
+    const { told, paper } = made("doi-links: false\n");
+    expect(told.said).toEqual([]);
+    expect(links(paper)).toBe(0);
+    // The DOI is still printed: only the link is gone.
+    expect(heights(paper)).toEqual(heights(base.paper));
+    expect(made("doi-links: 1\n").told.said[0]).toMatchObject({
+      file: SETTINGS,
+      line: 3,
+      message: "doi-links: this setting is `true` or `false`",
+    });
+  });
+
+  it("writes the PDF to the archival standard where `pdf-standard` is a-2b, checked by Typst itself", () => {
+    // Typst's own writing of a PDF says nothing of a standard.
+    expect(bytes(base.paper)).not.toContain("pdfaid:part");
+    const { told, paper } = made("pdf-standard: a-2b\n");
+    expect(told.said).toEqual([]);
+    // A file held to a standard must name its date: with no day, Typst refuses it.
+    expect(() => paper.pdf(Number.NaN)).toThrow("PDF/A-2b error: missing document date");
+    // With the reader's day, it is written, and says which standard it holds to.
+    paper.set_today(2026, 12, 23);
+    const archival = bytes(paper);
+    expect(archival).toContain("<pdfaid:part>2</pdfaid:part>");
+    expect(archival).toContain("<pdfaid:conformance>B</pdfaid:conformance>");
+    expect(archival).toContain("D:20261223000000Z");
+    // The same file all that day, and a time given is the time written.
+    expect(digest(paper)).toBe(digest(paper));
+    expect(Buffer.from(paper.pdf(1_798_000_000)).toString("latin1")).not.toContain(
+      "D:20261223000000Z",
+    );
+    // A paper that asks for no standard carries no day, whatever the reader's.
+    base.paper.set_today(2026, 12, 23);
+    expect(bytes(base.paper)).not.toContain("D:2026");
+    expect(made("pdf-standard: a-9\n").told.said[0]).toMatchObject({
+      file: SETTINGS,
+      line: 3,
+      message: "pdf-standard: this setting is `none` or `a-2b`",
+    });
+  });
+
+  it("writes the PDF with its tags, for a screen reader, and without where `tagged-pdf` is false", () => {
+    expect(bytes(base.paper)).toContain("/StructTreeRoot");
+    const { told, paper } = made("tagged-pdf: false\n");
+    expect(told.said).toEqual([]);
+    expect(bytes(paper)).not.toContain("/StructTreeRoot");
+    // The pages are the same: only the file's description of them is gone.
+    expect(heights(paper)).toEqual(heights(base.paper));
+    expect(made("tagged-pdf: maybe\n").told.said[0]).toMatchObject({
+      file: SETTINGS,
+      line: 3,
+      message: "tagged-pdf: this setting is `true` or `false`",
+    });
+  });
+});
+
+describe("a new paper's settings file (release 0.4.1, step 12; open decision #401)", () => {
+  /** The file with every line that is a setting's put to use: `# ` taken from its beginning. */
+  const used = firstSettings("paper.yml")
+    .split("\n")
+    .map((line) => (/^# *(- )?[\w-]+:( |$)|^# {3}\S/.test(line) ? line.slice(2) : line))
+    .join("\n");
+  const BIB =
+    "@book{mincer1974,\n  author = {Mincer, Jacob},\n  title = {Schooling},\n  year = {1974}\n}\n";
+
+  it("is set by Typst as it is made, with nothing said", () => {
+    const { told } = set(firstSettings("paper.yml"));
+    expect(told.ok).toBe(true);
+    expect(told.said).toEqual([]);
+    expect(told.pages).toHaveLength(1);
+  });
+
+  it("is set by Typst with every line put to use: each setting it lists is one the template reads, with a value it takes", () => {
+    expect(unread(used)).toEqual([]);
+    // The one thing the project must hold besides its references: the font file it names.
+    const DAY: [number, number, number] = [2026, 12, 23];
+    const asking = set(used, "As @mincer1974 shows.\n", { "refs.bib": BIB }, DAY);
+    expect(asking.told.ok).toBe(false);
+    expect(asking.told.missing).toEqual(["paper/fonts/EBGaramond.otf"]);
+    // Without that line, every other is read, and nothing is said.
+    const { told, paper } = set(
+      used.replace(/^font-files: .*\n/m, ""),
+      "As @mincer1974 shows.\n",
+      { "refs.bib": BIB },
+      DAY,
+    );
+    expect(told.said).toEqual([]);
+    expect(told.ok).toBe(true);
+    const page = paper.page_svg(0);
+    expect(page.length).toBeGreaterThan(1000);
+    // What the lines say is on the page: both authors' lines, the abstract, the keywords.
+    expect(told.pages.length).toBeGreaterThan(0);
+  });
+
+  it("is set, with every line put to use, as the file that writes only its title is: each line shows the template's own", () => {
+    const whole = set(
+      used
+        .replace(/^font-files: .*\n/m, "")
+        // The language is set only where it is named (step 11), and the template's margins
+        // are shares of the page that no length written here equals: those two lines are
+        // not the template's own until they are written.
+        .replace(/^(subtitle|running-head|date|keywords|lang|margin|bibliography): .*\n/gm, "")
+        .replace(/^author:\n( .*\n)+/m, "")
+        .replace(/^abstract: \|\n( .*\n)+/m, ""),
+    );
+    const plain = set("title: Paper\n");
+    expect(whole.told.said).toEqual([]);
+    const digest = (paper: Paper) =>
+      createHash("sha256").update(paper.pdf(Number.NaN)).digest("hex");
+    expect(digest(whole.paper)).toBe(digest(plain.paper));
   });
 });

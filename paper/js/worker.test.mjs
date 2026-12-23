@@ -246,6 +246,48 @@ test("a paper opened after another has the fonts, and nothing of the paper befor
   assert.deepEqual(again.said, []);
 });
 
+test("a font of a project's own is the open paper's alone: a paper opened after it has not that face", async (t) => {
+  // The module's fonts but the face of code, which stands for a font Zemp Lite does not carry.
+  const { worker, next } = started(t);
+  await next("ready");
+  for (const name of FACES.filter((one) => !one.startsWith("DejaVu"))) {
+    worker.postMessage({ type: "font", bytes: font(name) });
+    await next("fonted");
+  }
+  const CODE = '#set text(font: "DejaVu Sans Mono")\nSet in the face of code.\n';
+  const set = async (main) => {
+    worker.postMessage({ type: "open", main });
+    await next("opened");
+    worker.postMessage({ type: "text", path: main, text: CODE });
+    await next("put");
+    worker.postMessage({ type: "set" });
+    return next("set");
+  };
+  const without = await set(MAIN);
+  assert.equal(without.ok, true);
+  assert.deepEqual(
+    without.said.map((one) => one.message),
+    ["unknown font family: dejavu sans mono"],
+  );
+  // Given as the open paper's own, the face is there, and the paper is set in it.
+  worker.postMessage({ type: "font", id: 1, own: true, bytes: font("DejaVuSansMono.ttf") });
+  const read = await next("fonted");
+  assert.equal(read.faces, 1);
+  assert.ok(read.families.includes("DejaVu Sans Mono"));
+  worker.postMessage({ type: "set" });
+  assert.deepEqual((await next("set")).said, []);
+  // Another paper opened: the face is not among its fonts, and the module's own still are.
+  const other = await set("paper/second.typ");
+  assert.deepEqual(
+    other.said.map((one) => one.message),
+    ["unknown font family: dejavu sans mono"],
+  );
+  worker.postMessage({ type: "text", path: "paper/second.typ", text: "*Bold* and _italic_.\n" });
+  await next("put");
+  worker.postMessage({ type: "set" });
+  assert.deepEqual((await next("set")).said, []);
+});
+
 test("a message the worker cannot act on is answered, not passed over", async (t) => {
   const { worker, said, next } = started(t);
   await next("ready");

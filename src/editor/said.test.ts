@@ -36,3 +36,28 @@ describe("the places of a name in a line", () => {
     expect(at("Nothing here.", "x")).toEqual([]);
   });
 });
+
+describe("the place of a setting's name in its line (release 0.4.1, step 12)", () => {
+  const setting = (line: string, name: string): string[] =>
+    namedIn(line, name, "setting").map(
+      (place) => `${place.from}-${place.to}:${line.slice(place.from, place.to)}`,
+    );
+
+  it("is at the beginning of the line, before its colon", () => {
+    expect(setting("running-hed: A short title", "running-hed")).toEqual(["0-11:running-hed"]);
+    expect(setting("column : 2", "column")).toEqual(["0-6:column"]);
+  });
+
+  it("is after the spaces and the dash of what an author holds", () => {
+    expect(setting("    emial: a@b.org", "emial")).toEqual(["4-9:emial"]);
+    expect(setting("  - nme: A. Researcher", "nme")).toEqual(["4-7:nme"]);
+  });
+
+  it("is not the same word elsewhere in the line, nor the beginning of a longer name", () => {
+    expect(setting("title: the column of figures", "column")).toEqual([]);
+    expect(setting("columns: 2", "column")).toEqual([]);
+    // A name the writing cites is not looked for as a setting is, and the other way about.
+    expect(setting("As @column says", "column")).toEqual([]);
+    expect(namedIn("column: 2", "column")).toEqual([]);
+  });
+});

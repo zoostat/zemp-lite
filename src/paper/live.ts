@@ -12,9 +12,11 @@ import {
   LIST_TEXT,
   MAIN,
   isBib,
+  isFont,
   isOwn,
   mainOf,
   placed,
+  unreadSaid,
 } from "./template";
 
 /** As much of the module as a paper's setting uses. */
@@ -30,6 +32,8 @@ export interface Typesetter {
   click(page: number, x: number, y: number): Promise<Place | null>;
   spot(path: string, line: number, column: number): Promise<Spot[]>;
   pdf(created: Date | null): Promise<Uint8Array>;
+  /** Give a font file; `own` for one of the project's, which is the open paper's alone. */
+  font(bytes: Uint8Array, own?: boolean): Promise<unknown>;
 }
 
 /** A file of the project, as its bytes; `null` where the project holds none at that path. */
@@ -75,6 +79,18 @@ export const ROUNDS = 24;
 const isSource = (path: string) => /\.typ$/i.test(path) || isBib(path);
 
 const decoder = new TextDecoder();
+
+/**
+ * What is said of a paper, with what is said of the lines of its settings file in the order of
+ * those lines, whoever said it (Typst, or Zemp Lite of a name the template does not read).
+ * What is said of anything else stays where it was.
+ */
+function inLines(said: readonly Said[], settings: string): Said[] {
+  const of = (one: Said) => one.file === settings && one.line !== null;
+  const ordered = said.filter(of).sort((a, b) => (a.line ?? 0) - (b.line ?? 0));
+  let next = 0;
+  return said.map((one) => (of(one) ? (ordered[next++] ?? one) : one));
+}
 /** A file's bytes as text; `null` where they are not text (UTF-8). */
 function textOf(bytes: Uint8Array): string | null {
   try {
@@ -119,6 +135,12 @@ export class Live {
   readonly #texts = new Map<string, string>();
   /** The files of the project the paper has been given, by their paths. */
   readonly #given = new Set<string>();
+  /**
+   * The font files of the project given to Typst as fonts, by their paths (release 0.4.1,
+   * step 12): those the settings name in `font-files`, which the template reads so that Typst
+   * asks for them.
+   */
+  readonly #fonts = new Set<string>();
   /** The files the last setting asked for and the project did not hold, by their paths. */
   #lacked: string[] = [];
   /** The files the last setting read: those the paper uses as it now stands. */
@@ -201,7 +223,25 @@ export class Live {
    * hold is left to Typst's own words, and named in `absent`.
    */
   set(text: string): Promise<Outcome> {
-    return this.#inTurn(async () => {
+    return this.#inTurn(() => this.#setNow(text, true));
+  }
+
+  /** The paper as the module holds it is let go: it is opened afresh at the next setting. */
+  #forget(): void {
+    this.#opened = null;
+    this.#given.clear();
+    this.#texts.clear();
+    this.#fonts.clear();
+    this.#drawn.clear();
+    this.#current = [];
+    this.#headings = null;
+    this.#figures = [];
+    this.#lacked = [];
+    this.#used = [];
+  }
+
+  async #setNow(text: string, again: boolean): Promise<Outcome> {
+    {
       await this.#open();
       await this.#module.putText(this.main, text);
       // The settings, and a file of references the paper has, as the window holds them,
@@ -257,6 +297,14 @@ export class Live {
         // Nothing more to give: Typst's words of what is not there stand.
         if (found === 0) break;
       }
+      // A font file given that the settings no longer name is still among Typst's faces for
+      // this paper. So the paper is opened afresh, with the fonts it now names, and set
+      // again: a paper is set from what its files now say, whatever was typed before. (Only
+      // where Typst set the paper: one it refused may not have come to its fonts.)
+      if (again && setting.ok && [...this.#fonts].some((path) => !setting.read.includes(path))) {
+        this.#forget();
+        return this.#setNow(text, false);
+      }
       const pages = setting.pages.map(([width, height], index) => ({
         width,
         height,
@@ -282,10 +330,19 @@ export class Live {
       // What the paper may name: the entries of the files of references it reads, and the
       // labels its own text and the sources it includes write.
       const references = this.#used.filter(isBib);
+      // With what Typst said, what Zemp Lite says of the settings file itself: a name the
+      // template does not read, at its line (release 0.4.1, step 12).
+      const settingsText = this.settings === null ? null : (this.#texts.get(this.settings) ?? null);
       const placedSaid =
         this.settings === null
           ? setting.said
-          : placed(setting.said, this.settings, this.#texts.get(this.settings) ?? null);
+          : inLines(
+              [
+                ...placed(setting.said, this.settings, settingsText),
+                ...unreadSaid(this.settings, settingsText),
+              ],
+              this.settings,
+            );
       const said = checked(placedSaid, {
         references: references.map((path) => ({
           path,
@@ -311,7 +368,7 @@ export class Live {
         absent: [...setting.missing],
         ms,
       };
-    });
+    }
   }
 
   /**
@@ -331,6 +388,12 @@ export class Live {
           : null;
     if (text === null) {
       this.#texts.delete(path);
+      // A font file of the project's own: its faces are given to Typst for this paper, and
+      // the file itself too, since the template reads it. (Each call takes its bytes.)
+      if (isFont(path)) {
+        this.#fonts.add(path);
+        await this.#module.font(bytes.slice(), true);
+      }
       await this.#module.putBytes(path, bytes);
     } else {
       this.#texts.set(path, text);

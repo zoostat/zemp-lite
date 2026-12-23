@@ -926,3 +926,36 @@ export async function asWritten(
   // With no settings file the place offers neither its writing nor its settings to choose.
   await expect(bar.getByRole("button", { name: "Settings", exact: true })).toHaveCount(0);
 }
+
+/**
+ * The whole text of the file the Paper place shows in its source pane, however long. The
+ * editor draws only the lines near its pane, and a new paper's settings file is longer than
+ * a pane (release 0.4.1, step 12): the window is made tall enough for the pane to hold every
+ * line while they are read, and then is as it was.
+ */
+export async function wholePaperText(page: Page): Promise<string> {
+  const source = page.getByRole("region", { name: "The paper's source" });
+  const size = page.viewportSize()!;
+  await page.setViewportSize({ width: size.width, height: 3000 });
+  // Where the editor has not drawn lines it holds a gap in their place, and a window just
+  // made taller holds one until the editor has measured again: the text is read once there
+  // is no gap and nothing left to scroll to, two readings running.
+  let held = 0;
+  for (let tries = 0; tries < 60 && held < 2; tries += 1) {
+    const { over, gaps } = await source.evaluate((node) => {
+      const scroller = node.querySelector(".cm-scroller")!;
+      return {
+        over: scroller.scrollHeight - scroller.clientHeight,
+        gaps: node.querySelectorAll(".cm-content .cm-gap").length,
+      };
+    });
+    held = over > 0 || gaps > 0 ? 0 : held + 1;
+    await page.waitForTimeout(150);
+  }
+  expect(held, "the pane holds the whole file, every line drawn").toBe(2);
+  const lines = await source
+    .locator(".cm-content .cm-line")
+    .evaluateAll((all) => all.map((line) => line.textContent ?? ""));
+  await page.setViewportSize(size);
+  return lines.join("\n");
+}

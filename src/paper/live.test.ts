@@ -43,6 +43,13 @@ class Stand implements Typesetter {
     this.asked.push(`remove ${path}`);
     return Promise.resolve(this.files.delete(path));
   }
+  /** A font file given: one of the project's own where `own`. */
+  font(bytes: Uint8Array, own = false): Promise<unknown> {
+    this.asked.push(
+      `font ${own ? "of the project" : "carried"} ${new TextDecoder().decode(bytes)}`,
+    );
+    return Promise.resolve();
+  }
   #path(named: string): string {
     if (named.startsWith("/")) return named.slice(1);
     const parts = this.main.split("/").slice(0, -1);
@@ -72,6 +79,17 @@ class Stand implements Typesetter {
             return null;
           }
           given.push(path);
+          // Settings that name a font file of the project (`font-files: x`): the template
+          // reads the file, found from the settings' folder, so Typst asks for it.
+          const font = /^font-files: (.+)$/m.exec(line.includes("yaml(") ? held : "")?.[1];
+          if (font !== undefined) {
+            const beside = `${path.slice(0, path.lastIndexOf("/"))}/${font}`;
+            if (!this.files.has(beside)) {
+              missing.push(beside);
+              return null;
+            }
+            given.push(beside);
+          }
           return line.startsWith("#include") ? read(held) : `[${held}]`;
         })
         .reduce<string | null>(
@@ -564,6 +582,98 @@ describe("a paper with a settings file, set by the template (release 0.4, step 2
     // the app's.
     expect(live.files).toEqual([SETTINGS]);
     expect(live.given).toEqual([SETTINGS]);
+  });
+
+  it("says of a name the template does not read that it is not read, at its line, with the nearest name to put in its place (release 0.4.1, step 12)", async () => {
+    const module = new Stand();
+    const live = new Live(module, project({}).read, MAIN, clock(), {
+      path: SETTINGS,
+      text: "title: A\nrunning-hed: Short\ndigits: 3\nauthor:\n  - name: A\n    emial: a@b.org\n",
+    });
+    const outcome = await live.set("Text.\n");
+    // Typst set the paper: these are warnings of Zemp Lite's own.
+    expect(outcome.ok).toBe(true);
+    expect(outcome.said.map((one) => [one.severity, one.file, one.line, one.message])).toEqual([
+      [
+        "warning",
+        SETTINGS,
+        2,
+        "`running-hed` is not a setting of the Article template. The nearest is `running-head`.",
+      ],
+      [
+        "warning",
+        SETTINGS,
+        3,
+        "`digits` is a setting of a later release. This one does not read it yet.",
+      ],
+      ["warning", SETTINGS, 6, "`emial` is not a setting an author holds. The nearest is `email`."],
+    ]);
+    expect(outcome.said.map((one) => one.mend)).toEqual([
+      { was: "running-hed", now: "running-head", as: "setting" },
+      undefined,
+      { was: "emial", now: "email", as: "setting" },
+    ]);
+    // Put right, nothing is said.
+    live.typed(SETTINGS, "title: A\nrunning-head: Short\n");
+    expect((await live.set("Text.\n")).said).toEqual([]);
+  });
+
+  it("gives Typst a font file of the project's own that the settings name, as a font of this paper alone (release 0.4.1, step 12)", async () => {
+    const module = new Stand();
+    const files = project({ "paper/fonts/Mine.otf": "the bytes of a font" });
+    const live = new Live(module, files.read, MAIN, clock(), {
+      path: SETTINGS,
+      text: "title: A\nfont-files: fonts/Mine.otf\n",
+    });
+    const outcome = await live.set("Text.\n");
+    expect(outcome.ok).toBe(true);
+    expect(outcome.said).toEqual([]);
+    // Typst asked for the file, since the template reads it: it is read from the project,
+    // given as a font of the paper's own and as the file, and the paper set again.
+    expect(module.asked.slice(module.asked.indexOf("set"))).toEqual([
+      "set",
+      "font of the project the bytes of a font",
+      "bytes paper/fonts/Mine.otf",
+      "set",
+      "outline",
+    ]);
+    expect(live.files).toEqual(["paper/fonts/Mine.otf", SETTINGS]);
+    // Set again as it stands: the font is not given again.
+    module.asked.length = 0;
+    await live.set("Text, again.\n");
+    expect(module.asked).toEqual(["text paper/paper.typ", "set", "outline"]);
+    // The settings no longer name the file: the paper is opened afresh, so that the face is
+    // no longer among Typst's, and is set again from what its files now say.
+    module.asked.length = 0;
+    live.typed(SETTINGS, "title: A\n");
+    const without = await live.set("Text, again.\n");
+    expect(without.ok).toBe(true);
+    expect(module.asked).toEqual([
+      "text paper/paper.typ",
+      `text ${SETTINGS}`,
+      "set",
+      `open ${template.MAIN}`,
+      `text ${template.MAIN}`,
+      `text ${template.ARTICLE}`,
+      `text ${template.LIST}`,
+      "today",
+      "text paper/paper.typ",
+      `text ${SETTINGS}`,
+      "set",
+      "outline",
+    ]);
+    expect(module.asked.some((one) => one.startsWith("font"))).toBe(false);
+    expect(live.files).toEqual([SETTINGS]);
+    // Named again, it is given again.
+    module.asked.length = 0;
+    live.typed(SETTINGS, "title: A\nfont-files: fonts/Mine.otf\n");
+    await live.set("Text, again.\n");
+    expect(module.asked).toContain("font of the project the bytes of a font");
+    // A font file the project does not hold: Typst's words stand, and the file is named.
+    live.typed(SETTINGS, "title: A\nfont-files: fonts/Other.otf\n");
+    const lacking = await live.set("Text, again.\n");
+    expect(lacking.ok).toBe(false);
+    expect(lacking.absent).toEqual(["paper/fonts/Other.otf"]);
   });
 
   it("is set from the settings as the window holds them, given again only when they change", async () => {

@@ -1,46 +1,270 @@
 {
+  "sections": ["Document", "Template and page", "Fonts", "References", "Outputs"],
   "settings": [
-    { "name": "title", "kind": "text" },
-    { "name": "subtitle", "kind": "text" },
-    { "name": "running-head", "kind": "text" },
+    {
+      "name": "title",
+      "kind": "text",
+      "written": true,
+      "section": "Document",
+      "first": ["title: A title"]
+    },
+    {
+      "name": "subtitle",
+      "kind": "text",
+      "section": "Document",
+      "first": ["subtitle: A second line under the title"]
+    },
+    {
+      "name": "running-head",
+      "kind": "text",
+      "section": "Document",
+      "first": ["running-head: A short title"],
+      "note": "at the head of later pages"
+    },
     {
       "name": "author",
       "kind": "authors",
-      "holds": ["name", "affiliation", "email", "orcid", "corresponding"]
+      "holds": ["name", "affiliation", "email", "orcid", "corresponding"],
+      "section": "Document",
+      "first": [
+        "author:",
+        "  - name: A. Researcher",
+        "    affiliation: Department of Economics",
+        "    email: a.researcher@example.org",
+        "    orcid: 0000-0002-1825-0097",
+        "    corresponding: true"
+      ]
     },
-    { "name": "date", "kind": "text" },
-    { "name": "abstract", "kind": "text" },
-    { "name": "keywords", "kind": "list" },
-    { "name": "lang", "kind": "language", "default": "en-GB" },
-    { "name": "template", "kind": "choice", "values": ["article"], "default": "article" },
+    {
+      "name": "date",
+      "kind": "text",
+      "section": "Document",
+      "first": ["date: today"],
+      "note": "or a date as you write it"
+    },
+    {
+      "name": "abstract",
+      "kind": "text",
+      "section": "Document",
+      "first": ["abstract: |", "  What the paper asks, and what it finds, in a few sentences."]
+    },
+    {
+      "name": "keywords",
+      "kind": "list",
+      "section": "Document",
+      "first": ["keywords: [first keyword, second keyword]"]
+    },
+    {
+      "name": "lang",
+      "kind": "language",
+      "default": "en-GB",
+      "section": "Document",
+      "first": ["lang: en-GB"],
+      "note": "or en-US, de, fr and others"
+    },
+    {
+      "name": "template",
+      "kind": "choice",
+      "values": ["article"],
+      "default": "article",
+      "written": true,
+      "section": "Template and page",
+      "first": ["template: article"]
+    },
     {
       "name": "paper",
       "kind": "choice",
       "values": ["a4", "us-letter"],
       "default": "a4",
-      "also": { "letter": "us-letter" }
+      "also": {
+        "letter": "us-letter"
+      },
+      "written": true,
+      "section": "Template and page",
+      "first": ["paper: a4"]
     },
-    { "name": "margin", "kind": "margins", "holds": ["top", "bottom", "sides"] },
-    { "name": "columns", "kind": "choice", "values": ["1", "2"], "default": "1" },
+    {
+      "name": "margin",
+      "kind": "margins",
+      "holds": ["top", "bottom", "sides"],
+      "section": "Template and page",
+      "first": ["margin: {top: 2.5cm, bottom: 3cm, sides: 2.5cm}"],
+      "note": "in cm, mm, in or pt"
+    },
+    {
+      "name": "columns",
+      "kind": "choice",
+      "values": ["1", "2"],
+      "default": "1",
+      "section": "Template and page",
+      "first": ["columns: 1"]
+    },
     {
       "name": "line-spacing",
       "kind": "choice",
       "values": ["single", "one-and-a-half", "double"],
-      "default": "single"
+      "default": "single",
+      "section": "Template and page",
+      "first": ["line-spacing: single"]
     },
-    { "name": "indent", "kind": "flag", "default": false },
+    {
+      "name": "indent",
+      "kind": "flag",
+      "default": false,
+      "section": "Template and page",
+      "first": ["indent: false"],
+      "note": "first lines set in"
+    },
     {
       "name": "page-numbers",
       "kind": "choice",
       "values": ["foot-centre", "foot-right", "none"],
       "default": "foot-centre",
-      "also": { "foot-center": "foot-centre" }
+      "also": {
+        "foot-center": "foot-centre"
+      },
+      "section": "Template and page",
+      "first": ["page-numbers: foot-centre"]
     },
-    { "name": "title-page", "kind": "flag", "default": false },
-    { "name": "line-numbers", "kind": "flag", "default": false },
-    { "name": "anonymous", "kind": "flag", "default": false },
-    { "name": "font", "kind": "text", "default": "Libertinus Serif" },
-    { "name": "bibliography", "kind": "files" },
-    { "name": "citation-style", "kind": "text", "default": "chicago-author-date" }
+    {
+      "name": "title-page",
+      "kind": "flag",
+      "default": false,
+      "section": "Template and page",
+      "first": ["title-page: false"],
+      "note": "its own title page"
+    },
+    {
+      "name": "line-numbers",
+      "kind": "flag",
+      "default": false,
+      "section": "Template and page",
+      "first": ["line-numbers: false"],
+      "note": "for review"
+    },
+    {
+      "name": "anonymous",
+      "kind": "flag",
+      "default": false,
+      "section": "Template and page",
+      "first": ["anonymous: false"],
+      "note": "hides the authors"
+    },
+    {
+      "name": "font",
+      "kind": "text",
+      "default": "Libertinus Serif",
+      "section": "Fonts",
+      "first": ["font: Libertinus Serif"],
+      "note": "the body text"
+    },
+    {
+      "name": "heading-font",
+      "kind": "text",
+      "section": "Fonts",
+      "first": ["heading-font: Libertinus Serif"],
+      "note": "the headings and the title"
+    },
+    {
+      "name": "math-font",
+      "kind": "text",
+      "default": "Libertinus Math",
+      "section": "Fonts",
+      "first": ["math-font: Libertinus Math"]
+    },
+    {
+      "name": "code-font",
+      "kind": "text",
+      "default": "DejaVu Sans Mono",
+      "section": "Fonts",
+      "first": ["code-font: DejaVu Sans Mono"]
+    },
+    {
+      "name": "font-size",
+      "kind": "choice",
+      "values": ["10pt", "11pt", "12pt"],
+      "default": "11pt",
+      "section": "Fonts",
+      "first": ["font-size: 11pt"]
+    },
+    {
+      "name": "font-files",
+      "kind": "files",
+      "section": "Fonts",
+      "first": ["font-files: [fonts/EBGaramond.otf]"],
+      "note": "fonts of the project's own"
+    },
+    {
+      "name": "bibliography",
+      "kind": "files",
+      "section": "References",
+      "first": ["bibliography: ../refs.bib"],
+      "note": "one file, or a list of files"
+    },
+    {
+      "name": "citation-style",
+      "kind": "text",
+      "default": "chicago-author-date",
+      "section": "References",
+      "first": ["citation-style: chicago-author-date"],
+      "note": "or apa, ieee, or a .csl file"
+    },
+    {
+      "name": "doi-links",
+      "kind": "flag",
+      "default": true,
+      "section": "References",
+      "first": ["doi-links: true"],
+      "note": "a DOI is a link"
+    },
+    {
+      "name": "pdf-standard",
+      "kind": "choice",
+      "values": ["none", "a-2b"],
+      "default": "none",
+      "section": "Outputs",
+      "first": ["pdf-standard: none"],
+      "note": "a-2b is PDF/A"
+    },
+    {
+      "name": "tagged-pdf",
+      "kind": "flag",
+      "default": true,
+      "section": "Outputs",
+      "first": ["tagged-pdf: true"],
+      "note": "for screen readers"
+    }
+  ],
+  "later": [
+    "digits",
+    "p-values",
+    "leading-zero",
+    "thousands",
+    "decimal-mark",
+    "minus",
+    "under-estimate",
+    "stars",
+    "table-notes",
+    "table-style",
+    "decimal-align",
+    "column-numbers",
+    "table-caption",
+    "table-font-size",
+    "figure-width",
+    "figure-shape",
+    "figure-theme",
+    "greyscale",
+    "plots-in-body-font",
+    "resolution",
+    "alt-text",
+    "cite-methods",
+    "cite-software",
+    "format",
+    "slide-shape",
+    "output-folder",
+    "uses",
+    "chunks",
+    "params",
+    "seed"
   ]
 }

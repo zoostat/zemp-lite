@@ -13,6 +13,7 @@
 import article from "../../paper/templates/article.typ?raw";
 import list from "../../paper/templates/article.json?raw";
 import type { Said } from "./messages";
+import { nearest } from "./references";
 
 /** The folder of the app's own Typst files, as Typst sees it: no file of a project is in it. */
 export const OWN = ".zemp/typst";
@@ -32,7 +33,7 @@ export const LIST = `${OWN}/article.json`;
 export const LIST_TEXT: string = list;
 
 /** A setting of the list: its name, its kind, and what its kind needs. */
-export interface Setting {
+export interface Listed {
   name: string;
   /**
    * `text` is a line of text; `choice` one of `values`; `flag` is `true` or `false`;
@@ -48,10 +49,26 @@ export interface Setting {
   also?: Record<string, string>;
   /** The settings written under this one. */
   holds?: string[];
+  /** The part of a new paper's settings file it is listed in. */
+  section: string;
+  /** The lines that write it in a new paper's settings file, the first begun with its name. */
+  first: string[];
+  /** What a new paper's settings file says of it, after its values. */
+  note?: string;
+  /** Whether a new paper's settings file writes it, where the others are lines not yet read. */
+  written?: boolean;
 }
 
+const read = JSON.parse(list) as { sections: string[]; settings: Listed[]; later: string[] };
 /** The settings the template reads, in the order of #401's table. */
-export const SETTINGS: readonly Setting[] = (JSON.parse(list) as { settings: Setting[] }).settings;
+export const SETTINGS: readonly Listed[] = read.settings;
+/** The parts of a new paper's settings file, in their order. */
+export const SECTIONS: readonly string[] = read.sections;
+/**
+ * The settings #401 names that no release reads yet: a paper that writes one is told that it
+ * comes later, not that the name is unknown.
+ */
+export const LATER: readonly string[] = read.later;
 
 /** Whether a path is a settings file by its name: YAML. */
 export const isYaml = (path: string): boolean => /\.ya?ml$/i.test(path);
@@ -103,35 +120,73 @@ function yamlText(text: string): string {
   return /^[\w][\w .,()'-]*$/.test(text) && !/\s$/.test(text) ? text : JSON.stringify(text);
 }
 
+/** The column a line's note begins at in a new paper's settings file, where the line is shorter. */
+const NOTES_AT = 37;
+/** The width of a heading of the file, with its rule. */
+const RULED = 60;
+
 /**
- * What a new paper's settings file holds: its title, from its name; the other settings as
- * lines to be uncommented, so that the file shows what may be written and the page shows
- * nothing its writer did not write; and the template and the paper, each the template's own.
+ * What a new paper's settings file says after a setting's line: its values where it is one
+ * of a few (`a4 | us-letter`, `true | false`), then the list's own words of it. `null` for a
+ * setting that needs none.
+ */
+export function noteOf(one: Listed): string | null {
+  const values =
+    one.kind === "choice" && (one.values?.length ?? 0) > 1
+      ? (one.values ?? []).join(" | ")
+      : one.kind === "flag"
+        ? "true | false"
+        : null;
+  if (values === null) return one.note ?? null;
+  return one.note === undefined ? values : `${values}: ${one.note}`;
+}
+
+/**
+ * A setting's lines in a new paper's settings file: begun with `# ` where the setting is not
+ * written, and its note after the first, where that is one line. The notes begin at one
+ * column, whether their line is read or not.
+ */
+function linesOf(one: Listed, lines: readonly string[]): string[] {
+  const begun = lines.map((line) => (one.written === true ? line : `# ${line}`));
+  const note = noteOf(one);
+  // A setting of several lines has no note: one after `abstract: |` would be the abstract's.
+  if (note === null || begun.length > 1) return begun;
+  const [line = ""] = begun;
+  return [`${line.padEnd(NOTES_AT)}  # ${note}`];
+}
+
+/**
+ * What a new paper's settings file holds (release 0.4.1, step 12; open decision #401): every
+ * setting the template reads, in the order and under the headings of the list
+ * (`article.json`), each with its values in a note. Its title, from its name, its template
+ * and its paper are written; every other setting is a line to be uncommented, so that the
+ * file shows what may be written and the page shows nothing its writer did not write. It is
+ * made from the list the template reads, so the two cannot differ.
  */
 export function firstSettings(file: string): string {
   const paper = file.replace(/\.yml$/i, ".typ");
-  return [
-    `# The settings of the paper beside this file, ${paper}. Typst reads them as you type,`,
-    "# and a setting left out takes the Article template's. A line begun with # is not read:",
-    "# take the # and the space after it away to use the line.",
-    `title: ${yamlText(titled(file))}`,
-    "# author:",
-    "#   - name: A. Researcher",
-    "#     affiliation: Department of Economics",
-    "# date: today",
-    "# abstract: |",
-    "#   What the paper asks, and what it finds, in a few sentences.",
-    "# keywords: [first keyword, second keyword]",
-    "",
-    "template: article",
-    "paper: a4          # or us-letter",
-    "",
-    "# The works the paper cites, as @key in its writing, are listed at its end from a file",
-    "# of references, found from this file's folder:",
-    `# bibliography: ${REFERENCES}`,
-    "# citation-style: chicago-author-date",
-    "",
-  ].join("\n");
+  const out = [
+    `# The settings of the paper beside this file, ${paper}.`,
+    "# Typst reads them as you type, and a setting left out takes the Article",
+    "# template's. A line begun with # is not read: take the # and the space",
+    "# after it away to use the line.",
+  ];
+  for (const section of SECTIONS) {
+    out.push("", `# ── ${section} `.padEnd(RULED, "─"));
+    if (section === "References") {
+      out.push(
+        "# The works the paper cites, as @key in its writing, are listed at its",
+        "# end from a file of references, found from this file's folder.",
+      );
+    }
+    for (const one of SETTINGS.filter((each) => each.section === section)) {
+      out.push(
+        ...linesOf(one, one.name === "title" ? [`title: ${yamlText(titled(file))}`] : one.first),
+      );
+    }
+  }
+  out.push("");
+  return out.join("\n");
 }
 
 /**
@@ -201,6 +256,120 @@ export function settingLine(text: string, name: string, value?: string): number 
   return found === undefined ? null : found.index + 1;
 }
 
+/** A name written in a settings file that the template does not read. */
+export interface Unread {
+  /** The name as it is written. */
+  name: string;
+  /** Its line, from 1. */
+  line: number;
+  /** The setting it is written under (`author`), or `null` for one of the file itself. */
+  under: string | null;
+  /** The nearest name the template reads there, or `null` where none is near. */
+  near: string | null;
+  /** Whether it is a setting #401 names that no release reads yet. */
+  later: boolean;
+}
+
+/**
+ * The names a settings file writes that the template does not read (release 0.4.1, step 12;
+ * open decision #401): a setting of the file itself that is not in the list, and what is
+ * written under `author` that an author does not hold. Each with the nearest name the list
+ * has, where one is near. A line that is not read (`# ...`), the lines of a text of several
+ * lines, and what stands between braces are passed over: what a margin holds is the
+ * template's to refuse.
+ */
+export function unread(text: string): Unread[] {
+  const found: Unread[] = [];
+  const names = SETTINGS.map((one) => one.name);
+  let under: Listed | null = null;
+  text.split("\n").forEach((line, index) => {
+    if (/^\s*(#.*)?$/.test(line)) return;
+    const own = /^([A-Za-z][\w-]*)\s*:/.exec(line)?.[1];
+    if (own !== undefined) {
+      under = SETTINGS.find((one) => one.name === own) ?? null;
+      if (under !== null) return;
+      found.push({
+        name: own,
+        line: index + 1,
+        under: null,
+        near: nearest(own, names),
+        later: LATER.includes(own),
+      });
+      return;
+    }
+    // What is written under an author: each name is one an author holds.
+    if (under?.kind !== "authors") return;
+    const held = /^\s*(?:-\s+)?([A-Za-z][\w-]*)\s*:/.exec(line)?.[1];
+    const holds = under.holds ?? [];
+    if (held === undefined || holds.includes(held)) return;
+    found.push({
+      name: held,
+      line: index + 1,
+      under: under.name,
+      near: nearest(held, holds),
+      later: false,
+    });
+  });
+  return found;
+}
+
+/**
+ * What Zemp Lite says of each such name, at its line of the settings file: a warning, since
+ * Typst sets the paper without it, with the nearest name to be put in its place by one press.
+ */
+export function unreadSaid(settings: string, text: string | null): Said[] {
+  if (text === null) return [];
+  return unread(text).map((one) => {
+    const where = one.under === null ? "of the Article template" : `an ${one.under} holds`;
+    const message = one.later
+      ? `\`${one.name}\` is a setting of a later release. This one does not read it yet.`
+      : one.near === null
+        ? `\`${one.name}\` is not a setting ${where}. It is not read.`
+        : `\`${one.name}\` is not a setting ${where}. The nearest is \`${one.near}\`.`;
+    return {
+      severity: "warning",
+      message,
+      file: settings,
+      line: one.line,
+      column: 1,
+      end_line: one.line,
+      end_column: 1,
+      from: null,
+      to: null,
+      hints: [],
+      ...(one.later ? {} : { mend: { was: one.name, now: one.near, as: "setting" as const } }),
+    };
+  });
+}
+
+/** The faces Zemp Lite carries for a paper (`paper/fonts`), as a setting names them. */
+export const CARRIED: readonly string[] = [
+  "Libertinus Serif",
+  "Libertinus Math",
+  "DejaVu Sans Mono",
+];
+
+/** A font file, by its name: a face or a collection of faces. */
+export const isFont = (path: string): boolean => /\.(otf|ttf|ttc|otc)$/i.test(path);
+
+/**
+ * The setting of a settings file that names a face, capitals apart (Typst says a face in
+ * small letters): its name, and the face as it is written there. `null` where none does.
+ */
+function facedBy(text: string | null, face: string): { name: string; written: string } | null {
+  if (text === null) return null;
+  for (const line of text.split("\n")) {
+    const found = /^(font|heading-font|math-font|code-font):\s*(.*)$/.exec(line);
+    if (found === null) continue;
+    const written = (found[2] ?? "")
+      .replace(/\s+#.*$/, "")
+      .trim()
+      .replace(/^(["'])(.*)\1$/, "$2");
+    if (written.toLowerCase() === face.toLowerCase()) return { name: found[1] ?? "font", written };
+  }
+  return null;
+}
+
 /** A language as a settings file names it: `en-GB`, `en-US`, `de`. */
 export interface Language {
   /** Its letters, small: `en`. */
@@ -240,15 +409,22 @@ export function languageOf(text: string | null): Language | null {
  * is said of that setting, with the setting's name before it.
  */
 export function placed(said: readonly Said[], settings: string, text: string | null): Said[] {
-  return said.map((one) => {
+  const moved = said.map((one) => {
     if (one.file === null || !isOwn(one.file)) return one;
     const own = one.message.replace(/^assertion failed: /, "");
     // Where Typst reads a setting at a line of the template (a file of references it cannot
     // find, a citation style it does not know), its words are of that setting.
     const read = one.file === ARTICLE ? settingAt(one.line) : null;
-    const message = read === null ? own : `${read}: ${own}`;
-    // A face the browser was not given is Typst's own warning, of the setting `font`.
-    const name = /^unknown font family/.test(message) ? "font" : /^([a-z-]+): /.exec(message)?.[1];
+    const typst = read === null ? own : `${read}: ${own}`;
+    // A face the browser was not given is Typst's own warning. It is said plainly, of the
+    // setting that names the face: `font`, or one of the three beside it.
+    const face = /^unknown font family: (.+)$/.exec(typst)?.[1];
+    const naming = face === undefined ? null : facedBy(text, face);
+    const message =
+      face === undefined
+        ? typst
+        : `${naming?.name ?? "font"}: Zemp Lite has no face named \`${naming?.written ?? face}\`, and no file of \`font-files\` gives one. Its faces are ${CARRIED.slice(0, -1).join(", ")} and ${CARRIED.at(-1) ?? ""}.`;
+    const name = /^([a-z-]+): /.exec(message)?.[1];
     // Where the template names what was written (an author's ORCID iD), the line is the one
     // that holds it.
     const written = /^[a-z-]+: `([^`]+)` /.exec(message)?.[1];
@@ -265,4 +441,17 @@ export function placed(said: readonly Said[], settings: string, text: string | n
       to: null,
     };
   });
+  // Typst says a face it does not have once for each place the template uses it (a heading,
+  // the title): of the settings file that is one thing, said once.
+  return moved.filter(
+    (one, index) =>
+      one.file !== settings ||
+      moved.findIndex(
+        (other) =>
+          other.file === one.file &&
+          other.line === one.line &&
+          other.severity === one.severity &&
+          other.message === one.message,
+      ) === index,
+  );
 }

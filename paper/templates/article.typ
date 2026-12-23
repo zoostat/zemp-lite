@@ -156,6 +156,20 @@
   listed.map(one => found(folder, one.trim()))
 }
 
+/// The font files the settings name: one file, or a list of them.
+#let fonts(settings, folder) = {
+  let value = settings.at("font-files", default: none)
+  if value == none { return () }
+  let listed = if type(value) == array { value } else { (value,) }
+  for one in listed {
+    assert(
+      type(one) == str and one.trim().match(regex("(?i)\\.(otf|ttf|ttc|otc)$")) != none,
+      message: "font-files: this setting names a font file of the project, as `fonts/Inter.otf`, or a list of such files",
+    )
+  }
+  listed.map(one => found(folder, one.trim()))
+}
+
 /// The paper, set as an article from its settings. `folder` is the folder the settings file
 /// stands in, from the project's root (`/paper`): the files it names are found from there.
 #let article(settings, folder: "", body) = {
@@ -218,6 +232,24 @@
   let running = words(settings, "running-head")
   let face = words(settings, "font")
   let face = if face == none { "Libertinus Serif" } else { face }
+  // The faces of the headings, the mathematics and the code, and the size of the letters.
+  let heading-face = words(settings, "heading-font")
+  let math-face = words(settings, "math-font")
+  let math-face = if math-face == none { "Libertinus Math" } else { math-face }
+  let code-face = words(settings, "code-font")
+  let size = choice(settings, "font-size")
+  // Every size of the template, and every space between its parts, is that of 11 points
+  // times this: at 11 points it is 1, and the paper is set as it was before the setting.
+  let scale = (("10pt": 10, "11pt": 11, "12pt": 12).at(size)) / 11
+  let linked = flag(settings, "doi-links")
+  // The PDF: the standard it is to meet, and whether it is tagged for a reader's software.
+  let standard = choice(settings, "pdf-standard")
+  let tagged = flag(settings, "tagged-pdf")
+  // The fonts of the project's own: each file is read, so that Typst asks for it and says
+  // where one is not there. Zemp Lite gives Typst the faces they hold.
+  for one in fonts(settings, folder) {
+    let _ = read(one, encoding: none) // @setting font-files
+  }
 
   let title = words(settings, "title")
   let subtitle = words(settings, "subtitle")
@@ -239,6 +271,10 @@
   let style = if style.ends-with(".csl") { found(folder, style) } else { style }
 
   set document(title: title, author: people.map(one => one.name), keywords: terms)
+  // What the PDF is to be, for Zemp Lite to read where it writes the file.
+  if standard != "none" or not tagged {
+    [#metadata((standard: standard, tagged: tagged)) <zemp-pdf>]
+  }
   let sheet = (paper: paper, margin: margins, numbering: "1")
   if numbers == "none" { sheet.numbering = none }
   if numbers == "foot-right" { sheet.insert("number-align", right) }
@@ -246,23 +282,27 @@
   if running != none {
     // The running head: at the head of every page after the first, at its right.
     sheet.insert("header", context if here().page() > 1 {
-      align(right, text(size: 9pt)[#running])
+      align(right, text(size: 9pt * scale)[#running])
     })
   }
   set page(..sheet)
-  set text(font: face, size: 11pt)
+  set text(font: face, size: 11pt * scale)
   set text(lang: tongue.lang, region: tongue.region) if tongue != none
   set par(justify: true)
   // Mathematics in the face Zemp Lite carries for it.
-  show math.equation: set text(font: "Libertinus Math")
+  show math.equation: set text(font: math-face)
+  // Code in the face the settings name; in Typst's own, which Zemp Lite carries, where they
+  // name none.
+  show raw: set text(font: code-face) if code-face != none
 
   // Headings: bold, with no numbers, in the sizes of the class.
   set heading(numbering: none)
-  show heading: set text(weight: "bold", size: 11pt)
-  show heading: set block(above: 15pt, below: 8pt)
-  show heading.where(level: 1): set text(size: 14.4pt)
-  show heading.where(level: 1): set block(above: 18pt, below: 11pt)
-  show heading.where(level: 2): set text(size: 12pt)
+  show heading: set text(weight: "bold", size: 11pt * scale)
+  show heading: set text(font: heading-face) if heading-face != none
+  show heading: set block(above: 15pt * scale, below: 8pt * scale)
+  show heading.where(level: 1): set text(size: 14.4pt * scale)
+  show heading.where(level: 1): set block(above: 18pt * scale, below: 11pt * scale)
+  show heading.where(level: 2): set text(size: 12pt * scale)
 
   // A table's caption above it; a figure's stays below.
   show figure.where(kind: table): set figure.caption(position: top)
@@ -275,29 +315,31 @@
     if title != none or people.len() > 0 or date != none {
       align(center, {
         if title != none {
-          block(below: 14pt, text(size: 20.74pt, weight: "bold")[#title])
+          // The title is in the face of the headings.
+          let faced = if heading-face == none { (:) } else { (font: heading-face) }
+          block(below: 14pt * scale, text(size: 20.74pt * scale, weight: "bold", ..faced)[#title])
         }
         if subtitle != none {
-          block(below: 14pt, text(size: 14.4pt)[#subtitle])
+          block(below: 14pt * scale, text(size: 14.4pt * scale)[#subtitle])
         }
         if people.len() > 0 {
-          block(above: 16pt, below: 14pt, grid(
+          block(above: 16pt * scale, below: 14pt * scale, grid(
             columns: calc.min(people.len(), 3),
-            column-gutter: 28pt,
-            row-gutter: 14pt,
+            column-gutter: 28pt * scale,
+            row-gutter: 14pt * scale,
             ..people.map(one => {
-              text(size: 14.4pt)[#one.name]
+              text(size: 14.4pt * scale)[#one.name]
               if one.affiliation != none {
                 linebreak()
                 [#one.affiliation]
               }
               if one.email != none {
                 linebreak()
-                text(size: 10pt)[#one.email]
+                text(size: 10pt * scale)[#one.email]
               }
               if one.orcid != none {
                 linebreak()
-                text(size: 10pt, link("https://orcid.org/" + one.orcid)[ORCID #one.orcid])
+                text(size: 10pt * scale, link("https://orcid.org/" + one.orcid)[ORCID #one.orcid])
               }
             }),
           ))
@@ -307,17 +349,17 @@
           let named = corresponding
             .map(one => if one.email == none { one.name } else { one.name + ", " + one.email })
             .join("; ")
-          block(above: 14pt, below: 14pt, text(size: 10pt)[#said.correspondence #named])
+          block(above: 14pt * scale, below: 14pt * scale, text(size: 10pt * scale)[#said.correspondence #named])
         }
         if date != none {
-          block(above: 14pt, text(size: 14.4pt)[#date])
+          block(above: 14pt * scale, text(size: 14.4pt * scale)[#date])
         }
       })
-      v(10pt)
+      v(10pt * scale)
     }
     if abstract != none {
       block(width: 100%, inset: (x: 2em), {
-        set text(size: 10pt)
+        set text(size: 10pt * scale)
         align(center, strong[#said.abstract])
         // An empty line parts two paragraphs; the lines of one are run together.
         abstract
@@ -329,10 +371,10 @@
     }
     if terms.len() > 0 {
       let joined = terms.join(", ")
-      block(width: 100%, inset: (x: 2em), text(size: 10pt)[#emph(said.keywords) #joined])
+      block(width: 100%, inset: (x: 2em), text(size: 10pt * scale)[#emph(said.keywords) #joined])
     }
     if abstract != none or terms.len() > 0 {
-      v(8pt)
+      v(8pt * scale)
     }
   }
   let headed = title != none or people.len() > 0 or date != none or abstract != none or terms.len() > 0
@@ -343,7 +385,7 @@
     counter(page).update(1)
   } else if headed and columns == "2" {
     // Across both columns, at the head of the first page.
-    place(top, float: true, scope: "parent", clearance: 14pt, block(width: 100%, head))
+    place(top, float: true, scope: "parent", clearance: 14pt * scale, block(width: 100%, head))
   } else {
     head
   }
@@ -363,6 +405,11 @@
   if works.len() > 0 {
     // Where the paper cites nothing no list is set, nor the heading of an empty one.
     show bibliography: it => context if query(cite).len() == 0 { none } else { it }
+    // A work's DOI is a link in the list, unless the settings say it is not to be.
+    show bibliography: it => if linked { it } else {
+      show link: one => one.body
+      it
+    }
     bibliography(
       works, // @setting bibliography
       style: style, // @setting citation-style

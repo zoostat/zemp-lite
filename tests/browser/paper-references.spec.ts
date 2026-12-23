@@ -7,7 +7,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { expect, test, openFiles, closeFiles } from "./support";
+import { expect, test, openFiles, closeFiles, wholePaperText } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 const SET = /^Typst 0\.15\.1 · set in \d+ ms$/;
@@ -117,9 +117,9 @@ test("a file of references the settings name is made by one press and typed in b
   // A new paper's settings say how a file of references is named, on lines not yet read;
   // with none named, the paper has no References to show.
   await press(shows(page, "Settings"));
-  expect(await shownText(page)).toContain(
-    "\n# bibliography: ../refs.bib\n# citation-style: chicago-author-date\n",
-  );
+  const first = await wholePaperText(page);
+  expect(first).toContain("\n# bibliography: ../refs.bib ");
+  expect(first).toContain("\n# citation-style: chicago-author-date ");
   await expect(shows(page, "References")).toHaveCount(0);
   // Named, and not in the project: said in the page's pane, with the offer to make it.
   await type(page, press, "Settings", "title: Wages\nbibliography: ../refs.bib\n");

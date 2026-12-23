@@ -7,7 +7,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { expect, test, openFiles, closeFiles } from "./support";
+import { expect, test, openFiles, closeFiles, wholePaperText } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 const SET = /^Typst 0\.15\.1 · set in \d+ ms$/;
@@ -144,9 +144,11 @@ test("a new paper has its settings file beside it; a title and the paper changed
   expect(await shownText(page)).toBe("= Introduction\n\n");
   await press(shows(page, "Settings"));
   await expect(settings(page)).toBeVisible();
-  const first = await shownText(page);
+  const first = await wholePaperText(page);
   expect(first).toContain("\ntitle: Returns to schooling\n");
-  expect(first).toContain("\ntemplate: article\npaper: a4          # or us-letter\n");
+  expect(first).toContain(
+    "\ntemplate: article\npaper: a4                              # a4 | us-letter\n",
+  );
   // The page is A4, one page, and its PDF bears the title.
   await expect(page.getByTestId("paper-pages")).toHaveText("1 page");
   expect(await shape(page)).toBeCloseTo(A4, 2);

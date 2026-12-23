@@ -21,6 +21,11 @@ import {
 export interface Mend {
   was: string;
   now: string | null;
+  /**
+   * `"setting"` for the name of a setting at the beginning of its line of a settings file
+   * (release 0.4.1, step 12). Absent for a name the writing cites or refers to.
+   */
+  as?: "setting";
 }
 
 /** One thing said of a line, counted from 1. */
@@ -41,7 +46,17 @@ const escaped = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, "\
  * `<` and `>` (`#cite(<card1999>)`), and no part of a longer name. Each as the place of the
  * name itself in the line, from 0.
  */
-export function namedIn(line: string, name: string): { from: number; to: number }[] {
+export function namedIn(
+  line: string,
+  name: string,
+  as?: "setting",
+): { from: number; to: number }[] {
+  if (as === "setting") {
+    // A setting's name: at the beginning of its line, after the dash of a list where it is
+    // the first of an author's, and before its colon.
+    const before = new RegExp(`^(\\s*(?:-\\s+)?)${escaped(name)}(?=\\s*:)`).exec(line)?.[1];
+    return before === undefined ? [] : [{ from: before.length, to: before.length + name.length }];
+  }
   const part = "[A-Za-z0-9_-]";
   const found: { from: number; to: number }[] = [];
   const shapes = [
@@ -61,7 +76,7 @@ function mendAt(view: EditorView, at: number, mend: Mend): boolean {
   if (mend.now === null) return false;
   const now = mend.now;
   const line = view.state.doc.lineAt(Math.min(Math.max(at, 0), view.state.doc.length));
-  const places = namedIn(line.text, mend.was);
+  const places = namedIn(line.text, mend.was, mend.as);
   const first = places[0];
   if (first === undefined) return false;
   view.dispatch({
@@ -92,7 +107,8 @@ class SaidWidget extends WidgetType {
       other.severity === this.severity &&
       other.text === this.text &&
       other.mend?.was === this.mend?.was &&
-      other.mend?.now === this.mend?.now
+      other.mend?.now === this.mend?.now &&
+      other.mend?.as === this.mend?.as
     );
   }
 
@@ -141,7 +157,7 @@ function placed(doc: Text, said: readonly SaidAt[]): DecorationSet {
     .flatMap((one) => [
       ...(one.mend === undefined
         ? []
-        : namedIn(one.at.text, one.mend.was).map((place) =>
+        : namedIn(one.at.text, one.mend.was, one.mend.as).map((place) =>
             unknown.range(one.at.from + place.from, one.at.from + place.to),
           )),
       Decoration.widget({

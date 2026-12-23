@@ -19,9 +19,11 @@ export interface Said {
   /**
    * Added by the interface, not by the worker (release 0.4, step 21): where the thing said is
    * a name the paper cites or refers to that is not there, the name, and the nearest name
-   * there is, which one press puts in its place; `null` where none is near.
+   * there is, which one press puts in its place; `null` where none is near. `as` says that the
+   * name is a setting's, at the beginning of its line of a settings file (release 0.4.1, step
+   * 12), and not a name the writing cites.
    */
-  mend?: { was: string; now: string | null };
+  mend?: { was: string; now: string | null; as?: "setting" };
 }
 
 /** A setting of the paper. */
@@ -119,7 +121,7 @@ export interface Spelt {
 
 /** A message the interface sends. Each carries an `id`, which its answer carries back. */
 export type Request =
-  | { type: "font"; bytes: Uint8Array }
+  | { type: "font"; bytes: Uint8Array; own?: boolean }
   | { type: "open"; main: string }
   | { type: "text"; path: string; text: string }
   | { type: "bytes"; path: string; bytes: Uint8Array }

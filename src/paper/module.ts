@@ -74,13 +74,17 @@ export class PaperModule {
   }
 
   /**
-   * Give a font file: one of the module's own, or one of the project's. The fonts given stay
-   * for every paper opened afterwards. How many faces the file held (none where it is no
-   * font), and every family now there. The bytes are passed to the worker and are no longer
-   * the caller's.
+   * Give a font file: one of the module's own, or one of the project's. The module's own stay
+   * for every paper opened afterwards. One of a project's own (`own`, release 0.4.1, step 12)
+   * is the open paper's alone, and is gone when another paper is opened. How many faces the
+   * file held (none where it is no font), and every family now there. The bytes are passed to
+   * the worker and are no longer the caller's.
    */
-  async font(bytes: Uint8Array): Promise<{ faces: number; families: string[] }> {
-    const read = expect(await this.#ask({ type: "font", bytes }, [bytes.buffer]), "fonted");
+  async font(bytes: Uint8Array, own = false): Promise<{ faces: number; families: string[] }> {
+    const read = expect(
+      await this.#ask(own ? { type: "font", bytes, own } : { type: "font", bytes }, [bytes.buffer]),
+      "fonted",
+    );
     return { faces: read.faces, families: read.families };
   }
 

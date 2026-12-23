@@ -20,13 +20,15 @@ use std::sync::Mutex;
 
 use serde_json::{Value, json};
 use typst::diag::{FileError, FileResult, Severity, SourceDiagnostic};
-use typst::foundations::{Bytes, Datetime, Duration, NativeElement, Smart, StyleChain};
-use typst::introspection::{Introspector, PagedPosition};
+use typst::foundations::{
+    Bytes, Datetime, Duration, Label, NativeElement, Smart, StyleChain, Value as TypstValue,
+};
+use typst::introspection::{Introspector, MetadataElem, PagedPosition};
 use typst::layout::{Abs, Point};
 use typst::model::{FigureElem, FigureKind, HeadingElem, Supplement};
 use typst::syntax::{FileId, RootedPath, Source, VirtualPath, VirtualRoot};
 use typst::text::{Font, FontBook};
-use typst::utils::LazyHash;
+use typst::utils::{LazyHash, PicoStr};
 use typst::{Library, LibraryExt, World, WorldExt};
 use typst_layout::PagedDocument;
 
@@ -40,6 +42,38 @@ pub const TYPST: &str = "0.15.1";
 /// How many settings a thing Typst worked out is kept for without being used again, before
 /// it is dropped: so the memory of a long sitting does not grow with every letter typed.
 const KEPT_FOR: usize = 10;
+
+/// What a paper asks its PDF to be (Zemp Lite 0.4.1, step 12; open decision #401): the
+/// standard Typst is to hold the file to, and whether the file is tagged. The Article
+/// template leaves a note in the document, `metadata` labelled `zemp-pdf` holding `standard`
+/// (`none` or `a-2b`) and `tagged`, where the paper's settings ask for other than Typst's
+/// own: no standard, and tags. A document with no such note is written as Typst writes one.
+/// The standard, whether the file is tagged, and whether it is held to a standard (and so
+/// must name its date). Typst's words where the standard is none it knows.
+fn asked(document: &PagedDocument) -> Result<(typst_pdf::PdfStandards, bool, bool), String> {
+    let plain = || (typst_pdf::PdfStandards::default(), true, false);
+    let Some(label) = Label::new(PicoStr::intern("zemp-pdf")) else {
+        return Ok(plain());
+    };
+    let Ok(note) = document.introspector().query_label(label) else {
+        return Ok(plain());
+    };
+    let Some(TypstValue::Dict(held)) = note
+        .to_packed::<MetadataElem>()
+        .map(|metadata| metadata.value.clone())
+    else {
+        return Ok(plain());
+    };
+    let tagged = !matches!(held.get("tagged"), Ok(TypstValue::Bool(false)));
+    match held.get("standard") {
+        Ok(TypstValue::Str(name)) if name.as_str() == "a-2b" => {
+            let standards = typst_pdf::PdfStandards::new(&[typst_pdf::PdfStandard::A_2b])
+                .map_err(|error| error.message().to_string())?;
+            Ok((standards, tagged, true))
+        }
+        _ => Ok((typst_pdf::PdfStandards::default(), tagged, false)),
+    }
+}
 
 /// The file of a path of the project, as Typst names files; `None` for a path that is none
 /// (one that would leave the project).
@@ -386,9 +420,12 @@ impl Paper {
 
     /// The PDF of the last document that set, as Typst writes it: its creator and its
     /// identifier are Typst's own, so that the file is the desktop Typst's for the same paper,
-    /// fonts and time. `created` is the time written into it, as seconds since 1970 in UTC, or
-    /// none for a file that names no time. Typst's words where there is no document or it
-    /// cannot be written.
+    /// fonts and time. Where the paper asks for a standard or for a file without tags (the
+    /// note `asked` reads), Typst writes it so, and checks the standard itself. `created` is
+    /// the time written into it, as seconds since 1970 in UTC, or none for a file that names
+    /// no time. A file held to a standard must name its date: where none is given it carries
+    /// the reader's day (`set_today`), so that it is the same file all that day. Typst's words
+    /// where there is no document or it cannot be written.
     pub fn pdf(&self, created: Option<i64>) -> Result<Vec<u8>, String> {
         let document = self
             .document
@@ -408,8 +445,15 @@ impl Paper {
             )
             .map(typst_pdf::Timestamp::new_utc)
         });
+        let (standards, tagged, dated) = asked(document)?;
+        let timestamp = timestamp.or_else(|| {
+            let (year, month, day) = self.world.today.filter(|_| dated)?;
+            Datetime::from_ymd_hms(year, month, day, 0, 0, 0).map(typst_pdf::Timestamp::new_utc)
+        });
         let options = typst_pdf::PdfOptions {
             timestamp,
+            standards,
+            tagged,
             ..Default::default()
         };
         typst_pdf::pdf(document, &options).map_err(|errors| {

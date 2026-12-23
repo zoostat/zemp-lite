@@ -122,3 +122,17 @@ The owner's word for the whole release: "go and continue till end with fable 5.2
 
 **Next.** Step 12 `[engine]`, part two: fonts, links and the PDF, the complete first file, an unknown setting marked (#401, part 1) — model 1 · high.
 
+
+## 23 December 2026: release 0.4.1, step 12, a paper's settings: fonts, links and the PDF, the complete first file, a mistyped setting
+
+**Done.** The Article template reads eight settings more (#401, part 1): `heading-font`, `math-font`, `code-font`, `font-size`, `font-files`, `doi-links`, `pdf-standard` and `tagged-pdf`; 29 in all. A paper that names none of them is set byte for byte as before. A new paper's settings file lists every setting the template reads, under five headings, each a line to put to use with its values in a note, and is made from the list the template reads. A name the template does not read is marked at its line as a warning, with the nearest name one press away; a setting of a later release is said to be one. A font file of the project's own is read for the paper that names it. An archival PDF is checked by Typst itself.
+
+**Decided at the step** (`docs/decisions.md`, 12 points). `output-folder` is left out, since Zemp Lite saves a PDF through the browser (finding 9.9). `font-size` scales every size and space of the template, not the margins. An archival PDF carries the day it was written; every other PDF still names no time. The words of the notes, the five headings and the sentences for a mistyped name are the owner's to change.
+
+**Shown to the owner.** `~/dev/handbook/zemp-lite-0.4.1-shown/step-12/index.html`: the file as a new paper gets it, lines put to use, and names mistyped, in both themes.
+
+**Green.** The routine: 1,217 unit tests, 32 of them new; 1,632 browser tests, 1,624 passed and 8 skipped by design, 6 of them new (`tests/browser/paper-font-settings.spec.ts`); the 11 samples identical; the sample's PDF the bytes the desktop Typst wrote. The address checks on the built app: 18 of 20. Two runs of the routine before the green one found things to mend: the house style refuses the word "carried" in a sentence the app shows, so the sentence for a missing face was reworded; and two older tests read a new paper's settings file from the lines the editor had drawn, which no longer hold the whole file, so the tests now read it whole (`wholePaperText`). One test of menus counted nine buttons for ten once, in Chromium under load, and passed six times of six alone; it is watched.
+
+**Steps 10 and 11 at GitHub.** Step 10's check is green and its build is at the trial address. Step 11's check was still running when this step was committed; it is read with step 13.
+
+**Next.** Step 13 `[function]`, settings files coloured (#402) — model 2 · medium.

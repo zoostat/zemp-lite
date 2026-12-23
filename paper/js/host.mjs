@@ -5,9 +5,10 @@
 // Typst. A message that carries an `id` is answered with the same `id`.
 //
 // Messages in:
-//   { type: "font", bytes }             a font file, as a Uint8Array: one of the module's own
-//                                       or one of the project's. Fonts stay for every paper
-//                                       opened afterwards
+//   { type: "font", bytes, own }        a font file, as a Uint8Array: one of the module's own
+//                                       or one of the project's. The module's own stay for
+//                                       every paper opened afterwards. One with `own: true`
+//                                       is the open paper's alone
 //   { type: "open", main }              a paper whose main file is at `main`, a path of the
 //                                       project; the paper that was open is gone
 //   { type: "text", path, text }        a file of text of the paper (a source, a table)
@@ -103,7 +104,8 @@ export function serve(module, port) {
       // Read by a paper of its own where none is open, to say what the file holds.
       const reader = paper ?? new module.Paper("paper.typ");
       const faces = reader.add_font(said.bytes.slice());
-      if (faces > 0) fonts.push(said.bytes);
+      // A font of a project's own is the open paper's alone: it is not kept for the next.
+      if (faces > 0 && said.own !== true) fonts.push(said.bytes);
       const families = JSON.parse(reader.families());
       if (paper === null) reader.free();
       answer({ type: "fonted", faces, families });
