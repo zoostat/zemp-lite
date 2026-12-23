@@ -135,24 +135,9 @@ test("headings and short lines wrap evenly on the projects screen at 1,024 pixel
   expect(drawn[drawn.length - 1]!.split(/\s+/).length).toBeGreaterThanOrEqual(2);
 });
 
-test.describe("at a first visit", () => {
-  test.use({ firstVisit: true });
-
-  test("the front page's heading and its three facts wrap evenly at 1,024 pixels, never one word alone on the last row", async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 1024, height: 768 });
-    await page.goto("/");
-    const facts = page.locator(".facts b, .facts span");
-    await expect(facts).toHaveCount(6);
-    const wrapped = await even([
-      ...(await facts.all()),
-      ...(await page.getByRole("heading").all()),
-    ]);
-    // The facts stand three abreast, each some 200 pixels wide: their lines do wrap.
-    expect(wrapped).toBeGreaterThanOrEqual(2);
-  });
-});
+// (Until release 0.4.1 a test here held the front page's heading and its three facts to even
+// rows at 1,024 pixels. The landing page of step 5, open decision #425, has neither: its name
+// and its two lines are each one row, which `start.spec.ts` holds.)
 
 test.describe("with the sample paper", () => {
   test.use({ samplePaper: true });

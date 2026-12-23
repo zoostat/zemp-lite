@@ -5265,3 +5265,21 @@ GitHub's check of the step's second commit (24589cf) failed two browser tests of
 **8. The pages of Using Zemp Lite that named a thing removed** are mended in this commit: the foot's light (Running a script, Getting started), the notes' dots (The notes), the sun-and-moon switch (Settings, The Plots place). Their pictures are taken again at step 21.
 
 **9. How it was done.** The shared parts first (the name, the theme, alpha, the watermark, the key signs, the foot, the notes) and the two checks; the sentences and the greyed controls of the other components in three parts at once, each by the same written rules, on model 1; then the checks, and the older tests that read a changed word.
+
+## 23 December 2026: release 0.4.1, step 5, the landing page
+
+**1. The page, as #425 (point 7) gives it.** The one centred screen: the mark, the name Zemp Lite as the page's heading, the owner's two lines ("Reproducible Statistical Analysis", "On your Browser") as he wrote them, a bar two pixels high and 340 wide, one line under it, and **Start**. The foot has the versions with "alpha", the licence and What is counted, centred. The top holds the word **Dark** alone, since the mark and the name are the page itself. Nothing has a box, a ground or a shadow.
+
+**2. One line says what is happening.** The three steps are still three items of a list, each with its state, and one is drawn at a time: "Fetching the engine, 3.4 MB, once" with the share that has come, "Checking that it is the engine of this release", "Starting the engine in this browser", then "Zeff 0.10.0 is ready". The size stays in the first line, because a reader on a slow line is helped by knowing how much is coming, and because the check after a deployment holds that figure to the bytes the address sends. A build with no digest says so in place of the second line.
+
+**3. A failure is said where the line stood,** under the bar and over **Start**, with **Try again** (or **Load again**, where a newer release is kept) and Details under it. That the engine is being asked for again is said in the same place. The step's own line is not drawn beside either.
+
+**4. Start is the filled button of the sheet, which draws it quiet while it is greyed:** the window's ground, a hairline, grey words. Its tooltip says why ("The engine is still starting", "The engine has not started") and, once it is filled, "Return starts too". The cursor is put on it when the engine is ready, as before. The hint that stood beside it, with its key drawn, is gone.
+
+**5. What went, with what the build made for it:** the headline and its line, the three promises, the card of three numbered steps, the example of a run, the line on reporting a problem. The build no longer runs a script for the page: `tools/facts.mjs` gives the engine's travelling size alone, and `examples/front/example.zeff`, the function that ran it and their tests are removed. What the promises said is still said in Getting started and in What is counted.
+
+**6. What the page does is unchanged:** the fetch with its progress, the check against the digest, the start in a worker, the bar that glides and opens the button when full, the asking again. `src/app/start.ts` and its tests are untouched.
+
+**7. The first start is no slower, measured.** Step 4's tree and this one were built the same way and served side by side; a browser that had never opened the app was timed nine times at each, turn about, from the first request to the engine running. Chromium: 320 ms before, 313 ms now. WebKit: 354 ms before, 330 ms now. The app's first file is 3.4 kB smaller and its sheet 4.3 kB smaller.
+
+**8. A helper of an older test named a control by its tooltip before its words** (`front-whole.spec.ts`), and so took **Start** for "Return starts too". It now names a control as a screen reader does: the label, else the words, else the tooltip.

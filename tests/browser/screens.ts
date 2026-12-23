@@ -4,7 +4,7 @@
 // (`words.spec.ts`).
 import type { Locator, Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { cursorTo, expect, write } from "./support";
+import { cursorTo, expect, write, frameShown } from "./support";
 
 export const READY = "engine Zeff 0.10.0 ready";
 export const SIZE = { width: 1200, height: 750 };
@@ -136,6 +136,7 @@ export const SCREENS: Record<string, (page: Page, press: Press) => Promise<void>
   "Data, the variables": async (page, press) => {
     await ran(page, press);
     await press(places(page).getByRole("button", { name: "Data" }));
+    await frameShown(page);
     await press(page.getByRole("button", { name: "Variables", exact: true }).first());
     await expect(page.getByTestId("dictionary")).toBeVisible();
   },

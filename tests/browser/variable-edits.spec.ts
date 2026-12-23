@@ -8,7 +8,7 @@
 // The project is the Scratch project a visitor opens: `main.zeff` makes `wages` by the
 // statement of lines 5 to 7, and reads it from line 10 on.
 import type { Locator, Page } from "@playwright/test";
-import { editor, expect, scriptText, test, wholeScript, write } from "./support";
+import { editor, expect, scriptText, test, wholeScript, write, frameShown } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 type Press = (target: Locator) => Promise<void>;
@@ -67,6 +67,7 @@ async function toVariables(page: Page, press: Press, count = 13): Promise<void> 
   await press(places(page).getByRole("button", { name: "Data" }));
   if (!(await pane(page).isVisible())) {
     await expect(grid(page).getByTestId("data-row").first()).toBeVisible({ timeout: 20_000 });
+    await frameShown(page);
     await press(bar(page).getByRole("button", { name: "Variables", exact: true }));
   }
   await expect(pane(page).getByTestId("dictionary-row")).toHaveCount(count, { timeout: 20_000 });

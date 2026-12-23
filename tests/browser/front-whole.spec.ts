@@ -39,11 +39,15 @@ async function stops(page: Page, tab: string, most = 80): Promise<string[]> {
       if (on === null || on === document.body) return null;
       if (seen.has(on)) return "";
       seen.add(on);
-      const labelled = on.getAttribute("aria-label") ?? on.getAttribute("title");
-      // What a control says, without what is drawn for the eye alone.
+      // A control's name as a screen reader takes it: its label, else what it says (without
+      // what is drawn for the eye alone), else its tooltip. A tooltip beside words is a
+      // description, not the name: **Start** is Start, whatever its tooltip adds.
       const said = on.cloneNode(true) as HTMLElement;
       for (const hidden of said.querySelectorAll('[aria-hidden="true"]')) hidden.remove();
-      return (labelled ?? said.textContent ?? "").replace(/\s+/g, " ").trim() || "(no name)";
+      const words = (said.textContent ?? "").replace(/\s+/g, " ").trim();
+      const name =
+        on.getAttribute("aria-label") ?? (words !== "" ? words : on.getAttribute("title"));
+      return (name ?? "").replace(/\s+/g, " ").trim() || "(no name)";
     });
     if (name === null) continue;
     if (name === "") break;

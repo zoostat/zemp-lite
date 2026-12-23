@@ -137,3 +137,17 @@ Opened on the owner's word, planned (`docs/releases/0.4.md`, 28 steps, 33 with t
 **Step 3 at GitHub.** Its check is red on one test in WebKit, and its deployment did not run: in `data.spec.ts` a press on **Variables** was lost. The cause is known and is the tests': Data's row names the frame first and gains its size when the first rows arrive, which moves the words after it, and a press aimed between the two misses (seen on 3 and 13 December too). The Data tests now wait for the size before they press (`frameShown` in `tests/browser/support.ts`); 126 tests of Data pass in both browsers. Nothing of step 3 is changed.
 
 **Next.** Step 5 `[function]`, the landing page (#425, point 7) — model 2 · medium; on model 1 · high by the owner's word of 23 December.
+
+## 23 December 2026: release 0.4.1, step 5, the landing page
+
+**Done.** The front page is the one centred screen of #425: the mark, the name Zemp Lite, "Reproducible Statistical Analysis" and "On your Browser" under it, a thin bar with one line that says what is happening, and **Start**. The line says three things, one at a time: the engine fetched (or taken from this browser's keeping), checked against the release, started. **Start** is quiet and says why until the engine is ready, and is filled then; Return starts too. A failure is said where the line was, with **Try again**. The foot has the two versions, the licence and What is counted. The headline, the promises, the card of three steps, the example run and its facts, the top bar and the report line are gone, and the example file the build read for them with them. _Getting started_ says the new page.
+
+**Measured.** The first start, nine times each and turn about, the build of step 4 against this one: 320 ms and 313 ms in Chromium, 354 ms and 330 ms in WebKit. The app's own script is 3.4 kB smaller and its sheet 4.3 kB.
+
+**Green.** The routine: 1,094 unit tests; 1,558 browser tests, 1,550 passed and 8 skipped by design; the 11 samples identical. The address checks against the built app: 18 of 20, as at 0.4, the first start in 363 ms and 410 ms on a busy machine.
+
+**Shown to the owner.** Twelve pictures (light and dark, 1,280 and 1,024 wide; fetching, ready, failed), in the handbook folder, `zemp-lite-0.4.1-shown/step-5`.
+
+**Step 4 at GitHub.** Its check is red on two tests in WebKit, and its deployment did not run; 1,550 passed. One is the lost press on **Variables** again, in a file step 4 had not reached (`places-lines.spec.ts`): the five remaining files that press it now wait for the frame's size first. The other is the completion list that now and then does not open in WebKit on GitHub's machine, a known issue since 0.3.2 (`docs/decisions.md`, "A completion list that did not open in WebKit is not explained"); nothing is changed for it. Nothing of step 4 is changed.
+
+**Next.** Step 6 `[function]`, a clean top bar, Files under Projects, and the files window (#403, points 1 to 4) — model 2 · high; on model 1 · high by the owner's word of 23 December.

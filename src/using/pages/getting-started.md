@@ -6,7 +6,7 @@ Zemp Lite runs the Zeff engine inside this browser. Nothing is installed, there 
 
 ## Run the example
 
-1. The front page starts the engine and opens the app when it is ready. On the screen of projects that follows, press **Scratch project**, at the head of the column on the left. It holds worked examples to run and change.
+1. The front page starts the engine, and a line under its bar says how far it has come. When the line says that Zeff is ready, press **Start**. On the screen of projects that follows, press **Scratch project**, at the head of the column on the left. It holds worked examples to run and change.
 2. Press **Run**, at the right end of the row over the script, or <kbd>⌘⇧↵</kbd> (<kbd>Ctrl ⇧ ↵</kbd> on Windows and Linux). The script runs from its first statement to its last, and the foot of the window says how the run went.
 3. Read the note beside each statement: it says what the statement made. A note with more to show is a button. Press it to unfold what the statement printed.
 

@@ -109,6 +109,8 @@ test("a page of Using Zemp Lite opens from Topics, set in type, every word its f
   await expect(shown(page).locator("ul > li")).toHaveCount(5);
   // A control is named as the screen names it, a key is a key, and code is code.
   await expect(shown(page).locator("b.control")).toHaveText([
+    // (From 0.4.1 the page begins at the landing page, whose one button it names.)
+    "Start",
     "Scratch project",
     "Run",
     "Script",

@@ -8,7 +8,7 @@
 // The frame is the mockup's: the wages panel that ships with Zeff, saved as a CSV and read
 // back, 18,412 rows and 11 variables with nothing but their names and values.
 import type { Locator, Page } from "@playwright/test";
-import { editor, expect, scriptText, test, wholeScript, write } from "./support";
+import { editor, expect, scriptText, test, wholeScript, write, frameShown } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 type Press = (target: Locator) => Promise<void>;
@@ -61,6 +61,7 @@ async function toVariables(page: Page, press: Press, count: number): Promise<voi
   await press(places(page).getByRole("button", { name: "Data" }));
   if (!(await pane(page).isVisible())) {
     await expect(grid(page).getByTestId("data-row").first()).toBeVisible({ timeout: 20_000 });
+    await frameShown(page);
     await press(bar(page).getByRole("button", { name: "Variables", exact: true }));
   }
   await expect(rows(page)).toHaveCount(count, { timeout: 20_000 });

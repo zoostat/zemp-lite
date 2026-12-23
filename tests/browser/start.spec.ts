@@ -1,97 +1,251 @@
-// The front page (redrawn at release 0.3.1, step 13; open decision #245, as completed): the
-// headline "Reproducible empirical research, in your browser.", its line, **Start**, grey
-// until the engine runs, and three facts; the card **Starting the engine**, one bar over
-// three steps, with three lines of script and what the engine prints for them, taken from
-// the carried engine at the build; no watermark behind (from release 0.4.1); a foot with the versions, the
-// licence, what is counted and how to report a problem. As built at 0.2.4 (step 6; open
-// decision #220, item 3): a failure with its sentence and **Try again**. And item 10 (step 6b): the bar
-// glides however fast the steps finish, the button opens when the bar is full, and the first
-// step says how the engine came, over the network with the bytes that travelled or from the
-// browser's own keeping.
+// The landing page (release 0.4.1, step 5; open decision #425, point 7, which revises #220,
+// #225 and #245): the one centred screen. The mark, the name Zemp Lite, "Reproducible
+// Statistical Analysis", "On your Browser", a thin bar with one line under it saying what is
+// happening, and **Start**, quiet until the engine is ready and filled when it is; a failure
+// with its message and **Try again** in the same place; a foot with the versions, the licence
+// and What is counted. What the page does is as it was built at 0.2.4 (#220, items 3 and 10)
+// and 0.4 (step 24a): the bar glides however fast the steps finish, the button opens when the
+// bar is full, the first step says how the engine came, and an engine the host has not got
+// yet is asked for again.
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import type { Page, Route } from "@playwright/test";
-import { readFileSync } from "node:fs";
-import { expect, faintText, printed, smallestText, test, write } from "./support";
+import { expect, faintText, smallestText, test } from "./support";
 
 test.use({ firstVisit: true });
 
 const start = (page: Page) => page.getByTestId("start");
 const open = (page: Page) => page.getByRole("button", { name: "Start", exact: true });
-const whole = (page: Page) => page.getByTestId("start-whole");
+const bar = (page: Page) => page.getByRole("progressbar", { name: "Starting the engine" });
+/** The steps of the engine's start that are drawn: one at a time. */
+const said = (page: Page) => page.getByTestId("start-steps").locator("li:visible");
 
-/** The facts the build took from the engine (`tools/facts.mjs`), asked for as the build asks. */
-function facts(): { travels: number; example: { script: string; printed: string } } {
+/** The fact the build took from the engine (`tools/facts.mjs`), asked for as the build asks. */
+function facts(): { travels: number } {
   const tool = fileURLToPath(new URL("../../tools/facts.mjs", import.meta.url));
   const ran = spawnSync(process.execPath, [tool], { encoding: "utf8" });
   if (ran.status !== 0) throw new Error(ran.stderr);
   return JSON.parse(ran.stdout) as ReturnType<typeof facts>;
 }
 
-test("while the engine is fetched the button is grey and says when it will open; then it opens, by Return too", async ({
-  page,
-}) => {
-  // The engine's file is held back until the test lets it go.
+/** The engine's file held back until the test lets it go. */
+async function held(page: Page): Promise<() => void> {
   let release: () => void = () => {};
-  const held = new Promise<void>((resolve) => {
+  const waiting = new Promise<void>((resolve) => {
     release = resolve;
   });
   await page.route("**/*.wasm", async (route: Route) => {
-    await held;
+    await waiting;
     await route.continue();
   });
-  await page.goto("/");
-  await expect(start(page).getByRole("heading", { level: 1 })).toHaveText(
-    "Reproducible empirical research, in your browser.",
-  );
-  await expect(open(page)).toBeDisabled();
-  await expect(page.getByTestId("open-hint")).toHaveText("Opens as soon as the engine is ready");
-  await expect(whole(page)).toHaveText(/Step 1 of 3\s*0 %/);
-  await expect(page.getByTestId("step-fetch")).toHaveClass(/going/);
-  await expect(page.getByTestId("step-check")).toHaveClass(/waiting/);
-  await expect(page.getByTestId("step-start")).toContainText("waiting");
-  const bar = page.getByRole("progressbar", { name: "Starting the engine" });
-  await expect(bar).toHaveAttribute("aria-valuenow", "0");
+  return release;
+}
 
-  release();
+/** A colour of the theme, as the browser writes a colour. */
+async function token(page: Page, name: string): Promise<string> {
+  return page.evaluate((of) => {
+    const probe = document.createElement("span");
+    probe.style.color = `var(${of})`;
+    document.body.append(probe);
+    const colour = getComputedStyle(probe).color;
+    probe.remove();
+    return colour;
+  }, name);
+}
+
+test("the page: the mark, the name, the two lines, the bar with its line, Start, and the foot, all centred", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
   await expect(open(page)).toBeEnabled({ timeout: 30_000 });
-  await expect(whole(page)).toHaveText(/Ready\s*100 %/);
-  await expect(bar).toHaveAttribute("aria-valuenow", "100");
-  await expect(page.getByTestId("open-hint")).toHaveText("The engine is ready · press Return");
-  // The cursor is on the button once the engine runs: Return opens the app.
-  await expect(open(page)).toBeFocused();
-  await page.keyboard.press("Enter");
-  await expect(page.getByRole("button", { name: /^Scratch project/ })).toBeVisible();
+  // The name is the page's one heading, in Newsreader, with the mark over it.
+  const name = start(page).getByRole("heading", { level: 1 });
+  await expect(name).toHaveText("Zemp Lite");
+  await expect(page.getByRole("heading")).toHaveCount(1);
+  expect(await name.evaluate((node) => getComputedStyle(node).fontFamily.split(",")[0])).toContain(
+    "Newsreader",
+  );
+  const mark = start(page).locator("svg").first();
+  await expect(mark).toBeVisible();
+  // The owner's two lines, each on a line of its own, as he wrote them.
+  const lines = start(page).locator(".lede span");
+  await expect(lines).toHaveText(["Reproducible Statistical Analysis", "On your Browser"]);
+  const tops = await lines.evaluateAll((every) =>
+    every.map((one) => Math.round(one.getBoundingClientRect().top)),
+  );
+  expect(tops[1]).toBeGreaterThan(tops[0]!);
+  // Centred: the mark, the name, the lines, the bar, its line and Start share one middle, the
+  // window's; and they stand one under another in that order.
+  const boxes = await page.evaluate(() => {
+    const main = document.querySelector('[data-testid="start"]') as HTMLElement;
+    const parts = [
+      main.querySelector("svg"),
+      main.querySelector("h1 [data-name]"),
+      main.querySelector(".lede span"),
+      main.querySelector('[role="progressbar"]'),
+      main.querySelector('[data-testid="start-steps"] li.now'),
+      main.querySelector("button.open"),
+    ] as Element[];
+    return parts.map((one) => {
+      const box = one.getBoundingClientRect();
+      return { middle: box.left + box.width / 2, top: box.top };
+    });
+  });
+  for (const box of boxes) expect(Math.abs(box.middle - 720)).toBeLessThanOrEqual(1);
+  for (let at = 1; at < boxes.length; at++) {
+    expect(boxes[at]!.top).toBeGreaterThan(boxes[at - 1]!.top);
+  }
+  // The bar is thin, and no box stands round it or round anything else of the page.
+  expect((await bar(page).boundingBox())!.height).toBe(2);
+  const boxed = await start(page).evaluate(
+    (main) =>
+      [...main.querySelectorAll("section, ol, li, p, h1")].filter((one) => {
+        const style = getComputedStyle(one);
+        return (
+          parseFloat(style.borderTopWidth) > 0 ||
+          style.boxShadow !== "none" ||
+          style.backgroundColor !== "rgba(0, 0, 0, 0)"
+        );
+      }).length,
+  );
+  expect(boxed).toBe(0);
+  // The foot: the versions with alpha, the licence and what is counted, centred.
+  const foot = page.getByRole("contentinfo");
+  await expect(page.getByTestId("start-versions")).toHaveText(
+    /^Zemp Lite 0\.4\S* alpha · engine Zeff 0\.10\.0$/,
+  );
+  await expect(foot).toContainText("Apache 2.0 licence");
+  await expect(foot.getByRole("link", { name: "What is counted" })).toHaveAttribute(
+    "href",
+    "/counted.html",
+  );
+  const footBox = await foot.evaluate((one) => {
+    const kids = [...one.children].map((kid) => kid.getBoundingClientRect());
+    return (kids[0]!.left + kids.at(-1)!.right) / 2;
+  });
+  expect(Math.abs(footBox - 720)).toBeLessThanOrEqual(1);
+  // What the page was is nowhere on it: the headline, the promises, the card of three steps,
+  // the example run, the line on reporting a problem, the watermark, the hint under Start.
+  for (const old of [
+    "Reproducible empirical research",
+    "Runs here",
+    "Stays here",
+    "No account",
+    "Starting the engine",
+    "What a run looks like",
+    "Report a problem",
+    "Step 1 of 3",
+    "press Return",
+  ]) {
+    await expect(page.getByText(old)).toHaveCount(0);
+  }
+  await expect(page.locator(".watermark")).toHaveCount(0);
+  await expect(page.getByTestId("start-example")).toHaveCount(0);
+  await expect(page.getByRole("list", { name: "What Zemp Lite promises" })).toHaveCount(0);
+  // The top holds the theme's word alone: the name is not said twice.
+  await expect(page.locator("[data-name]")).toHaveCount(2);
+  await expect(page.getByRole("switch", { name: "Dark theme" })).toBeVisible();
 });
 
-test("the button is named Start: no arrow and no name after it, grey with its line until the engine runs, then open with its line", async ({
+test("the three steps are said one at a time under the bar, and then that the engine is ready", async ({
   page,
 }) => {
-  // Release 0.2.5, step 4b (open decision #225, item 5): **Open Zemp Lite →** is **Start**.
-  let release: () => void = () => {};
-  const held = new Promise<void>((resolve) => {
-    release = resolve;
+  // Every line the screen shows is noted as the page is made, from its first moment.
+  await page.addInitScript(() => {
+    const lines: string[] = [];
+    (window as unknown as { lines: string[] }).lines = lines;
+    new MutationObserver(() => {
+      const shown = [
+        ...document.querySelectorAll<HTMLElement>('[data-testid="start-steps"] li'),
+      ].filter((one) => one.getClientRects().length > 0);
+      // Never two at once.
+      if (shown.length > 1) lines.push(`TWO: ${shown.map((one) => one.dataset["testid"])}`);
+      const words = (shown[0]?.textContent ?? "").replace(/\s+/g, " ").trim();
+      // (The size the first step gives changes once the engine has come, and its share as
+      // it comes: the step is noted by its words alone.)
+      const plain = words.replace(/ \d+ %$/, "").replace(/^(Fetching the engine), .*$/, "$1");
+      if (plain !== "" && lines.at(-1) !== plain) lines.push(plain);
+    }).observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
   });
-  await page.route("**/*.wasm", async (route: Route) => {
-    await held;
-    await route.continue();
-  });
+  const release = await held(page);
+  const { travels } = facts();
+  await page.goto("/");
+  // While the engine comes: the first step alone, with the size, and Start quiet.
+  await expect(said(page)).toHaveCount(1);
+  await expect(said(page)).toHaveText(
+    new RegExp(`^Fetching the engine, ${(travels / 1_000_000).toFixed(1)} MB, once( \\d+ %)?$`),
+  );
+  await expect(page.getByTestId("step-fetch")).toHaveClass(/going/);
+  await expect(page.getByTestId("step-check")).toBeHidden();
+  await expect(page.getByTestId("step-start")).toBeHidden();
+  await expect(bar(page)).toHaveAttribute("aria-valuenow", "0");
+  await expect(open(page)).toBeDisabled();
+  release();
+  await expect(open(page)).toBeEnabled({ timeout: 30_000 });
+  // Ready: the last line, and the bar full.
+  await expect(said(page)).toHaveText("Zeff 0.10.0 is ready");
+  await expect(bar(page)).toHaveAttribute("aria-valuenow", "100");
+  await expect(start(page).locator("[data-engine]")).toHaveAttribute("data-engine", "done");
+  // In turn, one at a time, and none said twice.
+  const lines = await page.evaluate(() => (window as unknown as { lines: string[] }).lines);
+  expect(lines.filter((line) => line.startsWith("TWO"))).toEqual([]);
+  expect(lines).toEqual([
+    "Fetching the engine",
+    "Checking that it is the engine of this release",
+    "Starting the engine in this browser",
+    "Zeff 0.10.0 is ready",
+  ]);
+});
+
+test("Start is quiet and says why until the engine is ready, then filled, and Return or Space starts", async ({
+  page,
+}) => {
+  const release = await held(page);
   await page.goto("/");
   const button = start(page).getByRole("button");
   await expect(button).toHaveCount(1);
   await expect(button).toHaveText("Start");
   await expect(button).toHaveAccessibleName("Start");
   await expect(button).toBeDisabled();
-  await expect(page.getByTestId("open-hint")).toHaveText("Opens as soon as the engine is ready");
+  // Quiet: no ground of its own, a hairline, grey words; and its tooltip says why.
+  await expect(button).toHaveAttribute("title", "The engine is still starting");
+  const quiet = await button.evaluate((one) => {
+    const style = getComputedStyle(one);
+    return {
+      ground: style.backgroundColor,
+      words: style.color,
+      height: Math.round(one.getBoundingClientRect().height),
+    };
+  });
+  expect(quiet.ground).toBe(await token(page, "--window"));
+  expect(quiet.words).toBe(await token(page, "--ink-3"));
+  expect(quiet.height).toBe(30);
   release();
   await expect(button).toBeEnabled({ timeout: 30_000 });
-  // Open, it says the same: nothing is added to it, and the name is not drawn in it.
+  // Filled, with the same word and nothing added to it.
   await expect(button).toHaveText("Start");
   expect(await button.locator("*").count()).toBe(0);
-  await expect(page.getByTestId("open-hint")).toHaveText("The engine is ready · press Return");
-  await expect(page.getByRole("button", { name: /Open Zemp Lite/ })).toHaveCount(0);
-  await expect(start(page)).not.toContainText("→");
-  await button.click();
+  expect(await button.evaluate((one) => getComputedStyle(one).backgroundColor)).toBe(
+    await token(page, "--button"),
+  );
+  expect(await button.evaluate((one) => Math.round(one.getBoundingClientRect().height))).toBe(30);
+  await expect(button).toHaveAttribute("title", "Return starts too");
+  // The cursor is on the button once the engine runs: Return opens the app.
+  await expect(button).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("button", { name: /^Scratch project/ })).toBeVisible();
+});
+
+test("Start is reached by Tab and pressed by Space", async ({ page, browserName }) => {
+  await page.goto("/");
+  await expect(open(page)).toBeEnabled({ timeout: 30_000 });
+  // From the theme's word, the first control of the page, Tab comes to Start.
+  await page.getByRole("switch", { name: "Dark theme" }).focus();
+  // (WebKit, as Safari does, moves to a button by Option and Tab.)
+  await page.keyboard.press(browserName === "webkit" ? "Alt+Tab" : "Tab");
+  await expect(open(page)).toBeFocused();
+  await page.keyboard.press("Space");
   await expect(page.getByRole("button", { name: /^Scratch project/ })).toBeVisible();
 });
 
@@ -99,24 +253,19 @@ test("the first step says how the engine came: the bytes that travelled, or that
   page,
 }) => {
   // While it comes, the step gives the size the build reckons the host sends.
-  let release: () => void = () => {};
-  const held = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  await page.route("**/*.wasm", async (route: Route) => {
-    await held;
-    await route.continue();
-  });
+  const release = await held(page);
   const { travels } = facts();
   await page.goto("/");
   const how = page.getByTestId("step-fetch-how");
   await expect(how).toHaveText(`${(travels / 1_000_000).toFixed(1)} MB, once`);
+  await expect(how).toHaveAttribute("data-reckoned", `${(travels / 1_000_000).toFixed(1)} MB`);
   expect(travels).toBeLessThan(5_000_000);
   release();
   await expect(open(page)).toBeEnabled({ timeout: 30_000 });
   await page.unroute("**/*.wasm");
   // Once it has come, the step gives the bytes that did travel, as the browser's own record
-  // of the fetch has them. (The server of these tests sends the engine packed tight to a
+  // of the fetch has them; the line has moved on, and the step keeps the figure for the check
+  // made after a deployment. (The server of these tests sends the engine packed tight to a
   // browser that asks for brotli, as the host does, and whole to one that does not; at the
   // address the check after a deployment holds the screen to the bytes sent there.)
   const travelled = await page.evaluate(() => {
@@ -144,7 +293,7 @@ test("the first step says how the engine came: the bytes that travelled, or that
   await page.goto("/");
   await expect(open(page)).toBeEnabled({ timeout: 30_000 });
   await expect(how).toHaveText("already in this browser");
-  await expect(start(page)).not.toContainText("MB, once");
+  await expect(page.getByTestId("step-fetch")).not.toContainText("MB, once");
 });
 
 /** What the screen showed at one change: when, the bar, the button grey, the first step done. */
@@ -238,7 +387,7 @@ for (const [pace, apart] of [
   });
 }
 
-test("a fetching that fails says so in the engine's step, and Try again starts it afresh", async ({
+test("a fetching that fails says so where the line stood, and Try again starts it afresh", async ({
   page,
 }) => {
   // A fault of the host's own: not its "not yet", which is asked for again (the next test).
@@ -252,14 +401,30 @@ test("a fetching that fails says so in the engine's step, and Try again starts i
   // In plain words, with no status in the sentence (release 0.4, step 24a); what the server
   // answered is kept under Details, closed until it is opened.
   await expect(problem).toHaveText("The engine could not be fetched. Try again");
+  // In the same place: the step's own line is not drawn beside it, and the message stands
+  // under the bar, over Start, in the middle of the page.
+  await expect(said(page)).toHaveCount(0);
+  await expect(page.getByTestId("step-fetch")).toHaveClass(/failed/);
+  const place = await page.evaluate(() => {
+    const box = (which: string) =>
+      (document.querySelector(which) as Element).getBoundingClientRect();
+    const alert = box('[data-testid="start"] [role="alert"]');
+    return {
+      under: alert.top >= box('[role="progressbar"]').bottom,
+      over: alert.bottom <= box("button.open").top,
+      middle: Math.abs(alert.left + alert.width / 2 - innerWidth / 2),
+    };
+  });
+  expect(place.under).toBe(true);
+  expect(place.over).toBe(true);
+  expect(place.middle).toBeLessThanOrEqual(1);
   const details = page.getByTestId("start-fetch-details");
   await expect(details.locator("p")).toBeHidden();
   await details.locator("summary").focus();
   await page.keyboard.press("Enter");
   await expect(details.locator("p")).toHaveText("the engine: the server answered 500");
-  await expect(page.getByTestId("step-fetch")).toHaveClass(/failed/);
-  await expect(page.getByTestId("step-fetch")).toContainText("failed");
   await expect(open(page)).toBeDisabled();
+  await expect(open(page)).toHaveAttribute("title", "The engine has not started");
   // The control is reached by the keyboard.
   const again = problem.getByRole("button", { name: "Try again" });
   await again.focus();
@@ -269,6 +434,7 @@ test("a fetching that fails says so in the engine's step, and Try again starts i
   await expect(problem).toHaveCount(0);
   await expect(details).toHaveCount(0);
   await expect(page.getByTestId("step-fetch")).toHaveClass(/done/);
+  await expect(said(page)).toHaveText("Zeff 0.10.0 is ready");
 });
 
 test("an engine that the host says is not there yet is asked for again: the screen says so meanwhile, the engine starts, and no failure is shown", async ({
@@ -302,7 +468,8 @@ test("an engine that the host says is not there yet is asked for again: the scre
     "The server did not send the engine just now. Asking again, for up to half a minute.",
   );
   await expect(asking).toHaveAttribute("role", "status");
-  await expect(page.getByTestId("step-fetch").locator("em")).toHaveText("asking again…");
+  // In the place of the step's line, not beside it.
+  await expect(said(page)).toHaveCount(0);
   await expect(open(page)).toBeDisabled();
   await expect(open(page)).toBeEnabled({ timeout: 30_000 });
   expect(asked).toBeGreaterThanOrEqual(4);
@@ -317,213 +484,58 @@ test("an engine that the host says is not there yet is asked for again: the scre
 });
 
 for (const theme of ["light", "dark"] as const) {
-  test(`the screen holds 12.5 pixels and 4.5 to 1, at a desk's width and a tablet's (${theme})`, async ({
+  test(`the screen holds 12.5 pixels and 4.5 to 1, and never scrolls, from a desk's width to 1,024 by 768 (${theme})`, async ({
     page,
   }) => {
     await page.emulateMedia({ colorScheme: theme });
     // (Until release 0.3.1 a phone's width was held here too: open decision #243.)
-    for (const width of [1440, 1024, 1000]) {
-      await page.setViewportSize({ width, height: 900 });
+    for (const [width, height] of [
+      [1440, 900],
+      [1280, 800],
+      [1024, 768],
+      [1000, 700],
+    ] as const) {
+      await page.setViewportSize({ width, height });
       await page.goto("/");
       await expect(open(page)).toBeEnabled({ timeout: 30_000 });
       expect(await smallestText(page), `the smallest text at ${width}`).toBeGreaterThanOrEqual(
         12.5,
       );
       expect(await faintText(page.locator("body")), `faint text at ${width}`).toEqual([]);
-      // Nothing is cut off at the side: the page is as wide as the window and no wider.
-      const over = await page.evaluate(
-        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-      );
-      expect(over, `wider than the window at ${width}`).toBeLessThanOrEqual(0);
-      // The three facts and the example are all there, and the way on can be reached.
-      await expect(
-        page.getByRole("list", { name: "What Zemp Lite promises" }).getByRole("listitem"),
-      ).toHaveCount(3);
-      await expect(page.getByTestId("start-example-printed")).toBeVisible();
-      await open(page).scrollIntoViewIfNeeded();
-      await expect(open(page)).toBeVisible();
-      // No line of the example is cut or broken: each of its three is on one line of the card.
-      const lines = await page.getByTestId("start-example-script").evaluate((node) => {
-        const high = Number.parseFloat(getComputedStyle(node).lineHeight);
+      // Nothing is cut off, across or down: the page is one screen, with no scrolling.
+      const over = await page.evaluate(() => {
+        const screen = document.querySelector(".screen") as HTMLElement;
         return {
-          lines: Math.round(node.getBoundingClientRect().height / high),
-          across: node.scrollWidth - node.clientWidth,
+          down: screen.scrollHeight - screen.clientHeight,
+          across: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          page: document.documentElement.scrollHeight - document.documentElement.clientHeight,
         };
       });
-      expect(lines, `the example at ${width}`).toEqual({ lines: 3, across: 0 });
+      expect(over, `the page at ${width} by ${height}`).toEqual({ down: 0, across: 0, page: 0 });
+      // Start and the foot are in the window.
+      const low = await page.evaluate(() =>
+        Math.max(
+          (document.querySelector("button.open") as Element).getBoundingClientRect().bottom,
+          (document.querySelector("footer") as Element).getBoundingClientRect().bottom,
+        ),
+      );
+      expect(low).toBeLessThanOrEqual(height);
     }
   });
 }
 
-test("the page: the headline with its last words in the accent, its line, three facts, and a foot with the versions and the licence", async ({
-  page,
-}) => {
-  // Release 0.3.1, step 13 (open decision #245, as completed on 28 November 2026).
-  await page.setViewportSize({ width: 1440, height: 900 });
+test("a failure too keeps to one screen at 1,024 by 768, its details open", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.route("**/*.wasm", (route: Route) =>
+    route.fulfill({ status: 500, body: "a fault of the host" }),
+  );
   await page.goto("/");
-  await expect(open(page)).toBeEnabled({ timeout: 30_000 });
-  const headline = start(page).getByRole("heading", { level: 1 });
-  await expect(headline).toHaveText("Reproducible empirical research, in your browser.");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
-  // Newsreader, large; "in your browser." in italic and in the accent, on a line of its own.
-  const drawn = await headline.evaluate((node) => {
-    const last = node.querySelector("em") as HTMLElement;
-    const probe = document.createElement("i");
-    probe.style.color = "var(--accent)";
-    document.body.append(probe);
-    const accent = getComputedStyle(probe).color;
-    probe.remove();
-    return {
-      face: getComputedStyle(node).fontFamily.split(",")[0]!.replace(/"/g, ""),
-      size: Number.parseFloat(getComputedStyle(node).fontSize),
-      last: last.textContent,
-      italic: getComputedStyle(last).fontStyle,
-      accent: getComputedStyle(last).color === accent,
-      unbroken: last.getClientRects().length,
-    };
+  await expect(start(page).getByRole("alert")).toBeVisible();
+  await page.getByTestId("start-fetch-details").locator("summary").click();
+  const over = await page.evaluate(() => {
+    const screen = document.querySelector(".screen") as HTMLElement;
+    return screen.scrollHeight - screen.clientHeight;
   });
-  expect(drawn).toEqual({
-    face: "Newsreader",
-    size: 76,
-    last: "in\u00a0your\u00a0browser.",
-    italic: "italic",
-    accent: true,
-    unbroken: 1,
-  });
-  await expect(start(page).locator(".lede")).toHaveText(
-    "Regressions, tests, tables and figures from a short script, run on this computer with nothing installed. The same script gives the same numbers wherever it runs.",
-  );
-  // The three facts, side by side under the button.
-  const facts3 = page.getByRole("list", { name: "What Zemp Lite promises" }).getByRole("listitem");
-  await expect(facts3).toHaveText([
-    "Runs here The engine runs in this browser, and your scripts and data are never sent anywhere. Once loaded, it works with no network.",
-    "Stays here Projects live in this browser until you export them.",
-    "No account Nothing to sign up for. Open the page and start.",
-  ]);
-  const tops = await facts3.evaluateAll((every) =>
-    every.map((one) => Math.round(one.getBoundingClientRect().top)),
-  );
-  expect(new Set(tops).size).toBe(1);
-  expect(tops[0]).toBeGreaterThan((await open(page).boundingBox())!.y);
-  // The band of four promises, and the words of the page it was, are gone.
-  await expect(page.getByRole("region", { name: "What Zemp Lite promises" })).toHaveCount(0);
-  for (const old of ["Zeff in your browser.", "The next visit opens at once", "or press ↵"]) {
-    await expect(page.getByText(old)).toHaveCount(0);
-  }
-  // The watermark that stood behind left at release 0.4.1, step 4 (open decision #425, point 4).
-  await expect(page.locator(".watermark")).toHaveCount(0);
-  // The foot: the versions, the licence, what is counted, and how to report a problem.
-  const foot = page.getByRole("contentinfo");
-  await expect(page.getByTestId("start-versions")).toHaveText(
-    /^Zemp\s*Lite 0\.4\S* · engine Zeff 0\.10\.0$/,
-  );
-  await expect(foot).toContainText("Apache 2.0 licence");
-  await expect(foot.getByRole("link", { name: "What is counted" })).toHaveAttribute(
-    "href",
-    "/counted.html",
-  );
-  await expect(foot).toContainText(
-    "Something wrong? In a project, press ⌘K and choose Report a problem",
-  );
-  // The page keeps to one screen at a laptop's size and at a tablet's held sideways.
-  for (const [width, height] of [
-    [1440, 900],
-    [1280, 800],
-    [1024, 768],
-  ] as const) {
-    await page.setViewportSize({ width, height });
-    const over = await page.evaluate(() => {
-      const screen = document.querySelector(".screen") as HTMLElement;
-      return {
-        down: screen.scrollHeight - screen.clientHeight,
-        across: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-      };
-    });
-    expect(over, `the page at ${width} by ${height}`).toEqual({ down: 0, across: 0 });
-  }
-});
-
-// Release 0.4, step 25 (open decision #247, K6): the example is a short regression whose
-// whole print is in the card, no line of it broken or cut, and the card whole on a screen of
-// 1,024 by 768; at the other widths the page is laid out for, the print is whole too.
-test("the example's print, a regression's table, is whole in the card, and the card whole at 1,024 by 768", async ({
-  page,
-}) => {
-  const built = facts().example;
-  const rows = built.printed.split("\n");
-  expect(rows[0]).toBe("reg · log(wage) ~ educ + exper");
-  expect(rows.length).toBeGreaterThanOrEqual(8);
-  for (const [width, height] of [
-    [1024, 768],
-    [1000, 768],
-    [1280, 800],
-    [1440, 900],
-  ] as const) {
-    await page.setViewportSize({ width, height });
-    await page.goto("/");
-    await expect(open(page)).toBeEnabled({ timeout: 30_000 });
-    const printedBlock = page.getByTestId("start-example-printed");
-    expect(await printedBlock.evaluate((node) => node.textContent)).toBe(built.printed);
-    // Each line of the print on one line of the card: as many lines drawn as printed, and
-    // nothing hidden at the side.
-    const drawn = await printedBlock.evaluate((node) => ({
-      lines: Math.round(
-        node.getBoundingClientRect().height / Number.parseFloat(getComputedStyle(node).lineHeight),
-      ),
-      across: node.scrollWidth - node.clientWidth,
-    }));
-    expect(drawn, `the print at ${width}`).toEqual({ lines: rows.length, across: 0 });
-    // The card within the window, as the page opens: nothing of it to scroll to.
-    const card = await page.getByRole("region", { name: "Starting the engine" }).boundingBox();
-    expect(card!.y, `the card's top at ${width}`).toBeGreaterThanOrEqual(0);
-    expect(card!.x + card!.width, `the card's right at ${width}`).toBeLessThanOrEqual(width);
-    if (width === 1024) {
-      expect(card!.y + card!.height, `the card's foot at ${width}`).toBeLessThanOrEqual(height);
-    }
-  }
-});
-
-test("the example is the kept script in the editor's colours, and its print is what the engine prints: at the build, and in this browser", async ({
-  page,
-  press,
-}) => {
-  await page.goto("/");
-  await expect(open(page)).toBeEnabled({ timeout: 30_000 });
-  const kept = readFileSync(
-    fileURLToPath(new URL("../../examples/front/example.zeff", import.meta.url)),
-    "utf8",
-  );
-  const built = facts().example;
-  const example = page.getByTestId("start-example");
-  await expect(example.locator("figcaption")).toHaveText("What a run looks like");
-  // The script as it is kept, three lines; and what the build took from the engine for it.
-  const script = page.getByTestId("start-example-script");
-  expect(await script.evaluate((node) => node.textContent)).toBe(kept.trimEnd());
-  expect(kept.trimEnd().split("\n")).toHaveLength(3);
-  expect(built.script).toBe(kept.trimEnd());
-  const shown = await page
-    .getByTestId("start-example-printed")
-    .evaluate((node) => node.textContent);
-  expect(shown).toBe(built.printed);
-  // In the editor's colours: a keyword and a function are not in the ink of plain code.
-  const colours = await script.evaluate((node) => {
-    const of = (word: string) => {
-      const found = [...node.querySelectorAll("span")].find((one) => one.textContent === word);
-      return found === undefined ? null : getComputedStyle(found).color;
-    };
-    return { keyword: of("let"), fn: of("reg"), plain: getComputedStyle(node).color };
-  });
-  expect(colours.keyword).not.toBeNull();
-  expect(colours.fn).not.toBeNull();
-  expect(colours.keyword).not.toBe(colours.plain);
-  expect(colours.fn).not.toBe(colours.keyword);
-  // Run in this browser, by the engine the page has just started, the script prints the same.
-  await page.keyboard.press("Enter");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
-  await expect(page.getByRole("status")).toHaveText("engine Zeff 0.10.0 ready");
-  await write(page, kept);
-  await press(page.getByRole("button", { name: "Run", exact: true }));
-  await expect(page.getByRole("status")).toHaveText("done");
-  await press(page.getByRole("button", { name: "Unfold all", exact: true }));
-  await expect.poll(() => printed(page)).toBe(`${shown}\n`);
+  expect(over).toBe(0);
+  expect(await faintText(page.locator("body"))).toEqual([]);
 });

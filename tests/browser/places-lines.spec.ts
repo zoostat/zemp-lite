@@ -5,7 +5,7 @@
 // Variables. A column of the grid is as wide as its name and its widest value, a number's type
 // is said in the head's tooltip, and the grid and the dictionary end where their columns end.
 import type { Locator, Page } from "@playwright/test";
-import { expect, test } from "./support";
+import { expect, test, frameShown } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 type Press = (target: Locator) => Promise<void>;
@@ -161,6 +161,8 @@ test("the dictionary of Variables and a table of Help end where their columns en
   await page.setViewportSize({ width: 1600, height: 900 });
   await ran(page, press);
   await press(places(page).getByRole("button", { name: "Data", exact: true }));
+  // (The row at rest first: on GitHub's machine, at step 4, the press was lost in WebKit.)
+  await frameShown(page);
   await press(page.getByRole("button", { name: "Variables", exact: true }).first());
   const dictionary = page.getByTestId("dictionary");
   await expect(dictionary).toBeVisible();

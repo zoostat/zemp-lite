@@ -199,26 +199,26 @@ test.describe("a first visit, in a browser that has never opened Zemp Lite", () 
   }) => {
     await page.goto("/");
     const start = page.getByTestId("start");
-    await expect(start.getByRole("heading", { level: 1 })).toHaveText(
-      "Reproducible empirical research, in your browser.",
+    // The landing page (release 0.4.1, step 5): the name, the owner's two lines, and the
+    // versions with alpha in the foot. `start.spec.ts` holds the page; here it is met first.
+    await expect(start.getByRole("heading", { level: 1 })).toHaveText("Zemp Lite");
+    await expect(start).toContainText("Reproducible Statistical Analysis");
+    await expect(start).toContainText("On your Browser");
+    await expect(page.getByTestId("start-versions")).toHaveText(
+      /^Zemp Lite 0\.4\S* alpha · engine Zeff 0\.10\.0$/,
     );
-    // Alpha is said once, after the version; the strip that said it under the bar is gone
-    // (release 0.4.1, step 4).
-    await expect(page.getByTestId("version")).toHaveText(/^0\.4[\w.-]* alpha$/);
     await expect(page.getByTestId("alpha")).toHaveCount(0);
-    // The three steps, each done in turn, under one bar; the size is the size that travels
-    // (`start.spec.ts` holds it to the build's own figure).
+    // The three steps, each done in turn, under one bar; the last says the engine is ready.
+    // The size is the size that travels (`start.spec.ts` holds it to the build's own figure).
     await expect(start.getByTestId("step-fetch")).toHaveClass(/done/);
-    await expect(start.getByTestId("step-fetch")).toContainText(/[\d.]+ MB, once/);
+    await expect(start.getByTestId("step-fetch-how")).toHaveText(/^[\d.]+ MB, once$/);
     await expect(start.getByTestId("step-check")).toHaveClass(/done/);
     await expect(start.getByTestId("step-start")).toHaveClass(/done/);
-    await expect(start.getByTestId("step-start")).toContainText("Zeff 0.10.0 ready");
-    await expect(start.getByTestId("start-whole")).toHaveText(/Ready\s*100 %/);
-    // The three facts, under the button.
-    const promises = page.getByRole("list", { name: "What Zemp Lite promises" });
-    for (const promise of ["Runs here", "Stays here", "No account"]) {
-      await expect(promises.getByText(promise, { exact: true })).toBeVisible();
-    }
+    await expect(start.getByTestId("step-start")).toHaveText("Zeff 0.10.0 is ready");
+    await expect(page.getByRole("progressbar", { name: "Starting the engine" })).toHaveAttribute(
+      "aria-valuenow",
+      "100",
+    );
     await expect(page.getByRole("link", { name: "What is counted" })).toBeVisible();
     const open = start.getByRole("button", { name: "Start", exact: true });
     await expect(open).toBeEnabled();

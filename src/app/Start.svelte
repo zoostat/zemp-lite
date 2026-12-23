@@ -1,31 +1,25 @@
 <script lang="ts">
-  // The front page (open decision #245, as completed on 28 November 2026; redrawn at release
-  // 0.3.1, step 13). At the left the headline, "Reproducible empirical research, in your
-  // browser.", its line, **Start** and three facts; at the right the card of the engine being
-  // started, with its three numbered steps under one bar and, under them, three lines of
-  // script with what the engine prints for them, taken from the carried engine when the app is
-  // built (`facts.ts`; #220's rule). A line at the foot
-  // gives the versions, the licence, what is counted and how to report a problem. What follows
-  // is the page as it was built, which the redrawing keeps:
+  // The landing page (release 0.4.1, step 5; open decision #425, point 7, which revises #220,
+  // #225 and #245): the one centred screen of the app. The mark, the name, the owner's two
+  // lines, a thin bar with one line under it saying what is happening, and **Start**, quiet
+  // until the engine is ready and filled when it is. A failure is said where the line stands,
+  // with **Try again**. The foot gives the versions, the licence and what is counted.
   //
-  // The loading screen of a first visit (the design guide, section 9, "Loading screen"; open
-  // decision #220, item 3; release 0.2.4, step 6; first built at release 0.2, step 18b): the
-  // name large with what Zemp Lite is in one line and **Start** (named **Open Zemp Lite** until
-  // 0.2.5; open decision #225, item 5), which is grey until
-  // the engine runs; beside it a card, the engine fetched, checked and started under one bar,
-  // each step with its mark, its line and its state; and the four promises in a band. The bar
-  // glides however fast the steps finish, the button opens when the bar is full, and the first
-  // step says how the engine came: over the network, with the bytes that travelled, or from
-  // the browser's own keeping (open decision #220, item 10; release 0.2.4, step 6b). The next visit opens straight on the welcome screen, the engine being kept
-  // by the browser. The check is of the engine's digest: the file fetched must be the one this
-  // release was built with (its SHA-256); signed releases come later (Zemp Specification,
-  // section 13).
+  // What the page does is as it was built: the engine is fetched, checked against the digest
+  // this release was built with (its SHA-256; signed releases come later, Zemp Specification,
+  // section 13) and started in a worker; the bar glides however fast the steps finish, and the
+  // button opens when the bar is full (open decision #220, item 10); the first step says how
+  // the engine came, over the network with the bytes that travelled or from the browser's own
+  // keeping; an engine the host has not got yet is asked for again (release 0.4, step 24a).
+  // The next visit opens straight on the screen of projects, the engine being kept by the
+  // browser.
   import engineUrl from "../../worker/pkg/web/zemp_worker_bg.wasm?url";
   import type { Engine } from "../engine/engine";
-  import Code from "../editor/Code.svelte";
+  import Logo from "../theme/Logo.svelte";
+  import Name from "../theme/Name.svelte";
   import Named from "../theme/Named.svelte";
+  import ThemeSwitch from "../theme/ThemeSwitch.svelte";
   import { FACTS, megabytes } from "./facts";
-  import FrontBar from "./FrontBar.svelte";
   import NetworkNote from "./NetworkNote.svelte";
   import { arrived as arrivedFile, FetchError } from "../paper/fetching";
   import { askAgain } from "./again";
@@ -41,7 +35,7 @@
     type Problem,
     type State,
   } from "./start";
-  import { ENGINE, ENGINE_BYTES, ENGINE_SHA256, VERSION, shown as versionShown } from "./version";
+  import { ENGINE, ENGINE_BYTES, ENGINE_SHA256, VERSION, staged } from "./version";
 
   let { engine, onopen }: { engine: Engine; onopen: () => void } = $props();
 
@@ -84,7 +78,18 @@
   // The steps as the screen marks them: each done once the bar has passed it.
   const shown = $derived(marked({ fetching, checking, starting }, glide));
   const ready = $derived(shown.starting === "done");
-  const step = $derived(shown.fetching !== "done" ? 1 : shown.checking !== "done" ? 2 : 3);
+  /**
+   * The one step the line says: the one that failed, else the one under way, else the last
+   * once all are done, else the first.
+   */
+  const now = $derived.by(() => {
+    const steps = ["fetching", "checking", "starting"] as const;
+    return (
+      steps.find((step) => shown[step] === "failed") ??
+      steps.find((step) => shown[step] === "going") ??
+      (ready ? "starting" : "fetching")
+    );
+  });
   /**
    * The size the engine travels at from the host, as the build reckons it (`facts.ts`). The
    * step says it until the engine has come and keeps it beside what it then says, so that the
@@ -183,16 +188,6 @@
   }
   void begin();
 
-  const said: Record<State, string> = {
-    waiting: "waiting",
-    going: "…",
-    done: "done",
-    failed: "failed",
-  };
-
-  /** The break between two lines of the example, kept as the script has it. */
-  const BREAK = "\n";
-
   // Once the engine runs the cursor is on **Start**, so that Return presses it too.
   let open = $state<HTMLButtonElement | null>(null);
   $effect(() => {
@@ -200,66 +195,18 @@
   });
 </script>
 
-<!-- The mark of a step: a tick when done, a turning ring while it runs, its number while it waits. -->
-{#snippet mark(state: State, number: number)}
-  <i class="mark" aria-hidden="true">
-    {#if state === "done"}
-      <svg viewBox="0 0 20 20"><path d="M5 10.5 8.5 14 15 6.5" /></svg>
-    {:else if state === "failed"}
-      !
-    {:else if state === "waiting"}
-      {number}
-    {/if}
-  </i>
-{/snippet}
-
 <div class="screen">
-  <FrontBar />
+  <!-- The bar holds the theme's word alone: the mark and the name are the page itself. -->
+  <header class="top"><ThemeSwitch /></header>
   <main class="start-main" data-testid="start">
-    <section class="hero">
-      <h1>Reproducible empirical research, <em>in&nbsp;your&nbsp;browser.</em></h1>
-      <p class="lede">
-        Regressions, tests, tables and figures from a short script, run on this computer with
-        nothing installed. The same script gives the same numbers wherever it runs.
-      </p>
-      <div class="go">
-        <button class="open" data-kind="filled" bind:this={open} disabled={!ready} onclick={onopen}
-          >Start</button
-        >
-        <p class="hint" data-testid="open-hint">
-          {#if ready}
-            The engine is ready · press <kbd>Return</kbd>
-          {:else}
-            Opens as soon as the engine is ready
-          {/if}
-        </p>
-      </div>
-      <ul class="facts" aria-label="What Zemp Lite promises">
-        <li>
-          <b>Runs here</b>
-          <span
-            >The engine runs in this browser, and your scripts and data are never sent anywhere.
-            Once loaded, it works with no network.</span
-          >
-        </li>
-        <li>
-          <b>Stays here</b>
-          <span>Projects live in this browser until you export them.</span>
-        </li>
-        <li>
-          <b>No account</b>
-          <span>Nothing to sign up for. Open the page and start.</span>
-        </li>
-      </ul>
-    </section>
+    <Logo size={46} />
+    <h1><Name /></h1>
+    <p class="lede">
+      <span>Reproducible Statistical Analysis</span>
+      <span>On your Browser</span>
+    </p>
 
-    <section class="card" aria-label="Starting the engine" data-engine={starting}>
-      <header>
-        <h2>Starting the engine</h2>
-        <p class="barnote" data-testid="start-whole">
-          <span>{ready ? "Ready" : `Step ${step} of 3`}</span><span>{whole} %</span>
-        </p>
-      </header>
+    <section class="engine" aria-label="Starting the engine" data-engine={starting}>
       <div
         class="bar"
         role="progressbar"
@@ -270,47 +217,31 @@
       >
         <i style:width="{whole}%"></i>
       </div>
-      <ol class="steps">
-        <li class={shown.fetching} data-testid="step-fetch">
-          {@render mark(shown.fetching, 1)}
-          <div class="t">
-            <b>Fetching the engine</b>
-            <span data-testid="step-fetch-how" data-reckoned={travels}>{first}</span>
-          </div>
-          <em
-            >{again
-              ? "asking again…"
-              : shown.fetching === "going" && fetching === "going" && share !== null
-                ? `${share} %`
-                : said[shown.fetching]}</em
+      <!-- The three steps, said one at a time. A failure, or that the engine is being asked
+           for again, is said in the same place. -->
+      <ol class="steps" class:silent={problem !== null || again} data-testid="start-steps">
+        <li class={shown.fetching} class:now={now === "fetching"} data-testid="step-fetch">
+          <span
+            >Fetching the engine, <span data-testid="step-fetch-how" data-reckoned={travels}
+              >{first}</span
+            ></span
+          >
+          {#if shown.fetching === "going" && fetching === "going" && share !== null}
+            <em>{share} %</em>
+          {/if}
+        </li>
+        <li class={shown.checking} class:now={now === "checking"} data-testid="step-check">
+          <span
+            >{ENGINE_SHA256 === null
+              ? "This build has no digest to check the engine against"
+              : "Checking that it is the engine of this release"}</span
           >
         </li>
-        <li class={shown.checking} data-testid="step-check">
-          {@render mark(shown.checking, 2)}
-          <div class="t">
-            <b>Checking that it is the engine of this release</b>
-            <span>its digest against the one this release was built with</span>
-          </div>
-          <em
-            >{shown.checking === "going"
-              ? "checking…"
-              : shown.checking === "done" && ENGINE_SHA256 === null
-                ? "no digest in this build"
-                : said[shown.checking]}</em
-          >
-        </li>
-        <li class={shown.starting} data-testid="step-start">
-          {@render mark(shown.starting, 3)}
-          <div class="t">
-            <b>Starting it in this browser</b>
-            <span>in a worker of its own, so the page never freezes</span>
-          </div>
-          <em
-            >{shown.starting === "going"
-              ? "starting…"
-              : shown.starting === "done"
-                ? `Zeff ${engine.version ?? ENGINE} ready`
-                : said[shown.starting]}</em
+        <li class={shown.starting} class:now={now === "starting"} data-testid="step-start">
+          <span
+            >{ready
+              ? `Zeff ${engine.version ?? ENGINE} is ready`
+              : "Starting the engine in this browser"}</span
           >
         </li>
       </ol>
@@ -335,35 +266,29 @@
           </details>
         {/if}
       {/if}
-      {#if FACTS !== null}
-        <!-- Three lines of script and what the engine this release carries prints for them:
-             taken from that engine when the app is built, not written here. -->
-        <figure class="peek" data-testid="start-example">
-          <figcaption>What a run looks like</figcaption>
-          <pre
-            class="mono script"
-            data-testid="start-example-script">{#each FACTS.example.script.split("\n") as line, at (at)}{#if at > 0}{BREAK}{/if}<Code
-                text={line}
-                inline
-              />{/each}</pre>
-          <pre class="mono printed" data-testid="start-example-printed">{FACTS.example
-              .printed}</pre>
-        </figure>
-      {/if}
     </section>
+
+    <button
+      class="open"
+      data-kind="filled"
+      bind:this={open}
+      disabled={!ready}
+      title={ready
+        ? "Return starts too"
+        : problem !== null
+          ? "The engine has not started"
+          : "The engine is still starting"}
+      onclick={onopen}>Start</button
+    >
   </main>
 
   <footer class="bottom">
     <span data-testid="start-versions"
-      ><Named text={`Zemp Lite ${versionShown(VERSION)} · engine Zeff ${ENGINE}`} /></span
+      ><Named text={`Zemp Lite ${staged(VERSION)} · engine Zeff ${ENGINE}`} /></span
     >
     <span>Apache 2.0 licence</span>
     <a class="counted" data-kind="link" href="/counted.html">What is counted</a>
     <NetworkNote />
-    <span class="gap"></span>
-    <span class="report"
-      >Something wrong? In a project, press ⌘K and choose <b>Report a problem</b></span
-    >
   </footer>
 </div>
 
@@ -375,129 +300,51 @@
     flex-direction: column;
     min-height: 0;
     overflow: auto;
-    position: relative;
   }
+  .top {
+    display: flex;
+    flex: none;
+    justify-content: flex-end;
+    padding: 12px 32px;
+  }
+  /* The only centred screen of the app (open decision #425, point 7). */
   .start-main {
     align-items: center;
     box-sizing: border-box;
-    display: grid;
+    display: flex;
     flex: 1 0 auto;
-    gap: 56px;
-    /* The card is never narrower than the example's print, which is never broken (below). */
-    grid-template-columns: minmax(0, 1.05fr) minmax(min-content, 1fr);
+    flex-direction: column;
     margin: 0 auto;
-    max-width: 1440px;
-    padding: 24px 56px 32px;
+    max-width: 560px;
+    padding: 11vh 24px 24px;
+    text-align: center;
     width: 100%;
   }
-  /* The headline: Newsreader, large, its last words in italic and in the accent. */
   h1 {
+    color: var(--ink);
     font:
-      500 76px/1.02 "Newsreader",
+      500 46px/1.1 "Newsreader",
       serif;
-    letter-spacing: -0.02em;
-    margin: 0 0 18px;
-  }
-  h1 em {
-    color: var(--accent);
-    font-style: italic;
+    margin: 18px 0 14px;
   }
   .lede {
     color: var(--ink-2);
     font-size: 19px;
-    line-height: 1.5;
-    margin: 0 0 28px;
-    max-width: 560px;
-  }
-  .go {
-    align-items: center;
-    display: flex;
-    gap: 16px;
-    margin-bottom: 30px;
-  }
-  /* Start is the filled button of the sheet of the controls (release 0.4.1, step 2; open
-     decision #425), at the size this page is set in until the page is made again (step 5). */
-  .open {
-    font-size: calc(17px * var(--ui-scale, 1));
-    font-weight: 700;
-    height: auto;
-    padding: 13px 34px;
-  }
-  .hint {
-    color: var(--ink-3);
-    font-size: calc(13.5px * var(--ui-scale, 1));
-    margin: 0;
-  }
-  kbd {
-    border: 1px solid var(--line-strong);
-    border-radius: 4px;
-    font: inherit;
-    font-size: calc(12.5px * var(--ui-scale, 1));
-    padding: 0 5px;
-  }
-  .facts {
-    border-top: 1px solid var(--line);
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    list-style: none;
-    margin: 0;
-    max-width: 640px;
-    padding: 0;
-  }
-  .facts li {
-    padding: 14px 18px 0 0;
-  }
-  .facts b {
-    display: block;
-    font-size: calc(15px * var(--ui-scale, 1));
-    margin-bottom: 3px;
-  }
-  .facts span {
-    color: var(--ink-2);
-    /* A block of its own, so that its rows are evened out (below). */
-    display: block;
-    font-size: calc(13.5px * var(--ui-scale, 1));
     line-height: 1.45;
+    margin: 0 0 40px;
   }
-  /* Short lines wrap evenly, never one word alone on the last row (open decision #232, P8). */
-  .facts b,
-  .facts span {
-    text-wrap: balance;
+  .lede span {
+    display: block;
   }
-  .card {
-    background: var(--softer);
-    border: 1px solid var(--line);
-    border-radius: 18px;
-    box-shadow: 0 24px 48px -36px rgba(20, 42, 102, 0.5);
-    overflow: hidden;
-  }
-  .card header {
-    align-items: center;
-    display: flex;
-    justify-content: space-between;
-    padding: 14px 18px;
-  }
-  h2 {
-    font: inherit;
-    font-size: calc(15px * var(--ui-scale, 1));
-    font-weight: 700;
-    margin: 0;
-  }
-  .barnote {
-    color: var(--ink-2);
-    display: flex;
-    font-size: calc(13px * var(--ui-scale, 1));
-    gap: 14px;
-    margin: 0;
-  }
-  .barnote span:last-child {
-    font-variant-numeric: tabular-nums;
-    min-width: 4ch;
-    text-align: right;
+  /* The engine's start: a thin bar, and one line under it. */
+  .engine {
+    margin: 0 0 22px;
+    width: min(340px, 100%);
   }
   .bar {
     background: var(--line);
-    height: 4px;
+    height: 2px;
+    margin: 0 0 8px;
     overflow: hidden;
   }
   .bar i {
@@ -505,219 +352,82 @@
     display: block;
     height: 100%;
   }
+  .steps,
+  .asking,
+  .problem,
+  .particulars {
+    color: var(--ink-2);
+    font-size: calc(13px * var(--ui-scale, 1));
+    line-height: 1.45;
+  }
   .steps {
     list-style: none;
     margin: 0;
-    padding: 6px 18px 4px;
+    /* One line is kept for the words, so that nothing under them moves as they change. */
+    min-height: 1.45em;
+    padding: 0;
   }
   .steps li {
-    align-items: center;
-    border-bottom: 1px solid var(--line);
-    display: grid;
-    gap: 12px;
-    grid-template-columns: 30px minmax(0, 1fr) auto;
-    padding: 12px 0;
+    display: none;
   }
-  .steps li:last-child {
-    border-bottom: 0;
+  .steps li.now {
+    display: flex;
+    gap: 6px;
+    justify-content: center;
   }
-  .mark {
-    border: 1.5px solid var(--line-strong);
-    border-radius: 50%;
-    box-sizing: border-box;
-    color: var(--ink-3);
-    display: grid;
-    font:
-      600 13px/1 "Atkinson Hyperlegible Next",
-      sans-serif;
-    height: 26px;
-    place-items: center;
-    width: 26px;
+  .steps.silent li.now {
+    display: none;
   }
-  .mark svg {
-    fill: none;
-    height: 15px;
-    stroke: currentColor;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    stroke-width: 2.4;
-    width: 15px;
-  }
-  .done .mark {
-    background: var(--ok-soft);
-    border-color: transparent;
-    color: var(--ok);
-  }
-  .going .mark {
-    animation: turning 0.9s linear infinite;
-    border: 2.5px solid var(--accent-soft);
-    border-top-color: var(--accent);
-  }
-  .failed .mark {
-    background: var(--error-soft);
-    border-color: transparent;
-    color: var(--error);
-  }
-  @keyframes turning {
-    to {
-      transform: rotate(360deg);
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .going .mark {
-      animation: none;
-    }
-  }
-  .t b {
-    display: block;
-    font-size: calc(14.5px * var(--ui-scale, 1));
-    font-weight: 600;
-  }
-  .t span {
-    color: var(--ink-3);
-    display: block;
-    font-size: calc(13px * var(--ui-scale, 1));
-  }
-  .waiting .t b {
-    color: var(--ink-3);
-    font-weight: 500;
+  .steps.silent {
+    min-height: 0;
   }
   .steps em {
-    color: var(--ink-3);
-    font-size: calc(13px * var(--ui-scale, 1));
     font-style: normal;
-    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
   }
-  .done em {
-    color: var(--ok);
+  .steps li.done.now {
+    color: var(--ink);
   }
-  .going em {
-    color: var(--accent);
-    font-weight: 600;
-  }
-  .failed em {
-    color: var(--error);
+  .asking,
+  .problem {
+    margin: 0;
   }
   .problem {
-    border-top: 1px solid var(--line);
     color: var(--error);
-    font-size: calc(13.5px * var(--ui-scale, 1));
-    margin: 0;
-    padding: 12px 18px;
   }
-  .asking {
-    border-top: 1px solid var(--line);
-    color: var(--ink-2);
-    font-size: calc(13.5px * var(--ui-scale, 1));
-    margin: 0;
-    padding: 12px 18px;
+  .problem button {
+    margin-left: 6px;
+    vertical-align: baseline;
   }
   .particulars {
     color: var(--ink-3);
-    font-size: calc(13px * var(--ui-scale, 1));
-    padding: 0 18px 12px;
+    margin-top: 6px;
   }
   .particulars summary {
+    margin: 0 auto;
     width: fit-content;
   }
   .particulars p {
     margin: 4px 0 0;
     overflow-wrap: anywhere;
   }
-  /* What a run looks like: the script in the editor's colours, its print under it. */
-  .peek {
-    background: var(--window);
-    border-top: 1px solid var(--line);
-    margin: 0;
-    padding: 14px 18px 16px;
-  }
-  .peek figcaption {
-    color: var(--ink-2);
-    font-size: calc(12.5px * var(--ui-scale, 1));
+  /* Start is the filled button of the sheet of the controls, which draws it quiet while it is
+     greyed: no ground, a hairline, grey words. */
+  .open {
+    font-size: calc(14px * var(--ui-scale, 1));
     font-weight: 600;
-    margin-bottom: 6px;
-  }
-  /* The script and its print are whole in the card at every width the page is laid out for:
-     the print, a regression's table, sets the card's least width and is never broken (open
-     decision #247, K6). Were a window narrower still, a line would be broken, not cut. */
-  .peek pre {
-    font-size: calc(12.5px * var(--ui-scale, 1));
-    line-height: 1.5;
-    margin: 0;
-    overflow-wrap: anywhere;
-    white-space: pre-wrap;
-  }
-  .peek .printed {
-    color: var(--ink-2);
-    overflow-wrap: normal;
-    white-space: pre;
+    height: 30px;
+    padding: 0 20px;
   }
   .bottom {
     align-items: center;
-    background: var(--window);
-    border-top: 1px solid var(--line);
     color: var(--ink-3);
     display: flex;
     flex: none;
     flex-wrap: wrap;
     font-size: calc(13px * var(--ui-scale, 1));
-    gap: 6px 22px;
-    padding: 11px 28px;
-  }
-  .gap {
-    flex: 1;
-  }
-  .counted {
-    color: var(--ink-2);
-  }
-  .report b {
-    color: var(--ink-2);
-  }
-  /* Where the window is narrower the headline is set smaller, so that the page keeps to one
-     screen at a laptop's and a tablet's size. */
-  @media (max-width: 1280px) {
-    .start-main {
-      gap: 36px;
-      padding: 16px 36px 24px;
-    }
-    h1 {
-      font-size: 60px;
-    }
-  }
-  @media (max-width: 1100px) {
-    .start-main {
-      gap: 28px;
-      padding: 8px 28px 16px;
-    }
-    h1 {
-      font-size: 42px;
-      margin-bottom: 12px;
-    }
-    .go {
-      margin-bottom: 16px;
-    }
-    /* The facts one under another, the narrower column beside the example's card; spaced a
-       little closer, so that the page still keeps to one screen of 1,024 by 768, with room
-       to spare for a system whose fonts set text a little taller (GitHub's Linux). */
-    .facts {
-      grid-template-columns: minmax(0, 1fr);
-    }
-    .facts li {
-      padding: 8px 0 0;
-    }
-    .facts span {
-      line-height: 1.4;
-    }
-    .lede {
-      font-size: calc(16px * var(--ui-scale, 1));
-      line-height: 1.45;
-      margin-bottom: 16px;
-    }
-  }
-  @media (max-width: 900px) {
-    .peek .printed {
-      overflow-wrap: anywhere;
-      white-space: pre-wrap;
-    }
+    gap: 6px 18px;
+    justify-content: center;
+    padding: 11px 28px 14px;
   }
 </style>

@@ -1,3 +1,0 @@
-let w = dataset(wages).where(year == 2015)
-let m = w.reg(log(wage) ~ educ + exper, se: robust)
-m

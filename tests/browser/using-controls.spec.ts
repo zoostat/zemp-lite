@@ -71,6 +71,13 @@ const SCREENS: Record<
   (page: Page, press: Press, see: () => Promise<void>) => Promise<void>
 > = {
   "getting-started": async (page, press, see) => {
+    // The page begins at the landing page, which a browser shows that has not started the
+    // app before: this page's test is run as a first visit (below).
+    const start = page.getByRole("button", { name: "Start", exact: true });
+    await expect(start).toBeEnabled({ timeout: 30_000 });
+    await see();
+    await press(start);
+    await expect(page.getByRole("button", { name: /^Scratch project/ })).toBeVisible();
     await see();
     await scratch(page, press);
     await see();
@@ -376,22 +383,32 @@ test("every page of Using Zemp Lite has its screens here", () => {
   expect(Object.keys(SCREENS).sort()).toEqual(pages);
 });
 
+/** The pages that begin at the landing page: their test is a first visitor's. */
+const FROM_THE_LANDING_PAGE = ["getting-started"];
+
 for (const slug of pages) {
-  test(`every control the page ${slug} names is on the screen by that name`, async ({
-    page,
-    press,
-  }) => {
-    const controls = controlsOf(slug);
-    await page.goto("/");
-    await expect(page.getByRole("button", { name: /^Scratch project/ })).toBeVisible();
-    const seen = new Set<string>();
-    await SCREENS[slug]?.(page, press, async () => {
-      for (const name of await named(page)) seen.add(name);
+  const first = FROM_THE_LANDING_PAGE.includes(slug);
+  test.describe(first ? "from the landing page" : "from the screen of projects", () => {
+    test.use({ firstVisit: first });
+
+    test(`every control the page ${slug} names is on the screen by that name`, async ({
+      page,
+      press,
+    }) => {
+      const controls = controlsOf(slug);
+      await page.goto("/");
+      if (!first) {
+        await expect(page.getByRole("button", { name: /^Scratch project/ })).toBeVisible();
+      }
+      const seen = new Set<string>();
+      await SCREENS[slug]?.(page, press, async () => {
+        for (const name of await named(page)) seen.add(name);
+      });
+      // A control is there under the name the page gives it: that name whole, or the words a
+      // longer name begins with ("Projects ▾"; "Scratch project", with its line under it).
+      const there = (control: string) =>
+        [...seen].some((name) => name === control || name.startsWith(`${control} `));
+      expect(controls.filter((control) => !there(control))).toEqual([]);
     });
-    // A control is there under the name the page gives it: that name whole, or the words a
-    // longer name begins with ("Projects ▾"; "Scratch project", with its line under it).
-    const there = (control: string) =>
-      [...seen].some((name) => name === control || name.startsWith(`${control} `));
-    expect(controls.filter((control) => !there(control))).toEqual([]);
   });
 }

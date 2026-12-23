@@ -3,7 +3,9 @@
 // engine as it travels, which from 0.2.5 is the size of the engine packed by the build. It is not written by hand, and where it cannot be had the build stops
 // with a sentence saying so. Until 0.2.5 the landing page took more from here (the engine's
 // version and counts, and the Scratch project's regressions with their print); they went with
-// that page (open decision #225), and Help has its counts from the engine as it runs.
+// that page (open decision #225), and Help has its counts from the engine as it runs. From
+// 0.3.1 to 0.4 it gave a short example with the engine's print for the front page too, which
+// went when that page became the centred landing page (release 0.4.1, step 5; #425).
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -93,35 +95,4 @@ export function travelling(web, kept = null) {
     fs.writeFileSync(kept, JSON.stringify(now));
   }
   return bytes;
-}
-
-/**
- * What the front page shows of a run (release 0.3.1, step 13; open decision #245): a short
- * script, as it is kept (`examples/front/example.zeff`), and what the engine this build
- * carries prints for it, to the character. `engine` is the worker as built for Node. The
- * build stops where the script does not run to its end on this engine, prints nothing, or is
- * not the three lines the page is drawn for.
- */
-export function exampleOf(engine, script) {
-  const lines = script.replace(/\n+$/, "").split("\n");
-  if (lines.length !== 3 || lines.some((line) => line.trim() === "")) {
-    throw new FactError("the front page's example is not three lines of script");
-  }
-  const project = new engine.Project("front");
-  let done;
-  try {
-    done = JSON.parse(project.run("scripts/main.zeff", script, 0));
-  } finally {
-    project.free?.();
-  }
-  if (done.exit_code !== 0) {
-    throw new FactError(
-      `the front page's example did not run on this engine (exit code ${done.exit_code}): ${String(done.stderr).trim()}`,
-    );
-  }
-  const printed = String(done.stdout).replace(/\n+$/, "");
-  if (printed.trim() === "") {
-    throw new FactError("the front page's example printed nothing on this engine");
-  }
-  return { script: lines.join("\n"), printed };
 }

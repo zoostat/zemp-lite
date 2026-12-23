@@ -7,7 +7,7 @@
 // The project is the Scratch project a visitor opens: `main.zeff` makes `wages`, a panel of
 // workers by year, 15,571 rows and 13 variables.
 import type { Locator, Page } from "@playwright/test";
-import { expect, test } from "./support";
+import { expect, test, frameShown } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 type Press = (target: Locator) => Promise<void>;
@@ -66,6 +66,7 @@ async function printedFor(page: Page, statement: string): Promise<string> {
 
 async function toVariables(page: Page, press: Press): Promise<void> {
   await toData(page, press);
+  await frameShown(page);
   await press(bar(page).getByRole("button", { name: "Variables", exact: true }));
   await expect(pane(page).getByTestId("dictionary-row")).toHaveCount(13);
   await expect(row(page, "wage").getByTestId("dictionary-summary")).not.toHaveText("…", {
