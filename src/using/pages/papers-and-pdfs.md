@@ -24,7 +24,7 @@ The page is set again a moment after you stop typing. **Fit width** draws it to 
 
 Where Typst cannot set the text, or the template refuses a setting, the words stand under the line they are about, above the page, and in a bar at the foot of the text, which [Writing a paper](writing-a-paper) describes. The page of the text as it last set stays, marked as not the present text, until the text sets again.
 
-Press a word, a table or a figure of the page to put the cursor at its place in the source. **Outline** lists the headings of the paper, with its tables and figures under them by the names the page gives them, as Table 1, and goes to each, in the source and on the page. The line at the foot of the window says where its tables and figures come from, in a wide window: the scripts that write them. **The page**, in **View ▾**, closes and opens the page, and **Outline pane** the outline. The files of the project are in the window its name opens, at the top of the screen. The bar over the source is in [Writing a paper](writing-a-paper).
+Press a word, a table or a figure of the page to put the cursor at its place in the source. The **Outline pane**, opened from **View ▾**, lists the headings of the paper, with its tables and figures under them by the names the page gives them, as Table 1, and goes to each, in the source and on the page. The line at the foot of the window says where its tables and figures come from, in a wide window: the scripts that write them. **The page**, in **View ▾**, closes and opens the page, and **Outline pane** the outline. The files of the project are in the window its name opens, at the top of the screen. The bar over the source is in [Writing a paper](writing-a-paper).
 
 ## Tables and figures from your scripts
 

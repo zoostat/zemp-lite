@@ -4,6 +4,10 @@
 import type { Page } from "@playwright/test";
 import { cursorTo, editor, expect, scriptText, test, write, openFiles } from "./support";
 
+// The Outline button is off as Zemp Lite starts (release 0.4.1, step 15; open decision #403,
+// point 8). These tests press it, as a reader who has switched it on in Settings → Bars.
+test.use({ outlineButtons: true });
+
 const READY = "engine Zeff 0.10.0 ready";
 
 async function scratch(page: Page, press: (target: ReturnType<Page["locator"]>) => Promise<void>) {

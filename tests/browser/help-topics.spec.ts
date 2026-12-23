@@ -515,7 +515,7 @@ for (const theme of ["light", "dark"] as const) {
   });
 }
 
-test("Start here holds Home, two pages of the app's own and the page of R and Stata, the one open marked", async ({
+test("Start here holds Home, three pages of the app's own and the page of R and Stata, the one open marked", async ({
   page,
   press,
 }) => {
@@ -526,6 +526,7 @@ test("Start here holds Home, two pages of the app's own and the page of R and St
     "Help home",
     "Getting started",
     "Finding help",
+    "Keyboard shortcuts",
     "Coming from R or Stata",
   ]);
   // On Home, where Help starts, the first is the page open.
@@ -548,15 +549,26 @@ test("Start here holds Home, two pages of the app's own and the page of R and St
   await expect(page.getByTestId("help-counts")).toBeVisible();
   await expect(start.nth(0)).toHaveAttribute("aria-current", "page");
   await expect(back(page)).toHaveAttribute("title", "Back: Finding help");
+  // The page of keys (release 0.4.1, step 15; open decision #403, point 10): its line, and
+  // marked once open, as the others are.
+  await expect(start.nth(3)).toHaveAttribute(
+    "title",
+    "The keys the app answers to, place by place. On Windows and Linux, Ctrl takes the place of ⌘.",
+  );
+  await press(start.nth(3));
+  await expect(title(page)).toHaveText("Keyboard shortcuts");
+  await press(allTopics(page));
+  await expect(start.nth(3)).toHaveAttribute("aria-current", "page");
+  await expect(start.nth(2)).not.toHaveAttribute("aria-current", "page");
   // The page of every function beside R and Stata (release 0.4, step 24): its line, and marked
   // once open, as the others are.
-  await expect(start.nth(3)).toHaveAttribute(
+  await expect(start.nth(4)).toHaveAttribute(
     "title",
     "Every function of Zeff beside what one writes for it in R and in Stata, each opening its page.",
   );
-  await press(start.nth(3));
+  await press(start.nth(4));
   await expect(title(page)).toHaveText("Coming from R or Stata");
-  await expect(start.nth(3)).toHaveAttribute("aria-current", "page");
+  await expect(start.nth(4)).toHaveAttribute("aria-current", "page");
   await expect(start.nth(0)).not.toHaveAttribute("aria-current", "page");
 });
 

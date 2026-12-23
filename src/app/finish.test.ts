@@ -1,5 +1,6 @@
 // Finishing on a shared computer (release 0.4, step 17; open decision #304, point 2).
 import { describe, expect, it } from "vitest";
+import { USUAL_BARS, keepBars } from "../theme/bars";
 import { keepClosing } from "../theme/brackets";
 import { keepCodeSize } from "../theme/codesize";
 import { keepEditing } from "../theme/editing";
@@ -66,6 +67,8 @@ describe("finishing on a shared computer", () => {
     keepEditing(kept, "stay", true);
     keepEditing(kept, "onKey", true);
     keepEditing(kept, "runKey", false);
+    keepBars(kept, { ...USUAL_BARS, paper: { ...USUAL_BARS.paper, find: false } });
+    expect(kept.held.has("zemp-bars")).toBe(true);
     kept.setItem("zemp-opened", "{}");
     forgetSettings(kept);
     expect([...kept.held.keys()]).toEqual(["zemp-opened"]);

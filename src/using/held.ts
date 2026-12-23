@@ -139,6 +139,8 @@ export const HELD: Record<string, Record<string, Held>> = {
   },
   settings: {
     Settings: command,
+    "Script: fold all outputs": command,
+    "Script: show Outline": command,
   },
   "keyboard-shortcuts": {
     "Project: export": command,
@@ -174,6 +176,7 @@ export const HELD: Record<string, Record<string, Held>> = {
     Running: screen("a long run"),
   },
   "sections-and-the-outline": {
+    "Script: show Outline": command,
     "// # Describe": screen("the Outline pane"),
     "// ## By group": screen("a subsection typed"),
   },

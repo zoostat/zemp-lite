@@ -80,6 +80,13 @@ interface Each {
    * before release 0.4, step 19.
    */
   saveData: boolean;
+  /**
+   * Whether the reader has switched the **Outline** buttons on in Settings → Bars. They are
+   * off in Script's bar and in Paper's as Zemp Lite starts (release 0.4.1, step 15; open
+   * decision #403, point 8), and every test runs so but those of the button itself and of
+   * what is done by pressing it, which ask for this. What is kept is what the switches keep.
+   */
+  outlineButtons: boolean;
   /** Press a button or a control: with the mouse where it works, by its click event where not. */
   press: (target: Locator) => Promise<void>;
 }
@@ -89,6 +96,7 @@ export const test = base.extend<Each, Shared>({
   firstVisit: [false, { option: true }],
   samplePaper: [false, { option: true }],
   saveData: [false, { option: true }],
+  outlineButtons: [false, { option: true }],
   // WebKit gives a page no private file system in the short-lived profile a test normally
   // gets, which behaves as a private window does: there the interface keeps projects for the
   // life of the tab, and most tests run so. A test of projects that are kept asks for
@@ -107,6 +115,7 @@ export const test = base.extend<Each, Shared>({
       firstVisit,
       samplePaper,
       saveData,
+      outlineButtons,
     },
     use,
     testInfo,
@@ -124,6 +133,25 @@ export const test = base.extend<Each, Shared>({
             // A page that is given no storage opens on the Start screen.
           }
         }, STARTED);
+      }
+      // A reader who has switched the Outline buttons on, where nothing else is kept of
+      // the bars: a choice the test makes in Settings → Bars afterwards is left as made.
+      if (outlineButtons) {
+        await context.addInitScript(() => {
+          try {
+            if (
+              location.pathname !== "/empty-the-storage" &&
+              localStorage.getItem("zemp-bars") === null
+            ) {
+              localStorage.setItem(
+                "zemp-bars",
+                '{"script":{"outline":true},"paper":{"outline":true}}',
+              );
+            }
+          } catch {
+            // A page that is given no storage has the bars as Zemp Lite starts.
+          }
+        });
       }
       // A browser saving data, as a person may set theirs.
       if (saveData) {

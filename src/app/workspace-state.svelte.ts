@@ -2,6 +2,7 @@
 // panes show, the scripts being edited, and the last run. Every screen of
 // the workspace reads this one object and changes it through its methods.
 import { tick } from "svelte";
+import type { Command } from "./commands";
 import { editing } from "../theme/editing.svelte";
 import { beginners, drawers } from "../plots/drawers";
 import { EXAMPLE_LIMIT, type Engine } from "../engine/engine";
@@ -1788,6 +1789,15 @@ export class Workspace {
    * away when it is left; `null` where no paper is shown.
    */
   paperFoot = $state<{ length: string; from: string; typst: string } | null>(null);
+
+  /**
+   * The lines of ⌘K for what the buttons of Script's bar and of Paper's do, where the place
+   * alone can do it (release 0.4.1, step 15; open decision #403, point 9): a button switched
+   * off in Settings → Bars leaves the bar, and what it did is still found here. The place
+   * shown gives them, and takes them away when it is left.
+   */
+  scriptCommands = $state<Command[]>([]);
+  paperCommands = $state<Command[]>([]);
 
   /**
    * The files of the open paper that are stale (step 15b): a script wrote each, and reads

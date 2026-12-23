@@ -3,6 +3,7 @@
 // shared computer.
 import { closing } from "../theme/brackets.svelte";
 import { codeUsual } from "../theme/codesize.svelte";
+import { usualBars } from "../theme/bars.svelte";
 import { USUAL_EDITING } from "../theme/editing";
 import { chooseEditing } from "../theme/editing.svelte";
 import { chooseTextSize } from "../theme/textsize.svelte";
@@ -17,6 +18,7 @@ export function usualSettings(): void {
   for (const which of ["stay", "onKey", "runKey", "wrap", "spelling"] as const) {
     chooseEditing(which, USUAL_EDITING[which]);
   }
+  usualBars();
   // Each choice above was kept as it was made; the browser now forgets them all.
   forgetSettings(browserStorage());
 }

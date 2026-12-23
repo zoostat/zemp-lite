@@ -117,7 +117,13 @@ export const SCREENS: Record<string, (page: Page, press: Press) => Promise<void>
   "Script with the Outline pane and the outputs folded": async (page, press) => {
     await ran(page, press);
     await press(page.getByRole("button", { name: "Fold all", exact: true }));
-    await press(bar(page, "Script").getByRole("button", { name: "Outline", exact: true }));
+    // The pane from the list of commands: its button is off as Zemp Lite starts (release
+    // 0.4.1, step 15).
+    await page.keyboard.press("ControlOrMeta+k");
+    const box = page.getByRole("combobox", { name: "Type a command" });
+    await box.fill("script show outline");
+    await expect(page.getByRole("option").first()).toHaveText(/^Script: show Outline/);
+    await box.press("Enter");
     await expect(page.getByRole("region", { name: "Outline" })).toBeVisible();
   },
   "Script after a run that failed": async (page, press) => {

@@ -9,7 +9,7 @@
   // export, the code's size, Check and Run, and no longer holds the run's line, which the
   // foot of the window has. The column is 920 pixels of code at the usual code size (100
   // characters), wider with the code, and the 300 pixels of the notes beside it.
-  import { tick } from "svelte";
+  import { tick, untrack } from "svelte";
   import Editor from "../editor/Editor.svelte";
   import { isYaml } from "../paper/template";
   import { notesOf } from "../margin/notes";
@@ -32,8 +32,10 @@
   import { readOnlyWords } from "../project/text";
   import type { Workspace } from "./workspace-state.svelte";
   import type { RunKey } from "../editor/runkey";
+  import { bars } from "../theme/bars.svelte";
   import { editing } from "../theme/editing.svelte";
   import CodeSizes from "./CodeSizes.svelte";
+  import type { Command } from "./commands";
   import { isMac } from "./mac";
   import RowMenu, { type RowAction } from "./RowMenu.svelte";
   import RunButtons from "./RunButtons.svelte";
@@ -145,6 +147,49 @@
   );
   /** The statements with an output to unfold. */
   const opening = $derived(notes.filter((note) => note.opens).map((note) => note.line));
+  // What Fold all, Unfold all and Export ▾ do, as lines of ⌘K while a script is shown (release
+  // 0.4.1, step 15; open decision #403, point 9): a button switched off is still found there.
+  const scriptShown = $derived(
+    ![PLOTS, DATA, HELP, PAPER].includes(workspace.views.active as string),
+  );
+  $effect(() => {
+    const lines: Command[] = !scriptShown
+      ? []
+      : [
+          {
+            name: "Script: fold all outputs",
+            hint: "an error stays",
+            run: () => workspace.setUnfolded(path, []),
+          },
+          ...(opening.length === 0
+            ? []
+            : [
+                {
+                  name: "Script: unfold all outputs",
+                  hint: "each under its statement",
+                  run: () => workspace.setUnfolded(path, opening),
+                },
+              ]),
+          ...(path.endsWith(".zeff") && !workspace.running
+            ? [
+                {
+                  name: "Script: export with output, as PDF",
+                  run: () => void workspace.exportScript("ask", "pdf"),
+                },
+                {
+                  name: "Script: export with output, as HTML",
+                  run: () => void workspace.exportScript("ask", "html"),
+                },
+                {
+                  name: "Script: export the script alone, as PDF",
+                  run: () => void workspace.exportScript("alone", "pdf"),
+                },
+              ]
+            : []),
+        ];
+    untrack(() => (workspace.scriptCommands = lines));
+  });
+  $effect(() => () => (workspace.scriptCommands = []));
   // What the check found when it refused the script, shown above the results kept.
   const refusal = $derived(workspace.refusal);
   const refused = $derived(
@@ -421,23 +466,31 @@
          line is no longer here: the foot of the window has it in every place. -->
     <span class="copied" aria-live="polite" data-testid="copied">{workspace.copied}</span>
     <span class="gap"></span>
-    <button
-      class="view"
-      data-kind="tool"
-      onclick={() => workspace.setUnfolded(path, [])}
-      title="Fold every output. An error stays">Fold all</button
-    >
-    <button
-      class="view"
-      data-kind="tool"
-      onclick={() => workspace.setUnfolded(path, opening)}
-      disabled={opening.length === 0}
-      title={opening.length === 0
-        ? "Nothing to unfold: no statement has an output"
-        : "Unfold every output under its statement"}>Unfold all</button
-    >
-    <span class="rule" aria-hidden="true"></span>
-    {#if path.endsWith(".zeff")}
+    <!-- Each button stands while its switch of Settings → Bars is on (release 0.4.1, step
+         15; open decision #403, point 9). -->
+    {#if bars.script.fold}
+      <button
+        class="view"
+        data-kind="tool"
+        onclick={() => workspace.setUnfolded(path, [])}
+        title="Fold every output. An error stays">Fold all</button
+      >
+    {/if}
+    {#if bars.script.unfold}
+      <button
+        class="view"
+        data-kind="tool"
+        onclick={() => workspace.setUnfolded(path, opening)}
+        disabled={opening.length === 0}
+        title={opening.length === 0
+          ? "Nothing to unfold: no statement has an output"
+          : "Unfold every output under its statement"}>Unfold all</button
+      >
+    {/if}
+    {#if (bars.script.fold || bars.script.unfold) && ((bars.script.export && path.endsWith(".zeff")) || bars.script.size || bars.script.check || bars.script.run)}
+      <span class="rule" aria-hidden="true"></span>
+    {/if}
+    {#if bars.script.export && path.endsWith(".zeff")}
       <!-- Export ▾ (open decision #263): a small menu in place of the one long word. -->
       <RowMenu
         label="Export"
@@ -448,14 +501,14 @@
         actions={exporting}
       />
     {/if}
-    <CodeSizes />
-    <RunButtons {workspace} />
+    {#if bars.script.size}<CodeSizes />{/if}
+    <RunButtons {workspace} check={bars.script.check} run={bars.script.run} />
   {/snippet}
   <Place
     {workspace}
     name="Script"
-    left={[paneOf(workspace, "script", "outline", outline)]}
-    right={[paneOf(workspace, "script", "notes", null)]}
+    left={[{ ...paneOf(workspace, "script", "outline", outline), link: bars.script.outline }]}
+    right={[{ ...paneOf(workspace, "script", "notes", null), link: bars.script.notes }]}
     bar={controls}
     together
   >

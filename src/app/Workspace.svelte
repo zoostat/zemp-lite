@@ -118,6 +118,7 @@
     ["run-key", "The run key on the cursor's line", "Editing"],
     ["paper-wrap", "Wrap a paper's long lines", "Editing"],
     ["paper-spelling", "Check a paper's spelling", "Editing"],
+    ["bars", "Bars", "the buttons of Script's bar and of Paper's"],
     ["keys", "Keys", "the keys of Zemp Lite"],
     ["browser", "This browser", "projects kept, space used, Export all projects"],
     ["about", "About", "the version, the engine, the licence"],
@@ -402,12 +403,18 @@
             },
           },
         ]),
+    // After each place's panes, what the buttons of its bar do where the place alone can do
+    // it (open decision #403, point 9): a button switched off in Settings → Bars is found
+    // here. The panes come first, so that "paper show page" still finds the page's pane
+    // before **Show in page**.
     paneCommand(workspace, "script", "outline"),
     paneCommand(workspace, "script", "notes"),
+    ...workspace.scriptCommands,
     paneCommand(workspace, "data", "variables"),
     paneCommand(workspace, "plots", "about"),
     paneCommand(workspace, "paper", "outline"),
     paneCommand(workspace, "paper", "page"),
+    ...workspace.paperCommands,
     paneCommand(workspace, "help", "topics"),
     {
       name: "Place: Help",
@@ -525,6 +532,12 @@
       hint: group,
       run: () => workspace.openSettings(row),
     })),
+    // The page of keys, by its name (open decision #403, point 10).
+    {
+      name: "Keyboard shortcuts",
+      hint: "every key, in Help",
+      run: () => void workspace.showHelpStop({ kind: "using", page: "keyboard-shortcuts" }),
+    },
     { name: "Console: type a statement", hint: "⌃`", run: () => console_?.focus() },
     // The statements run, searchable (release 0.4, step 14; open decision #302, point 4).
     { name: "History: the statements run", hint: "⌃R", run: () => workspace.openHistory() },

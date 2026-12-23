@@ -60,7 +60,8 @@
   // step 24; #247, K1).
   const START: { words: string; title: string; to: Stop }[] = [
     { words: "Help home", title: "Home: where Help starts", to: { kind: "home" } },
-    ...["getting-started", "finding-help"].flatMap((slug) => {
+    // (The page of keys is listed here from release 0.4.1, step 15: open decision #403, point 10.)
+    ...["getting-started", "finding-help", "keyboard-shortcuts"].flatMap((slug) => {
       const page = USING.find((one) => one.slug === slug);
       return page === undefined
         ? []

@@ -9,7 +9,7 @@
 // `src/paper/problem.test.ts`.
 import type { Locator, Page } from "@playwright/test";
 import {
-  countRuns,
+  countAsked,
   expect,
   paperBar,
   paperChoose,
@@ -20,6 +20,10 @@ import {
   paperTicked,
   test,
 } from "./support";
+
+// The Outline button is off as Zemp Lite starts (release 0.4.1, step 15; open decision #403,
+// point 8). These tests press it, as a reader who has switched it on in Settings → Bars.
+test.use({ outlineButtons: true });
 
 // The Scratch project is given its sample paper, with its settings and its references.
 test.use({ samplePaper: true });
@@ -294,30 +298,40 @@ test("View ▾ changes the text's size without closing, and ticks Wrap, Spelling
 
 test("⌘↵ and ⌘⇧↵ run the paper's scripts from Paper, and ⌘K has Run", async ({ page, press }) => {
   test.slow();
-  const runs = await countRuns(page);
+  const asked = await countAsked(page);
+  const runs = () => asked("run");
+  // Each setting of the paper that Typst is asked for.
+  const sets = () => asked("set");
   await sample(page, press);
   const ran = page.getByTestId("foot-run");
   await expect(ran).toHaveText("Not run yet");
-  const before = await runs();
+  // A run from Paper is over once the files it wrote are kept in the project, which is when
+  // Typst is asked to set the paper again with them. The foot gives the run's sentence a
+  // moment sooner, and a key pressed in that moment is not taken, as none is while a run
+  // goes: so each run is waited to its end before the next is asked for. (A slow machine
+  // makes that moment long: on one, the second key of this test was lost.)
+  const over = async (ranBefore: number, setBefore: number): Promise<void> => {
+    await expect.poll(runs, { timeout: 60_000 }).toBeGreaterThan(ranBefore);
+    await expect(ran).toHaveAttribute("data-state", "in sync", { timeout: 60_000 });
+    await expect.poll(sets, { timeout: 60_000 }).toBeGreaterThan(setBefore);
+    await expect(typst(page)).toHaveText(SET, { timeout: 60_000 });
+  };
+  let before = [await runs(), await sets()] as const;
   await paperShown(page, "Writing").focus();
   await page.keyboard.press("ControlOrMeta+Shift+Enter");
-  await expect(ran).toHaveAttribute("data-state", "in sync", { timeout: 60_000 });
-  const first = await runs();
-  expect(first).toBeGreaterThan(before);
-  await expect(typst(page)).toHaveText(SET);
+  await over(...before);
   // ⌘↵ in a paper is the same: a paper is not run a statement at a time.
+  before = [await runs(), await sets()];
   await paperShown(page, "Writing").focus();
   await page.keyboard.press("ControlOrMeta+Enter");
-  await expect.poll(runs, { timeout: 60_000 }).toBeGreaterThan(first);
-  await expect(ran).toHaveAttribute("data-state", "in sync", { timeout: 60_000 });
-  const second = await runs();
+  await over(...before);
   // And from ⌘K.
+  before = [await runs(), await sets()];
   await page.keyboard.press("ControlOrMeta+k");
   const box = page.getByRole("combobox", { name: "Type a command" });
   await box.fill("Run the script");
   await box.press("Enter");
-  await expect.poll(runs, { timeout: 60_000 }).toBeGreaterThan(second);
-  await expect(ran).toHaveAttribute("data-state", "in sync", { timeout: 60_000 });
+  await over(...before);
 });
 
 test("a problem in the paper, in its settings or in its references raises a bar at the foot of the text, with the way to its line; it goes when the problem is put right", async ({

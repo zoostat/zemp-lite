@@ -41,7 +41,9 @@
   import { entriesOf, labelsOf, named } from "../paper/references";
   import { ableWords, check, spellingWords, unableWords, type Checked } from "../paper/spelling";
   import { fetchList } from "../paper/words/lists";
+  import { bars } from "../theme/bars.svelte";
   import { editing, chooseEditing } from "../theme/editing.svelte";
+  import type { Command } from "./commands";
   import { problemOf, turnAfter } from "../paper/problem";
   import { CODE_SIZES } from "../theme/codesize";
   import { codeLarger, codeSize, codeSmaller } from "../theme/codesize.svelte";
@@ -476,6 +478,73 @@
   });
   $effect(() => () => (workspace.paperFoot = null));
 
+  // What the buttons of the bar over the source do, as lines of ⌘K while a paper is shown
+  // (release 0.4.1, step 15; open decision #403, point 9): a button switched off in Settings →
+  // Bars is still found there. (New paper, Export PDF, Close, the two panes and the code's
+  // size have their lines in every place.)
+  const small = (name: string) => name.charAt(0).toLowerCase() + name.slice(1);
+  $effect(() => {
+    const lines: Command[] = [];
+    if (path !== null && source !== null) {
+      const shows = (name: string, which: "writing" | "settings" | "references", of: string) => {
+        if (source !== of) {
+          lines.push({
+            name: `Paper: open the ${name}`,
+            hint: fileOf(of),
+            run: () => void workspace.showPaperSource(which),
+          });
+        }
+      };
+      shows("writing", "writing", path);
+      if (settings !== null) shows("settings", "settings", settings);
+      if (references !== null) shows("references", "references", references);
+      lines.push(
+        {
+          name: "Paper: wrap long lines",
+          hint: editing.wrap ? "now on" : "now off",
+          run: () => chooseEditing("wrap", !editing.wrap),
+        },
+        {
+          name: "Paper: check spelling",
+          hint: editing.spelling ? "now on" : "now off",
+          run: () => chooseEditing("spelling", !editing.spelling),
+        },
+        {
+          name: "Paper: find in the source",
+          hint: mac ? "⌘F" : "Ctrl F",
+          run: () => editor?.find(),
+        },
+      );
+      if (writing) {
+        if (live !== null) {
+          lines.push({
+            name: "Paper: show in page",
+            hint: mac ? "⌘J" : "Ctrl J",
+            run: () => void showInPage(),
+          });
+        }
+        for (const item of insertItems) {
+          if (item.run !== undefined) {
+            lines.push({
+              name: `Paper: insert ${small(item.name)}`,
+              hint: item.hint,
+              run: item.run,
+            });
+          }
+          for (const choice of item.choices ?? []) {
+            lines.push({
+              name: `Paper: insert ${small(item.name)} ${choice.name}`,
+              hint: choice.hint ?? "",
+              run: choice.run,
+            });
+          }
+        }
+      }
+    }
+    untrack(() => (workspace.paperCommands = lines));
+  });
+  $effect(() => () => (workspace.paperCommands = []));
+
   // Show in page (⌘J): the page brought to where the cursor's text is set, marked a moment.
   let marked = $state<{ page: number; y: number; count: number } | null>(null);
   let marks = 0;
@@ -804,36 +873,48 @@
           <!-- The bar over the source (open decision #403, point 5): the two menus, Outline,
                and what #303 put there, Insert, Find and Show in page. -->
           <div class="bar" role="toolbar" aria-label="Paper: its panes and its controls">
-            <BarMenu
-              label="Paper"
-              entries={paperEntries}
-              data-paper={path}
-              title="{path}: open its writing, its settings or its references, begin a new paper, export the PDF, or close the paper"
-            />
-            <BarMenu
-              label="View"
-              entries={viewEntries}
-              title="The text's size, Wrap, Spelling, the Outline pane and the page"
-            />
-            <button
-              class="tool"
-              data-kind="view"
-              aria-pressed={outlinePane.open}
-              title={outlinePane.title}
-              onclick={() => outlinePane.set(!outlinePane.open)}>{outlinePane.label}</button
-            >
-            <span class="divider" aria-hidden="true"></span>
-            {#if writing}
+            <!-- Each button stands while its switch of Settings → Bars is on (release 0.4.1,
+                 step 15; open decision #403, point 9); switched off, what it did is in ⌘K. -->
+            {#if bars.paper.paper}
+              <BarMenu
+                label="Paper"
+                entries={paperEntries}
+                data-paper={path}
+                title="{path}: open its writing, its settings or its references, begin a new paper, export the PDF, or close the paper"
+              />
+            {/if}
+            {#if bars.paper.view}
+              <BarMenu
+                label="View"
+                entries={viewEntries}
+                title="The text's size, Wrap, Spelling, the Outline pane and the page"
+              />
+            {/if}
+            {#if bars.paper.outline}
+              <button
+                class="tool"
+                data-kind="view"
+                aria-pressed={outlinePane.open}
+                title={outlinePane.title}
+                onclick={() => outlinePane.set(!outlinePane.open)}>{outlinePane.label}</button
+              >
+            {/if}
+            {#if (bars.paper.paper || bars.paper.view || bars.paper.outline) && ((bars.paper.insert && writing) || bars.paper.find || (bars.paper.show && writing))}
+              <span class="divider" aria-hidden="true"></span>
+            {/if}
+            {#if bars.paper.insert && writing}
               <InsertMenu items={insertItems} />
             {/if}
-            <button
-              class="tool"
-              data-kind="tool"
-              title="Find in the source, and replace ({mac ? '⌘F' : 'Ctrl F'})"
-              aria-keyshortcuts={mac ? "Meta+F" : "Control+F"}
-              onclick={() => editor?.find()}>Find</button
-            >
-            {#if writing}
+            {#if bars.paper.find}
+              <button
+                class="tool"
+                data-kind="tool"
+                title="Find in the source, and replace ({mac ? '⌘F' : 'Ctrl F'})"
+                aria-keyshortcuts={mac ? "Meta+F" : "Control+F"}
+                onclick={() => editor?.find()}>Find</button
+              >
+            {/if}
+            {#if bars.paper.show && writing}
               <button
                 class="tool"
                 data-kind="tool"

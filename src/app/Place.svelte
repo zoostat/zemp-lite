@@ -13,6 +13,12 @@
     open: boolean;
     set: (open: boolean) => void;
     content: Snippet | null;
+    /**
+     * Whether the pane's link stands in the bar: `false` where its button is switched off in
+     * Settings → Bars (release 0.4.1, step 15; open decision #403, point 9). The pane itself
+     * is drawn as before, and opens and closes from ⌘K and by its own ×.
+     */
+    link?: boolean;
   }
 </script>
 
@@ -70,6 +76,9 @@
   const drawn = (panes: Pane[]) => panes.filter((pane) => pane.open && pane.content !== null);
   const atLeft = $derived(drawn(left));
   const atRight = $derived(drawn(right));
+  const linked = (panes: Pane[]) => panes.filter((pane) => pane.link !== false);
+  const leftLinks = $derived(linked(left));
+  const rightLinks = $derived(linked(right));
 </script>
 
 {#snippet link(pane: Pane, side: "left" | "right")}
@@ -104,20 +113,20 @@
 <div class="frame" data-place={name} class:bare>
   {#if !bare}
     <div class="bar" role="toolbar" aria-label="{name}: its panes and its controls">
-      {#each left as pane (pane.key)}
+      {#each leftLinks as pane (pane.key)}
         {@render link(pane, "left")}
       {/each}
       {#if together}
-        {#each right as pane (pane.key)}
+        {#each rightLinks as pane (pane.key)}
           {@render link(pane, "right")}
         {/each}
       {/if}
-      {#if left.length + right.length > 0 && bar !== null}
+      {#if leftLinks.length + rightLinks.length > 0 && bar !== null}
         <span class="rule" aria-hidden="true"></span>
       {/if}
       <div class="between">{@render bar?.()}</div>
       {#if !together}
-        {#each right as pane (pane.key)}
+        {#each rightLinks as pane (pane.key)}
           {@render link(pane, "right")}
         {/each}
       {/if}

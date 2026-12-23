@@ -46,7 +46,8 @@ export const projectsWord = (count: number) => (count === 1 ? "1 project" : `${c
 
 /**
  * The names the settings of open decision #300 are kept under in this browser: the theme, the
- * code's size, the interface's text size, the brackets, and the three of Editing. The
+ * code's size, the interface's text size, the brackets, the choices of Editing, and from
+ * release 0.4.1, step 15, the buttons of the two bars (#403, point 9). The
  * projects screen's own records (when each project was opened, run and exported) go with the
  * projects themselves; the history of statements run lives in each project.
  */
@@ -60,6 +61,7 @@ export const SETTING_KEYS = [
   "zemp-run-key",
   "zemp-paper-wrap",
   "zemp-paper-spelling",
+  "zemp-bars",
 ] as const;
 
 /** Forget every setting kept, so that the next visit has the usual ones. */

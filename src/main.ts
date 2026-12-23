@@ -8,6 +8,7 @@ import { startCodeSize } from "./theme/codesize.svelte";
 import { startTheme } from "./theme/theme.svelte";
 import { startClosing } from "./theme/brackets.svelte";
 import { startEditing } from "./theme/editing.svelte";
+import { startBars } from "./theme/bars.svelte";
 import { startTextSize } from "./theme/textsize.svelte";
 import { startNetwork } from "./app/offline.svelte";
 
@@ -20,6 +21,7 @@ startTheme();
 startCodeSize();
 startClosing();
 startEditing();
+startBars();
 startTextSize();
 startNetwork();
 

@@ -24,6 +24,10 @@ import {
   write,
 } from "./support";
 
+// The Outline button is off as Zemp Lite starts (release 0.4.1, step 15; open decision #403,
+// point 8). These tests press it, as a reader who has switched it on in Settings → Bars.
+test.use({ outlineButtons: true });
+
 // The editor draws the part of a script that is near the window, as editors do, and the rest
 // as it is scrolled to. These tests read the whole script with its output, so they are given
 // a window tall enough to hold it.

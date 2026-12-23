@@ -86,68 +86,19 @@ The owner's word for the whole release: "go and continue till end with fable 5.2
 
 **At GitHub.** Steps 1, 5 and 6 were green and deployed to the trial address. Step 3 and step 4 were red on tests' own slips in WebKit (a lost press on **Variables**, mended by waiting for the frame's size, and the completion list that now and then does not open there, a known issue since 0.3.2). Steps 7 and 8 were red on one test, mended at step 9.
 
-## 23 December 2026: release 0.4.1, step 9, Find in project
+## 23 December 2026: release 0.4.1, steps 9 to 13 (shortened)
 
-**Done.** **Find in project** opens by ⇧⌘F (Ctrl ⇧ F) from any place and from the list of commands. It searches every script, paper and text file, as the letters typed or with **Whole words**, **Match case** and **Regular expression**, which combine. The matches are grouped by file, each with its line's number and the line, the match marked. ↓ and ↑ move through them; ↵ or a press opens the file at the line, in Script or in Paper, with the cursor where the match begins; Esc closes. An expression that cannot be read is said in one plain sentence. Nothing is replaced. **Decided at the step** (`docs/decisions.md`): which files count as text, that data is not searched, a match within one line, at most 500 listed, and what was typed kept while the project is open.
+**Step 9, Find in project.** ⇧⌘F from any place and from the list of commands: every script, paper and text file, as typed or with **Whole words**, **Match case** and **Regular expression**; a match opens its file at the line; nothing is replaced. Mended after the pictures in a second commit. 1,169 unit tests, 1,628 browser tests passed. Pictures shown: `zemp-lite-0.4.1-shown/step-9`.
 
-**Green.** The routine: 1,168 unit tests, 19 of them new; 1,636 browser tests, 1,628 passed and 8 skipped by design, 22 of them new (`tests/browser/find-project.spec.ts`, and three screens more in the checks of the look); the 11 samples identical. The address checks on the built app: 18 of 20, the two that need a real address apart.
+**Step 10, no buttons in Help's examples.** An example is its code, selected and copied as any text, and what the reader's engine gives (#392). 1,161 unit tests, 1,612 browser tests passed.
 
-**Shown to the owner.** Forty-eight pictures (light and dark, 1,280 and 1,024 wide), in the handbook folder, `zemp-lite-0.4.1-shown/step-9`.
+**Step 11, a paper's settings: the document and the page.** Twelve settings more in the Article template (#401, part 1), from one list that the template and the app both read. A paper that names none of them is set byte for byte as 0.4 set it. 1,185 unit tests, 1,618 browser tests passed.
 
-**Mended after the pictures, in a second commit.** The sentence for an unreadable expression sets its signs as code and its control's name bold, without their marks. A match on a long line begins near the left of what is shown, so a narrow window never cuts it off. The routine again: 1,169 unit tests; 1,636 browser tests, 1,628 passed and 8 skipped by design; the 11 samples identical; the address checks 18 of 20. The pictures were taken again.
+**Step 12, fonts, links and the PDF.** Eight settings more, 29 in all. A new paper's settings file lists every setting, each a line to put to use, and a mistyped name is marked with the nearest name one press away. The words of the notes, the five headings and the sentences for a mistyped name are the owner's to change. 1,217 unit tests, 1,624 browser tests passed. Pictures shown: `step-12`.
 
-**Steps 7, 8 and 9 at GitHub.** Each check is red on one test in both engines, and no deployment ran: in `file-actions.spec.ts` the test confirmed a move by ↵ on the list of folders, which a browser on a Mac takes and one on Linux does not. The slip is the test's, and the app is as it was: the test now presses **Move**, as the other tests of a move do. Every other test passed there, the new ones of steps 8 and 9 among them.
+**Step 13, settings files coloured.** A `.yml` file is in the colours of code, the same in both themes (#402). 1,237 unit tests, 1,628 browser tests passed.
 
-**Next.** Step 10 `[function]`, Help's examples without buttons (#392) — model 2 · medium; on model 1 · high by the owner's word of 23 December.
-
-## 23 December 2026: release 0.4.1, step 10, no buttons in Help's examples
-
-**Done.** An example in Help is its code and what the reader's engine gives: **Run**, **Reset**, **Copy to script** and **Try in the console** are gone (#392). The code is text in the editor's colours, selected and copied as any text, and not edited in place. The output still comes from running a page's examples as it opens, and the line under the code still says how that run stands. The example on the page of an error or a warning is an illustration and is never run. What served the four buttons alone is removed from the app, and the page "Finding help" has the section "The examples". Every test removed is named in `docs/decisions.md`.
-
-**Green.** The routine: 1,161 unit tests; 1,620 browser tests, 1,612 passed and 8 skipped by design (16 fewer than at step 9: the tests of the four buttons went, and four came); the 11 samples identical. The address checks on the built app: 18 of 20, the two that need a real address apart.
-
-**Step 9 at GitHub.** The check of its second commit, with the mended test, is green, and the build of steps 7 to 9 is at the trial address.
-
-**Next.** Step 11 `[engine]`, a paper's settings, part one: the document and the page (#401, part 1) — model 1 · high.
-
-## 23 December 2026: release 0.4.1, step 11, a paper's settings: the document and the page
-
-**Done.** The Article template reads twelve settings more, with #401's names, values and defaults: `running-head`, an author's `orcid` and `corresponding`, `lang`, `margin`, `columns`, `line-spacing`, `indent`, `page-numbers`, `title-page`, `line-numbers` and `anonymous`. A paper that names none of them is set byte for byte as 0.4 set it. One list (`paper/templates/article.json`) holds every setting's values and default, and the template and the app both read it. `lang` sets hyphenation, Typst's words and the list Spelling judges by. A value that is none of a setting's is said at the setting's line, also for a setting written under an author.
-
-**Decided at the step** (`docs/decisions.md`, 15 points). A paper that names no language stays in English with no region, since naming one would change the PDF's bytes. The template's own words are in five languages besides English. Lines one and a half and twice as far apart are so to within a hundredth.
-
-**Green.** The routine: 1,185 unit tests, 24 of them new; 1,626 browser tests, 1,618 passed and 8 skipped by design, 6 of them new (`tests/browser/paper-page-settings.spec.ts`); the 11 samples identical; the sample's PDF the bytes the desktop Typst wrote. The address checks on the built app: 18 of 20. A first run of the routine failed on one test in WebKit, which timed out closing its browser while another build kept the machine busy (load 19); its file passed alone, and the run that counts was made afterwards on the final text.
-
-**Step 10 at GitHub.** Its check was still running when this step was committed; it is read with step 12.
-
-**Next.** Step 12 `[engine]`, part two: fonts, links and the PDF, the complete first file, an unknown setting marked (#401, part 1) — model 1 · high.
-
-
-## 23 December 2026: release 0.4.1, step 12, a paper's settings: fonts, links and the PDF, the complete first file, a mistyped setting
-
-**Done.** The Article template reads eight settings more (#401, part 1): `heading-font`, `math-font`, `code-font`, `font-size`, `font-files`, `doi-links`, `pdf-standard` and `tagged-pdf`; 29 in all. A paper that names none of them is set byte for byte as before. A new paper's settings file lists every setting the template reads, under five headings, each a line to put to use with its values in a note, and is made from the list the template reads. A name the template does not read is marked at its line as a warning, with the nearest name one press away; a setting of a later release is said to be one. A font file of the project's own is read for the paper that names it. An archival PDF is checked by Typst itself.
-
-**Decided at the step** (`docs/decisions.md`, 12 points). `output-folder` is left out, since Zemp Lite saves a PDF through the browser (finding 9.9). `font-size` scales every size and space of the template, not the margins. An archival PDF carries the day it was written; every other PDF still names no time. The words of the notes, the five headings and the sentences for a mistyped name are the owner's to change.
-
-**Shown to the owner.** `~/dev/handbook/zemp-lite-0.4.1-shown/step-12/index.html`: the file as a new paper gets it, lines put to use, and names mistyped, in both themes.
-
-**Green.** The routine: 1,217 unit tests, 32 of them new; 1,632 browser tests, 1,624 passed and 8 skipped by design, 6 of them new (`tests/browser/paper-font-settings.spec.ts`); the 11 samples identical; the sample's PDF the bytes the desktop Typst wrote. The address checks on the built app: 18 of 20. Two runs of the routine before the green one found things to mend: the house style refuses the word "carried" in a sentence the app shows, so the sentence for a missing face was reworded; and two older tests read a new paper's settings file from the lines the editor had drawn, which no longer hold the whole file, so the tests now read it whole (`wholePaperText`). One test of menus counted nine buttons for ten once, in Chromium under load, and passed six times of six alone; it is watched.
-
-**Steps 10 and 11 at GitHub.** Step 10's check is green and its build is at the trial address. Step 11's check was still running when this step was committed; it is read with step 13.
-
-**Next.** Step 13 `[function]`, settings files coloured (#402) — model 2 · medium.
-
-## 23 December 2026: release 0.4.1, step 13, settings files coloured
-
-**Done.** A `.yml` file is coloured in the editor with the colours of code, the same in both themes (#402): a setting's name, its value (text, a number or a size, `true`, `false` and `none`), a note after `#`, and the signs of lists and groups. In a new paper's settings file the three settings written stand out from the lines not yet put to use, which are notes. The file is unchanged. A YAML file that is no paper's settings is coloured the same in Script.
-
-**Decided at the step** (`docs/decisions.md`, 6 points). A name inside a group (`{top: 2.5cm}`) is coloured as a name, where the drawing for #401 had it as text. A `#` begins a note at a line's beginning or after a space.
-
-**Green.** The routine: 1,237 unit tests, 20 of them new; 1,636 browser tests, 1,628 passed and 8 skipped by design, 4 of them new (`tests/browser/yaml-colours.spec.ts`); the 11 samples identical. The address checks on the built app: 18 of 20.
-
-**Steps 11 and 12 at GitHub.** Step 11's check is green and its build is at the trial address. Step 12's check was still running when this step was committed; it is read with step 14.
-
-**Next.** Step 14 `[function]`, Paper in two bars (#403, points 5 to 7) — model 2 · high.
+**At GitHub.** Steps 7, 8 and 9 were red on one test's own slip (it confirmed a move by ↵ on the list of folders, which a browser on a Mac takes and one on Linux does not), mended in step 9's second commit, which is green. Steps 10, 11 and 13 are green and at the trial address. Step 12 failed on one WebKit test of Data, a press lost on a variable's row, which the step did not touch and a test helper guards from step 14; its build is at the trial address.
 
 ## 23 December 2026: release 0.4.1, step 14, Paper in two bars
 
@@ -164,3 +115,15 @@ The owner's word for the whole release: "go and continue till end with fable 5.2
 **Steps 12 and 13 at GitHub.** Step 12's check failed on one WebKit test of Data, a press lost on a variable's row, which the step did not touch; its build is at the trial address. Step 13's check, on the same code, is green and its build is at the trial address. The helper now presses until the card is there.
 
 **Next.** Step 15 `[function]`, Settings → Bars, Outline off, and the page of keys (#403, points 8 and 9) — model 2 · medium.
+
+## 23 December 2026: release 0.4.1, step 15, Settings → Bars, Outline off, and the page of keys
+
+**Done.** Settings has a group **Bars**, between Editing and Keys (#403, points 8 and 9): each of the two bars drawn as it will look, a switch for each of its buttons (Script: Outline, Notes, Fold all, Unfold all, Export, the code's size, Check, Run; Paper: Paper, View, Outline, Insert, Find, Show in page), and **Put back the buttons Zemp Lite starts with**. The **Outline** button is off in both bars as Zemp Lite starts. A button switched off keeps its key, and what it did is a line of ⌘K: new there are fold and unfold all, the three exports, a paper's three files, Wrap long lines, Spelling, Find, Show in page and a line for each thing **Insert ▾** writes, the paper's listed while a paper is open. The switches are kept in the browser and forgotten with the other settings. **Keyboard shortcuts** is the fourth line under *Start here* in Help, and a line of ⌘K. Six pages of Using Zemp Lite say where the buttons now are.
+
+**Decided at the step** (`docs/decisions.md`, 14 points). Off means out of the bar and nothing else: the key, the menu line and the ⌘K line stay. With Run off, Stop is off too, and a run is stopped from ⌘K. The Outline pane with its button off opens from ⌘K (and in Paper from **View ▾**) and closes by its own ×. A bar's rules stand only between two groups that both show a button, and a bar with every switch off says so in a line. A browser that last ran 0.4 starts with the bars as 0.4.1 starts them. Fifteen test files that press the Outline button ask for a browser whose reader has switched it on.
+
+**Green.** The routine: 1,265 unit tests, 21 more than at step 14 (`src/theme/bars.test.ts`); 1,660 browser tests, 1,652 passed and 8 skipped by design, 14 of them new (`tests/browser/bars.spec.ts`); the 11 samples identical. The address checks on the built app: 18 of 20, the two that need a real address apart. The first routine of the step stopped at one time limit of the unit tests (2,080 ms against 1,500) while other programs had the computer at six times its processors; no limit was lengthened, and the routine passed when run again.
+
+**Step 14 at GitHub.** Its check failed on one Chromium test of Paper's run keys, so its build did not go to the trial address. The cause was found and made again here (point 14): the test asked for a run in the moment after the foot says a run is done and before its files are kept, where a run is not taken. The test now waits for each run's true end; after the routine its file was run again in both engines (12 passed, and the test itself five times over in each). The app is unchanged by it.
+
+**Next.** Step 16a `[engine]`, a change tried on the page (#437, revamped, point 8) — model 1 · high.

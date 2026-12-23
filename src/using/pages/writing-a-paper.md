@@ -4,7 +4,7 @@ Insert a heading, a table, a figure, a citation or a cross-reference from the ba
 
 ## Insert
 
-The bar over the source holds two menus, **Paper ▾** for the paper and its files and **View ▾** for how the source and the page are shown, then **Outline**, **Insert ▾**, **Find** and **Show in page**. **Insert ▾** writes where the cursor is. It writes a heading, or a table or a figure that a script of the project exports, each listed with the script and the line that writes it. It also writes an equation, a footnote, a citation of a work in the file of references, or a cross-reference to a table or a figure by its label.
+The bar over the source holds two menus, **Paper ▾** for the paper and its files and **View ▾** for how the source and the page are shown, then **Insert ▾**, **Find** and **Show in page**. Settings, under Bars, has a switch for each of these buttons, and for an **Outline** button that is off as Zemp Lite starts. **Insert ▾** writes where the cursor is. It writes a heading, or a table or a figure that a script of the project exports, each listed with the script and the line that writes it. It also writes an equation, a footnote, a citation of a work in the file of references, or a cross-reference to a table or a figure by its label.
 
 ![The bar over the sample paper's source, with Insert open: its seven items, and beside them the table a script exports, named with the script and the line that writes it.](the-bar-over-a-paper)
 

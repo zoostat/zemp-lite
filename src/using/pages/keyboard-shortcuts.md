@@ -4,6 +4,8 @@ The keys the app answers to, place by place. On Windows and Linux, Ctrl takes th
 
 The sign ⌃ is the Control key itself, on every computer.
 
+A key answers whether or not its button is in the bar. Settings, under Bars, can switch a button of the bar over a script or over a paper off: its key still works, and what it did stays in the list of commands.
+
 ## Anywhere in a project
 
 - <kbd>⌘K</kbd>: the list of commands.

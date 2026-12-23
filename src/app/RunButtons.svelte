@@ -14,10 +14,16 @@
   let {
     workspace,
     check = true,
+    run = true,
   }: {
     workspace: Workspace;
-    /** Whether **Check** stands before **Run**: in Script, where the script is written. */
+    /**
+     * Whether **Check** stands before **Run**, and whether **Run** stands at all: each is a
+     * switch of Settings → Bars (release 0.4.1, step 15; open decision #403, point 9). With
+     * Run off a run is still asked by ⌘⇧↵ and stopped from ⌘K, as in the places with no Run.
+     */
     check?: boolean;
+    run?: boolean;
   } = $props();
 
   const mac = isMac();
@@ -38,7 +44,9 @@
     disabled={workspace.running || !workspace.ready}>Check</button
   >
 {/if}
-{#if workspace.running && workspace.status !== "checking"}
+{#if !run}
+  <!-- Run is switched off in Settings → Bars: its keys and its line in ⌘K remain. -->
+{:else if workspace.running && workspace.status !== "checking"}
   <!-- While the engine runs, Run reads Stop: what has finished is kept (the design, 7.8). -->
   <button
     data-kind="filled"

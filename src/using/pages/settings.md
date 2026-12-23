@@ -4,7 +4,7 @@ How the window looks and how the script answers as you type, kept in this browse
 
 ## Opening Settings
 
-Settings is a place of its own, opened by the gear at the foot of the icons down the left, by <kbd>⌘,</kbd>, or from the list of commands. There `Settings` opens the place and each setting is found by its name. At the left a list of its groups goes to each: **Appearance**, **Editing**, **Keys**, **This browser** and **About**. Nothing in Settings changes a script or a result.
+Settings is a place of its own, opened by the gear at the foot of the icons down the left, by <kbd>⌘,</kbd>, or from the list of commands. There `Settings` opens the place and each setting is found by its name. At the left a list of its groups goes to each: **Appearance**, **Editing**, **Bars**, **Keys**, **This browser** and **About**. Nothing in Settings changes a script or a result.
 
 ![The Settings place. At the left is the list of its groups, Appearance, Editing, Keys, This browser and About. At the right is Appearance, with the theme, the code's size and the interface's text size, each with its choices, and a sample of code under them.](the-settings-place)
 
@@ -20,7 +20,17 @@ Settings is a place of its own, opened by the gear at the foot of the icons down
 - After <kbd>⌘↵</kbd>: **Move on** takes the cursor to the next statement once a statement has run, and **Stay** leaves it where it was. Either way the list of commands has the other.
 - Completion opens: **After two letters** of a name, or **Only on ⌃Space**. Either way the list of names opens at once after a dot.
 - The run key on the cursor's line: shows or hides the small <kbd>⌘↵</kbd> at the right end of the line the cursor is on.
-- Wrap a paper's long lines, and Check a paper's spelling: the same as Wrap and Spelling, over a paper's source.
+- Wrap a paper's long lines, and Check a paper's spelling: the same as **Wrap long lines** and **Spelling**, in **View ▾** over a paper's source.
+
+## Bars
+
+**Bars** shows the bar over a script and the bar over a paper's source, each as it will look, with a switch under it for each of its buttons. The drawing changes as you switch, and so does the bar itself.
+
+A button switched off leaves its bar and nothing else. Its key answers as before, and what it did is in the list of commands, as `Script: fold all outputs` and `Script: show Outline`. A paper's are there while a paper is open, each beginning with Paper.
+
+As Zemp Lite starts every button is on but **Outline**, in both bars. The Outline pane opens from the list of commands, and over a paper from **View ▾** too. Switch **Outline** on here to have its button in the bar.
+
+**Put back the buttons Zemp Lite starts with** undoes every change made here.
 
 ## Keys, This browser and About
 

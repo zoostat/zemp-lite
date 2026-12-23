@@ -185,6 +185,18 @@ const SCREENS: Record<
   "sections-and-the-outline": async (page, press, see) => {
     await scratch(page, press);
     await see();
+    // The button of the pane, switched on in Settings under Bars (release 0.4.1, step 15).
+    await press(page.getByRole("button", { name: "Settings", exact: true }));
+    await press(
+      page
+        .getByRole("group", { name: "Script's bar", exact: true })
+        .getByRole("switch", { name: "Outline", exact: true }),
+    );
+    await press(places(page).getByRole("button", { name: "Script" }));
+    await expect(
+      bar(page, "Script").getByRole("button", { name: "Outline", exact: true }),
+    ).toBeVisible();
+    await see();
   },
   "the-data-place": async (page, press, see) => {
     await scratch(page, press);
@@ -324,6 +336,7 @@ const SCREENS: Record<
     await page.getByRole("textbox", { name: "The new paper's name" }).press("Enter");
     await expect(page.getByRole("textbox", { name: "The paper's source" })).toBeVisible();
     await see();
+    await menus(page, press, see);
   },
   "reporting-a-problem": async (page, press, see) => {
     await scratch(page, press);

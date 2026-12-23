@@ -12,6 +12,8 @@
   import Code from "../editor/Code.svelte";
   import type { Keeping } from "../project/keeping";
   import type { ProjectInfo, Projects } from "../project/projects";
+  import { BAR_BUTTONS, asStarted, drawnBar, shownWords, type BarName } from "../theme/bars";
+  import { bars, chooseBar, usualBars } from "../theme/bars.svelte";
   import { closing, switchClosing } from "../theme/brackets.svelte";
   import { CODE_SIZES } from "../theme/codesize";
   import { codeLarger, codeSize, codeSmaller } from "../theme/codesize.svelte";
@@ -62,10 +64,20 @@
   }
   const mod = mac ? "⌘" : "Ctrl ";
 
+  // Bars (release 0.4.1, step 15; open decision #403, point 9): for Script and for Paper the
+  // bar as it will look, drawn from the same list the bars are, and a switch for each button.
+  const BARS: { bar: BarName; name: string; over: string }[] = [
+    { bar: "script", name: "Script's bar", over: "over a script" },
+    { bar: "paper", name: "Paper's bar", over: "over a paper's source" },
+  ];
+  /** The words a button shows in the drawing: the code's size is the size it now is. */
+  const drawnAs = (words: string) => (words === "A− 14 A+" ? `A− ${codeSize.px} A+` : words);
+
   /** The groups, in order, each with the id of its part. */
   const GROUPS = [
     { id: "appearance", name: "Appearance" },
     { id: "editing", name: "Editing" },
+    { id: "bars", name: "Bars" },
     { id: "keys", name: "Keys" },
     { id: "browser", name: "This browser" },
     { id: "about", name: "About" },
@@ -443,7 +455,9 @@
                 In a paper's source, a long line goes on under itself. Off, it runs on to the right
                 and the source scrolls sideways, as some write one sentence to a line.
               </p>
-              <p class="also">Also <b>Wrap</b>, over the source in Paper.</p>
+              <p class="also">
+                Also <b>Wrap long lines</b>, in <b>View ▾</b> over a paper's source.
+              </p>
             </div>
             <button
               class="toggle"
@@ -463,7 +477,7 @@
                 <code>#set text(lang: "en", region: "us")</code>, and British English where it names
                 none. Zemp Lite has word lists for British and American English.
               </p>
-              <p class="also">Also <b>Spelling</b>, over the source in Paper.</p>
+              <p class="also">Also <b>Spelling</b>, in <b>View ▾</b> over a paper's source.</p>
             </div>
             <button
               class="toggle"
@@ -474,6 +488,77 @@
               onclick={() => chooseEditing("spelling", !editing.spelling)}><span></span></button
             >
           </div>
+        </section>
+
+        <!-- Bars -->
+        <section class="group" data-setting="bars" aria-labelledby="set-bars">
+          <h3 id="set-bars">Bars</h3>
+          <p class="about">
+            The buttons of the bar over a script and of the bar over a paper's source. A button
+            switched off leaves its bar and nothing else: its key answers as before, and what it did
+            is in the list of commands, {mod}K.
+          </p>
+          {#each BARS as one (one.bar)}
+            {@const words = shownWords(bars, one.bar)}
+            <div class="bar-of" role="group" aria-labelledby="set-bar-{one.bar}" data-bar={one.bar}>
+              <h4 id="set-bar-{one.bar}">{one.name}</h4>
+              <!-- The bar as it will look. A drawing: its words are no controls. -->
+              <div
+                class="drawn"
+                role="img"
+                aria-label="{one.name} as it will look: {words.length === 0
+                  ? 'no button'
+                  : words.map(drawnAs).join(', ')}"
+                data-testid="bar-drawn-{one.bar}"
+              >
+                {#each drawnBar(bars, one.bar) as piece, at (at)}
+                  {#if piece === "rule"}
+                    <span class="rule"></span>
+                  {:else if piece === "space"}
+                    <span class="space"></span>
+                  {:else}
+                    <span class="word" class:filled={piece.words === "Run"}
+                      >{drawnAs(piece.words)}</span
+                    >
+                  {/if}
+                {/each}
+                {#if words.length === 0}
+                  <span class="word none">No button is shown {one.over}.</span>
+                {/if}
+              </div>
+              <ul class="switches">
+                {#each BAR_BUTTONS[one.bar] as [button, word] (button)}
+                  {@const on = (bars[one.bar] as Record<string, boolean>)[button] ?? false}
+                  <li>
+                    <!-- (A label: a press on the button's words switches it too. The switch is
+                         named by the words the button shows in its bar.) -->
+                    <label id="set-bar-{one.bar}-{button}" for="set-bar-{one.bar}-{button}-switch"
+                      >{drawnAs(word)}</label
+                    >
+                    <button
+                      class="toggle"
+                      data-kind="switch"
+                      role="switch"
+                      id="set-bar-{one.bar}-{button}-switch"
+                      aria-checked={on}
+                      aria-labelledby="set-bar-{one.bar}-{button}"
+                      onclick={() => chooseBar(one.bar, button, !on)}><span></span></button
+                    >
+                  </li>
+                {/each}
+              </ul>
+            </div>
+          {/each}
+          <p class="more">
+            <button
+              data-kind="link"
+              disabled={asStarted(bars)}
+              title={asStarted(bars)
+                ? "The bars are as Zemp Lite starts with them"
+                : "Every button but Outline, in both bars"}
+              onclick={usualBars}>Put back the buttons Zemp Lite starts with</button
+            >
+          </p>
         </section>
 
         <!-- Keys -->
@@ -821,6 +906,66 @@
     width: 1.5em;
   }
   /* A switch keeps its own drawing, with the one corner of the controls. */
+  /* Bars: for each bar its drawing, then its switches in two columns. */
+  .bar-of {
+    border-bottom: 1px solid var(--line);
+    padding: 12px 0;
+  }
+  .drawn {
+    align-items: center;
+    background: var(--window);
+    border: 1px solid var(--line-strong);
+    box-sizing: border-box;
+    display: flex;
+    gap: 14px;
+    height: 36px;
+    margin: 6px 0 4px;
+    overflow: hidden;
+    padding: 0 10px;
+    white-space: nowrap;
+  }
+  .drawn .word {
+    color: var(--ink);
+    flex: none;
+    font-size: calc(13px * var(--ui-scale, 1));
+  }
+  .drawn .word.filled {
+    background: var(--button);
+    border-radius: var(--corner);
+    color: var(--button-ink);
+    font-weight: 600;
+    padding: 3px 12px;
+  }
+  .drawn .word.none {
+    color: var(--ink-2);
+  }
+  .drawn .rule {
+    background: var(--line);
+    flex: none;
+    height: 20px;
+    width: 1px;
+  }
+  .drawn .space {
+    flex: 1;
+  }
+  .switches {
+    column-gap: 32px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .switches li {
+    align-items: center;
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    justify-content: space-between;
+    padding: 7px 0;
+  }
+  .switches li:nth-last-child(-n + 2) {
+    border-bottom: 0;
+  }
   .toggle {
     background: var(--line-strong);
     border: 0;
