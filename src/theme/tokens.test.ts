@@ -43,6 +43,17 @@ describe("the colours", () => {
     expect(contrast(TOKENS.accent.dark, TOKENS.page.dark)).toBeCloseTo(9.4, 1);
   });
 
+  it("the accent on a page of a paper is the light theme's in both themes, and stands out from the white of the page", () => {
+    expect(TOKENS["accent-paper"]).toEqual({ light: "#2448a8", dark: "#2448a8" });
+    expect(TOKENS["accent-paper"].light).toBe(TOKENS.accent.light);
+    // A line is not words: 3 to 1 is asked of it, against the page's white. The dark
+    // theme's accent, drawn for a dark ground, would not reach it.
+    for (const theme of ["light", "dark"] as ThemeName[]) {
+      expect(contrast(TOKENS["accent-paper"][theme], "#ffffff")).toBeGreaterThan(3);
+    }
+    expect(contrast(TOKENS.accent.dark, "#ffffff")).toBeLessThan(3);
+  });
+
   it("each place has the colour of the audit's working copy, and its line stands out from the grounds it is drawn on", () => {
     expect(TOKENS["place-script"]).toEqual({ light: "#a8520c", dark: "#f4b77e" });
     expect(TOKENS["place-data"]).toEqual({ light: "#0f7b8a", dark: "#6fd3dc" });

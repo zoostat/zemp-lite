@@ -34,6 +34,10 @@ export const TOKENS = {
   accent: { light: "#2448a8", dark: "#9db2ff" },
   "accent-hover": { light: "#2f57c4", dark: "#bccaff" },
   "accent-soft": { light: "#e9eefb", dark: "#181e38" },
+  // The accent as a line on a page of a paper, which is white in both themes: round a change
+  // tried on the page (release 0.4.1, step 16a; open decision #437). The cobalt of the light
+  // theme in both, since the dark theme's is drawn for a dark ground.
+  "accent-paper": { light: "#2448a8", dark: "#2448a8" },
   button: { light: "#2448a8", dark: "#9db2ff" },
   "button-ink": { light: "#ffffff", dark: "#0d1330" },
   // The places, each by a colour of its own that is only ever a line (release 0.4.1, step 3;

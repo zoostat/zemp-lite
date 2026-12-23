@@ -35,6 +35,7 @@ use typst_layout::PagedDocument;
 #[cfg(target_arch = "wasm32")]
 mod browser;
 pub mod spelling;
+mod tried;
 
 /// The version of Typst this module is.
 pub const TYPST: &str = "0.15.1";
@@ -186,6 +187,33 @@ pub struct Paper {
     world: Held,
     /// The last document that set: its pages stay to be shown while a source is refused.
     document: Option<PagedDocument>,
+    /// The paper as a text that was tried set it (`try_text`), where one was and it set:
+    /// held apart from the paper's own document, which it does not touch.
+    trial: Option<PagedDocument>,
+}
+
+/// The sizes of a document's pages, in points.
+fn sizes(document: &PagedDocument) -> Vec<[f64; 2]> {
+    document
+        .pages()
+        .iter()
+        .map(|page| {
+            let size = page.frame.size();
+            [size.x.to_pt(), size.y.to_pt()]
+        })
+        .collect()
+}
+
+/// A mark for each page of a document, from what the page is drawn from: its frame and its
+/// ground. Two pages of one mark are drawn the same; a page may get another mark and still
+/// be drawn the same (its frame also holds where in the source each piece came from), which
+/// costs a drawing and nothing else.
+fn marks(document: &PagedDocument) -> Vec<String> {
+    document
+        .pages()
+        .iter()
+        .map(|page| format!("{:032x}", typst::utils::hash128(&(&page.frame, &page.fill))))
+        .collect()
 }
 
 impl Paper {
@@ -209,6 +237,7 @@ impl Paper {
                 read: Mutex::new(BTreeSet::new()),
             },
             document: None,
+            trial: None,
         }
     }
 
@@ -362,25 +391,8 @@ impl Paper {
                 false
             }
         };
-        let pages: Vec<[f64; 2]> = self
-            .document
-            .iter()
-            .flat_map(|document| document.pages())
-            .map(|page| {
-                let size = page.frame.size();
-                [size.x.to_pt(), size.y.to_pt()]
-            })
-            .collect();
-        let marks: Vec<String> = self
-            .document
-            .iter()
-            .flat_map(|document| document.pages())
-            // What a page is drawn from: its frame and its ground. Two pages of one mark are
-            // drawn the same; a page may get another mark and still be drawn the same (its
-            // frame also holds where in the source each piece came from), which costs a
-            // drawing and nothing else.
-            .map(|page| format!("{:032x}", typst::utils::hash128(&(&page.frame, &page.fill))))
-            .collect();
+        let pages = self.document.as_ref().map(sizes).unwrap_or_default();
+        let marks = self.document.as_ref().map(marks).unwrap_or_default();
         let missing: Vec<String> = self
             .world
             .missing
@@ -403,6 +415,141 @@ impl Paper {
             "read": read,
         })
         .to_string()
+    }
+
+    /// Try a text for a file of the paper (Zemp Lite 0.4.1, step 16a; open decision #437,
+    /// point 8): the paper is set as it would be with `text` at `path`, and the paper itself
+    /// is left as it was. Its own document stays the last that set, with its pages, its
+    /// places and its PDF; its file at `path` is the very source Typst read at that setting,
+    /// put back before this returns, so that the next setting of the paper is of the paper
+    /// and finds what Typst worked out for it. Typst sets the trial with what it worked out
+    /// for the paper: only what the change moves is set afresh.
+    ///
+    /// `from` and `to` are the bytes of `text` that are the change. A line of JSON of type
+    /// `tried`: `ok`, whether Typst set the text; `pages` and `marks`, the pages of the trial
+    /// as `set` gives a paper's (a page drawn as one of the paper's has that page's mark);
+    /// `areas`, where on those pages stands what the change set, each `[page, x, y, width,
+    /// height]`, the page counted from 0 and the rest in points from its top left; `said`,
+    /// what Typst said of the text; `missing`, the files it asked for that the paper does
+    /// not hold. A trial that set is held for `tried_page_svg` until the next, or `untry`.
+    pub fn try_text(&mut self, path: &str, text: &str, from: usize, to: usize) -> String {
+        self.trial = None;
+        let Some(id) = file(path) else {
+            return json!({
+                "type": "tried",
+                "ok": false,
+                "pages": [],
+                "marks": [],
+                "areas": [],
+                "said": [],
+                "missing": [],
+            })
+            .to_string();
+        };
+        let real = self.world.sources.get(&id).cloned();
+        let named = self.world.names.contains_key(&id);
+        // The text tried is the paper's source with the change made in it, so that every
+        // place the change leaves alone is the place it was, and Typst knows it again.
+        let mut tried = real
+            .clone()
+            .unwrap_or_else(|| Source::new(id, String::new()));
+        tried.replace(text);
+        self.world.sources.insert(id, tried);
+        if !named {
+            self.world.names.insert(id, path.to_string());
+        }
+        if let Ok(mut missing) = self.world.missing.lock() {
+            missing.clear();
+        }
+        if let Ok(mut read) = self.world.read.lock() {
+            read.clear();
+        }
+        let compiled = typst::compile::<PagedDocument>(&self.world);
+        comemo::evict(KEPT_FOR);
+        let mut said: Vec<Value> = compiled.warnings.iter().map(|one| self.said(one)).collect();
+        let document = match compiled.output {
+            Ok(document) => Some(document),
+            Err(errors) => {
+                said.splice(0..0, errors.iter().map(|one| self.said(one)));
+                None
+            }
+        };
+        let missing: Vec<String> = self
+            .world
+            .missing
+            .lock()
+            .map(|missing| missing.iter().cloned().collect())
+            .unwrap_or_default();
+        let pages = document.as_ref().map(sizes).unwrap_or_default();
+        let tried_marks = document.as_ref().map(marks).unwrap_or_default();
+        let areas: Vec<Value> = match &document {
+            Some(document) => {
+                // A page drawn as the paper's own page at its place holds none of the change.
+                let own = self.document.as_ref().map(marks).unwrap_or_default();
+                let changed: Vec<bool> = tried_marks
+                    .iter()
+                    .enumerate()
+                    .map(|(index, mark)| own.get(index) != Some(mark))
+                    .collect();
+                let to = to.min(text.len());
+                let hundredth = |value: f64| (value * 100.0).round() / 100.0;
+                tried::areas(&self.world, id, from.min(to)..to, document, &changed)
+                    .into_iter()
+                    .map(|(page, area)| {
+                        json!([
+                            page,
+                            hundredth(area.x0),
+                            hundredth(area.y0),
+                            hundredth(area.x1 - area.x0),
+                            hundredth(area.y1 - area.y0),
+                        ])
+                    })
+                    .collect()
+            }
+            None => Vec::new(),
+        };
+        // The paper's own file is put back as it was.
+        match real {
+            Some(source) => {
+                self.world.sources.insert(id, source);
+            }
+            None => {
+                self.world.sources.remove(&id);
+            }
+        }
+        if !named {
+            self.world.names.remove(&id);
+        }
+        let ok = document.is_some();
+        self.trial = document;
+        json!({
+            "type": "tried",
+            "ok": ok,
+            "pages": pages,
+            "marks": tried_marks,
+            "areas": areas,
+            "said": said,
+            "missing": missing,
+        })
+        .to_string()
+    }
+
+    /// A page of the trial that is held, counted from 0, as Typst's own SVG of it; empty
+    /// where no trial is held or it has no such page.
+    pub fn tried_page_svg(&self, index: usize) -> String {
+        match self
+            .trial
+            .as_ref()
+            .and_then(|document| document.pages().get(index))
+        {
+            Some(page) => typst_svg::svg(page, &typst_svg::SvgOptions::default()),
+            None => String::new(),
+        }
+    }
+
+    /// Let the trial go. Whether one was held.
+    pub fn untry(&mut self) -> bool {
+        self.trial.take().is_some()
     }
 
     /// A page of the last document that set, counted from 0, as Typst's own SVG of it; empty

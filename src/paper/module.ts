@@ -14,6 +14,7 @@ import type {
   Setting,
   Spelt,
   Spot,
+  Tried,
 } from "./messages";
 
 /** The module could not do what it was asked: the worker's own words, or how the worker failed. */
@@ -177,6 +178,33 @@ export class PaperModule {
    */
   async spot(path: string, line: number, column: number): Promise<Spot[]> {
     return expect(await this.#ask({ type: "spot", path, line, column }), "spots").spots;
+  }
+
+  /**
+   * Try a text for a file of the paper, apart from the paper (release 0.4.1, step 16a): the
+   * pages it would set to, and where on them stands the change, which is `text` from `from`
+   * to `to`, counted as a text's letters are. The paper is left as it last set.
+   */
+  async tryText(path: string, text: string, from: number, to: number): Promise<Tried> {
+    const told = expect(await this.#ask({ type: "try", path, text, from, to }), "tried");
+    return {
+      ok: told.ok,
+      pages: told.pages,
+      marks: told.marks,
+      areas: told.areas,
+      said: told.said,
+      missing: told.missing,
+    };
+  }
+
+  /** A page of the trial the worker holds, counted from 0, as Typst's own SVG; empty where there is none. */
+  async triedPage(index: number): Promise<string> {
+    return expect(await this.#ask({ type: "tried-page", index }), "tried-page").svg;
+  }
+
+  /** Let the trial go. Whether the worker held one. */
+  async untry(): Promise<boolean> {
+    return expect(await this.#ask({ type: "untry" }), "untried").was;
   }
 
   /**

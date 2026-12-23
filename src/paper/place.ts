@@ -271,6 +271,43 @@ export function toldOf(
   return told;
 }
 
+/**
+ * What the page's bar says while a change is tried on the pages (release 0.4.1, step 16a;
+ * open decision #437, point 8): the page the change stands on, counted from 1, and that it is
+ * not written; or why it cannot be tried, with the script to run where the change needs a
+ * file that a script of the project writes.
+ */
+export function triedWords(
+  trial: {
+    ok: boolean;
+    areas: readonly { page: number }[];
+    said: readonly Pick<Said, "severity" | "message" | "hints">[];
+    absent: readonly string[];
+  },
+  writers: readonly { script: string; files: readonly string[] }[] = [],
+): string {
+  if (trial.ok) {
+    const on = trial.areas.map((area) => area.page + 1);
+    if (on.length === 0) return "Tried, not yet written";
+    const first = Math.min(...on);
+    const last = Math.max(...on);
+    return first === last
+      ? `Tried on page ${first}, not yet written`
+      : `Tried on pages ${first} to ${last}, not yet written`;
+  }
+  const file = trial.absent[0];
+  if (file !== undefined) {
+    const writer = writers.find((one) => one.files.includes(file));
+    return writer === undefined
+      ? `This cannot be tried. The project has no file ${file}.`
+      : `This cannot be tried yet. Run ${writer.script} to make ${file}.`;
+  }
+  const error = trial.said.find((one) => one.severity === "error");
+  return error === undefined
+    ? "Typst cannot set this, so it is not tried"
+    : `Typst cannot set this, so it is not tried: ${wordsOf(error)}`;
+}
+
 /** The count of pages, in words: `1 page`, `3 pages`. */
 export const pagesWords = (count: number): string => `${count} page${count === 1 ? "" : "s"}`;
 

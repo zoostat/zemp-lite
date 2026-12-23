@@ -46,9 +46,11 @@
     markMisspelt,
     showKey,
     spellingMarks,
+    triedPiece,
     writePiece,
     writtenShade,
     type Misspelt,
+    type TriedText,
   } from "./paper";
   import { afterLast, nextStatement } from "./statement-at";
   import { typedOverLines } from "./typed-over";
@@ -184,6 +186,15 @@
   /** Write what **Insert ▾** chose, at the cursor or after its paragraph (`paper.ts`). */
   export function write(piece: Piece): void {
     if (view !== null) writePiece(view, piece);
+  }
+
+  /**
+   * The text as it would be with a piece written, and where the piece stands in it, for a
+   * change tried on the page (release 0.4.1, step 16a). Nothing is written. `null` before the
+   * editor is made.
+   */
+  export function tried(piece: Piece): TriedText | null {
+    return view === null ? null : triedPiece(view.state, piece);
   }
 
   /**

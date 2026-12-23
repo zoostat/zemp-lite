@@ -1,229 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { Live, ROUNDS, type Typesetter } from "./live";
-import type { Figure, Heading, Place, Setting, Spot } from "./messages";
+import { Live, ROUNDS } from "./live";
+import { Stand } from "./live-fixture";
 import * as template from "./template";
 
 const encode = (text: string) => new TextEncoder().encode(text);
-
-/**
- * A stand-in for Typst, which reads a paper as lines: `#pagebreak()` begins a page, `#include
- * "x"`, `#image("x")` and `yaml("x")` read a file beside the main one (a path from `/` is from the
- * project's top) and stop the setting at the first that is not held, as Typst does, and
- * `#nosuch()` is refused. It notes everything it is asked.
- */
-class Stand implements Typesetter {
-  readonly asked: string[] = [];
-  readonly files = new Map<string, string>();
-  main = "";
-  #pages: string[] = [];
-  /** A setting waits for this where it is set, so that a test can hold one back. */
-  hold: Promise<void> = Promise.resolve();
-
-  open(main: string): Promise<void> {
-    this.asked.push(`open ${main}`);
-    this.main = main;
-    this.files.clear();
-    return Promise.resolve();
-  }
-  today(): Promise<void> {
-    this.asked.push("today");
-    return Promise.resolve();
-  }
-  putText(path: string, text: string): Promise<void> {
-    this.asked.push(`text ${path}`);
-    this.files.set(path, text);
-    return Promise.resolve();
-  }
-  putBytes(path: string, bytes: Uint8Array): Promise<void> {
-    this.asked.push(`bytes ${path}`);
-    this.files.set(path, new TextDecoder().decode(bytes));
-    return Promise.resolve();
-  }
-  remove(path: string): Promise<boolean> {
-    this.asked.push(`remove ${path}`);
-    return Promise.resolve(this.files.delete(path));
-  }
-  /** A font file given: one of the project's own where `own`. */
-  font(bytes: Uint8Array, own = false): Promise<unknown> {
-    this.asked.push(
-      `font ${own ? "of the project" : "carried"} ${new TextDecoder().decode(bytes)}`,
-    );
-    return Promise.resolve();
-  }
-  #path(named: string): string {
-    if (named.startsWith("/")) return named.slice(1);
-    const parts = this.main.split("/").slice(0, -1);
-    for (const part of named.split("/")) {
-      if (part === "..") parts.pop();
-      else parts.push(part);
-    }
-    return parts.join("/");
-  }
-  async set(): Promise<Setting> {
-    this.asked.push("set");
-    await this.hold;
-    const text = this.files.get(this.main) ?? "";
-    const missing: string[] = [];
-    const given: string[] = [];
-    const read = (source: string): string | null =>
-      source
-        .split("\n")
-        .map((line): string | null => {
-          // A file read: included, drawn, read as settings (`yaml("…")`) or as references.
-          const named = /(?:^#include |^#image\(|^#bibliography\(|yaml\()"([^"]+)"/.exec(line)?.[1];
-          if (named === undefined) return line;
-          const path = this.#path(named);
-          const held = this.files.get(path);
-          if (held === undefined) {
-            missing.push(path);
-            return null;
-          }
-          given.push(path);
-          // Settings that name a font file of the project (`font-files: x`): the template
-          // reads the file, found from the settings' folder, so Typst asks for it.
-          const font = /^font-files: (.+)$/m.exec(line.includes("yaml(") ? held : "")?.[1];
-          if (font !== undefined) {
-            const beside = `${path.slice(0, path.lastIndexOf("/"))}/${font}`;
-            if (!this.files.has(beside)) {
-              missing.push(beside);
-              return null;
-            }
-            given.push(beside);
-          }
-          return line.startsWith("#include") ? read(held) : `[${held}]`;
-        })
-        .reduce<string | null>(
-          (all, line) => (all === null || line === null ? null : `${all}${line}\n`),
-          "",
-        );
-    const whole = read(text);
-    // A name cited or referred to (`@name`) that no file read holds as a key (`{name,`) or
-    // as a label (`<name>`): Typst's own words of it, at its place.
-    const unknown =
-      whole === null
-        ? undefined
-        : [...text.matchAll(/@([\w-]+)/g)].find(
-            (one) => !whole.includes(`{${one[1]},`) && !whole.includes(`<${one[1]}>`),
-          );
-    if (unknown !== undefined) {
-      const line = text.split("\n").findIndex((each) => each.includes(unknown[0]));
-      return {
-        ok: false,
-        pages: this.#pages.map((): [number, number] => [595, 842]),
-        marks: this.#pages.map((page) => `mark:${page}`),
-        said: [
-          {
-            severity: "error",
-            message: `label \`<${unknown[1]}>\` does not exist in the document`,
-            hints: [],
-            file: this.main,
-            line: line + 1,
-            column: 1,
-            end_line: line + 1,
-            end_column: 2,
-            from: 0,
-            to: 1,
-          },
-        ],
-        missing: [],
-        read: [...new Set(given)].sort(),
-      };
-    }
-    const refused = whole === null || whole.includes("#nosuch()");
-    if (!refused) this.#pages = whole.split("#pagebreak()\n");
-    return {
-      ok: !refused,
-      pages: this.#pages.map((): [number, number] => [595, 842]),
-      marks: this.#pages.map((page) => `mark:${page}`),
-      said: refused
-        ? [
-            {
-              severity: "error",
-              message: missing[0] === undefined ? "unknown variable: nosuch" : "file not found",
-              hints: [],
-              file: this.main,
-              line: 1,
-              column: 1,
-              end_line: 1,
-              end_column: 2,
-              from: 0,
-              to: 1,
-            },
-          ]
-        : [],
-      // Typst stops at the first file it lacks.
-      missing: missing.slice(0, 1),
-      read: [...new Set(given)].sort(),
-    };
-  }
-  page(index: number): Promise<string> {
-    this.asked.push(`page ${index}`);
-    const page = this.#pages[index];
-    return Promise.resolve(page === undefined ? "" : `<svg>${page}</svg>`);
-  }
-  /** A line that begins with `=` is a heading, at its line of the page it is on. */
-  outline(): Promise<{ headings: Heading[]; figures: Figure[] }> {
-    this.asked.push("outline");
-    // A line that begins with `#figure` is a figure, a table where it says so.
-    const figures = this.#pages.flatMap((page, index) =>
-      page.split("\n").flatMap((line, at): Figure[] =>
-        line.startsWith("#figure")
-          ? [
-              {
-                kind: line.includes("table") ? "table" : "image",
-                supplement: line.includes("table") ? "Table" : "Figure",
-                number: 1,
-                caption: null,
-                file: this.main,
-                line: at + 1,
-                page: index,
-                x: 72,
-                y: 72 + at * 14,
-              },
-            ]
-          : [],
-      ),
-    );
-    return Promise.resolve({
-      figures,
-      headings: this.#pages.flatMap((page, index) =>
-        page.split("\n").flatMap((line, at): Heading[] => {
-          const marks = /^(=+) (.*)$/.exec(line);
-          return marks === null
-            ? []
-            : [
-                {
-                  level: (marks[1] ?? "").length,
-                  text: marks[2] ?? "",
-                  file: this.main,
-                  line: at + 1,
-                  page: index,
-                  x: 72,
-                  y: 72 + at * 14,
-                },
-              ];
-        }),
-      ),
-    });
-  }
-  pdf(created: Date | null): Promise<Uint8Array> {
-    this.asked.push(`pdf ${created === null ? "with no time" : created.toISOString()}`);
-    return Promise.resolve(encode(`%PDF ${this.#pages.join("|")}`));
-  }
-  /** A point of a page leads to the line at its height, and nowhere from the margin. */
-  click(page: number, x: number, y: number): Promise<Place | null> {
-    this.asked.push(`click ${page}`);
-    if (this.#pages[page] === undefined || x < 72) return Promise.resolve(null);
-    const line = Math.floor((y - 72) / 14) + 1;
-    return Promise.resolve({ file: this.main, offset: 0, line, column: 1 });
-  }
-  /** A line of the main file is set at 72 points and 14 to a line down the first page, as `click` reads it. */
-  spot(path: string, line: number, column: number): Promise<Spot[]> {
-    this.asked.push(`spot ${path} ${line} ${column}`);
-    if (path !== this.main || this.#pages.length === 0) return Promise.resolve([]);
-    return Promise.resolve([{ page: 0, x: 72, y: 72 + (line - 1) * 14 }]);
-  }
-}
 
 const MAIN = "paper/paper.typ";
 
@@ -798,5 +578,136 @@ describe("a paper that cites from a file of references (release 0.4, step 21)", 
         { was: "fig-wag", now: "fig-wage" },
       ],
     ]);
+  });
+});
+
+describe("a change tried on the page (release 0.4.1, step 16a)", () => {
+  const TEXT = "= One\nA page.\n#pagebreak()\nTwo.\n";
+  /** `TEXT` with a heading written at the end of its first page, and where that heading stands. */
+  const at = TEXT.indexOf("#pagebreak");
+  const WITH = `${TEXT.slice(0, at)}= Tried\n${TEXT.slice(at)}`;
+
+  it("sets the text tried apart from the paper, whose pages, headings, places and PDF stay its own", async () => {
+    const module = new Stand();
+    const live = new Live(module, project({}).read, MAIN, clock());
+    const set = await live.set(TEXT);
+    const page = await live.drawn(set.pages, 0);
+    const asked = module.asked.length;
+    const trial = await live.tried(WITH, at, at + 7);
+    expect(trial).toEqual({
+      text: WITH,
+      from: at,
+      to: at + 7,
+      ok: true,
+      pages: [
+        { width: 595, height: 842, mark: "mark:= One\nA page.\n= Tried\n" },
+        { width: 595, height: 842, mark: "mark:Two.\n\n" },
+      ],
+      // Round the heading, at its line of the first page.
+      areas: [{ page: 0, x: 72, y: 100, width: 100, height: 14 }],
+      said: [],
+      absent: [],
+      ms: 10,
+    });
+    // The module was asked to try it, and for nothing else: no setting, no page, no headings.
+    expect(module.asked.slice(asked)).toEqual([`try ${MAIN} ${at} ${at + 7}`]);
+    // A page the change does not reach is the paper's own page, mark for mark.
+    expect(trial.pages[1]?.mark).toBe(set.pages[1]?.mark);
+    expect(trial.pages[0]?.mark).not.toBe(set.pages[0]?.mark);
+    // The paper is as it last set: its page, the place of a point of it, its PDF.
+    expect(await live.drawn(set.pages, 0)).toBe(page);
+    expect(await live.place(set.pages, 0, 100, 90)).toEqual({
+      file: MAIN,
+      offset: 0,
+      line: 2,
+      column: 1,
+    });
+    const pdf = await live.pdf(set.pages);
+    expect(new TextDecoder().decode(pdf ?? new Uint8Array())).toBe(
+      "%PDF = One\nA page.\n|Two.\n\n",
+    );
+    // The trial's page is another, asked of the module by its place.
+    expect(await live.triedDrawn(trial, 0)).toBe("<svg>= One\nA page.\n= Tried\n</svg>");
+    expect(await live.triedDrawn(trial, 5)).toBeNull();
+    // The page is known by its mark: a copy of the trial, as a screen may hold, is drawn too.
+    expect(await live.triedDrawn(structuredClone(trial), 0)).toBe(
+      "<svg>= One\nA page.\n= Tried\n</svg>",
+    );
+    // The next setting is of the paper's own text, and is the paper as it was.
+    const again = await live.set(TEXT);
+    expect(again.pages).toEqual(set.pages);
+    expect(again.headings).toEqual(set.headings);
+    // Its headings were not asked for again: the pages are the pages that stood.
+    expect(module.asked.filter((one) => one === "outline")).toHaveLength(1);
+  });
+
+  it("reads a file the text tried asks for from the project, and never a font file", async () => {
+    const module = new Stand();
+    const files = project({ "paper/tables/fit.typ": "A table.", "paper/fonts/Face.otf": "font" });
+    const live = new Live(module, files.read, MAIN, clock());
+    await live.set("One.\n");
+    const tried = 'One.\n#include "tables/fit.typ"\n';
+    const trial = await live.tried(tried, 5, tried.length - 1);
+    expect(trial.ok).toBe(true);
+    expect(trial.absent).toEqual([]);
+    expect(trial.pages[0]?.mark).toBe("mark:One.\nA table.\n\n\n");
+    // Tried, the file found and given as a source, and tried again: Typst's time is of both.
+    expect(files.asked).toEqual(["paper/tables/fit.typ"]);
+    expect(module.asked.filter((one) => one.startsWith("try"))).toHaveLength(2);
+    expect(module.asked).toContain("text paper/tables/fit.typ");
+    expect(trial.ms).toBe(20);
+    // The paper does not name the file, and does not read it.
+    expect(live.files).toEqual([]);
+    expect((await live.set("One.\n")).pages[0]?.mark).toBe("mark:One.\n\n");
+    // A file the project does not hold is named, with Typst's words of it, and no page is held.
+    const lacking = await live.tried('One.\n#include "tables/none.typ"\n', 5, 33);
+    expect(lacking.ok).toBe(false);
+    expect(lacking.pages).toEqual([]);
+    expect(lacking.absent).toEqual(["paper/tables/none.typ"]);
+    expect(lacking.said[0]?.message).toBe("file not found");
+    expect(await live.triedDrawn(lacking, 0)).toBeNull();
+    // A font file is a paper's by its settings, which a change tried does not touch.
+    const font = await live.tried('One.\n#image("fonts/Face.otf")\n', 5, 30);
+    expect(font.absent).toEqual(["paper/fonts/Face.otf"]);
+    expect(files.asked).not.toContain("paper/fonts/Face.otf");
+    expect(module.asked.some((one) => one.startsWith("font"))).toBe(false);
+  });
+
+  it("gives a page of a trial only while the module holds that trial, and lets a trial go once", async () => {
+    const module = new Stand();
+    const live = new Live(module, project({}).read, MAIN, clock());
+    await live.set(TEXT);
+    const first = await live.tried(WITH, at, at + 7);
+    const second = await live.tried(WITH.replace("= Tried", "= Other"), at, at + 7);
+    // The module holds the second: the first one's page is no longer to be had.
+    expect(await live.triedDrawn(first, 0)).toBeNull();
+    expect(await live.triedDrawn(second, 0)).toBe("<svg>= One\nA page.\n= Other\n</svg>");
+    await live.untry();
+    expect(await live.triedDrawn(second, 0)).toBeNull();
+    await live.untry();
+    expect(module.asked.filter((one) => one === "untry")).toEqual(["untry"]);
+    expect(module.asked.filter((one) => one.startsWith("tried page"))).toEqual(["tried page 0"]);
+  });
+
+  it("waits its turn behind a setting, and a setting behind it", async () => {
+    const module = new Stand();
+    const live = new Live(module, project({}).read, MAIN, clock());
+    await live.set(TEXT);
+    let release: () => void = () => undefined;
+    module.hold = new Promise<void>((resolve) => (release = resolve));
+    const setting = live.set(`${TEXT}More.\n`);
+    const trying = live.tried(WITH, at, at + 7);
+    const after = live.set(TEXT);
+    release();
+    await setting;
+    const trial = await trying;
+    await after;
+    const order = module.asked.filter((one) => one === "set" || one.startsWith("try"));
+    expect(order).toEqual(["set", "set", `try ${MAIN} ${at} ${at + 7}`, "set"]);
+    // The trial is of the text it was given, whatever the paper was set from around it.
+    expect(trial.pages[0]?.mark).toBe("mark:= One\nA page.\n= Tried\n");
+    // The setting after it took the module's pages back to the paper's: the trial's page is
+    // still the trial's, for as long as it is held.
+    expect(await live.triedDrawn(trial, 0)).toBe("<svg>= One\nA page.\n= Tried\n</svg>");
   });
 });

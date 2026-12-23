@@ -127,3 +127,23 @@ The owner's word for the whole release: "go and continue till end with fable 5.2
 **Step 14 at GitHub.** Its check failed on one Chromium test of Paper's run keys, so its build did not go to the trial address. The cause was found and made again here (point 14): the test asked for a run in the moment after the foot says a run is done and before its files are kept, where a run is not taken. The test now waits for each run's true end; after the routine its file was run again in both engines (12 passed, and the test itself five times over in each). The app is unchanged by it.
 
 **Next.** Step 16a `[engine]`, a change tried on the page (#437, revamped, point 8) — model 1 · high.
+
+## 23 December 2026: release 0.4.1, step 16a, a change tried on the page
+
+**Done.** A choice of **Insert ▾** that is pointed at, or that the keys are at, is tried on the page (#437, revamped, point 8): the pages are drawn as they would be with it written, a line in the accent stands round the change, the change is brought into view, and the page's bar says "Tried on page 2, not yet written". Moving away puts the pages and the view back with nothing set again. Nothing is written before the click, the text and its undo are untouched, and one ⌘Z takes the click back. First used by Heading, a table and a figure from a script, and Footnote. Typst sets the trial as a second paper beside the paper's own pages, from a copy of the source with the change in it, and finds the rectangles of the change from its own tags.
+
+**Decided at the step** (`docs/decisions.md`, 21 points). A choice is tried 120 ms after the pointer comes to it, one at a time, the last one wins. The pages a change stands on are drawn before the trial is shown. The click writes the very text that was tried, so its pages become the paper's with no page drawn twice. The line is the light theme's cobalt in both themes, the page being white in both (a new token, `accent-paper`). Nothing is tried while Typst refuses the paper as it stands. A table whose file no run has written says which script to run. Citation and Cross-reference are not tried: the plan names four choices.
+
+**Found by looking at the picture.** In a browser the pages a change moved without standing on them were never drawn for a trial, though every unit test passed: the interface wraps what it keeps, and the unit tests run without that wrapping. Mended twice over (point 18), with a browser test that was seen to fail on the fault.
+
+**The time.** A paper of 32 pages: a heading tried in its middle, with its page drawn, in 83 to 299 ms here over three runs, against 390 to 455 ms for the paper's first setting. The bound recorded is 600 ms.
+
+**Shown to the owner.** `~/dev/handbook/zemp-lite-0.4.1-shown/step-16a/index.html`: a table, a figure, a heading and a footnote tried, in both themes; moving away; the click and ⌘Z; a table no run has written.
+
+**For the owner to say on seeing it.** Whether Citation and Cross-reference should be tried too; the words in the page's bar.
+
+**Green.** The routine: 1,293 unit tests, 28 more than at step 15; 1,672 browser tests, 1,664 passed and 8 skipped by design, 12 of them new (`tests/browser/paper-tried.spec.ts`, which was also run six times over in both engines: 72 passed); Typst's own tests with 17 new, and 3 new of the module under Node; the 11 samples identical. The first routine of the step stopped at one browser test, in both engines: it names the size of Typst's download, which this step took from 7,545.0 to 7,551.2 kB as it travels, so the app now says "7.6 MB" where it said "7.5 MB". The test says the true figure, and the routine passed when run again.
+
+**Step 15 at GitHub.** Its check is green, and its build, which carries step 14 too, is at the trial address.
+
+**Next.** Step 16b `[function]`, Mathematics in Paper (#437, revamped, points 1 to 5, 9 and 10) — model 2 · high.

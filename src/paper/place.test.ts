@@ -19,6 +19,7 @@ import {
   shownOf,
   standingWords,
   toldOf,
+  triedWords,
   wordsOf,
 } from "./place";
 import type { Why } from "./fetching";
@@ -363,6 +364,54 @@ describe("what Typst said, as the app shows it", () => {
     );
     expect(standingWords(false, 0, [error])).toBe(
       "Typst refuses the text as it stands (1 error). There is no page yet.",
+    );
+  });
+});
+
+describe("what the page's bar says of a change tried on the pages (release 0.4.1, step 16a)", () => {
+  const error = { severity: "error" as const, message: "unknown variable: nosuch", hints: [] };
+  const tried = (areas: number[]) => ({
+    ok: true,
+    areas: areas.map((page) => ({ page })),
+    said: [],
+    absent: [],
+  });
+
+  it("names the page the change stands on, from 1, and says it is not written", () => {
+    expect(triedWords(tried([2]))).toBe("Tried on page 3, not yet written");
+    expect(triedWords(tried([2, 2]))).toBe("Tried on page 3, not yet written");
+    // A table over three pages, and a footnote whose words fall on the next page.
+    expect(triedWords(tried([2, 3, 4]))).toBe("Tried on pages 3 to 5, not yet written");
+    expect(triedWords(tried([0, 1]))).toBe("Tried on pages 1 to 2, not yet written");
+    // A change that draws nothing of its own.
+    expect(triedWords(tried([]))).toBe("Tried, not yet written");
+  });
+
+  it("says why a change cannot be tried: the script to run, the file that is not there, or Typst's words", () => {
+    const lacking = { ok: false, areas: [], said: [error], absent: ["output/tables/fit.typ"] };
+    expect(
+      triedWords(lacking, [{ script: "scripts/wages.zeff", files: ["output/tables/fit.typ"] }]),
+    ).toBe("This cannot be tried yet. Run scripts/wages.zeff to make output/tables/fit.typ.");
+    expect(triedWords(lacking, [{ script: "scripts/other.zeff", files: ["output/x.typ"] }])).toBe(
+      "This cannot be tried. The project has no file output/tables/fit.typ.",
+    );
+    expect(triedWords({ ok: false, areas: [], said: [error], absent: [] })).toBe(
+      "Typst cannot set this, so it is not tried: unknown variable: nosuch",
+    );
+    // A warning is not why, and Typst's hints come with its words.
+    expect(
+      triedWords({
+        ok: false,
+        areas: [],
+        said: [
+          { severity: "warning", message: "a warning", hints: [] },
+          { severity: "error", message: "unclosed delimiter", hints: ["close it"] },
+        ],
+        absent: [],
+      }),
+    ).toBe("Typst cannot set this, so it is not tried: unclosed delimiter (close it)");
+    expect(triedWords({ ok: false, areas: [], said: [], absent: [] })).toBe(
+      "Typst cannot set this, so it is not tried",
     );
   });
 });

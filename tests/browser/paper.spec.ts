@@ -197,8 +197,10 @@ test.describe("in a browser with no keeper", () => {
     });
     await scratch(page, press);
     await make(page, press);
+    // (7.6 MB from release 0.4.1, step 16a: the module learnt to try a change on the page,
+    // and is 7,551 kB as it travels with its fonts, where it was 7,545.)
     await expect(fetching(page)).toHaveText(
-      /^Fetching Typst, 7\.5 MB: 0%\. This browser keeps it afterwards\.$/,
+      /^Fetching Typst, 7\.6 MB: 0%\. This browser keeps it afterwards\.$/,
     );
     await expect(typst(page)).toHaveText("Fetching Typst: 0%");
     const progress = thePage(page).getByRole("progressbar", {

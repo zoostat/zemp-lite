@@ -66,6 +66,7 @@
     rowAt,
     standingWords,
     toldOf,
+    triedWords,
     typstWords,
     type OutlineRow,
   } from "../paper/place";
@@ -158,6 +159,28 @@
   const live = $derived(workspace.paperLive?.main === path ? workspace.paperLive : null);
   const outcome = $derived(live?.outcome ?? null);
   const pages = $derived(outcome?.pages ?? []);
+  // A change tried on the page (release 0.4.1, step 16a; open decision #437, point 8): while
+  // a choice of Insert is pointed at, the pages are drawn as they would be with it written,
+  // the change outlined in the accent and brought into view. Moving away puts them back.
+  // The paper's own pages, its text and its undo are not touched (`live.svelte.ts`).
+  const trial = $derived(live?.trial ?? null);
+  /** The trial drawn in place of the paper's pages: one Typst set. */
+  const tried = $derived(trial !== null && trial.ok ? trial : null);
+  /** The pages drawn: the trial's while one stands, and the paper's own otherwise. */
+  const sheets = $derived(tried?.pages ?? pages);
+  // Once the choice is clicked the pages stay as they were tried until the paper is set from
+  // the text written, and it is a trial no more: no words, and no line round the change.
+  const trying = $derived(trial !== null && live?.triedWritten !== true);
+  // (A file the change needs is named with the script that writes it: every table and
+  // figure the scripts export, whether or not the paper uses it yet.)
+  const triedNote = $derived(
+    trial === null || !trying
+      ? ""
+      : triedWords(
+          trial,
+          workspace.paperOffers.map((offer) => ({ script: offer.script, files: [offer.path] })),
+        ),
+  );
   // What Typst said, placed: at its line of the file the source pane shows, or named by the
   // file it is of.
   const told = $derived(
@@ -225,7 +248,7 @@
     return () => watch.disconnect();
   });
   const size = $derived(workspace.views.paper.size);
-  const widest = $derived(Math.max(0, ...pages.map((page) => page.width)));
+  const widest = $derived(Math.max(0, ...sheets.map((page) => page.width)));
   /** Pixels of the screen to a point of the page. */
   const scale = $derived(
     size === "fit" ? (room > 0 && widest > 0 ? room / widest : POINT) : (POINT * size) / 100,
@@ -258,11 +281,78 @@
   $effect(() => {
     const page = live;
     if (page === null || page.outcome === null) return;
+    // The pages of a trial are asked for as it comes, and the paper's own as it goes.
+    void page.trial;
     for (const index of near) page.want(index);
+  });
+
+  // Where the view of the pages stood before a change tried was brought into view: it goes
+  // back there once the pointer leaves the menu. And whether the press being made began on
+  // the pages while a change was tried on them.
+  let viewBefore: { top: number; left: number } | null = null;
+  let pressedOnTrial = false;
+  /** The paper as it would be with a piece of Insert's written, while the piece is pointed at. */
+  function tryPiece(piece: Piece): void {
+    if (live === null) return;
+    // Only where the pages are in view, and are of the text as it stands. Where they are
+    // not, nothing is tried, and nothing that was tried before stays.
+    const text =
+      pageOpen && writing && outcome?.ok === true ? (editor?.tried(piece) ?? null) : null;
+    if (text === null) live.untry();
+    else live.try(text.text, text.from, text.to);
+  }
+  // The place left, or another paper opened, with a change still tried (the keys can do it
+  // with the menu open): the trial goes with the menu that made it.
+  $effect(() => {
+    const page = live;
+    return () => page?.untry();
+  });
+  /**
+   * No choice that is tried is pointed at any more: the pages are the paper's own again.
+   * `left`, where the pointer has left the menu or the menu is closed: the view goes back
+   * where it was.
+   */
+  function untry(left: boolean): void {
+    if (live === null) return;
+    live.untry();
+    const before = viewBefore;
+    if (!left || before === null) return;
+    viewBefore = null;
+    // Once the paper's own pages are drawn again.
+    void tick().then(() => scroller?.scrollTo(before));
+  }
+  // The change is brought into view where it is not in it, as each trial comes.
+  $effect(() => {
+    const first = tried?.areas[0];
+    const within = scroller;
+    if (first === undefined || within === null) return;
+    untrack(() => {
+      const sheet = within.querySelectorAll<HTMLElement>('[data-testid="paper-page"]')[first.page];
+      if (sheet === undefined) return;
+      const box = within.getBoundingClientRect();
+      const at = sheet.getBoundingClientRect();
+      const top = at.top - box.top + within.scrollTop + first.y * scale;
+      const left = at.left - box.left + within.scrollLeft + first.x * scale;
+      const down =
+        top >= within.scrollTop + 8 &&
+        top + first.height * scale <= within.scrollTop + within.clientHeight - 8;
+      const across =
+        left >= within.scrollLeft &&
+        left + first.width * scale <= within.scrollLeft + within.clientWidth;
+      if (down && across) return;
+      viewBefore ??= { top: within.scrollTop, left: within.scrollLeft };
+      within.scrollTo({
+        top: down ? within.scrollTop : Math.max(0, top - within.clientHeight / 3),
+        left: across ? within.scrollLeft : Math.max(0, left - 24),
+      });
+    });
   });
 
   // A press on a page finds its place in the source (step 14): where on the page, in points.
   function pressed(event: MouseEvent, index: number): void {
+    // The press that closes Insert's menu falls on a page as it was tried, which is gone by
+    // the time the press is heard: it leads nowhere.
+    if (pressedOnTrial) return;
     const sheet = (event.currentTarget as HTMLElement).getBoundingClientRect();
     void workspace.goFromPage(
       index,
@@ -315,6 +405,8 @@
     references === null ? [] : entriesOf(workspace.buffers[references]?.text ?? ""),
   );
   function put(piece: Piece): void {
+    // What was tried is written: the view stays at the change.
+    viewBefore = null;
     editor?.write(piece);
   }
   const insertItems = $derived.by((): Item[] => {
@@ -323,21 +415,28 @@
     const offered = (kind: "table" | "figure") =>
       workspace.paperOffers
         .filter((offer) => offer.kind === kind)
-        .map((offer) => ({
-          name: offer.path,
-          hint: `written by ${offer.script}, line ${offer.line}`,
-          run: () =>
-            put(
-              kind === "table"
-                ? tableOf(paper, offer.path, labels)
-                : figureOf(paper, offer.path, labels),
-            ),
-        }));
+        .map((offer) => {
+          const piece = () =>
+            kind === "table"
+              ? tableOf(paper, offer.path, labels)
+              : figureOf(paper, offer.path, labels);
+          return {
+            name: offer.path,
+            hint: `written by ${offer.script}, line ${offer.line}`,
+            run: () => put(piece()),
+            tryIt: () => tryPiece(piece()),
+          };
+        });
     const tables = offered("table");
     const figures = offered("figure");
     const fileName = references?.slice(references.lastIndexOf("/") + 1) ?? "";
     return [
-      { name: "Heading", hint: "= Heading", run: () => put(heading()) },
+      {
+        name: "Heading",
+        hint: "= Heading",
+        run: () => put(heading()),
+        tryIt: () => tryPiece(heading()),
+      },
       {
         name: "Table from a script",
         hint: "",
@@ -351,7 +450,12 @@
         unable: figures.length > 0 ? null : "No script of the project exports a figure (a picture)",
       },
       { name: "Equation", hint: "$  $", run: () => put(equation()) },
-      { name: "Footnote", hint: "#footnote[]", run: () => put(footnote()) },
+      {
+        name: "Footnote",
+        hint: "#footnote[]",
+        run: () => put(footnote()),
+        tryIt: () => tryPiece(footnote()),
+      },
       {
         name: "Citation",
         hint: references === null ? "" : `from ${fileName}`,
@@ -903,7 +1007,7 @@
               <span class="divider" aria-hidden="true"></span>
             {/if}
             {#if bars.paper.insert && writing}
-              <InsertMenu items={insertItems} />
+              <InsertMenu items={insertItems} onuntry={untry} />
             {/if}
             {#if bars.paper.find}
               <button
@@ -1006,7 +1110,15 @@
           {#if live !== null}
             <div class="tools" role="toolbar" aria-label="The page: its pages and its size">
               <span class="count" data-testid="paper-pages"
-                >{outcome === null ? "" : pagesWords(pages.length)}</span
+                >{outcome === null ? "" : pagesWords(sheets.length)}</span
+              >
+              <!-- (Said as a note is, as Typst's line is: the window has one status, the engine's.) -->
+              <span
+                class="trying"
+                role="note"
+                aria-live="polite"
+                data-testid="paper-tried"
+                title={triedNote === "" ? undefined : triedNote}>{triedNote}</span
               >
               <span class="gap"></span>
               <button
@@ -1048,6 +1160,7 @@
             bind:this={scroller}
             data-testid="paper-pages-view"
             onkeydown={pageKeys}
+            onpointerdowncapture={() => (pressedOnTrial = tried !== null && trying)}
           >
             {#if live === null}
               {#if fetching.state !== "ready"}
@@ -1145,7 +1258,11 @@
                   {/each}
                 </ul>
               {/if}
-              {#each pages as page, index (index)}
+              {#each sheets as page, index (index)}
+                {@const drawn =
+                  tried === null
+                    ? { picture: live.shown[index], own: true }
+                    : (live.triedShown[index] ?? { picture: undefined, own: false })}
                 <!-- A press on the page goes to its place in the source. The page is a picture,
                      and has no parts for the keyboard to stand on: by the keyboard the
                      Outline goes to each heading, in the source and on the page. -->
@@ -1160,12 +1277,29 @@
                   onclick={(event) => pressed(event, index)}
                   use:watched={index}
                 >
-                  {#if live.shown[index] !== undefined}
+                  {#if drawn.picture !== undefined}
                     <img
-                      src={live.shown[index]}
-                      alt="Page {index + 1} of {pages.length}"
+                      src={drawn.picture}
+                      alt="Page {index + 1} of {sheets.length}"
                       draggable="false"
                     />
+                  {/if}
+                  {#if tried !== null && trying && drawn.own}
+                    <!-- Round what the change set, once the page drawn is the page of the
+                         trial: never on a page of the paper as it was. -->
+                    {#each tried.areas as area, at (at)}
+                      {#if area.page === index}
+                        <span
+                          class="tried"
+                          data-testid="paper-tried-area"
+                          aria-hidden="true"
+                          style:left="{area.x * scale}px"
+                          style:top="{area.y * scale}px"
+                          style:width="{area.width * scale}px"
+                          style:height="{area.height * scale}px"
+                        ></span>
+                      {/if}
+                    {/each}
                   {/if}
                   {#if outcome !== null && !outcome.ok}
                     <figcaption>not the present text</figcaption>
@@ -1338,6 +1472,19 @@
     min-width: 44px;
     text-align: center;
   }
+  /* What is said of a change tried on the pages, beside their count: quiet words, cut short
+     where the pane is narrow and whole in their title. */
+  .trying {
+    color: var(--ink-2);
+    font-size: calc(13px * var(--ui-scale, 1));
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .trying:not(:empty) {
+    margin-left: 8px;
+  }
   .pages {
     flex: 1;
     min-height: 0;
@@ -1479,6 +1626,19 @@
       0 0 0 1px rgb(255 255 255 / 8%),
       0 3px 10px rgb(0 0 0 / 55%),
       0 18px 44px rgb(0 0 0 / 60%);
+  }
+  /* Round a change tried on the page (open decision #437): the accent as a line, with no
+     fill, standing a little off what it is round. The page is white in both themes. */
+  .tried {
+    pointer-events: none;
+    position: absolute;
+  }
+  .tried::after {
+    border: 1.5px solid var(--accent-paper);
+    border-radius: 2px;
+    content: "";
+    inset: -4.5px;
+    position: absolute;
   }
   .sheet img {
     display: block;

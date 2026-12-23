@@ -3,7 +3,7 @@
 // are kept to be drawn, each asked of the module only where it is not the page already held.
 // This file is the logic, with the module and the project behind two small interfaces so that
 // a test can stand in for either; what a screen draws from it is in `live.svelte.ts`.
-import type { Figure, Heading, Place, Said, Setting, Spot } from "./messages";
+import type { Figure, Heading, Place, Said, Setting, Spot, Tried } from "./messages";
 import { checked, entriesOf, labelsOf } from "./references";
 import {
   ARTICLE,
@@ -34,6 +34,10 @@ export interface Typesetter {
   pdf(created: Date | null): Promise<Uint8Array>;
   /** Give a font file; `own` for one of the project's, which is the open paper's alone. */
   font(bytes: Uint8Array, own?: boolean): Promise<unknown>;
+  /** Try a text for a file of the paper, apart from the paper; a page of the trial; let it go. */
+  tryText(path: string, text: string, from: number, to: number): Promise<Tried>;
+  triedPage(index: number): Promise<string>;
+  untry(): Promise<boolean>;
 }
 
 /** A file of the project, as its bytes; `null` where the project holds none at that path. */
@@ -66,6 +70,39 @@ export interface Outcome {
   /** The files the paper asks for that the project does not hold, by their paths. */
   absent: string[];
   /** How long Typst took over the setting, the reading of the project's files apart, in milliseconds. */
+  ms: number;
+}
+
+/** A rectangle on a page of the paper: the page from 0, and points from the page's top left. */
+export interface Area {
+  page: number;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/**
+ * A change tried on the page (release 0.4.1, step 16a; open decision #437, point 8): the
+ * paper as it would be with a text that is not written, set apart from the paper, which
+ * stays as it last set.
+ */
+export interface Trial {
+  /** The text tried, and the part of it that is the change, counted as a text's letters are. */
+  text: string;
+  from: number;
+  to: number;
+  /** Whether Typst set the text: where it did not, there are no pages of it. */
+  ok: boolean;
+  /** The pages it set to. One whose mark is a page of the paper's is that page. */
+  pages: Page[];
+  /** A rectangle round each thing the change set, in the paper's order. */
+  areas: Area[];
+  /** What Typst said of the text tried. */
+  said: Said[];
+  /** The files it asks for that the project does not hold, by their paths. */
+  absent: string[];
+  /** How long Typst took over it, the reading of the project's files apart, in milliseconds. */
   ms: number;
 }
 
@@ -154,6 +191,8 @@ export class Live {
   /** The headings of those pages; `null` before the paper has been asked for them. */
   #headings: Heading[] | null = null;
   #figures: Figure[] = [];
+  /** The trial the module holds, whose pages it can still be asked for; `null` where it holds none. */
+  #tried: Trial | null = null;
   #opened: Promise<void> | null = null;
   #last: Promise<unknown> = Promise.resolve();
 
@@ -236,6 +275,7 @@ export class Live {
     this.#current = [];
     this.#headings = null;
     this.#figures = [];
+    this.#tried = null;
     this.#lacked = [];
     this.#used = [];
   }
@@ -399,6 +439,90 @@ export class Live {
       this.#texts.set(path, text);
       await this.#module.putText(path, text);
     }
+  }
+
+  /**
+   * Try a text for the paper, apart from it (release 0.4.1, step 16a): Typst sets the paper
+   * as it would be with `text`, whose letters `from` to `to` are the change. Nothing of the
+   * paper as it last set is touched: its pages, its headings, its places and its PDF are its
+   * own, and the next setting is of the paper's text. A file the text tried asks for is read
+   * from the project and given, as for a setting; a paper that does not name the file does
+   * not read it.
+   */
+  tried(text: string, from: number, to: number): Promise<Trial> {
+    return this.#inTurn(async () => {
+      await this.#open();
+      this.#tried = null;
+      let ms = 0;
+      let told: Tried;
+      const absent = new Set<string>();
+      for (let round = 0; ; round += 1) {
+        const before = this.#now();
+        told = await this.#module.tryText(this.main, text, from, to);
+        ms += this.#now() - before;
+        const wanted = told.missing.filter((path) => !absent.has(path));
+        if (wanted.length === 0 || round >= ROUNDS) break;
+        let found = 0;
+        for (const path of wanted) {
+          const typed = this.#typed.get(path);
+          // A font file is a paper's by its settings, which a change tried does not touch.
+          const bytes = typed !== undefined || isFont(path) ? null : await this.#read(path);
+          if (typed === undefined && bytes === null) {
+            absent.add(path);
+            continue;
+          }
+          found += 1;
+          if (typed !== undefined) {
+            this.#given.add(path);
+            this.#texts.set(path, typed);
+            await this.#module.putText(path, typed);
+          } else if (bytes !== null) await this.#give(path, bytes);
+        }
+        if (found === 0) break;
+      }
+      const trial: Trial = {
+        text,
+        from,
+        to,
+        ok: told.ok,
+        pages: told.pages.map(([width, height], index) => ({
+          width,
+          height,
+          mark: told.marks[index] ?? `${index}`,
+        })),
+        areas: told.areas.map(([page, x, y, width, height]) => ({ page, x, y, width, height })),
+        said: told.said,
+        absent: [...told.missing],
+        ms,
+      };
+      this.#tried = told.ok ? trial : null;
+      return trial;
+    });
+  }
+
+  /**
+   * A page of a trial, as Typst's own SVG; `null` where the module holds that page no longer
+   * (another trial was made, or this one was let go), or the trial has no such page. The page
+   * is known by its mark, as the paper's own are, and not by the trial being the very thing
+   * that was handed out: a screen may hold a trial wrapped, or a copy of it.
+   */
+  triedDrawn(trial: Trial, index: number): Promise<string | null> {
+    const page = trial.pages[index];
+    if (page === undefined) return Promise.resolve(null);
+    return this.#inTurn(async () => {
+      if (this.#tried?.pages[index]?.mark !== page.mark) return null;
+      const svg = await this.#module.triedPage(index);
+      return svg === "" ? null : svg;
+    });
+  }
+
+  /** Let the trial go: the module holds its pages no longer. The paper is as it was. */
+  untry(): Promise<void> {
+    return this.#inTurn(async () => {
+      if (this.#tried === null) return;
+      this.#tried = null;
+      await this.#module.untry();
+    });
   }
 
   /**

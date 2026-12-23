@@ -148,6 +148,56 @@ describe("the paper's worker, from the interface's side", () => {
     expect(await nowhere).toBeNull();
   });
 
+  it("has a text tried apart from the paper, asks for a page of the trial, and lets it go (release 0.4.1, step 16a)", async () => {
+    const { module, worker } = await started();
+    const tried = module.tryText("paper/paper.typ", "One.\n\n= Heading\n", 6, 15);
+    await settle();
+    expect(worker.last).toMatchObject({
+      type: "try",
+      path: "paper/paper.typ",
+      text: "One.\n\n= Heading\n",
+      from: 6,
+      to: 15,
+    });
+    worker.answer({
+      type: "tried",
+      ok: true,
+      pages: [[595.276, 841.89]],
+      marks: ["a1"],
+      areas: [[0, 70.87, 96.2, 52.1, 15.05]],
+      said: [],
+      missing: [],
+    });
+    expect(await tried).toEqual({
+      ok: true,
+      pages: [[595.276, 841.89]],
+      marks: ["a1"],
+      areas: [[0, 70.87, 96.2, 52.1, 15.05]],
+      said: [],
+      missing: [],
+    });
+    const page = module.triedPage(0);
+    await settle();
+    expect(worker.last).toMatchObject({ type: "tried-page", index: 0 });
+    worker.answer({ type: "tried-page", index: 0, svg: "<svg></svg>" });
+    expect(await page).toBe("<svg></svg>");
+    const gone = module.untry();
+    await settle();
+    expect(worker.last).toMatchObject({ type: "untry" });
+    worker.answer({ type: "untried", was: true });
+    expect(await gone).toBe(true);
+    // The worker's own words where it cannot.
+    const refused = module.tryText("../outside.typ", "x", 0, 1);
+    await settle();
+    worker.answer({
+      type: "error",
+      message: "the path `../outside.typ` is not inside the project",
+    });
+    await expect(refused).rejects.toThrow(
+      new PaperError("the path `../outside.typ` is not inside the project"),
+    );
+  });
+
   it("gives a word list by its name, and asks for a text's misspelt words (release 0.4, step 23)", async () => {
     const { module, worker } = await started();
     const given = module.words("en-GB", { aff: "SET UTF-8", dic: "1\nword", more: "logit" }, true);

@@ -54,6 +54,29 @@ export interface Setting {
   read: string[];
 }
 
+/**
+ * A text tried apart from the paper (release 0.4.1, step 16a; open decision #437, point 8):
+ * the paper as it would be with the text, and where on its pages stands what the change set.
+ * The paper itself is as it last set.
+ */
+export interface Tried {
+  /** Whether Typst set the text tried. */
+  ok: boolean;
+  /** The width and height in points of each page it set to; none where Typst refused it. */
+  pages: [number, number][];
+  /** A mark for each, as a setting gives them: a page of a mark the paper has is that page. */
+  marks: string[];
+  /**
+   * A rectangle round each thing the change set, in the paper's order: the page from 0, then
+   * its left, its top, its width and its height, in points from the page's top left.
+   */
+  areas: [number, number, number, number, number][];
+  /** What Typst said of the text tried. */
+  said: Said[];
+  /** The files it asked for that the paper does not hold, by their paths in the project. */
+  missing: string[];
+}
+
 /** The place in the sources that a point of a page came from. */
 export interface Place {
   file: string;
@@ -133,6 +156,9 @@ export type Request =
   | { type: "outline" }
   | { type: "click"; page: number; x: number; y: number }
   | { type: "spot"; path: string; line: number; column: number }
+  | { type: "try"; path: string; text: string; from: number; to: number }
+  | { type: "tried-page"; index: number }
+  | { type: "untry" }
   | { type: "words"; name: string; aff: string; dic: string; more: string; british: boolean }
   | { type: "spell"; text: string; list: string; of?: string };
 
@@ -155,6 +181,9 @@ export type Reply =
       column?: number | null;
     }
   | { type: "spots"; spots: Spot[] }
+  | ({ type: "tried" } & Tried)
+  | { type: "tried-page"; index: number; svg: string }
+  | { type: "untried"; was: boolean }
   | { type: "listed"; name: string }
   | ({ type: "spelt" } & Spelt)
   | { type: "error"; message: string };

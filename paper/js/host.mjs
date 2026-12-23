@@ -24,6 +24,15 @@
 //                                       `x` and `y` in points from the page's top left
 //   { type: "spot", path, line, column } where a line of a source is set on the pages
 //                                       (Show in page), from 1
+//   { type: "try", path, text, from, to }
+//                                       set the paper as it would be with `text` at `path`,
+//                                       apart from the paper, which is left as it was: its
+//                                       pages, its places and its PDF are still those of
+//                                       its last setting. `from` and `to` are the part of
+//                                       `text` that is the change, counted as a browser
+//                                       counts a text
+//   { type: "tried-page", index }       a page of the trial that is held, from 0
+//   { type: "untry" }                   let the trial go
 //   { type: "words", name, aff, dic, more, british }
 //                                       a word list for Spelling, by its name: its two
 //                                       files as text (the forms of Hunspell), with more
@@ -61,6 +70,18 @@
 //                                       where the point leads to no place of the paper
 //   { type: "spots", spots }            the answer to `spot`: each { page, x, y }, `page`
 //                                       from 0, `x` and `y` in points; empty where none
+//   { type: "tried", ok, pages, marks, areas, said, missing }
+//                                       the trial: whether Typst set the text; its pages and
+//                                       their marks, as `set` gives a paper's (a page drawn
+//                                       as one of the paper's has that page's mark); where
+//                                       on them stands what the change set, each [page, x,
+//                                       y, width, height], `page` from 0 and the rest in
+//                                       points from the page's top left; what Typst said;
+//                                       and the files it asked for that the paper does not
+//                                       hold. One that set is held until the next, or `untry`
+//   { type: "tried-page", index, svg }  the trial's page as Typst's own SVG; empty where no
+//                                       trial is held, or it has no such page
+//   { type: "untried", was }            the trial is let go; `was`, whether one was held
 //   { type: "listed", name }            the word list is held
 //   { type: "spelt", lang, region, list, marks }
 //                                       the language the paper names (`#set text(lang:,
@@ -82,6 +103,7 @@ export function serve(module, port) {
   const fonts = [];
   /** The word lists given, each by its name as what says whether it knows a word. */
   const lists = new Map();
+  const encoder = new TextEncoder();
   let paper = null;
 
   const opened = (main) => {
@@ -153,6 +175,9 @@ export function serve(module, port) {
       "outline",
       "click",
       "spot",
+      "try",
+      "tried-page",
+      "untry",
     ];
     if (!known.includes(said.type)) {
       refuse(`no such message: ${String(said.type)}`);
@@ -170,6 +195,9 @@ export function serve(module, port) {
         outline: "the headings were asked for",
         click: "a place was asked for",
         spot: "a place on the pages was asked for",
+        try: "a text was to be tried",
+        "tried-page": "a page of a trial was asked for",
+        untry: "a trial was to be let go",
       }[said.type];
       refuse(`${what} before a paper was opened`);
       return;
@@ -222,6 +250,24 @@ export function serve(module, port) {
         break;
       case "spot":
         answer(JSON.parse(paper.spot(String(said.path), Number(said.line), Number(said.column))));
+        break;
+      case "try": {
+        const text = String(said.text);
+        // Typst counts a text in bytes.
+        const bytes = (count) =>
+          encoder.encode(text.slice(0, Number.isInteger(count) && count > 0 ? count : 0)).length;
+        answer(
+          JSON.parse(paper.try_text(String(said.path), text, bytes(said.from), bytes(said.to))),
+        );
+        break;
+      }
+      case "tried-page": {
+        const index = Number.isInteger(said.index) && said.index >= 0 ? said.index : 0;
+        answer({ type: "tried-page", index, svg: paper.tried_page_svg(index) });
+        break;
+      }
+      case "untry":
+        answer({ type: "untried", was: paper.untry() });
         break;
     }
   };

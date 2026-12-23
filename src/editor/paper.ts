@@ -30,6 +30,30 @@ const field = StateField.define<DecorationSet>({
   provide: (own) => EditorView.decorations.from(own),
 });
 
+/** A text as it would be with a piece written, and the part of it that is the piece. */
+export interface TriedText {
+  text: string;
+  from: number;
+  to: number;
+}
+
+/**
+ * The text as it would be with a piece of Insert's written, for a change tried on the page
+ * (release 0.4.1, step 16a; open decision #437, point 8): the very text `writePiece` would
+ * make, and where the piece stands in it. It is read from the editor's state and nothing is
+ * written: the text, the cursor and the undo are as they were.
+ */
+export function triedPiece(state: EditorState, one: Piece): TriedText {
+  const { from, to } = state.selection.main;
+  const text = state.doc.toString();
+  const change = written(text, from, to, one);
+  return {
+    text: `${text.slice(0, change.from)}${change.insert}${text.slice(change.to)}`,
+    from: change.written.from,
+    to: change.written.to,
+  };
+}
+
 /**
  * Write a piece Insert chose: at the cursor, or as a block of its own after the cursor's
  * paragraph (`written` says where). What it chooses afterwards is chosen, the editor has the

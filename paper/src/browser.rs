@@ -75,6 +75,22 @@ impl Paper {
         self.paper.page_svg(index as usize)
     }
 
+    /// Try a text for a file of the paper, the paper left as it was: a line of JSON of type
+    /// `tried`. `from` and `to` are the bytes of `text` that are the change.
+    pub fn try_text(&mut self, path: &str, text: &str, from: u32, to: u32) -> String {
+        self.paper.try_text(path, text, from as usize, to as usize)
+    }
+
+    /// A page of the trial that is held, as Typst's own SVG; empty where there is none.
+    pub fn tried_page_svg(&self, index: u32) -> String {
+        self.paper.tried_page_svg(index as usize)
+    }
+
+    /// Let the trial go. Whether one was held.
+    pub fn untry(&mut self) -> bool {
+        self.paper.untry()
+    }
+
     /// The PDF; `created` is seconds since 1970 in UTC, or not a number for a file that names
     /// no time. Typst's words, thrown, where there is none.
     pub fn pdf(&self, created: f64) -> Result<Vec<u8>, String> {

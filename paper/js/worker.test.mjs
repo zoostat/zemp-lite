@@ -455,3 +455,206 @@ test("a text's misspelt words come back by their places, by the word list of its
   worker.postMessage({ type: "words", name: "en-GB", aff: "SET UTF-8" });
   assert.equal((await next("error")).message, "a word list was sent without its name or its files");
 });
+
+// A change tried on the page (release 0.4.1, step 16a; open decision #437, point 8).
+test("a text is tried apart from the paper: its pages, where the change stands, and the paper as it was", async (t) => {
+  const { worker, said, next } = await opened(t);
+  // Letters a browser counts as one or two and Typst as two, three and four bytes stand
+  // before the change: its place is given as a browser counts it.
+  const text =
+    "#set page(width: 300pt, height: 200pt, margin: 20pt)\n" +
+    "= Returns\n\nA café, a dash — and 𝑥, in a paragraph of the paper.\n\nThe last words.\n";
+  worker.postMessage({ type: "text", path: MAIN, text });
+  await next("put");
+  worker.postMessage({ type: "set" });
+  const set = await next("set");
+  assert.equal(set.ok, true);
+  worker.postMessage({ type: "page", index: 0 });
+  const page = (await next("page")).svg;
+
+  const at = text.indexOf("The last");
+  const piece = "== The data\n\n";
+  const tried = text.slice(0, at) + piece + text.slice(at);
+  worker.postMessage({
+    type: "try",
+    id: 1,
+    path: MAIN,
+    text: tried,
+    from: at,
+    to: at + piece.length,
+  });
+  const told = await next("tried");
+  assert.equal(told.id, 1);
+  assert.equal(told.ok, true);
+  assert.deepEqual(told.said, []);
+  assert.deepEqual(told.missing, []);
+  assert.deepEqual(told.pages, set.pages);
+  assert.equal(told.marks.length, 1);
+  assert.notEqual(told.marks[0], set.marks[0]);
+  // One rectangle, round the heading: at the left edge of the text, a line of words high.
+  assert.equal(told.areas.length, 1);
+  const [index, x, y, width, height] = told.areas[0];
+  assert.equal(index, 0);
+  assert.ok(Math.abs(x - 20) < 0.01 && y > 40 && y < 100, `${x} ${y}`);
+  assert.ok(width > 30 && width < 80 && height > 8 && height < 20, `${width} ${height}`);
+  // The trial's page, and the paper's own page, which is the page it was.
+  worker.postMessage({ type: "tried-page", id: 2, index: 0 });
+  const trial = await next("tried-page");
+  assert.equal(trial.id, 2);
+  assert.ok(trial.svg.startsWith("<svg"));
+  assert.notEqual(trial.svg, page);
+  worker.postMessage({ type: "page", index: 0 });
+  assert.equal((await next("page")).svg, page);
+  worker.postMessage({ type: "tried-page", index: 3 });
+  assert.equal((await next("tried-page")).svg, "");
+  // Set again, the paper is the paper.
+  worker.postMessage({ type: "set" });
+  assert.deepEqual((await next("set")).marks, set.marks);
+  // Written for good, the text sets the page that was tried, and Typst lists the heading
+  // inside the rectangle.
+  worker.postMessage({ type: "text", path: MAIN, text: tried });
+  await next("put");
+  worker.postMessage({ type: "set" });
+  assert.deepEqual((await next("set")).marks, told.marks);
+  worker.postMessage({ type: "page", index: 0 });
+  assert.equal((await next("page")).svg, trial.svg);
+  worker.postMessage({ type: "outline" });
+  const heading = (await next("outline")).headings[1];
+  assert.equal(heading.text, "The data");
+  assert.ok(Math.abs(heading.x - x) < 0.01 && heading.y >= y - 0.01 && heading.y <= y + height);
+  // The trial is held until it is let go.
+  worker.postMessage({ type: "untry", id: 3 });
+  assert.deepEqual(await next("untried"), { type: "untried", id: 3, was: true });
+  worker.postMessage({ type: "tried-page", index: 0 });
+  assert.equal((await next("tried-page")).svg, "");
+  worker.postMessage({ type: "untry" });
+  assert.deepEqual(await next("untried"), { type: "untried", was: false });
+  // A text Typst refuses sets no trial, and says why; a file it lacks is named.
+  worker.postMessage({
+    type: "try",
+    path: MAIN,
+    text: `${text}#nosuch()\n`,
+    from: text.length,
+    to: text.length + 10,
+  });
+  const refused = await next("tried");
+  assert.equal(refused.ok, false);
+  assert.deepEqual(refused.areas, []);
+  assert.equal(refused.said[0].message, "unknown variable: nosuch");
+  const lacking = `${text}#include "tables/none.typ"\n`;
+  worker.postMessage({
+    type: "try",
+    path: MAIN,
+    text: lacking,
+    from: text.length,
+    to: lacking.length,
+  });
+  assert.deepEqual((await next("tried")).missing, ["paper/tables/none.typ"]);
+  assert.deepEqual(said, []);
+});
+
+test("a text cannot be tried before a paper is opened", async (t) => {
+  const { worker, said, next } = started(t);
+  await next("ready");
+  worker.postMessage({ type: "try", id: 1, path: MAIN, text: "x", from: 0, to: 1 });
+  assert.deepEqual(await next("error"), {
+    type: "error",
+    id: 1,
+    message: "a text was to be tried before a paper was opened",
+  });
+  worker.postMessage({ type: "tried-page", id: 2, index: 0 });
+  assert.deepEqual(await next("error"), {
+    type: "error",
+    id: 2,
+    message: "a page of a trial was asked for before a paper was opened",
+  });
+  worker.postMessage({ type: "untry", id: 3 });
+  assert.deepEqual(await next("error"), {
+    type: "error",
+    id: 3,
+    message: "a trial was to be let go before a paper was opened",
+  });
+  assert.deepEqual(said, []);
+});
+
+// How long a change may take to be tried on a paper of 30 pages, with the page it stands on
+// drawn: the least of five trials, each of a change Typst has not set before. Measured at
+// 130 to 240 ms for the trial and 15 to 35 ms for the page on the computer the step was
+// built on, while other programs had it at five times its processors (docs/decisions.md, 23
+// December 2026); the bound leaves room for a slower machine, and is well under the second
+// that a reader would wait for.
+const TRIED_IN_MS = 600;
+
+/** A paper of some thirty pages, as a paper is written: sections of text with a note, an equation and a table. */
+function longPaper() {
+  const words =
+    "the returns to a year of schooling are estimated from the panel of wages with the usual equation of earnings on schooling and experience and its square for workers of twenty five and over in the years from two thousand and twelve".split(
+      " ",
+    );
+  const paragraph = (seed, count) =>
+    `${Array.from({ length: count }, (_, at) => words[(seed * 7 + at * 13 + (at >> 3)) % words.length]).join(" ")}.`;
+  let text =
+    '#set page(paper: "a4", numbering: "1")\n#set text(font: "Libertinus Serif", size: 11pt)\n' +
+    '#show math.equation: set text(font: "Libertinus Math")\n#set heading(numbering: "1.1")\n#set par(justify: true)\n\n';
+  for (let section = 0; section < 36; section += 1) {
+    text +=
+      `= Section ${section + 1}\n\n${paragraph(section, 120)}#footnote[${paragraph(section + 3, 14)}]\n\n` +
+      `${paragraph(section + 1, 110)}\n\n` +
+      `$ ln(w_i) = alpha + beta "educ"_i + gamma_1 "exper"_i + gamma_2 "exper"_i^2 + epsilon_i $ <eq-${section}>\n\n` +
+      `${paragraph(section + 2, 130)}\n\n` +
+      "#figure(\n  table(columns: 3, [], [(1)], [(2)], [educ], [0.081], [0.079], [exper], [0.031], [0.030], [N], [4,120], [4,120]),\n" +
+      `  caption: [The fit of section ${section + 1}.],\n) <tbl-${section}>\n\n${paragraph(section + 4, 140)}\n\n`;
+  }
+  return text;
+}
+
+test("a change is tried on a paper of 30 pages, and its page drawn, within the time recorded for it", async (t) => {
+  const { worker, next } = await opened(t);
+  const text = longPaper();
+  worker.postMessage({ type: "text", path: MAIN, text });
+  await next("put");
+  let began = performance.now();
+  worker.postMessage({ type: "set" });
+  const set = await next("set");
+  const first = performance.now() - began;
+  assert.equal(set.ok, true);
+  assert.deepEqual(set.said, []);
+  assert.ok(set.pages.length >= 30, `${set.pages.length} pages`);
+  // A heading written in the middle of the paper: every heading after it takes another
+  // number, and every page after it is set again.
+  const at = text.indexOf("= Section 18");
+  const times = [];
+  for (let turn = 0; turn < 5; turn += 1) {
+    const piece = `= Heading ${turn}\n\n`;
+    const tried = text.slice(0, at) + piece + text.slice(at);
+    began = performance.now();
+    worker.postMessage({ type: "try", path: MAIN, text: tried, from: at, to: at + piece.length });
+    const told = await next("tried");
+    assert.equal(told.ok, true);
+    assert.equal(told.areas.length, 1, JSON.stringify(told.areas));
+    const [page] = told.areas[0];
+    // In the middle of the paper, on a page that is not the paper's own page there.
+    assert.ok(page > 10 && page < 20, `page ${page}`);
+    assert.notEqual(told.marks[page], set.marks[page]);
+    // The pages before the change are the paper's own, mark for mark: nothing is drawn for them.
+    assert.deepEqual(told.marks.slice(0, 10), set.marks.slice(0, 10));
+    worker.postMessage({ type: "tried-page", index: page });
+    assert.ok((await next("tried-page")).svg.startsWith("<svg"));
+    times.push(performance.now() - began);
+  }
+  const least = Math.min(...times);
+  t.diagnostic(
+    `the paper of ${set.pages.length} pages first set in ${first.toFixed(0)} ms; a change tried and its page drawn in ${times.map((ms) => ms.toFixed(0)).join(", ")} ms`,
+  );
+  assert.ok(
+    least <= TRIED_IN_MS,
+    `the least of five was ${least.toFixed(0)} ms, over ${TRIED_IN_MS} ms`,
+  );
+  // A trial costs less than the paper's first setting: it uses what Typst worked out for it.
+  assert.ok(least < first, `${least.toFixed(0)} ms against ${first.toFixed(0)} ms`);
+  // And the paper is the paper after them.
+  worker.postMessage({ type: "untry" });
+  await next("untried");
+  worker.postMessage({ type: "set" });
+  assert.deepEqual((await next("set")).marks, set.marks);
+});
