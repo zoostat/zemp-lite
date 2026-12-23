@@ -51,6 +51,34 @@ export function isOpenKey(
   return event.key.toLowerCase() === "o" && command && !event.shiftKey && !event.altKey;
 }
 
+/**
+ * The keys of Find in project (release 0.4.1, step 9; open decision #399): ⇧⌘F on a Mac,
+ * Ctrl ⇧ F elsewhere. No browser's list of the keys it keeps from a page has them (⌃⌘F, not
+ * these, is a Mac browser's full screen). Checked by hand before a release, with the other
+ * keys; where a browser is found to keep them, the list of commands still opens the window.
+ */
+export function findKeys(mac: boolean = isMac()): string {
+  return mac ? "⇧⌘F" : "Ctrl ⇧ F";
+}
+
+/**
+ * Whether a key pressed is Find in project's: F with Shift and this computer's key for
+ * commands, and no other.
+ */
+export function isFindKey(
+  event: {
+    key: string;
+    shiftKey: boolean;
+    metaKey: boolean;
+    ctrlKey: boolean;
+    altKey: boolean;
+  },
+  mac: boolean = isMac(),
+): boolean {
+  const command = mac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey;
+  return event.key.toLowerCase() === "f" && command && event.shiftKey && !event.altKey;
+}
+
 /** Whether a key pressed is Export project's: E with Shift and the key for commands, and no other. */
 export function isExportKey(event: {
   key: string;

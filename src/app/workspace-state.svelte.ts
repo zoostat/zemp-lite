@@ -49,6 +49,8 @@ import { Language, type Diagnostic, type Range } from "../engine/language";
 import { carried, errorsOf, type LineError } from "../editor/errors";
 import { runProblems } from "../output/problems";
 import { HISTORY, ranIn, readHistory, remembered, writtenHistory } from "./ranlist";
+import { filesOf } from "./all-files";
+import { LARGEST, searched, type Ways } from "./find-project";
 import type {
   Checked,
   CodeFamily,
@@ -1198,14 +1200,63 @@ export class Workspace {
   filesOpen = $state(false);
 
   openFiles(): void {
+    this.findOpen = false;
     this.filesOpen = true;
   }
 
   /** Close that window; a question asked in one of its rows is given up with it. */
   closeFiles(): void {
+    this.findOpen = false;
     this.filesOpen = false;
     this.asking = null;
     this.making = null;
+  }
+
+  /**
+   * Whether the window of Find in project is open (release 0.4.1, step 9; open decision #399,
+   * the finding): by ⇧⌘F and from the list of commands. One window at a time: it takes the
+   * place of the window of all the files, and that window its place.
+   */
+  findOpen = $state(false);
+  /** What was typed there last, and how it is matched: kept while the project is open. */
+  finding = $state<{ typed: string } & Ways>({
+    typed: "",
+    words: false,
+    cased: false,
+    regex: false,
+  });
+
+  openFind(): void {
+    this.closeFiles();
+    this.findOpen = true;
+  }
+
+  closeFind(): void {
+    this.findOpen = false;
+  }
+
+  /**
+   * The texts Find in project searches: every script, paper and text file of the project
+   * (`searched`), as it stands. A file open in the window is read as the window holds it, so
+   * what is typed and not yet written is found; every other is read from the project. A file
+   * larger than `LARGEST` is not read, and is named.
+   */
+  async textsToSearch(): Promise<{ files: { path: string; text: string }[]; large: string[] }> {
+    const files: { path: string; text: string }[] = [];
+    const large: string[] = [];
+    for (const row of filesOf(this.tree)) {
+      if (!searched(row.path)) continue;
+      const held = this.buffers[row.path];
+      if (held?.loaded === true) {
+        files.push({ path: row.path, text: held.text });
+      } else if (row.size > LARGEST) {
+        large.push(row.path);
+      } else {
+        const text = await this.project.readText(row.path);
+        if (text !== null) files.push({ path: row.path, text });
+      }
+    }
+    return { files, large };
   }
 
   /**

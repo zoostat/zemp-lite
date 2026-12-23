@@ -18,14 +18,12 @@ The window lists the files in two ways. **Tree** shows them in their folders. **
 
 **Find a file** finds a file by any part of its name, in any folder. Type the part: the files that have it are listed, with the part marked. <kbd>↑</kbd> and <kbd>↓</kbd> move over the rows, <kbd>↵</kbd> opens the one they are on, and <kbd>Esc</kbd> closes the window.
 
-**Projects ▾** begins with **Files**, which lists the same files beside the menu. Press one to open it. **All files**, at the foot of that list, opens the window.
+**Projects ▾** begins with **Files**, which lists the same files beside the menu. Press one to open it. **All files**, at the foot of that list, opens the window. **Projects ▾** has **New script**, **New folder** and **Add files** too.
 
 At the foot of the window, five things add to the project:
 
 - **New script**, **New paper**, **New text file** and **New folder**: type the name in the row where it will stand. A paper is made in the folder `paper`, with its settings file beside it, and opens in Paper. A text file holds plain notes, a README for instance. Its name ends in `.txt`, or in `.md` if you type that.
 - **Add files**: data files from this computer, which a script can then read.
-
-**Projects ▾** has **New script**, **New folder** and **Add files** too.
 
 A script, a paper and a plain note open to be written. A picture opens in Plots, as it is: an SVG, a PNG, a JPEG, a GIF or a WebP file. **Back to the plots**, over the picture, shows the plots of the runs again. Any other file that is text, such as a table a script exported or a data file of comma-separated values, opens to be read. The line at the top of the window says beside its name that it is read only, and nothing typed changes it. A file that is none of these does not open. **Save a copy**, in its menu, saves it to this computer.
 
@@ -35,9 +33,11 @@ The keys do the same for the row the keyboard is on. Press <kbd>↓</kbd> to go 
 
 The files Zeff opens by name, the main script and `zeff.toml` among them, keep their names and places: their menus have no rename, move or delete, and the keys say why.
 
-Several rows can be chosen at once. Hold Shift and press a row to choose every row from the one pressed last. Hold ⌘ and press a row to add it, or to take it out. From the keyboard, <kbd>⇧↓</kbd> and <kbd>⇧↑</kbd> choose. The window then counts the rows chosen, with **Move to**, **Delete** and **Clear**. They are moved together, all of them or none, and deleted together after one question that counts them.
+Several rows can be chosen at once. Hold Shift and press a row to choose every row from the one pressed last. Hold ⌘ and press a row to add it, or to take it out. From the keyboard, <kbd>⇧↓</kbd> and <kbd>⇧↑</kbd> choose. The window then counts the rows chosen, with **Move to**, **Delete** and **Clear**. They are moved together, all of them or none, and deleted together after one question that counts them. Drag a file or a folder onto a folder to move it there. Drag one of several chosen rows, and the others go with it. Drag files from this computer onto a folder to add them there.
 
-Drag a file or a folder onto a folder to move it there. Drag one of several chosen rows, and the others go with it. Drag files from this computer onto a folder to add them there.
+## Find in project
+
+Press <kbd>⇧⌘F</kbd> to find a word in every script, paper and text file of the project at once. The list of commands has **Find in project** too. Type what to find: the matches are listed under the name of each file, each with the number of its line and the line itself. Data files are not searched. Three buttons say how it is matched. **Whole words** leaves out a longer word that holds the one typed. **Match case** tells capitals from small letters. **Regular expression** reads what is typed as a pattern. A pattern that cannot be read is said so, and nothing is listed. Press a match to open its file at that line, with the cursor where the match begins. <kbd>↓</kbd> and <kbd>↑</kbd> move through the matches and <kbd>↵</kbd> opens the one marked. Open the window again and it shows the same matches, ready for the next one. <kbd>Esc</kbd> closes it. Nothing is replaced.
 
 ## When a script names a file
 

@@ -89,6 +89,15 @@ const SCREENS: Record<
     await press(page.getByRole("button", { name: "Create" }));
     await expect(page.getByRole("status")).toHaveText(READY);
     await see();
+    // Find in project: its window, and its name in the list of commands.
+    await page.keyboard.press("ControlOrMeta+Shift+f");
+    await expect(page.getByRole("dialog", { name: "Find in project", exact: true })).toBeVisible();
+    await see();
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("ControlOrMeta+k");
+    await page.getByRole("combobox", { name: "Type a command" }).fill("find in");
+    await see();
+    await page.keyboard.press("Escape");
     // Its files: Projects ▾ with Files beside it, the window, and a file's own menu.
     await press(page.getByRole("button", { name: "Projects ▾" }));
     await see();

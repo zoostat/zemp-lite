@@ -86,6 +86,28 @@ export const SCREENS: Record<string, (page: Page, press: Press) => Promise<void>
     await press(window.getByRole("button", { name: "New script", exact: true }));
     await expect(window.getByRole("textbox", { name: "The name of the new script" })).toBeVisible();
   },
+  "the files' window, two rows chosen": async (page, press) => {
+    await scratch(page, press);
+    const window = await openFiles(page, press, "Tree");
+    await window.locator('[data-row="scripts/main.zeff"] .row').focus();
+    await page.keyboard.press("Shift+ArrowDown");
+    await expect(window.getByTestId("several")).toBeVisible();
+  },
+  "Find in project, a name found": async (page, press) => {
+    await scratch(page, press);
+    await page.keyboard.press("ControlOrMeta+Shift+f");
+    const find = page.getByRole("dialog", { name: "Find in project", exact: true });
+    await find.getByRole("combobox", { name: "Find in the project" }).fill("schooling");
+    await expect(find.getByTestId("find-count")).toHaveText("5 matches in 2 files");
+  },
+  "Find in project, an expression that cannot be read": async (page, press) => {
+    await scratch(page, press);
+    await page.keyboard.press("ControlOrMeta+Shift+f");
+    const find = page.getByRole("dialog", { name: "Find in project", exact: true });
+    await press(find.getByRole("button", { name: "Regular expression", exact: true }));
+    await find.getByRole("combobox", { name: "Find in the project" }).fill("log(");
+    await expect(find.getByRole("alert")).toBeVisible();
+  },
   "Projects ▾ with the list of Files beside it": async (page, press) => {
     await scratch(page, press);
     await press(page.getByRole("button", { name: "Projects ▾" }));

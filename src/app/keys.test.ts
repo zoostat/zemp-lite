@@ -1,6 +1,14 @@
 // The keys of Export project (release 0.3.2, step 10; open decision #247, K4).
 import { describe, expect, it } from "vitest";
-import { exportKeys, isExportKey, isOpenKey, keepsExportKey, openKeys } from "./keys";
+import {
+  exportKeys,
+  findKeys,
+  isExportKey,
+  isFindKey,
+  isOpenKey,
+  keepsExportKey,
+  openKeys,
+} from "./keys";
 
 const CHROME_MAC =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36";
@@ -89,5 +97,36 @@ describe("the keys of the window of all the files", () => {
       expect(isOpenKey(pressed("o", [command, "alt"]), mac)).toBe(false);
       expect(isOpenKey(pressed("p", [command]), mac)).toBe(false);
     }
+  });
+});
+
+describe("the keys of Find in project", () => {
+  // (Release 0.4.1, step 9; open decision #399, the finding.)
+  const pressed = (key: string, held: string[]) => ({
+    key,
+    shiftKey: held.includes("shift"),
+    metaKey: held.includes("meta"),
+    ctrlKey: held.includes("ctrl"),
+    altKey: held.includes("alt"),
+  });
+
+  it("are ⇧⌘F on a Mac and Ctrl ⇧ F elsewhere", () => {
+    expect(findKeys(true)).toBe("⇧⌘F");
+    expect(findKeys(false)).toBe("Ctrl ⇧ F");
+  });
+
+  it("are F with Shift and the computer's key for commands, and no other", () => {
+    expect(isFindKey(pressed("F", ["meta", "shift"]), true)).toBe(true);
+    expect(isFindKey(pressed("f", ["meta", "shift"]), true)).toBe(true);
+    expect(isFindKey(pressed("F", ["ctrl", "shift"]), false)).toBe(true);
+    // ⌘F alone is the browser's own Find, and a paper's.
+    expect(isFindKey(pressed("f", ["meta"]), true)).toBe(false);
+    expect(isFindKey(pressed("f", ["ctrl"]), false)).toBe(false);
+    // The other computer's key, both keys, and Alt are not these keys.
+    expect(isFindKey(pressed("F", ["ctrl", "shift"]), true)).toBe(false);
+    expect(isFindKey(pressed("F", ["meta", "shift"]), false)).toBe(false);
+    expect(isFindKey(pressed("F", ["meta", "ctrl", "shift"]), true)).toBe(false);
+    expect(isFindKey(pressed("F", ["meta", "shift", "alt"]), true)).toBe(false);
+    expect(isFindKey(pressed("G", ["meta", "shift"]), true)).toBe(false);
   });
 });

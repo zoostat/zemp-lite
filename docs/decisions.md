@@ -5361,3 +5361,27 @@ Open decision #394, points 4 and 6, as #442 takes them into 0.4.1. What the chec
 **8. Left out.** The list beside **Files** is a menu: nothing is dragged there and one item is acted on at a time. A drag that begins on a row is tried in Chromium and WebKit by the tests; Firefox is tried by hand at step 22, with the keys (the checklist's line 22 says so from this commit), and **Move to** does the same in every browser.
 
 **Tests.** Unit: `files.test.ts` (4 new: several moved; what goes with a folder and what stays; each refusal, with nothing moved; those moved put back where a later one fails) and `several.test.ts` (9: the rows a ⇧-click and a ⌘-click choose, the question's count, what a drag carries, which folder takes it). Browser, both engines, `several.spec.ts` (4: a file and a folder dragged, and files dropped from the computer; several chosen, moved all or none, and dragged together; several deleted after one question, and by the keyboard; one note for several). The Using pages say it; ⇧↓ and ⇧↑ are held to the keyboard's test.
+
+## 23 December 2026: release 0.4.1, step 9, Find in project
+
+Open decision #399, its finding, as #442 takes it into 0.4.1. **Replace all** stays where #399 put it. What the checklist left to the build is settled here; the owner was asked nothing, and is shown the window.
+
+**1. What is searched.** "Every script, paper and text file" is read as the files the app opens to be written in: `.zeff`, `.typ`, `.txt`, `.md`, a paper's settings and references (`.yml`, `.yaml`, `.bib`) and `zeff.toml`. Data is not searched, whatever its form: a CSV is text, and a search for a figure in a hundred thousand rows is not what the decision asks. Nor is what a run wrote that is not one of those kinds. The engine's and Zemp's own folders are not searched. A file larger than a megabyte is not read, and is named at the window's foot.
+
+**2. A file open is searched as the window holds it,** so what is typed and not yet written is found. The other files are read once, as the window opens.
+
+**3. The three ways are three buttons, each on or off:** **Whole words**, **Match case**, **Regular expression**. They combine. With none, the letters are found as typed, in either case, and the signs of an expression are letters. A whole word has no letter, figure or `_` against either end, in any language (so `wage` is not found in `lwage` or `wage_low`).
+
+**4. An expression is matched within a line.** `^` and `$` are the line's ends, and no match runs over two lines: each match has one line to be shown with. A match of nothing is no match. It is read as Unicode where it can be, and in the older way where only that reads it.
+
+**5. An expression that cannot be read is said in the app's own words,** the same in every browser, since each browser words its own reason differently: "That is not an expression that can be read. A bracket may be left open, or a `*`, `+` or `?` may have nothing before it. To find the letters as they are typed, switch **Regular expression** off." Nothing is listed while it stands.
+
+**6. The window** has the place and size of the window of all the files, and takes its place: one window at a time. The matches are grouped under each file's path, the files in the order of their paths, each match a row with its line's number and the line, the match marked. A line longer than 160 letters is shown about its match. At most 500 matches are listed; the count is of all, and says so. ↓ and ↑ move through the matches from the field, ↵ or a press opens the file at the line with the cursor where the match begins, in Script or in Paper, and Esc, **Close**, a press beside the window or the keys again close it.
+
+**7. What was typed and its three ways are kept while the project is open,** so the window opened again shows the same matches and the next is a key away. They are not kept with the project.
+
+**8. The keys are ⇧⌘F, Ctrl ⇧ F on Windows and Linux,** and **Find in project** is in the list of commands (⌘K) with its keys. No browser's list of keys kept from a page has them. They are tried by hand at step 22 with the others.
+
+**9. In the Using pages** Find in project is a section of "Projects, scripts and files", which is held to 24 blocks: three pairs of its paragraphs were joined to keep it so. Step 21 may give it a page of its own.
+
+**Tests.** Unit: `find-project.test.ts` (17: the three ways and their combinations, the signs of an expression as letters, a match of nothing, a bad expression, a long line, the files searched and left out, the grouping, the count, the first 500) and `keys.test.ts` (2). Browser, both engines, `find-project.spec.ts` (2: a name found in two scripts and a paper, a press to the line in Script and ↵ to the line in Paper, Esc; the three ways, a bad expression, the list of commands, what is not yet written). The screens whose look is checked gain three: the window with a name found, with a bad expression, and the files window with two rows chosen (step 8).

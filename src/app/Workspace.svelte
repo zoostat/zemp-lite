@@ -17,13 +17,14 @@
   import type { Command } from "./commands";
   import ConsoleLine from "./ConsoleLine.svelte";
   import FilesWindow from "./FilesWindow.svelte";
+  import FindWindow from "./FindWindow.svelte";
   import MarginPane from "./MarginPane.svelte";
   import RunPanel from "../margin/RunPanel.svelte";
   import EngineLine from "./EngineLine.svelte";
   import Palette from "./Palette.svelte";
   import SideMenu from "./SideMenu.svelte";
   import { pasteInto, refusal, type Deed, type Row } from "./file-actions";
-  import { exportKeys, isExportKey, isOpenKey, openKeys } from "./keys";
+  import { exportKeys, findKeys, isExportKey, isFindKey, isOpenKey, openKeys } from "./keys";
   import { keyOf, placeOfKey } from "./sidemenu";
   import { paneCommand } from "./panes";
   import ReportWindow from "./ReportWindow.svelte";
@@ -259,6 +260,12 @@
       name: "Project: all files",
       hint: `every file, as a tree or the one changed last first · ${openKey}`,
       run: () => workspace.openFiles(),
+    },
+    // Find in project (open decision #399, the finding).
+    {
+      name: "Find in project",
+      hint: `every script, paper and text file · ${findKeys()}`,
+      run: () => workspace.openFind(),
     },
     // What that window's foot makes, in the window, which is opened for it.
     ...(["script", "folder"] as const).map((kind) => ({
@@ -562,6 +569,12 @@
       palette = false;
       if (workspace.filesOpen) workspace.closeFiles();
       else workspace.openFiles();
+    } else if (isFindKey(event)) {
+      // ⇧⌘F: Find in project, from any place (open decision #399); pressed again, it closes.
+      event.preventDefault();
+      palette = false;
+      if (workspace.findOpen) workspace.closeFind();
+      else workspace.openFind();
     } else if (exportKey !== null && isExportKey(event)) {
       // ⇧⌘E: Export project, from any place (open decision #247, K4).
       event.preventDefault();
@@ -629,6 +642,9 @@
 <ReportWindow {workspace} />
 {#if workspace.filesOpen}
   <FilesWindow {workspace} />
+{/if}
+{#if workspace.findOpen}
+  <FindWindow {workspace} />
 {/if}
 <input
   bind:this={chooser}
