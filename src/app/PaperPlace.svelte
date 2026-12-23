@@ -38,7 +38,7 @@
   import InsertMenu, { type Item } from "./InsertMenu.svelte";
   import { comesFrom, lackingWords } from "../paper/exports";
   import { share } from "../paper/fetching";
-  import { isBib } from "../paper/template";
+  import { isBib, languageOf } from "../paper/template";
   import { staleWords } from "../paper/written";
   import { PAPER_TRAVELS } from "../paper/lazy";
   import {
@@ -369,11 +369,22 @@
   const SPELL_PAUSE = 400;
   let spelt = $state<Checked | null>(null);
   let unfetched = $state(false);
+  // The language the settings file names, as its line would have it: the paper's, where its
+  // writing names none (release 0.4.1, step 11). It is kept as a line of text so that Spelling
+  // is asked again when the language changes, and not at each letter typed in the settings.
+  const settingsLanguage = $derived.by(() => {
+    const named = languageOf(
+      settings === null ? null : (workspace.buffers[settings]?.text ?? null),
+    );
+    if (named === null) return null;
+    return `lang: ${named.lang}${named.region === null ? "" : `-${named.region}`}`;
+  });
   let spellAsked = 0;
   $effect(() => {
     const text = writingText;
     const within = editor;
     const papers = workspace.papers;
+    const named = languageOf(settingsLanguage);
     const on = editing.spelling && writing && fetching.state === "ready";
     spellAsked += 1;
     if (!on || papers === null || within === null) {
@@ -390,7 +401,7 @@
       () => {
         void papers
           .module()
-          .then((module) => check(module, fetchList, text, before?.list ?? "en-GB"))
+          .then((module) => check(module, fetchList, text, before?.list ?? "en-GB", named))
           .then(
             (found) => {
               if (mine !== spellAsked) return;

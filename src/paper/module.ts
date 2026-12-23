@@ -187,14 +187,22 @@ export class PaperModule {
     expect(await this.#ask({ type: "words", name, ...files, british }), "listed");
   }
 
-  /** The misspelt words of a source's text, by the word list of that name, and its language. */
-  async spell(text: string, list: string): Promise<Spelt> {
+  /**
+   * The misspelt words of a source's text, by the word list of that name, and its language:
+   * the one the text names, or the one `of` names where that is given.
+   */
+  async spell(text: string, list: string, of?: string): Promise<Spelt> {
     const {
       lang,
       region,
       list: by,
       marks,
-    } = expect(await this.#ask({ type: "spell", text, list }), "spelt");
+    } = expect(
+      await this.#ask(
+        of === undefined ? { type: "spell", text, list } : { type: "spell", text, list, of },
+      ),
+      "spelt",
+    );
     return { lang, region, list: by, marks };
   }
 

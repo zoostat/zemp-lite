@@ -3,6 +3,10 @@ import type { Said } from "./messages";
 import {
   ARTICLE,
   ARTICLE_TEXT,
+  LIST,
+  LIST_TEXT,
+  SETTINGS,
+  languageOf,
   MAIN,
   firstReferences,
   firstSettings,
@@ -243,5 +247,189 @@ describe("the settings of a paper's references (release 0.4, step 21)", () => {
     expect(isBib("refs.bib")).toBe(true);
     expect(isBib("paper/More.BIB")).toBe(true);
     expect(isBib("refs.bib.txt")).toBe(false);
+  });
+});
+
+describe("the list of the settings the template reads (release 0.4.1, step 11; open decision #401)", () => {
+  const named = (name: string) => SETTINGS.find((one) => one.name === name);
+
+  it("is a file of the app's own beside the template, which reads it by its name", () => {
+    expect(LIST).toBe(".zemp/typst/article.json");
+    expect(isOwn(LIST)).toBe(true);
+    expect(ARTICLE_TEXT).toContain('#let listed = json("article.json").settings');
+    expect((JSON.parse(LIST_TEXT) as { settings: unknown[] }).settings).toHaveLength(
+      SETTINGS.length,
+    );
+  });
+
+  it("holds the thirteen settings of 0.4 and the eight of the document and the page, each once", () => {
+    expect(SETTINGS.map((one) => one.name)).toEqual([
+      "title",
+      "subtitle",
+      "running-head",
+      "author",
+      "date",
+      "abstract",
+      "keywords",
+      "lang",
+      "template",
+      "paper",
+      "margin",
+      "columns",
+      "line-spacing",
+      "indent",
+      "page-numbers",
+      "title-page",
+      "line-numbers",
+      "anonymous",
+      "font",
+      "bibliography",
+      "citation-style",
+    ]);
+    // What an author holds, and a margin.
+    expect(named("author")?.holds).toEqual([
+      "name",
+      "affiliation",
+      "email",
+      "orcid",
+      "corresponding",
+    ]);
+    expect(named("margin")?.holds).toEqual(["top", "bottom", "sides"]);
+  });
+
+  it("gives each setting the default #401 gives it", () => {
+    const defaults = Object.fromEntries(
+      SETTINGS.filter((one) => one.default !== undefined).map((one) => [one.name, one.default]),
+    );
+    expect(defaults).toEqual({
+      lang: "en-GB",
+      template: "article",
+      paper: "a4",
+      columns: "1",
+      "line-spacing": "single",
+      indent: false,
+      "page-numbers": "foot-centre",
+      "title-page": false,
+      "line-numbers": false,
+      anonymous: false,
+      font: "Libertinus Serif",
+      "citation-style": "chicago-author-date",
+    });
+    // A running head, a margin, and the rest have none: left out, they are not there, or
+    // are the template's own (the margins of its page).
+    for (const name of ["title", "subtitle", "running-head", "author", "date", "margin"]) {
+      expect(named(name)?.default, name).toBeUndefined();
+    }
+  });
+
+  it("gives each setting that is one of a few values those values, its default among them", () => {
+    const choices = Object.fromEntries(
+      SETTINGS.filter((one) => one.kind === "choice").map((one) => [one.name, one.values]),
+    );
+    expect(choices).toEqual({
+      template: ["article"],
+      paper: ["a4", "us-letter"],
+      columns: ["1", "2"],
+      "line-spacing": ["single", "one-and-a-half", "double"],
+      "page-numbers": ["foot-centre", "foot-right", "none"],
+    });
+    for (const one of SETTINGS.filter((each) => each.kind === "choice")) {
+      expect(one.values, one.name).toContain(one.default);
+      // Another way of writing a value means one of the values.
+      for (const meant of Object.values(one.also ?? {}))
+        expect(one.values, one.name).toContain(meant);
+    }
+    expect(named("page-numbers")?.also).toEqual({ "foot-center": "foot-centre" });
+    expect(SETTINGS.filter((one) => one.kind === "flag").map((one) => one.name)).toEqual([
+      "indent",
+      "title-page",
+      "line-numbers",
+      "anonymous",
+    ]);
+  });
+
+  it("is read by the template for every setting of a few values and every one that is true or false", () => {
+    for (const one of SETTINGS) {
+      if (one.kind === "flag")
+        expect(ARTICLE_TEXT, one.name).toContain(`flag(settings, "${one.name}")`);
+      if (one.kind === "choice" && one.name !== "template" && one.name !== "paper") {
+        expect(ARTICLE_TEXT, one.name).toContain(`choice(settings, "${one.name}")`);
+      }
+    }
+  });
+});
+
+describe("a setting written under another", () => {
+  const text = [
+    "title: A",
+    "author:",
+    "  - name: A. Researcher",
+    "    orcid: 0000-0002-1825-0097",
+    "  - name: B. Writer",
+    '    orcid: "1825-0097"   # not yet whole',
+    "    corresponding: maybe",
+    "margin:",
+    "  top: 2 cm",
+    "",
+  ].join("\n");
+
+  it("is found at its own line: the first of its name, or the one that writes the value named", () => {
+    expect(settingLine(text, "orcid")).toBe(4);
+    expect(settingLine(text, "orcid", "1825-0097")).toBe(6);
+    expect(settingLine(text, "orcid", "0000-0002-1825-0097")).toBe(4);
+    // A value no line writes: the first of the name.
+    expect(settingLine(text, "orcid", "nothing")).toBe(4);
+    expect(settingLine(text, "corresponding")).toBe(7);
+    // A setting of the file itself is found before one written under another.
+    expect(settingLine(text, "margin")).toBe(8);
+    expect(settingLine(`top: 1\n${text}`, "top")).toBe(1);
+    expect(settingLine(text, "top")).toBe(9);
+    expect(settingLine(text, "bottom")).toBeNull();
+    // A line that is not read is none.
+    expect(settingLine("author:\n#   orcid: 1\n", "orcid")).toBeNull();
+  });
+
+  it("has what the template says of it placed at that line", () => {
+    const [one, two] = placed(
+      [
+        said({
+          message:
+            "assertion failed: orcid: `1825-0097` is not an ORCID iD, which is written as `0000-0002-1825-0097`",
+          file: ARTICLE,
+          line: 110,
+        }),
+        said({
+          message: "assertion failed: corresponding: this setting is `true` or `false`",
+          file: ARTICLE,
+          line: 68,
+        }),
+      ],
+      "paper/paper.yml",
+      text,
+    );
+    expect(one).toMatchObject({ file: "paper/paper.yml", line: 6, column: 1 });
+    expect(one?.message).toMatch(/^orcid: `1825-0097` is not an ORCID iD/);
+    expect(two).toMatchObject({ file: "paper/paper.yml", line: 7 });
+  });
+});
+
+describe("the language a settings file names", () => {
+  it("is read as the template reads it: its letters small, and its region's where one is named", () => {
+    expect(languageOf("title: A\nlang: en-US\n")).toEqual({ lang: "en", region: "us" });
+    expect(languageOf("lang: en-GB\n")).toEqual({ lang: "en", region: "gb" });
+    expect(languageOf("lang: de\n")).toEqual({ lang: "de", region: null });
+    expect(languageOf('lang: "de-AT"   # Austrian\n')).toEqual({ lang: "de", region: "at" });
+    expect(languageOf("lang: 'fr'\n")).toEqual({ lang: "fr", region: null });
+    expect(languageOf("lang: EN_us\n")).toEqual({ lang: "en", region: "us" });
+  });
+
+  it("is none where the file names none, names what is no language, or is not there", () => {
+    expect(languageOf(null)).toBeNull();
+    expect(languageOf("")).toBeNull();
+    expect(languageOf("title: A\n# lang: de\n")).toBeNull();
+    expect(languageOf("lang:\n")).toBeNull();
+    expect(languageOf("lang: english\n")).toBeNull();
+    // Written under another setting, it is not the paper's.
+    expect(languageOf("author:\n  lang: de\n")).toBeNull();
   });
 });

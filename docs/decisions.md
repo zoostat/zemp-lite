@@ -5419,3 +5419,39 @@ Open decision #392, as #442 takes it into 0.4.1. What it left to the step is set
 
 **Tests added.** Unit: an example run with no edit (its statements the page's own before and after); a page's examples have no deed but to be run; an illustration is not run. Browser, both engines: an example has no button and no field, its code is coloured, selected and copied as text, and typing at it changes nothing and runs nothing; a function's page with its output, its codes that open their pages, and its plots; an illustrative example not run.
 
+## 23 December 2026: release 0.4.1, step 11, a paper's settings: the document and the page
+
+Open decision #401, part 1, as #442 takes it into 0.4.1. The names, values and defaults are #401's. What it left to the step is settled here; the owner was asked nothing.
+
+**1. One list, read by the template and by the app.** `paper/templates/article.json` lists every setting the Article template reads: its name, its kind, its values and its default. The template reads the list beside itself (Typst's `json`), and takes each choice's values and each default from it. Zemp Lite reads the same file. Step 12 makes a new paper's settings file from this list and marks a name that is not in it. The app gives Typst the list wherever it gives the template.
+
+**2. Byte for byte.** A paper that names none of the twelve is set as 0.4 set it: every rule a setting brings is made only where the setting asks for it. Held three ways: the sample's PDF against the bytes the desktop Typst 0.15.1 wrote (`paper/tests/pdf.rs`), against the bytes kept at 0.4 (the browser's test), and a paper with every default written out against the same paper with none.
+
+**3. `lang`.** Written as `en-GB`, `en-US` or `de`: two or three letters, then a hyphen and a region's two where one is meant. It sets Typst's language and region: hyphenation, the words Typst writes ("Tabelle"), and the language the PDF says it is in. #401's default is `en-GB`. A paper that names no language is left in Typst's own, English with no region, because naming a region would change the PDF's bytes. Nothing on the page differs, and Spelling reads it as British, as at 0.4. The template's own words ("Abstract", "Keywords:", "Correspondence:") are in German, French, Spanish, Italian and Portuguese where the paper is, and in English for any other language. "References" stays the heading in English, and is Typst's own word in any other language. Dutch, Swedish and thirteen more are set unbroken, since their hyphenation patterns are not carried (the note of 27 November 2026).
+
+**4. Spelling follows `lang`** (finding 9.8). The paper's language for Spelling is the one its writing names in a rule of its own, then the one its settings file names, then British English. A rule of the paper keeps the last word, as on the page. A language with no word list is not checked, and the control says why, in the words of 0.4. Spelling is asked again when the settings' language changes, not at each letter typed there.
+
+**5. `margin`** holds `top`, `bottom` and `sides`, each a length written as `2.5cm`, `25mm`, `1in` or `72pt`. One left out is the template's. One length for all four sides is not among #401's values, and is marked.
+
+**6. `columns: 2`.** The writing is in two columns. The head of the paper (title, authors, date, abstract, keywords) is set across both, at the head of the first page.
+
+**7. `line-spacing`.** `one-and-a-half` and `double` set the lines 1.5 and 2 times as far apart as single spacing, to within a hundredth in the face carried. The space between paragraphs grows by the same amount. A table, a figure's caption and a footnote keep single spacing. The head of the paper keeps it too.
+
+**8. `indent: true`** sets the first line of a paragraph in by one and a half times the letters' size, except the first under a heading, and takes away the space between paragraphs, as a book does.
+
+**9. `page-numbers`.** `foot-centre`, `foot-right` or `none`. `foot-center` is read as `foot-centre`, as `letter` is read as `us-letter`.
+
+**10. `title-page: true`.** The head of the paper stands on a page of its own, a quarter of the way down, with no number and no running head. The writing begins on the next page, numbered 1. A paper with nothing for its head gets no empty page.
+
+**11. `line-numbers: true`** numbers the lines of the writing. The head of the paper and the lines of a table or a figure are not numbered.
+
+**12. `running-head`** is set at the right of the head of every page after the first, at 9 points.
+
+**13. `orcid` and `corresponding`,** written under an author. An ORCID iD is set under the author's email as a link to `orcid.org`. One not written as `0000-0002-1825-0097` is marked. The authors with `corresponding: true` are named on one line under the authors: "Correspondence:", the name, and the email where one is given.
+
+**14. `anonymous: true`** hides every author, with affiliation, email, ORCID iD and the line of correspondence, on the page and in the PDF's own description. The page is that of a paper with no author.
+
+**15. A wrong value** is said in one sentence that begins with the setting's name, at the setting's line: "columns: this setting is `1` or `2`". A setting written under another (an author's `orcid`, a margin's `top`) has no line of its own name at the left of the file, so its line is found among the lines set in. With several authors it is the line that writes the value named. Typst stops at the first wrong value, so one is said at a time, as at 0.4.
+
+**Tests.** Unit: the list (its names, each default, each choice's values), a nested setting's line, the settings' language, Spelling with the settings' language. The Paper module under Node: 13 tests, one or more for each setting, the wrong values with their lines, the bytes, a PDF the same twice. Browser, both engines: three tests in `paper-page-settings.spec.ts`.
+

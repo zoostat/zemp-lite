@@ -1,0 +1,46 @@
+{
+  "settings": [
+    { "name": "title", "kind": "text" },
+    { "name": "subtitle", "kind": "text" },
+    { "name": "running-head", "kind": "text" },
+    {
+      "name": "author",
+      "kind": "authors",
+      "holds": ["name", "affiliation", "email", "orcid", "corresponding"]
+    },
+    { "name": "date", "kind": "text" },
+    { "name": "abstract", "kind": "text" },
+    { "name": "keywords", "kind": "list" },
+    { "name": "lang", "kind": "language", "default": "en-GB" },
+    { "name": "template", "kind": "choice", "values": ["article"], "default": "article" },
+    {
+      "name": "paper",
+      "kind": "choice",
+      "values": ["a4", "us-letter"],
+      "default": "a4",
+      "also": { "letter": "us-letter" }
+    },
+    { "name": "margin", "kind": "margins", "holds": ["top", "bottom", "sides"] },
+    { "name": "columns", "kind": "choice", "values": ["1", "2"], "default": "1" },
+    {
+      "name": "line-spacing",
+      "kind": "choice",
+      "values": ["single", "one-and-a-half", "double"],
+      "default": "single"
+    },
+    { "name": "indent", "kind": "flag", "default": false },
+    {
+      "name": "page-numbers",
+      "kind": "choice",
+      "values": ["foot-centre", "foot-right", "none"],
+      "default": "foot-centre",
+      "also": { "foot-center": "foot-centre" }
+    },
+    { "name": "title-page", "kind": "flag", "default": false },
+    { "name": "line-numbers", "kind": "flag", "default": false },
+    { "name": "anonymous", "kind": "flag", "default": false },
+    { "name": "font", "kind": "text", "default": "Libertinus Serif" },
+    { "name": "bibliography", "kind": "files" },
+    { "name": "citation-style", "kind": "text", "default": "chicago-author-date" }
+  ]
+}

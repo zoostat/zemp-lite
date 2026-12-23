@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import type { Said } from "./messages";
 import { checked, entriesOf, labelsOf } from "./references";
-import { ARTICLE, ARTICLE_TEXT, MAIN, mainOf, placed } from "./template";
+import { ARTICLE, ARTICLE_TEXT, LIST, LIST_TEXT, MAIN, mainOf, placed } from "./template";
 
 const root = new URL("../../", import.meta.url);
 const at = (path: string) => fileURLToPath(new URL(path, root));
@@ -75,6 +75,7 @@ function set(
   }
   paper.put_text(MAIN, mainOf(PAPER, SETTINGS));
   paper.put_text(ARTICLE, ARTICLE_TEXT);
+  paper.put_text(LIST, LIST_TEXT);
   paper.put_text(PAPER, writing);
   paper.put_text(SETTINGS, settings);
   for (const [path, text] of Object.entries(files)) paper.put_text(path, text);
@@ -103,7 +104,7 @@ describe("a paper that cites from the file of references its settings name", () 
     expect(told.said).toEqual([]);
     expect(told.ok).toBe(true);
     // The file is found from the folder of the settings file, and read.
-    expect(told.read).toEqual([ARTICLE, PAPER, SETTINGS, REFS]);
+    expect(told.read).toEqual([LIST, ARTICLE, PAPER, SETTINGS, REFS]);
     expect(headings).toEqual(["Introduction", "References"]);
   });
 
@@ -123,7 +124,7 @@ describe("a paper that cites from the file of references its settings name", () 
       "paper/more.bib": more,
     });
     expect(told.said).toEqual([]);
-    expect(told.read).toEqual([ARTICLE, "paper/more.bib", PAPER, SETTINGS, REFS]);
+    expect(told.read).toEqual([LIST, ARTICLE, "paper/more.bib", PAPER, SETTINGS, REFS]);
     expect(headings).toEqual(["Introduction", "References"]);
   });
 

@@ -546,6 +546,7 @@ describe("a paper with a settings file, set by the template (release 0.4, step 2
       `open ${template.MAIN}`,
       `text ${template.MAIN}`,
       `text ${template.ARTICLE}`,
+      `text ${template.LIST}`,
       "today",
       "text paper/paper.typ",
       "set",
@@ -557,6 +558,8 @@ describe("a paper with a settings file, set by the template (release 0.4, step 2
     expect(files.asked).toEqual([SETTINGS]);
     expect(module.files.get(template.MAIN)).toBe(template.mainOf(MAIN, SETTINGS));
     expect(module.files.get(template.ARTICLE)).toBe(template.ARTICLE_TEXT);
+    // With it, the list of the settings the template reads (release 0.4.1, step 11).
+    expect(module.files.get(template.LIST)).toBe(template.LIST_TEXT);
     // The files of the project the paper uses: its settings, and neither its own file nor
     // the app's.
     expect(live.files).toEqual([SETTINGS]);

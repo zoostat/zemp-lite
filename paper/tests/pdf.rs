@@ -23,7 +23,8 @@ const AT: i64 = 1_796_126_400;
 /// (`--root <root> --ignore-system-fonts --ignore-embedded-fonts --font-path paper/fonts
 /// --creation-timestamp 1796126400 <root>/.zemp/typst/main.typ`, where `<root>` is a copy of
 /// `examples/scratch` with `MAIN` below written to `.zemp/typst/main.typ` and
-/// `paper/templates/article.typ` copied beside it), taken from the desktop Typst built from
+/// `paper/templates/article.typ` copied beside it, and from release 0.4.1 its list of
+/// settings, `article.json`), taken from the desktop Typst built from
 /// the published crate with its own lock file: on 27 November 2026, again on 3 December 2026
 /// for the sample's figure as release 0.3.2 draws it (see-through points and the fitted
 /// line), on 12 December 2026 for that figure in the fonts of Zeff 0.10.0 (release 0.4, step
@@ -59,6 +60,11 @@ fn sample() -> Paper {
     assert!(paper.put_text(
         ".zemp/typst/article.typ",
         &fs::read_to_string(format!("{here}/templates/article.typ")).unwrap()
+    ));
+    // The list of the settings the template reads, beside it (release 0.4.1, step 11).
+    assert!(paper.put_text(
+        ".zemp/typst/article.json",
+        &fs::read_to_string(format!("{here}/templates/article.json")).unwrap()
     ));
     assert!(paper.put_text("paper/paper.typ", &text("paper/paper.typ")));
     assert!(paper.put_text("paper/paper.yml", &text("paper/paper.yml")));

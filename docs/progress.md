@@ -64,99 +64,27 @@ Opened on the owner's word, planned (`docs/releases/0.4.md`, 28 steps, 33 with t
 
 **For the Zeff session.** Section 15 of the Zemp Specification needs the row of 0.4.1, and rows 0.4 to 0.9 as #361, #366 and #368 ruled them, still owed since 0.4 opened. The releases named in #386, #392, #394, #399, #401, #402, #403 and #425 need amending. The wording comes with step 1, in `docs/releases/0.4.1-built.md`.
 
-## 23 December 2026: release 0.4.1, step 1, the release opened
+## 23 December 2026: release 0.4.1, steps 1 to 8 (shortened)
 
-**The owner's word:** "go and continue till end with fable 5.2 effort high". Every step is done on model 1 at high effort and the steps follow without waiting (`docs/decisions.md` of this date, point 1).
+The owner's word for the whole release: "go and continue till end with fable 5.2 effort high". Every step is done on model 1 at high effort and the steps follow without waiting. What each step decided is in `docs/decisions.md` under its own heading, and what it built is in `docs/releases/0.4.1-built.md`. Each ended with the routine green, the 11 samples identical, and 18 of 20 address checks on the built app (the two that need a real address apart).
 
-**Done.** The version is `0.4.1-dev`. A build under way is sent to the trial address, checked there and goes no further; only a version that is three numbers and nothing more is sent to `lite.zeff-lang.dev` (`tools/goes-public.mjs`, tested in `check:facts`; `deploy.yml`). `docs/spec/` is the Zeff repository's at d5f55628, thirteen files, three of them new. The list for the Zeff session is begun in `docs/releases/0.4.1-built.md`. Two tests that leant on the old version's name and on the sample script's line numbers are mended.
+**Step 1, the release opened.** The version is `0.4.1-dev`. A build under way goes to the trial address and no further: only a version of three numbers is sent to `lite.zeff-lang.dev`. `docs/spec/` is the Zeff repository's at d5f55628. 1,086 unit tests, 1,389 browser tests passed.
 
-**Green.** The routine: 1,086 unit tests; 1,394 browser tests, 1,389 passed and 5 skipped by design; the 11 samples identical; 57 tests of the tools. The address checks against the built app: 18 of 20, as at 0.4.
+**Step 2, five kinds of control.** One sheet draws every control (`src/theme/controls.css`), and each control says its kind. **Run** is filled only while there is something to run. 1,091 unit tests, 1,489 browser tests passed. Pictures shown: `zemp-lite-0.4.1-shown/step-2`.
 
-**Next.** Step 2 `[engine]`, five kinds of control, one of everything, one edge (#425, points 1 to 3) — model 1 · high.
+**Step 3, the places' colours and the tables' widths.** Each place has a colour of its own, as a line only. Data's views are **Grid** and **Variables**, and a table is as wide as its contents. 1,101 unit tests, 1,499 browser tests passed.
 
-## 23 December 2026: release 0.4.1, step 2, five kinds of control
+**Step 4, Zemp Lite's own words in the house style.** The name is the two words Zemp Lite. No dot, pill, small capitals or tinted cell. Each greyed control says why. Two checks hold the words (`src/using/app-words.node.test.ts`, `tests/browser/words.spec.ts`). 1,095 unit tests, 1,552 browser tests passed.
 
-**Done.** One sheet draws every control (`src/theme/controls.css`): toolbar button, view, filled, form button, link, and beside them the rows of lists, the choices of menus, fields and switches. Each control says its kind; the components place them and no longer draw them (about 2,000 lines of drawing gone). 26 px in a row, 30 px in a list, one corner of 3 px, words of 13.5 px; the focus on the control's own edge, never a second line; the framed groups without their frame. **Run** is filled only while there is something to run. The ground under the pointer is a colour of its own, held to 4.5 to 1.
+**Step 5, the landing page.** One centred screen: the mark, the name, a thin bar with one line that says what is happening, and **Start**. The first start is no slower (313 ms in Chromium, 330 ms in WebKit). 1,094 unit tests, 1,550 browser tests passed. Pictures shown: `step-5`.
 
-**Green.** The routine: 1,091 unit tests; 1,496 browser tests, 1,489 passed and 7 skipped by design, 102 of them the new check of 24 screens in both themes (`tests/browser/kinds.spec.ts`); the 11 samples identical. The address checks against the built app: 18 of 20, as at 0.4.
+**Step 6, the top bar, Files under Projects, and the files window.** The project's name, and ⌘O, open a window of all its files, as a **Tree** or the **Latest first**. 1,117 unit tests, 1,584 browser tests passed. Pictures shown: `step-6`.
 
-**Shown to the owner.** Pictures of every place in both themes, in the handbook folder (`zemp-lite-0.4.1-shown/step-2`). One thing for his eye: a link in running words is cobalt and not underlined until the pointer is on it, as #425 has it.
+**Step 7, the right-click menu and a row's keys.** **Open**, **New paper**, **New text file**, and ↵, F2, Delete, ⌘D, ⌘C and ⌘V on a row. A data file is not opened in Data at 0.4.1, which is noted for 0.5. 1,136 unit tests, 1,598 browser tests passed.
 
-**Step 1 at GitHub.** Its check is green. The deployments of the two documents-only commits before it are red and stopped at the trial address, as `docs/decisions.md` explains (step 2, point 11).
+**Step 8, dragging, and several rows at once.** A row dragged onto a folder moves there, files dragged from the computer are added, and several rows are moved all or none or deleted after one question. 1,149 unit tests, 1,606 browser tests passed.
 
-**Next.** Step 3 `[function]`, the places' colours as lines, and tables as wide as their contents (#425, points 5 and 6) — model 1 · high.
-
-## 23 December 2026: release 0.4.1, step 3, the places' colours and the tables' widths
-
-**Step 1 closed.** GitHub's check of its commit is green; its deployment passed the 20 checks at the trial address and stopped there with the notice. `lite.zeff-lang.dev` answers 0.4.0, the trial address 0.4.1-dev.
-
-**Done.** Each place has a colour of its own, only as a line: Script brown, Data teal, Plots cobalt, Paper plum, Help and Settings grey, along the top of the place's row, under the chosen view and at the side menu's edge. Data's views are **Grid** and **Variables**. A column of the grid is as wide as its name and its widest value; a number's type is in the head's tooltip, not under the name; the grid, the dictionary and Help's tables end where their columns end.
-
-**Green.** The routine: 1,101 unit tests; 1,506 browser tests, 1,499 passed and 7 skipped by design, 10 of them new (`tests/browser/places-lines.spec.ts`); the 11 samples identical. The address checks against the built app: 18 of 20, as at 0.4. Two runs of the routine before this one failed in WebKit on the engine's five-second start while another session was compiling on the same machine; the run that counts was made with the machine free.
-
-**Next.** Step 4 `[function]`, Zemp Lite's own words in the house style (#386, point 2; #425, point 4) — model 2 · medium; by the owner's word of 23 December every step of this release is done on model 1 · high.
-
-## 23 December 2026: release 0.4.1, step 4, Zemp Lite's own words in the house style
-
-**Done.** The name is the two words Zemp Lite, with no badge; "alpha" follows the version; the strip under the bar and the watermark are gone. The theme is the word **Dark**. No dot before a note, before the run's sentence in the foot or before a state; no pill, chip or tag; no small capitals; no bar down a side; no tinted cell; no hexagons in Help. Key signs stand in menus and tooltips alone. Each of the 46 places a control can be greyed gives it a tooltip that says why. About fifty sentences are reworded. Two checks hold it: every word the app shows is read by the check of the Using pages (`src/using/app-words.node.test.ts`), and 24 drawn screens are read for what was taken away (`tests/browser/words.spec.ts`). The Using pages that named a thing removed are mended. `docs/decisions.md` of this date has what was left as it is, each by name and for its reason.
-
-**Found on the way.** Two of the console's messages join clauses with a semicolon, and they are the engine's own words: the tests hold them to the engine's stored output, so they stay until the engine's console changes.
-
-**Green.** The routine: 1,095 unit tests; 1,560 browser tests, 1,552 passed and 8 skipped by design, 56 of them the new check of the drawn screens (`tests/browser/words.spec.ts`); the 11 samples identical. The address checks against the built app: 18 of 20, as at 0.4, the first start in 382 ms and 440 ms.
-
-**Step 3 at GitHub.** Its check is red on one test in WebKit, and its deployment did not run: in `data.spec.ts` a press on **Variables** was lost. The cause is known and is the tests': Data's row names the frame first and gains its size when the first rows arrive, which moves the words after it, and a press aimed between the two misses (seen on 3 and 13 December too). The Data tests now wait for the size before they press (`frameShown` in `tests/browser/support.ts`); 126 tests of Data pass in both browsers. Nothing of step 3 is changed.
-
-**Next.** Step 5 `[function]`, the landing page (#425, point 7) — model 2 · medium; on model 1 · high by the owner's word of 23 December.
-
-## 23 December 2026: release 0.4.1, step 5, the landing page
-
-**Done.** The front page is the one centred screen of #425: the mark, the name Zemp Lite, "Reproducible Statistical Analysis" and "On your Browser" under it, a thin bar with one line that says what is happening, and **Start**. The line says three things, one at a time: the engine fetched (or taken from this browser's keeping), checked against the release, started. **Start** is quiet and says why until the engine is ready, and is filled then; Return starts too. A failure is said where the line was, with **Try again**. The foot has the two versions, the licence and What is counted. The headline, the promises, the card of three steps, the example run and its facts, the top bar and the report line are gone, and the example file the build read for them with them. _Getting started_ says the new page.
-
-**Measured.** The first start, nine times each and turn about, the build of step 4 against this one: 320 ms and 313 ms in Chromium, 354 ms and 330 ms in WebKit. The app's own script is 3.4 kB smaller and its sheet 4.3 kB.
-
-**Green.** The routine: 1,094 unit tests; 1,558 browser tests, 1,550 passed and 8 skipped by design; the 11 samples identical. The address checks against the built app: 18 of 20, as at 0.4, the first start in 363 ms and 410 ms on a busy machine.
-
-**Shown to the owner.** Twelve pictures (light and dark, 1,280 and 1,024 wide; fetching, ready, failed), in the handbook folder, `zemp-lite-0.4.1-shown/step-5`.
-
-**Step 4 at GitHub.** Its check is red on two tests in WebKit, and its deployment did not run; 1,550 passed. One is the lost press on **Variables** again, in a file step 4 had not reached (`places-lines.spec.ts`): the five remaining files that press it now wait for the frame's size first. The other is the completion list that now and then does not open in WebKit on GitHub's machine, a known issue since 0.3.2 (`docs/decisions.md`, "A completion list that did not open in WebKit is not explained"); nothing is changed for it. Nothing of step 4 is changed.
-
-**Next.** Step 6 `[function]`, a clean top bar, Files under Projects, and the files window (#403, points 1 to 4) — model 2 · high; on model 1 · high by the owner's word of 23 December.
-
-## 23 December 2026: release 0.4.1, step 6, the top bar, Files under Projects, and the files window
-
-**Done.** The top bar holds **Projects ▾**, the project's name, the file open with whether it is saved, the search and **Dark**, in every place. The project's name is a button that opens the window of all its files, and so does ⌘O (Ctrl O) from any place. The window lists the files as a **Tree** or the **Latest first**, each with its size and when it changed, finds a file by a part of its name with the part marked, and is worked by ↑ ↓ ↵ and Escape. Its foot has **New script**, **New folder** and **Add files**. **Projects ▾** begins with **Files**, whose list opens beside the menu (**Find a file**, the tree, **All files**), then the same three, then the items of 0.4. The Project pane and its button are gone from Script and from Paper, with their commands. Each row keeps its ⋯ menu, and nothing of how a file is renamed, moved, copied or deleted is changed. The view file is version 8, and a view kept by 0.4 opens with nothing lost. _Projects, scripts and files_, the page of keys and the page of commands say the new way, and the page's picture is taken again.
-
-**Decided at the step** (`docs/decisions.md`). ⌘O is on no browser's list of keys kept from a page, so the app takes it; that the browser's own dialog stays away is tried by hand at step 22. The names have no "…", by the rule of #263. A project opens with the latest first, as the owner's drawing has it. A file opened closes the window, and the window and the list of commands take each other's place.
-
-**Green.** The routine: 1,117 unit tests; 1,592 browser tests, 1,584 passed and 8 skipped by design, 16 of them new (`tests/browser/files-window.spec.ts`), and 28 older files moved from the pane to the window; the 11 samples identical. The address checks against the built app: 18 of 20, as at 0.4, the first start in 365 ms and 418 ms.
-
-**Shown to the owner.** Forty-eight pictures (light and dark, 1,280 and 1,024 wide), in the handbook folder, `zemp-lite-0.4.1-shown/step-6`.
-
-**Step 5 at GitHub.** Its check and its deployment to the trial address are green.
-
-**Next.** Step 7 `[function]`, the right-click menu, New paper, New text file, and the keys (#394, points 1 to 3, 5 and 9) — model 2 · high; on model 1 · high by the owner's word of 23 December.
-
-## 23 December 2026: release 0.4.1, step 7, the right-click menu, Open, New paper, New text file, and the keys of a row
-
-**Done.** A right-click on a row of the files window opens the menu of its **⋯** where the pointer is, and one on the empty part of the list opens the menu of what is made in the project. A file's menu begins with **Open**: a script and a text file in Script, a paper in Paper, a picture in Plots, where the file is shown as it is with **Back to the plots**. The window's foot has **New paper**, made with its settings file and opened in Paper, and **New text file**, which ends in `.txt` or `.md`. The row the keyboard is on answers ↵, F2, Delete (after the question; ⌘⌫ too on a Mac), ⌘D, ⌘C and ⌘V; ↓ and ↑ put the keyboard on the rows themselves. **Copy** and **Paste** are in the menus. In the list beside **Files** a right-click on a file or a folder opens its menu, and the same keys answer. `zeff.toml` and what the engine and Zemp open by name are not renamed, moved or deleted: no such items, and the keys say why.
-
-**Decided at the step** (`docs/decisions.md`). A data file is not opened in Data at 0.4.1: the carried engine makes a frame of a file only in a run, so that half of #394, point 2, is noted for 0.5 with the import preview (#305); a data file that is text opens in Script to be read, as at 0.4. ↓ and ↑ move the keyboard onto the rows, folders among them, where at step 6 the cursor stayed in the field. On a Mac ⌘⌫ deletes too. Copy is the app's own note, and nothing goes to the computer's clipboard. The file operations of 0.2.2 are unchanged; an empty text file and a copy into another folder were added beside them.
-
-**Green.** The routine: 1,136 unit tests, 19 of them new; 1,606 browser tests, 1,598 passed and 8 skipped by design, 14 of them new (`tests/browser/file-actions.spec.ts`); the 11 samples identical. The address checks against the built app: 18 of 20, as at 0.4, the first start in 559 ms and 741 ms, with another build busy on the machine.
-
-**Step 6 at GitHub.** Its check and its deployment to the trial address are green.
-
-**Next.** Step 8 `[function]`, dragging and several rows at once (#394, points 4 and 6) — model 2 · high; on model 1 · high by the owner's word of 23 December.
-
-## 23 December 2026: release 0.4.1, step 8, dragging, and several rows at once
-
-**Done.** In the files window a file or a folder dragged onto a folder's row moves there, and files dragged from the computer onto a folder's row are added there. A press with ⇧ held, a press with ⌘ held, and ⇧↓ and ⇧↑ choose several rows; a bar at the window's foot counts them, with **Move to**, **Delete** and **Clear**. Several are moved all or none, and deleted after one question that counts them. One of the chosen, dragged, takes the others with it. The note of the lines that name an old path is one note for several. The file operations of 0.2.2 are unchanged. **Decided at the step** (`docs/decisions.md`): only a folder's row takes a drop; a drag in Firefox is tried by hand at step 22, which now says so.
-
-**Green.** The routine: 1,149 unit tests, 13 of them new; 1,614 browser tests, 1,606 passed and 8 skipped by design, 8 of them new (`tests/browser/several.spec.ts`, four in each engine); the 11 samples identical. The address checks on the built app: 18 of 20, the two that need a real address apart.
-
-**Step 7 at GitHub.** Its check was still running when this step was committed (its words job green); it is read with step 9.
-
-**Next.** Step 9 `[function]`, Find in project (#399, the finding) — model 2 · high; on model 1 · high by the owner's word of 23 December.
+**At GitHub.** Steps 1, 5 and 6 were green and deployed to the trial address. Step 3 and step 4 were red on tests' own slips in WebKit (a lost press on **Variables**, mended by waiting for the frame's size, and the completion list that now and then does not open there, a known issue since 0.3.2). Steps 7 and 8 were red on one test, mended at step 9.
 
 ## 23 December 2026: release 0.4.1, step 9, Find in project
 
@@ -178,7 +106,19 @@ Opened on the owner's word, planned (`docs/releases/0.4.md`, 28 steps, 33 with t
 
 **Green.** The routine: 1,161 unit tests; 1,620 browser tests, 1,612 passed and 8 skipped by design (16 fewer than at step 9: the tests of the four buttons went, and four came); the 11 samples identical. The address checks on the built app: 18 of 20, the two that need a real address apart.
 
-**Step 9 at GitHub.** The check of its second commit, with the mended test, was still running when this step was committed; it is read with step 11.
+**Step 9 at GitHub.** The check of its second commit, with the mended test, is green, and the build of steps 7 to 9 is at the trial address.
 
 **Next.** Step 11 `[engine]`, a paper's settings, part one: the document and the page (#401, part 1) — model 1 · high.
+
+## 23 December 2026: release 0.4.1, step 11, a paper's settings: the document and the page
+
+**Done.** The Article template reads twelve settings more, with #401's names, values and defaults: `running-head`, an author's `orcid` and `corresponding`, `lang`, `margin`, `columns`, `line-spacing`, `indent`, `page-numbers`, `title-page`, `line-numbers` and `anonymous`. A paper that names none of them is set byte for byte as 0.4 set it. One list (`paper/templates/article.json`) holds every setting's values and default, and the template and the app both read it. `lang` sets hyphenation, Typst's words and the list Spelling judges by. A value that is none of a setting's is said at the setting's line, also for a setting written under an author.
+
+**Decided at the step** (`docs/decisions.md`, 15 points). A paper that names no language stays in English with no region, since naming one would change the PDF's bytes. The template's own words are in five languages besides English. Lines one and a half and twice as far apart are so to within a hundredth.
+
+**Green.** The routine: 1,185 unit tests, 24 of them new; 1,626 browser tests, 1,618 passed and 8 skipped by design, 6 of them new (`tests/browser/paper-page-settings.spec.ts`); the 11 samples identical; the sample's PDF the bytes the desktop Typst wrote. The address checks on the built app: 18 of 20. A first run of the routine failed on one test in WebKit, which timed out closing its browser while another build kept the machine busy (load 19); its file passed alone, and the run that counts was made afterwards on the final text.
+
+**Step 10 at GitHub.** Its check was still running when this step was committed; it is read with step 12.
+
+**Next.** Step 12 `[engine]`, part two: fonts, links and the PDF, the complete first file, an unknown setting marked (#401, part 1) — model 1 · high.
 

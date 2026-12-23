@@ -5,7 +5,17 @@
 // a test can stand in for either; what a screen draws from it is in `live.svelte.ts`.
 import type { Figure, Heading, Place, Said, Setting, Spot } from "./messages";
 import { checked, entriesOf, labelsOf } from "./references";
-import { ARTICLE, ARTICLE_TEXT, MAIN, isBib, isOwn, mainOf, placed } from "./template";
+import {
+  ARTICLE,
+  ARTICLE_TEXT,
+  LIST,
+  LIST_TEXT,
+  MAIN,
+  isBib,
+  isOwn,
+  mainOf,
+  placed,
+} from "./template";
 
 /** As much of the module as a paper's setting uses. */
 export interface Typesetter {
@@ -154,6 +164,7 @@ export class Live {
         await this.#module.open(MAIN);
         await this.#module.putText(MAIN, mainOf(this.main, this.settings));
         await this.#module.putText(ARTICLE, ARTICLE_TEXT);
+        await this.#module.putText(LIST, LIST_TEXT);
       }
       await this.#module.today(new Date());
     })();

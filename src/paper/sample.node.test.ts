@@ -13,7 +13,7 @@ import { describe, expect, it } from "vitest";
 import { exportsOf } from "./exports";
 import { entriesOf, labelsOf, named } from "./references";
 import { SAMPLE } from "./sample";
-import { ARTICLE, ARTICLE_TEXT, MAIN, mainOf } from "./template";
+import { ARTICLE, ARTICLE_TEXT, LIST, LIST_TEXT, MAIN, mainOf } from "./template";
 
 const root = new URL("../../", import.meta.url);
 const at = (path: string) => fileURLToPath(new URL(path, root));
@@ -89,6 +89,7 @@ describe("the sample paper of the Scratch project", () => {
     const REFERENCES = "refs.bib";
     paper.put_text(MAIN, mainOf(PAPER, SETTINGS));
     paper.put_text(ARTICLE, ARTICLE_TEXT);
+    paper.put_text(LIST, LIST_TEXT);
     paper.put_text(PAPER, read(`examples/scratch/${PAPER}`).toString("utf8"));
     paper.put_text(SETTINGS, read(`examples/scratch/${SETTINGS}`).toString("utf8"));
     paper.put_text(REFERENCES, read(`examples/scratch/${REFERENCES}`).toString("utf8"));
@@ -107,7 +108,7 @@ describe("the sample paper of the Scratch project", () => {
     expect(set.ok).toBe(true);
     expect(set.said).toEqual([]);
     expect(set.missing).toEqual([]);
-    expect(set.read).toEqual([ARTICLE, ...WRITTEN, PAPER, SETTINGS, REFERENCES].sort());
+    expect(set.read).toEqual([LIST, ARTICLE, ...WRITTEN, PAPER, SETTINGS, REFERENCES].sort());
     // Two pages of A4: the title, the abstract and the figure on the first, the table on
     // the second.
     expect(set.pages).toHaveLength(2);

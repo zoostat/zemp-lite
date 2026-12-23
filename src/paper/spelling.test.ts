@@ -23,15 +23,23 @@ class Stand implements Speller {
   held = new Set<string>();
   given: { name: string; files: ListFiles; british: boolean }[] = [];
   asked: string[] = [];
+  /** The language each asking named beside the text (`of`), or `null`. */
+  of: (string | null)[] = [];
 
   async words(name: string, files: ListFiles, british: boolean): Promise<void> {
     this.given.push({ name, files, british });
     this.held.add(name);
   }
 
-  async spell(text: string, list: string): Promise<Spelt> {
+  async spell(text: string, list: string, of?: string): Promise<Spelt> {
     this.asked.push(list);
-    const [lang = null, region = null] = /^#(\w+)(?:-(\w+))?\n/.exec(text)?.slice(1) ?? [];
+    this.of.push(of ?? null);
+    // The language is the text's own, or the one named beside it, as a rule of Typst names
+    // one: the module reads it from that where it is given.
+    const [lang = null, region = null] =
+      of === undefined
+        ? (/^#(\w+)(?:-(\w+))?\n/.exec(text)?.slice(1) ?? [])
+        : (/lang: "(\w+)"(?:, region: "(\w+)")?/.exec(of)?.slice(1) ?? []);
     const at = text.indexOf("wrng");
     const holds = this.held.has(list);
     return {
@@ -116,6 +124,50 @@ describe("the asking", () => {
     await check(worker, fetch, "#en-us\nA wrng word.", "en-US");
     expect(worker.asked).toEqual(["en-US"]);
     expect(fetched).toEqual(["en-US"]);
+  });
+
+  it("takes the language the settings file names, where the paper's writing names none (release 0.4.1, step 11)", async () => {
+    const worker = new Stand();
+    const fetched: List[] = [];
+    const fetch = (list: List) => (fetched.push(list), files(list));
+    const american = { lang: "en", region: "us" };
+    expect(await check(worker, fetch, "A wrng word.", "en-GB", american)).toEqual({
+      lang: "en",
+      region: "us",
+      list: "en-US",
+      marks: [[2, 6]],
+    });
+    expect(fetched).toEqual(["en-US"]);
+    // Asked once as the text stands, then with the settings' language named beside it.
+    expect(worker.of).toEqual([
+      null,
+      '#set text(lang: "en", region: "us")',
+      '#set text(lang: "en", region: "us")',
+    ]);
+    // A language with no region, and one the app has no list for: nothing is judged or fetched.
+    const german = await check(worker, fetch, "Ein wrng Wort.", "en-US", {
+      lang: "de",
+      region: null,
+    });
+    expect(german).toEqual({ lang: "de", region: null, list: null, marks: [] });
+    expect(worker.of.at(-1)).toBe('#set text(lang: "de")');
+    expect(fetched).toEqual(["en-US"]);
+  });
+
+  it("leaves a rule of the paper's writing the last word over the settings file", async () => {
+    const worker = new Stand();
+    const found = await check(worker, files, "#en-us\nA wrng word.", "en-GB", {
+      lang: "de",
+      region: null,
+    });
+    expect(found).toMatchObject({ lang: "en", region: "us", list: "en-US" });
+    // The settings' language was never named to the module.
+    expect(worker.of.every((one) => one === null)).toBe(true);
+    // No language in the settings: as before.
+    expect(await check(worker, files, "A wrng word.", "en-GB", null)).toMatchObject({
+      lang: null,
+      list: "en-GB",
+    });
   });
 
   it("judges nothing, and fetches nothing, for a paper in a language with no list", async () => {

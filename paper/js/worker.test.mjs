@@ -302,6 +302,11 @@ test("the sample paper's PDF with no time in it is the kept file, and with a tim
       `${own}/article.typ`,
       fs.readFileSync(path.resolve(here, "../templates/article.typ")).toString(),
     ],
+    // The list of the settings the template reads, beside it (release 0.4.1, step 11).
+    [
+      `${own}/article.json`,
+      fs.readFileSync(path.resolve(here, "../templates/article.json")).toString(),
+    ],
     [MAIN, scratch("paper/paper.typ").toString()],
     ["paper/paper.yml", scratch("paper/paper.yml").toString()],
     ["refs.bib", scratch("refs.bib").toString()],

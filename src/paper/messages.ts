@@ -132,7 +132,7 @@ export type Request =
   | { type: "click"; page: number; x: number; y: number }
   | { type: "spot"; path: string; line: number; column: number }
   | { type: "words"; name: string; aff: string; dic: string; more: string; british: boolean }
-  | { type: "spell"; text: string; list: string };
+  | { type: "spell"; text: string; list: string; of?: string };
 
 /** An answer of the worker. */
 export type Reply =

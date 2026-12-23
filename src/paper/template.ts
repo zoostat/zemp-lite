@@ -11,6 +11,7 @@
 // the project. This file is what is known without Typst: the names, the main file's text,
 // what a new paper's settings hold, and where what Typst says of the settings is placed.
 import article from "../../paper/templates/article.typ?raw";
+import list from "../../paper/templates/article.json?raw";
 import type { Said } from "./messages";
 
 /** The folder of the app's own Typst files, as Typst sees it: no file of a project is in it. */
@@ -21,6 +22,36 @@ export const MAIN = `${OWN}/main.typ`;
 export const ARTICLE = `${OWN}/article.typ`;
 /** The Article template's text, as the build carries it (`paper/templates/article.typ`). */
 export const ARTICLE_TEXT: string = article;
+/**
+ * The list of the settings the template reads, which the template itself reads beside it
+ * (release 0.4.1, step 11; open decision #401): one list, so that what the app says of a
+ * setting and what the template does with it cannot differ.
+ */
+export const LIST = `${OWN}/article.json`;
+/** Its text, as Typst is given it. */
+export const LIST_TEXT: string = list;
+
+/** A setting of the list: its name, its kind, and what its kind needs. */
+export interface Setting {
+  name: string;
+  /**
+   * `text` is a line of text; `choice` one of `values`; `flag` is `true` or `false`;
+   * `language` a language as `en-GB`; `margins` and `authors` hold the settings of `holds`;
+   * `list` is a list of words, and `files` one file or a list of files.
+   */
+  kind: "text" | "choice" | "flag" | "language" | "margins" | "authors" | "list" | "files";
+  /** The values of a choice, as they are written. */
+  values?: string[];
+  /** What the setting is where it is left out; absent where that is nothing. */
+  default?: string | boolean;
+  /** Other ways of writing a value, each with the value it means. */
+  also?: Record<string, string>;
+  /** The settings written under this one. */
+  holds?: string[];
+}
+
+/** The settings the template reads, in the order of #401's table. */
+export const SETTINGS: readonly Setting[] = (JSON.parse(list) as { settings: Setting[] }).settings;
 
 /** Whether a path is a settings file by its name: YAML. */
 export const isYaml = (path: string): boolean => /\.ya?ml$/i.test(path);
@@ -144,11 +175,59 @@ export function settingAt(line: number | null): string | null {
   return /\/\/ @setting ([a-z-]+)\s*$/.exec(ARTICLE_TEXT.split("\n")[line - 1] ?? "")?.[1] ?? null;
 }
 
-/** The line (from 1) of a setting in a settings file, by its name; `null` where it is not written. */
-export function settingLine(text: string, name: string): number | null {
+/**
+ * The line (from 1) of a setting in a settings file, by its name; `null` where it is not
+ * written. A setting written under another (an author's `orcid`, a margin's `top`) is found
+ * where no setting of the file itself has the name: the first such line, or, where `value`
+ * is given, the first that holds that value, since each author may have one.
+ */
+export function settingLine(text: string, name: string, value?: string): number | null {
   const lines = text.split("\n");
   const at = lines.findIndex((line) => line.startsWith(`${name}:`));
-  return at === -1 ? null : at + 1;
+  if (at !== -1) return at + 1;
+  const under = lines
+    .map((line, index) => ({ line, index }))
+    .filter(({ line }) => new RegExp(`^\\s+(?:-\\s+)?${name}:`).test(line));
+  // What a line writes for the setting: without the note after it, and without its quotes.
+  const writes = (line: string): string =>
+    line
+      .slice(line.indexOf(":") + 1)
+      .replace(/\s+#.*$/, "")
+      .trim()
+      .replace(/^(["'])(.*)\1$/, "$2");
+  const holding =
+    value === undefined ? undefined : under.find(({ line }) => writes(line) === value);
+  const found = holding ?? under[0];
+  return found === undefined ? null : found.index + 1;
+}
+
+/** A language as a settings file names it: `en-GB`, `en-US`, `de`. */
+export interface Language {
+  /** Its letters, small: `en`. */
+  lang: string;
+  /** Its region's two letters, small (`gb`), or `null` where it names none. */
+  region: string | null;
+}
+
+/**
+ * The language a settings file names in `lang`, as the template reads it; `null` where it
+ * names none, or names what is no language. (Spelling asks, before Typst has set the paper.)
+ */
+export function languageOf(text: string | null): Language | null {
+  if (text === null) return null;
+  for (const line of text.split("\n")) {
+    const written = /^lang:\s*(.*)$/.exec(line)?.[1];
+    if (written === undefined) continue;
+    const value = written
+      .replace(/\s+#.*$/, "")
+      .trim()
+      .replace(/^(["'])(.*)\1$/, "$2")
+      .trim();
+    const found = /^([A-Za-z]{2,3})(?:[-_]([A-Za-z]{2}))?$/.exec(value);
+    if (found === null) return null;
+    return { lang: (found[1] ?? "").toLowerCase(), region: found[2]?.toLowerCase() ?? null };
+  }
+  return null;
 }
 
 /**
@@ -170,7 +249,10 @@ export function placed(said: readonly Said[], settings: string, text: string | n
     const message = read === null ? own : `${read}: ${own}`;
     // A face the browser was not given is Typst's own warning, of the setting `font`.
     const name = /^unknown font family/.test(message) ? "font" : /^([a-z-]+): /.exec(message)?.[1];
-    const line = text === null || name === undefined ? null : settingLine(text, name);
+    // Where the template names what was written (an author's ORCID iD), the line is the one
+    // that holds it.
+    const written = /^[a-z-]+: `([^`]+)` /.exec(message)?.[1];
+    const line = text === null || name === undefined ? null : settingLine(text, name, written);
     return {
       ...one,
       message,
