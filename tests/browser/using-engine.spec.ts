@@ -7,7 +7,7 @@
 // show fails the build.
 import type { Locator, Page } from "@playwright/test";
 import { HELD, type Scene } from "../../src/using/held";
-import { cursorTo, editor, expect, test, write } from "./support";
+import { cursorTo, editor, expect, test, write, openFiles } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 type Press = (target: Locator) => Promise<void>;
@@ -111,10 +111,9 @@ const SCENES: Record<
       await shown(page, quoted);
     };
   },
-  "the Project pane": async (page, press) => {
+  "the files' window": async (page, press) => {
     await scratch(page, press);
-    await press(bar(page, "Script").getByRole("button", { name: "Project", exact: true }));
-    await expect(page.getByRole("region", { name: "Project" })).toBeVisible();
+    await openFiles(page, press);
     return (quoted) => shown(page, quoted);
   },
   // The example's own sections: the comment is in the script, and its section in the pane.

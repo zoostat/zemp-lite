@@ -2,7 +2,7 @@
   // The workspace of a project (Zemp Specification, section 5; open decision #203): the top
   // bar, the place shown on its frame of panes, and a line at the foot.
   import type { Engine } from "../engine/engine";
-  import { fixed } from "../project/files";
+  import { fixed, placeOf } from "../project/files";
   import type { Keeping } from "../project/keeping";
   import { browserStorage } from "../theme/theme.svelte";
   import { SCRATCH, type Project, type Projects } from "../project/projects";
@@ -16,12 +16,13 @@
   import { after, before, called, type Stop } from "../help/history";
   import type { Command } from "./commands";
   import ConsoleLine from "./ConsoleLine.svelte";
+  import FilesWindow from "./FilesWindow.svelte";
   import MarginPane from "./MarginPane.svelte";
   import RunPanel from "../margin/RunPanel.svelte";
   import EngineLine from "./EngineLine.svelte";
   import Palette from "./Palette.svelte";
   import SideMenu from "./SideMenu.svelte";
-  import { exportKeys, isExportKey } from "./keys";
+  import { exportKeys, isExportKey, isOpenKey, openKeys } from "./keys";
   import { keyOf, placeOfKey } from "./sidemenu";
   import { paneCommand } from "./panes";
   import ReportWindow from "./ReportWindow.svelte";
@@ -82,7 +83,10 @@
   });
 
   let palette = $state(false);
-  /** The files ⌘K adds to the project are chosen here; the Project pane has a chooser of its own. */
+  /**
+   * The files that ⌘K and **Add files** of **Projects ▾** add to the project are chosen here;
+   * the window of all the files has a chooser of its own.
+   */
   let chooser = $state<HTMLInputElement | null>(null);
 
   // The files are taken before anything waits, so that a next choice finds the chooser free.
@@ -151,6 +155,27 @@
   // The commands of ⌘K: every control of the window, and what has no button of its own.
   // The keys of Export project, where this browser leaves them to the app (#247, K4).
   const exportKey = exportKeys();
+  // The keys of the window of all the project's files (#403, point 3).
+  const openKey = openKeys();
+
+  /** A script or a folder is named in its row of the window of all the files, which opens. */
+  function make(kind: "script" | "folder"): void {
+    workspace.make(kind, kind === "script" ? "scripts" : "");
+    workspace.openFiles();
+  }
+
+  /** Files are chosen from this computer; the window opens, so that what is added is seen. */
+  function add(): void {
+    workspace.openFiles();
+    chooser?.click();
+  }
+
+  /** A file is renamed, moved or deleted in its own row of that window, its folder unfolded. */
+  function ask(kind: "rename" | "move" | "delete", path: string): void {
+    workspace.unfoldFolder(placeOf(path).parent);
+    workspace.asking = { kind, path };
+    workspace.openFiles();
+  }
 
   const commands = $derived<Command[]>([
     { name: "Run the script", hint: "⌘⇧↵", run: () => void workspace.run() },
@@ -202,28 +227,25 @@
       hint,
       run: () => asking(kind),
     })),
-    // What the Project pane's + makes, in the pane, which is opened for it.
+    // The window of all the project's files (open decision #403, point 3).
+    {
+      name: "Project: all files",
+      hint: `every file, as a tree or the one changed last first · ${openKey}`,
+      run: () => workspace.openFiles(),
+    },
+    // What that window's foot makes, in the window, which is opened for it.
     ...(["script", "folder"] as const).map((kind) => ({
       name: `Project: new ${kind}`,
       hint:
         kind === "script"
-          ? "in scripts, named in its row of the Project pane"
-          : "at the project's top, named in its row of the Project pane",
-      run: () => {
-        workspace.show(fileTab(shownFile));
-        workspace.setPane("script", "project", true);
-        workspace.make(kind, kind === "script" ? "scripts" : "");
-      },
+          ? "in scripts, named in its row of the files"
+          : "at the project's top, named in its row of the files",
+      run: () => make(kind),
     })),
     {
       name: "Project: add files",
       hint: "from this computer, into data",
-      run: () => {
-        // The pane is opened, so that what is added, or why it was not, is seen.
-        workspace.show(fileTab(shownFile));
-        workspace.setPane("script", "project", true);
-        chooser?.click();
-      },
+      run: add,
     },
     {
       name: "Project: export",
@@ -235,20 +257,16 @@
       hint: `${shownFile}, saved to this computer`,
       run: () => void workspace.saveCopy(shownFile),
     },
-    // The file shown is renamed and moved in its row of the Project pane, which is opened for it.
+    // The file shown is renamed and moved in its row of the files' window, which is opened for it.
     ...(fixed(shownFile)
       ? []
       : (["rename", "move"] as const).map((kind) => ({
           name: `File: ${kind} ${shownFile.split("/").pop()}`,
           hint:
             kind === "rename"
-              ? "a new name, typed in its row of the Project pane"
-              : "another folder, chosen in its row of the Project pane",
-          run: () => {
-            workspace.setPane("script", "project", true);
-            workspace.show(fileTab(shownFile));
-            workspace.asking = { kind, path: shownFile };
-          },
+              ? "a new name, typed in its row of the files"
+              : "another folder, chosen in its row of the files",
+          run: () => ask(kind, shownFile),
         }))),
     {
       name: `File: duplicate ${shownFile.split("/").pop()}`,
@@ -260,11 +278,8 @@
       : [
           {
             name: `File: delete ${shownFile.split("/").pop()}`,
-            hint: "asked once, in its row of the Project pane",
-            run: () => {
-              workspace.setPane("script", "project", true);
-              workspace.asking = { kind: "delete" as const, path: shownFile };
-            },
+            hint: "asked once, in its row of the files",
+            run: () => ask("delete", shownFile),
           },
         ]),
     // What **Export ▾** of Script's row lists (open decision #263), for the script shown.
@@ -353,12 +368,10 @@
             },
           },
         ]),
-    paneCommand(workspace, "script", "project"),
     paneCommand(workspace, "script", "outline"),
     paneCommand(workspace, "script", "notes"),
     paneCommand(workspace, "data", "variables"),
     paneCommand(workspace, "plots", "about"),
-    paneCommand(workspace, "paper", "project"),
     paneCommand(workspace, "paper", "outline"),
     paneCommand(workspace, "paper", "page"),
     paneCommand(workspace, "help", "topics"),
@@ -504,14 +517,24 @@
     const command = event.metaKey || event.ctrlKey;
     const place = placeOfKey(event);
     if (command && event.key.toLowerCase() === "k") {
+      // One window at a time: the list of commands takes the place of the window of the files.
       event.preventDefault();
+      workspace.closeFiles();
       palette = !palette;
     } else if (place !== null) {
       // ⌘1 to ⌘5: the places of the side menu. A browser has the same keys for its tabs; the
       // app takes them while it has the keyboard.
       event.preventDefault();
       palette = false;
+      workspace.closeFiles();
       side?.open(place);
+    } else if (isOpenKey(event)) {
+      // ⌘O: the window of all the project's files, from any place (open decision #403, point
+      // 3); pressed again, it closes. The browser's own Open File is not what is meant here.
+      event.preventDefault();
+      palette = false;
+      if (workspace.filesOpen) workspace.closeFiles();
+      else workspace.openFiles();
     } else if (exportKey !== null && isExportKey(event)) {
       // ⇧⌘E: Export project, from any place (open decision #247, K4).
       event.preventDefault();
@@ -550,6 +573,8 @@
   onexport={() => void workspace.exportProject()}
   onrename={project.info.folder === SCRATCH ? null : () => asking("rename")}
   onreport={() => void workspace.reportProblem()}
+  onnew={make}
+  onadd={add}
 />
 
 <EngineLine {workspace} />
@@ -574,6 +599,9 @@
 {/if}
 
 <ReportWindow {workspace} />
+{#if workspace.filesOpen}
+  <FilesWindow {workspace} />
+{/if}
 <input
   bind:this={chooser}
   type="file"

@@ -4,7 +4,7 @@
 // again with what they wrote; and a file a run writes again redraws the page, whichever place
 // the run was asked from.
 import type { Locator, Page } from "@playwright/test";
-import { countRuns, expect, scriptText, test, write } from "./support";
+import { countRuns, expect, scriptText, test, write, openFiles } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 const SET = /^Typst 0\.15\.1 · set in \d+ ms$/;
@@ -102,10 +102,7 @@ test("an export the paper lacks is named with the script that writes it, and Run
     "aria-current",
     "page",
   );
-  await press(bar(page).getByRole("button", { name: "Project", exact: true }));
-  const project = page
-    .getByRole("complementary", { name: "Paper: the left pane" })
-    .getByRole("region", { name: "Project" });
+  const project = await openFiles(page, press);
   await expect(project.getByText("fit.typ", { exact: true })).toBeVisible();
   await expect(project.getByText("wages.svg", { exact: true })).toBeVisible();
   // (That a figure is given to Typst as the very bytes the engine wrote is held where the

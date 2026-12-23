@@ -5,7 +5,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { countRuns, expect, test, write } from "./support";
+import { countRuns, expect, test, write, openFiles } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 const SET = /^Typst 0\.15\.1 · set in \d+ ms$/;
@@ -119,8 +119,7 @@ test("a visitor who opens Paper in the Scratch project meets a page, with its ta
   expect(insets[1]).toBeGreaterThan(insets[0]!);
   expect(insets[2]).toBe(insets[0]);
   expect(insets[3]).toBe(insets[1]);
-  await press(bar(page).getByRole("button", { name: "Project", exact: true }));
-  const project = left(page).getByRole("region", { name: "Project" });
+  const project = await openFiles(page, press);
   for (const name of [
     "paper.typ",
     "paper.yml",
@@ -131,7 +130,7 @@ test("a visitor who opens Paper in the Scratch project meets a page, with its ta
   ]) {
     await expect(project.getByText(name, { exact: true })).toBeVisible();
   }
-  await expect(project.getByRole("button", { name: /^paper\.typ/ })).toHaveClass(/\bon\b/);
+  await expect(project.getByRole("button", { name: /^paper\.typ/ })).toHaveAttribute("data-on", "");
   // The reader's own scripts are as they were.
   await expect(project.getByRole("button", { name: /^main\.zeff/ })).toBeVisible();
 });
@@ -160,12 +159,7 @@ test("Run in the sample paper runs its script and makes the same page again; the
     "page",
   );
   // The script changed: the sample's files are the script's, and are said to be stale.
-  await press(bar(page).getByRole("button", { name: "Project", exact: true }));
-  await press(
-    left(page)
-      .getByRole("region", { name: "Project" })
-      .getByRole("button", { name: /^paper\.zeff/ }),
-  );
+  await press((await openFiles(page, press)).getByRole("button", { name: /^paper\.zeff/ }));
   await expect(places(page).getByRole("button", { name: "Script" })).toHaveAttribute(
     "aria-current",
     "page",

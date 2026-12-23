@@ -5,7 +5,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import type { Locator, Page } from "@playwright/test";
 import { readUsing, type Piece } from "../../src/using/read";
-import { expect, exportScriptAs, test, write } from "./support";
+import { expect, exportScriptAs, test, write, openFiles, closeFiles } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 const folder = new URL("../../src/using/pages/", import.meta.url);
@@ -89,18 +89,26 @@ const SCREENS: Record<
     await press(page.getByRole("button", { name: "Create" }));
     await expect(page.getByRole("status")).toHaveText(READY);
     await see();
-    // Its files: the pane, what the + adds, and a file's own menu.
-    await press(bar(page, "Script").getByRole("button", { name: "Project", exact: true }));
+    // Its files: Projects ▾ with Files beside it, the window, and a file's own menu.
+    await press(page.getByRole("button", { name: "Projects ▾" }));
     await see();
-    await press(page.getByRole("button", { name: "Add to the project" }));
+    await press(page.getByRole("menuitem", { name: "Files", exact: true }));
+    await see();
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Escape");
+    const window = await openFiles(page, press);
     await see();
     // A script of the reader's own, whose menu has every item (the main script keeps its place).
-    await press(page.getByRole("menuitem", { name: "New script" }));
+    await press(window.getByRole("button", { name: "New script", exact: true }));
     await page.getByRole("textbox", { name: "The name of the new script" }).fill("second");
     await page.keyboard.press("Enter");
+    // (The script is opened, which closes the window.)
+    await expect(window).toHaveCount(0);
+    await openFiles(page, press);
     await press(page.getByRole("button", { name: /^Actions for .*second\.zeff$/ }));
     await see();
     await page.keyboard.press("Escape");
+    await closeFiles(page, press);
     // Back on the screen of projects, the project's row and its menu.
     await press(page.getByRole("button", { name: "All projects" }));
     await see();

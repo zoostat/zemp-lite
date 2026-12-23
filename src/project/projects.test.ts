@@ -50,9 +50,14 @@ describe("a folder", () => {
     expect(await folder.list("")).toEqual([
       { name: "data", kind: "folder", size: 0 },
       { name: "output", kind: "folder", size: 0 },
-      { name: "zeff.toml", kind: "file", size: 1 },
+      { name: "zeff.toml", kind: "file", size: 1, changed: expect.any(Number) },
     ]);
-    expect(await folder.list("data/raw")).toEqual([{ name: "pay.csv", kind: "file", size: 5 }]);
+    // (A file says when it was written, from release 0.4.1, step 6; a folder has no such time.)
+    expect(await folder.list("data/raw")).toEqual([
+      { name: "pay.csv", kind: "file", size: 5, changed: expect.any(Number) },
+    ]);
+    const [written] = await folder.list("data/raw");
+    expect(Math.abs((written?.changed ?? 0) - Date.now())).toBeLessThan(5_000);
     expect(await folder.list("nowhere")).toEqual([]);
     expect(await folder.read("data/raw/pay.csv")).toEqual(bytes("id\n1\n"));
     expect(await folder.read("data/raw")).toBeNull();
@@ -511,11 +516,32 @@ describe("an open project", () => {
         size: 0,
         path: "scripts",
         children: [
-          { name: "extra.zeff", kind: "file", size: 2, path: "scripts/extra.zeff", children: [] },
-          { name: "main.zeff", kind: "file", size: 8, path: "scripts/main.zeff", children: [] },
+          {
+            name: "extra.zeff",
+            kind: "file",
+            size: 2,
+            path: "scripts/extra.zeff",
+            children: [],
+            changed: expect.any(Number),
+          },
+          {
+            name: "main.zeff",
+            kind: "file",
+            size: 8,
+            path: "scripts/main.zeff",
+            children: [],
+            changed: expect.any(Number),
+          },
         ],
       },
-      { name: "zeff.toml", kind: "file", size: 177, path: "zeff.toml", children: [] },
+      {
+        name: "zeff.toml",
+        kind: "file",
+        size: 177,
+        path: "zeff.toml",
+        children: [],
+        changed: expect.any(Number),
+      },
     ]);
     expect((await project.files()).map((file) => file.path)).toEqual([
       "scripts/extra.zeff",

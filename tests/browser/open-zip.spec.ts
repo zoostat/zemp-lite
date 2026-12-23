@@ -6,7 +6,18 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
-import { expect, printed, projectButton, scriptText, test, wholeScript, write } from "./support";
+import {
+  expect,
+  printed,
+  projectButton,
+  scriptText,
+  test,
+  wholeScript,
+  write,
+  filesWindow,
+  openFiles,
+  closeFiles,
+} from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 const folder = mkdtempSync(join(tmpdir(), "zemp-open-zip-"));
@@ -30,21 +41,13 @@ function written(name: string, script: string): string {
 }
 
 const chooser = (page: Page) => page.getByLabel("A project's zip to open");
-const tree = (page: Page) =>
-  page
-    .getByRole("complementary", { name: "Script: the left pane" })
-    .getByRole("region", { name: "Project" });
+const tree = filesWindow;
 
 async function showProject(
   page: Page,
   press: (target: ReturnType<Page["locator"]>) => Promise<void>,
 ) {
-  await press(
-    page
-      .getByRole("toolbar", { name: "Script: its panes and its controls" })
-      .getByRole("button", { name: "Project", exact: true }),
-  );
-  await expect(tree(page)).toBeVisible();
+  await openFiles(page, press);
 }
 
 test("a project exported and opened again from its zip is the same project, under a name of its own", async ({
@@ -88,7 +91,7 @@ test("a project exported and opened again from its zip is the same project, unde
   for (const name of ["instruments.zeff", "plots.zeff", "main.zeff", "pay.csv", "zeff.toml"]) {
     await expect(tree(page).getByRole("listitem").filter({ hasText: name }).last()).toBeVisible();
   }
-  await expect(tree(page).getByRole("button", { name: "data", exact: true })).toBeVisible();
+  await expect(tree(page).getByRole("button", { name: "data empty", exact: true })).toBeVisible();
   // Its manifest names it anew, the comment still in its column, and nothing else is changed.
   await press(tree(page).getByRole("button", { name: "Actions for zeff.toml", exact: true }));
   const [manifest] = await Promise.all([
@@ -101,6 +104,7 @@ test("a project exported and opened again from its zip is the same project, unde
       'zeff = "0.10.0"           # the engine this project runs on, exactly\n' +
       'edition = "preview"       # "2027" from Zeff 1.0.0\n',
   );
+  await closeFiles(page, press);
   // Both projects are listed, and the first is as it was.
   await press(page.getByRole("button", { name: "All projects" }));
   await expect(projectButton(page, "Scratch 2")).toBeVisible();

@@ -3,7 +3,17 @@
 // project's row of the start screen, and for the project open, from ⌘K.
 import { readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
-import { expect, printed, projectButton, scriptText, test, wholeScript, write } from "./support";
+import {
+  expect,
+  printed,
+  projectButton,
+  scriptText,
+  test,
+  wholeScript,
+  write,
+  openFiles,
+  closeFiles,
+} from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 const recent = (page: Page) => page.getByRole("region", { name: "Your projects" });
@@ -72,11 +82,7 @@ test("a project is renamed and duplicated from its row of the start screen, and 
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Returns to schooling");
   await expect.poll(() => scriptText(page)).toBe(script);
   await palette(page, "Place: Script");
-  await press(
-    page
-      .getByRole("toolbar", { name: "Script: its panes and its controls" })
-      .getByRole("button", { name: "Project", exact: true }),
-  );
+  await openFiles(page, press);
   await press(page.getByRole("button", { name: "Actions for zeff.toml", exact: true }));
   const [manifest] = await Promise.all([
     page.waitForEvent("download"),
@@ -89,6 +95,7 @@ test("a project is renamed and duplicated from its row of the start screen, and 
       'edition = "preview"       # "2027" from Zeff 1.0.0\n',
   );
   // Duplicated: a second project, of a name of its own, with all the first holds.
+  await closeFiles(page, press);
   await press(page.getByRole("button", { name: "All projects" }));
   await press(more(page, "Returns to schooling"));
   await press(item(page, "Returns to schooling", "Duplicate"));

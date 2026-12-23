@@ -7,7 +7,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { expect, test } from "./support";
+import { expect, test, openFiles, closeFiles } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 const SET = /^Typst 0\.15\.1 · set in \d+ ms$/;
@@ -22,7 +22,6 @@ type Press = (target: Locator) => Promise<void>;
 const places = (page: Page) => page.getByRole("navigation", { name: "Places" });
 const bar = (page: Page) =>
   page.getByRole("toolbar", { name: "Paper: its panes and its controls" });
-const left = (page: Page) => page.getByRole("complementary", { name: "Paper: the left pane" });
 const foot = (page: Page) => page.getByTestId("paper-typst");
 const sheets = (page: Page) => page.getByTestId("paper-page");
 const writing = (page: Page) => page.getByRole("textbox", { name: "The paper's source" });
@@ -217,40 +216,36 @@ test("a setting the template refuses is marked at its line of the settings file,
   await expect(sheets(page).first()).not.toHaveClass(/stale/);
 });
 
-test("the settings file pressed in a Project pane opens in Paper beside its page; a paper renamed takes it along", async ({
+test("the settings file pressed in the window of the files opens in Paper beside its page; a paper renamed takes it along", async ({
   page,
   press,
 }) => {
   await scratch(page, press);
   await made(page, press, "paper");
-  await press(bar(page).getByRole("button", { name: "Project", exact: true }));
-  const pane = left(page).getByRole("region", { name: "Project" });
+  // (The window closes when a file is opened from it, and is opened again for the next.)
+  const pane = await openFiles(page, press);
   await expect(pane.getByRole("button", { name: /^paper\.typ/ })).toBeVisible();
-  // Pressed in Paper's Project pane: the settings are the source shown.
+  // Pressed there from Paper: the settings are the source shown.
   await press(pane.getByRole("button", { name: /^paper\.yml/ }));
   await expect(settings(page)).toBeVisible();
   await expect(shows(page, "Settings")).toHaveAttribute("aria-pressed", "true");
   // And the paper pressed there: its writing.
+  await openFiles(page, press);
   await press(pane.getByRole("button", { name: /^paper\.typ/ }));
   await expect(writing(page)).toBeVisible();
   await expect(shows(page, "Writing")).toHaveAttribute("aria-pressed", "true");
-  // Pressed in the Script place's Project pane, it is shown in Paper, not in a tab of Script.
+  // Pressed there from the Script place, it is shown in Paper, not in a tab of Script.
   await press(places(page).getByRole("button", { name: "Script" }));
-  const scripts = page.getByRole("toolbar", { name: "Script: its panes and its controls" });
-  await press(scripts.getByRole("button", { name: "Project", exact: true }));
-  await press(
-    page
-      .getByRole("complementary", { name: "Script: the left pane" })
-      .getByRole("region", { name: "Project" })
-      .getByRole("button", { name: /^paper\.yml/ }),
-  );
+  await openFiles(page, press);
+  await press(pane.getByRole("button", { name: /^paper\.yml/ }));
   await expect(places(page).getByRole("button", { name: "Paper" })).toHaveAttribute(
     "aria-current",
     "page",
   );
   await expect(settings(page)).toBeVisible();
-  // The paper renamed in the Project pane: its settings file goes with it, and the paper is
-  // still set by the template (the switch is still there).
+  // The paper renamed in the window: its settings file goes with it, and the paper is still
+  // set by the template (the switch is still there).
+  await openFiles(page, press);
   await press(pane.getByRole("button", { name: "Actions for paper/paper.typ", exact: true }));
   await press(
     page
@@ -263,6 +258,7 @@ test("the settings file pressed in a Project pane opens in Paper beside its page
   await expect(page.getByTestId("paper-path")).toHaveText("paper/wages.typ");
   await expect(pane.getByRole("button", { name: /^wages\.yml/ })).toBeVisible();
   await expect(pane.getByRole("button", { name: /^paper\.yml/ })).toHaveCount(0);
+  await closeFiles(page, press);
   await expect(shows(page, "Settings")).toBeVisible();
   await expect(foot(page)).toHaveText(SET, { timeout: 60_000 });
   await expect(standing(page)).toHaveCount(0);
@@ -272,6 +268,7 @@ test("the settings file pressed in a Project pane opens in Paper beside its page
   const button = bar(page).getByRole("button", { name: "Export PDF" });
   expect((await saved(page, () => press(button))).toString("latin1")).toContain("/Title(Paper)");
   const rename = async (from: string, to: string) => {
+    await openFiles(page, press);
     await press(pane.getByRole("button", { name: `Actions for paper/${from}`, exact: true }));
     await press(
       page
@@ -284,6 +281,7 @@ test("the settings file pressed in a Project pane opens in Paper beside its page
     await expect(
       pane.getByRole("button", { name: new RegExp(`^${to.replace(".", "\\.")}`) }),
     ).toBeVisible();
+    await closeFiles(page, press);
   };
   await rename("wages.yml", "kept aside.yml");
   await expect(shows(page, "Settings")).toHaveCount(0);

@@ -5,7 +5,7 @@
 // count after it where two plots of a run share the text.
 //
 // From release 0.4 the strip holds the plots of each script's latest run in the window,
-// grouped by script in the order of the Project pane (open decision #298, points 1 to 5).
+// grouped by script in the order of the project's tree (open decision #298, points 1 to 5).
 // Until then it held the plots of the last run alone, and a plot's `id` was its name within
 // its script (`bare`): a view file of 0.3.2 holds such names, and they are still known.
 import type { Run } from "../output/run";
@@ -98,7 +98,7 @@ export interface Group {
 }
 
 /**
- * The runs kept in the order of the Project pane: the scripts as the pane lists them, then
+ * The runs kept in the order of the project's tree: the scripts as the tree lists them, then
  * any script a run is kept of that the pane does not list (it has not read the project's
  * folder yet), by path.
  */
@@ -112,7 +112,7 @@ function inOrder(scripts: string[], runs: Record<string, Run>): string[] {
 
 /**
  * The strip (open decision #298, point 1): the plots of each script's latest run, grouped by
- * script in the order of the Project pane. A script that drew no plot, or has not run, has no
+ * script in the order of the project's tree. A script that drew no plot, or has not run, has no
  * group; nor has one whose run is still going, which has drawn nothing yet.
  */
 export function grouped(scripts: string[], runs: Record<string, Run>, order: string[]): Group[] {
@@ -152,7 +152,7 @@ export interface Listed {
 }
 
 /**
- * The lines of the menu: every script of the project in the order of the Project pane, each
+ * The lines of the menu: every script of the project in the order of the project's tree, each
  * with the count of plots of its latest run and the time of that run, or as not run.
  */
 export function listed(scripts: string[], runs: Record<string, Run>): Listed[] {

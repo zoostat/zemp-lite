@@ -151,3 +151,17 @@ Opened on the owner's word, planned (`docs/releases/0.4.md`, 28 steps, 33 with t
 **Step 4 at GitHub.** Its check is red on two tests in WebKit, and its deployment did not run; 1,550 passed. One is the lost press on **Variables** again, in a file step 4 had not reached (`places-lines.spec.ts`): the five remaining files that press it now wait for the frame's size first. The other is the completion list that now and then does not open in WebKit on GitHub's machine, a known issue since 0.3.2 (`docs/decisions.md`, "A completion list that did not open in WebKit is not explained"); nothing is changed for it. Nothing of step 4 is changed.
 
 **Next.** Step 6 `[function]`, a clean top bar, Files under Projects, and the files window (#403, points 1 to 4) — model 2 · high; on model 1 · high by the owner's word of 23 December.
+
+## 23 December 2026: release 0.4.1, step 6, the top bar, Files under Projects, and the files window
+
+**Done.** The top bar holds **Projects ▾**, the project's name, the file open with whether it is saved, the search and **Dark**, in every place. The project's name is a button that opens the window of all its files, and so does ⌘O (Ctrl O) from any place. The window lists the files as a **Tree** or the **Latest first**, each with its size and when it changed, finds a file by a part of its name with the part marked, and is worked by ↑ ↓ ↵ and Escape. Its foot has **New script**, **New folder** and **Add files**. **Projects ▾** begins with **Files**, whose list opens beside the menu (**Find a file**, the tree, **All files**), then the same three, then the items of 0.4. The Project pane and its button are gone from Script and from Paper, with their commands. Each row keeps its ⋯ menu, and nothing of how a file is renamed, moved, copied or deleted is changed. The view file is version 8, and a view kept by 0.4 opens with nothing lost. _Projects, scripts and files_, the page of keys and the page of commands say the new way, and the page's picture is taken again.
+
+**Decided at the step** (`docs/decisions.md`). ⌘O is on no browser's list of keys kept from a page, so the app takes it; that the browser's own dialog stays away is tried by hand at step 22. The names have no "…", by the rule of #263. A project opens with the latest first, as the owner's drawing has it. A file opened closes the window, and the window and the list of commands take each other's place.
+
+**Green.** The routine: 1,117 unit tests; 1,592 browser tests, 1,584 passed and 8 skipped by design, 16 of them new (`tests/browser/files-window.spec.ts`), and 28 older files moved from the pane to the window; the 11 samples identical. The address checks against the built app: 18 of 20, as at 0.4, the first start in 365 ms and 418 ms.
+
+**Shown to the owner.** Forty-eight pictures (light and dark, 1,280 and 1,024 wide), in the handbook folder, `zemp-lite-0.4.1-shown/step-6`.
+
+**Step 5 at GitHub.** Its check and its deployment to the trial address are green.
+
+**Next.** Step 7 `[function]`, the right-click menu, New paper, New text file, and the keys (#394, points 1 to 3, 5 and 9) — model 2 · high; on model 1 · high by the owner's word of 23 December.

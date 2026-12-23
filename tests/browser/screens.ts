@@ -4,7 +4,7 @@
 // (`words.spec.ts`).
 import type { Locator, Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { cursorTo, expect, write, frameShown } from "./support";
+import { cursorTo, expect, write, frameShown, openFiles } from "./support";
 
 export const READY = "engine Zeff 0.10.0 ready";
 export const SIZE = { width: 1200, height: 750 };
@@ -69,10 +69,28 @@ export const SCREENS: Record<string, (page: Page, press: Press) => Promise<void>
   },
   "Script, not run yet": scratch,
   "Script after a run": ran,
-  "Script with the Project pane": async (page, press) => {
+  // (Until 0.4.1 the files were a pane of Script; they are a window and a list of Projects ▾.)
+  "the files' window, as a tree": async (page, press) => {
+    await ran(page, press);
+    await openFiles(page, press, "Tree");
+  },
+  "the files' window, the latest first, with a part of a name typed": async (page, press) => {
+    await ran(page, press);
+    const window = await openFiles(page, press, "Latest first");
+    await window.getByRole("textbox", { name: "Find a file" }).fill("ma");
+    await expect(window.locator("mark")).toHaveText("ma");
+  },
+  "the files' window, a script being named and a file's menu": async (page, press) => {
     await scratch(page, press);
-    await press(bar(page, "Script").getByRole("button", { name: "Project", exact: true }));
-    await expect(page.getByRole("region", { name: "Project" })).toBeVisible();
+    const window = await openFiles(page, press, "Tree");
+    await press(window.getByRole("button", { name: "New script", exact: true }));
+    await expect(window.getByRole("textbox", { name: "The name of the new script" })).toBeVisible();
+  },
+  "Projects ▾ with the list of Files beside it": async (page, press) => {
+    await scratch(page, press);
+    await press(page.getByRole("button", { name: "Projects ▾" }));
+    await press(page.getByRole("menuitem", { name: "Files", exact: true }));
+    await expect(page.getByRole("menu", { name: "Files", exact: true })).toBeVisible();
   },
   "Script with the Outline pane and the outputs folded": async (page, press) => {
     await ran(page, press);

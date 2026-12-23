@@ -38,11 +38,11 @@ test("the top bar is the same in every place, and the code's size, Check and Run
   press,
 }) => {
   await scratch(page, press);
-  const bar = ["Projects ▾", "Commands", "Dark theme"];
-  // Script: the three panes' words; then Fold all, Unfold all, the export, the size, Check, Run.
+  // (The project's name is a button from release 0.4.1, step 6: it opens all its files.)
+  const bar = ["Projects ▾", "Scratch", "Commands", "Dark theme"];
+  // Script: the two panes' words; then Fold all, Unfold all, the export, the size, Check, Run.
   expect(await controls(top(page))).toEqual(bar);
   expect(await controls(row(page, "Script"))).toEqual([
-    "Project",
     "Outline",
     "Notes",
     "Fold all",
@@ -195,15 +195,14 @@ test("the Tab key goes through Script's row in the order it is read, and on into
       const at = document.activeElement;
       return (at?.getAttribute("aria-label") ?? at?.textContent ?? "").trim();
     });
-  await row(page, "Script").getByRole("button", { name: "Project", exact: true }).focus();
+  await row(page, "Script").getByRole("button", { name: "Outline", exact: true }).focus();
   const met = [await focused()];
   // Unfold all is not a stop before a run (there is nothing to unfold), nor the size's ends.
-  for (let step = 0; step < 8; step += 1) {
+  for (let step = 0; step < 7; step += 1) {
     await page.keyboard.press(tab);
     met.push(await focused());
   }
   expect(met).toEqual([
-    "Project",
     "Outline",
     "Notes",
     "Fold all",

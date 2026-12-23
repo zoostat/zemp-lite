@@ -693,11 +693,11 @@ test("the engine prints at the width of the place, and again at a new width when
   await expect.poll(longest).toBeLessThanOrEqual(wide);
   const before = await printed(page);
   const longestBefore = await longest();
-  // A narrower place, the Project pane opened beside the script at a tablet's width (open
+  // A narrower place, the Outline pane opened beside the script at a tablet's width (open
   // decision #243), too narrow for the widest table as it stands: the prints are laid out
   // afresh, the run keeping its number. (The width passes through others as the pane
   // opens, so the test waits for one that the old print does not fit.)
-  await press(page.getByRole("button", { name: "Project", exact: true }));
+  await press(page.getByRole("button", { name: "Outline", exact: true }));
   await expect.poll(width).toBeLessThan(longestBefore);
   const narrow = await width();
   await expect.poll(longest).toBeLessThanOrEqual(narrow);
@@ -735,9 +735,9 @@ test("a print is made again at another width by the engine, and the script is no
   await expect.poll(longest).toBeLessThanOrEqual(wide);
   const atWide = await printed(page);
   const longestWide = await longest();
-  // Narrower than the widest table as it stands, the Project pane opened beside the script:
+  // Narrower than the widest table as it stands, the Outline pane opened beside the script:
   // the tables wrap, and nothing is run.
-  await press(page.getByRole("button", { name: "Project", exact: true }));
+  await press(page.getByRole("button", { name: "Outline", exact: true }));
   await expect.poll(width).toBeLessThan(longestWide);
   const narrow = await width();
   await expect.poll(longest).toBeLessThanOrEqual(narrow);
@@ -762,7 +762,7 @@ test("a print is made again at another width by the engine, and the script is no
     expect(copied.startsWith("wages · 18,412 rows × 11 variables")).toBe(true);
   }
   // Wide again, the pane closed: the prints are what they were at that width, to the character.
-  await press(page.getByRole("button", { name: "Project", exact: true }));
+  await press(page.getByRole("button", { name: "Outline", exact: true }));
   await expect.poll(width).toBe(wide);
   await expect.poll(() => printed(page)).toBe(atWide);
   expect(await runs()).toBe(1);
@@ -773,7 +773,7 @@ test("a print is made again at another width by the engine, and the script is no
   await page.keyboard.press("ControlOrMeta+Enter");
   await expect(page.getByTestId("foot-run")).toHaveText(/^Run 2 · /);
   const after = await runs();
-  await press(page.getByRole("button", { name: "Project", exact: true }));
+  await press(page.getByRole("button", { name: "Outline", exact: true }));
   await expect.poll(width).toBe(narrow);
   await expect.poll(longest).toBeLessThanOrEqual(narrow);
   await expect.poll(runs).toBeGreaterThan(after);

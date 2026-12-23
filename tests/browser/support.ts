@@ -855,9 +855,50 @@ export async function exportScriptAs(
   await press(page.getByRole("menu", { name: "Export" }).getByRole("menuitem", { name: item }));
 }
 
+/** The window of all the project's files (release 0.4.1, step 6; open decision #403). */
+export const filesWindow = (page: Page): Locator =>
+  page.getByRole("dialog", { name: /^All the files of / });
+
+/**
+ * Open the window of all the project's files, as a reader would, by the project's name in the
+ * top bar, and list the files as asked: the tree of their folders unless the latest is asked
+ * for first. Where the window is open already it is left open. Gives the window.
+ *
+ * Until 0.4.1 the files were the Project pane of Script and of Paper, which stayed open beside
+ * the script; the window closes when a file is opened from it, so a test that opens one file
+ * and then another opens the window again.
+ */
+export async function openFiles(
+  page: Page,
+  press: (target: Locator) => Promise<void>,
+  view: "Tree" | "Latest first" = "Tree",
+): Promise<Locator> {
+  const window = filesWindow(page);
+  if (!(await window.isVisible())) {
+    await press(page.getByRole("heading", { level: 1 }).getByRole("button"));
+  }
+  await expect(window).toBeVisible();
+  const button = window.getByRole("button", { name: view, exact: true });
+  if ((await button.getAttribute("aria-pressed")) !== "true") await press(button);
+  await expect(button).toHaveAttribute("aria-pressed", "true");
+  return window;
+}
+
+/** Close that window, if it is open, by its own button. */
+export async function closeFiles(
+  page: Page,
+  press: (target: Locator) => Promise<void>,
+): Promise<void> {
+  const window = filesWindow(page);
+  if (await window.isVisible()) {
+    await press(window.getByRole("button", { name: "Close", exact: true }));
+  }
+  await expect(window).toHaveCount(0);
+}
+
 /**
  * Take away the settings file of a paper made in the Paper place (release 0.4, step 20), by
- * the Project pane, as a reader would. The paper is then set as it is written, by no
+ * the window of all the files, as a reader would. The paper is then set as it is written, by no
  * template: what a paper made before 0.4 is, and one brought from elsewhere. The tests of
  * what Typst does with a paper's own text are of such a paper.
  */
@@ -869,12 +910,7 @@ export async function asWritten(
   const settings = `paper/${name}.yml`;
   const bar = page.getByRole("toolbar", { name: "Paper: its panes and its controls" });
   await expect(bar.getByRole("button", { name: "Settings", exact: true })).toBeVisible();
-  const project = bar.getByRole("button", { name: "Project", exact: true });
-  const shown = (await project.getAttribute("aria-pressed")) === "true";
-  if (!shown) await press(project);
-  const pane = page
-    .getByRole("complementary", { name: "Paper: the left pane" })
-    .getByRole("region", { name: "Project" });
+  const pane = await openFiles(page, press);
   await press(pane.getByRole("button", { name: `Actions for ${settings}`, exact: true }));
   await press(
     page
@@ -886,7 +922,7 @@ export async function asWritten(
       .getByRole("group", { name: `Delete ${name}.yml?` })
       .getByRole("button", { name: "Delete" }),
   );
+  await closeFiles(page, press);
   // With no settings file the place offers neither its writing nor its settings to choose.
   await expect(bar.getByRole("button", { name: "Settings", exact: true })).toHaveCount(0);
-  if (!shown) await press(project);
 }

@@ -9,6 +9,7 @@ The sign ⌃ is the Control key itself, on every computer.
 - <kbd>⌘K</kbd>: the list of commands.
 - <kbd>⌘1</kbd> to <kbd>⌘5</kbd>: the places, in the order of the icons down the left: Script, Data, Plots, Paper, Help. A browser has the same keys for its own tabs, and may keep them. Each place is in the list of commands too.
 - <kbd>⌘↵</kbd>: run. Outside the script it runs the whole script. With the cursor in the script it runs the statement at the cursor.
+- <kbd>⌘O</kbd>: open the window of all the project's files. Pressed again, it closes the window. A press on the project's name, in the bar at the top, opens it too.
 - <kbd>⇧⌘E</kbd>: export the project as a zip. Edge, and Firefox on Windows and Linux, keep these keys for a thing of their own: there the app does not take them, and `Project: export` in the list of commands does the same.
 - <kbd>⌃`</kbd>: put the cursor in the console line, at the foot of the window.
 - <kbd>⌘,</kbd>: open Settings, as the gear at the foot of the icons down the left does. A browser may keep these keys for its own settings. The gear and the list of commands remain.

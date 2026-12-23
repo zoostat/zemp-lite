@@ -12,6 +12,9 @@ import {
   useExample,
   write,
   frameShown,
+  filesWindow,
+  openFiles,
+  closeFiles,
 } from "./support";
 
 test.use({ keptProfile: true });
@@ -84,27 +87,26 @@ test("the Scratch project keeps what the user wrote in it", async ({ page, press
   await expect.poll(() => scriptText(page)).toBe("print(1)\n");
 });
 
-test("the file shown and a folder folded in the Project pane are kept with the project, and come back after a reload", async ({
+test("the file shown, a folder folded in the files' window and the way the window lists the files are kept with the project, and come back after a reload", async ({
   page,
   press,
 }) => {
   await page.goto("/");
   await press(page.getByRole("button", { name: /^Scratch project/ }));
   await expect(page.getByRole("status")).toHaveText(READY);
-  // Another file of the project shown in the Script place, and a folder of the tree folded.
-  await press(
-    page
-      .getByRole("toolbar", { name: "Script: its panes and its controls" })
-      .getByRole("button", { name: "Project", exact: true }),
-  );
-  const tree = page
-    .getByRole("complementary", { name: "Script: the left pane" })
-    .getByRole("region", { name: "Project" });
-  await press(tree.getByRole("button", { name: /^zeff\.toml/ }));
-  await expect.poll(() => scriptText(page)).toMatch(/^\[project\]\nname = "Scratch"/);
-  const data = tree.getByRole("button", { name: "data", exact: true });
+  // The window of all the files lists the latest first in a project not opened before. Shown
+  // as a tree, a folder of it folded, and another file of the project shown in Script.
+  const name = page.getByRole("heading", { level: 1 }).getByRole("button");
+  const tree = filesWindow(page);
+  const asTree = tree.getByRole("button", { name: "Tree", exact: true });
+  await press(name);
+  await expect(asTree).toHaveAttribute("aria-pressed", "false");
+  await press(asTree);
+  const data = tree.getByRole("button", { name: "data empty", exact: true });
   await press(data);
   await expect(data).toHaveAttribute("aria-expanded", "false");
+  await press(tree.getByRole("button", { name: /^zeff\.toml/ }));
+  await expect.poll(() => scriptText(page)).toMatch(/^\[project\]\nname = "Scratch"/);
   // The view state is written a moment after the last change.
   await page.waitForTimeout(1500);
 
@@ -113,8 +115,12 @@ test("the file shown and a folder folded in the Project pane are kept with the p
   // The file that was shown is the one shown, and the one marked in the tree.
   await expect(page.locator("header.top")).toContainText("/ zeff.toml · saved");
   await expect.poll(() => scriptText(page)).toMatch(/^\[project\]\nname = "Scratch"/);
-  await expect(tree.getByRole("button", { name: /^zeff\.toml/ })).toHaveClass(/\bon\b/);
-  await expect(tree.getByRole("button", { name: /^main\.zeff/ })).not.toHaveClass(/\bon\b/);
+  // The window is closed, as a page loaded opens; opened, it is the tree, as it was left.
+  await expect(tree).toHaveCount(0);
+  await press(name);
+  await expect(asTree).toHaveAttribute("aria-pressed", "true");
+  await expect(tree.getByRole("button", { name: /^zeff\.toml/ })).toHaveAttribute("data-on", "");
+  await expect(tree.getByRole("button", { name: /^main\.zeff/ })).not.toHaveAttribute("data-on");
   await expect(data).toHaveAttribute("aria-expanded", "false");
   // The view state is the interface's own: it is in the project, and the engine is not given it.
   await press(tree.getByRole("button", { name: /^main\.zeff/ }));
@@ -125,7 +131,7 @@ test("the file shown and a folder folded in the Project pane are kept with the p
   await expect(page.getByRole("status")).toHaveText("done");
 });
 
-test("which panes are open is each project's own: a new project opens with Project closed and Notes open", async ({
+test("which panes are open is each project's own: a new project opens with Outline closed and Notes open", async ({
   page,
   press,
 }) => {
@@ -133,7 +139,7 @@ test("which panes are open is each project's own: a new project opens with Proje
   await press(page.getByRole("button", { name: /^Scratch project/ }));
   await expect(page.getByRole("status")).toHaveText(READY);
   const bar = page.getByRole("toolbar", { name: "Script: its panes and its controls" });
-  const project = bar.getByRole("button", { name: "Project", exact: true });
+  const project = bar.getByRole("button", { name: "Outline", exact: true });
   const notes = bar.getByRole("button", { name: "Notes", exact: true });
   const left = page.getByRole("complementary", { name: "Script: the left pane" });
   await press(project);
@@ -157,7 +163,7 @@ test("which panes are open is each project's own: a new project opens with Proje
   await expect(page.getByRole("status")).toHaveText(READY);
   await expect(project).toHaveAttribute("aria-pressed", "true");
   await expect(notes).toHaveAttribute("aria-pressed", "false");
-  await expect(left.getByRole("region", { name: "Project" })).toBeVisible();
+  await expect(left.getByRole("region", { name: "Outline" })).toBeVisible();
 });
 
 test("what is unfolded, and whether the notes are shown, are kept with the project", async ({
@@ -208,9 +214,9 @@ test("which panes of a place are open, and the left pane's width, are kept with 
   await press(page.getByRole("button", { name: /^Scratch project/ }));
   await expect(page.getByRole("status")).toHaveText(READY);
   const bar = page.getByRole("toolbar", { name: "Script: its panes and its controls" });
-  const project = bar.getByRole("button", { name: "Project", exact: true });
+  const project = bar.getByRole("button", { name: "Outline", exact: true });
   const notes = bar.getByRole("button", { name: "Notes", exact: true });
-  // A project opens with Project closed and Notes open (open decision #203).
+  // A project opens with Outline closed and Notes open (open decision #203).
   await expect(project).toHaveAttribute("aria-pressed", "false");
   await expect(notes).toHaveAttribute("aria-pressed", "true");
   await press(project);
@@ -226,7 +232,7 @@ test("which panes of a place are open, and the left pane's width, are kept with 
   await expect(notes).toHaveAttribute("aria-pressed", "false");
   await expect(
     page.getByRole("complementary", { name: "Script: the left pane" }).getByRole("region", {
-      name: "Project",
+      name: "Outline",
     }),
   ).toBeVisible();
   await expect(edge).toHaveAttribute("aria-valuenow", "284");
@@ -459,7 +465,7 @@ test("a suggested kind put off by Not now is kept with the project: after a relo
   await expect.poll(() => scriptText(page)).toBe(script);
 });
 
-test("what a run writes is brought into the project: in the Project pane, in the browser's storage, and there after a reload", async ({
+test("what a run writes is brought into the project: in the window of its files, in the browser's storage, and there after a reload", async ({
   page,
   press,
 }) => {
@@ -491,15 +497,8 @@ test("what a run writes is brought into the project: in the Project pane, in the
   await write(page, script("[120, 80]"));
   await press(page.getByRole("button", { name: "Run", exact: true }));
   await expect(page.getByRole("status")).toHaveText("done");
-  // Both files stand under `output/` in the Project pane, each with its size.
-  await press(
-    page
-      .getByRole("toolbar", { name: "Script: its panes and its controls" })
-      .getByRole("button", { name: "Project", exact: true }),
-  );
-  const tree = page
-    .getByRole("complementary", { name: "Script: the left pane" })
-    .getByRole("region", { name: "Project" });
+  // Both files stand under `output/` in the window of the project's files, each with its size.
+  const tree = await openFiles(page, press);
   await expect(tree.getByRole("button", { name: "output", exact: true })).toBeVisible();
   await expect(tree.getByRole("listitem").filter({ hasText: "figure.svg" }).last()).toContainText(
     /\d (B|kB)/,
@@ -507,6 +506,7 @@ test("what a run writes is brought into the project: in the Project pane, in the
   await expect(tree.getByRole("listitem").filter({ hasText: "pay.csv" }).last()).toContainText(
     /\d (B|kB)/,
   );
+  await closeFiles(page, press);
   // In the browser's storage each is what the engine wrote: the figure at 120 by 80 mm, which
   // is 340.157 by 226.772 points, and the frame as CSV.
   const figure = (await stored("output/figure.svg")) ?? "";
@@ -530,6 +530,7 @@ test("what a run writes is brought into the project: in the Project pane, in the
   // After the page is loaded again the files are still the project's.
   await page.reload();
   await expect(page.getByRole("status")).toHaveText(READY);
+  await openFiles(page, press);
   await expect(tree.getByRole("listitem").filter({ hasText: "figure.svg" }).last()).toBeVisible();
   await expect(
     tree.getByRole("listitem").filter({ hasText: "from-the-console.csv" }).last(),
@@ -552,7 +553,7 @@ test("a change of the view is kept though others follow it at once, and the page
   await press(page.getByRole("button", { name: "Create" }));
   await expect(page.getByRole("status")).toHaveText(READY);
   const bar = page.getByRole("toolbar", { name: "Script: its panes and its controls" });
-  const project = bar.getByRole("button", { name: "Project", exact: true });
+  const project = bar.getByRole("button", { name: "Outline", exact: true });
   await expect(project).toHaveAttribute("aria-pressed", "false");
   await press(project);
   // A second of changes, each well within a fifth of a second of the one before: the pane's
@@ -568,7 +569,7 @@ test("a change of the view is kept though others follow it at once, and the page
   await expect(project).toHaveAttribute("aria-pressed", "true");
   await expect(
     page.getByRole("complementary", { name: "Script: the left pane" }).getByRole("region", {
-      name: "Project",
+      name: "Outline",
     }),
   ).toBeVisible();
 });
@@ -588,7 +589,7 @@ test("a change of the view made as the page is left is kept: the page loaded aga
   await expect(page.getByRole("status")).toHaveText(READY);
   const bar = page.getByRole("toolbar", { name: "Script: its panes and its controls" });
   const notes = bar.getByRole("button", { name: "Notes", exact: true });
-  const project = bar.getByRole("button", { name: "Project", exact: true });
+  const project = bar.getByRole("button", { name: "Outline", exact: true });
   await expect(notes).toHaveAttribute("aria-pressed", "true");
   // Closed, and the page loaded again in the same breath: closed.
   await press(notes);
@@ -617,7 +618,7 @@ test("a change of the view made as the page is left is kept: the page loaded aga
           const text = await (await (await folder.getFileHandle("views.json")).getFile()).text();
           const script = (JSON.parse(text) as { panes: { script: Record<string, boolean> } }).panes
             .script;
-          return `${script["notes"]} ${script["project"]}`;
+          return `${script["notes"]} ${script["outline"]}`;
         } catch {
           return "not written";
         }
@@ -775,7 +776,7 @@ test("a paper is saved as it is typed and found again: after Close, and after th
   const bar = page.getByRole("toolbar", { name: "Paper: its panes and its controls" });
   const project = page
     .getByRole("complementary", { name: "Paper: the left pane" })
-    .getByRole("region", { name: "Project" });
+    .getByRole("region", { name: "Outline" });
   const none = page.getByRole("region", { name: "No paper is open" });
   const source = page.getByRole("textbox", { name: "The paper's source" });
   const thePage = page.getByRole("region", { name: "The page" });
@@ -800,9 +801,9 @@ test("a paper is saved as it is typed and found again: after Close, and after th
   await expect(page.locator("header .file")).toHaveCount(0);
   await press(none.getByRole("button", { name: "paper/paper.typ" }));
   await expect.poll(sourceText).toContain("The mean wage was 27.37.");
-  // The panes as the reader leaves them, and the size of the page: Project open, the page
+  // The panes as the reader leaves them, and the size of the page: Outline open, the page
   // a size larger and then closed.
-  await press(bar.getByRole("button", { name: "Project", exact: true }));
+  await press(bar.getByRole("button", { name: "Outline", exact: true }));
   await expect(page.getByTestId("paper-typst")).toHaveText(/set in \d+ ms$/, { timeout: 60_000 });
   await press(thePage.getByRole("button", { name: "Larger page" }));
   const size = await page.getByTestId("paper-size").textContent();
@@ -821,7 +822,7 @@ test("a paper is saved as it is typed and found again: after Close, and after th
   await expect(page.getByTestId("paper-path")).toHaveText("paper/paper.typ");
   await expect.poll(sourceText).toContain("The mean wage was 27.37.");
   await expect(thePage).toHaveCount(0);
-  await expect(project.getByRole("button", { name: /^paper\.typ/ })).toHaveClass(/\bon\b/);
+  await expect(project).toBeVisible();
   // The page's pane opened again: Typst is fetched for this visit, as for the first, and the
   // page is drawn at the size it was left at.
   await press(bar.getByRole("button", { name: "Page", exact: true }));

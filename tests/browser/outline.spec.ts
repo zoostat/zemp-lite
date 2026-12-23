@@ -2,7 +2,7 @@
 // read from the comments `// # Title` and `// ## Title`, each going to its line, the one the
 // cursor is in marked, and each run with what its statements need.
 import type { Page } from "@playwright/test";
-import { cursorTo, editor, expect, scriptText, test, write } from "./support";
+import { cursorTo, editor, expect, scriptText, test, write, openFiles } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 
@@ -46,11 +46,12 @@ test("the Outline, closed at first, lists the sections of each example with thei
     /^Figure\s*21$/,
   ]);
   await expect(entries.first()).toHaveAttribute("title", "Go to line 4");
-  // The showcase of plots, opened from Project, which stands over the Outline.
-  await press(bar(page).getByRole("button", { name: "Project", exact: true }));
-  const left = page.getByRole("complementary", { name: "Script: the left pane" });
-  await expect(left.getByRole("region")).toHaveCount(2);
-  await press(left.getByRole("button", { name: /^plots\.zeff/ }));
+  // The showcase of plots, opened from the window of the project's files. The Outline is the
+  // one pane at the script's left.
+  await expect(
+    page.getByRole("complementary", { name: "Script: the left pane" }).getByRole("region"),
+  ).toHaveCount(1);
+  await press((await openFiles(page, press)).getByRole("button", { name: /^plots\.zeff/ }));
   await expect(entries).toHaveText([
     /^Data\s*5$/,
     /^Basic: one line, one plot\s*12$/,
@@ -60,7 +61,7 @@ test("the Outline, closed at first, lists the sections of each example with thei
   ]);
   // The engine's own sample is written in numbered paragraphs, not sections: the pane says
   // how a section is written.
-  await press(left.getByRole("button", { name: /^instruments\.zeff/ }));
+  await press((await openFiles(page, press)).getByRole("button", { name: /^instruments\.zeff/ }));
   await expect(entries).toHaveCount(0);
   await expect(outline(page)).toContainText("This script has no sections.");
   await expect(outline(page)).toContainText("// # Title");

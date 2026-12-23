@@ -10,6 +10,12 @@ export interface Entry {
   name: string;
   kind: "file" | "folder";
   size: number;
+  /**
+   * When a file was last written, in milliseconds since 1970, where the folder says it (release
+   * 0.4.1, step 6: the window of all a project's files says when each changed). A folder
+   * itself has none.
+   */
+  changed?: number;
 }
 
 export interface Folder {
@@ -56,6 +62,8 @@ type Node = Uint8Array | Map<string, Node>;
 /** A folder in memory. */
 export class MemoryFolder implements Folder {
   readonly #root = new Map<string, Node>();
+  /** When each file's bytes were written. */
+  readonly #written = new WeakMap<Uint8Array, number>();
 
   #folder(at: string[], make: boolean): Map<string, Node> | null {
     let here = this.#root;
@@ -79,7 +87,12 @@ export class MemoryFolder implements Folder {
       entries.push(
         node instanceof Map
           ? { name, kind: "folder", size: 0 }
-          : { name, kind: "file", size: node.byteLength },
+          : {
+              name,
+              kind: "file",
+              size: node.byteLength,
+              changed: this.#written.get(node) ?? 0,
+            },
       );
     }
     return Promise.resolve(entries.sort(byName));
@@ -109,7 +122,9 @@ export class MemoryFolder implements Folder {
     if (name === undefined || folder === null || folder.get(name) instanceof Map) {
       return Promise.reject(new BadPath(path));
     }
-    folder.set(name, bytes.slice());
+    const kept = bytes.slice();
+    this.#written.set(kept, Date.now());
+    folder.set(name, kept);
     return Promise.resolve();
   }
 
@@ -209,7 +224,7 @@ export class OpfsFolder implements Folder {
           // over, where an error here would fail whatever was reading the project.
           try {
             const file = await (handle as FileSystemFileHandle).getFile();
-            entries.push({ name, kind: "file", size: file.size });
+            entries.push({ name, kind: "file", size: file.size, changed: file.lastModified });
           } catch {
             // Gone since it was listed.
           }

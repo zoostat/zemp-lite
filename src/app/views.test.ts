@@ -23,10 +23,10 @@ describe("the view state of a project", () => {
     const state = usual();
     state.script = { unfolded: { "scripts/main.zeff": [8, 13] } };
     state.panes = {
-      script: { project: true, outline: true, notes: false },
+      script: { outline: true, notes: false },
       data: { variables: true },
       plots: { about: false },
-      paper: { project: true, outline: true, page: false },
+      paper: { outline: true, page: false },
       help: { topics: false },
     };
     state.paper = {
@@ -148,10 +148,10 @@ describe("the view state of a project", () => {
 
   it("opens each place with the panes of open decision #203", () => {
     expect(usual().panes).toEqual({
-      script: { project: false, outline: false, notes: true },
+      script: { outline: false, notes: true },
       data: { variables: false },
       plots: { about: true },
-      paper: { project: false, outline: false, page: true },
+      paper: { outline: false, page: true },
       help: { topics: true },
     });
     expect(usual().right).toEqual({ width: 310 });
@@ -162,7 +162,7 @@ describe("the view state of a project", () => {
       JSON.stringify({
         version: 3,
         panes: {
-          script: { project: true, notes: "no", unknown: true },
+          script: { outline: true, notes: "no", unknown: true },
           data: "all",
           plots: { about: false },
           later: { pane: true },
@@ -171,10 +171,10 @@ describe("the view state of a project", () => {
       }),
     );
     expect(read.panes).toEqual({
-      script: { project: true, outline: false, notes: true },
+      script: { outline: true, notes: true },
       data: { variables: false },
       plots: { about: false },
-      paper: { project: false, outline: false, page: true },
+      paper: { outline: false, page: true },
       help: { topics: true },
     });
     expect(read.right).toEqual({ width: 560 });
@@ -189,7 +189,7 @@ describe("the view state of a project", () => {
         plots: { list: false },
       }),
     );
-    expect(read.panes.script).toEqual({ project: false, outline: false, notes: false });
+    expect(read.panes.script).toEqual({ outline: false, notes: false });
     // (Until 0.3.1 the list of frames was a pane, and a file of version 2 said whether it was
     // open; the frames are a menu now, open decision #245, and that word is passed over.)
     expect(read.panes.data).toEqual({ variables: false });
@@ -271,10 +271,81 @@ describe("the view state of a project", () => {
     expect(readViews(JSON.stringify({ help: "all" })).help).toEqual({ topics: {} });
   });
 
+  it("opens a view file of 0.4 with nothing lost: the Project pane it names is passed over, the rest kept", () => {
+    // (Release 0.4.1, step 6; open decision #403: the files are a window, and no pane.)
+    const kept = {
+      version: 7,
+      panes: {
+        script: { project: true, outline: true, notes: false },
+        data: { variables: true },
+        plots: { about: false },
+        paper: { project: true, outline: false, page: false },
+        help: { topics: false },
+      },
+      right: { width: 400 },
+      left: { width: 312 },
+      script: { unfolded: { "scripts/main.zeff": [8, 13] } },
+      data: {
+        frame: "scripts/main.zeff\nwages",
+        variable: "wage",
+        hidden: { "scripts/main.zeff\nwages": ["firm"] },
+        frozen: { "scripts/main.zeff\nwages": ["educ"] },
+        shown: {},
+        putOff: {},
+      },
+      help: { topics: { codes: true } },
+      paper: { open: "paper/paper.typ", share: 0.6, size: 125, settings: true, references: false },
+      tabs: ["file:scripts/main.zeff", "file:scripts/second.zeff", "view:paper"],
+      active: "file:scripts/second.zeff",
+      folded: ["data", "output"],
+      plots: {
+        order: ["a"],
+        pinned: ["a"],
+        shown: "a",
+        script: "scripts/main.zeff",
+        page: "slide",
+      },
+    };
+    const read = readViews(JSON.stringify(kept));
+    const rest: Record<string, unknown> = { ...kept };
+    delete rest["panes"];
+    delete rest["version"];
+    expect(read).toMatchObject(rest);
+    expect(read.panes).toEqual({
+      script: { outline: true, notes: false },
+      data: { variables: true },
+      plots: { about: false },
+      paper: { outline: false, page: false },
+      help: { topics: false },
+    });
+    // The window lists the files as it does where nothing is said: the one changed last first.
+    expect(read.files).toBe("latest");
+    // Written again, the file is of this version and says nothing of the pane.
+    const written = JSON.parse(writeViews(read)) as {
+      version: number;
+      panes: { script: object; paper: object };
+    };
+    expect(written.version).toBe(8);
+    expect(written.panes.script).not.toHaveProperty("project");
+    expect(written.panes.paper).not.toHaveProperty("project");
+    expect(Object.keys(read.others)).toEqual([]);
+  });
+
+  it("keeps how the window of all the files lists them, and passes over what is neither way", () => {
+    expect(usual().files).toBe("latest");
+    expect(readViews(JSON.stringify({ version: 8, files: "tree" })).files).toBe("tree");
+    expect(readViews(JSON.stringify({ version: 8, files: "latest" })).files).toBe("latest");
+    expect(readViews(JSON.stringify({ version: 8, files: "size" })).files).toBe("latest");
+    expect(readViews(JSON.stringify({ version: 8, files: ["tree"] })).files).toBe("latest");
+    const state = usual();
+    state.files = "tree";
+    expect(readViews(writeViews(state)).files).toBe("tree");
+  });
+
   it("writes its version, and keeps what a later build wrote that this one does not know", () => {
-    const read = readViews(JSON.stringify({ version: 8, report: { file: "p.zmd" } }));
+    const read = readViews(JSON.stringify({ version: 9, report: { file: "p.zmd" } }));
     const written = JSON.parse(writeViews(read)) as Record<string, unknown>;
-    expect(written["version"]).toBe(7);
+    expect(written["version"]).toBe(8);
     expect(written["report"]).toEqual({ file: "p.zmd" });
     expect(Object.keys(written)).not.toContain("others");
   });
@@ -288,20 +359,20 @@ describe("the view state of a project", () => {
         panes: {
           data: { frames: false, variables: true },
           plots: { list: false, about: false },
-          script: { project: true },
+          script: { outline: true },
         },
         data: { frame: "w2010", variable: "wage", hidden: { w2010: ["firm"] } },
       }),
     );
     expect(read.panes.data).toEqual({ variables: true });
     expect(read.panes.plots).toEqual({ about: false });
-    expect(read.panes.script.project).toBe(true);
+    expect(read.panes.script.outline).toBe(true);
     expect(read.data.frame).toBe("w2010");
     expect(read.data.variable).toBe("wage");
     expect(read.data.hidden).toEqual({ w2010: ["firm"] });
     expect(read.data.putOff).toEqual({});
     expect(JSON.parse(writeViews(read))).toMatchObject({
-      version: 7,
+      version: 8,
       panes: { data: { variables: true } },
     });
     expect(
@@ -317,15 +388,15 @@ describe("the view state of a project", () => {
       settings: false,
       references: false,
     });
-    expect(usual().panes.paper).toEqual({ project: false, outline: false, page: true });
+    expect(usual().panes.paper).toEqual({ outline: false, page: true });
     const read = readViews(
       JSON.stringify({
         version: 5,
-        panes: { paper: { project: true, page: false, later: true } },
+        panes: { paper: { outline: true, page: false, later: true } },
         paper: { open: "paper/returns.typ", share: 0.9, size: 150, later: 1 },
       }),
     );
-    expect(read.panes.paper).toEqual({ project: true, outline: false, page: false });
+    expect(read.panes.paper).toEqual({ outline: true, page: false });
     expect(read.paper).toEqual({
       open: "paper/returns.typ",
       share: 0.75,

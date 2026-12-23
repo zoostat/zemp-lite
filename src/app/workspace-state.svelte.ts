@@ -181,6 +181,7 @@ import {
   type PlaceName,
   type ViewState,
 } from "./views";
+import type { FilesView } from "./all-files";
 import type { Section } from "../editor/sections";
 import { exportFolder, exportProject } from "../project/export";
 import { own, placeOf } from "../project/files";
@@ -1165,6 +1166,30 @@ export class Workspace {
     this.#keep();
   }
 
+  /**
+   * Whether the window of all the project's files is open (release 0.4.1, step 6; open
+   * decision #403, point 3): by ⌘O, by the project's name in the top bar, from **Files ▸** of
+   * **Projects ▾**, and by the commands that name, rename, move or delete a file.
+   */
+  filesOpen = $state(false);
+
+  openFiles(): void {
+    this.filesOpen = true;
+  }
+
+  /** Close that window; a question asked in one of its rows is given up with it. */
+  closeFiles(): void {
+    this.filesOpen = false;
+    this.asking = null;
+    this.making = null;
+  }
+
+  /** How that window lists the files, kept with the project. */
+  setFilesView(view: FilesView): void {
+    this.views.files = view;
+    this.#keep();
+  }
+
   toggleFolder(path: string): void {
     this.views.folded = this.views.folded.includes(path)
       ? this.views.folded.filter((one) => one !== path)
@@ -1177,6 +1202,8 @@ export class Workspace {
    * the Script place; a paper in the Paper place, which has one paper open at a time.
    */
   async open(path: string): Promise<void> {
+    // A file opened is shown in its place: the window of all the files, if it is open, closes.
+    this.closeFiles();
     if (isPaper(path)) {
       this.views.paper = { ...this.views.paper, open: path, settings: false, references: false };
       Object.assign(this.views, withTab(this.views, PAPER));
@@ -2948,7 +2975,7 @@ export class Workspace {
 
   // The plot viewer: what it shows is view state, kept with the project.
 
-  /** The scripts of the project in the order of the Project pane. */
+  /** The scripts of the project in the order of the project's tree. */
   get scripts(): string[] {
     const paths: string[] = [];
     const walk = (nodes: TreeNode[]) => {
@@ -3098,7 +3125,7 @@ export class Workspace {
     this.#keep();
   }
 
-  /** The frames of every script's latest run, grouped by script in the Project pane's order. */
+  /** The frames of every script's latest run, grouped by script in the order of the project's tree. */
   get frameGroups(): FrameGroup[] {
     return frameGroups(this.scripts, this.framesBy);
   }
@@ -4164,14 +4191,14 @@ export class Workspace {
   }
 
   /**
-   * A file or a folder the reader is renaming, moving or deleting from the Project pane, in
-   * the row where it stands; `null` where none is. ⌘K sets it too, for the file shown.
+   * A file or a folder the reader is renaming, moving or deleting in the window of all the
+   * files, in the row where it stands; `null` where none is. ⌘K sets it too, for the file shown.
    */
   asking = $state<{ kind: "rename" | "move" | "delete"; path: string } | null>(null);
 
   /**
-   * A script or a folder the reader is naming, in the row of the Project pane where it will
-   * stand; `null` where none is. The pane's menus set it, and ⌘K.
+   * A script or a folder the reader is naming, in the row of the window of all the files
+   * where it will stand; `null` where none is. The window's menus set it, **Projects ▾**, and ⌘K.
    */
   making = $state<{ kind: "script" | "folder"; parent: string } | null>(null);
 

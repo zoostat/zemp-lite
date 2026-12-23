@@ -5,7 +5,7 @@
 // `paper`; a paper saved as it is typed and found again; and Typst fetched the first time a
 // paper is opened, with its size said and how far the fetching has gone.
 import type { Locator, Page } from "@playwright/test";
-import { expect, faintText, scriptText, smallestText, test } from "./support";
+import { expect, faintText, scriptText, smallestText, test, openFiles } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 /** What the page's pane says at its foot once Typst is here and has set the paper. */
@@ -88,16 +88,16 @@ test.describe("in a browser saving data", () => {
     await expect(none(page)).toContainText("This project has no paper yet.");
     await expect(none(page).getByRole("button", { name: "New paper" })).toBeVisible();
     await expect(source(page)).toHaveCount(0);
-    // The frame of the place: Project and Outline at the left, closed; the page at the right, open.
-    const project = bar(page).getByRole("button", { name: "Project", exact: true });
+    // The frame of the place: Outline at the left, closed; the page at the right, open. (The
+    // files of the project are a window from release 0.4.1, step 6, and no pane of a place.)
     const outline = bar(page).getByRole("button", { name: "Outline", exact: true });
     const pageLink = bar(page).getByRole("button", { name: "Page", exact: true });
-    await expect(project).toHaveAttribute("aria-pressed", "false");
+    await expect(bar(page).getByRole("button", { name: "Project", exact: true })).toHaveCount(0);
     await expect(outline).toHaveAttribute("aria-pressed", "false");
     await expect(pageLink).toHaveAttribute("aria-pressed", "true");
     await expect(pageLink).toHaveAttribute("title", "Show or hide the page as Typst sets it");
     const at = async (target: Locator) => (await target.boundingBox())!.x;
-    expect(await at(project)).toBeLessThan(await at(outline));
+    expect(await at(outline)).toBeLessThan(await at(pageLink));
     expect(await at(outline)).toBeLessThan(await at(newPaper(page)));
     expect(await at(newPaper(page))).toBeLessThan(await at(pageLink));
     // The top bar names no file, and Typst is not fetched until a paper is open.
@@ -298,16 +298,15 @@ test.describe("in a browser with no keeper", () => {
   });
 });
 
-test("the Project pane lists a paper and marks the one open; a paper pressed there opens in Paper, a script in Script", async ({
+test("the window of the files lists a paper and marks the one open; a paper pressed there opens in Paper, a script in Script", async ({
   page,
   press,
 }) => {
   await scratch(page, press);
   await make(page, press);
-  await press(bar(page).getByRole("button", { name: "Project", exact: true }));
-  const pane = leftPane(page).getByRole("region", { name: "Project" });
+  const pane = await openFiles(page, press);
   const paper = pane.getByRole("button", { name: /^paper\.typ/ });
-  await expect(paper).toHaveClass(/\bon\b/);
+  await expect(paper).toHaveAttribute("data-on", "");
   // A script pressed here is shown in the Script place.
   await press(pane.getByRole("button", { name: /^instruments\.zeff/ }));
   await expect(places(page).getByRole("button", { name: "Script" })).toHaveAttribute(
@@ -315,14 +314,15 @@ test("the Project pane lists a paper and marks the one open; a paper pressed the
     "page",
   );
   await expect.poll(() => scriptText(page)).toMatch(/staff/);
-  // And the paper pressed in the Script place's Project pane is shown in Paper.
-  const scripts = page.getByRole("toolbar", { name: "Script: its panes and its controls" });
-  await press(scripts.getByRole("button", { name: "Project", exact: true }));
-  const there = page
-    .getByRole("complementary", { name: "Script: the left pane" })
-    .getByRole("region", { name: "Project" });
-  await expect(there.getByRole("button", { name: /^paper\.typ/ })).not.toHaveClass(/\bon\b/);
-  await press(there.getByRole("button", { name: /^paper\.typ/ }));
+  // And the paper pressed there from the Script place is shown in Paper. In Script the file
+  // marked is the script shown, not the paper.
+  await openFiles(page, press);
+  await expect(paper).not.toHaveAttribute("data-on");
+  await expect(pane.getByRole("button", { name: /^instruments\.zeff/ })).toHaveAttribute(
+    "data-on",
+    "",
+  );
+  await press(paper);
   await expect(places(page).getByRole("button", { name: "Paper" })).toHaveAttribute(
     "aria-current",
     "page",
@@ -446,9 +446,7 @@ for (const theme of ["light", "dark"] as const) {
     await field(page).fill("paper");
     await field(page).press("Enter");
     await expect(typst(page)).toHaveText(SET, { timeout: 60_000 });
-    for (const pane of ["Project", "Outline"]) {
-      await press(bar(page).getByRole("button", { name: pane, exact: true }));
-    }
+    await press(bar(page).getByRole("button", { name: "Outline", exact: true }));
     await expect(leftPane(page).getByRole("region", { name: "Outline" })).toBeVisible();
     expect(await smallestText(page)).toBeGreaterThanOrEqual(12.5);
     expect(await faintText(frame)).toEqual([]);

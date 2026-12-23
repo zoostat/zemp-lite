@@ -113,7 +113,7 @@ describe("the frames of every script's latest run (open decision #298, point 6)"
     expect(keptAs(after, wages, null)).toEqual({ y2019: ["age"] });
   });
 
-  it("a view file of 0.3.2 (version 6) opens with nothing lost, and is written again at version 7", () => {
+  it("a view file of 0.3.2 (version 6) opens with nothing lost, and is written again at this build's version", () => {
     const file = JSON.stringify({
       version: 6,
       data: {
@@ -144,7 +144,7 @@ describe("the frames of every script's latest run (open decision #298, point 6)"
     if (shown === null) throw new Error("no frame");
     expect(keptFor(read.data.hidden, shown)).toEqual(["firm"]);
     expect(keptFor(read.data.shown, shown)?.where).toBe("year >= 2015");
-    expect((JSON.parse(writeViews(read)) as { version: number }).version).toBe(7);
+    expect((JSON.parse(writeViews(read)) as { version: number }).version).toBe(8);
   });
 });
 

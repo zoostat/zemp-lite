@@ -1,9 +1,14 @@
 <script lang="ts">
   // The menu of a row (release 0.2.2, step 3: a project's row of the start screen; step 4: a
-  // file's or a folder's row of the Project pane). A small button at the row's end, named for
+  // file's or a folder's row of the project's files). A small button at the row's end, named for
   // its row and a stop of the Tab key; pressed, it lists what can be done with the row. The
   // arrow keys move through the list, Escape and a press elsewhere close it, and focus goes
   // back to the button. An item that does not apply to a row is not in its list.
+  //
+  // From release 0.4.1, step 6 (open decision #403, point 2) an item may open a list of its
+  // own beside it, as **Files ▸** of **Projects ▾** does: under the pointer, by a press, or by
+  // → from the keyboard; ← and Escape go back to the item. Such a list may be a tree: a
+  // folder's item folds and unfolds what it holds, and the lists stay open.
 
   import { tick } from "svelte";
 
@@ -24,6 +29,25 @@
     group?: string;
     /** Whether its group is of a script edited since its run: the heading is hatched and says so. */
     stale?: boolean;
+    /**
+     * What tells it from the other items of its list, where two may have one name (two files
+     * of one name in two folders); its name where none is given.
+     */
+    id?: string;
+    /** The list that opens beside it (release 0.4.1, step 6: the files of **Files ▸**). */
+    sub?: RowAction[];
+    /** Whether a thin rule stands before it: the first item of a part of the list. */
+    rule?: boolean;
+    /** How deep it stands in a tree: an item in a folder at the top is 1. */
+    depth?: number;
+    /** For a folder of a tree: whether it is unfolded. Choosing it folds or unfolds it. */
+    unfolded?: boolean;
+    /** Whether choosing it leaves the lists open (a folder folded or unfolded). */
+    stays?: boolean;
+    /** Whether it is the one shown now (the file open): marked, and said to a screen reader. */
+    on?: boolean;
+    /** Why it cannot be chosen: it is then greyed, and says so as its tooltip. */
+    why?: string;
   }
 
   let {
@@ -89,8 +113,62 @@
     most: 0,
   });
 
-  function items(): HTMLElement[] {
-    return [...(list?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])];
+  /** What tells an item from the others of its list. */
+  const keyOf = (action: RowAction): string => action.id ?? action.name;
+
+  /** The items of a list the keyboard can be on: a greyed one is passed over. */
+  function itemsOf(of: HTMLElement | null): HTMLElement[] {
+    return [...(of?.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)') ?? [])];
+  }
+  const items = (): HTMLElement[] => itemsOf(list);
+
+  /** The item whose own list is open beside it, by its key; `null` where none is. */
+  let beside = $state<string | null>(null);
+  let sublist = $state<HTMLElement | null>(null);
+  /** Where that list stands: at the item's right, or at its left where the window ends. */
+  let subplace = $state<{ left: number; top: number; most: number }>({ left: 0, top: 0, most: 0 });
+  const opened = $derived(actions.find((action) => keyOf(action) === beside) ?? null);
+  /** The pointer has left the item for another: its list goes after a moment, unless reached. */
+  let leaving: ReturnType<typeof setTimeout> | undefined;
+
+  /** Open the list of an item beside it; from the keyboard, with the focus on its first item. */
+  function showBeside(action: RowAction, item: HTMLElement, keyboard: boolean): void {
+    clearTimeout(leaving);
+    const at = item.getBoundingClientRect();
+    // Beside the first list, clear of its edge: at its right, or at its left where the window ends.
+    const first = (list ?? item).getBoundingClientRect();
+    const width = 288;
+    const right = first.right + 2;
+    const left =
+      right + width <= window.innerWidth - 8 ? right : Math.max(8, first.left - width - 2);
+    // Its first item level with the item it opens from, and never less than 160 pixels of it.
+    const top = Math.max(8, Math.min(at.top - 5, window.innerHeight - 172));
+    subplace = { left, top, most: window.innerHeight - top - 12 };
+    beside = keyOf(action);
+    if (keyboard) void tick().then(() => itemsOf(sublist)[0]?.focus());
+  }
+
+  /** Close the list beside an item; `back` gives the focus to that item again. */
+  function hideBeside(back: boolean): void {
+    clearTimeout(leaving);
+    const was = beside;
+    beside = null;
+    if (back && was !== null) {
+      items()
+        .find((item) => item.dataset["key"] === was)
+        ?.focus();
+    }
+  }
+
+  /** The pointer is on an item of the first list: its own list opens, and another's goes. */
+  function pointed(action: RowAction, item: HTMLElement): void {
+    if (action.sub !== undefined) {
+      if (beside !== keyOf(action)) showBeside(action, item, false);
+      else clearTimeout(leaving);
+    } else if (beside !== null) {
+      clearTimeout(leaving);
+      leaving = setTimeout(() => hideBeside(false), 320);
+    }
   }
 
   function show(): void {
@@ -98,7 +176,11 @@
     const at = button.getBoundingClientRect();
     const left = Math.max(8, Math.min(at.left, window.innerWidth - (wide ? 368 : 228)));
     // The room the list needs: its items, each about 32 pixels, and its own edge.
-    const needs = actions.length * 32 + sets.filter((set) => set.name !== null).length * 28 + 12;
+    const needs =
+      actions.length * 32 +
+      sets.filter((set) => set.name !== null).length * 28 +
+      actions.filter((action) => action.rule === true).length * 9 +
+      12;
     const below = window.innerHeight - at.bottom - 12;
     const above = at.top - 12;
     place =
@@ -113,15 +195,25 @@
 
   function close(back = true): void {
     if (!open) return;
+    clearTimeout(leaving);
+    beside = null;
     open = false;
     if (back) button?.focus();
   }
 
   function keys(event: KeyboardEvent): void {
-    const all = items();
+    const inner = sublist !== null && sublist.contains(event.target as Node);
+    const all = inner ? itemsOf(sublist) : items();
     const at = all.indexOf(document.activeElement as HTMLElement);
     const to = (index: number) => all[(index + all.length) % all.length]?.focus();
-    if (event.key === "Escape") close();
+    const here = inner
+      ? undefined
+      : actions.find((action) => keyOf(action) === all[at]?.dataset["key"]);
+    // In a list beside an item, ← and Escape go back to the item; → on such an item opens its list.
+    if (inner && (event.key === "Escape" || event.key === "ArrowLeft")) hideBeside(true);
+    else if (event.key === "ArrowRight" && here?.sub !== undefined) {
+      showBeside(here, all[at] as HTMLElement, true);
+    } else if (event.key === "Escape") close();
     else if (event.key === "ArrowDown") to(at + 1);
     else if (event.key === "ArrowUp") to(at - 1);
     else if (event.key === "Home") to(0);
@@ -140,8 +232,13 @@
     return `${keys.includes("⌘") ? "Meta" : "Control"}+${keys.includes("⇧") ? "Shift+" : ""}${letter}`;
   }
 
-  function choose(action: RowAction): void {
-    close();
+  function choose(action: RowAction, item: HTMLElement): void {
+    if (action.sub !== undefined) {
+      // A press on an item with a list of its own opens that list, the focus on its first item.
+      showBeside(action, item, true);
+      return;
+    }
+    if (action.stays !== true) close();
     action.run();
   }
 </script>
@@ -149,7 +246,14 @@
 <svelte:window
   onpointerdown={(event) => {
     const target = event.target as Node;
-    if (open && !list?.contains(target) && !button?.contains(target)) close(false);
+    if (
+      open &&
+      !list?.contains(target) &&
+      !sublist?.contains(target) &&
+      !button?.contains(target)
+    ) {
+      close(false);
+    }
   }}
   onresize={() => close(false)}
 />
@@ -175,6 +279,38 @@
     {#if words === undefined}<span aria-hidden="true">{symbol}</span>{:else}{words}{/if}
   </button>
   {#if open}
+    {#snippet item(action: RowAction)}
+      {#if action.rule}<div class="rule" role="separator"></div>{/if}
+      <button
+        data-kind="item"
+        role="menuitem"
+        tabindex="-1"
+        data-key={keyOf(action)}
+        data-keys={action.keys}
+        data-beside={action.sub === undefined ? undefined : ""}
+        data-folder={action.unfolded === undefined
+          ? undefined
+          : action.unfolded
+            ? "open"
+            : "folded"}
+        aria-label={action.keys === undefined &&
+        action.sub === undefined &&
+        action.unfolded === undefined
+          ? undefined
+          : action.name}
+        aria-keyshortcuts={action.keys === undefined ? undefined : shortcut(action.keys)}
+        aria-haspopup={action.sub === undefined ? undefined : "menu"}
+        aria-expanded={action.sub === undefined ? action.unfolded : beside === keyOf(action)}
+        aria-current={action.on === true ? "true" : undefined}
+        disabled={action.why !== undefined}
+        title={action.why}
+        style:padding-left={action.depth === undefined ? undefined : `${10 + action.depth * 16}px`}
+        onclick={(event) => choose(action, event.currentTarget)}
+        onpointerenter={(event) => {
+          if (list?.contains(event.currentTarget)) pointed(action, event.currentTarget);
+        }}>{action.name}</button
+      >
+    {/snippet}
     <!-- svelte-ignore a11y_interactive_supports_focus -->
     <div
       class="list"
@@ -189,20 +325,9 @@
       style:max-height="{place.most}px"
       onkeydown={keys}
     >
-      {#snippet item(action: RowAction)}
-        <button
-          data-kind="item"
-          role="menuitem"
-          tabindex="-1"
-          data-keys={action.keys}
-          aria-label={action.keys === undefined ? undefined : action.name}
-          aria-keyshortcuts={action.keys === undefined ? undefined : shortcut(action.keys)}
-          onclick={() => choose(action)}>{action.name}</button
-        >
-      {/snippet}
       {#each sets as set, at (at)}
         {#if set.name === null}
-          {#each set.actions as action (action.name)}{@render item(action)}{/each}
+          {#each set.actions as action (keyOf(action))}{@render item(action)}{/each}
         {:else}
           <div
             role="group"
@@ -212,11 +337,29 @@
             <div class="ghead mono" class:stale={set.stale} aria-hidden="true">
               {set.name}{#if set.stale}<span class="tag">(edited)</span>{/if}
             </div>
-            {#each set.actions as action (action.name)}{@render item(action)}{/each}
+            {#each set.actions as action (keyOf(action))}{@render item(action)}{/each}
           </div>
         {/if}
       {/each}
     </div>
+    {#if opened?.sub !== undefined}
+      <!-- The list of an item, beside it: reached by the pointer, by a press, or by →. -->
+      <!-- svelte-ignore a11y_interactive_supports_focus -->
+      <div
+        class="list beside"
+        data-menu
+        role="menu"
+        aria-label={opened.name}
+        bind:this={sublist}
+        style:left="{subplace.left}px"
+        style:top="{subplace.top}px"
+        style:max-height="{subplace.most}px"
+        onkeydown={keys}
+        onpointerenter={() => clearTimeout(leaving)}
+      >
+        {#each opened.sub as action (keyOf(action))}{@render item(action)}{/each}
+      </div>
+    {/if}
   {/if}
 {/if}
 
@@ -240,6 +383,52 @@
   }
   .list.wide {
     max-width: 360px;
+  }
+  /* The list of an item, beside it: wide enough for a file's name in its folders. */
+  .list.beside {
+    max-width: 288px;
+    min-width: 200px;
+    z-index: 31;
+  }
+  /* A thin rule between the parts of a list. */
+  .rule {
+    border-top: 1px solid var(--line);
+    flex: none;
+    margin: 4px 0;
+  }
+  /* An item with a list of its own shows it by a mark at its end, which is no part of its
+     name; the folder of a tree by a mark before its name, turned when it is unfolded. Both
+     are drawn here, and the item is named to a screen reader by its word alone. */
+  .list button[data-beside] {
+    display: flex;
+    gap: 18px;
+    justify-content: space-between;
+  }
+  .list button[data-beside]::after {
+    color: var(--ink-3);
+    content: "▸";
+  }
+  .list button[data-folder]::before {
+    color: var(--ink-3);
+    content: "›";
+    display: inline-block;
+    flex: none;
+    margin-right: 6px;
+    text-align: center;
+    transition: transform 0.12s;
+    width: 11px;
+  }
+  .list button[data-folder="open"]::before {
+    transform: rotate(90deg);
+  }
+  /* An unfolded folder of a tree has no ground for being unfolded: its mark says it. */
+  .list button[aria-expanded="true"]:not([data-beside]):not(:hover):not(:focus) {
+    background: transparent;
+  }
+  /* The file open now: by the line at its left, as a row of a list has it. */
+  .list button[aria-current="true"] {
+    box-shadow: inset 2px 0 0 var(--pc, var(--accent));
+    font-weight: 600;
   }
   /* A long name goes on to a second row inside the list's width, as it did. */
   .list button {

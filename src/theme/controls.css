@@ -206,7 +206,9 @@
   text-align: left;
   text-decoration: none;
 }
-[data-kind="row"]:hover:not(:disabled) {
+/* (The row the arrow keys are on, in a list whose field keeps the cursor, has that ground too.) */
+[data-kind="row"]:hover:not(:disabled),
+[data-kind="row"][data-at] {
   background: var(--hover);
 }
 [data-kind="row"][aria-current="true"],

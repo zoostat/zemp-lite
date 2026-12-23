@@ -4,24 +4,30 @@ A project is a folder of scripts and data kept in this browser: make one, fill i
 
 ## Projects
 
-The screen of projects lists the projects this browser keeps, as a table, the one opened last first. Each row has the project's scripts, how its last run went here (clean, with warnings, stopped by an error, or not run), its size, and when it was opened and exported. Press a row to open its project. **Find a project**, over the table, keeps the rows whose name, or a script's name, holds what you type. In the column on the left, **New project** makes one, with a first script, and **Scratch project** is always there, with its examples, for trying things. From inside a project, **All projects**, at the foot of the icons down the left, goes back to the list. **Projects ▾**, at the top left, opens a short list for the project as a whole: back to all projects, export it, rename it, report a problem.
+The screen of projects lists the projects this browser keeps, as a table, the one opened last first. Each row has the project's scripts, how its last run went here (clean, with warnings, stopped by an error, or not run), its size, and when it was opened and exported. Press a row to open its project. **Find a project**, over the table, keeps the rows whose name, or a script's name, holds what you type. In the column on the left, **New project** makes one, with a first script, and **Scratch project** is always there, with its examples, for trying things. From inside a project, **All projects**, at the foot of the icons down the left, goes back to the list. **Projects ▾**, at the top left, opens a list for the project. It has the project's files, what is made in it, and the project as a whole: back to all projects, export it, rename it, report a problem.
 
 Each project in the table has **Open** and **Export** at the end of its row, and beside them a menu: **Rename**, **Duplicate**, **Export project** and **Delete**. The Scratch project cannot be renamed or deleted. It can be duplicated into a project of your own, and reset to its examples.
 
 ## The files of a project
 
-**Project**, at the left of the row over the script, opens the pane of the project's files. Press a file to open it.
+Press the project's name, in the bar at the top, to open the window of all its files. <kbd>⌘O</kbd> opens it too, from any place. Press a file to open it.
 
-![The Script place with the Project pane open at the left: the folders of the Scratch project, scripts and data, with a menu button at the right of each row.](the-project-pane)
+![The window of all the files of the Scratch project, over the script: the files in their folders, each with its size and when it changed, and a menu button at the right of each row.](the-files-window)
 
-The **+** at the head of the list, beside the project's name, adds to the project:
+The window lists the files in two ways. **Tree** shows them in their folders. **Latest first** shows every file in one list, the one changed last at the top, with its folder beside it. Each file has its size and when it last changed.
+
+**Find a file** finds a file by any part of its name, in any folder. Type the part: the files that have it are listed, with the part marked. <kbd>↑</kbd> and <kbd>↓</kbd> move over the files, <kbd>↵</kbd> opens the one they are on, and <kbd>Esc</kbd> closes the window.
+
+**Projects ▾** begins with **Files**, which lists the same files beside the menu. Press one to open it. **All files**, at the foot of that list, opens the window.
+
+At the foot of the window, and in **Projects ▾**, three things add to the project:
 
 - **New script** and **New folder**: type the name in the row where it will stand.
 - **Add files**: data files from this computer, which a script can then read.
 
 A script, a paper and a plain note open to be written. Any other file that is text, such as a table a script exported or a data file of comma-separated values, opens to be read. The line at the top of the window says beside its name that it is read only, and nothing typed changes it. A file that is not text does not open. **Save a copy**, in its menu, saves it to this computer.
 
-Each file and folder has a menu at the right of its row: **Rename**, **Move to**, **Duplicate**, **Delete** and **Save a copy**, which saves the file to this computer. The files Zeff opens by name, the main script and `zeff.toml` among them, keep their names and places: their menus have no rename, move or delete.
+Each file and folder has a menu at the right of its row in the window: **Rename**, **Move to**, **Duplicate**, **Delete** and **Save a copy**, which saves the file to this computer. The files Zeff opens by name, the main script and `zeff.toml` among them, keep their names and places: their menus have no rename, move or delete.
 
 ## When a script names a file
 

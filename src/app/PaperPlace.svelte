@@ -59,7 +59,6 @@
   import { lookForNewer, offline } from "./offline.svelte";
   import { paneOf } from "./panes";
   import Place from "./Place.svelte";
-  import ProjectTree from "./ProjectTree.svelte";
   import RunButtons from "./RunButtons.svelte";
   import Splitter from "./Splitter.svelte";
   import { PAGE_SHARE, PAGE_SIZE, pageSizeStep } from "./views";
@@ -532,9 +531,6 @@
   }
 </script>
 
-{#snippet project()}
-  <ProjectTree {workspace} />
-{/snippet}
 {#snippet outline()}
   {#if outcome === null}
     <p class="quiet" data-testid="paper-outline">
@@ -647,10 +643,7 @@
 <Place
   {workspace}
   name="Paper"
-  left={[
-    paneOf(workspace, "paper", "project", project),
-    paneOf(workspace, "paper", "outline", outline),
-  ]}
+  left={[paneOf(workspace, "paper", "outline", outline)]}
   right={[paneOf(workspace, "paper", "page", null)]}
   bar={controls}
   end={running}

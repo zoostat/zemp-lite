@@ -22,7 +22,6 @@
   import OutlinePane from "./OutlinePane.svelte";
   import { paneOf } from "./panes";
   import Place from "./Place.svelte";
-  import ProjectTree from "./ProjectTree.svelte";
   import { held } from "./steady";
   import HelpPlace from "./HelpPlace.svelte";
   import PaperPlace from "./PaperPlace.svelte";
@@ -399,9 +398,6 @@
 {:else if workspace.views.active === PAPER}
   <PaperPlace {workspace} {lasting} />
 {:else}
-  {#snippet project()}
-    <ProjectTree {workspace} />
-  {/snippet}
   {#snippet outline()}
     <OutlinePane
       sections={workspace.sections}
@@ -452,10 +448,7 @@
   <Place
     {workspace}
     name="Script"
-    left={[
-      paneOf(workspace, "script", "project", project),
-      paneOf(workspace, "script", "outline", outline),
-    ]}
+    left={[paneOf(workspace, "script", "outline", outline)]}
     right={[paneOf(workspace, "script", "notes", null)]}
     bar={controls}
     together

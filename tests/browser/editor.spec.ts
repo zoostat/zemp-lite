@@ -1,7 +1,7 @@
 // The editor (release 0.1, step 7): CodeMirror, with line numbers, the current line marked,
 // and the code coloured in the categories of the design guide.
 import type { Page } from "@playwright/test";
-import { editor, expect, printed, scriptText, test, write, useExample } from "./support";
+import { editor, expect, printed, scriptText, test, write, useExample, openFiles } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 
@@ -83,19 +83,11 @@ test("what is typed is saved as it is typed, undone with the keyboard, and Tab i
   await page.keyboard.press("Tab");
   await page.keyboard.type("x");
   await expect.poll(() => scriptText(page)).toBe("let a = 1\n    x");
-  // The file in the project is what the editor holds: another file of the Project pane and
-  // back shows it.
-  await press(
-    page
-      .getByRole("toolbar", { name: "Script: its panes and its controls" })
-      .getByRole("button", { name: "Project", exact: true }),
-  );
-  const project = page
-    .getByRole("complementary", { name: "Script: the left pane" })
-    .getByRole("region", { name: "Project" });
-  await press(project.getByRole("button", { name: /^zeff\.toml/ }));
+  // The file in the project is what the editor holds: another file of the project and back
+  // shows it.
+  await press((await openFiles(page, press)).getByRole("button", { name: /^zeff\.toml/ }));
   await expect.poll(() => scriptText(page)).toMatch(/^\[project\]/);
-  await press(project.getByRole("button", { name: /^main\.zeff/ }));
+  await press((await openFiles(page, press)).getByRole("button", { name: /^main\.zeff/ }));
   await expect.poll(() => scriptText(page)).toBe("let a = 1\n    x");
 });
 

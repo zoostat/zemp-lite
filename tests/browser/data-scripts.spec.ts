@@ -167,7 +167,7 @@ test("the menu of frames holds every script's latest run, grouped by script with
   const menu = framesMenu(page);
   const groups = menu.getByTestId("menu-group");
   await expect(groups).toHaveCount(2);
-  // In the order of the Project pane, each headed by its script and the time of its run.
+  // In the order of the project's files, each headed by its script and the time of its run.
   await expect(groups.nth(0)).toHaveAttribute("aria-label", new RegExp(`^main\\.zeff · ${CLOCK}$`));
   await expect(groups.nth(1)).toHaveAttribute(
     "aria-label",

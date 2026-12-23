@@ -2,7 +2,7 @@
 // each pane, above that pane, which opens and closes it; the left pane, the place in the
 // middle and the right pane. Whether the panes are kept after a reload is held in `kept.spec`.
 import type { Page } from "@playwright/test";
-import { editor, expect, scriptText, test } from "./support";
+import { editor, expect, scriptText, test, openFiles } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 
@@ -16,18 +16,18 @@ const bar = (page: Page) =>
   page.getByRole("toolbar", { name: "Script: its panes and its controls" });
 const leftPane = (page: Page) => page.getByRole("complementary", { name: "Script: the left pane" });
 
-test("the Script place opens with Notes open and Project closed; its row holds the three panes' words, and at its right end Fold all, Unfold all, the export, the code's size, Check and Run", async ({
+test("the Script place opens with Notes open and Outline closed; its row holds the two panes' words, and at its right end Fold all, Unfold all, the export, the code's size, Check and Run", async ({
   page,
   press,
 }) => {
   await scratch(page, press);
-  const project = bar(page).getByRole("button", { name: "Project", exact: true });
+  const project = bar(page).getByRole("button", { name: "Outline", exact: true });
   const notes = bar(page).getByRole("button", { name: "Notes", exact: true });
   await expect(project).toHaveAttribute("aria-pressed", "false");
   await expect(notes).toHaveAttribute("aria-pressed", "true");
   await expect(leftPane(page)).toHaveCount(0);
-  // The row of Script (release 0.3.2, step 8; open decision #263): Project, Outline and Notes
-  // together at its left, each a word; and at its right end Fold all, Unfold all, a thin
+  // The row of Script (release 0.3.2, step 8; open decision #263): Outline and Notes together
+  // at its left, each a word (Project stood before them until release 0.4.1, step 6); and at its right end Fold all, Unfold all, a thin
   // rule, the export, the code's size, Check and Run. (Until 0.3.2 the run's line stood in
   // the row, and the size, Check and Run in the top bar.)
   const names = await bar(page)
@@ -38,7 +38,6 @@ test("the Script place opens with Notes open and Project closed; its row holds t
       ),
     );
   expect(names).toEqual([
-    "Project",
     "Outline",
     "Notes",
     "Fold all",
@@ -77,23 +76,20 @@ test("the Script place opens with Notes open and Project closed; its row holds t
   const warned = page.getByTestId("foot-count");
   await expect(warned).toHaveText("1 warning ›");
   // What a link holds is said on resting over it.
-  await expect(project).toHaveAttribute("title", "Show or hide the files of the project");
+  await expect(project).toHaveAttribute("title", "Show or hide the sections of the script");
 });
 
 test("a link opens and closes its pane, and so does the pane's own ×", async ({ page, press }) => {
   await scratch(page, press);
-  const project = bar(page).getByRole("button", { name: "Project", exact: true });
+  const project = bar(page).getByRole("button", { name: "Outline", exact: true });
   await press(project);
   await expect(project).toHaveAttribute("aria-pressed", "true");
-  const pane = leftPane(page).getByRole("region", { name: "Project" });
-  await expect(pane.getByRole("heading", { name: "Project" })).toBeVisible();
-  await expect(pane.getByRole("button", { name: /^main\.zeff/ })).toBeVisible();
-  await expect(pane.getByRole("button", { name: /^instruments\.zeff/ })).toBeVisible();
-  await expect(pane.getByRole("button", { name: /^plots\.zeff/ })).toBeVisible();
+  const pane = leftPane(page).getByRole("region", { name: "Outline" });
+  await expect(pane.getByRole("heading", { name: "Outline" })).toBeVisible();
   await press(project);
   await expect(leftPane(page)).toHaveCount(0);
   await press(project);
-  await press(pane.getByRole("button", { name: "Close Project" }));
+  await press(pane.getByRole("button", { name: "Close Outline" }));
   await expect(leftPane(page)).toHaveCount(0);
   await expect(project).toHaveAttribute("aria-pressed", "false");
   // The notes are the script's right pane: their link takes them from beside the code.
@@ -108,17 +104,20 @@ test("a link opens and closes its pane, and so does the pane's own ×", async ({
   await expect(page.getByTestId("note").first()).toBeVisible();
 });
 
-test("a script opened from Project is shown in the Script place, and marked in the list", async ({
+test("a script opened from the window of the files is shown in the Script place, and marked in the list", async ({
   page,
   press,
 }) => {
   await scratch(page, press);
-  await press(bar(page).getByRole("button", { name: "Project", exact: true }));
-  const pane = leftPane(page).getByRole("region", { name: "Project" });
+  const pane = await openFiles(page, press);
   await press(pane.getByRole("button", { name: /^instruments\.zeff/ }));
   await expect.poll(() => scriptText(page)).toMatch(/staff/);
-  await expect(pane.getByRole("button", { name: /^instruments\.zeff/ })).toHaveClass(/\bon\b/);
-  await expect(pane.getByRole("button", { name: /^main\.zeff/ })).not.toHaveClass(/\bon\b/);
+  await openFiles(page, press);
+  await expect(pane.getByRole("button", { name: /^instruments\.zeff/ })).toHaveAttribute(
+    "data-on",
+    "",
+  );
+  await expect(pane.getByRole("button", { name: /^main\.zeff/ })).not.toHaveAttribute("data-on");
   await press(pane.getByRole("button", { name: /^main\.zeff/ }));
   await expect.poll(() => scriptText(page)).toMatch(/^\/\/ Returns to schooling/);
 });
@@ -128,7 +127,7 @@ test("the edge of the left pane is moved with the keyboard, inside its limits", 
   press,
 }) => {
   await scratch(page, press);
-  await press(bar(page).getByRole("button", { name: "Project", exact: true }));
+  await press(bar(page).getByRole("button", { name: "Outline", exact: true }));
   const edge = page.getByRole("separator", { name: "The width of the left pane" });
   await expect(edge).toHaveAttribute("aria-valuenow", "268");
   await edge.focus();
@@ -147,10 +146,10 @@ test("each pane's link is a command of ⌘K, named by what it would do", async (
   const box = page.getByRole("combobox", { name: "Type a command" });
   const listed = page.getByRole("dialog", { name: "Commands" }).getByRole("option");
   await page.keyboard.press("ControlOrMeta+k");
-  await box.fill("script: project");
-  await expect(listed).toHaveText([/^Script: show Project/]);
+  await box.fill("script: outline");
+  await expect(listed).toHaveText([/^Script: show Outline/]);
   await page.keyboard.press("Enter");
-  await expect(leftPane(page).getByRole("region", { name: "Project" })).toBeVisible();
+  await expect(leftPane(page).getByRole("region", { name: "Outline" })).toBeVisible();
   await page.keyboard.press("ControlOrMeta+k");
   await box.fill("script: notes");
   await expect(listed).toHaveText([/^Script: hide Notes/]);
@@ -160,8 +159,8 @@ test("each pane's link is a command of ⌘K, named by what it would do", async (
     "false",
   );
   await page.keyboard.press("ControlOrMeta+k");
-  await box.fill("script: project");
-  await expect(listed).toHaveText([/^Script: hide Project/]);
+  await box.fill("script: outline");
+  await expect(listed).toHaveText([/^Script: hide Outline/]);
 });
 
 test("a note stands inside the page, in the 300 pixels at the right of its statement's line", async ({

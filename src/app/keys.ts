@@ -20,6 +20,37 @@ export function exportKeys(
   return mac ? "⇧⌘E" : "Ctrl ⇧ E";
 }
 
+/**
+ * The keys of the window of all a project's files (release 0.4.1, step 6; open decision #403,
+ * point 3): ⌘O on a Mac, Ctrl O elsewhere. A browser opens a file of the computer with the same
+ * keys, and gives them to a page that takes them: Chromium, Firefox and Safari each keep only
+ * the keys of their own windows and tabs from a page (a new one, a closed one, leaving), and
+ * this is none of those. So the keys are given in every browser. Checked by hand before a
+ * release, with the other keys: a browser found to keep them is listed here, as for ⇧⌘E above,
+ * and the window still opens by the project's name and from Files.
+ */
+export function openKeys(mac: boolean = isMac()): string {
+  return mac ? "⌘O" : "Ctrl O";
+}
+
+/**
+ * Whether a key pressed is that window's: O with this computer's key for commands, and no
+ * other. On a Mac that key is ⌘ alone: ⌃O there is the editor's own key, which opens a line.
+ */
+export function isOpenKey(
+  event: {
+    key: string;
+    shiftKey: boolean;
+    metaKey: boolean;
+    ctrlKey: boolean;
+    altKey: boolean;
+  },
+  mac: boolean = isMac(),
+): boolean {
+  const command = mac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey;
+  return event.key.toLowerCase() === "o" && command && !event.shiftKey && !event.altKey;
+}
+
 /** Whether a key pressed is Export project's: E with Shift and the key for commands, and no other. */
 export function isExportKey(event: {
   key: string;

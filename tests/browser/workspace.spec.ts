@@ -1,8 +1,18 @@
 // The shell of the workspace (open decisions #146 and #203): the top bar, the files of the
-// project in the Project pane at the script's left, a file of the project shown in the Script
+// project in the window its name opens, a file of the project shown in the Script
 // place, the size of code text, and the theme.
 import type { Page } from "@playwright/test";
-import { editor, expect, faintText, scriptText, smallestText, test, useExample } from "./support";
+import {
+  editor,
+  expect,
+  faintText,
+  scriptText,
+  smallestText,
+  test,
+  useExample,
+  openFiles,
+  closeFiles,
+} from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 
@@ -19,13 +29,8 @@ const bar = (page: Page) =>
   page.getByRole("toolbar", { name: "Script: its panes and its controls" });
 const leftPane = (page: Page) => page.getByRole("complementary", { name: "Script: the left pane" });
 
-/** Open the Project pane at the script's left, and give the tree of the project's files. */
-async function project(page: Page, press: Press) {
-  await press(bar(page).getByRole("button", { name: "Project", exact: true }));
-  const tree = leftPane(page).getByRole("region", { name: "Project" });
-  await expect(tree).toBeVisible();
-  return tree;
-}
+/** Open the window of the project's files, and give the tree of them. */
+const project = (page: Page, press: Press) => openFiles(page, press);
 
 test("the top bar carries its controls in order, the same in every place; Run, in Script's row, is the one filled; the side menu marks Script as the place shown", async ({
   page,
@@ -46,7 +51,8 @@ test("the top bar carries its controls in order, the same in every place; Run, i
   // One bar of 38 pixels (open decision #245); the places are not in it: they are the side
   // menu. From release 0.3.2 (open decision #263) the code's size, Check and Run are not in
   // it either: the mark, Projects ▾, the project and its file, the field of commands, Dark.
-  expect(names).toEqual(["Projects ▾", "Commands"]);
+  // (And from release 0.4.1, step 6, the project's name is a button: it opens all its files.)
+  expect(names).toEqual(["Projects ▾", "Scratch", "Commands"]);
   expect((await top.boundingBox())!.height).toBe(38);
   await expect(top.getByRole("switch", { name: "Dark" })).toBeVisible();
   const row = page.getByRole("toolbar", { name: "Script: its panes and its controls" });
@@ -63,7 +69,7 @@ test("the top bar carries its controls in order, the same in every place; Run, i
   );
 });
 
-test("the Project pane lists the files with their sizes, and a folder folds away and comes back", async ({
+test("the window of the files lists them with their sizes, and a folder folds away and comes back; a pane stands at the script's left", async ({
   page,
   press,
 }) => {
@@ -81,8 +87,10 @@ test("the Project pane lists the files with their sizes, and a folder folds away
   await expect(tree.getByRole("button", { name: /^main\.zeff/ })).toHaveCount(0);
   await press(scripts);
   await expect(tree.getByRole("button", { name: /^main\.zeff/ })).toBeVisible();
-  // The pane stands at the script's left, and the script reaches the window's right edge:
+  await closeFiles(page, press);
+  // A pane stands at the script's left, and the script reaches the window's right edge:
   // nothing stands at its right.
+  await press(bar(page).getByRole("button", { name: "Outline", exact: true }));
   const pane = (await leftPane(page).boundingBox())!;
   const script = (await page
     .getByRole("region", { name: "Script with its notes and output" })
@@ -96,7 +104,7 @@ test("the Project pane lists the files with their sizes, and a folder folds away
 test("the left pane is resized by dragging its edge", async ({ page, press, mouseWorks }) => {
   test.skip(!mouseWorks, "this test browser does not deliver the mouse where it is aimed");
   await scratch(page, press);
-  await project(page, press);
+  await press(bar(page).getByRole("button", { name: "Outline", exact: true }));
   const edge = page.getByRole("separator", { name: "The width of the left pane" });
   await expect(edge).toHaveAttribute("aria-valuenow", "268");
   const box = (await edge.boundingBox())!;
@@ -109,7 +117,7 @@ test("the left pane is resized by dragging its edge", async ({ page, press, mous
   expect(Math.round((await leftPane(page).boundingBox())!.width)).toBe(400);
 });
 
-test("a file opened from the Project pane or from ⌘K is shown in the Script place, named in the top bar and marked in the tree", async ({
+test("a file opened from the window of the files or from ⌘K is shown in the Script place, named in the top bar and marked in the tree", async ({
   page,
   press,
 }) => {
@@ -118,20 +126,24 @@ test("a file opened from the Project pane or from ⌘K is shown in the Script pl
   const top = page.locator("header.top");
   const main = tree.getByRole("button", { name: /^main\.zeff/ });
   const toml = tree.getByRole("button", { name: /^zeff\.toml/ });
-  await expect(main).toHaveClass(/\bon\b/);
+  await expect(main).toHaveAttribute("data-on", "");
   await press(toml);
   await expect.poll(() => scriptText(page)).toMatch(/^\[project\]\nname = "Scratch"/);
   await expect(top).toContainText("/ zeff.toml · saved");
-  await expect(toml).toHaveClass(/\bon\b/);
-  await expect(main).not.toHaveClass(/\bon\b/);
+  await project(page, press);
+  await expect(toml).toHaveAttribute("data-on", "");
+  await expect(main).not.toHaveAttribute("data-on");
+  await closeFiles(page, press);
   // One file is shown at a time: the script comes back in its place, here from ⌘K.
   await page.keyboard.press("ControlOrMeta+k");
   await page.getByRole("combobox", { name: "Type a command" }).fill("open file main.zeff");
   await page.keyboard.press("Enter");
   await expect.poll(() => scriptText(page)).toMatch(/^\/\/ A first look at the wages/);
   await expect(top).toContainText("/ main.zeff · saved");
-  await expect(main).toHaveClass(/\bon\b/);
-  await expect(toml).not.toHaveClass(/\bon\b/);
+  await project(page, press);
+  await expect(main).toHaveAttribute("data-on", "");
+  await expect(toml).not.toHaveAttribute("data-on");
+  await closeFiles(page, press);
   await expect(page.getByRole("textbox", { name: "The script", exact: true })).toHaveCount(1);
 });
 
@@ -228,8 +240,7 @@ test("the code size control changes the code and its output together, and is rem
 
 test("app screens are set at 13.5 pixels and never below 12.5", async ({ page, press }) => {
   await scratch(page, press);
-  // With the left pane open on Project and Outline, and a run's notes and outputs on the page.
-  await project(page, press);
+  // With the left pane open on Outline, and a run's notes and outputs on the page.
   await press(bar(page).getByRole("button", { name: "Outline", exact: true }));
   await press(page.getByRole("button", { name: "Run", exact: true }));
   await expect(page.getByRole("status")).toHaveText("done");
@@ -239,7 +250,7 @@ test("app screens are set at 13.5 pixels and never below 12.5", async ({ page, p
 });
 
 for (const theme of ["light", "dark"] as const) {
-  test(`the menus, the naming rows and the questions of the Project pane and of the start screen are set no smaller than 12.5 pixels and no fainter than 4.5 to 1, in the ${theme} theme`, async ({
+  test(`the menus, the naming rows and the questions of the files' window and of the start screen are set no smaller than 12.5 pixels and no fainter than 4.5 to 1, in the ${theme} theme`, async ({
     page,
     press,
   }) => {
@@ -252,10 +263,9 @@ for (const theme of ["light", "dark"] as const) {
       expect(await smallestText(page)).toBeGreaterThanOrEqual(12.5);
       expect(await faintText(within)).toEqual([]);
     };
-    // The pane's own menu, and the row in which a new script is named, with a name refused.
-    await press(tree.getByRole("button", { name: "Add to the project" }));
-    await sound(page.getByRole("menu", { name: "Add to the project" }));
-    await press(page.getByRole("menuitem", { name: "New script" }));
+    // The window as it opens, and the row in which a new script is named, with a name refused.
+    await sound(tree);
+    await press(tree.getByRole("button", { name: "New script", exact: true }));
     await page.getByLabel("The name of the new script").fill("main");
     await page.keyboard.press("Enter");
     await expect(tree.getByRole("alert")).toBeVisible();
@@ -284,6 +294,7 @@ for (const theme of ["light", "dark"] as const) {
       await page.keyboard.press("Escape");
       await expect(shown).toHaveCount(0);
     }
+    await closeFiles(page, press);
     // The start screen: a project's menu, its name being changed, and its deletion asked.
     await press(page.getByRole("button", { name: "All projects" }));
     await press(page.getByRole("button", { name: "New project" }));

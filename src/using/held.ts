@@ -27,7 +27,7 @@ export type Scene =
   | "a run that fails"
   | "a run the check refuses"
   | "a long run"
-  | "the Project pane"
+  | "the files' window"
   | "the Outline pane"
   | "a subsection typed"
   | "the commands, with run typed"
@@ -53,7 +53,8 @@ export const HELD: Record<string, Record<string, Held>> = {
       "Place: Data",
       "Open file:",
       "Help: home",
-      "Script: show Project",
+      "Script: show Outline",
+      "Project: all files",
       "Project: new script",
       "Project: new folder",
       "Project: add files",
@@ -145,7 +146,7 @@ export const HELD: Record<string, Record<string, Held>> = {
     History: command,
   },
   "projects-scripts-and-files": {
-    "zeff.toml": screen("the Project pane"),
+    "zeff.toml": screen("the files' window"),
   },
   "reporting-a-problem": {
     "Report a problem": command,

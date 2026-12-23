@@ -19,6 +19,8 @@ import {
   test,
   wholeScript,
   write,
+  filesWindow,
+  openFiles,
 } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
@@ -66,10 +68,7 @@ function zipOf080(): string {
 
 const line = (page: Page) => page.getByTestId("engine-line");
 const run = (page: Page) => page.getByRole("button", { name: "Run", exact: true });
-const tree = (page: Page) =>
-  page
-    .getByRole("complementary", { name: "Script: the left pane" })
-    .getByRole("region", { name: "Project" });
+const tree = filesWindow;
 
 async function palette(page: Page, command: string) {
   await page.keyboard.press("ControlOrMeta+k");
@@ -78,12 +77,7 @@ async function palette(page: Page, command: string) {
 }
 
 async function showProject(page: Page, press: (target: Locator) => Promise<void>) {
-  await press(
-    page
-      .getByRole("toolbar", { name: "Script: its panes and its controls" })
-      .getByRole("button", { name: "Project", exact: true }),
-  );
-  await expect(tree(page)).toBeVisible();
+  await openFiles(page, press);
 }
 
 /** The manifest as the project now holds it, saved to the computer from its row's menu. */
@@ -209,6 +203,7 @@ test("the Scratch project of an earlier visit is moved to this engine without th
   await expect(page.getByRole("status")).toHaveText(READY);
   await expect(line(page)).toHaveCount(0);
   await expect.poll(() => scriptText(page)).toBe(now);
+  await showProject(page, press);
   await press(tree(page).getByRole("button", { name: /^main\.zeff/ }));
   await press(run(page));
   await expect(page.getByRole("status")).toHaveText("done");

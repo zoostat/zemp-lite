@@ -1,6 +1,6 @@
 // The keys of Export project (release 0.3.2, step 10; open decision #247, K4).
 import { describe, expect, it } from "vitest";
-import { exportKeys, isExportKey, keepsExportKey } from "./keys";
+import { exportKeys, isExportKey, isOpenKey, keepsExportKey, openKeys } from "./keys";
 
 const CHROME_MAC =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36";
@@ -49,5 +49,45 @@ describe("the keys of Export project", () => {
     expect(pressed({ metaKey: false })).toBe(false);
     expect(pressed({ altKey: true })).toBe(false);
     expect(pressed({ key: "k" })).toBe(false);
+  });
+});
+
+describe("the keys of the window of all the files", () => {
+  // (Release 0.4.1, step 6; open decision #403, point 3.)
+  const pressed = (key: string, held: string[] = ["meta"]) => ({
+    key,
+    shiftKey: held.includes("shift"),
+    metaKey: held.includes("meta"),
+    ctrlKey: held.includes("ctrl"),
+    altKey: held.includes("alt"),
+  });
+
+  it("are ⌘O on a Mac and Ctrl O elsewhere", () => {
+    expect(openKeys(true)).toBe("⌘O");
+    expect(openKeys(false)).toBe("Ctrl O");
+  });
+
+  it("are O with the computer's key for commands, in either case of the letter", () => {
+    expect(isOpenKey(pressed("o"), true)).toBe(true);
+    expect(isOpenKey(pressed("O"), true)).toBe(true);
+    expect(isOpenKey(pressed("o", ["ctrl"]), false)).toBe(true);
+    expect(isOpenKey(pressed("O", ["ctrl"]), false)).toBe(true);
+  });
+
+  it("are not the other computer's key: ⌃O on a Mac is the editor's, which opens a line", () => {
+    expect(isOpenKey(pressed("o", ["ctrl"]), true)).toBe(false);
+    expect(isOpenKey(pressed("o", ["meta"]), false)).toBe(false);
+    expect(isOpenKey(pressed("o", ["meta", "ctrl"]), true)).toBe(false);
+    expect(isOpenKey(pressed("o", ["meta", "ctrl"]), false)).toBe(false);
+  });
+
+  it("are not O alone, nor with Shift or Alt, nor another letter", () => {
+    for (const mac of [true, false]) {
+      const command = mac ? "meta" : "ctrl";
+      expect(isOpenKey(pressed("o", []), mac)).toBe(false);
+      expect(isOpenKey(pressed("o", [command, "shift"]), mac)).toBe(false);
+      expect(isOpenKey(pressed("o", [command, "alt"]), mac)).toBe(false);
+      expect(isOpenKey(pressed("p", [command]), mac)).toBe(false);
+    }
   });
 });

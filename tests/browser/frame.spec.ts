@@ -186,7 +186,13 @@ test("Projects ▾ lists what is done with the project as a whole, and each entr
   const list = page.getByRole("menu", { name: "Projects" });
   await expect(projects).toHaveAttribute("aria-haspopup", "menu");
   await press(projects);
+  // (From release 0.4.1, step 6, it begins with the project's files and what adds to them:
+  // `files-window.spec.ts`.)
   await expect(list.getByRole("menuitem")).toHaveText([
+    "Files",
+    "New script",
+    "New folder",
+    "Add files",
     "All projects",
     "Export project",
     "Rename project",
@@ -195,7 +201,9 @@ test("Projects ▾ lists what is done with the project as a whole, and each entr
   // By the keyboard: the arrows move, Escape closes it and gives the focus back.
   await expect(list.getByRole("menuitem").first()).toBeFocused();
   await page.keyboard.press("ArrowDown");
-  await expect(list.getByRole("menuitem", { name: "Export project" })).toBeFocused();
+  await expect(list.getByRole("menuitem", { name: "New script" })).toBeFocused();
+  await page.keyboard.press("End");
+  await expect(list.getByRole("menuitem", { name: "Report a problem" })).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(list).toHaveCount(0);
   await expect(projects).toBeFocused();
@@ -235,6 +243,10 @@ test("Projects ▾ lists what is done with the project as a whole, and each entr
   // The Scratch project has no name of its own to change: its list has no Rename.
   await press(projects);
   await expect(list.getByRole("menuitem")).toHaveText([
+    "Files",
+    "New script",
+    "New folder",
+    "Add files",
     "All projects",
     "Export project",
     "Report a problem",

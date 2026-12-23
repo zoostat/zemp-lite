@@ -26,6 +26,10 @@ const HELD: Record<string, [string, string]> = {
     "margin",
     "⌘↵ runs the statement at the cursor with what it needs, and leaves the rest as it was",
   ],
+  "⌘O": [
+    "files-window",
+    "⌘O opens the window of all the files from every place, and pressed again closes it",
+  ],
   "⇧⌘E": [
     "names",
     "⇧⌘E exports the project from every place, and is shown in Projects ▾ and in ⌘K",

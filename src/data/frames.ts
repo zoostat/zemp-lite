@@ -1,5 +1,5 @@
 // The frames of every script's latest run, as the Data place lists them (release 0.4, step 7;
-// open decision #298, point 6): grouped by script in the order of the Project pane, each
+// open decision #298, point 6): grouped by script in the order of the project's tree, each
 // group headed by its script and the time of its run, and each frame named with its script,
 // since two scripts may bind one name to different frames (in the Scratch project `wages` is
 // 15,571 rows of 13 variables in `main.zeff` and 18,201 rows of 12 in `plots.zeff`).
@@ -59,7 +59,7 @@ export function lineOf(run: Run, name: string): number | null {
 
 /**
  * The frames of every script's latest run, grouped by script in the order of `scripts` (the
- * Project pane's); a script with no frame has no group, and one that is not in the project
+ * project's tree); a script with no frame has no group, and one that is not in the project
  * any more is left out.
  */
 export function frameGroups(scripts: string[], kept: Record<string, FramesOf>): FrameGroup[] {

@@ -10,6 +10,7 @@ import {
   test,
   useExample,
   write,
+  filesWindow,
 } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
@@ -74,14 +75,15 @@ test("each command does what it says", async ({ page, press }) => {
   // Each pane of the Script place is opened and closed by a command named for what it does.
   const bar = page.getByRole("toolbar", { name: "Script: its panes and its controls" });
   const left = page.getByRole("complementary", { name: "Script: the left pane" });
-  await command(page, "script show project");
-  await expect(left.getByRole("region", { name: "Project" })).toBeVisible();
   await command(page, "script show outline");
   await expect(left.getByRole("region", { name: "Outline" })).toBeVisible();
-  await command(page, "script hide project");
-  await expect(left.getByRole("region", { name: "Project" })).toHaveCount(0);
   await command(page, "script hide outline");
   await expect(left).toHaveCount(0);
+  // All the project's files are a window (release 0.4.1, step 6), which a command opens too.
+  await command(page, "project all files");
+  await expect(filesWindow(page)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(filesWindow(page)).toHaveCount(0);
   const notes = bar.getByRole("button", { name: "Notes", exact: true });
   await command(page, "script hide notes");
   await expect(notes).toHaveAttribute("aria-pressed", "false");
@@ -110,7 +112,7 @@ test("each command does what it says", async ({ page, press }) => {
   await command(page, "output clear");
   await expect.poll(() => printed(page)).toBe("");
 
-  // A file is opened from the palette, as it is from the Project pane.
+  // A file is opened from the palette, as it is from the window of the project's files.
   await command(page, "open file zeff.toml");
   await expect.poll(() => scriptText(page)).toMatch(/^\[project\]\nname = "Scratch"/);
   await command(page, "open file main.zeff");
@@ -239,10 +241,9 @@ test("the last line says how the output stands to the script, and names the engi
 
 test("every control of the window can be reached from the keyboard", async ({ page, press }) => {
   await scratch(page, press);
-  // With the left pane open on Project and Outline, so that its controls and its edge are
-  // among those held.
+  // With the left pane open on Outline, so that its controls and its edge are among those
+  // held. (The window of the project's files has its own check: `files-window.spec`.)
   const bar = page.getByRole("toolbar", { name: "Script: its panes and its controls" });
-  await press(bar.getByRole("button", { name: "Project", exact: true }));
   await press(bar.getByRole("button", { name: "Outline", exact: true }));
   await expect(page.getByRole("separator", { name: "The width of the left pane" })).toBeVisible();
   await press(page.getByRole("button", { name: "Run", exact: true }));
@@ -285,7 +286,7 @@ test("every control of the window can be reached from the keyboard", async ({ pa
     "Place: Script",
     "Place: Data",
     "Place: Plots",
-    "Script: hide Project",
+    "Project: all files",
     "Script: hide Outline",
     "Script: hide Notes",
     "Run to here",
@@ -371,14 +372,12 @@ test("what release 0.2.2 added is reached from the keyboard: every menu, naming 
   }
   expect(has(inScratch, "File: delete"), "File: delete").toBe(false);
 
-  // Project: new script opens the Project pane with the row in which it is named.
-  const tree = page
-    .getByRole("complementary", { name: "Script: the left pane" })
-    .getByRole("region", { name: "Project" });
+  // Project: new script opens the window of the files with the row in which it is named.
+  const tree = filesWindow(page);
   await command(page, "project new script");
   const naming = tree.getByLabel("The name of the new script");
   await expect(naming).toBeFocused();
-  await reached("The name of the new script", "Create", "Cancel", "Add to the project");
+  await reached("The name of the new script", "Create", "Cancel", "Add files");
   await page.keyboard.type("wages");
   await page.keyboard.press("Enter");
   await expect(page.locator("header.top")).toContainText("wages.zeff");

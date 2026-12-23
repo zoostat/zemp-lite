@@ -1,17 +1,27 @@
 <script lang="ts">
   // The top bar of a project (release 0.3.1, step 4; open decision #245): one bar of 38 pixels
-  // with the mark, **Projects ▾** (all projects, export, rename, report a problem), the project
-  // and its file with whether it is saved, the field of ⌘K, and the theme's word, Dark (release 0.4.1,
-  // step 4; open decision #425, point 4). The field's key is in its tooltip. The places are the side
-  // menu (`SideMenu.svelte`). From release 0.3.2, step 8 (open decision #263) the size of code
-  // text, Check and Run are no longer here: they stand in the rows of the places that edit
-  // code, Script and Paper. Every control is a word.
+  // with the mark, **Projects ▾**, the project and its file with whether it is saved, the field
+  // of ⌘K, and the theme's word, Dark (release 0.4.1, step 4; open decision #425, point 4). The
+  // field's key is in its tooltip. The places are the side menu (`SideMenu.svelte`). From
+  // release 0.3.2, step 8 (open decision #263) the size of code text, Check and Run are no
+  // longer here: they stand in the rows of the places that edit code, Script and Paper. Every
+  // control is a word.
+  //
+  // From release 0.4.1, step 6 (open decision #403, points 1 to 3) the project's files are
+  // reached from here, in every place. **Projects ▾** opens with **Files ▸**, whose list is
+  // the tree of the project's files with **Find a file** at its head and **All files** at its
+  // foot; then what is made and added (a script, a folder, files); then what is done with the
+  // project as a whole. And the project's name is a button that opens the window of all its
+  // files, as ⌘O does.
+  import { own } from "../project/files";
+  import type { TreeNode } from "../project/projects";
+  import { isPaper } from "../paper/place";
   import Logo from "../theme/Logo.svelte";
   import ThemeSwitch from "../theme/ThemeSwitch.svelte";
-  import { exportKeys } from "./keys";
+  import { exportKeys, openKeys } from "./keys";
   import RowMenu, { type RowAction } from "./RowMenu.svelte";
-  import { PAPER } from "./views";
-  import type { Workspace } from "./workspace-state.svelte";
+  import { PAPER, fileTab } from "./views";
+  import { editable, type Workspace } from "./workspace-state.svelte";
 
   let {
     workspace,
@@ -20,6 +30,8 @@
     onexport,
     onrename,
     onreport,
+    onnew,
+    onadd,
   }: {
     workspace: Workspace;
     onclose: () => void;
@@ -28,6 +40,10 @@
     /** Rename the project, or `null` where it has no name of its own to change (Scratch). */
     onrename: (() => void) | null;
     onreport: () => void;
+    /** Name a new script or folder, in its row of the window of all the files. */
+    onnew: (kind: "script" | "folder") => void;
+    /** Add files from the computer to the project's data. */
+    onadd: () => void;
   } = $props();
 
   // The keys as this computer writes them.
@@ -46,9 +62,77 @@
   // The keys of Export project, where this browser leaves them to the app (#247, K4).
   const keys = exportKeys();
 
-  /** What **Projects ▾** lists: the projects, and what is done with this one as a whole. */
+  /** The keys of the window of all the files, as this computer writes them. */
+  const filesKeys = openKeys();
+
+  /** The files and folders of the project as the items of a tree, a folder's under it. */
+  function tree(nodes: TreeNode[], depth: number): RowAction[] {
+    return nodes.flatMap((node): RowAction[] => {
+      if (node.kind === "folder") {
+        const folded = workspace.views.folded.includes(node.path);
+        return [
+          {
+            id: node.path,
+            name: node.name,
+            depth,
+            unfolded: !folded,
+            stays: true,
+            run: () => workspace.toggleFolder(node.path),
+          },
+          ...(folded ? [] : tree(node.children, depth + 1)),
+        ];
+      }
+      const opens =
+        editable(node.path) || isPaper(node.path) || workspace.readable[node.path] === true;
+      return [
+        {
+          id: node.path,
+          name: node.name,
+          // A file stands under its folder's name, past the folder's mark.
+          depth: depth + 1,
+          on:
+            workspace.views.active === fileTab(node.path) ||
+            (workspace.views.active === PAPER && workspace.views.paper.open === node.path),
+          run: () => void workspace.open(node.path),
+          ...(opens
+            ? {}
+            : {
+                why: own(node.path)
+                  ? "A file of the engine's own, which is not opened"
+                  : "Not a text file, so it does not open. All files has its menu",
+              }),
+        },
+      ];
+    });
+  }
+
+  /** What **Files ▸** lists: a way to find a file, the tree, and the window of them all. */
+  const files = $derived.by<RowAction[]>(() => {
+    const listed = tree(workspace.tree, 0);
+    const [first, ...rest] = listed;
+    return [
+      { id: "find:", name: "Find a file", run: () => workspace.openFiles() },
+      ...(first === undefined ? [] : [{ ...first, rule: true }, ...rest]),
+      {
+        id: "all:",
+        name: "All files",
+        keys: filesKeys,
+        rule: true,
+        run: () => workspace.openFiles(),
+      },
+    ];
+  });
+
+  /**
+   * What **Projects ▾** lists: the project's files; what is made in it and added to it; and
+   * the projects, with what is done with this one as a whole.
+   */
   const projects = $derived<RowAction[]>([
-    { name: "All projects", run: () => onclose() },
+    { name: "Files", sub: files, run: () => {} },
+    { name: "New script", rule: true, run: () => onnew("script") },
+    { name: "New folder", run: () => onnew("folder") },
+    { name: "Add files", run: () => onadd() },
+    { name: "All projects", rule: true, run: () => onclose() },
     { name: "Export project", run: () => onexport(), ...(keys === null ? {} : { keys }) },
     ...(onrename === null ? [] : [{ name: "Rename project", run: onrename }]),
     { name: "Report a problem", run: () => onreport() },
@@ -59,7 +143,16 @@
   <Logo size={20} />
   <RowMenu label="Projects" words="Projects ▾" actions={projects} />
   <span class="where">
-    <h1>{workspace.project.info.name}</h1>
+    <h1>
+      <button
+        class="name"
+        data-kind="tool"
+        title="All the files of {workspace.project.info.name} ({filesKeys})"
+        aria-haspopup="dialog"
+        aria-keyshortcuts="Meta+O Control+O"
+        onclick={() => workspace.openFiles()}>{workspace.project.info.name}</button
+      >
+    </h1>
     {#if path !== null}
       <span class="file"
         >/ {path.split("/").at(-1)} ·
@@ -111,11 +204,16 @@
     text-overflow: ellipsis;
   }
   h1 {
-    color: var(--ink);
     display: inline;
     font-size: inherit;
-    font-weight: 700;
+    font-weight: inherit;
     margin: 0;
+  }
+  /* The project's name, a toolbar button of the sheet: heavier than the file after it. */
+  .name {
+    color: var(--ink);
+    font-weight: 700;
+    vertical-align: baseline;
   }
   .file {
     color: var(--ink-3);

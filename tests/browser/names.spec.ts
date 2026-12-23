@@ -7,7 +7,7 @@
 // exports the project from any place, and is shown in **Projects ▾** and in ⌘K; where a
 // browser keeps the keys for itself they are not given and none is shown.
 import type { Locator, Page } from "@playwright/test";
-import { expect, scriptText, test, write } from "./support";
+import { expect, scriptText, test, write, openFiles, closeFiles } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 type Press = (target: Locator) => Promise<void>;
@@ -61,7 +61,7 @@ test("no control, menu item or command ends in an ellipsis, on any screen and in
   await expect(page.getByRole("button", { name: /^Scratch project/ })).toBeVisible();
   await see("the projects screen, at a first visit");
 
-  // Script: its row, Projects ▾ and Export ▾ open, the Project pane with its menus.
+  // Script: its row, Projects ▾ and Export ▾ open, the window of the files with its menus.
   await press(page.getByRole("button", { name: /^Scratch project/ }));
   await expect(page.getByRole("status")).toHaveText(READY);
   await press(page.getByRole("button", { name: "Run", exact: true }));
@@ -70,18 +70,24 @@ test("no control, menu item or command ends in an ellipsis, on any screen and in
   await press(top(page).getByRole("button", { name: "Projects ▾" }));
   await expect(page.getByRole("menu", { name: "Projects" })).toBeVisible();
   await see("Projects ▾");
+  await press(page.getByRole("menuitem", { name: "Files", exact: true }));
+  await expect(page.getByRole("menu", { name: "Files", exact: true })).toBeVisible();
+  await see("the list of Files, beside Projects ▾");
   await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("menu")).toHaveCount(0);
   await press(row(page, "Script").getByRole("button", { name: "Export ▾", exact: true }));
   await expect(page.getByRole("menu", { name: "Export" })).toBeVisible();
   await see("Export ▾");
   await page.keyboard.press("Escape");
-  await press(row(page, "Script").getByRole("button", { name: "Project", exact: true }));
-  const tree = page.getByRole("complementary", { name: "Script: the left pane" });
+  const tree = await openFiles(page, press, "Latest first");
+  await see("the files' window, the latest first");
+  await openFiles(page, press, "Tree");
   await expect(tree.getByRole("button", { name: /^main\.zeff/ })).toBeVisible();
-  await see("the Project pane");
-  // Every menu of the pane: the one that adds to the project, and each file's and folder's.
+  await see("the files' window, as a tree");
+  // Every menu of the window: each file's and folder's.
   const menus = await tree
-    .getByRole("button", { name: /^(Add to the project$|Actions for )/ })
+    .getByRole("button", { name: /^Actions for / })
     .evaluateAll((buttons) => buttons.map((button) => button.getAttribute("aria-label") ?? ""));
   expect(menus.length).toBeGreaterThan(3);
   for (const menu of menus) {
@@ -91,6 +97,7 @@ test("no control, menu item or command ends in an ellipsis, on any screen and in
     await page.keyboard.press("Escape");
     await expect(page.getByRole("menu")).toHaveCount(0);
   }
+  await closeFiles(page, press);
   // The window that asks to report a problem.
   await press(top(page).getByRole("button", { name: "Projects ▾" }));
   await press(page.getByRole("menuitem", { name: "Report a problem" }));

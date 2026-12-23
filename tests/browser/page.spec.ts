@@ -10,6 +10,8 @@ import {
   test,
   useExample,
   write,
+  openFiles,
+  closeFiles,
 } from "./support";
 
 const example = (file: string) =>
@@ -117,15 +119,8 @@ test("a data file chosen from the computer is added under data/, read by a run, 
   press,
 }) => {
   await scratch(page, press);
-  // Files are added from the Project pane, at the script's left.
-  await press(
-    page
-      .getByRole("toolbar", { name: "Script: its panes and its controls" })
-      .getByRole("button", { name: "Project", exact: true }),
-  );
-  const project = page
-    .getByRole("complementary", { name: "Script: the left pane" })
-    .getByRole("region", { name: "Project" });
+  // Files are added from the window of all the project's files.
+  const project = await openFiles(page, press);
   await project.getByLabel("Data files to add").setInputFiles({
     name: "pay.csv",
     mimeType: "text/csv",
@@ -135,11 +130,13 @@ test("a data file chosen from the computer is added under data/, read by a run, 
     "28 B",
   );
   await expect.poll(() => scriptText(page)).toBe(example("scripts/main.zeff"));
+  await closeFiles(page, press);
   await write(page, 'print(import("data/pay.csv").n_rows())\n');
   await press(page.getByRole("button", { name: "Run", exact: true }));
   await expect(page.getByRole("status")).toHaveText("done");
   await expect.poll(() => printed(page)).toBe("3\n");
   // The same name a second time is refused, in words.
+  await openFiles(page, press);
   await project.getByLabel("Data files to add").setInputFiles({
     name: "pay.csv",
     mimeType: "text/csv",

@@ -14,7 +14,7 @@ A note too long for its place is cut short: rest the pointer on it, or reach it 
 
 A note with something to show is a button. Press it to unfold what the statement printed, under the statement, and again to fold it. <kbd>⌥↵</kbd> does the same for the statement the cursor is in.
 
-**Fold all** and **Unfold all**, in the row over the script, act on every statement at once. An error shown under its statement, raised in another file the script uses, stays unfolded. **Notes**, at the left of that row beside **Project** and **Outline**, hides the notes and shows them again.
+**Fold all** and **Unfold all**, in the row over the script, act on every statement at once. An error shown under its statement, raised in another file the script uses, stays unfolded. **Notes**, at the left of that row beside **Outline**, hides the notes and shows them again.
 
 A line with an error or a warning has no note: a link to what Zeff says of it stands in the note's place, as [Running a script](running-a-script) says. So has the statement where a run stopped.
 

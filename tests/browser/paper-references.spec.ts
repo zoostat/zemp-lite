@@ -7,7 +7,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { expect, test } from "./support";
+import { expect, test, openFiles, closeFiles } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 const SET = /^Typst 0\.15\.1 · set in \d+ ms$/;
@@ -29,7 +29,6 @@ type Shown = "Writing" | "Settings" | "References";
 const places = (page: Page) => page.getByRole("navigation", { name: "Places" });
 const bar = (page: Page) =>
   page.getByRole("toolbar", { name: "Paper: its panes and its controls" });
-const left = (page: Page) => page.getByRole("complementary", { name: "Paper: the left pane" });
 const foot = (page: Page) => page.getByTestId("paper-typst");
 const sheets = (page: Page) => page.getByTestId("paper-page");
 const source = (page: Page) => page.getByRole("region", { name: "The paper's source" });
@@ -133,7 +132,7 @@ test("a file of references the settings name is made by one press and typed in b
   ]);
   await press(lacked.getByRole("button", { name: "Make refs.bib", exact: true }));
   // Made, it is shown beside the page: lines that say what it is for, and no entry; the
-  // paper is set with it, and the file is named in the bar and in the Project pane.
+  // paper is set with it, and the file is named in the bar and in the window of the files.
   await expect(box(page, "References")).toBeVisible();
   await expect(shows(page, "References")).toHaveAttribute("aria-pressed", "true");
   await expect(lacked).toHaveCount(0);
@@ -141,9 +140,9 @@ test("a file of references the settings name is made by one press and typed in b
   await expect(foot(page)).toHaveText(SET);
   await expect(file(page)).toHaveText("/ refs.bib · saved");
   expect(await shownText(page)).toContain("% The works this paper cites, one entry each");
-  await press(bar(page).getByRole("button", { name: "Project", exact: true }));
-  const pane = left(page).getByRole("region", { name: "Project" });
+  const pane = await openFiles(page, press);
   await expect(pane.getByRole("button", { name: /^refs\.bib/ })).toBeVisible();
+  await closeFiles(page, press);
   // A work typed into it; cited nowhere yet, the paper has no list of references.
   await type(page, press, "References", MINCER);
   await expect(foot(page)).toHaveText(SET);
@@ -161,7 +160,8 @@ test("a file of references the settings name is made by one press and typed in b
   expect(digest(Buffer.from(await pdf(page, press), "latin1"))).toBe(
     digest(Buffer.from(after, "latin1")),
   );
-  // The file pressed in the Project pane is shown beside the page, not in a tab of Script.
+  // The file pressed in the window of the files is shown beside the page, not in a tab of Script.
+  await openFiles(page, press);
   await press(pane.getByRole("button", { name: /^refs\.bib/ }));
   await expect(box(page, "References")).toBeVisible();
   await expect(shows(page, "References")).toHaveAttribute("aria-pressed", "true");

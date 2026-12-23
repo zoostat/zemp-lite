@@ -15,6 +15,7 @@ import {
   smallestText,
   test,
   write,
+  openFiles,
 } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
@@ -143,9 +144,7 @@ for (const theme of ["light", "dark"] as const) {
       await field.fill("paper");
       await field.press("Enter");
       await expect(page.getByTestId("paper-typst")).toHaveText(SET, { timeout: 60_000 });
-      for (const pane of ["Project", "Outline"]) {
-        await press(bar(page, "Paper").getByRole("button", { name: pane, exact: true }));
-      }
+      await press(bar(page, "Paper").getByRole("button", { name: "Outline", exact: true }));
       await floor(page, "a paper open and set, with its panes");
       // The page is fitted to its pane a moment after the panes beside it open; until then
       // its size may be the least there is, and **Smaller page** not to be pressed, nor a stop
@@ -153,7 +152,7 @@ for (const theme of ["light", "dark"] as const) {
       await expect(page.getByRole("button", { name: "Smaller page" })).toBeEnabled();
       // Through the keyboard: every stop has a name, the place's own controls among them. The
       // editor keeps the Tab key for itself, and says so; Escape and then Tab moves on from it.
-      await bar(page, "Paper").getByRole("button", { name: "Project", exact: true }).focus();
+      await bar(page, "Paper").getByRole("button", { name: "Outline", exact: true }).focus();
       // (Safari on a Mac keeps the plain Tab key for fields of text: Option and Tab stops at all.)
       const tab = browserName === "webkit" ? "Alt+Tab" : "Tab";
       const names = await stops(page, tab);
@@ -239,17 +238,21 @@ for (const theme of ["light", "dark"] as const) {
           .getByRole("button", { name: "Cancel" }),
       );
       // A file being read: the LaTeX table the second example writes.
-      await press(bar(page, "Script").getByRole("button", { name: "Project", exact: true }));
-      const tree = page
-        .getByRole("complementary", { name: "Script: the left pane" })
-        .getByRole("region", { name: "Project" });
+      // (It is opened from the window of the project's files, which is held to the floor too,
+      // as a tree and with the latest first.)
+      const tree = await openFiles(page, press, "Latest first");
+      await floor(page, "the window of the project's files, the latest first");
+      await openFiles(page, press, "Tree");
+      await floor(page, "the window of the project's files, as a tree");
       await press(tree.getByRole("button", { name: /^instruments\.zeff/ }));
       await press(page.getByRole("button", { name: "Run", exact: true }));
       await expect(page.getByRole("status")).toHaveText("done", { timeout: 60_000 });
+      await openFiles(page, press);
       await press(tree.getByRole("button", { name: /^table_iv\.tex/ }));
       await expect(page.getByTestId("read-only")).toBeVisible();
       await floor(page, "a file being read");
       // The Variables pane for a column of reviews.
+      await openFiles(page, press);
       await press(tree.getByRole("button", { name: /^main\.zeff/ }));
       await write(page, reviews);
       await press(page.getByRole("button", { name: "Run", exact: true }));

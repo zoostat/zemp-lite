@@ -8,7 +8,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { Locator, Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { cursorTo, expect, test, write } from "../../tests/browser/support";
+import { cursorTo, expect, test, write, openFiles } from "../../tests/browser/support";
 
 /** The size every picture is taken at: the narrowest window the app is laid out for. */
 const SIZE = { width: 1200, height: 750 };
@@ -44,11 +44,10 @@ const SCENES: Record<string, (page: Page, press: Press) => Promise<void>> = {
     await press(page.getByRole("button", { name: "Run", exact: true }));
     await expect(page.getByRole("status")).toHaveText("done");
   },
-  // Projects, scripts and files: the Project pane, with the files of the Scratch project.
-  "the-project-pane": async (page, press) => {
+  // Projects, scripts and files: the window of all the files of the Scratch project, as a tree.
+  "the-files-window": async (page, press) => {
     await scratch(page, press);
-    await press(bar(page, "Script").getByRole("button", { name: "Project", exact: true }));
-    await expect(page.getByRole("region", { name: "Project" })).toBeVisible();
+    await openFiles(page, press, "Tree");
   },
   // Running a script: the commands that run, in the list of commands.
   "the-ways-to-run": async (page, press) => {

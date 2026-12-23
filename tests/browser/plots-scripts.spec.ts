@@ -1,5 +1,5 @@
 // The plots of every script's latest run, in Plots (release 0.4, step 6; open decision #298,
-// points 1 to 5): the strip grouped by script in the order of the Project pane, each group
+// points 1 to 5): the strip grouped by script in the order of the project's files, each group
 // headed by its script and the time of its run; a run of a script replacing its group alone;
 // ‹ and › at the strip's ends; **Every script ▾**; a script edited since its run hatched, its
 // plot faded under a line with a button that runs it; a script renamed keeping its plots and
@@ -8,7 +8,16 @@
 // The project is the Scratch project a visitor opens: `main.zeff` draws 2 plots and
 // `plots.zeff` 21.
 import type { Locator, Page } from "@playwright/test";
-import { countAsked, cursorTo, editor, expect, scriptText, test } from "./support";
+import {
+  countAsked,
+  cursorTo,
+  editor,
+  expect,
+  scriptText,
+  test,
+  openFiles,
+  closeFiles,
+} from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 type Press = (target: Locator) => Promise<void>;
@@ -146,7 +155,7 @@ test("the plots of every script's latest run are kept: `main.zeff` then `plots.z
   await both(page, press, "main.zeff");
   expect(await asked("run")).toBe(2);
   const plots = await toPlots(page, press);
-  // Two groups, in the order of the Project pane, each headed by its script and its time.
+  // Two groups, in the order of the project's files, each headed by its script and its time.
   await expect(groups(plots)).toHaveCount(2);
   await expect(groups(plots).locator(".gname")).toHaveText([
     new RegExp(`^main\\.zeff · ${CLOCK}$`),
@@ -446,15 +455,8 @@ test("a script renamed keeps its plots under its new name, the page's frames lef
   await scratch(page, press);
   await both(page, press, "plots.zeff");
   expect(await asked("run")).toBe(2);
-  // The Project pane, where a file is renamed and deleted.
-  await press(
-    page
-      .getByRole("toolbar", { name: "Script: its panes and its controls" })
-      .getByRole("button", { name: "Project", exact: true }),
-  );
-  const tree = page
-    .getByRole("complementary", { name: "Script: the left pane" })
-    .getByRole("region", { name: "Project" });
+  // The window of the project's files, where a file is renamed and deleted.
+  const tree = await openFiles(page, press);
   const more = (path: string) =>
     tree.getByRole("button", { name: `Actions for ${path}`, exact: true });
   const actions = (path: string) =>
@@ -465,9 +467,10 @@ test("a script renamed keeps its plots under its new name, the page's frames lef
   await name.fill("figures.zeff");
   await name.press("Enter");
   await expect(page.getByRole("status")).toHaveText("renamed to figures.zeff");
+  await closeFiles(page, press);
   const plots = await toPlots(page, press);
-  // The group is the script's under its new name, in its new place of the Project pane's
-  // order, with every plot it had.
+  // The group is the script's under its new name, in its new place of the order of the
+  // project's files, with every plot it had.
   await expect(groups(plots).locator(".gname")).toHaveText([
     new RegExp(`^figures\\.zeff · ${CLOCK}$`),
     new RegExp(`^main\\.zeff · ${CLOCK}$`),
@@ -496,6 +499,7 @@ test("a script renamed keeps its plots under its new name, the page's frames lef
   expect(await asked("run")).toBe(3);
   // Deleted, the script takes its plots with it: the other script's stay.
   await page.keyboard.press("ControlOrMeta+1");
+  await openFiles(page, press);
   await press(more("scripts/figures.zeff"));
   await press(actions("scripts/figures.zeff").getByRole("menuitem", { name: "Delete" }));
   await press(
@@ -504,6 +508,7 @@ test("a script renamed keeps its plots under its new name, the page's frames lef
     }),
   );
   await expect(page.getByRole("status")).toHaveText("deleted figures.zeff");
+  await closeFiles(page, press);
   await toPlots(page, press);
   await expect(groups(plots).locator(".gname")).toHaveText([
     new RegExp(`^main\\.zeff · ${CLOCK}$`),

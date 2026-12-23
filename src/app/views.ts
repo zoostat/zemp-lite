@@ -21,27 +21,33 @@
 // run, so a plot and a frame are named by their script and their name, the two on two lines,
 // and the file says the script whose plots are shown alone. A name of version 6, a frame's or
 // a plot's with no script, is still read and matched (`src/data/frames.ts`, `src/plots/viewer.ts`),
-// so that a project of 0.3.2 opens with nothing lost.
+// so that a project of 0.3.2 opens with nothing lost. From 0.4.1 (version 8; open decision
+// #403) the files of a project are a window of the top bar and no pane of Script or of Paper:
+// the file no longer says whether that pane is open, and says how the window lists the files.
+// A file of 0.4 that names the pane is read as before, the pane passed over, so that a project
+// of 0.4 opens with nothing lost.
 
 import type { View } from "../engine/messages";
+import type { FilesView } from "./all-files";
 
 /** The version of the view state this build writes; a file without one is of version 1. */
-export const VIEWS_VERSION = 7;
+export const VIEWS_VERSION = 8;
 
 /**
  * The panes of each place, and whether each is open in a project opened for the first time
- * (#203): beside the script, Project and Outline closed and Notes open; in the Data place,
+ * (#203): beside the script, Outline closed and Notes open (the files of the project were a
+ * pane, Project, of Script and of Paper until 0.4.1: open decision #403); in the Data place,
  * the grid shown and not the variables (#245; the list of frames was a pane until 0.3.1);
  * in the Plots place the plot's panel open (#245: the plots of the run are a strip of the
  * row, always there; they were a pane until 0.3.1); beside a page of Help,
  * Topics open (the sections of the page open are a part of the page from 0.2.4, not a pane:
- * open decision #220, item 7); beside a paper, Project and Outline closed and the page open.
+ * open decision #220, item 7); beside a paper, Outline closed and the page open.
  */
 export const PANES = {
-  script: { project: false, outline: false, notes: true },
+  script: { outline: false, notes: true },
   data: { variables: false },
   plots: { about: true },
-  paper: { project: false, outline: false, page: true },
+  paper: { outline: false, page: true },
   help: { topics: true },
 } as const;
 export type PlaceName = keyof typeof PANES;
@@ -118,6 +124,8 @@ export interface ViewState {
   active: string | null;
   /** The folders folded away in the project tree, by path. */
   folded: string[];
+  /** How the window of all the files lists them: as the tree, or the one changed last first. */
+  files: FilesView;
   /** The plot viewer: each plot is named by its script and the text of its statement (until 0.4, by the text alone). */
   plots: {
     /** The order of the gallery strip. */
@@ -217,6 +225,7 @@ export function usual(): ViewState {
     tabs: [fileTab("scripts/main.zeff")],
     active: fileTab("scripts/main.zeff"),
     folded: [],
+    files: "latest",
     plots: { order: [], pinned: [], shown: null, script: null, page: "fit" },
   };
 }
@@ -376,6 +385,7 @@ export function readViews(text: string | null): ViewState {
       typeof active === "string" && state.tabs.includes(active) ? active : (state.tabs[0] ?? null);
   }
   state.folded = texts(from["folded"]) ?? [];
+  if (from["files"] === "tree" || from["files"] === "latest") state.files = from["files"];
   const plots = from["plots"] as Record<string, unknown> | undefined;
   if (typeof plots === "object" && plots !== null) {
     state.plots.order = texts(plots["order"]) ?? [];

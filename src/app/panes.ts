@@ -16,7 +16,6 @@ interface Words {
 
 export const WORDS: { [P in PlaceName]: { [N in PaneName<P>]: Words } } = {
   script: {
-    project: { label: "Project", holds: "the files of the project" },
     outline: { label: "Outline", holds: "the sections of the script" },
     notes: { label: "Notes", holds: "the notes beside the code" },
   },
@@ -27,7 +26,6 @@ export const WORDS: { [P in PlaceName]: { [N in PaneName<P>]: Words } } = {
     about: { label: "The plot", holds: "the plot's statement and size, and Save" },
   },
   paper: {
-    project: { label: "Project", holds: "the files of the project" },
     outline: { label: "Outline", holds: "the headings of the paper" },
     page: { label: "Page", holds: "the page as Typst sets it" },
   },
@@ -63,7 +61,7 @@ export function paneOf<P extends PlaceName>(
   };
 }
 
-/** The command of ⌘K that opens or closes a pane: "Script: show Project". */
+/** The command of ⌘K that opens or closes a pane: "Script: show Outline". */
 export function paneCommand<P extends PlaceName>(
   workspace: Workspace,
   place: P,
