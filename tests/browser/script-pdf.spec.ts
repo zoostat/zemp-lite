@@ -5,7 +5,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { countRuns, expect, exportScriptAs, test, useExample } from "./support";
+import { beginPaper, countRuns, expect, exportScriptAs, test, useExample } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 /**
@@ -155,11 +155,7 @@ test("a paper open in Paper is set again after Typst was borrowed for a script's
   await expect(page.getByRole("status")).toHaveText("done", { timeout: 30_000 });
   const places = page.getByRole("navigation", { name: "Places" });
   await press(places.getByRole("button", { name: "Paper" }));
-  await press(
-    page
-      .getByRole("toolbar", { name: "Paper: its panes and its controls" })
-      .getByRole("button", { name: "New paper" }),
-  );
+  await beginPaper(page, press);
   await page.getByRole("textbox", { name: "The new paper's name" }).press("Enter");
   await expect(page.getByTestId("paper-pages")).toHaveText("1 page", { timeout: 60_000 });
   // From Paper, by ⌘K: the script is shown, and its PDF saved.

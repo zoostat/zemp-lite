@@ -18,9 +18,9 @@ export interface Writer {
 }
 
 /**
- * Where the tables and figures a paper uses come from, in a few words for the row of the Paper
- * place (release 0.3.1, step 10; open decision #245): "its table and figure from
- * scripts/paper.zeff". A file a script writes for Typst to include is a table, and any other
+ * Where the tables and figures a paper uses come from, in a few words for the line at the window's
+ * foot (release 0.4.1, step 14; open decision #403, point 5; until then in the row of the
+ * Paper place, #245): "table and figure from scripts/paper.zeff". A file a script writes for Typst to include is a table, and any other
  * (an SVG, a PNG, a PDF) a figure. Empty where no script writes a file the paper uses.
  */
 export function comesFrom(writers: readonly Writer[]): string {
@@ -38,7 +38,7 @@ export function comesFrom(writers: readonly Writer[]): string {
     scripts.length <= 2
       ? scripts.join(" and ")
       : `${scripts.slice(0, -1).join(", ")} and ${scripts.at(-1)}`;
-  return `its ${what.join(" and ")} from ${listed}`;
+  return `${what.join(" and ")} from ${listed}`;
 }
 
 /** A script's text without its comments: `//` to the end of a line, outside a text in quotes. */
@@ -110,7 +110,8 @@ export function listed(paths: readonly string[]): string {
 
 /**
  * What the page's pane says of the files a paper lacks: each with the script that writes it,
- * and that **Run** makes it; a file no script of the project exports is left to Typst's own
+ * and that running the script makes it (Paper has no **Run** button from release 0.4.1, step
+ * 14; ⌘⇧↵ and ⌘K run the scripts from it as before); a file no script of the project exports is left to Typst's own
  * words. Empty where the paper lacks nothing a script writes.
  */
 export function lackingWords(absent: readonly string[], writers: readonly Writer[]): string[] {
@@ -119,7 +120,7 @@ export function lackingWords(absent: readonly string[], writers: readonly Writer
     .filter((writer) => writer.files.length > 0)
     .map(
       (writer) =>
-        `${listed(writer.files)} ${writer.files.length === 1 ? "is" : "are"} written by ${writer.script}: press Run to make ${writer.files.length === 1 ? "it" : "them"}.`,
+        `${listed(writer.files)} ${writer.files.length === 1 ? "is" : "are"} written by ${writer.script}: run that script to make ${writer.files.length === 1 ? "it" : "them"}.`,
     );
 }
 

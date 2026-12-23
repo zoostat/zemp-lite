@@ -12,8 +12,7 @@ const READY = "engine Zeff 0.10.0 ready";
 type Press = (target: Locator) => Promise<void>;
 
 const places = (page: Page) => page.getByRole("navigation", { name: "Places" });
-const paperBar = (page: Page) =>
-  page.getByRole("toolbar", { name: "Paper: its panes and its controls" });
+const paperPlace = (page: Page) => page.locator('.frame[data-place="Paper"]');
 const outline = (page: Page) =>
   page
     .getByRole("toolbar", { name: "Script: its panes and its controls" })
@@ -77,7 +76,7 @@ test("a place pressed before the project's kept view is read stands, and the kep
   await expect(consoleLine(page)).toBeDisabled();
   const before = await keptView(page);
   await press(places(page).getByRole("button", { name: "Paper" }));
-  await expect(paperBar(page)).toBeVisible();
+  await expect(paperPlace(page)).toBeVisible();
   // Nothing is written over the view the project keeps: a view changed is written a fifth of
   // a second later, and half a second on the file is as it was.
   await page.waitForTimeout(500);
@@ -86,7 +85,7 @@ test("a place pressed before the project's kept view is read stands, and the kep
   await page.evaluate(() => (window as unknown as { go: () => void }).go());
   await expect(consoleLine(page)).toBeEnabled();
   // Paper is still the place shown, and the Script place is there to turn to.
-  await expect(paperBar(page)).toBeVisible();
+  await expect(paperPlace(page)).toBeVisible();
   await press(places(page).getByRole("button", { name: "Script" }));
   await expect(outline(page)).toBeVisible();
 });

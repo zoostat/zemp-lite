@@ -4,14 +4,12 @@
 // itself unchanged. The reader that finds the pieces is held piece by piece in
 // `src/editor/yaml.test.ts`.
 import type { Locator, Page } from "@playwright/test";
-import { expect, filesWindow, openFiles, test } from "./support";
+import { beginPaper, expect, filesWindow, openFiles, paperChoose, test } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 const SET = /^Typst 0\.15\.1 · set in \d+ ms$/;
 
 const places = (page: Page) => page.getByRole("navigation", { name: "Places" });
-const bar = (page: Page) =>
-  page.getByRole("toolbar", { name: "Paper: its panes and its controls" });
 const foot = (page: Page) => page.getByTestId("paper-typst");
 const settings = (page: Page) => page.getByRole("textbox", { name: "The paper's settings" });
 const standing = (page: Page) => page.getByTestId("paper-standing");
@@ -107,12 +105,12 @@ test("a paper's settings file is coloured as code is, in both themes, and the fi
   await press(page.getByRole("button", { name: /^Scratch project/ }));
   await expect(page.getByRole("status")).toHaveText(READY);
   await press(places(page).getByRole("button", { name: "Paper" }));
-  await press(bar(page).getByRole("button", { name: "New paper" }));
+  await beginPaper(page, press);
   const field = page.getByRole("textbox", { name: "The new paper's name" });
   await field.fill("study");
   await field.press("Enter");
   await expect(foot(page)).toHaveText(SET, { timeout: 60_000 });
-  await press(bar(page).getByRole("button", { name: "Settings", exact: true }));
+  await paperChoose(page, press, "Paper", "Settings");
   const source = page.getByRole("region", { name: "The paper's source" });
   // A new paper's file as it is made: the settings written are coloured, and a line not yet
   // put to use is a note whole.

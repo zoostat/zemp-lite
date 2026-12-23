@@ -4,7 +4,16 @@
 // again with what they wrote; and a file a run writes again redraws the page, whichever place
 // the run was asked from.
 import type { Locator, Page } from "@playwright/test";
-import { countRuns, expect, scriptText, test, write, openFiles } from "./support";
+import {
+  beginPaper,
+  countRuns,
+  expect,
+  openFiles,
+  paperMenu,
+  scriptText,
+  test,
+  write,
+} from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 const SET = /^Typst 0\.15\.1 · set in \d+ ms$/;
@@ -12,15 +21,21 @@ const SET = /^Typst 0\.15\.1 · set in \d+ ms$/;
 type Press = (target: Locator) => Promise<void>;
 
 const places = (page: Page) => page.getByRole("navigation", { name: "Places" });
-const bar = (page: Page) =>
-  page.getByRole("toolbar", { name: "Paper: its panes and its controls" });
 const source = (page: Page) => page.getByRole("textbox", { name: "The paper's source" });
 const foot = (page: Page) => page.getByTestId("paper-typst");
 const sheets = (page: Page) => page.getByTestId("paper-page");
 const standing = (page: Page) => page.getByTestId("paper-standing");
 const lacking = (page: Page) => page.getByTestId("paper-lacking");
 const stale = (page: Page) => page.getByTestId("paper-stale");
-const run = (page: Page) => page.getByRole("button", { name: "Run", exact: true });
+/**
+ * Run, as a reader does from the place shown: by Script's **Run**, and from Paper, which has
+ * no such button (release 0.4.1, step 14; open decision #403, point 6), by ⌘⇧↵.
+ */
+async function run(page: Page, press: Press): Promise<void> {
+  const button = page.getByRole("button", { name: "Run", exact: true });
+  if ((await button.count()) > 0) await press(button);
+  else await page.keyboard.press("ControlOrMeta+Shift+Enter");
+}
 
 /** A script that writes a table for a paper and a figure, from the wages that ship with Zeff. */
 const script = (terms: string) =>
@@ -55,9 +70,9 @@ async function opened(page: Page, press: Press, terms = "educ"): Promise<void> {
 /** Make a paper with this text, in the Paper place. */
 async function paper(page: Page, press: Press, text: string): Promise<void> {
   await press(places(page).getByRole("button", { name: "Paper" }));
-  await press(bar(page).getByRole("button", { name: "New paper" }));
+  await beginPaper(page, press);
   await page.getByRole("textbox", { name: "The new paper's name" }).press("Enter");
-  await expect(page.getByTestId("paper-path")).toHaveText("paper/paper.typ");
+  await expect(paperMenu(page, "Paper")).toHaveAttribute("data-paper", "paper/paper.typ");
   await source(page).focus();
   await page.keyboard.press("ControlOrMeta+a");
   await page.keyboard.insertText(text);
@@ -84,12 +99,12 @@ test("an export the paper lacks is named with the script that writes it, and Run
   // Nothing has run: Typst lacks the table, and the pane says which script writes it.
   await expect(standing(page)).toContainText("Typst refuses the text as it stands (1 error).");
   await expect(lacking(page)).toHaveText([
-    "output/fit.typ is written by scripts/main.zeff: press Run to make it.",
+    "output/fit.typ is written by scripts/main.zeff: run that script to make it.",
   ]);
   await expect(sheets(page)).toHaveCount(0);
   expect(await runs()).toBe(0);
   // Run, in the Paper place: the script is run, and the paper is set with what it wrote.
-  await press(run(page));
+  await run(page, press);
   await expect(page.getByRole("status")).toHaveText("done", { timeout: 30_000 });
   await expect(standing(page)).toHaveCount(0, { timeout: 30_000 });
   await expect(lacking(page)).toHaveCount(0);
@@ -117,7 +132,7 @@ test("a script changed and run again changes the page: by Run in Paper, and by a
   const runs = await countRuns(page);
   await opened(page, press);
   await paper(page, press, PAPER);
-  await press(run(page));
+  await run(page, press);
   await expect(standing(page)).toHaveCount(0, { timeout: 30_000 });
   await expect(page.getByRole("status")).toHaveText("done", { timeout: 30_000 });
   const first = await drawn(page);
@@ -127,7 +142,7 @@ test("a script changed and run again changes the page: by Run in Paper, and by a
   await expect(page.getByText("saving")).toHaveCount(0);
   await press(places(page).getByRole("button", { name: "Paper" }));
   expect(await drawn(page)).toBe(first);
-  await press(run(page));
+  await run(page, press);
   await expect(page.getByRole("status")).toHaveText("done", { timeout: 30_000 });
   await expect.poll(() => drawn(page), { timeout: 30_000 }).not.toBe(first);
   await expect(standing(page)).toHaveCount(0);
@@ -137,7 +152,7 @@ test("a script changed and run again changes the page: by Run in Paper, and by a
   await press(places(page).getByRole("button", { name: "Script" }));
   await write(page, script("educ + exper + female"));
   await expect(page.getByText("saving")).toHaveCount(0);
-  await press(run(page));
+  await run(page, press);
   await expect(page.getByRole("status")).toHaveText("done", { timeout: 30_000 });
   expect(await scriptText(page)).toContain("educ + exper + female");
   await press(places(page).getByRole("button", { name: "Paper" }));
@@ -154,7 +169,7 @@ test("Run in Paper, on a paper that uses no file a script exports, says so and r
   await opened(page, press);
   await paper(page, press, "= Only words\n\nNothing from a script.\n");
   await expect(foot(page)).toHaveText(SET, { timeout: 60_000 });
-  await press(run(page));
+  await run(page, press);
   await expect(page.getByRole("status")).toHaveText(
     "this paper uses no file a script of the project exports: there is nothing to run",
   );
@@ -166,7 +181,7 @@ test("Run in Paper, on a paper that uses no file a script exports, says so and r
   await page.keyboard.insertText('#image("../output/nowhere.svg")\n');
   await expect(standing(page)).toContainText("Typst refuses the text as it stands (1 error).");
   await expect(lacking(page)).toHaveCount(0);
-  await press(run(page));
+  await run(page, press);
   await expect(page.getByRole("status")).toHaveText(
     "this paper uses no file a script of the project exports: there is nothing to run",
   );
@@ -180,7 +195,7 @@ test("a table and a figure whose script has changed since it wrote them are mark
   test.slow();
   await opened(page, press);
   await paper(page, press, PAPER);
-  await press(run(page));
+  await run(page, press);
   await expect(page.getByRole("status")).toHaveText("done", { timeout: 30_000 });
   await expect(standing(page)).toHaveCount(0, { timeout: 30_000 });
   // Fresh from the run: nothing is stale.
@@ -193,7 +208,7 @@ test("a table and a figure whose script has changed since it wrote them are mark
   await expect(page.getByText("saving")).toHaveCount(0);
   await press(places(page).getByRole("button", { name: "Paper" }));
   await expect(stale(page)).toHaveText([
-    "output/fit.typ and output/wages.svg are stale: scripts/main.zeff has changed since it wrote them. Press Run to write them again.",
+    "output/fit.typ and output/wages.svg are stale: scripts/main.zeff has changed since it wrote them. Run that script to write them again.",
   ]);
   expect(await drawn(page)).toBe(fresh);
   await expect(standing(page)).toHaveCount(0);
@@ -210,7 +225,7 @@ test("a table and a figure whose script has changed since it wrote them are mark
   await expect(page.getByText("saving")).toHaveCount(0);
   await press(places(page).getByRole("button", { name: "Paper" }));
   await expect(stale(page)).toHaveCount(1);
-  await press(run(page));
+  await run(page, press);
   await expect(page.getByRole("status")).toHaveText("done", { timeout: 30_000 });
   await expect(stale(page)).toHaveCount(0, { timeout: 30_000 });
   await expect.poll(() => drawn(page), { timeout: 30_000 }).not.toBe(fresh);
@@ -223,6 +238,6 @@ test("a table and a figure whose script has changed since it wrote them are mark
   await page.keyboard.press("ControlOrMeta+a");
   await page.keyboard.insertText('= Only the table\n\n#include "../output/fit.typ"\n');
   await expect(stale(page)).toHaveText([
-    "output/fit.typ is stale: scripts/main.zeff has changed since it wrote it. Press Run to write it again.",
+    "output/fit.typ is stale: scripts/main.zeff has changed since it wrote it. Run that script to write it again.",
   ]);
 });

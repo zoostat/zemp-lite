@@ -801,8 +801,13 @@ export async function chooseVariable(
   const heading = card.getByRole("heading", { name, exact: true });
   const row = view.locator(`[data-testid="dictionary-row"][data-name="${name}"]`);
   await expect(row).toBeVisible();
-  if ((await heading.count()) === 0) await press(row.getByRole("button").first());
-  await expect(heading).toBeVisible();
+  // (A press on the row was lost once too, in WebKit on GitHub's machine, on 23 December 2026
+  // at release 0.4.1, step 12, the frame having just been changed: the row is pressed, as the
+  // word above is, until its card is there.)
+  await expect(async () => {
+    if ((await heading.count()) === 0) await press(row.getByRole("button").first());
+    await expect(heading).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 15_000 });
   await expect(card.getByTestId("variable-asking")).toHaveCount(0);
   return view;
 }
@@ -908,8 +913,7 @@ export async function asWritten(
   name = "paper",
 ): Promise<void> {
   const settings = `paper/${name}.yml`;
-  const bar = page.getByRole("toolbar", { name: "Paper: its panes and its controls" });
-  await expect(bar.getByRole("button", { name: "Settings", exact: true })).toBeVisible();
+  expect(await paperLines(page, press, "Paper")).toContain("Settings");
   const pane = await openFiles(page, press);
   await press(pane.getByRole("button", { name: `Actions for ${settings}`, exact: true }));
   await press(
@@ -923,8 +927,119 @@ export async function asWritten(
       .getByRole("button", { name: "Delete" }),
   );
   await closeFiles(page, press);
-  // With no settings file the place offers neither its writing nor its settings to choose.
-  await expect(bar.getByRole("button", { name: "Settings", exact: true })).toHaveCount(0);
+  // With no settings file the place offers its writing alone to open.
+  await expect.poll(() => paperLines(page, press, "Paper")).not.toContain("Settings");
+}
+
+/**
+ * Paper's bar over the source (release 0.4.1, step 14; open decision #403, point 5): **Paper
+ * ▾**, **View ▾**, **Outline**, **Insert ▾**, **Find** and **Show in page**.
+ */
+export const paperBar = (page: Page): Locator =>
+  page.getByRole("toolbar", { name: "Paper: its panes and its controls" });
+
+/**
+ * The button of one of the bar's two menus. **Paper ▾** names the paper the place has open
+ * (`data-paper`, its path in the project).
+ */
+export const paperMenu = (page: Page, menu: "Paper" | "View"): Locator =>
+  paperBar(page).getByRole("button", { name: `${menu} ▾`, exact: true });
+
+/** A line of one of the two menus, once it is open, by its name: `Settings`, `New paper`. */
+export const paperLine = (page: Page, menu: "Paper" | "View", name: string): Locator =>
+  page
+    .getByRole("menu", { name: menu, exact: true })
+    .locator('[role^="menuitem"]')
+    .filter({
+      has: page.locator(".name", {
+        hasText: new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`),
+      }),
+    });
+
+/** The editor of the file the source pane shows: the paper's writing, its settings or its references. */
+export const paperShown = (page: Page, shown: "Writing" | "Settings" | "References"): Locator =>
+  page.getByRole("textbox", {
+    name: {
+      Writing: "The paper's source",
+      Settings: "The paper's settings",
+      References: "The paper's references",
+    }[shown],
+  });
+
+/** Open one of the two menus and choose a line of it. */
+export async function paperChoose(
+  page: Page,
+  press: (target: Locator) => Promise<void>,
+  menu: "Paper" | "View",
+  name: string,
+): Promise<void> {
+  await press(paperMenu(page, menu));
+  await press(paperLine(page, menu, name));
+  await expect(page.getByRole("menu", { name: menu, exact: true })).toHaveCount(0);
+}
+
+/** The names of a menu's lines, in their order: the menu is opened, read and closed. */
+export async function paperLines(
+  page: Page,
+  press: (target: Locator) => Promise<void>,
+  menu: "Paper" | "View",
+): Promise<string[]> {
+  const list = page.getByRole("menu", { name: menu, exact: true });
+  await press(paperMenu(page, menu));
+  await expect(list).toBeVisible();
+  const names = await list.locator('[role^="menuitem"] .name').allTextContents();
+  await page.keyboard.press("Escape");
+  await expect(list).toHaveCount(0);
+  return names;
+}
+
+/** Whether a line of a menu is ticked: the menu is opened, read and closed. */
+export async function paperTicked(
+  page: Page,
+  press: (target: Locator) => Promise<void>,
+  menu: "Paper" | "View",
+  name: string,
+): Promise<boolean> {
+  const list = page.getByRole("menu", { name: menu, exact: true });
+  await press(paperMenu(page, menu));
+  const ticked = (await paperLine(page, menu, name).getAttribute("aria-checked")) === "true";
+  await page.keyboard.press("Escape");
+  await expect(list).toHaveCount(0);
+  return ticked;
+}
+
+/** What a line of a menu says of itself on resting over it: the menu is opened, read and closed. */
+export async function paperSays(
+  page: Page,
+  press: (target: Locator) => Promise<void>,
+  menu: "Paper" | "View",
+  name: string,
+  fact: "title" | "data-fact" = "title",
+): Promise<string | null> {
+  const list = page.getByRole("menu", { name: menu, exact: true });
+  await press(paperMenu(page, menu));
+  const says = await paperLine(page, menu, name).getAttribute(fact);
+  await page.keyboard.press("Escape");
+  await expect(list).toHaveCount(0);
+  return says;
+}
+
+/**
+ * Begin a new paper, whose name the place then asks: from **Paper ▾** where a paper is open,
+ * and from the place's own button where none is.
+ */
+export async function beginPaper(
+  page: Page,
+  press: (target: Locator) => Promise<void>,
+): Promise<void> {
+  const menu = paperMenu(page, "Paper");
+  const none = page
+    .getByRole("region", { name: "No paper is open" })
+    .getByRole("button", { name: "New paper" });
+  await expect(menu.or(none)).toBeVisible();
+  if (await menu.isVisible()) await paperChoose(page, press, "Paper", "New paper");
+  else await press(none);
+  await expect(page.getByRole("textbox", { name: "The new paper's name" })).toBeVisible();
 }
 
 /**

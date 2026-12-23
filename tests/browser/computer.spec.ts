@@ -191,9 +191,8 @@ test.describe("where the pointer is a finger", () => {
           .getByRole("navigation", { name: "Places" })
           .getByRole("button", { name: place, exact: true }),
       );
-      await expect(
-        page.getByRole("toolbar", { name: `${place}: its panes and its controls` }),
-      ).toBeVisible();
+      // (Paper has no row of its own from release 0.4.1, step 14: each place by its frame.)
+      await expect(page.locator(`.frame[data-place="${place}"]`)).toBeVisible();
       // What the place holds is drawn before it is measured: the table of the data with its
       // headers, the plot, the place's own words.
       if (place === "Data") await expect(page.getByRole("columnheader").nth(3)).toBeVisible();

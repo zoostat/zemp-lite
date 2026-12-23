@@ -38,7 +38,7 @@
   import { typstLanguage } from "./typst-language";
   import { yamlLanguage } from "./yaml-language";
   import { runKey, showRunKey, type RunKey } from "./runkey";
-  import { saidAtLines, showSaid, type SaidAt } from "./said";
+  import { saidAtLines, showSaid, useNearestAt, type SaidAt } from "./said";
   import { openSearchPanel } from "@codemirror/search";
   import type { Piece } from "../paper/bar";
   import {
@@ -195,6 +195,14 @@
     if (view === null || !findable) return;
     if (words.length > 0 && view.state.doc.toString() !== text) return;
     markMisspelt(view, words);
+  }
+
+  /**
+   * Write the nearest name in the place of one that is not there, on a line (from 1): the
+   * press of **Use …** in the bar of a paper's problems. Whether a name was written.
+   */
+  export function mend(line: number): boolean {
+    return view !== null && useNearestAt(view, line);
   }
 
   /** Give the editor the focus, its cursor where it was. */

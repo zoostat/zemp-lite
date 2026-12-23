@@ -148,3 +148,19 @@ The owner's word for the whole release: "go and continue till end with fable 5.2
 **Steps 11 and 12 at GitHub.** Step 11's check is green and its build is at the trial address. Step 12's check was still running when this step was committed; it is read with step 14.
 
 **Next.** Step 14 `[function]`, Paper in two bars (#403, points 5 to 7) — model 2 · high.
+
+## 23 December 2026: release 0.4.1, step 14, Paper in two bars
+
+**Done.** Paper has no row of its own (#403, points 5 to 7). Over the source: **Paper ▾** (the paper's three files, New paper, Export PDF, Close paper), **View ▾** (the text size, Wrap long lines, Spelling, Outline pane, The page), **Outline**, **Insert ▾**, **Find**, **Show in page**. Over the page: the count, **Fit width**, the zoom. The length, the script the tables come from and Typst's version and timing are in the line at the window's foot; the strip under the page is gone. No Run button: ⌘⇧↵ runs the paper's scripts and Run is in ⌘K. A problem in the paper, its settings or its references raises a bar at the foot of the text, with the file, the line, Typst's words and the way there; it goes when the problem is put right.
+
+**Decided at the step** (`docs/decisions.md`, 15 points). The menu's lines are **New paper** and **Export PDF**, without the "…" of #403, by the house rule (#263). A warning raises the bar too, in its own colour, after any errors. The count is a button to the next problem. The script is named in the foot from 1,400 px, and in the length's resting words below. "Press Run" became "run that script" in the sentences and in the sample paper's opening note.
+
+**For the owner to say on seeing it.** The page's pane still lists what Typst says, beside the new bar; whether that list should go now is his.
+
+**Shown to the owner.** `~/dev/handbook/zemp-lite-0.4.1-shown/step-14/index.html`: the place, the two menus, a problem in the writing and two in the settings, in both themes, and the place at 1,024 × 768.
+
+**Green.** The routine: 1,244 unit tests, 7 more than at step 13; 1,646 browser tests, 1,638 passed and 8 skipped by design, 12 of them new (`tests/browser/paper-bars.spec.ts`); the 11 samples identical. After the routine one test helper was changed (point 15) and the five files that use it run again in both engines: 150 passed. The address checks on the built app: 18 of 20, the two that need a real address apart.
+
+**Steps 12 and 13 at GitHub.** Step 12's check failed on one WebKit test of Data, a press lost on a variable's row, which the step did not touch; its build is at the trial address. Step 13's check, on the same code, is green and its build is at the trial address. The helper now presses until the card is there.
+
+**Next.** Step 15 `[function]`, Settings → Bars, Outline off, and the page of keys (#403, points 8 and 9) — model 2 · medium.

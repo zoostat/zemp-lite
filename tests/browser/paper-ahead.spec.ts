@@ -5,7 +5,7 @@
 // ahead where the browser is saving data, and Paper then shows its bar as before; and nothing
 // of it is asked for before the app's own start is done, so that the start is no slower.
 import type { Locator, Page } from "@playwright/test";
-import { expect, test } from "./support";
+import { beginPaper, expect, test } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 /** What the page's pane says at its foot once Typst is here and has set the paper. */
@@ -89,11 +89,7 @@ async function aPaper(page: Page, press: Press, name: string): Promise<void> {
   await press(
     page.getByRole("navigation", { name: "Places" }).getByRole("button", { name: "Paper" }),
   );
-  await press(
-    page
-      .getByRole("toolbar", { name: "Paper: its panes and its controls" })
-      .getByRole("button", { name: "New paper" }),
-  );
+  await beginPaper(page, press);
   const field = page.getByRole("textbox", { name: "The new paper's name" });
   await field.fill(name);
   await field.press("Enter");
@@ -202,11 +198,7 @@ test.describe("a browser saving data", () => {
     await press(
       page.getByRole("navigation", { name: "Places" }).getByRole("button", { name: "Paper" }),
     );
-    await press(
-      page
-        .getByRole("toolbar", { name: "Paper: its panes and its controls" })
-        .getByRole("button", { name: "New paper" }),
-    );
+    await beginPaper(page, press);
     await page.getByRole("textbox", { name: "The new paper's name" }).press("Enter");
     await expect(page.getByTestId("paper-typst")).toHaveText(SET, { timeout: 60_000 });
     expect(await barShown()).toBe(true);

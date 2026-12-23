@@ -6,7 +6,16 @@
 // and the PDF is held with Typst itself in `src/paper/template.node.test.ts`.
 import type { Locator, Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { expect, filesWindow, openFiles, closeFiles, test } from "./support";
+import {
+  beginPaper,
+  closeFiles,
+  expect,
+  filesWindow,
+  openFiles,
+  paperChoose,
+  paperMenu,
+  test,
+} from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 const SET = /^Typst 0\.15\.1 · set in \d+ ms$/;
@@ -14,14 +23,10 @@ const SET = /^Typst 0\.15\.1 · set in \d+ ms$/;
 type Press = (target: Locator) => Promise<void>;
 
 const places = (page: Page) => page.getByRole("navigation", { name: "Places" });
-const bar = (page: Page) =>
-  page.getByRole("toolbar", { name: "Paper: its panes and its controls" });
 const foot = (page: Page) => page.getByTestId("paper-typst");
 const sheets = (page: Page) => page.getByTestId("paper-page");
 const count = (page: Page) => page.getByTestId("paper-pages");
 const settings = (page: Page) => page.getByRole("textbox", { name: "The paper's settings" });
-const shows = (page: Page, name: "Writing" | "Settings") =>
-  bar(page).getByRole("button", { name, exact: true });
 const standing = (page: Page) => page.getByTestId("paper-standing");
 const source = (page: Page) => page.getByRole("region", { name: "The paper's source" });
 const said = (page: Page) => source(page).getByTestId("said");
@@ -49,17 +54,17 @@ async function made(page: Page, press: Press, name: string): Promise<void> {
   await press(page.getByRole("button", { name: /^Scratch project/ }));
   await expect(page.getByRole("status")).toHaveText(READY);
   await press(places(page).getByRole("button", { name: "Paper" }));
-  await press(bar(page).getByRole("button", { name: "New paper" }));
+  await beginPaper(page, press);
   const field = page.getByRole("textbox", { name: "The new paper's name" });
   await field.fill(name);
   await field.press("Enter");
-  await expect(page.getByTestId("paper-path")).toHaveText(`paper/${name}.typ`);
+  await expect(paperMenu(page, "Paper")).toHaveAttribute("data-paper", `paper/${name}.typ`);
   await expect(foot(page)).toHaveText(SET, { timeout: 60_000 });
 }
 
 /** Replace all of the settings file by `text`, as typing would. */
 async function set(page: Page, press: Press, text: string): Promise<void> {
-  await press(shows(page, "Settings"));
+  await paperChoose(page, press, "Paper", "Settings");
   await settings(page).focus();
   await page.keyboard.press("ControlOrMeta+a");
   await page.keyboard.insertText(text);
@@ -86,7 +91,7 @@ test("a new paper's settings file lists every setting the template reads, each a
 }) => {
   test.slow();
   await made(page, press, "study");
-  await press(shows(page, "Settings"));
+  await paperChoose(page, press, "Paper", "Settings");
   await expect(settings(page)).toBeVisible();
   // The editor draws the lines near its pane: the window is made tall enough for the pane to
   // hold the whole file, so that the test reads every line of it.
@@ -108,8 +113,8 @@ test("a new paper's settings file lists every setting the template reads, each a
   await expect(standing(page)).toHaveCount(0);
   await expect(said(page)).toHaveCount(0);
   await expect(count(page)).toHaveText("1 page");
-  const button = bar(page).getByRole("button", { name: "Export PDF" });
-  const before = await saved(page, () => press(button));
+  const exportPdf = () => paperChoose(page, press, "Paper", "Export PDF");
+  const before = await saved(page, exportPdf);
   expect(before).toContain("/Title(Study)");
   expect(before).not.toContain("/Keywords");
   // A line put to use, by taking its `# ` away: the keywords are the paper's.
@@ -118,7 +123,7 @@ test("a new paper's settings file lists every setting the template reads, each a
   await expect(foot(page)).toHaveText(SET);
   await expect(standing(page)).toHaveCount(0);
   await expect
-    .poll(async () => saved(page, () => press(button)))
+    .poll(async () => saved(page, exportPdf))
     .toContain("/Keywords(first keyword, second keyword)");
   // The head of the paper on a page of its own: the line shows the template's own, false,
   // and the page is as it was until the word is changed.
@@ -141,12 +146,10 @@ test("a new paper's settings file lists every setting the template reads, each a
   );
   await expect(foot(page)).toHaveText(SET);
   await expect(standing(page)).toHaveCount(0);
-  await expect
-    .poll(async () => saved(page, () => press(button)))
-    .toContain("<pdfaid:part>2</pdfaid:part>");
-  const archival = await saved(page, () => press(button));
+  await expect.poll(async () => saved(page, exportPdf)).toContain("<pdfaid:part>2</pdfaid:part>");
+  const archival = await saved(page, exportPdf);
   expect(archival).toMatch(/D:20\d{6}000000Z/);
-  expect(await saved(page, () => press(button))).toBe(archival);
+  expect(await saved(page, exportPdf)).toBe(archival);
 });
 
 test("a setting's name mistyped is marked at its line and mended by the nearest name in one press; a setting of a later release is said to be one", async ({

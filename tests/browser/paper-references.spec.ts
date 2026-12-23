@@ -7,7 +7,18 @@
 import type { Locator, Page } from "@playwright/test";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { expect, test, openFiles, closeFiles, wholePaperText } from "./support";
+import {
+  beginPaper,
+  closeFiles,
+  expect,
+  openFiles,
+  paperChoose,
+  paperLines,
+  paperMenu,
+  paperShown,
+  test,
+  wholePaperText,
+} from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 const SET = /^Typst 0\.15\.1 · set in \d+ ms$/;
@@ -27,8 +38,6 @@ type Press = (target: Locator) => Promise<void>;
 type Shown = "Writing" | "Settings" | "References";
 
 const places = (page: Page) => page.getByRole("navigation", { name: "Places" });
-const bar = (page: Page) =>
-  page.getByRole("toolbar", { name: "Paper: its panes and its controls" });
 const foot = (page: Page) => page.getByTestId("paper-typst");
 const sheets = (page: Page) => page.getByTestId("paper-page");
 const source = (page: Page) => page.getByRole("region", { name: "The paper's source" });
@@ -38,7 +47,6 @@ const boxes: Record<Shown, string> = {
   References: "The paper's references",
 };
 const box = (page: Page, shown: Shown) => page.getByRole("textbox", { name: boxes[shown] });
-const shows = (page: Page, name: Shown) => bar(page).getByRole("button", { name, exact: true });
 const standing = (page: Page) => page.getByTestId("paper-standing");
 const told = (page: Page) =>
   page
@@ -58,18 +66,18 @@ async function scratch(page: Page, press: Press): Promise<void> {
 /** A new paper of this name, open in Paper and set. */
 async function made(page: Page, press: Press, name: string): Promise<void> {
   await press(places(page).getByRole("button", { name: "Paper" }));
-  await press(bar(page).getByRole("button", { name: "New paper" }));
+  await beginPaper(page, press);
   const field = page.getByRole("textbox", { name: "The new paper's name" });
   await field.fill(name);
   await field.press("Enter");
-  await expect(page.getByTestId("paper-path")).toHaveText(`paper/${name}.typ`);
+  await expect(paperMenu(page, "Paper")).toHaveAttribute("data-paper", `paper/${name}.typ`);
   await expect(foot(page)).toHaveText(SET, { timeout: 60_000 });
 }
 
 /** Show one of the paper's files as the source, and replace all of it by `text`, as typing would. */
 async function type(page: Page, press: Press, shown: Shown, text: string): Promise<void> {
-  if ((await shows(page, shown).getAttribute("aria-pressed")) !== "true") {
-    await press(shows(page, shown));
+  if (!(await box(page, shown).isVisible())) {
+    await paperChoose(page, press, "Paper", shown);
   }
   await box(page, shown).focus();
   await page.keyboard.press("ControlOrMeta+a");
@@ -91,9 +99,7 @@ async function saved(page: Page, ask: () => Promise<void>): Promise<Buffer> {
 const digest = (bytes: Buffer) => createHash("sha256").update(bytes).digest("hex");
 /** The PDF of the paper as it stands, as **Export PDF** saves it. */
 const pdf = async (page: Page, press: Press): Promise<string> =>
-  (await saved(page, () => press(bar(page).getByRole("button", { name: "Export PDF" })))).toString(
-    "latin1",
-  );
+  (await saved(page, () => paperChoose(page, press, "Paper", "Export PDF"))).toString("latin1");
 
 /** A paper `wages` whose settings name `refs.bib`, the file made by the pane's offer and holding one work. */
 async function withReferences(page: Page, press: Press): Promise<void> {
@@ -116,11 +122,11 @@ test("a file of references the settings name is made by one press and typed in b
   await made(page, press, "wages");
   // A new paper's settings say how a file of references is named, on lines not yet read;
   // with none named, the paper has no References to show.
-  await press(shows(page, "Settings"));
+  await paperChoose(page, press, "Paper", "Settings");
   const first = await wholePaperText(page);
   expect(first).toContain("\n# bibliography: ../refs.bib ");
   expect(first).toContain("\n# citation-style: chicago-author-date ");
-  await expect(shows(page, "References")).toHaveCount(0);
+  expect(await paperLines(page, press, "Paper")).not.toContain("References");
   // Named, and not in the project: said in the page's pane, with the offer to make it.
   await type(page, press, "Settings", "title: Wages\nbibliography: ../refs.bib\n");
   const lacked = page.getByTestId("paper-no-references");
@@ -134,7 +140,7 @@ test("a file of references the settings name is made by one press and typed in b
   // Made, it is shown beside the page: lines that say what it is for, and no entry; the
   // paper is set with it, and the file is named in the bar and in the window of the files.
   await expect(box(page, "References")).toBeVisible();
-  await expect(shows(page, "References")).toHaveAttribute("aria-pressed", "true");
+  await expect(paperShown(page, "References")).toBeVisible();
   await expect(lacked).toHaveCount(0);
   await expect(standing(page)).toHaveCount(0);
   await expect(foot(page)).toHaveText(SET);
@@ -164,7 +170,7 @@ test("a file of references the settings name is made by one press and typed in b
   await openFiles(page, press);
   await press(pane.getByRole("button", { name: /^refs\.bib/ }));
   await expect(box(page, "References")).toBeVisible();
-  await expect(shows(page, "References")).toHaveAttribute("aria-pressed", "true");
+  await expect(paperShown(page, "References")).toBeVisible();
   // An entry Typst cannot read is said at its line of the file, in Typst's words, and the
   // page of before stays; from the writing, the place is one press away.
   await type(page, press, "References", MINCER.replace("{1974}\n}", "{1974\n"));
@@ -172,7 +178,7 @@ test("a file of references the settings name is made by one press and typed in b
   await expect(sheets(page).first()).toHaveClass(/stale/);
   await expect(said(page)).toHaveText(/^error failed to parse BibLaTeX/);
   await expect(told(page).getByRole("listitem")).toHaveText([/^line \d failed to parse BibLaTeX/]);
-  await press(shows(page, "Writing"));
+  await paperChoose(page, press, "Paper", "Writing");
   await expect(told(page).getByRole("listitem")).toHaveText([
     /^refs\.bib, line \d failed to parse BibLaTeX/,
   ]);
@@ -232,7 +238,7 @@ test("a key that is not in the references is marked at its place as one types, a
   );
   await expect(standing(page)).toHaveCount(0);
   await expect(foot(page)).toHaveText(SET);
-  await press(shows(page, "Writing"));
+  await paperChoose(page, press, "Paper", "Writing");
   await expect(said(page)).toHaveCount(0);
 });
 
@@ -246,23 +252,23 @@ test.describe("the sample paper", () => {
     test.slow();
     await scratch(page, press);
     await press(places(page).getByRole("button", { name: "Paper" }));
-    await expect(page.getByTestId("paper-path")).toContainText("paper/paper.typ");
+    await expect(paperMenu(page, "Paper")).toHaveAttribute("data-paper", "paper/paper.typ");
     await expect(foot(page)).toHaveText(SET, { timeout: 60_000 });
     await expect(standing(page)).toHaveCount(0);
     await expect(told(page)).toHaveCount(0);
     // Its writing, its settings and its references, each one press away.
-    await expect(
-      bar(page)
-        .getByRole("group", { name: "The source shown beside the page" })
-        .getByRole("button"),
-    ).toHaveText(["Writing", "Settings", "References"]);
+    expect((await paperLines(page, press, "Paper")).slice(0, 3)).toEqual([
+      "Writing",
+      "Settings",
+      "References",
+    ]);
     const text = await shownText(page);
     expect(text).toContain("@mincer1974 @card2001");
     expect(text).toContain("@fig-schooling shows");
     expect(text).toContain("@tbl-returns gives");
-    await press(shows(page, "Settings"));
+    await paperChoose(page, press, "Paper", "Settings");
     expect(await shownText(page)).toContain("\nbibliography: ../refs.bib\n");
-    await press(shows(page, "References"));
+    await paperChoose(page, press, "Paper", "References");
     await expect(box(page, "References")).toBeVisible();
     await expect(file(page)).toHaveText("/ refs.bib · saved");
     const works = await shownText(page);
@@ -271,7 +277,7 @@ test.describe("the sample paper", () => {
     expect(await pdf(page, press)).toContain("/Title(References)");
     // A reference to the table by a label mistyped, and to the figure by its own: the first
     // is marked, with the label nearest to it, and one press mends it.
-    await press(shows(page, "Writing"));
+    await paperChoose(page, press, "Paper", "Writing");
     await box(page, "Writing").focus();
     await page.keyboard.press("ControlOrMeta+End");
     await page.keyboard.insertText("\nSee @tbl-retrns and @fig-schooling again.\n");

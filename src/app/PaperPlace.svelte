@@ -1,11 +1,20 @@
 <script lang="ts">
   // The Paper place (release 0.3, step 12; the Zemp Specification, sections 5 and 8; open
   // decisions #172 and #203): a paper is a Typst file of the project, written here with its
-  // page beside it. The place stands on the frame every place stands on: **Project** and
-  // **Outline** at its left, the source in the middle in the app's editor, and the page at the
-  // right, which the place draws beside the source as the Script place draws its notes. A
-  // paper is saved as it is typed, as a script is. With no paper open the place says what
-  // Paper is, lists the papers of the project and offers a new one.
+  // page beside it. The place stands on the frame every place stands on: **Outline** at its
+  // left, the source in the middle in the app's editor, and the page at the right, which the
+  // place draws beside the source as the Script place draws its notes. A paper is saved as
+  // it is typed, as a script is. With no paper open the place says what Paper is, lists the
+  // papers of the project and offers a new one.
+  //
+  // The place has two bars and no row of its own (release 0.4.1, step 14; open decision #403,
+  // points 5 to 7). Over the source: **Paper ▾** (the paper's files, a new paper, Export PDF,
+  // Close), **View ▾** (the text's size, Wrap, Spelling, the Outline pane and the page),
+  // **Outline**, **Insert ▾**, **Find** and **Show in page**. Over the page: the count of
+  // pages, **Fit width** and the zoom. There is no **Run**, since the page is set as one
+  // types; ⌘↵ and ⌘⇧↵ still run the scripts. The paper's length, the scripts its tables come
+  // from and Typst's version and timing stand in the line at the window's foot. What Typst
+  // says of the paper, its settings or its references raises a bar at the foot of the text.
   //
   // Typst, which sets the page, is a module of its own: it is fetched the first time a paper
   // is opened, and the page's pane says its size and how far the fetching has gone.
@@ -24,8 +33,6 @@
     footnote,
     heading,
     lengthWords,
-    nextProblem,
-    problemsWords,
     reference,
     tableOf,
     wordsOf,
@@ -35,6 +42,10 @@
   import { ableWords, check, spellingWords, unableWords, type Checked } from "../paper/spelling";
   import { fetchList } from "../paper/words/lists";
   import { editing, chooseEditing } from "../theme/editing.svelte";
+  import { problemOf, turnAfter } from "../paper/problem";
+  import { CODE_SIZES } from "../theme/codesize";
+  import { codeLarger, codeSize, codeSmaller } from "../theme/codesize.svelte";
+  import BarMenu, { type Entry } from "./BarMenu.svelte";
   import InsertMenu, { type Item } from "./InsertMenu.svelte";
   import { comesFrom, lackingWords } from "../paper/exports";
   import { share } from "../paper/fetching";
@@ -53,13 +64,12 @@
     rowAt,
     standingWords,
     toldOf,
+    typstWords,
     type OutlineRow,
   } from "../paper/place";
-  import CodeSizes from "./CodeSizes.svelte";
   import { lookForNewer, offline } from "./offline.svelte";
   import { paneOf } from "./panes";
   import Place from "./Place.svelte";
-  import RunButtons from "./RunButtons.svelte";
   import Splitter from "./Splitter.svelte";
   import { PAGE_SHARE, PAGE_SIZE, pageSizeStep } from "./views";
   import type { Workspace } from "./workspace-state.svelte";
@@ -293,9 +303,11 @@
   const mac = /Mac|iPhone|iPad/.test(navigator.platform);
   const writing = $derived(source !== null && source === path);
   const writingText = $derived(writing ? (shownBuffer?.text ?? "") : "");
-  // The length as one types: the words of the source as it stands, the tables and figures
-  // as Typst last numbered them.
-  const length = $derived(writing ? lengthWords(wordsOf(writingText), outcome?.figures ?? []) : "");
+  // The length as one types: the words of the paper's writing as it stands, whichever of
+  // its files is shown, the tables and figures as Typst last numbered them.
+  const length = $derived(
+    buffer?.loaded === true ? lengthWords(wordsOf(buffer.text), outcome?.figures ?? []) : "",
+  );
   const labels = $derived(labelsOf(writingText));
   const entries = $derived(
     references === null ? [] : entriesOf(workspace.buffers[references]?.text ?? ""),
@@ -442,21 +454,27 @@
     });
   });
 
-  // Typst's problems, counted; the button goes to each in turn.
-  const problems = $derived(problemsWords(told.length));
+  // The bar of problems at the foot of the text (open decision #403, point 7): one thing
+  // Typst said at a time, what it refuses before what it warns of, with the way to its line.
+  let turn = $state(0);
+  const shownProblem = $derived(
+    outcome === null || source === null
+      ? null
+      : problemOf(told, turn, source, outcome.pages.length, outcome.ok),
+  );
   function nextOne(): void {
-    if (source === null) return;
-    const at =
-      workspace.cursor !== null && workspace.cursor.path === source ? workspace.cursor.line : null;
-    const index = nextProblem(
-      told.map((one) => one.line),
-      at,
-    );
-    const one = index === null ? told[0] : told[index];
-    if (one === undefined) return;
-    if (one.line !== null) void workspace.goTo(source, one.line);
-    else if (one.go !== undefined) void workspace.goTo(one.go.file, one.go.line);
+    turn = turnAfter(turn < told.length ? turn : 0, told.length);
   }
+
+  // The line at the window's foot (point 5): the paper's length as one types, the scripts its
+  // tables and figures come from, and Typst's version and timing. Given while a paper is
+  // shown, and taken away when the place is left.
+  const footTypst = $derived(typstWords(fetching, outcome?.ms ?? null, live?.busy ?? false));
+  $effect(() => {
+    const foot = path === null ? null : { length, from, typst: footTypst };
+    untrack(() => (workspace.paperFoot = foot));
+  });
+  $effect(() => () => (workspace.paperFoot = null));
 
   // Show in page (⌘J): the page brought to where the cursor's text is set, marked a moment.
   let marked = $state<{ page: number; y: number; count: number } | null>(null);
@@ -533,6 +551,133 @@
     }
   });
 
+  // The two panes, whose links are the place's own to draw: **Outline** in the bar over the
+  // source and in **View ▾**, the page in **View ▾**.
+  const outlinePane = $derived(paneOf(workspace, "paper", "outline", outline));
+  const pagePane = $derived(paneOf(workspace, "paper", "page", null));
+
+  // **Paper ▾**: the paper's files, of which the one shown is ticked; a new paper and the
+  // PDF; and Close.
+  const fileOf = (file: string) => file.slice(file.lastIndexOf("/") + 1);
+  const paperEntries = $derived.by((): Entry[] => {
+    if (path === null) return [];
+    const file = (
+      name: string,
+      which: "writing" | "settings" | "references",
+      of: string,
+      title: string,
+    ): Entry => ({
+      kind: "check",
+      one: true,
+      name,
+      hint: fileOf(of),
+      on: source === of,
+      title,
+      run: () => void workspace.showPaperSource(which),
+    });
+    return [
+      { kind: "head", name: "Open" },
+      file("Writing", "writing", path, `The paper's writing, ${path}`),
+      ...(settings === null
+        ? []
+        : [
+            file(
+              "Settings",
+              "settings",
+              settings,
+              `The paper's settings, ${settings}: its title, its authors, its page`,
+            ),
+          ]),
+      ...(references === null
+        ? []
+        : [
+            file(
+              "References",
+              "references",
+              references,
+              `The works the paper cites from, ${references}`,
+            ),
+          ]),
+      { kind: "rule" },
+      {
+        kind: "item",
+        name: "New paper",
+        title: `A new paper, made in the folder ${PAPERS} of this project`,
+        run: begin,
+      },
+      {
+        kind: "item",
+        name: "Export PDF",
+        title: "The paper as a PDF, set by Typst, saved to this computer",
+        run: () => void workspace.exportPdf(),
+      },
+      { kind: "rule" },
+      {
+        kind: "item",
+        name: "Close paper",
+        title: "Close the paper. It stays in the project",
+        run: () => workspace.closePaper(),
+      },
+    ];
+  });
+
+  // **View ▾**: the text's size, and what is on, each ticked.
+  const smallest = CODE_SIZES[0];
+  const largest = CODE_SIZES[CODE_SIZES.length - 1];
+  const viewEntries = $derived<Entry[]>([
+    {
+      kind: "steps",
+      name: "Text size",
+      value: String(codeSize.px),
+      less: {
+        sign: "A−",
+        label: "Smaller code text",
+        run: codeSmaller,
+        unable: codeSize.px === smallest ? "This is the smallest size" : null,
+      },
+      more: {
+        sign: "A+",
+        label: "Larger code text",
+        run: codeLarger,
+        unable: codeSize.px === largest ? "This is the largest size" : null,
+      },
+    },
+    { kind: "rule" },
+    {
+      kind: "check",
+      name: "Wrap long lines",
+      on: editing.wrap,
+      title: editing.wrap
+        ? "Long lines go on under themselves. Choose to keep each on one line"
+        : "Each line is kept on one line, and the source scrolls sideways. Choose to wrap",
+      run: () => chooseEditing("wrap", !editing.wrap),
+    },
+    {
+      kind: "check",
+      name: "Spelling",
+      on: editing.spelling,
+      title: spellingWords(editing.spelling, spelt, unfetched, offline.newer),
+      testid: "paper-spelling",
+      fact: spelt?.list ?? "",
+      run: () => chooseEditing("spelling", !editing.spelling),
+    },
+    { kind: "rule" },
+    {
+      kind: "check",
+      name: "Outline pane",
+      on: outlinePane.open,
+      title: outlinePane.title,
+      run: () => outlinePane.set(!outlinePane.open),
+    },
+    {
+      kind: "check",
+      name: "The page",
+      on: pagePane.open,
+      title: pagePane.title,
+      run: () => pagePane.set(!pagePane.open),
+    },
+  ]);
+
   let sides = $state<HTMLElement | null>(null);
   /** The page's share of the place, from where its edge is dragged to. */
   function dragged(x: number): void {
@@ -583,82 +728,7 @@
     </ul>
   {/if}
 {/snippet}
-{#snippet controls()}
-  <!-- The row of Paper (open decision #245): the paper, and where its table and figure come
-       from; and at the right end New paper and Export PDF. -->
-  {#if path !== null}
-    <span class="path" data-testid="paper-path"
-      ><span class="mono">{path}</span>{#if from !== ""}<span data-testid="paper-from"
-          >{` · ${from}`}</span
-        >{/if}</span
-    >
-    {#if settings !== null}
-      <!-- The paper's writing, or its settings file, as the source beside the page. -->
-      <span class="sources" role="group" aria-label="The source shown beside the page">
-        <button
-          class="view"
-          data-kind="view"
-          aria-pressed={source === path}
-          onclick={() => void workspace.showPaperSource("writing")}
-          title="The paper's writing, {path}">Writing</button
-        >
-        <button
-          class="view"
-          data-kind="view"
-          aria-pressed={source === settings}
-          onclick={() => void workspace.showPaperSource("settings")}
-          title="The paper's settings, {settings}: its title, its authors, its page"
-          >Settings</button
-        >
-        {#if references !== null}
-          <button
-            class="view"
-            data-kind="view"
-            aria-pressed={source === references}
-            onclick={() => void workspace.showPaperSource("references")}
-            title="The works the paper cites from, {references}">References</button
-          >
-        {/if}
-      </span>
-    {/if}
-    <button
-      class="word"
-      data-kind="tool"
-      onclick={() => workspace.closePaper()}
-      title="Close the paper. It stays in the project">Close</button
-    >
-  {/if}
-  <span class="gap"></span>
-  <button
-    class="word"
-    data-kind="tool"
-    onclick={begin}
-    title="A new paper, made in the folder {PAPERS} of this project">New paper</button
-  >
-  {#if path !== null}
-    <button
-      class="word"
-      data-kind="tool"
-      onclick={() => void workspace.exportPdf()}
-      title="The paper as a PDF, set by Typst, saved to this computer">Export PDF</button
-    >
-  {/if}
-{/snippet}
-{#snippet running()}
-  <!-- The end of Paper's row (open decision #263): the code's size and Run, where Script has
-       them. Run runs the script, whose table and figure the paper shows. -->
-  <CodeSizes />
-  <RunButtons {workspace} check={false} />
-{/snippet}
-
-<Place
-  {workspace}
-  name="Paper"
-  left={[paneOf(workspace, "paper", "outline", outline)]}
-  right={[paneOf(workspace, "paper", "page", null)]}
-  bar={controls}
-  end={running}
->
+<Place {workspace} name="Paper" left={[outlinePane]} right={[pagePane]} bare>
   {#if naming}
     <form class="naming" onsubmit={make} aria-label="A new paper">
       <label for="paper-name">The new paper's name</label>
@@ -731,34 +801,38 @@
     <div class="sides" bind:this={sides}>
       <section class="source" aria-label="The paper's source">
         {#if buffer?.loaded && shownBuffer?.loaded && source !== null}
-          <!-- The bar over the source (open decision #303): Insert, the length, Typst's
-               problems; Show in page, Find, Wrap and Spelling. -->
-          <div class="bar" role="toolbar" aria-label="The source: insert, find and wrap">
+          <!-- The bar over the source (open decision #403, point 5): the two menus, Outline,
+               and what #303 put there, Insert, Find and Show in page. -->
+          <div class="bar" role="toolbar" aria-label="Paper: its panes and its controls">
+            <BarMenu
+              label="Paper"
+              entries={paperEntries}
+              data-paper={path}
+              title="{path}: open its writing, its settings or its references, begin a new paper, export the PDF, or close the paper"
+            />
+            <BarMenu
+              label="View"
+              entries={viewEntries}
+              title="The text's size, Wrap, Spelling, the Outline pane and the page"
+            />
+            <button
+              class="tool"
+              data-kind="view"
+              aria-pressed={outlinePane.open}
+              title={outlinePane.title}
+              onclick={() => outlinePane.set(!outlinePane.open)}>{outlinePane.label}</button
+            >
+            <span class="divider" aria-hidden="true"></span>
             {#if writing}
               <InsertMenu items={insertItems} />
-              <span class="divider" aria-hidden="true"></span>
-              <span
-                class="length"
-                data-testid="paper-length"
-                title="The text of the paper: headings, paragraphs and captions. The code, the equations and the tables are not counted"
-                >{length}</span
-              >
-              <span class="divider" aria-hidden="true"></span>
             {/if}
-            {#if outcome !== null}
-              {#if told.length === 0}
-                <span class="clear" data-testid="paper-problems">{problems}</span>
-              {:else}
-                <button
-                  class="problems"
-                  data-kind="tool"
-                  data-testid="paper-problems"
-                  title="Go to the next of Typst's problems"
-                  onclick={nextOne}>{problems} ›</button
-                >
-              {/if}
-            {/if}
-            <span class="gap"></span>
+            <button
+              class="tool"
+              data-kind="tool"
+              title="Find in the source, and replace ({mac ? '⌘F' : 'Ctrl F'})"
+              aria-keyshortcuts={mac ? "Meta+F" : "Control+F"}
+              onclick={() => editor?.find()}>Find</button
+            >
             {#if writing}
               <button
                 class="tool"
@@ -769,33 +843,6 @@
                   : `Show where the cursor's text is set on the page (${mac ? "⌘J" : "Ctrl J"})`}
                 aria-keyshortcuts={mac ? "Meta+J" : "Control+J"}
                 onclick={() => void showInPage()}>Show in page</button
-              >
-            {/if}
-            <button
-              class="tool"
-              data-kind="tool"
-              title="Find in the source, and replace ({mac ? '⌘F' : 'Ctrl F'})"
-              aria-keyshortcuts={mac ? "Meta+F" : "Control+F"}
-              onclick={() => editor?.find()}>Find</button
-            >
-            <button
-              class="tool"
-              data-kind="view"
-              aria-pressed={editing.wrap}
-              title={editing.wrap
-                ? "Long lines go on under themselves. Press to keep each on one line"
-                : "Each line is kept on one line, and the source scrolls sideways. Press to wrap"}
-              onclick={() => chooseEditing("wrap", !editing.wrap)}>Wrap</button
-            >
-            {#if writing}
-              <button
-                class="tool"
-                data-kind="view"
-                data-testid="paper-spelling"
-                data-list={spelt?.list ?? ""}
-                aria-pressed={editing.spelling}
-                title={spellingWords(editing.spelling, spelt, unfetched, offline.newer)}
-                onclick={() => chooseEditing("spelling", !editing.spelling)}>Spelling</button
               >
             {/if}
           </div>
@@ -819,6 +866,49 @@
               reveal={workspace.reveal?.path === source ? workspace.reveal : null}
             />
           {/key}
+          {#if shownProblem !== null}
+            {@const one = shownProblem}
+            <!-- What Typst says, one thing at a time (open decision #403, point 7): where it
+                 is, the message, the way there, and the count where there are several. It
+                 goes of itself when the problem is put right. -->
+            <section
+              class="problem-bar {one.severity}"
+              aria-label="A problem in the paper"
+              data-testid="paper-problem"
+            >
+              <p class="said" aria-live="polite">
+                {#if one.where !== ""}<strong>{one.where}:</strong>{/if}
+                <span>{one.text}</span>
+                <small>{one.after}</small>
+              </p>
+              {#if one.use !== null}
+                {@const use = one.use}
+                <button
+                  class="act"
+                  data-kind="link"
+                  title={use.title}
+                  onclick={() => editor?.mend(use.line)}>{use.words}</button
+                >
+              {/if}
+              {#if one.go !== null}
+                {@const go = one.go}
+                <button
+                  class="act"
+                  data-kind="link"
+                  title={go.title}
+                  onclick={() => void workspace.goTo(go.file, go.line)}>{go.words}</button
+                >
+              {/if}
+              {#if one.count !== ""}
+                <button
+                  class="count"
+                  data-kind="tool"
+                  title="The next of what Typst says"
+                  onclick={nextOne}>{one.count} ›</button
+                >
+              {/if}
+            </section>
+          {/if}
         {/if}
       </section>
       {#if pageOpen}
@@ -879,6 +969,11 @@
             onkeydown={pageKeys}
           >
             {#if live === null}
+              {#if fetching.state !== "ready"}
+                <p class="fetching" role="note" aria-live="polite" data-testid="paper-fetching">
+                  {fetchingWords(fetching, PAPER_TRAVELS, lasting)}
+                </p>
+              {/if}
               {#if fetching.state === "fetching"}
                 <progress
                   max="100"
@@ -1009,17 +1104,6 @@
               {/each}
             {/if}
           </div>
-          <p class="typst" role="note" aria-live="polite" data-testid="paper-typst">
-            {#if fetching.state !== "ready"}
-              {fetchingWords(fetching, PAPER_TRAVELS, lasting)}
-            {:else if outcome === null}
-              Typst {fetching.typst} · setting the paper…
-            {:else}
-              Typst {fetching.typst} · set in {Math.max(1, Math.round(outcome.ms))} ms{live?.busy
-                ? " · setting again…"
-                : ""}
-            {/if}
-          </p>
         </section>
       {/if}
     </div>
@@ -1058,31 +1142,72 @@
     margin: 8px 5px;
     width: 1px;
   }
-  /* The length gives way first where the source is narrow: its end is cut, not the controls. */
-  .length {
-    flex: 0 1 auto;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .length,
-  .clear {
-    color: var(--ink-3);
-    font-size: calc(13px * var(--ui-scale, 1));
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-  }
-  .clear {
+  /* The controls of the bar over the source and of the page's row are drawn by the sheet of
+     the controls (release 0.4.1, step 2; open decision #425): toolbar buttons and menus;
+     Outline and Fit width, which stay chosen, views. */
+  /* The bar of problems, at the foot of the text (open decision #403, point 7): the ground
+     of an error or of a warning, a line above it, and no coloured bar down its side (#386).
+     It rises into its place, where the reader has not asked for less motion. */
+  .problem-bar {
+    align-items: flex-start;
+    animation: rise 0.2s ease-out;
+    background: var(--error-soft);
+    border-top: 1px solid var(--error);
+    box-sizing: border-box;
+    display: flex;
     flex: none;
+    font-size: calc(13px * var(--ui-scale, 1));
+    gap: 4px 14px;
+    max-height: 40%;
+    overflow: auto;
+    padding: 7px 12px 8px;
   }
-  /* The controls of the bar over the source, of the place's row and of the page's row are
-     drawn by the sheet of the controls (release 0.4.1, step 2; open decision #425): toolbar
-     buttons; Wrap, Spelling, Fit width and the source shown, which stay chosen, views. */
-  /* Typst's problems, counted, which goes to the next of them: a toolbar button in the colour
-     of an error, as words alone, like the count in the foot (release 0.4.1, step 4). */
-  .problems {
+  .problem-bar.warning {
+    background: var(--warning-soft);
+    border-top-color: var(--warning);
+  }
+  /* (It slides and does not fade: words half faded are words too faint to read.) */
+  @keyframes rise {
+    from {
+      transform: translateY(100%);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .problem-bar {
+      animation: none;
+    }
+  }
+  .said {
+    color: var(--ink);
+    flex: 1;
+    line-height: 1.45;
+    margin: 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .said strong {
     color: var(--error);
     font-weight: 600;
+  }
+  .warning .said strong {
+    color: var(--warning);
+  }
+  .said small {
+    color: var(--ink-2);
+    display: block;
+    font-size: calc(12.5px * var(--ui-scale, 1));
+    margin-top: 1px;
+  }
+  .problem-bar button {
+    flex: none;
+    white-space: nowrap;
+  }
+  .problem-bar .count {
+    color: var(--ink-2);
+    font-variant-numeric: tabular-nums;
+    height: auto;
+    min-height: 0;
+    padding-block: 1px;
   }
   /* Where the cursor's text is set on the page, marked a moment (Show in page). */
   .marked {
@@ -1138,13 +1263,11 @@
     overflow: auto;
     padding: 14px 18px;
   }
-  .typst {
-    border-top: 1px solid var(--line);
-    color: var(--ink-3);
-    flex: none;
-    font-size: calc(13px * var(--ui-scale, 1));
-    margin: 0;
-    padding: 6px 18px;
+  /* What is said while Typst is fetched, above how far the fetching has gone. */
+  .fetching {
+    color: var(--ink-2);
+    font-size: calc(13.5px * var(--ui-scale, 1));
+    margin: 0 0 10px;
   }
   progress {
     accent-color: var(--accent);
@@ -1336,21 +1459,6 @@
   p.quiet {
     margin: 0;
     padding: 6px 14px 12px;
-  }
-  /* The paper's path gives way where the bar is narrow: its end is cut, not its neighbours. */
-  .path {
-    color: var(--ink-2);
-    font-size: calc(13px * var(--ui-scale, 1));
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  /* The switch between the paper's writing and its settings keeps its width. */
-  .sources {
-    display: inline-flex;
-    flex: none;
-    gap: 2px;
   }
   .gap {
     flex: 1;

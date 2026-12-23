@@ -115,7 +115,7 @@ export function staleWords(stale: readonly Stale[]): string[] {
         ? files.join("")
         : `${files.slice(0, -1).join(", ")} and ${files[files.length - 1]}`;
     return files.length === 1
-      ? `${names} is stale: ${script} has changed since it wrote it. Press Run to write it again.`
-      : `${names} are stale: ${script} has changed since it wrote them. Press Run to write them again.`;
+      ? `${names} is stale: ${script} has changed since it wrote it. Run that script to write it again.`
+      : `${names} are stale: ${script} has changed since it wrote them. Run that script to write them again.`;
   });
 }

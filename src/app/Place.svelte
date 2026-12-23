@@ -35,6 +35,7 @@
     bar = null,
     end = null,
     together = false,
+    bare = false,
     children,
   }: {
     workspace: Workspace;
@@ -55,6 +56,13 @@
      * #245), and not at its end.
      */
     together?: boolean;
+    /**
+     * Whether the place has no row of its own (release 0.4.1, step 14; open decision #403,
+     * point 5): Paper, whose controls stand in the bar over its source and the bar over its
+     * page, so that two rows stand above a paper's text and not three. The links of its panes
+     * are then the place's own to draw.
+     */
+    bare?: boolean;
     children: Snippet;
   } = $props();
 
@@ -93,30 +101,32 @@
   </section>
 {/snippet}
 
-<div class="frame" data-place={name}>
-  <div class="bar" role="toolbar" aria-label="{name}: its panes and its controls">
-    {#each left as pane (pane.key)}
-      {@render link(pane, "left")}
-    {/each}
-    {#if together}
-      {#each right as pane (pane.key)}
-        {@render link(pane, "right")}
+<div class="frame" data-place={name} class:bare>
+  {#if !bare}
+    <div class="bar" role="toolbar" aria-label="{name}: its panes and its controls">
+      {#each left as pane (pane.key)}
+        {@render link(pane, "left")}
       {/each}
-    {/if}
-    {#if left.length + right.length > 0 && bar !== null}
-      <span class="rule" aria-hidden="true"></span>
-    {/if}
-    <div class="between">{@render bar?.()}</div>
-    {#if !together}
-      {#each right as pane (pane.key)}
-        {@render link(pane, "right")}
-      {/each}
-    {/if}
-    {#if end !== null}
-      <span class="rule" aria-hidden="true"></span>
-      <div class="end">{@render end()}</div>
-    {/if}
-  </div>
+      {#if together}
+        {#each right as pane (pane.key)}
+          {@render link(pane, "right")}
+        {/each}
+      {/if}
+      {#if left.length + right.length > 0 && bar !== null}
+        <span class="rule" aria-hidden="true"></span>
+      {/if}
+      <div class="between">{@render bar?.()}</div>
+      {#if !together}
+        {#each right as pane (pane.key)}
+          {@render link(pane, "right")}
+        {/each}
+      {/if}
+      {#if end !== null}
+        <span class="rule" aria-hidden="true"></span>
+        <div class="end">{@render end()}</div>
+      {/if}
+    </div>
+  {/if}
   <div class="columns" bind:this={body}>
     {#if atLeft.length > 0}
       <aside
@@ -184,6 +194,10 @@
     gap: 2px;
     min-height: 36px;
     padding: 0 8px;
+  }
+  /* A place with no row of its own: its colour is the line along the top of what it shows. */
+  .bare .columns {
+    border-top: 2px solid var(--pc);
   }
   .between {
     align-items: center;

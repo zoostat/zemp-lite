@@ -32,6 +32,7 @@
   const count = $derived(footCount(workspace.problemCount, footed.running));
   // The export: what is said of the project's keeping, with the whole of it on resting there.
   const kept = $derived(footExport(workspace.reminder));
+  const paper = $derived(workspace.paperFoot);
 
   let typing = $state("");
   let box = $state<HTMLInputElement | null>(null);
@@ -289,6 +290,31 @@
         spellcheck="false"
       />
     </div>
+    {#if paper !== null}
+      <!-- In Paper (open decision #403, point 5): the paper's length, the scripts its tables
+           and figures come from, and Typst's version and timing. -->
+      {#if paper.length !== ""}
+        <span
+          class="part paper"
+          data-testid="paper-length"
+          title="The text of the paper: headings, paragraphs and captions. The code, the equations and the tables are not counted{paper.from ===
+          ''
+            ? ''
+            : `. Its ${paper.from}`}"><span class="cut">{paper.length}</span></span
+        >
+      {/if}
+      {#if paper.from !== ""}
+        <span
+          class="part paper from"
+          data-testid="paper-from"
+          title="The scripts that write the tables and figures the paper uses"
+          ><span class="cut">{paper.from}</span></span
+        >
+      {/if}
+      <span class="part paper" role="note" aria-live="polite" data-testid="paper-typst"
+        ><span class="cut">{paper.typst}</span></span
+      >
+    {/if}
     <!-- The run: one sentence. Pressed, where there is a run, its facts. -->
     {#if workspace.lastRun === null}
       <span class="part run" data-testid="foot-run" data-state={run.state}>
@@ -451,9 +477,10 @@
   .export {
     color: var(--ink-2);
   }
-  /* The console: about a quarter of the bar, and never less than a statement needs. */
+  /* The console: about a quarter of the bar, and never less than a statement needs. It
+     gives way before the words of a paper do. */
   .console {
-    flex: 0 1 320px;
+    flex: 0 1000 320px;
     gap: 7px;
     min-width: 210px;
     padding-left: 10px;
@@ -535,6 +562,27 @@
     color: var(--ink-2);
     gap: 0;
     padding-right: 10px;
+  }
+  /* A paper's length, where its tables come from, and Typst: quiet words, cut short at
+     their end where the window is narrow. */
+  .part.paper {
+    color: var(--ink-2);
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+  .part.paper[data-testid="paper-typst"] {
+    flex: none;
+  }
+  .cut {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  /* Where the tables come from is said in a wide window alone; the length's title has it. */
+  @media (max-width: 1399px) {
+    .part.paper.from {
+      display: none;
+    }
   }
   /* Under 1,100 pixels the engine is named and no more, so that the bar fits 1,024 (#243). */
   @media (max-width: 1099px) {

@@ -1,7 +1,7 @@
 // A paper, set by Typst as you type. Its title, its author and its page are in the
-// settings file beside it, paper.yml (Settings, above), and the works it cites in
-// refs.bib (References, above). Its table and its figure are written by
-// scripts/paper.zeff: press Run, and both are made again and set here.
+// settings file beside it, paper.yml, and the works it cites in refs.bib: Paper,
+// above, opens both. Its table and its figure are written by scripts/paper.zeff:
+// run that script, and both are made again and set here.
 
 = Introduction
 

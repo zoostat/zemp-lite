@@ -2,8 +2,16 @@
 // profile on disk, whose private file system is one place shared by every test (see
 // `support.ts`), so they run one after another and nowhere else is that storage used.
 import {
+  beginPaper,
+  closeFiles,
   cursorTo,
   expect,
+  filesWindow,
+  frameShown,
+  openFiles,
+  paperChoose,
+  paperMenu,
+  paperTicked,
   printed,
   projectButton,
   projectCells,
@@ -11,10 +19,6 @@ import {
   test,
   useExample,
   write,
-  frameShown,
-  filesWindow,
-  openFiles,
-  closeFiles,
 } from "./support";
 
 test.use({ keptProfile: true });
@@ -788,15 +792,15 @@ test("a paper is saved as it is typed and found again: after Close, and after th
   await press(page.getByRole("button", { name: /^Scratch project/ }));
   await expect(page.getByRole("status")).toHaveText(READY);
   await press(places.getByRole("button", { name: "Paper" }));
-  await press(bar.getByRole("button", { name: "New paper" }));
+  await beginPaper(page, press);
   await page.getByRole("textbox", { name: "The new paper's name" }).press("Enter");
-  await expect(page.getByTestId("paper-path")).toHaveText("paper/paper.typ");
+  await expect(paperMenu(page, "Paper")).toHaveAttribute("data-paper", "paper/paper.typ");
   await source.focus();
   await page.keyboard.press("ControlOrMeta+End");
   await page.keyboard.insertText("The mean wage was 27.37.\n");
   await expect(page.locator("header .file")).toHaveText("/ paper.typ · saved");
   // Closed, the paper is listed among the papers of the project, and opens as it was left.
-  await press(bar.getByRole("button", { name: "Close", exact: true }));
+  await paperChoose(page, press, "Paper", "Close paper");
   await expect(none).toContainText("The papers of this project");
   await expect(page.locator("header .file")).toHaveCount(0);
   await press(none.getByRole("button", { name: "paper/paper.typ" }));
@@ -807,7 +811,7 @@ test("a paper is saved as it is typed and found again: after Close, and after th
   await expect(page.getByTestId("paper-typst")).toHaveText(/set in \d+ ms$/, { timeout: 60_000 });
   await press(thePage.getByRole("button", { name: "Larger page" }));
   const size = await page.getByTestId("paper-size").textContent();
-  await press(bar.getByRole("button", { name: "Page", exact: true }));
+  await paperChoose(page, press, "View", "The page");
   await expect(thePage).toHaveCount(0);
   await expect(project).toBeVisible();
 
@@ -819,13 +823,13 @@ test("a paper is saved as it is typed and found again: after Close, and after th
     "page",
   );
   await press(places.getByRole("button", { name: "Paper" }));
-  await expect(page.getByTestId("paper-path")).toHaveText("paper/paper.typ");
+  await expect(paperMenu(page, "Paper")).toHaveAttribute("data-paper", "paper/paper.typ");
   await expect.poll(sourceText).toContain("The mean wage was 27.37.");
   await expect(thePage).toHaveCount(0);
   await expect(project).toBeVisible();
   // The page's pane opened again: Typst is fetched for this visit, as for the first, and the
   // page is drawn at the size it was left at.
-  await press(bar.getByRole("button", { name: "Page", exact: true }));
+  await paperChoose(page, press, "View", "The page");
   await expect(page.getByTestId("paper-typst")).toHaveText(/set in \d+ ms$/, { timeout: 60_000 });
   await expect(page.getByTestId("paper-size")).toHaveText(size ?? "");
   await expect(thePage.getByRole("button", { name: "Fit width" })).toHaveAttribute(
@@ -837,7 +841,7 @@ test("a paper is saved as it is typed and found again: after Close, and after th
   // and the page loaded again, the settings are the source shown, as they were left, and the
   // paper is set from them.
   const settings = page.getByRole("textbox", { name: "The paper's settings" });
-  await press(bar.getByRole("button", { name: "Settings", exact: true }));
+  await paperChoose(page, press, "Paper", "Settings");
   await settings.focus();
   await page.keyboard.press("ControlOrMeta+a");
   await page.keyboard.insertText("title: Kept with the project\npaper: us-letter\n");
@@ -851,10 +855,7 @@ test("a paper is saved as it is typed and found again: after Close, and after th
   await expect(page.getByRole("status")).toHaveText(READY);
   await press(places.getByRole("button", { name: "Paper" }));
   await expect(settings).toBeVisible();
-  await expect(bar.getByRole("button", { name: "Settings", exact: true })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
+  expect(await paperTicked(page, press, "Paper", "Settings")).toBe(true);
   await expect
     .poll(async () =>
       (
@@ -877,7 +878,6 @@ test("which script wrote a paper's table is kept with the project: its stale mar
 }) => {
   test.slow();
   const places = page.getByRole("navigation", { name: "Places" });
-  const bar = page.getByRole("toolbar", { name: "Paper: its panes and its controls" });
   const stale = page.getByTestId("paper-stale");
   const script = (terms: string) =>
     `let w = dataset(wages).where(year == 2019)\nlet m = w.reg(wage ~ ${terms}, se: robust)\nreport([m]).export("output/fit.typ")\n`;
@@ -890,9 +890,9 @@ test("which script wrote a paper's table is kept with the project: its stale mar
   await expect(page.getByRole("status")).toHaveText("done", { timeout: 30_000 });
   // A paper that sets the table; then the script changed, and not run.
   await press(places.getByRole("button", { name: "Paper" }));
-  await press(bar.getByRole("button", { name: "New paper" }));
+  await beginPaper(page, press);
   await page.getByRole("textbox", { name: "The new paper's name" }).press("Enter");
-  await expect(page.getByTestId("paper-path")).toHaveText("paper/paper.typ");
+  await expect(paperMenu(page, "Paper")).toHaveAttribute("data-paper", "paper/paper.typ");
   const source = page.getByRole("textbox", { name: "The paper's source" });
   await source.focus();
   await page.keyboard.press("ControlOrMeta+End");
@@ -910,12 +910,13 @@ test("which script wrote a paper's table is kept with the project: its stale mar
   await press(places.getByRole("button", { name: "Paper" }));
   await expect(stale).toHaveText(
     [
-      "output/fit.typ is stale: scripts/main.zeff has changed since it wrote it. Press Run to write it again.",
+      "output/fit.typ is stale: scripts/main.zeff has changed since it wrote it. Run that script to write it again.",
     ],
     { timeout: 60_000 },
   );
-  // Run, in Paper: the table is written again, and the mark is gone; and it stays gone.
-  await press(page.getByRole("button", { name: "Run", exact: true }));
+  // Run, in Paper, by its keys (the place has no Run button from release 0.4.1, step 14): the
+  // table is written again, and the mark is gone; and it stays gone.
+  await page.keyboard.press("ControlOrMeta+Shift+Enter");
   await expect(page.getByRole("status")).toHaveText("done", { timeout: 30_000 });
   await expect(stale).toHaveCount(0, { timeout: 30_000 });
   await page.reload();

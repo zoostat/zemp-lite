@@ -5,7 +5,7 @@
 // fetched when Spelling first wants it, never before. Which words are text is held in
 // `paper/tests/spelling.rs`, and how a word is judged in `paper/js/spelling.test.mjs`.
 import type { Locator, Page } from "@playwright/test";
-import { expect, test } from "./support";
+import { expect, paperChoose, paperMenu, paperSays, paperTicked, test } from "./support";
 
 // The Scratch project is given its sample paper.
 test.use({ samplePaper: true });
@@ -18,7 +18,6 @@ type Press = (target: Locator) => Promise<void>;
 const places = (page: Page) => page.getByRole("navigation", { name: "Places" });
 const source = (page: Page) => page.getByRole("region", { name: "The paper's source" });
 const box = (page: Page) => page.getByRole("textbox", { name: "The paper's source" });
-const spelling = (page: Page) => page.getByTestId("paper-spelling");
 const marks = (page: Page) => source(page).locator(".cm-zemp-misspelt");
 /** The words underlined, in the order of the text. */
 const underlined = (page: Page) => marks(page).allTextContents();
@@ -30,7 +29,7 @@ async function sample(page: Page, press: Press): Promise<void> {
   await press(page.getByRole("button", { name: /^Scratch project/ }));
   await expect(page.getByRole("status")).toHaveText(READY);
   await press(places(page).getByRole("button", { name: "Paper" }));
-  await expect(page.getByTestId("paper-path")).toHaveText("paper/paper.typ");
+  await expect(paperMenu(page, "Paper")).toHaveAttribute("data-paper", "paper/paper.typ");
   await expect(page.getByTestId("paper-typst")).toHaveText(SET, { timeout: 60_000 });
 }
 
@@ -68,23 +67,23 @@ test("Spelling underlines the misspelt words of the text, and never code, a labe
   const asked = listsAsked(page);
   await sample(page, press);
   // Off until it is pressed: nothing underlined, and no word list fetched.
-  await expect(spelling(page)).toHaveAttribute("aria-pressed", "false");
-  await expect(spelling(page)).toHaveAttribute(
-    "title",
-    "Underline the misspelt words of the text. Code, labels, file names and equations are never underlined",
-  );
+  await expect.poll(() => paperTicked(page, press, "View", "Spelling")).toBe(false);
+  await expect
+    .poll(() => paperSays(page, press, "View", "Spelling"))
+    .toBe(
+      "Underline the misspelt words of the text. Code, labels, file names and equations are never underlined",
+    );
   await typed(page, TEXT);
   await expect(marks(page)).toHaveCount(0);
   expect(asked).toEqual([]);
   // On: the three misspelt words of the heading, the paragraph and the caption.
-  await press(spelling(page));
-  await expect(spelling(page)).toHaveAttribute("aria-pressed", "true");
+  await paperChoose(page, press, "View", "Spelling");
+  await expect.poll(() => paperTicked(page, press, "View", "Spelling")).toBe(true);
   await expect.poll(() => underlined(page)).toEqual(["schoolng", "estimtes", "yeer"]);
-  await expect(spelling(page)).toHaveAttribute(
-    "title",
-    "Misspelt words of the text are underlined, in British English. Press to stop",
-  );
-  await expect(spelling(page)).toHaveAttribute("data-list", "en-GB");
+  await expect
+    .poll(() => paperSays(page, press, "View", "Spelling"))
+    .toBe("Misspelt words of the text are underlined, in British English. Choose to stop");
+  await expect.poll(() => paperSays(page, press, "View", "Spelling", "data-fact")).toBe("en-GB");
   // The British list and the words of statistics were fetched now, and the American not.
   expect([...asked].sort()).toEqual(["paper-words-en-gb", "paper-words-statistics"]);
   // A wavy line in the colour of an error.
@@ -118,8 +117,8 @@ test("Spelling underlines the misspelt words of the text, and never code, a labe
   await page.keyboard.insertText(TEXT.replace("estimtes", "estimates"));
   await expect.poll(() => underlined(page)).toEqual(["schoolng", "yeer"]);
   // Off: nothing is underlined.
-  await press(spelling(page));
-  await expect(spelling(page)).toHaveAttribute("aria-pressed", "false");
+  await paperChoose(page, press, "View", "Spelling");
+  await expect.poll(() => paperTicked(page, press, "View", "Spelling")).toBe(false);
   await expect(marks(page)).toHaveCount(0);
 });
 
@@ -129,8 +128,8 @@ test("the sample paper has no misspelt word, and its settings are not spelt at a
 }) => {
   test.slow();
   await sample(page, press);
-  await press(spelling(page));
-  await expect(spelling(page)).toHaveAttribute("data-list", "en-GB");
+  await paperChoose(page, press, "View", "Spelling");
+  await expect.poll(() => paperSays(page, press, "View", "Spelling", "data-fact")).toBe("en-GB");
   await expect(marks(page)).toHaveCount(0);
 });
 
@@ -141,7 +140,7 @@ test("the language is the one the paper names: American English, and no list for
   test.slow();
   const asked = listsAsked(page);
   await sample(page, press);
-  await press(spelling(page));
+  await paperChoose(page, press, "View", "Spelling");
   // British English where the paper names none: `color` is misspelt, `colour` is not.
   const words = "The colour and the color of a centre, organized and organised.\n";
   await typed(page, words);
@@ -149,23 +148,23 @@ test("the language is the one the paper names: American English, and no list for
   // English of the United States: the reverse, and `-ise` is no longer right.
   await typed(page, `#set text(lang: "en", region: "us")\n${words}`);
   await expect.poll(() => underlined(page)).toEqual(["colour", "centre", "organised"]);
-  await expect(spelling(page)).toHaveAttribute("data-list", "en-US");
-  await expect(spelling(page)).toHaveAttribute(
-    "title",
-    "Misspelt words of the text are underlined, in American English. Press to stop",
-  );
+  await expect.poll(() => paperSays(page, press, "View", "Spelling", "data-fact")).toBe("en-US");
+  await expect
+    .poll(() => paperSays(page, press, "View", "Spelling"))
+    .toBe("Misspelt words of the text are underlined, in American English. Choose to stop");
   expect(asked).toContain("paper-words-en-us");
   // A language the app has no word list for: nothing is underlined, and the foot says why.
   await typed(page, `#set text(lang: "de")\nEin Wort und noch ein Wort.\n`);
-  await expect(spelling(page)).toHaveAttribute(
-    "title",
-    "Zemp Lite has no word list for German, the language this paper names: nothing is underlined",
-  );
+  await expect
+    .poll(() => paperSays(page, press, "View", "Spelling"))
+    .toBe(
+      "Zemp Lite has no word list for German, the language this paper names: nothing is underlined",
+    );
   await expect(marks(page)).toHaveCount(0);
   await expect(page.getByRole("status")).toHaveText(
     "no word list for German: spelling is not checked",
   );
-  await expect(spelling(page)).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(() => paperTicked(page, press, "View", "Spelling")).toBe(true);
   // Back in English, the words are judged again, and the foot no longer says they are not.
   await typed(page, "A wrng word here.\n");
   await expect.poll(() => underlined(page)).toEqual(["wrng"]);
@@ -177,7 +176,7 @@ test("the language is the one the paper names: American English, and no list for
   await expect(page.getByRole("status")).toHaveText(
     "no word list for German: spelling is not checked",
   );
-  await press(spelling(page));
+  await paperChoose(page, press, "View", "Spelling");
   await expect(page.getByRole("status")).toHaveText("spelling is off");
 });
 
@@ -197,24 +196,24 @@ test.describe("with the host not answering for the word lists", () => {
     const lists = /\/assets\/paper-words-[^/]+\.js$/;
     await page.route(lists, (route) => route.abort());
     await typed(page, "A wrng word here.\n");
-    await press(spelling(page));
-    await expect(spelling(page)).toHaveAttribute(
-      "title",
-      "The word list could not be fetched, so nothing is underlined. It is asked for again as you type",
-    );
+    await paperChoose(page, press, "View", "Spelling");
+    await expect
+      .poll(() => paperSays(page, press, "View", "Spelling"))
+      .toBe(
+        "The word list could not be fetched, so nothing is underlined. It is asked for again as you type",
+      );
     await expect(page.getByRole("status")).toHaveText(
       "the word list could not be fetched: spelling is not checked",
     );
     await expect(marks(page)).toHaveCount(0);
-    await expect(spelling(page)).toHaveAttribute("aria-pressed", "true");
+    await expect.poll(() => paperTicked(page, press, "View", "Spelling")).toBe(true);
     // The host answers again: the next thing typed has the list fetched, and the text judged.
     await page.unroute(lists);
     await typed(page, "A wrng word there.\n");
     await expect.poll(() => underlined(page)).toEqual(["wrng"]);
-    await expect(spelling(page)).toHaveAttribute(
-      "title",
-      "Misspelt words of the text are underlined, in British English. Press to stop",
-    );
+    await expect
+      .poll(() => paperSays(page, press, "View", "Spelling"))
+      .toBe("Misspelt words of the text are underlined, in British English. Choose to stop");
     await expect(page.getByRole("status")).toHaveText(
       "spelling is checked again, in British English",
     );
@@ -231,7 +230,7 @@ test("Spelling is kept with the settings, and Settings has the same switch", asy
   const kept = () => page.evaluate(() => localStorage.getItem("zemp-paper-spelling"));
   expect(await kept()).toBe(null);
   await typed(page, "A wrng word here.\n");
-  await press(spelling(page));
+  await paperChoose(page, press, "View", "Spelling");
   await expect.poll(() => underlined(page)).toEqual(["wrng"]);
   expect(await kept()).toBe("underlined");
   // The same choice in Settings, under Editing: switched off there, nothing is underlined.
@@ -241,13 +240,13 @@ test("Spelling is kept with the settings, and Settings has the same switch", asy
   await expect(toggle).toHaveAttribute("aria-checked", "false");
   expect(await kept()).toBe("off");
   await press(places(page).getByRole("button", { name: "Paper" }));
-  await expect(spelling(page)).toHaveAttribute("aria-pressed", "false");
+  await expect.poll(() => paperTicked(page, press, "View", "Spelling")).toBe(false);
   await expect(marks(page)).toHaveCount(0);
   // On again from Settings, and the paper is spelt as soon as it is shown.
   await press(places(page).getByRole("button", { name: "Settings" }));
   await press(toggle);
   await press(places(page).getByRole("button", { name: "Paper" }));
-  await expect(spelling(page)).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(() => paperTicked(page, press, "View", "Spelling")).toBe(true);
   await expect.poll(() => underlined(page)).toEqual(["wrng"]);
   // Kept after a reload. (The paper's own file is not needed for this: the choice is kept
   // with the settings, and Settings shows it.)

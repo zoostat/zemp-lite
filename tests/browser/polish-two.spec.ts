@@ -203,11 +203,12 @@ test.describe("with the sample paper", () => {
     expect(first).toMatch(/opacity="0\.25"/);
     expect(second.match(/<path /g)).toHaveLength(1);
     expect(second).toMatch(/<path d="M[\d.]+ [\d.]+L[\d.]+ [\d.]+" fill="none" stroke="#222222"/);
-    // In the app: Run in Paper writes the same figure again, and the page has it.
+    // In the app: a run from Paper, by its keys (the place has no Run button from release
+    // 0.4.1, step 14), writes the same figure again, and the page has it.
     await scratch(page, press);
     await press(places(page).getByRole("button", { name: "Paper" }));
     await expect(page.getByTestId("paper-page").first()).toBeVisible({ timeout: 90_000 });
-    await press(row(page, "Paper").getByRole("button", { name: "Run", exact: true }));
+    await page.keyboard.press("ControlOrMeta+Shift+Enter");
     await expect(page.getByTestId("foot-run")).toHaveText(
       /^Run 1 · \d+:\d\d · \d+ statements in /,
       {

@@ -114,7 +114,7 @@ describe("a stale file of a paper", () => {
   it("is said in a sentence for each script, with what to do", () => {
     expect(staleWords([])).toEqual([]);
     expect(staleWords([{ file: "output/fit.typ", script: "scripts/main.zeff" }])).toEqual([
-      "output/fit.typ is stale: scripts/main.zeff has changed since it wrote it. Press Run to write it again.",
+      "output/fit.typ is stale: scripts/main.zeff has changed since it wrote it. Run that script to write it again.",
     ]);
     expect(
       staleWords([
@@ -123,8 +123,8 @@ describe("a stale file of a paper", () => {
         { file: "output/wages.svg", script: "scripts/main.zeff" },
       ]),
     ).toEqual([
-      "output/fit.typ and output/wages.svg are stale: scripts/main.zeff has changed since it wrote them. Press Run to write them again.",
-      "output/other.svg is stale: scripts/second.zeff has changed since it wrote it. Press Run to write it again.",
+      "output/fit.typ and output/wages.svg are stale: scripts/main.zeff has changed since it wrote them. Run that script to write them again.",
+      "output/other.svg is stale: scripts/second.zeff has changed since it wrote it. Run that script to write it again.",
     ]);
   });
 });

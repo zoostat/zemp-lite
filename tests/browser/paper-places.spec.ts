@@ -10,7 +10,7 @@ import type { Locator, Page } from "@playwright/test";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
-import { asWritten, expect, test } from "./support";
+import { asWritten, beginPaper, expect, paperChoose, paperMenu, test } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 const SET = /^Typst 0\.15\.1 · set in \d+ ms$/;
@@ -145,11 +145,11 @@ async function opened(page: Page, press: Press): Promise<void> {
     ["table", TABLE_TEXT],
     ["paper", TEXT],
   ] as const) {
-    await press(bar(page).getByRole("button", { name: "New paper" }));
+    await beginPaper(page, press);
     const field = page.getByRole("textbox", { name: "The new paper's name" });
     await field.fill(name);
     await field.press("Enter");
-    await expect(page.getByTestId("paper-path")).toHaveText(`paper/${name}.typ`);
+    await expect(paperMenu(page, "Paper")).toHaveAttribute("data-paper", `paper/${name}.typ`);
     await source(page).focus();
     await page.keyboard.press("ControlOrMeta+a");
     await page.keyboard.insertText(text);
@@ -256,7 +256,7 @@ test("a press on a heading, a word, a table or a figure of the page puts the cur
   // paper that includes it, and the paper stays the one open.
   await pressAt(page, at(TABLE, 1));
   await expect(activeLine(page)).toHaveText("13");
-  await expect(page.getByTestId("paper-path")).toHaveText(MAIN);
+  await expect(paperMenu(page, "Paper")).toHaveAttribute("data-paper", MAIN);
   // The second page: its heading, on line 17, and its words, on line 19.
   await pressAt(page, at(MAIN, 17));
   await expect(activeLine(page)).toHaveText("17");
@@ -362,7 +362,7 @@ test("the Outline follows the paper as it is typed, names a heading that came fr
   await page.keyboard.press("ControlOrMeta+a");
   await page.keyboard.insertText('= Only this\n\n#include "table.typ"\n');
   await expect(rows).toHaveText(["Only this 1"]);
-  await press(bar(page).getByRole("button", { name: "Close", exact: true }));
+  await paperChoose(page, press, "Paper", "Close paper");
   await press(
     page
       .getByRole("region", { name: "No paper is open" })
@@ -372,7 +372,7 @@ test("the Outline follows the paper as it is typed, names a heading that came fr
   await page.keyboard.press("ControlOrMeta+Home");
   await page.keyboard.insertText("== The fit\n\n");
   await expect(page.locator("header .file")).toHaveText("/ table.typ · saved");
-  await press(bar(page).getByRole("button", { name: "Close", exact: true }));
+  await paperChoose(page, press, "Paper", "Close paper");
   await press(
     page
       .getByRole("region", { name: "No paper is open" })

@@ -8,11 +8,11 @@ A paper is a Typst file of the project. Press **Paper** to write one: its source
 
 ![The Paper place with the sample paper open: its source in the middle, and at the right its first page, with its title, its author, its abstract, a figure and an equation.](the-paper-place)
 
-**New paper** asks for a name and makes the paper in the folder `paper` of the project. **Make** makes it, and **Cancel** leaves without one. A paper is saved as you type, as a script is. **Close** closes the paper and leaves its file. With no paper open, the place lists the papers of the project.
+**Paper ▾**, at the left of the bar over the source, holds what is done with the paper. **New paper** asks for a name and makes the paper in the folder `paper` of the project. **Make** makes it, and **Cancel** leaves without one. A paper is saved as you type, as a script is. **Close paper** closes the paper and leaves its file. With no paper open, the place lists the papers of the project and offers **New paper**.
 
 ## Its settings
 
-A paper holds only its writing. Its title, its authors, its date, its abstract and its keywords are in a settings file beside it, of the paper's name with the ending `.yml`, one setting to a line. **Writing** and **Settings**, in Paper's row, show the one or the other beside the page, and the page follows a change in either as you type.
+A paper holds only its writing. Its title, its authors, its date, its abstract and its keywords are in a settings file beside it, of the paper's name with the ending `.yml`, one setting to a line. **Writing** and **Settings**, under Open in **Paper ▾**, show the one or the other beside the page, the one shown ticked, and the page follows a change in either as you type.
 
 The page is set by the Article template: on A4, and on US Letter where the settings say `paper: us-letter`. A setting left out takes the template's. A paper with no settings file is set as it is written, by no template.
 
@@ -22,19 +22,19 @@ Typst is fetched quietly once Zemp Lite has started, so that a paper opens at on
 
 The page is set again a moment after you stop typing. **Fit width** draws it to the width of its pane. **Smaller page** and **Larger page**, the two signs beside it, draw it a size smaller or larger. A page is black on white, whichever theme the window is in.
 
-Where Typst cannot set the text, or the template refuses a setting, the words stand under the line they are about, and above the page. The page of the text as it last set stays, marked as not the present text, until the text sets again.
+Where Typst cannot set the text, or the template refuses a setting, the words stand under the line they are about, above the page, and in a bar at the foot of the text, which [Writing a paper](writing-a-paper) describes. The page of the text as it last set stays, marked as not the present text, until the text sets again.
 
-Press a word, a table or a figure of the page to put the cursor at its place in the source. **Outline** lists the headings of the paper, with its tables and figures under them by the names the page gives them, as Table 1, and goes to each, in the source and on the page. The row over the paper says where its tables and figures come from: the scripts that write them. **Page** closes and opens the page. The files of the project are in the window its name opens, at the top of the screen. The bar over the source is in [Writing a paper](writing-a-paper).
+Press a word, a table or a figure of the page to put the cursor at its place in the source. **Outline** lists the headings of the paper, with its tables and figures under them by the names the page gives them, as Table 1, and goes to each, in the source and on the page. The line at the foot of the window says where its tables and figures come from, in a wide window: the scripts that write them. **The page**, in **View ▾**, closes and opens the page, and **Outline pane** the outline. The files of the project are in the window its name opens, at the top of the screen. The bar over the source is in [Writing a paper](writing-a-paper).
 
 ## Tables and figures from your scripts
 
 A paper sets what a script writes with [export](help:export): a table as a Typst file, and a figure as SVG. The sample paper shows how a paper places each.
 
-**Run**, at the right end of Paper's row, runs the scripts whose files the paper uses, and the page is set again with what they wrote. A file the paper lacks is named, with the script that writes it. When a script has changed since it wrote a table or a figure, the page says that the file is stale, until **Run** writes it again.
+Paper has no Run button, since the page is set as you type. <kbd>⌘⇧↵</kbd> (<kbd>Ctrl ⇧ ↵</kbd> on Windows and Linux) runs the scripts whose files the paper uses, from Paper as from Script, and the page is set again with what they wrote. A file the paper lacks is named, with the script that writes it. When a script has changed since it wrote a table or a figure, the page says that the file is stale, until that script is run again.
 
 ## Citations and cross-references
 
-The works a paper cites are kept in a file of references, written as BibTeX writes them: a reference manager, or a journal's page, gives each work as an entry to paste in. The paper's settings name the file: the line `bibliography: ../refs.bib` names `refs.bib` in the project, found from the folder of the settings file. Where the project holds no such file yet, **Make refs.bib**, above the page, makes it. **References**, beside **Writing** and **Settings**, shows the file beside the page, and the page is set again as you type in it.
+The works a paper cites are kept in a file of references, written as BibTeX writes them: a reference manager, or a journal's page, gives each work as an entry to paste in. The paper's settings name the file: the line `bibliography: ../refs.bib` names `refs.bib` in the project, found from the folder of the settings file. Where the project holds no such file yet, **Make refs.bib**, above the page, makes it. **References**, under **Writing** and **Settings** in **Paper ▾**, shows the file beside the page, and the page is set again as you type in it.
 
 In the writing, `@mincer1974` cites the entry of that key. The page shows it by author and year, as (Mincer 1974), and the works cited are listed at the paper's end under the heading References. The line `citation-style: apa` in the settings sets them in another style.
 
@@ -44,7 +44,7 @@ A key or a label that is not there is underlined as you type, and the words unde
 
 ## A paper as a PDF
 
-**Export PDF** saves the paper as a PDF, as Typst sets it, under the paper's name. The file holds no date: the same paper gives the same file.
+**Export PDF**, in **Paper ▾**, saves the paper as a PDF, as Typst sets it, under the paper's name. The file holds no date: the same paper gives the same file.
 
 ## A script with its output as a PDF or as a page
 

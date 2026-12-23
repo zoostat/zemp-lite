@@ -62,7 +62,7 @@ describe("which scripts a paper's files come from", () => {
       { script: "scripts/second.zeff", files: ["output/other.svg"] },
     ];
     expect(lackingWords(["output/fit.typ"], writers)).toEqual([
-      "output/fit.typ is written by scripts/main.zeff: press Run to make it.",
+      "output/fit.typ is written by scripts/main.zeff: run that script to make it.",
     ]);
     expect(
       lackingWords(
@@ -70,8 +70,8 @@ describe("which scripts a paper's files come from", () => {
         writers,
       ),
     ).toEqual([
-      "output/fit.typ and output/wages.svg are written by scripts/main.zeff: press Run to make them.",
-      "output/other.svg is written by scripts/second.zeff: press Run to make it.",
+      "output/fit.typ and output/wages.svg are written by scripts/main.zeff: run that script to make them.",
+      "output/other.svg is written by scripts/second.zeff: run that script to make it.",
     ]);
     expect(lackingWords([], writers)).toEqual([]);
     expect(lackingWords(["data/x.csv"], writers)).toEqual([]);
@@ -85,15 +85,15 @@ describe("where a paper's tables and figures come from, in the row of the Paper 
       comesFrom([
         { script: "scripts/paper.zeff", files: ["output/returns.typ", "output/schooling.svg"] },
       ]),
-    ).toBe("its table and figure from scripts/paper.zeff");
+    ).toBe("table and figure from scripts/paper.zeff");
     expect(
       comesFrom([
         { script: "scripts/a.zeff", files: ["output/one.typ", "output/two.typ"] },
         { script: "scripts/b.zeff", files: ["output/shape.png", "output/fit.pdf"] },
       ]),
-    ).toBe("its tables and figures from scripts/a.zeff and scripts/b.zeff");
+    ).toBe("tables and figures from scripts/a.zeff and scripts/b.zeff");
     expect(comesFrom([{ script: "scripts/a.zeff", files: ["output/one.typ"] }])).toBe(
-      "its table from scripts/a.zeff",
+      "table from scripts/a.zeff",
     );
     expect(
       comesFrom([
@@ -101,7 +101,7 @@ describe("where a paper's tables and figures come from, in the row of the Paper 
         { script: "scripts/b.zeff", files: ["output/t.svg"] },
         { script: "scripts/c.zeff", files: ["output/u.svg"] },
       ]),
-    ).toBe("its figures from scripts/a.zeff, scripts/b.zeff and scripts/c.zeff");
+    ).toBe("figures from scripts/a.zeff, scripts/b.zeff and scripts/c.zeff");
   });
 
   it("counts a file two scripts write once, and says nothing where no script writes any", () => {
@@ -110,7 +110,7 @@ describe("where a paper's tables and figures come from, in the row of the Paper 
         { script: "scripts/a.zeff", files: ["output/one.typ"] },
         { script: "scripts/b.zeff", files: ["output/one.typ"] },
       ]),
-    ).toBe("its table from scripts/a.zeff and scripts/b.zeff");
+    ).toBe("table from scripts/a.zeff and scripts/b.zeff");
     expect(comesFrom([])).toBe("");
     expect(comesFrom([{ script: "scripts/a.zeff", files: [] }])).toBe("");
   });

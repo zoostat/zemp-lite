@@ -8,14 +8,16 @@ import type { Locator, Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import {
   asWritten,
+  beginPaper,
   chooseVariable,
   expect,
   exportScriptAs,
   faintText,
+  openFiles,
+  paperChoose,
   smallestText,
   test,
   write,
-  openFiles,
 } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
@@ -126,7 +128,7 @@ for (const theme of ["light", "dark"] as const) {
       await expect(page.getByRole("region", { name: "No paper is open" })).toBeVisible();
       await floor(page, "Paper with no paper");
       // The line that asks a name, with a refusal in it.
-      await press(bar(page, "Paper").getByRole("button", { name: "New paper" }));
+      await beginPaper(page, press);
       const field = page.getByRole("textbox", { name: "The new paper's name" });
       await field.fill("a/b");
       await field.press("Enter");
@@ -155,14 +157,15 @@ for (const theme of ["light", "dark"] as const) {
         names.push(...(await stops(page, tab)));
       }
       expect(names).not.toContain("(no name)");
+      // (From release 0.4.1, step 14, the bar over the source holds two menus, whose lines
+      // are read open in `paper-bars.spec.ts`.)
       for (const name of [
+        "Paper ▾",
+        "View ▾",
         "Outline",
-        "Writing",
-        "Settings",
-        "Close",
-        "Export PDF",
-        "New paper",
-        "Page",
+        "Insert ▾",
+        "Find",
+        "Show in page",
         "Fit width",
         "Smaller page",
         "Larger page",
@@ -173,7 +176,7 @@ for (const theme of ["light", "dark"] as const) {
       }
       // The paper's settings shown in the place of its writing (release 0.4, step 20), with a
       // setting the template refuses marked at its line.
-      await press(bar(page, "Paper").getByRole("button", { name: "Settings", exact: true }));
+      await paperChoose(page, press, "Paper", "Settings");
       const settings = page.getByRole("textbox", { name: "The paper's settings" });
       await settings.focus();
       await page.keyboard.press("ControlOrMeta+a");
@@ -197,8 +200,9 @@ for (const theme of ["light", "dark"] as const) {
       await expect(page.getByTestId("paper-lacking")).toBeVisible();
       await expect(page.getByTestId("paper-standing")).toContainText("Typst refuses the text");
       await floor(page, "a paper refused, with a file it lacks named");
-      // Run: the table is written and the paper set; then the script changed, the table stale.
-      await press(page.getByRole("button", { name: "Run", exact: true }));
+      // Run, by its keys (Paper has no Run button from release 0.4.1, step 14): the table is
+      // written and the paper set; then the script changed, the table stale.
+      await page.keyboard.press("ControlOrMeta+Shift+Enter");
       await expect(page.getByTestId("paper-lacking")).toHaveCount(0, { timeout: 60_000 });
       await expect(page.getByTestId("paper-standing")).toHaveText(
         "Typst set the paper, with 1 warning.",

@@ -57,6 +57,20 @@ for (const [at, theme] of (["light", "dark"] as const).entries()) {
         await inMenu.evaluate((one) => getComputedStyle(one, "::before").backgroundColor),
         place,
       ).toBe(colour);
+      // Paper has no row of its own (release 0.4.1, step 14; open decision #403, point 5):
+      // its line is along the top of what it shows.
+      if (place === "Paper") {
+        const shows = page.locator('.frame[data-place="Paper"] .columns');
+        await expect(shows).toBeVisible();
+        expect(
+          await shows.evaluate((one) => {
+            const style = getComputedStyle(one);
+            return `${style.borderTopColor} ${style.borderTopWidth} ${style.borderTopStyle}`;
+          }),
+          place,
+        ).toBe(`${colour} 2px solid`);
+        continue;
+      }
       // Along the top of the place's row: a line of 2 px, inside the row.
       const top = place === "Settings" ? page.locator("header.head") : row(page, place);
       await expect(top).toBeVisible();

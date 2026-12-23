@@ -206,7 +206,8 @@ for (const [theme, size] of ROUNDS) {
         await press(page.getByRole("button", { name: "Run", exact: true }));
         await expect(page.getByRole("status")).toHaveText("done");
         await press(places(page).getByRole("button", { name: place, exact: true }));
-        await expect(bar(page, place)).toBeVisible();
+        // (Paper has no row of its own from release 0.4.1, step 14, and with no paper no bar.)
+        await expect(page.locator(`.frame[data-place="${place}"]`)).toBeVisible();
         if (place === "Help") await expect(page.getByTestId("help-counts")).toBeVisible();
         if (place === "Paper") {
           await expect(page.getByRole("region", { name: "No paper is open" })).toBeVisible();

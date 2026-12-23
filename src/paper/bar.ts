@@ -1,5 +1,6 @@
-// The bar over a paper's source (release 0.4, step 22; open decision #303): what it counts
-// of the paper, what it says of Typst's problems, and what **Insert ▾** writes. Insert is the
+// The bar over a paper's source (release 0.4, step 22; open decision #303): what is counted
+// of the paper, and what **Insert ▾** writes. (What Typst says of the paper is the bar at the
+// foot of the text's from release 0.4.1, step 14: `problem.ts`.) Insert is the
 // one control of Zemp Lite that writes text for the reader: a paper's text, never a Zeff
 // statement (#303, amending section 5's rule for Paper alone). What it writes is an ordinary
 // edit, which ⌘Z takes back.
@@ -272,27 +273,6 @@ export function lengthWords(words: number, figures: readonly Pick<Figure, "kind"
     ...some(tables, "table", "tables"),
     ...some(others, "figure", "figures"),
   ].join(" · ");
-}
-
-/** What the bar says of Typst's problems: "No problems", "1 problem", "3 problems". */
-export function problemsWords(count: number): string {
-  return count === 0 ? "No problems" : `${counted(count)} ${count === 1 ? "problem" : "problems"}`;
-}
-
-/**
- * Which problem the bar's button goes to next, of those that have a place: the first after
- * the line the cursor is on, and after the last the first again. `null` where none has one.
- */
-export function nextProblem(
-  lines: readonly (number | null)[],
-  cursor: number | null,
-): number | null {
-  const placed = lines
-    .map((line, index) => ({ line, index }))
-    .filter((one): one is { line: number; index: number } => one.line !== null);
-  if (placed.length === 0) return null;
-  const after = placed.find((one) => cursor === null || one.line > cursor);
-  return (after ?? placed[0])?.index ?? null;
 }
 
 // ---------------------------------------------------------------------------------------

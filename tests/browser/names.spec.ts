@@ -7,7 +7,16 @@
 // exports the project from any place, and is shown in **Projects ▾** and in ⌘K; where a
 // browser keeps the keys for itself they are not given and none is shown.
 import type { Locator, Page } from "@playwright/test";
-import { expect, scriptText, test, write, openFiles, closeFiles } from "./support";
+import {
+  beginPaper,
+  closeFiles,
+  expect,
+  openFiles,
+  paperMenu,
+  scriptText,
+  test,
+  write,
+} from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 type Press = (target: Locator) => Promise<void>;
@@ -115,12 +124,20 @@ test("no control, menu item or command ends in an ellipsis, on any screen and in
     await see(place);
   }
   await press(places(page).getByRole("button", { name: "Paper" }));
-  await expect(row(page, "Paper")).toBeVisible();
+  await expect(page.getByRole("region", { name: "No paper is open" })).toBeVisible();
   await see("Paper, with no paper open");
-  await press(row(page, "Paper").getByRole("button", { name: "New paper", exact: true }));
+  await beginPaper(page, press);
   await page.getByRole("textbox", { name: "The new paper's name" }).press("Enter");
   await expect(page.getByRole("textbox", { name: "The paper's source" })).toBeVisible();
   await see("Paper, with a paper");
+  // Its two menus, open (release 0.4.1, step 14): New paper and Export PDF are lines of the
+  // first, and end in no ellipsis.
+  for (const menu of ["Paper", "View"] as const) {
+    await press(paperMenu(page, menu));
+    await expect(page.getByRole("menu", { name: menu, exact: true })).toBeVisible();
+    await see(`${menu} ▾, in Paper`);
+    await page.keyboard.press("Escape");
+  }
 
   // Every command of ⌘K, in Paper and in Script: the list with nothing typed is all of them.
   for (const place of ["Paper", "Script"]) {
@@ -208,13 +225,13 @@ test("⇧⌘E exports the project from every place, and is shown in Projects ▾
   // The keys, from each place: the project's zip is given to the computer, the place stays.
   for (const place of ["Script", "Data", "Plots", "Paper", "Help"]) {
     await press(places(page).getByRole("button", { name: place }));
-    await expect(row(page, place)).toBeVisible();
+    await expect(page.locator(`.frame[data-place="${place}"]`)).toBeVisible();
     const [download] = await Promise.all([
       page.waitForEvent("download"),
       page.keyboard.press("ControlOrMeta+Shift+E"),
     ]);
     expect(download.suggestedFilename(), place).toBe("Scratch.zip");
-    await expect(row(page, place)).toBeVisible();
+    await expect(page.locator(`.frame[data-place="${place}"]`)).toBeVisible();
   }
   // From inside the script, where the keys are typed over code: nothing is written into it.
   await press(places(page).getByRole("button", { name: "Script" }));

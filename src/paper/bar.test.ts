@@ -10,9 +10,7 @@ import {
   heading,
   labelFor,
   lengthWords,
-  nextProblem,
   offersOf,
-  problemsWords,
   readOf,
   reference,
   tableOf,
@@ -86,25 +84,6 @@ describe("the length of a paper", () => {
     expect(lengthWords(1234, [table, table, { kind: "raw" }])).toBe(
       "1,234 words · 2 tables · 1 figure",
     );
-  });
-});
-
-describe("Typst's problems, in the bar", () => {
-  it("are counted in words", () => {
-    expect(problemsWords(0)).toBe("No problems");
-    expect(problemsWords(1)).toBe("1 problem");
-    expect(problemsWords(3)).toBe("3 problems");
-  });
-
-  it("are gone to in turn: the first after the cursor's line, then round again", () => {
-    const lines = [4, null, 12, 30];
-    expect(nextProblem(lines, null)).toBe(0);
-    expect(nextProblem(lines, 1)).toBe(0);
-    expect(nextProblem(lines, 4)).toBe(2);
-    expect(nextProblem(lines, 12)).toBe(3);
-    expect(nextProblem(lines, 30)).toBe(0);
-    expect(nextProblem([null, null], 3)).toBeNull();
-    expect(nextProblem([], 3)).toBeNull();
   });
 });
 

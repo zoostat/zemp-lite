@@ -1,11 +1,12 @@
 // Where the controls sit (release 0.3.2, step 8; open decision #263). The top bar is the same
 // in every place: the mark, Projects ▾, the project and its file, the field of commands, Dark.
 // The size of code text, Check and Run are in the rows of the places that edit code: Script's
-// row ends with Fold all, Unfold all, a thin rule, the export, the size, Check and Run; Paper's
-// with the size and Run. Data, Plots and Help have none of the three; ⌘⇧↵ runs the script
-// from any place.
+// row ends with Fold all, Unfold all, a thin rule, the export, the size, Check and Run. Data,
+// Plots and Help have none of the three; ⌘⇧↵ runs the script from any place. Paper had the
+// size and Run at the end of a row of its own until release 0.4.1, step 14 (open decision
+// #403, points 5 and 6): it has no such row now, no Run, and the size in **View ▾**.
 import type { Locator, Page } from "@playwright/test";
-import { expect, test } from "./support";
+import { beginPaper, expect, paperBar, paperMenu, test } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 type Press = (target: Locator) => Promise<void>;
@@ -33,7 +34,7 @@ const controls = (within: Locator): Promise<string[]> =>
 
 const MOVED = ["Smaller code text", "Larger code text", "Check", "Run"];
 
-test("the top bar is the same in every place, and the code's size, Check and Run stand only in Script's row and Paper's", async ({
+test("the top bar is the same in every place, and Check and Run stand only in Script's row; Paper has the code's size in View and no Run", async ({
   page,
   press,
 }) => {
@@ -72,23 +73,33 @@ test("the top bar is the same in every place, and the code's size, Check and Run
     await expect(page.getByRole("group", { name: "Code text size" })).toHaveCount(0);
   }
 
-  // Paper: its row as it was, and at its right end the size and Run; no Check.
+  // Paper: the same top bar and no row of its own. With no paper open it has no bar at all;
+  // with one, the bar over the source: the two menus, Outline, Insert, Find and Show in page,
+  // and neither Run nor Check.
   await press(places(page).getByRole("button", { name: "Paper" }));
-  await expect(row(page, "Paper")).toBeVisible();
+  await expect(page.getByRole("region", { name: "No paper is open" })).toBeVisible();
   expect(await controls(top(page))).toEqual(bar);
-  const paper = await controls(row(page, "Paper"));
-  expect(paper.slice(-3)).toEqual(["Smaller code text", "Larger code text", "Run"]);
-  expect(paper).not.toContain("Check");
-  const lefts = await row(page, "Paper")
+  await expect(paperBar(page)).toHaveCount(0);
+  await beginPaper(page, press);
+  await page.getByRole("textbox", { name: "The new paper's name" }).press("Enter");
+  await expect(page.getByRole("textbox", { name: "The paper's source" })).toBeVisible();
+  expect(await controls(top(page))).toEqual(bar);
+  expect(await controls(paperBar(page))).toEqual([
+    "Paper ▾",
+    "View ▾",
+    "Outline",
+    "Insert ▾",
+    "Find",
+    "Show in page",
+  ]);
+  const lefts = await paperBar(page)
     .locator("button")
     .evaluateAll((buttons) => buttons.map((button) => button.getBoundingClientRect().left));
   expect([...lefts].sort((a, b) => a - b)).toEqual(lefts);
-  const whole = (await row(page, "Paper").boundingBox())!;
-  const run = (await row(page, "Paper")
-    .getByRole("button", { name: "Run", exact: true })
-    .boundingBox())!;
-  expect(whole.x + whole.width - (run.x + run.width)).toBeLessThan(16);
-  expect(whole.height).toBe(36);
+  const paper = page.locator('.frame[data-place="Paper"]');
+  await expect(paper.getByRole("button", { name: "Run", exact: true })).toHaveCount(0);
+  await expect(paper.getByRole("button", { name: "Check", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("group", { name: "Code text size" })).toHaveCount(0);
 });
 
 test("⌘⇧↵ runs the script from Data, from Plots and from Help, and a run is stopped from ⌘K where there is no Run", async ({
@@ -143,7 +154,7 @@ test("⌘⇧↵ runs the script from Data, from Plots and from Help, and a run i
   await expect(page.getByRole("option").first()).toContainText("⌘⇧↵");
 });
 
-test("the code's size is changed from Script's row and from Paper's, and is the same size in both", async ({
+test("the code's size is changed from Script's row and from Paper's View, and is the same size in both", async ({
   page,
   press,
 }) => {
@@ -162,20 +173,25 @@ test("the code's size is changed from Script's row and from Paper's, and is the 
   // In Paper the same size stands, and is changed there too.
   await press(places(page).getByRole("button", { name: "Paper" }));
   // A new paper, made by the keyboard in its field: its source is code, at the code's size.
-  await press(row(page, "Paper").getByRole("button", { name: /^New paper/ }));
+  await beginPaper(page, press);
   const named = page.getByRole("textbox", { name: "The new paper's name" });
   await expect(named).toBeFocused();
   await named.press("Enter");
   await expect(page.getByRole("textbox", { name: "The paper's source" })).toBeVisible();
-  await expect(size("Paper")).toContainText("15");
   expect(await code()).toBe("15px");
-  await press(size("Paper").getByRole("button", { name: "Smaller code text" }));
-  await press(size("Paper").getByRole("button", { name: "Smaller code text" }));
-  await expect(size("Paper")).toContainText("13");
+  // In View ▾, a step at each press, the menu staying open.
+  const inPaper = page
+    .getByRole("menu", { name: "View", exact: true })
+    .getByRole("group", { name: "Text size" });
+  await press(paperMenu(page, "View"));
+  await expect(inPaper).toContainText("15");
+  await press(inPaper.getByRole("menuitem", { name: "Smaller code text" }));
+  await press(inPaper.getByRole("menuitem", { name: "Smaller code text" }));
+  await expect(inPaper).toContainText("13");
   expect(await code()).toBe("13px");
-  // (What Run runs from Paper's row, the scripts that write the paper's tables and figures,
-  // is held by `paper-run.spec.ts`, whose Run is this one.)
-  await expect(row(page, "Paper").getByRole("button", { name: "Run", exact: true })).toBeEnabled();
+  await page.keyboard.press("Escape");
+  // (What ⌘⇧↵ runs from Paper, the scripts that write the paper's tables and figures, is
+  // held by `paper-run.spec.ts`.)
   // Back in Script, the size is Paper's last.
   await press(places(page).getByRole("button", { name: "Script" }));
   await expect(size("Script")).toContainText("13");

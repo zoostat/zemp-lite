@@ -490,9 +490,16 @@ test("Paper is opened for the first time at the address: Typst as it travels, th
   await expect(page.getByTestId("paper-page").first().locator("img")).toBeVisible();
   const first = Date.now() - from;
   const firstSet = ((await foot.textContent()) ?? "").replace(/^.* · /, "");
-  // The row says the paper, and where its table and figure come from (release 0.3.1, step 10).
-  await expect(page.getByTestId("paper-path")).toHaveText(
-    "paper/paper.typ · its table and figure from scripts/paper.zeff",
+  // The paper is named in the first of the two menus over it, and the line at the window's
+  // foot says, with its length, where its table and figure come from (release 0.4.1, step 14;
+  // until then both stood in a row of the place).
+  await expect(page.getByRole("button", { name: "Paper ▾", exact: true })).toHaveAttribute(
+    "data-paper",
+    "paper/paper.typ",
+  );
+  await expect(page.getByTestId("paper-length")).toHaveAttribute(
+    "title",
+    /\. Its table and figure from scripts\/paper\.zeff$/,
   );
   // Set without a word from Typst: no error, no warning, and no file it lacks.
   await expect(page.getByRole("list", { name: "What Typst says of the paper" })).toHaveCount(0);

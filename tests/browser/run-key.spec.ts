@@ -4,7 +4,16 @@
 // comment shows none. Resting on it says Run this statement, its key and what it runs; a
 // click does exactly what ⌘↵ does there; while a statement runs the key gives way.
 import type { Locator, Page } from "@playwright/test";
-import { editor, expect, faintText, scriptText, smallestText, test, write } from "./support";
+import {
+  beginPaper,
+  editor,
+  expect,
+  faintText,
+  scriptText,
+  smallestText,
+  test,
+  write,
+} from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 type Press = (target: Locator) => Promise<void>;
@@ -325,11 +334,7 @@ for (const theme of ["light", "dark"] as const) {
     await press(
       page.getByRole("navigation", { name: "Places" }).getByRole("button", { name: "Paper" }),
     );
-    await press(
-      page
-        .getByRole("toolbar", { name: "Paper: its panes and its controls" })
-        .getByRole("button", { name: /^New paper/ }),
-    );
+    await beginPaper(page, press);
     await page.getByRole("textbox", { name: "The new paper's name" }).press("Enter");
     await expect(page.getByRole("textbox", { name: "The paper's source" })).toBeVisible();
     await expect(page.getByTestId("run-key")).toHaveCount(0);

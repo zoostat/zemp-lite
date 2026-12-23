@@ -7,7 +7,19 @@
 import type { Locator, Page } from "@playwright/test";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { expect, test, openFiles, closeFiles, wholePaperText } from "./support";
+import {
+  beginPaper,
+  closeFiles,
+  expect,
+  openFiles,
+  paperChoose,
+  paperLines,
+  paperMenu,
+  paperShown,
+  paperTicked,
+  test,
+  wholePaperText,
+} from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 const SET = /^Typst 0\.15\.1 · set in \d+ ms$/;
@@ -20,14 +32,10 @@ const LETTER = 792 / 612;
 type Press = (target: Locator) => Promise<void>;
 
 const places = (page: Page) => page.getByRole("navigation", { name: "Places" });
-const bar = (page: Page) =>
-  page.getByRole("toolbar", { name: "Paper: its panes and its controls" });
 const foot = (page: Page) => page.getByTestId("paper-typst");
 const sheets = (page: Page) => page.getByTestId("paper-page");
 const writing = (page: Page) => page.getByRole("textbox", { name: "The paper's source" });
 const settings = (page: Page) => page.getByRole("textbox", { name: "The paper's settings" });
-const shows = (page: Page, name: "Writing" | "Settings") =>
-  bar(page).getByRole("button", { name, exact: true });
 const standing = (page: Page) => page.getByTestId("paper-standing");
 const told = (page: Page) =>
   page
@@ -47,11 +55,11 @@ async function scratch(page: Page, press: Press): Promise<void> {
 /** A new paper of this name, open in Paper and set. */
 async function made(page: Page, press: Press, name: string): Promise<void> {
   await press(places(page).getByRole("button", { name: "Paper" }));
-  await press(bar(page).getByRole("button", { name: "New paper" }));
+  await beginPaper(page, press);
   const field = page.getByRole("textbox", { name: "The new paper's name" });
   await field.fill(name);
   await field.press("Enter");
-  await expect(page.getByTestId("paper-path")).toHaveText(`paper/${name}.typ`);
+  await expect(paperMenu(page, "Paper")).toHaveAttribute("data-paper", `paper/${name}.typ`);
   await expect(foot(page)).toHaveText(SET, { timeout: 60_000 });
 }
 
@@ -93,25 +101,25 @@ test.describe("the sample paper", () => {
     test.slow();
     await scratch(page, press);
     await press(places(page).getByRole("button", { name: "Paper" }));
-    await expect(page.getByTestId("paper-path")).toHaveText(/^paper\/paper\.typ/);
+    await expect(paperMenu(page, "Paper")).toHaveAttribute("data-paper", "paper/paper.typ");
     await expect(foot(page)).toHaveText(SET, { timeout: 60_000 });
     // Two pages of A4, with nothing said of them.
     await expect(page.getByTestId("paper-pages")).toHaveText("2 pages");
     await expect(standing(page)).toHaveCount(0);
     expect(await shape(page)).toBeCloseTo(A4, 2);
     // The source shown is the paper's writing, which holds no #import, #show or #set.
-    await expect(shows(page, "Writing")).toHaveAttribute("aria-pressed", "true");
-    await expect(shows(page, "Settings")).toHaveAttribute("aria-pressed", "false");
+    await expect(paperShown(page, "Writing")).toBeVisible();
+    expect(await paperTicked(page, press, "Paper", "Settings")).toBe(false);
     const text = await shownText(page);
     expect(text).toContain("= Introduction");
     expect(text).not.toMatch(/#(import|show|set)\b/);
     // **Settings** shows the settings file in the paper's place, the same pages beside it.
-    await press(shows(page, "Settings"));
-    await expect(shows(page, "Settings")).toHaveAttribute("aria-pressed", "true");
+    await paperChoose(page, press, "Paper", "Settings");
+    await expect(paperShown(page, "Settings")).toBeVisible();
     await expect(settings(page)).toBeVisible();
     await expect(writing(page)).toHaveCount(0);
     await expect(page.locator("header .file")).toHaveText("/ paper.yml · saved");
-    await expect(page.getByTestId("paper-path")).toHaveText(/^paper\/paper\.typ/);
+    await expect(paperMenu(page, "Paper")).toHaveAttribute("data-paper", "paper/paper.typ");
     await expect(page.getByTestId("paper-pages")).toHaveText("2 pages");
     const kept = await shownText(page);
     expect(kept).toContain("\ntitle: What a year of schooling adds to the wage\n");
@@ -119,15 +127,15 @@ test.describe("the sample paper", () => {
     expect(kept).toMatch(/\npaper: a4\b/);
     // The PDF is the kept file, its title and its author those of the settings; saved again,
     // the same bytes.
-    const button = bar(page).getByRole("button", { name: "Export PDF" });
-    const first = await saved(page, () => press(button));
+    const exportPdf = () => paperChoose(page, press, "Paper", "Export PDF");
+    const first = await saved(page, exportPdf);
     expect(digest(first)).toBe(PDF);
     const about = first.toString("latin1");
     expect(about).toContain("/Title(What a year of schooling adds to the wage)");
     expect(about).toContain("/Author(A. Researcher)");
-    expect(digest(await saved(page, () => press(button)))).toBe(PDF);
+    expect(digest(await saved(page, exportPdf))).toBe(PDF);
     // **Writing** shows the paper again.
-    await press(shows(page, "Writing"));
+    await paperChoose(page, press, "Paper", "Writing");
     await expect(writing(page)).toBeVisible();
     await expect(page.locator("header .file")).toHaveText("/ paper.typ · saved");
   });
@@ -142,7 +150,7 @@ test("a new paper has its settings file beside it; a title and the paper changed
   await made(page, press, "returns to schooling");
   // The paper holds a heading to write under; its title is in its settings file.
   expect(await shownText(page)).toBe("= Introduction\n\n");
-  await press(shows(page, "Settings"));
+  await paperChoose(page, press, "Paper", "Settings");
   await expect(settings(page)).toBeVisible();
   const first = await wholePaperText(page);
   expect(first).toContain("\ntitle: Returns to schooling\n");
@@ -152,8 +160,8 @@ test("a new paper has its settings file beside it; a title and the paper changed
   // The page is A4, one page, and its PDF bears the title.
   await expect(page.getByTestId("paper-pages")).toHaveText("1 page");
   expect(await shape(page)).toBeCloseTo(A4, 2);
-  const button = bar(page).getByRole("button", { name: "Export PDF" });
-  const before = await saved(page, () => press(button));
+  const exportPdf = () => paperChoose(page, press, "Paper", "Export PDF");
+  const before = await saved(page, exportPdf);
   expect(before.toString("latin1")).toContain("/Title(Returns to schooling)");
   // The paper changed in the file: US Letter is one setting away, and the page follows as
   // the setting is typed.
@@ -170,11 +178,11 @@ test("a new paper has its settings file beside it; a title and the paper changed
   await expect(foot(page)).toHaveText(SET);
   await expect(page.locator("header .file")).toHaveText("/ returns to schooling.yml · saved");
   // The title changed in the file is the PDF's; saved twice, the same bytes.
-  const after = await saved(page, () => press(button));
+  const after = await saved(page, exportPdf);
   const about = after.toString("latin1");
   expect(about).toContain("/Title(What schooling adds)");
   expect(about).toContain("/Author(A. Researcher)");
-  expect(digest(await saved(page, () => press(button)))).toBe(digest(after));
+  expect(digest(await saved(page, exportPdf))).toBe(digest(after));
   expect(digest(after)).not.toBe(digest(before));
   // A setting left out takes the template's: with no paper named, A4 again.
   await type(page, "title: What schooling adds\n");
@@ -189,7 +197,7 @@ test("a setting the template refuses is marked at its line of the settings file,
 }) => {
   await scratch(page, press);
   await made(page, press, "paper");
-  await press(shows(page, "Settings"));
+  await paperChoose(page, press, "Paper", "Settings");
   await type(page, "title: A paper\npaper: a5\n");
   const refusal = "paper: the Article template is set on `a4` or on `us-letter`";
   await expect(standing(page)).toHaveText(
@@ -200,13 +208,13 @@ test("a setting the template refuses is marked at its line of the settings file,
   await expect(said(page)).toHaveText(`error ${refusal}`);
   await expect(told(page).getByRole("listitem")).toHaveText([`line 2 ${refusal}`]);
   // From the writing it names the settings file, and its line is gone to there.
-  await press(shows(page, "Writing"));
+  await paperChoose(page, press, "Paper", "Writing");
   await expect(writing(page)).toBeVisible();
   await expect(said(page)).toHaveCount(0);
   await expect(told(page).getByRole("listitem")).toHaveText([`paper/paper.yml, line 2 ${refusal}`]);
   await press(told(page).getByRole("button", { name: "paper/paper.yml, line 2" }));
   await expect(settings(page)).toBeVisible();
-  await expect(shows(page, "Settings")).toHaveAttribute("aria-pressed", "true");
+  await expect(paperShown(page, "Settings")).toBeVisible();
   await expect(activeLine(page)).toHaveText("2");
   // A line YAML cannot read: Typst's own words, at that line.
   await type(page, "title: A paper\nauthor:\n  - name: A\n   affiliation: B\n");
@@ -230,12 +238,12 @@ test("the settings file pressed in the window of the files opens in Paper beside
   // Pressed there from Paper: the settings are the source shown.
   await press(pane.getByRole("button", { name: /^paper\.yml/ }));
   await expect(settings(page)).toBeVisible();
-  await expect(shows(page, "Settings")).toHaveAttribute("aria-pressed", "true");
+  await expect(paperShown(page, "Settings")).toBeVisible();
   // And the paper pressed there: its writing.
   await openFiles(page, press);
   await press(pane.getByRole("button", { name: /^paper\.typ/ }));
   await expect(writing(page)).toBeVisible();
-  await expect(shows(page, "Writing")).toHaveAttribute("aria-pressed", "true");
+  await expect(paperShown(page, "Writing")).toBeVisible();
   // Pressed there from the Script place, it is shown in Paper, not in a tab of Script.
   await press(places(page).getByRole("button", { name: "Script" }));
   await openFiles(page, press);
@@ -257,18 +265,18 @@ test("the settings file pressed in the window of the files opens in Paper beside
   const name = pane.getByRole("textbox", { name: "The new name of paper.typ" });
   await name.fill("wages.typ");
   await name.press("Enter");
-  await expect(page.getByTestId("paper-path")).toHaveText("paper/wages.typ");
+  await expect(paperMenu(page, "Paper")).toHaveAttribute("data-paper", "paper/wages.typ");
   await expect(pane.getByRole("button", { name: /^wages\.yml/ })).toBeVisible();
   await expect(pane.getByRole("button", { name: /^paper\.yml/ })).toHaveCount(0);
   await closeFiles(page, press);
-  await expect(shows(page, "Settings")).toBeVisible();
+  expect(await paperLines(page, press, "Paper")).toContain("Settings");
   await expect(foot(page)).toHaveText(SET, { timeout: 60_000 });
   await expect(standing(page)).toHaveCount(0);
   // The settings file renamed away: the paper is set as it is written, by no template, with
   // neither its writing nor its settings to choose, and its title (still that of its first name) gone from the PDF. Named
   // back, it is set by the template again.
-  const button = bar(page).getByRole("button", { name: "Export PDF" });
-  expect((await saved(page, () => press(button))).toString("latin1")).toContain("/Title(Paper)");
+  const exportPdf = () => paperChoose(page, press, "Paper", "Export PDF");
+  expect((await saved(page, exportPdf)).toString("latin1")).toContain("/Title(Paper)");
   const rename = async (from: string, to: string) => {
     await openFiles(page, press);
     await press(pane.getByRole("button", { name: `Actions for paper/${from}`, exact: true }));
@@ -286,16 +294,14 @@ test("the settings file pressed in the window of the files opens in Paper beside
     await closeFiles(page, press);
   };
   await rename("wages.yml", "kept aside.yml");
-  await expect(shows(page, "Settings")).toHaveCount(0);
+  expect(await paperLines(page, press, "Paper")).not.toContain("Settings");
   await expect(writing(page)).toBeVisible();
   await expect(foot(page)).toHaveText(SET, { timeout: 60_000 });
-  expect((await saved(page, () => press(button))).toString("latin1")).not.toContain(
-    "/Title(Paper)",
-  );
+  expect((await saved(page, exportPdf)).toString("latin1")).not.toContain("/Title(Paper)");
   await rename("kept aside.yml", "wages.yml");
-  await expect(shows(page, "Settings")).toBeVisible();
+  expect(await paperLines(page, press, "Paper")).toContain("Settings");
   await expect
-    .poll(async () => (await saved(page, () => press(button))).toString("latin1"))
+    .poll(async () => (await saved(page, exportPdf)).toString("latin1"))
     .toContain("/Title(Paper)");
 });
 
@@ -324,5 +330,5 @@ test("a press on the title of the page leads to the settings file", async ({
   const box = (await sheets(page).first().boundingBox())!;
   await page.mouse.click(box.x + box.width / 2, box.y + box.height * (80 / 841.89));
   await expect(settings(page)).toBeVisible();
-  await expect(shows(page, "Settings")).toHaveAttribute("aria-pressed", "true");
+  await expect(paperShown(page, "Settings")).toBeVisible();
 });

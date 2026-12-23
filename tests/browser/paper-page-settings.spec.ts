@@ -7,7 +7,7 @@
 // `src/paper/template.node.test.ts`.
 import type { Locator, Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { expect, test } from "./support";
+import { beginPaper, expect, paperChoose, paperMenu, paperSays, test } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 const SET = /^Typst 0\.15\.1 · set in \d+ ms$/;
@@ -23,14 +23,11 @@ const sheets = (page: Page) => page.getByTestId("paper-page");
 const count = (page: Page) => page.getByTestId("paper-pages");
 const writing = (page: Page) => page.getByRole("textbox", { name: "The paper's source" });
 const settings = (page: Page) => page.getByRole("textbox", { name: "The paper's settings" });
-const shows = (page: Page, name: "Writing" | "Settings") =>
-  bar(page).getByRole("button", { name, exact: true });
 const standing = (page: Page) => page.getByTestId("paper-standing");
 const told = (page: Page) =>
   page
     .getByRole("region", { name: "The page" })
     .getByRole("list", { name: "What Typst says of the paper" });
-const spelling = (page: Page) => page.getByTestId("paper-spelling");
 const underlined = (page: Page) =>
   page
     .getByRole("region", { name: "The paper's source" })
@@ -44,17 +41,17 @@ async function made(page: Page, press: Press, name: string): Promise<void> {
   await press(page.getByRole("button", { name: /^Scratch project/ }));
   await expect(page.getByRole("status")).toHaveText(READY);
   await press(places(page).getByRole("button", { name: "Paper" }));
-  await press(bar(page).getByRole("button", { name: "New paper" }));
+  await beginPaper(page, press);
   const field = page.getByRole("textbox", { name: "The new paper's name" });
   await field.fill(name);
   await field.press("Enter");
-  await expect(page.getByTestId("paper-path")).toHaveText(`paper/${name}.typ`);
+  await expect(paperMenu(page, "Paper")).toHaveAttribute("data-paper", `paper/${name}.typ`);
   await expect(foot(page)).toHaveText(SET, { timeout: 60_000 });
 }
 
 /** Replace all of the writing by `text`, as typing would. */
 async function write(page: Page, press: Press, text: string): Promise<void> {
-  await press(shows(page, "Writing"));
+  await paperChoose(page, press, "Paper", "Writing");
   await writing(page).focus();
   await page.keyboard.press("ControlOrMeta+a");
   await page.keyboard.insertText(text);
@@ -62,7 +59,7 @@ async function write(page: Page, press: Press, text: string): Promise<void> {
 
 /** Replace all of the settings file by `text`, as typing would. */
 async function set(page: Page, press: Press, text: string): Promise<void> {
-  await press(shows(page, "Settings"));
+  await paperChoose(page, press, "Paper", "Settings");
   await settings(page).focus();
   await page.keyboard.press("ControlOrMeta+a");
   await page.keyboard.insertText(text);
@@ -179,28 +176,27 @@ test("a paper in German is hyphenated as German and has Typst's word for a table
   await expect(outline.getByRole("button")).toHaveText(["Danach 7", "Tabelle 1 9"]);
   await expect(standing(page)).toHaveCount(0);
   // Spelling has no word list for German, and says so.
-  await press(shows(page, "Writing"));
-  await press(spelling(page));
-  await expect(spelling(page)).toHaveAttribute(
-    "title",
-    "Zemp Lite has no word list for German, the language this paper names: nothing is underlined",
-  );
+  await paperChoose(page, press, "Paper", "Writing");
+  await paperChoose(page, press, "View", "Spelling");
+  await expect
+    .poll(() => paperSays(page, press, "View", "Spelling"))
+    .toBe(
+      "Zemp Lite has no word list for German, the language this paper names: nothing is underlined",
+    );
   expect(await underlined(page)).toEqual([]);
   // In American English the British spelling is the misspelt one; in British, the American.
   await set(page, press, "title: Ein Titel\nlang: en-US\n");
-  await press(shows(page, "Writing"));
-  await expect(spelling(page)).toHaveAttribute(
-    "title",
-    "Misspelt words of the text are underlined, in American English. Press to stop",
-  );
+  await paperChoose(page, press, "Paper", "Writing");
+  await expect
+    .poll(() => paperSays(page, press, "View", "Spelling"))
+    .toBe("Misspelt words of the text are underlined, in American English. Choose to stop");
   await expect.poll(() => underlined(page)).toContain("centre");
   expect(await underlined(page)).not.toContain("color");
   await set(page, press, "title: Ein Titel\nlang: en-GB\n");
-  await press(shows(page, "Writing"));
-  await expect(spelling(page)).toHaveAttribute(
-    "title",
-    "Misspelt words of the text are underlined, in British English. Press to stop",
-  );
+  await paperChoose(page, press, "Paper", "Writing");
+  await expect
+    .poll(() => paperSays(page, press, "View", "Spelling"))
+    .toBe("Misspelt words of the text are underlined, in British English. Choose to stop");
   await expect.poll(() => underlined(page)).toContain("color");
   expect(await underlined(page)).not.toContain("centre");
   await expect(outline.getByRole("button")).toHaveText(["Danach 7", "Table 1 9"]);
@@ -216,8 +212,8 @@ test("an anonymous paper says nothing of who wrote it, on the page or in its PDF
     "title: A study\nauthor:\n  - name: A. Researcher\n    email: a@b.org\n    orcid: 0000-0002-1825-0097\n";
   await set(page, press, people);
   await expect(foot(page)).toHaveText(SET);
-  const button = bar(page).getByRole("button", { name: "Export PDF" });
-  const shown = await saved(page, () => press(button));
+  const exportPdf = () => paperChoose(page, press, "Paper", "Export PDF");
+  const shown = await saved(page, exportPdf);
   expect(shown).toContain("/Author(A. Researcher)");
   expect(shown).toContain("https://orcid.org/0000-0002-1825-0097");
   // The page with the author hidden is the page of a paper with a title alone.
@@ -231,7 +227,7 @@ test("an anonymous paper says nothing of who wrote it, on the page or in its PDF
   await set(page, press, `${people}anonymous: true\n`);
   await expect.poll(drawn).not.toBe(before);
   await expect(standing(page)).toHaveCount(0);
-  const hidden = await saved(page, () => press(button));
+  const hidden = await saved(page, exportPdf);
   expect(hidden).toContain("/Title(A study)");
   expect(hidden).not.toContain("/Author");
   expect(hidden).not.toContain("A. Researcher");

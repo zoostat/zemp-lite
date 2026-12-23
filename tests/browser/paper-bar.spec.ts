@@ -1,12 +1,13 @@
 // The bar over a paper's source (release 0.4, step 22; open decision #303): **Insert ▾**
 // writes a heading, a table or a figure a script exports, an equation, a footnote, a citation
-// or a cross-reference, each taken back by ⌘Z; the length of the writing is said as one types;
-// Typst's problems are counted, and gone to; **Show in page** (⌘J) marks where the cursor's
-// text is set, and ⌘J on the page goes back; **Find** searches and replaces; **Wrap** is kept
-// with the settings. What Insert writes, and the words counted, are held in
-// `src/paper/bar.test.ts`.
+// or a cross-reference, each taken back by ⌘Z; the length of the writing is said as one types,
+// in the line at the window's foot from release 0.4.1, step 14 (#403, point 5); **Show in
+// page** (⌘J) marks where the cursor's text is set, and ⌘J on the page goes back; **Find**
+// searches and replaces; **Wrap long lines**, in **View ▾**, is kept with the settings. What
+// Insert writes, and the words counted, are held in `src/paper/bar.test.ts`. The two menus
+// and the bar of Typst's problems are held in `paper-bars.spec.ts`.
 import type { Locator, Page } from "@playwright/test";
-import { expect, test } from "./support";
+import { expect, paperBar, paperChoose, paperMenu, paperTicked, test } from "./support";
 
 // The Scratch project is given its sample paper, whose script exports a table and a figure.
 test.use({ samplePaper: true });
@@ -20,13 +21,11 @@ const places = (page: Page) => page.getByRole("navigation", { name: "Places" });
 const foot = (page: Page) => page.getByTestId("paper-typst");
 const source = (page: Page) => page.getByRole("region", { name: "The paper's source" });
 const box = (page: Page) => page.getByRole("textbox", { name: "The paper's source" });
-const tools = (page: Page) =>
-  page.getByRole("toolbar", { name: "The source: insert, find and wrap" });
+const tools = (page: Page) => paperBar(page);
 const tool = (page: Page, name: string) => tools(page).getByRole("button", { name, exact: true });
 const insert = (page: Page) => tools(page).getByRole("button", { name: "Insert ▾" });
 const menu = (page: Page) => page.getByRole("menu", { name: "Insert", exact: true });
 const length = (page: Page) => page.getByTestId("paper-length");
-const problems = (page: Page) => page.getByTestId("paper-problems");
 const shown = (page: Page) => page.getByTestId("paper-shown");
 const pagesView = (page: Page) => page.getByTestId("paper-pages-view");
 const written = (page: Page) => source(page).locator(".cm-zemp-written");
@@ -39,7 +38,7 @@ async function sample(page: Page, press: Press): Promise<void> {
   await press(page.getByRole("button", { name: /^Scratch project/ }));
   await expect(page.getByRole("status")).toHaveText(READY);
   await press(places(page).getByRole("button", { name: "Paper" }));
-  await expect(page.getByTestId("paper-path")).toHaveText("paper/paper.typ");
+  await expect(paperMenu(page, "Paper")).toHaveAttribute("data-paper", "paper/paper.typ");
   await expect(foot(page)).toHaveText(SET, { timeout: 60_000 });
 }
 
@@ -186,7 +185,7 @@ test("the length of the writing is said as one types, with the tables and figure
   await expect(length(page)).toHaveText("130 words · 1 table · 1 figure");
   await expect(length(page)).toHaveAttribute(
     "title",
-    "The text of the paper: headings, paragraphs and captions. The code, the equations and the tables are not counted",
+    "The text of the paper: headings, paragraphs and captions. The code, the equations and the tables are not counted. Its table and figure from scripts/paper.zeff",
   );
   await box(page).focus();
   await page.keyboard.press("ControlOrMeta+End");
@@ -197,33 +196,12 @@ test("the length of the writing is said as one types, with the tables and figure
   await expect(length(page)).toHaveText("133 words · 1 table · 1 figure");
   await typed(page, "One word\n");
   await expect(length(page)).toHaveText("2 words", { timeout: 30_000 });
-  // Only the writing has a length and Insert: not its settings or its references.
-  await press(
-    page
-      .getByRole("toolbar", { name: "Paper: its panes and its controls" })
-      .getByRole("button", { name: "Settings", exact: true }),
-  );
-  await expect(length(page)).toHaveCount(0);
+  // The length is the writing's, whichever of the paper's files is shown; Insert writes in
+  // the writing alone, and Find finds in each.
+  await paperChoose(page, press, "Paper", "Settings");
+  await expect(length(page)).toHaveText("2 words");
   await expect(insert(page)).toHaveCount(0);
   await expect(tool(page, "Find")).toBeVisible();
-});
-
-test("Typst's problems are counted over the source, and the button goes to each in turn", async ({
-  page,
-  press,
-}) => {
-  await sample(page, press);
-  await expect(problems(page)).toHaveText("No problems");
-  await typed(page, "= A\n\n#nosuch\n\nText.\n");
-  await expect(problems(page)).toHaveText("1 problem ›", { timeout: 30_000 });
-  await expect(problems(page)).toHaveAttribute("title", "Go to the next of Typst's problems");
-  await cursorAt(page, 5, 0);
-  await expect(activeLine(page)).toHaveText("5");
-  await press(problems(page));
-  await expect(activeLine(page)).toHaveText("3");
-  // Mended, there are none.
-  await typed(page, "= A\n\nText.\n");
-  await expect(problems(page)).toHaveText("No problems", { timeout: 30_000 });
 });
 
 test("Show in page (⌘J) marks where the cursor's text is set on the page, and ⌘J on the page goes back", async ({
@@ -284,23 +262,24 @@ test("Find searches the source and replaces in it, from the bar or by ⌘F", asy
   await expect(source(page).getByRole("textbox", { name: "Find" })).toBeFocused();
 });
 
-test("Wrap is kept with the settings: off, a long line runs on and the source scrolls sideways", async ({
+test("Wrap long lines is kept with the settings: off, a long line runs on and the source scrolls sideways", async ({
   page,
   press,
 }) => {
   test.slow();
   await sample(page, press);
-  const wrap = tool(page, "Wrap");
+  const wrapped = () => paperTicked(page, press, "View", "Wrap long lines");
+  const wrap = () => paperChoose(page, press, "View", "Wrap long lines");
   const content = source(page).locator(".cm-content");
   const scroller = source(page).locator(".cm-scroller");
   const sideways = () => scroller.evaluate((node) => node.scrollWidth > node.clientWidth + 1);
   const toggle = page.getByRole("switch", { name: "Wrap a paper's long lines" });
   const kept = () => page.evaluate(() => localStorage.getItem("zemp-paper-wrap"));
-  await expect(wrap).toHaveAttribute("aria-pressed", "true");
+  expect(await wrapped()).toBe(true);
   await expect(content).toHaveClass(/cm-lineWrapping/);
   expect(await sideways()).toBe(false);
-  await press(wrap);
-  await expect(wrap).toHaveAttribute("aria-pressed", "false");
+  await wrap();
+  expect(await wrapped()).toBe(false);
   await expect(content).not.toHaveClass(/cm-lineWrapping/);
   expect(await sideways()).toBe(true);
   expect(await kept()).toBe("one-line");
@@ -311,12 +290,12 @@ test("Wrap is kept with the settings: off, a long line runs on and the source sc
   await expect(toggle).toHaveAttribute("aria-checked", "true");
   expect(await kept()).toBe("wrap");
   await press(places(page).getByRole("button", { name: "Paper" }));
-  await expect(wrap).toHaveAttribute("aria-pressed", "true");
+  expect(await wrapped()).toBe(true);
   await expect(content).toHaveClass(/cm-lineWrapping/);
   // Off again, and kept after a reload. (The paper's own file is not needed for this: the
   // choice is kept with the settings, and Settings shows it.)
-  await press(wrap);
-  await expect(wrap).toHaveAttribute("aria-pressed", "false");
+  await wrap();
+  expect(await wrapped()).toBe(false);
   await page.reload();
   const scratchRow = page.getByRole("button", { name: /^Scratch project/ });
   const status = page.getByRole("status").filter({ hasText: READY });

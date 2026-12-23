@@ -4,7 +4,7 @@
 // Typst refuses the source, its words at their line in the editor and the last pages that set
 // kept, marked as not of the present text; and the files a paper reads taken from the project.
 import type { Locator, Page } from "@playwright/test";
-import { asWritten, expect, faintText, smallestText, test } from "./support";
+import { asWritten, beginPaper, expect, faintText, paperMenu, smallestText, test } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 const SET = /^Typst 0\.15\.1 · set in \d+ ms$/;
@@ -13,8 +13,6 @@ const MATHEMATICS = '#show math.equation: set text(font: "Libertinus Math")';
 type Press = (target: Locator) => Promise<void>;
 
 const places = (page: Page) => page.getByRole("navigation", { name: "Places" });
-const bar = (page: Page) =>
-  page.getByRole("toolbar", { name: "Paper: its panes and its controls" });
 const source = (page: Page) => page.getByRole("textbox", { name: "The paper's source" });
 const thePage = (page: Page) => page.getByRole("region", { name: "The page" });
 const tools = (page: Page) =>
@@ -38,14 +36,17 @@ async function paper(page: Page, press: Press, name: string | null = null): Prom
     await expect(page.getByRole("status")).toHaveText(READY);
   }
   await press(places(page).getByRole("button", { name: "Paper" }));
-  await press(bar(page).getByRole("button", { name: "New paper" }));
+  await beginPaper(page, press);
   const field = page.getByRole("textbox", { name: "The new paper's name" });
   await expect(field).toBeFocused();
   if (name !== null) await field.fill(name);
   await field.press("Enter");
   // The new paper is the one open, before its page is looked at: a paper open before it
   // stays on the screen until this one has been made.
-  await expect(page.getByTestId("paper-path")).toHaveText(`paper/${name ?? "paper"}.typ`);
+  await expect(paperMenu(page, "Paper")).toHaveAttribute(
+    "data-paper",
+    `paper/${name ?? "paper"}.typ`,
+  );
   await expect(source(page)).toBeVisible();
   await expect(foot(page)).toHaveText(SET, { timeout: 60_000 });
 }

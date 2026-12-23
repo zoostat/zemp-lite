@@ -114,11 +114,11 @@ export function spellingWords(
   if (failed) {
     return "The word list could not be fetched, so nothing is underlined. It is asked for again as you type";
   }
-  if (found === null) return "Misspelt words of the text are underlined. Press to stop";
+  if (found === null) return "Misspelt words of the text are underlined. Choose to stop";
   const language = languageWords(found.lang, found.region);
   return found.list === null
     ? `Zemp Lite has no word list for ${language}, the language this paper names: nothing is underlined`
-    : `Misspelt words of the text are underlined, in ${language}. Press to stop`;
+    : `Misspelt words of the text are underlined, in ${language}. Choose to stop`;
 }
 
 /**

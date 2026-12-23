@@ -1782,6 +1782,14 @@ export class Workspace {
   paperWriters = $state<Writer[]>([]);
 
   /**
+   * What the line at the window's foot says of the open paper while Paper is shown (release
+   * 0.4.1, step 14; open decision #403, point 5): its length, the scripts its tables and
+   * figures come from, and Typst's version and timing. The place gives them, and takes them
+   * away when it is left; `null` where no paper is shown.
+   */
+  paperFoot = $state<{ length: string; from: string; typst: string } | null>(null);
+
+  /**
    * The files of the open paper that are stale (step 15b): a script wrote each, and reads
    * differently now than it did then. The page says so until a run writes them again.
    */

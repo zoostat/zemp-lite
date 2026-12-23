@@ -196,6 +196,17 @@ export const useNearest: Command = (view) => {
   return mend === undefined ? false : mendAt(view, line.from, mend);
 };
 
+/**
+ * The same at a line named (from 1), for a press outside the editor: the bar of a paper's
+ * problems (release 0.4.1, step 14). Whether a name was written.
+ */
+export function useNearestAt(view: EditorView, number: number): boolean {
+  if (!Number.isInteger(number) || number < 1 || number > view.state.doc.lines) return false;
+  const line = view.state.doc.line(number);
+  view.dispatch({ selection: { anchor: line.from } });
+  return useNearest(view);
+}
+
 /** The words said of the text's lines, under their lines. */
 export function saidAtLines(): Extension {
   return [field, keymap.of([{ key: "Mod-.", run: useNearest }])];

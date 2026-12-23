@@ -206,13 +206,13 @@ describe("what the control says", () => {
       "Underline the misspelt words of the text. Code, labels, file names and equations are never underlined",
     );
     expect(spellingWords(true, null, false)).toBe(
-      "Misspelt words of the text are underlined. Press to stop",
+      "Misspelt words of the text are underlined. Choose to stop",
     );
     expect(spellingWords(true, found(null, null, "en-GB"), false)).toBe(
-      "Misspelt words of the text are underlined, in British English. Press to stop",
+      "Misspelt words of the text are underlined, in British English. Choose to stop",
     );
     expect(spellingWords(true, found("en", "us", "en-US"), false)).toBe(
-      "Misspelt words of the text are underlined, in American English. Press to stop",
+      "Misspelt words of the text are underlined, in American English. Choose to stop",
     );
     expect(spellingWords(true, found("de", null, null), false)).toBe(
       "Zemp Lite has no word list for German, the language this paper names: nothing is underlined",

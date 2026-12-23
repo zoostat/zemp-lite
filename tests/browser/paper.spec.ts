@@ -5,7 +5,17 @@
 // `paper`; a paper saved as it is typed and found again; and Typst fetched the first time a
 // paper is opened, with its size said and how far the fetching has gone.
 import type { Locator, Page } from "@playwright/test";
-import { expect, faintText, scriptText, smallestText, test, openFiles } from "./support";
+import {
+  beginPaper,
+  expect,
+  faintText,
+  openFiles,
+  paperChoose,
+  paperMenu,
+  scriptText,
+  smallestText,
+  test,
+} from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 /** What the page's pane says at its foot once Typst is here and has set the paper. */
@@ -29,7 +39,9 @@ const thePage = (page: Page) => page.getByRole("region", { name: "The page" });
 const typst = (page: Page) => page.getByTestId("paper-typst");
 const naming = (page: Page) => page.getByRole("form", { name: "A new paper" });
 const field = (page: Page) => page.getByRole("textbox", { name: "The new paper's name" });
-const newPaper = (page: Page) => bar(page).getByRole("button", { name: "New paper" });
+// The sentence of a fetching stands in the page's pane, and the line at the window's foot
+// says it in a few words (release 0.4.1, step 14; open decision #403, point 5).
+const fetching = (page: Page) => page.getByTestId("paper-fetching");
 
 /** The text the paper's editor holds. (These papers are short: every line is drawn.) */
 const sourceText = async (page: Page): Promise<string> =>
@@ -42,7 +54,7 @@ const sourceText = async (page: Page): Promise<string> =>
 /** Go to Paper and make a paper of this name, by the keyboard in the field. */
 async function make(page: Page, press: Press, name: string | null = null): Promise<void> {
   await press(places(page).getByRole("button", { name: "Paper" }));
-  await press(newPaper(page));
+  await beginPaper(page, press);
   await expect(field(page)).toBeFocused();
   if (name !== null) await field(page).fill(name);
   await field(page).press("Enter");
@@ -88,18 +100,12 @@ test.describe("in a browser saving data", () => {
     await expect(none(page)).toContainText("This project has no paper yet.");
     await expect(none(page).getByRole("button", { name: "New paper" })).toBeVisible();
     await expect(source(page)).toHaveCount(0);
-    // The frame of the place: Outline at the left, closed; the page at the right, open. (The
-    // files of the project are a window from release 0.4.1, step 6, and no pane of a place.)
-    const outline = bar(page).getByRole("button", { name: "Outline", exact: true });
-    const pageLink = bar(page).getByRole("button", { name: "Page", exact: true });
-    await expect(bar(page).getByRole("button", { name: "Project", exact: true })).toHaveCount(0);
-    await expect(outline).toHaveAttribute("aria-pressed", "false");
-    await expect(pageLink).toHaveAttribute("aria-pressed", "true");
-    await expect(pageLink).toHaveAttribute("title", "Show or hide the page as Typst sets it");
-    const at = async (target: Locator) => (await target.boundingBox())!.x;
-    expect(await at(outline)).toBeLessThan(await at(pageLink));
-    expect(await at(outline)).toBeLessThan(await at(newPaper(page)));
-    expect(await at(newPaper(page))).toBeLessThan(await at(pageLink));
+    // With no paper the place has no bar (release 0.4.1, step 14; open decision #403, point
+    // 5): the bar over the source and the bar over the page are a paper's.
+    await expect(page.locator('.frame[data-place="Paper"]').getByRole("toolbar")).toHaveCount(0);
+    await expect(page.locator('.frame[data-place="Paper"]').getByRole("button")).toHaveText([
+      "New paper",
+    ]);
     // The top bar names no file, and Typst is not fetched until a paper is open.
     await expect(page.locator("header .file")).toHaveCount(0);
     expect(asked).toEqual([]);
@@ -129,12 +135,15 @@ test("New paper asks a name, makes the paper in the folder paper with its first 
   // The paper is open: its path in the bar, its name in the top bar, its first lines in the
   // editor. From release 0.4, step 20, it holds only its writing, a heading to write under:
   // its title is in its settings file (`paper-settings.spec.ts`).
-  await expect(page.getByTestId("paper-path")).toHaveText("paper/returns to schooling.typ");
+  await expect(paperMenu(page, "Paper")).toHaveAttribute(
+    "data-paper",
+    "paper/returns to schooling.typ",
+  );
   await expect(page.locator("header .file")).toHaveText("/ returns to schooling.typ · saved");
   await expect.poll(() => sourceText(page)).toBe("= Introduction\n\n");
   // A second: the first name of the folder is still free, and a name taken is refused in words,
   // capitals apart; Escape leaves the paper open as it was.
-  await press(newPaper(page));
+  await beginPaper(page, press);
   await expect(field(page)).toHaveValue("paper");
   await field(page).fill("Returns To Schooling");
   await field(page).press("Enter");
@@ -146,10 +155,13 @@ test("New paper asks a name, makes the paper in the folder paper with its first 
   await expect(naming(page).getByRole("note")).toContainText("A name is one part of a path");
   await field(page).press("Escape");
   await expect(naming(page)).toHaveCount(0);
-  await expect(page.getByTestId("paper-path")).toHaveText("paper/returns to schooling.typ");
+  await expect(paperMenu(page, "Paper")).toHaveAttribute(
+    "data-paper",
+    "paper/returns to schooling.typ",
+  );
   // And one made by its offered name, by the keyboard alone.
   await make(page, press);
-  await expect(page.getByTestId("paper-path")).toHaveText("paper/paper.typ");
+  await expect(paperMenu(page, "Paper")).toHaveAttribute("data-paper", "paper/paper.typ");
   await expect.poll(() => sourceText(page)).toContain("= Introduction");
 });
 
@@ -181,9 +193,10 @@ test.describe("in a browser with no keeper", () => {
     });
     await scratch(page, press);
     await make(page, press);
-    await expect(typst(page)).toHaveText(
+    await expect(fetching(page)).toHaveText(
       /^Fetching Typst, 7\.5 MB: 0%\. This browser keeps it afterwards\.$/,
     );
+    await expect(typst(page)).toHaveText("Fetching Typst: 0%");
     const progress = thePage(page).getByRole("progressbar", {
       name: "How much of Typst has been fetched",
     });
@@ -208,7 +221,7 @@ test.describe("in a browser with no keeper", () => {
     const before = asked.length;
     await make(page, press, "second");
     await expect(typst(page)).toHaveText(SET);
-    await press(bar(page).getByRole("button", { name: "Close", exact: true }));
+    await paperChoose(page, press, "Paper", "Close paper");
     await press(none(page).getByRole("button", { name: "paper/paper.typ" }));
     await expect(typst(page)).toHaveText(SET);
     expect(asked.length).toBe(before);
@@ -231,7 +244,8 @@ test.describe("in a browser with no keeper", () => {
     await make(page, press);
     // In plain words, with no status in the sentence (release 0.4, step 24a); what the server
     // answered is kept under Details, closed until it is opened.
-    await expect(typst(page)).toHaveText("Typst could not be fetched. Try again.");
+    await expect(fetching(page)).toHaveText("Typst could not be fetched. Try again.");
+    await expect(typst(page)).toHaveText("Typst could not be fetched");
     expect(asked).toBe(1);
     const details = page.getByTestId("paper-fetch-details");
     await expect(details).not.toHaveAttribute("open");
@@ -269,7 +283,7 @@ test.describe("in a browser with no keeper", () => {
     await scratch(page, press);
     await make(page, press);
     // Everything the pane says from here on is noted.
-    await typst(page).evaluate((note) => {
+    await fetching(page).evaluate((note) => {
       const said = [note.textContent?.trim() ?? ""];
       (window as unknown as { saidOfTypst: string[] }).saidOfTypst = said;
       new MutationObserver(() => {
@@ -277,7 +291,7 @@ test.describe("in a browser with no keeper", () => {
         if (now !== said.at(-1)) said.push(now);
       }).observe(note, { childList: true, characterData: true, subtree: true });
     });
-    await expect(typst(page)).toHaveText(
+    await expect(fetching(page)).toHaveText(
       "The server did not send Typst just now. Asking again, for up to half a minute.",
     );
     // No control to try again while it is asked for again of itself; the bar stands.
@@ -397,7 +411,7 @@ test("by the keyboard: ⌘K goes to Paper, asks a new paper's name and closes it
   await page.keyboard.press("ArrowRight");
   await page.keyboard.type("-of-mine");
   await page.keyboard.press("Enter");
-  await expect(page.getByTestId("paper-path")).toHaveText("paper/paper-of-mine.typ");
+  await expect(paperMenu(page, "Paper")).toHaveAttribute("data-paper", "paper/paper-of-mine.typ");
   // The edge between the source and the page: its place said, moved by the arrows, within limits.
   const edge = page.getByRole("separator", { name: "The width of the page" });
   await expect(edge).toHaveAttribute("aria-valuenow", "50");
@@ -420,7 +434,7 @@ test("by the keyboard: ⌘K goes to Paper, asks a new paper's name and closes it
   await command("close paper-of-mine", "Paper: close paper-of-mine.typ");
   await expect(none(page).getByRole("button", { name: "paper/paper-of-mine.typ" })).toBeVisible();
   await command("open file paper-of-mine", "Open file: paper/paper-of-mine.typ");
-  await expect(page.getByTestId("paper-path")).toHaveText("paper/paper-of-mine.typ");
+  await expect(paperMenu(page, "Paper")).toHaveAttribute("data-paper", "paper/paper-of-mine.typ");
 });
 
 for (const theme of ["light", "dark"] as const) {
@@ -432,12 +446,12 @@ for (const theme of ["light", "dark"] as const) {
     await scratch(page, press);
     if (theme === "dark") await press(page.getByRole("switch", { name: "Dark" }));
     await press(places(page).getByRole("button", { name: "Paper" }));
-    const frame = page.locator('[data-place="Paper"]');
+    const frame = page.locator('.frame[data-place="Paper"]');
     await expect(none(page)).toBeVisible();
     expect(await smallestText(page)).toBeGreaterThanOrEqual(12.5);
     expect(await faintText(frame)).toEqual([]);
     // The line that asks a name, with a refusal in it.
-    await press(newPaper(page));
+    await beginPaper(page, press);
     await field(page).fill("a/b");
     await field(page).press("Enter");
     await expect(naming(page).getByRole("note")).toContainText("one part of a path");

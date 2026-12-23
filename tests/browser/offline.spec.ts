@@ -6,7 +6,7 @@
 // no keeper, takes up this release; and a file answered with the app's page is refused. Each
 // test has a host of its own (`release-host.ts`), which changes what it serves and can be cut.
 import type { Locator, Page } from "@playwright/test";
-import { expect, printed, test, useExample } from "./support";
+import { beginPaper, expect, printed, test, useExample } from "./support";
 import {
   anotherBuild,
   beforeTheKeeper,
@@ -500,11 +500,7 @@ test("a paper's files are kept as they are first fetched, each by its digest, an
     await press(page.getByRole("button", { name: /^Scratch project/ }));
     await expect(page.getByRole("status")).toHaveText(READY);
     await press(places.getByRole("button", { name: "Paper" }));
-    await press(
-      page
-        .getByRole("toolbar", { name: "Paper: its panes and its controls" })
-        .getByRole("button", { name: "New paper" }),
-    );
+    await beginPaper(page, press);
     const field = page.getByRole("textbox", { name: "The new paper's name" });
     await field.fill(name);
     await field.press("Enter");
@@ -619,6 +615,9 @@ test.describe("a file the host does not have, in a browser saving data, where a 
     served.release!.files.find((file) => /^\/assets\/zemp_paper_bg-[^/]+\.wasm$/.test(file.path))!
       .path;
   const set = (page: Page) => page.getByTestId("paper-typst");
+  // The sentence of a fetching stands in the page's pane, and the line at the window's foot
+  // says it in a few words (release 0.4.1, step 14; open decision #403, point 5).
+  const fetching = (page: Page) => page.getByTestId("paper-fetching");
   const thePage = (page: Page) => page.getByRole("region", { name: "The page" });
   const places = (page: Page) => page.getByRole("navigation", { name: "Places" });
 
@@ -629,11 +628,7 @@ test.describe("a file the host does not have, in a browser saving data, where a 
     if (await scratch.isVisible()) await press(scratch);
     await expect(page.getByRole("status")).toHaveText(READY);
     await press(places(page).getByRole("button", { name: "Paper" }));
-    await press(
-      page
-        .getByRole("toolbar", { name: "Paper: its panes and its controls" })
-        .getByRole("button", { name: "New paper" }),
-    );
+    await beginPaper(page, press);
     const field = page.getByRole("textbox", { name: "The new paper's name" });
     await field.fill(name);
     await field.press("Enter");
@@ -712,9 +707,10 @@ test.describe("a file the host does not have, in a browser saving data, where a 
     // As for some seconds after a deployment: "not yet", three times, then the file.
     at.notYet.set(typstOf(served), 3);
     await newPaper(page, press, "first");
-    await expect(set(page)).toHaveText(
+    await expect(fetching(page)).toHaveText(
       "The server did not send Typst just now. Asking again, for up to half a minute.",
     );
+    await expect(set(page)).toHaveText("Asking for Typst again");
     await expect(thePage(page).getByRole("button", { name: /again/i })).toHaveCount(0);
     await expect(set(page)).toHaveText(SET, { timeout: 60_000 });
     expect(at.times(typstOf(served))).toBeGreaterThanOrEqual(4);
@@ -743,7 +739,8 @@ test.describe("a file the host does not have, in a browser saving data, where a 
     await newPaper(page, press, "first");
     // The host says "not yet" for the old Typst. The window looks at the host for a newer
     // release, finds one, and stops asking: it says what happened and what to do.
-    await expect(set(page)).toHaveText(updated(lasting), { timeout: 30_000 });
+    await expect(fetching(page)).toHaveText(updated(lasting), { timeout: 30_000 });
+    await expect(set(page)).toHaveText("Typst could not be fetched");
     expect(at.times(typstOf(older))).toBeGreaterThan(0);
     expect(at.times(typstOf(older))).toBeLessThan(4);
     const details = page.getByTestId("paper-fetch-details");
@@ -788,7 +785,7 @@ test.describe("a file the host does not have, in a browser saving data, where a 
     // The window's own Typst was never kept, and the host no longer has it.
     const before = at.times(typstOf(older));
     await newPaper(page, press, "first");
-    await expect(set(page)).toHaveText(updated(lasting));
+    await expect(fetching(page)).toHaveText(updated(lasting));
     // Asked for once, and not again: a newer release was known already.
     expect(at.times(typstOf(older)) - before).toBe(1);
     await press(thePage(page).getByRole("button", { name: "Load again" }));

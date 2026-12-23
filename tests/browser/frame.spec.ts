@@ -13,9 +13,11 @@ type Press = (target: Locator) => Promise<void>;
 
 const side = (page: Page) => page.getByRole("navigation", { name: "Places" });
 const top = (page: Page) => page.getByRole("banner");
-/** The place shown, by the bar it stands under. */
-const shown = (page: Page, place: string) =>
-  page.getByRole("toolbar", { name: `${place}: its panes and its controls` });
+/**
+ * The place shown, by its frame. (By the bar it stands under until release 0.4.1, step 14,
+ * from which Paper has no row of its own.)
+ */
+const shown = (page: Page, place: string) => page.locator(`.frame[data-place="${place}"]`);
 
 async function scratch(page: Page, press: Press): Promise<void> {
   await page.goto("/");

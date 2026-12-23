@@ -5,7 +5,17 @@
 import { readFileSync, readdirSync } from "node:fs";
 import type { Locator, Page } from "@playwright/test";
 import { readUsing, type Piece } from "../../src/using/read";
-import { expect, exportScriptAs, test, write, openFiles, closeFiles } from "./support";
+import {
+  beginPaper,
+  closeFiles,
+  expect,
+  exportScriptAs,
+  openFiles,
+  paperChoose,
+  paperMenu,
+  test,
+  write,
+} from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 const folder = new URL("../../src/using/pages/", import.meta.url);
@@ -308,6 +318,12 @@ const SCREENS: Record<
     await press(page.getByRole("button", { name: "Settings", exact: true }));
     await expect(page.getByRole("heading", { name: "Settings", level: 2 })).toBeVisible();
     await see();
+    // A paper open, for the menu over it that changes the code's size too.
+    await press(places(page).getByRole("button", { name: "Paper" }));
+    await beginPaper(page, press);
+    await page.getByRole("textbox", { name: "The new paper's name" }).press("Enter");
+    await expect(page.getByRole("textbox", { name: "The paper's source" })).toBeVisible();
+    await see();
   },
   "reporting-a-problem": async (page, press, see) => {
     await scratch(page, press);
@@ -337,15 +353,16 @@ const SCREENS: Record<
     await scratch(page, press);
     // Paper, with the line that asks a new paper's name, and then with a paper open and set.
     await press(places(page).getByRole("button", { name: "Paper" }));
-    await press(bar(page, "Paper").getByRole("button", { name: "New paper" }));
+    await beginPaper(page, press);
     await see();
     await page.getByRole("textbox", { name: "The new paper's name" }).press("Enter");
     await expect(page.getByTestId("paper-pages")).toHaveText("1 page", { timeout: 60_000 });
     await see();
+    await menus(page, press, see);
     // Its settings naming a file of references the project lacks, with the offer to make it;
     // the file made, and shown; and a key mistyped in the writing, with its nearest match.
     const typed = async (shown: string, box: string, text: string) => {
-      await press(bar(page, "Paper").getByRole("button", { name: shown, exact: true }));
+      await paperChoose(page, press, "Paper", shown);
       await page.getByRole("textbox", { name: box }).focus();
       await page.keyboard.press("ControlOrMeta+a");
       await page.keyboard.insertText(text);
@@ -362,8 +379,11 @@ const SCREENS: Record<
       "@book{mincer1974,\n  author = {Mincer, Jacob},\n  title = {Schooling},\n  year = {1974}\n}\n",
     );
     await typed("Writing", "The paper's source", "= Introduction\n\nSee @mincr1974.\n");
-    await expect(page.getByRole("button", { name: "Use mincer1974", exact: true })).toBeVisible();
+    // (Twice: at its line in the text, and in the bar at the foot of the text.)
+    await expect(page.getByRole("button", { name: "Use mincer1974", exact: true })).toHaveCount(2);
     await see();
+    // The two menus again, now that the paper has a file of references to open.
+    await menus(page, press, see);
     // Script, with what is offered for a script that has not been run.
     await press(places(page).getByRole("button", { name: "Script" }));
     // The menu open, for its three items; then the first chosen, for what a script not run
@@ -379,10 +399,30 @@ const SCREENS: Record<
     await scratch(page, press);
     // A new paper, its writing shown with the bar over it.
     await press(places(page).getByRole("button", { name: "Paper" }));
-    await press(bar(page, "Paper").getByRole("button", { name: "New paper" }));
+    await beginPaper(page, press);
     await page.getByRole("textbox", { name: "The new paper's name" }).press("Enter");
     await expect(page.getByTestId("paper-pages")).toHaveText("1 page", { timeout: 60_000 });
     await expect(page.getByTestId("paper-length")).toBeVisible();
+    await see();
+    await menus(page, press, see);
+    // A key mistyped in the writing, for the bar at the foot of the text and its two ways on.
+    const typed = async (shown: string, box: string, text: string) => {
+      await paperChoose(page, press, "Paper", shown);
+      await page.getByRole("textbox", { name: box }).focus();
+      await page.keyboard.press("ControlOrMeta+a");
+      await page.keyboard.insertText(text);
+    };
+    await typed("Settings", "The paper's settings", "title: Paper\nbibliography: ../refs.bib\n");
+    await press(page.getByRole("button", { name: "Make refs.bib", exact: true }));
+    await expect(page.getByRole("textbox", { name: "The paper's references" })).toBeVisible();
+    await typed(
+      "References",
+      "The paper's references",
+      "@book{mincer1974,\n  author = {Mincer, Jacob},\n  title = {Schooling},\n  year = {1974}\n}\n",
+    );
+    await typed("Writing", "The paper's source", "= Introduction\n\nSee @mincr1974.\n");
+    // (Twice: at its line in the text, and in the bar at the foot of the text.)
+    await expect(page.getByRole("button", { name: "Use mincer1974", exact: true })).toHaveCount(2);
     await see();
   },
   "finding-help": async (page, press, see) => {
@@ -418,6 +458,17 @@ const SCREENS: Record<
     await see();
   },
 };
+
+/** The two menus over a paper, each read open. */
+async function menus(page: Page, press: Press, see: () => Promise<void>): Promise<void> {
+  for (const menu of ["Paper", "View"] as const) {
+    await press(paperMenu(page, menu));
+    await expect(page.getByRole("menu", { name: menu, exact: true })).toBeVisible();
+    await see();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("menu", { name: menu, exact: true })).toHaveCount(0);
+  }
+}
 
 const pages = readdirSync(folder)
   .filter((file) => file.endsWith(".md"))

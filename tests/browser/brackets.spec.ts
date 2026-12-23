@@ -5,7 +5,7 @@
 // is on by default, and **Close brackets and quotes as typed** in ⌘K switches it, remembered
 // between visits.
 import type { Locator, Page } from "@playwright/test";
-import { editor, expect, scriptText, test, write } from "./support";
+import { beginPaper, editor, expect, scriptText, test, write } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 type Press = (target: Locator) => Promise<void>;
@@ -191,11 +191,7 @@ test("a paper's source is written as before: nothing is closed for it", async ({
     page.getByRole("navigation", { name: "Places" }).getByRole("button", { name: "Paper" }),
   );
   // A new paper, made by the keyboard in its field.
-  await press(
-    page
-      .getByRole("toolbar", { name: "Paper: its panes and its controls" })
-      .getByRole("button", { name: /^New paper/ }),
-  );
+  await beginPaper(page, press);
   const name = page.getByRole("textbox", { name: "The new paper's name" });
   await expect(name).toBeFocused();
   await name.press("Enter");

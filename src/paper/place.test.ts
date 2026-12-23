@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   MATHEMATICS,
   fetchingWords,
+  typstWords,
   type Fetching,
   mendOf,
   particularsOf,
@@ -116,6 +117,33 @@ describe("what the page's pane says of Typst", () => {
     // Never 100 before every byte has come.
     expect(fetchingWords({ state: "fetching", progress: progress(7_531_099) }, 7_531_100)).toBe(
       "Fetching Typst, 7.5 MB: 99%. This browser keeps it afterwards.",
+    );
+  });
+
+  it("says Typst's version and timing in a few words for the window's foot, or how the fetching stands", () => {
+    expect(typstWords({ state: "waiting" }, null, false)).toBe("Typst not fetched yet");
+    expect(typstWords({ state: "fetching", progress: null }, null, false)).toBe(
+      "Fetching Typst: 0%",
+    );
+    expect(typstWords({ state: "fetching", progress: progress(3_765_550) }, null, false)).toBe(
+      "Fetching Typst: 50%",
+    );
+    expect(
+      typstWords({ state: "fetching", progress: { ...progress(0), again: true } }, null, false),
+    ).toBe("Asking for Typst again");
+    expect(typstWords({ state: "starting" }, null, false)).toBe("Starting Typst");
+    expect(typstWords({ state: "failed", message: "503" }, null, false)).toBe(
+      "Typst could not be fetched",
+    );
+    expect(typstWords({ state: "ready", typst: "0.15.1" }, null, false)).toBe(
+      "Typst 0.15.1 · setting the paper…",
+    );
+    expect(typstWords({ state: "ready", typst: "0.15.1" }, 184.6, false)).toBe(
+      "Typst 0.15.1 · set in 185 ms",
+    );
+    // Never "0 ms", and a setting begun again is said after the last one's time.
+    expect(typstWords({ state: "ready", typst: "0.15.1" }, 0.2, true)).toBe(
+      "Typst 0.15.1 · set in 1 ms · setting again…",
     );
   });
 

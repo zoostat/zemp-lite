@@ -129,6 +129,31 @@ export function fetchingWords(fetching: Fetching, travels: number | null, lastin
 }
 
 /**
+ * What the line at the window's foot says of Typst while Paper is shown (release 0.4.1, step
+ * 14; open decision #403, point 5): its version and how long the last setting took, or in a
+ * few words how its fetching stands. The whole sentence of a fetching is the page's pane's
+ * (`fetchingWords`). `ms` is the time of the last setting, `null` before the first.
+ */
+export function typstWords(fetching: Fetching, ms: number | null, busy: boolean): string {
+  switch (fetching.state) {
+    case "waiting":
+      return "Typst not fetched yet";
+    case "fetching":
+      return fetching.progress?.again === true
+        ? "Asking for Typst again"
+        : `Fetching Typst: ${fetching.progress === null ? 0 : share(fetching.progress)}%`;
+    case "starting":
+      return "Starting Typst";
+    case "failed":
+      return "Typst could not be fetched";
+    case "ready":
+      return ms === null
+        ? `Typst ${fetching.typst} · setting the paper…`
+        : `Typst ${fetching.typst} · set in ${Math.max(1, Math.round(ms))} ms${busy ? " · setting again…" : ""}`;
+  }
+}
+
+/**
  * Why Typst did not come, in plain words (release 0.4, step 24a): what happened and what to
  * do, with no status of the host in the sentence. The particulars are `particularsOf`.
  */

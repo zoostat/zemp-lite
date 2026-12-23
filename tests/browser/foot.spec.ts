@@ -295,7 +295,8 @@ test("the bar is the same in every place, and nothing on a screen is said twice"
   ]);
   for (const place of ["Script", "Data", "Plots", "Paper", "Help"]) {
     await press(places(page).getByRole("button", { name: place }));
-    await expect(row(page, place)).toBeVisible();
+    // (Paper has no row of its own from release 0.4.1, step 14: each place by its frame.)
+    await expect(page.locator(`.frame[data-place="${place}"]`)).toBeVisible();
     // The same parts with the same words.
     expect(
       (await parts(page)).map((part) => `${part.name}: ${part.words}`),
@@ -415,7 +416,9 @@ test("in every place, at 1,024 by 768 and at a laptop's size, the window never s
     for (const place of ["Script", "Data", "Plots", "Paper", "Help", "Settings"]) {
       await press(places(page).getByRole("button", { name: place }));
       await expect(
-        row(page, place).or(page.getByRole("region", { name: place, exact: true })),
+        page
+          .locator(`.frame[data-place="${place}"]`)
+          .or(page.getByRole("region", { name: place, exact: true })),
       ).toBeVisible();
       await held(`${place} at ${size.width} by ${size.height}`);
     }
