@@ -1,0 +1,3 @@
+note: data/cards.csv read as CSV: 3,000 rows × 2 variables, types guessed; CSV carries no labels, value labels or categories (line 6)
+note: to_long: 2 columns of `hands_` into 242 rows as `curve` and `hands` (line 41)
+note: `curve` replaced the variable of that name (line 41)

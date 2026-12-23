@@ -1,0 +1,96 @@
+pairs · 10 rows × 4 variables
+
+       id    one    two   difference
+   1    1    0.7    1.9          1.2
+   2    2   -1.6    0.8          2.4
+   3    3   -0.2    1.1          1.3
+   4    4   -1.2    0.1          1.3
+   5    5   -0.1   -0.1            0
+   6    6    3.4    4.4            1
+   7    7    3.7    5.5          1.8
+   8    8    0.8    1.6          0.8
+   9    9      0    4.6          4.6
+  10   10      2    3.4          1.4
+his · 3 rows × 9 variables
+
+      question              mean        sd          z         t     chance     normal      odds   normal_odds
+  1   Does 1 help?          0.75   1.78901   0.441903   1.32571   0.891201   0.907532   8.19127       9.81457
+  2   Does 2 help?          2.33   2.00225    1.22664   3.67992   0.997462   0.999883   393.001       8571.25
+  3   Is 2 better than 1?   1.58      1.23    1.35404   4.06213   0.998584   0.999976   704.993         41128
+t_test · one-sample · one
+  H0: the population mean of one equals 0            μ = 0
+  H1: the population mean of one differs from 0      μ ≠ 0
+
+N = 10   mean = 0.750   sd = 1.789
+difference (mean − 0) = 0.750   95% CI [-0.530, 2.030]
+t = 1.33   df = 9   p = 0.218
+decision at α = 0.05: fail to reject H0 (p = 0.218)
+t_test · one-sample · two
+  H0: the population mean of two equals 0            μ = 0
+  H1: the population mean of two differs from 0      μ ≠ 0
+
+N = 10   mean = 2.330   sd = 2.002
+difference (mean − 0) = 2.330   95% CI [0.898, 3.762]
+t = 3.68   df = 9   p = 0.005
+decision at α = 0.05: reject H0 (p = 0.005)
+t_test · paired · two and one
+  H0: the population mean of the paired differences two − one is 0          μ_d = 0
+  H1: the population mean of the paired differences two − one is not 0      μ_d ≠ 0
+
+N = 10 pairs   mean(two) = 2.330   mean(one) = 0.750   sd of differences = 1.230
+difference (two − one) = 1.580   95% CI [0.700, 2.460]
+t = 4.06   df = 9   p = 0.003
+decision at α = 0.05: reject H0 (p = 0.003)
+t_test · Welch two-sample · extra by group
+  H0: the population means of extra are equal in dextro-hyoscyamine and laevo-hyoscyamine
+      μ(dextro-hyoscyamine) − μ(laevo-hyoscyamine) = 0
+  H1: the population means of extra differ between dextro-hyoscyamine and laevo-hyoscyamine
+      μ(dextro-hyoscyamine) − μ(laevo-hyoscyamine) ≠ 0
+
+  group                 N    mean      sd
+  dextro-hyoscyamine   10   0.750   1.789
+  laevo-hyoscyamine    10   2.330   2.002
+
+difference (dextro-hyoscyamine − laevo-hyoscyamine) = -1.580   95% CI [-3.365, 0.205]
+t = -1.86   df = 17.8   p = 0.079
+Hedges' g = -0.80   95% CI [-1.67, 0.08]
+decision at α = 0.05: fail to reject H0 (p = 0.079)
+0.00390625
+wilcoxon_test · signed rank · paired · two and one
+  H0: the distribution of the paired differences two − one is symmetric about 0
+  H1: the paired differences two − one tend to lie on one side of 0
+
+N = 10 pairs
+pseudomedian of differences (two − one) = 1.300   95.6% CI [0.900, 2.700]
+V = 54.00   p = 0.004
+decision at α = 0.05: reject H0 (p = 0.004)
+exact p-value, over the tied ranks, 1 difference of 0 set aside
+t_test · paired · two and one
+  H0: the population mean of the paired differences two − one is 0          μ_d = 0
+  H1: the population mean of the paired differences two − one is not 0      μ_d ≠ 0
+
+N = 9 pairs   mean(two) = 2.078   mean(one) = 0.833   sd of differences = 0.660
+difference (two − one) = 1.244   95% CI [0.737, 1.752]
+t = 5.66   df = 8   p < 0.001
+decision at α = 0.05: reject H0 (p < 0.001)
+shapiro_test · difference
+  H0: difference was drawn from a normally distributed population
+  H1: difference was not drawn from a normally distributed population
+
+N = 10
+W = 0.8299   p = 0.033
+decision at α = 0.05: reject H0 (p = 0.033)
+p-value from Royston's (1995) normal approximation of W
+plot · extra against drug
+
+  axis   title                  scale      limits            breaks
+  x                             category   0.4 to 2.6        Drug 1, Drug 2
+  y      Extra hours of sleep   linear     -1.955 to 5.855   0, 2, 4
+
+  aesthetic   title     scale   values               shown as
+  group       Patient           each value a group
+
+  layer   mark     data        marks   settings
+      1   lines    the frame      20   color grey, width 1, 10 lines
+      2   points   the frame      20   size 4, alpha 0.7
+      3   hline    the frame       1   at 0, width 0.5, style dashed

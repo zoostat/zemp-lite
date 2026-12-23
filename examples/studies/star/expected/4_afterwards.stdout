@@ -1,0 +1,64 @@
+                                             (1)              (2)
+  Small class                             5.279***         4.885***
+                                         (1.033)          (0.884)
+  Ever had free lunch                   -13.126***       -12.587***
+                                         (0.759)          (0.692)
+  Small class:Ever had free lunch         1.617
+                                         (1.423)
+  Regular class with aide                 0.863            0.850
+                                         (0.777)          (0.778)
+  Girl                                    3.719***         3.706***
+                                         (0.505)          (0.503)
+  Black                                  -9.053***       -10.289***
+                                         (1.257)          (1.335)
+  Small class:Black                                        4.002*
+                                                          (1.897)
+  ─────────────────────────────────────────────────────────────────
+  Fixed effects                       school:grade     school:grade
+  SEs                               cluster school   cluster school
+  N                                         24,579           24,579
+  R²                                0.085 (within)   0.086 (within)
+
+* p < 0.05, ** p < 0.01, *** p < 0.001
+frame · 2 rows × 3 variables
+
+      small   pupils      took
+  1   false     8575    32.828
+  2   true      3024   35.6481
+frame · 6 rows × 4 variables
+
+      black   small   pupils      took
+  1   false   false     5293   37.7291
+  2   false   true      1992   38.4036
+  3   true    false     3184   25.5339
+  4   true    true       996   31.2249
+  5   NA      false       98   5.10204
+  6   NA      true        36   5.55556
+                                            (1)                    (2)
+  Drew a small class                     1.487                 -0.095
+                                        (1.208)                (1.380)
+  Black                                                        -4.894*
+                                                               (2.450)
+  Drew a small class:Black                                      4.982*
+                                                               (2.409)
+  ──────────────────────────────────────────────────────────────────────
+  Fixed effects                entry_school:entry     entry_school:entry
+  SEs                        cluster entry_school   cluster entry_school
+  N                                        11,599                 11,465
+  R²                               0.000 (within)         0.001 (within)
+
+* p < 0.05, ** p < 0.01, *** p < 0.001
+(2) note: 11,465 rows, against 11,599 in (1): 134 rows have NA in black, which only (2) holds
+plot · shares · took against group
+
+  axis   title                              scale      limits                breaks
+  x                                         category   0.4 to 2.6            All other pupils, Black pupils
+  y      Took a college entrance test (%)   linear     -1.92018 to 40.3238   0, 10, 20, 30, 40
+
+  aesthetic   title                    scale      values           shown as
+  fill        Class drawn on arrival   category   Regular, Small   orange, sky blue
+
+  layer   mark   data     marks   settings
+      1   bars   shares       4   width 0.6, position dodge, alpha 1
+
+legend: under the panel

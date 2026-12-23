@@ -1,0 +1,59 @@
+frame · 3 rows × 4 variables
+
+      water_supply                  places   deaths_1849   deaths_1854
+  1   Both companies                    16          3905          2547
+  2   Lambeth only                       4           162            37
+  3   Southwark and Vauxhall only       12          2261          2458
+36
+frame · 2 rows × 3 variables
+
+      sub_district            in_1855   in_1856
+  1   St. John, Horsleydown     11360     11300
+  2   Lambeth Church (2nd)      26748     26784
+{ epidemic, place }
+groups · 4 rows × 5 variables
+
+      water_supply                  year   deaths   people      rate
+  1   Both companies                1849     3905   300149   130.102
+  2   Both companies                1854     2547   300149   84.8579
+  3   Southwark and Vauxhall only   1849     2261   167654   134.861
+  4   Southwark and Vauxhall only   1854     2458   167654   146.611
+plot · groups · rate against year
+
+  axis   title                      scale    limits         breaks
+  x      Epidemic                   linear   1848 to 1855   1849, 1854
+  y      Deaths per 10,000 people   linear   0 to 180       0, 50, 100, 150
+
+  aesthetic   title          scale      values                                        shown as
+  color       Water supply   category   Both companies, Southwark and Vauxhall only   steelblue, firebrick
+
+  layer   mark     data     marks   settings
+      1   lines    groups       4   width 1, 2 lines
+      2   points   groups       4   size 4, alpha 1
+
+legend: under the panel
+                                       (1)                    (2)                    (3)
+  (intercept)                     131.044***
+                                  (16.457)
+  Partly Lambeth                   -3.846
+                                  (19.729)
+  1854                              7.665
+                                  (10.576)
+  Partly Lambeth:1854             -53.237**              -53.237**              -56.995**
+                                  (16.137)               (15.984)               (17.865)
+  ────────────────────────────────────────────────────────────────────────────────────────
+  Fixed effects                         none     sub_district, year     sub_district, year
+  SEs                   cluster sub_district   cluster sub_district   cluster sub_district
+  N                                       56                     56                     56
+  R²                                   0.199         0.283 (within)         0.271 (within)
+
+* p < 0.05, ** p < 0.01, *** p < 0.001
+(1) to (3) warning[W1002]: few clusters: 28 clusters give clustered errors little to rest on
+ci · 95%
+
+  term               lower      upper
+  lambeth:after   -86.0337   -20.4405
+ci · 95%
+
+  term               lower      upper
+  lambeth:after   -93.6503   -20.3388

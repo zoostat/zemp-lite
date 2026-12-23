@@ -1,0 +1,74 @@
+// 1. The experiment. Between 1985 and 1989 some 11,600 pupils in Tennessee were put by lot into
+//    small classes, regular classes, or regular classes with a full-time aide.
+
+// # The pupils and their years
+// Kindergarten is grade 0. A pupil has one row in `years` for each grade spent in the project.
+let pupils = import("data/pupils.csv")
+let years = import("data/years.csv")
+    .label(class_type, [1 => "Small", 2 => "Regular", 3 => "Regular with aide"])
+    .label(grade, [0 => "Kindergarten", 1 => "Grade 1", 2 => "Grade 2", 3 => "Grade 3"])
+years.tabulate([grade, class_type])
+years.aggregate(by: grade, schools = n_distinct(school), classes = n_distinct(teacher))
+
+// # Did the classes differ in size?
+let sizes = years.aggregate(by: [grade, class_type], pupils_in_class = mean(class_size))
+sizes.to_wide(id: grade, names_from: class_type, values_from: pupils_in_class)
+let small_or_not = years
+    .drop_missing(class_size)
+    .add(kind = case { class_type == 1 => "Small", _ => "Regular" })
+    .aggregate(by: [kind, class_size], pupils = n())
+let drift = small_or_not
+    .plot(x: class_size, y: pupils, color: kind)
+    .lines()
+    .points(size: 3)
+    .labels(x: "Pupils in the class", y: "Pupils", color: "Kind of class")
+    .legend(position: bottom)
+drift
+
+// # Was the lot fair?
+// Within a school the kinds of class should not differ in what a pupil brought to the first day.
+let start = years
+    .where(grade == 0)
+    .merge(pupils, on: pupil, join: inner)
+    .add(
+        small = class_type == 1,
+        aide = class_type == 3,
+        free = 100 * to(free_lunch == 1, Int),
+        girl = 100 * to(gender == 2, Int),
+        white = 100 * to(race == 1 || race == 3, Int),
+    )
+let b1 = start.reg(free ~ small + aide, fe: school, cluster: teacher)
+let b2 = start.reg(girl ~ small + aide, fe: school, cluster: teacher)
+let b3 = start.reg(white ~ small + aide, fe: school, cluster: teacher)
+let kinds_of_class = {small: "Small class", aide: "Regular class with aide"}
+report([b1, b2, b3], labels: kinds_of_class)
+let fair = [for b in [b1, b2, b3] { b.test(small == 0, aide == 0).p_values() }]
+fair
+
+// # Who left?
+// Of those who began in kindergarten, the share still in the project in grade 3.
+let to_the_end = years
+    .where(grade == 3)
+    .select(pupil)
+    .add(stayed = 100)
+start
+    .merge(to_the_end, on: pupil)
+    .add(stayed = fill_missing(stayed, 0))
+    .aggregate(by: class_type, pupils = n(), stayed = mean(stayed))
+
+// # For the paper
+drift.export("output/drift.svg", size: [120, 74])
+let kinds = years.where(grade == 0).aggregate(by: class_type, size = mean(class_size))["size"]
+export(
+    {
+        n_rows: format(years.n_rows(), digits: 0, big_mark: ","),
+        n_k: format(start.n_rows(), digits: 0, big_mark: ","),
+        size_small: format(kinds[1], digits: 1),
+        size_regular: format(kinds[2], digits: 1),
+        size_aide: format(kinds[3], digits: 1),
+        p_free: format(fair[1], digits: 2),
+        p_girl: format(fair[2], digits: 2),
+        p_white: format(fair[3], digits: 2),
+    },
+    "output/experiment.typ",
+)

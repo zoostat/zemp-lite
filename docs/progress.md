@@ -110,45 +110,13 @@ The owner's word for the whole release: "go and continue till end with fable 5.2
 
 **At GitHub.** Step 14's check failed on one Chromium test of Paper's run keys, a slip of the test's own (it asked for a run in the moment before the last run's files were kept), mended at step 15. Steps 15 and 16a are green and at the trial address.
 
-## 23 December 2026: release 0.4.1, step 16b, mathematics in Paper
+## 23 December 2026: release 0.4.1, steps 16b and 17a (shortened)
 
-**Done.** Mathematics is written in a paper from four places (#437, revamped, points 1 to 5, 9 and 10). **Insert ▾** is short, ten items in four groups: Equation (⌃=, and Alt = off a Mac), Numbered equation, Symbol and Typst and LaTeX are new. While the cursor is in an equation a bar of its own stands under Paper's: the word Equation with its number, a find field, seven structures, **Matrix ▾** (a grid of up to 6 × 6, three brackets, three of a kind), Cases, Lines, Symbols, Numbered, Typst and LaTeX. Two letters typed in an equation open a list of what they may begin. **Symbols** opens a strip under the text, seven groups of 150 pieces, that stays open while one types. A piece is found by its meaning, by Typst's word, or after a backslash by LaTeX's. A numbered equation gets `<eq-1>`, the first writing once the line that has Typst number them, and Cross-reference lists it with its number. Every picture is Typst's own setting, made at the build by the Typst the app carries: 171, in one file fetched with Typst.
+**Step 16b, mathematics in Paper.** Mathematics is written in a paper from four places (#437, revamped, points 1 to 5, 9 and 10): a short **Insert ▾** of ten items (Equation with ⌃=, Numbered equation, Symbol, and Typst and LaTeX are new); a bar of its own while the cursor is in an equation (seven structures, **Matrix ▾**, Cases, Lines, Symbols, Numbered); a list of what two typed letters may begin; and **Symbols**, a strip of 150 pieces under the text. A piece is found by its meaning, by Typst's word or by LaTeX's. Every picture is Typst's own, drawn at the build and counted with Typst. 31 points in `docs/decisions.md`. For the owner to say: whether Footnote stays in Insert; the names without dots; Alt = off a Mac; the bar on two lines; whether the structures and the symbols should be tried on the page. Typst with its faces and the pictures 7,587.7 kB of the 8,500 allowed; the interface's own files 413.0 kB. 1,395 unit tests, 1,712 browser tests passed. Pictures shown: `zemp-lite-0.4.1-shown/step-16b`.
 
-**Decided at the step** (`docs/decisions.md`, 31 points). Footnote stays in Insert, and the two lists from a script keep their names until 17a. Symbol and Typst and LaTeX carry no dots, by the house rule. Tried on the page: Insert's Equation and Numbered equation, a matrix's size and its three of a kind, Cases, Lines and Numbered; the seven structures, the symbols and the suggestions are named, not tried. The bar has no switch in Settings and goes on to a second line in a narrow pane. The pictures travel and are counted with Typst, never with the app's start.
+**Step 17a, tables typed in the paper.** A table can be typed in a paper (#437, revamped, point 6). Insert's two lists are **Table** and **Figure**. **Table** opens a grid of up to 8 rows by 6 columns over the tables a script exports. A size pointed at is tried on the page, and a click writes a Typst table in a figure, with Zeff's three lines, a caption and the label `<tbl-1>`. **Cross-reference** gives the number of every table and figure. 20 points in `docs/decisions.md`. For the owner to say: that a new table is small until typed, since Typst gives an empty cell no size; the caption's words; the words over the grid; the names Table and Figure with "From a script" under each. Typst 7,592.4 kB; the interface's own files 414.4 kB. 1,406 unit tests, 1,722 browser tests passed. Pictures shown: `step-17a`.
 
-**Found by looking, and by the tests.** (1) The text jumped by the bar's height as the cursor entered an equation, so the second click of a double click landed on another line: the text now keeps its place, to the half pixel in both engines, and the bar waits for the mouse button to rise. (2) A matrix tried in an equation was outlined in nine boxes and more: a formula tried in an equation is now one rectangle to a line (a change to step 16a's file, with two tests of Typst itself). (3) A letter typed straight after a piece was taken back with it by ⌘Z: what a button or a list writes is now a step of its own. (4) Numbered, switched off, takes the label away, and the equation keeps its number while the line stands: the bar now says so.
-
-**The measures against R4.** Typst with its faces and the pictures: 7,587.7 kB as it travels, of the 8,500 allowed (7,551.2 at step 16a; the pictures are 35.6). The interface's own files, by 0.4's count: 413.0 kB, against 400.2 for step 16a's tree and 381.2 at 0.4. This step adds 12.7 kB, nearly all of it the main script (300.6 to 312.1 kB).
-
-**Shown to the owner.** `~/dev/handbook/zemp-lite-0.4.1-shown/step-16b/index.html`: the short Insert; the bar; Matrix, Cases and Numbered tried on the page; the suggestions; the find field; the symbols; Cross-reference with an equation; the page Typst and LaTeX; in both themes.
-
-**For the owner to say on seeing it.** Whether Footnote stays in Insert. The names without dots. Alt = off a Mac. The bar on two lines at the size the app opens in. Whether the seven structures and the symbols should be tried on the page too.
-
-**Green.** The routine: 1,395 unit tests, 102 more than at step 16a; 1,720 browser tests, 1,712 passed and 8 skipped by design, 48 of them new (the nine of `tests/browser/paper-math.spec.ts` in both engines, also run eight times over in each: 144 passed; and five new screens in the audits of the controls and of the words); Typst's own tests with 2 new, and 9 new of the build's pictures under Node; the 11 samples identical. The checks of the address against the built app here: 18 of 20, the two that fail being the sizes only a real address sends packed, as before. Before the routine every browser test was run in Chromium, to find the older tests the new menu had put out: two that count Paper's files, now eleven, and the new test of the suggestions, which pressed Return before the list takes keys.
-
-**Step 16a at GitHub.** Its check is green and its build is at the trial address.
-
-**Next.** Step 17a `[function]`, tables typed in the paper (#437, revamped, point 6) — model 2 · high.
-
-## 23 December 2026: release 0.4.1, step 17a, tables typed in the paper
-
-**Done.** A table can be typed in a paper (#437, revamped, point 6). Insert's two lists are now **Table** and **Figure**, the decision's names. **Table** opens a grid of up to 8 rows by 6 columns, counted under a row of headings, over the tables a script exports, which stand under the words "From a script". A size pointed at is said over the grid ("Headings, then 3 rows, 4 columns") and tried on the page in one outline. A click writes a Typst table in a figure after the cursor's paragraph: Zeff's three lines, the headings in a `table.header`, a row to a line with each cell empty between its square brackets, a caption and the label `<tbl-1>`, the cursor in the first heading, one ⌘Z to take it back. **Cross-reference** now gives the number of every table and figure ("Table 1", "Figure 1"), a typed table and a script's counted together in the order they stand.
-
-**Decided at the step** (`docs/decisions.md`, 20 points). The first column is set to the left and the others to the right, as Zeff sets its own. The caption holds "Write the caption here.", the mockup's words, and stands above by the Article template. The label is the first `tbl-N` no label of the paper has. The words over the grid are the mockup's. Where no script exports a table the grid is offered all the same, with a greyed line under it that says so. No line in the list of commands for the 48 sizes. The Paper module now gives each figure's label, which is how Cross-reference knows the numbers. The keys of the grid: arrows by row and column, Home and End along a row, ↓ on to a script's tables, ← back to Insert.
-
-**Found by looking, and by the tests.** (1) A new table is small on the page until its cells are typed: Typst gives an empty cell no size, so each row is 10 pt high and each column 10 pt wide. The mockup drew it roomier in HTML. Nothing is written to change it, and the page shown to the owner says so. (2) A click on a size did nothing: the menu read the size after it had closed the list the size stood in. The size is now read first. (3) The greyed line had no reason in its title, which the audit of the words asks of every greyed control. It has one.
-
-**The measures against R4.** Typst with its faces and the pictures: 7,592.4 kB as it travels, of the 8,500 allowed (7,587.7 at step 16b), the module 4.7 kB more for the labels it now gives. The interface's own files, by 0.4's count: 414.4 kB, against 413.0 at step 16b and 381.2 at 0.4. This step adds 1.4 kB.
-
-**Shown to the owner.** `~/dev/handbook/zemp-lite-0.4.1-shown/step-17a/index.html`: Table's grid; a size pointed at and tried; the largest; the table written; its cells and its caption typed; Cross-reference with the numbers; a project whose scripts export no table; in both themes.
-
-**For the owner to say on seeing it.** That a new table is small until typed. The caption's words. The words over the grid. The names Table and Figure with "From a script" under each.
-
-**Green.** The routine: 1,406 unit tests, 11 more than at step 16b; 1,730 browser tests, 1,722 passed and 8 skipped by design, 10 of them new (the five of `tests/browser/paper-table.spec.ts` in both engines, also run six times over in each with the changed test of the keys: 132 passed); Typst's own tests with 1 new, and 5 new of the module under Node; the 11 samples identical. The checks of the address against the built app: 18 of 20, the two that fail being the two that need a real address.
-
-**Step 16b at GitHub.** Its check is green, after 76 minutes where 50 are usual: the server was slow and no test failed. Its build goes to the trial address after it.
-
-**Next.** Step 17b `[engine]`, the table's own bar (#437, revamped, point 7) — model 1 · high.
+**At GitHub.** Steps 16a, 16b and 17a are green and at the trial address. The check of 16b took 76 minutes where 50 are usual: the server was slow and no test failed.
 
 ## 23 December 2026: release 0.4.1, step 17b, the table's own bar
 
@@ -169,3 +137,17 @@ The owner's word for the whole release: "go and continue till end with fable 5.2
 **Step 17a at GitHub.** Its check is green and its build is at the trial address.
 
 **Next.** Step 18 `[engine]`, the seven studies kept, checked and served (#433, as amended) — model 1 · high.
+
+## 23 December 2026: release 0.4.1, step 18a, the seven studies kept and checked
+
+**Done.** Step 18 was too large for one sitting and is two steps in the checklist: 18a, the studies kept and checked, and 18b, the studies zipped, listed, served and fetched. For 18a the seven studies are in `examples/studies/`, each pinned to Zeff 0.10.0 with its outputs as the released engine writes them. The routine has a new check, `npm run check:studies`, which runs each study through the worker and stops where anything a script writes or prints differs from what is kept. Each paper is set through Zemp Lite's own template.
+
+**Found.** (1) Through the worker all seven studies write and print exactly what the released command line does: 25 scripts, 67 files, to the byte. (2) Against the handbook's copies, made on the engine under development, only the three causal graphs differ, in the line of words under them, as the plan foresaw. (3) All seven papers set through the Article template with nothing said: none needed a change. (4) Five papers hold a typed table, each to the letter one the table's bar was tried on. (5) A comment changed in a script is not seen by the check: it holds what a study writes and prints.
+
+**Decided at the step** (`docs/decisions.md`, 14 points). What was left behind: the engine's cache, the replication package of 0.11.0, the PDF of each paper, and each study's own `.gitignore`. The prints of each script are kept beside the study for the check and do not travel. Source, licence and citation are in each study's first page.
+
+**Green.** The routine, at its third run: 1,594 unit tests, 17 more than at step 17b; 1,766 browser tests, 1,758 passed and 8 skipped by design, as at step 17b; the 11 samples and the 7 studies identical; 67 tests of the tools, 12 of them new. The first two runs stopped at one older test with a time limit, a page of Help's examples that may take 1.5 seconds and took 2.1 and 3.0, while two other sessions were compiling and testing on the same Mac. Alone, that file passes in 7 seconds and the whole unit suite in 10, twice over. Nothing was changed for it and no limit was lengthened. The measures are as at step 17b: the interface's own files 424.1 kB and Typst with its faces and the pictures 7,596.5 kB. Nothing of the studies is in the app.
+
+**Step 17b at GitHub.** Its check is green and its build is at the trial address.
+
+**Next.** Step 18b `[engine]`, the seven studies zipped, listed and served (#433, as amended) — model 1 · high.

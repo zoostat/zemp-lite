@@ -1,0 +1,3 @@
+note: data/snow_1856_table_6.csv read as CSV: 31 rows × 6 variables, types guessed; CSV carries no labels, value labels or categories (line 7)
+warning[W1006]: 1 observation drives a coefficient: removing it moves an estimate by more than its standard error (row 25) (line 21)
+  = help: check the row's values; `influence()` lists leverage, Cook's distance and studentized residuals by row

@@ -1,0 +1,94 @@
+// 2. One thing? Alpha says how reliable a scale of the six is. It does not say that they measure
+//    one thing: that needs a test of its own, and the oldest will do.
+
+let survey = dataset(engagement)
+
+// # The reliability of the scale
+// Left as it is worded, the fourth statement spoils the scale, and a warning says so.
+let wrong = survey.reliability([eng1..eng6])
+wrong
+let right = survey.reliability([eng1..eng6], reverse: [eng4])
+right
+
+// # One cause, or several?
+// If a single thing lies behind the six, the correlation of two of them is the product of their
+// loadings on it. The idea of a common cause is Spearman's, from 1904, and it ties the correlations
+// to one another.
+let turned = survey.drop_missing([eng1..eng6]).update(eng4 = 6 - eng4)
+let people = turned.n_rows()
+let items = vars(eng1, eng2, eng3, eng4, eng5, eng6)
+let r = [for a in items {
+    [for b in items { turned.add(ab = standardize(a) * standardize(b)).sum(ab) / (people - 1) }]
+}]
+
+// The six loadings that fit the fifteen correlations best by least squares: each in turn is worked
+// out from the other five, until none of them moves.
+/// The best loading of statement i, given the loadings of the others.
+fn loading(r: List<List<Float>>, l: List<Float>, i: Int) -> Float {
+    let others = filter(1..len(l), fn(j) j != i)
+    let top = reduce([for j in others { r[i][j] * l[j] }], fn(a, b) a + b, 0.0)
+    let under = reduce([for j in others { l[j]^2 }], fn(a, b) a + b, 0.0)
+    top / under
+}
+/// One pass over the six statements.
+fn pass(s: Record, r: List<List<Float>>) -> Record {
+    {l: [for i in 1..len(s.l) { (s.l[i] + loading(r, s.l, i)) / 2 }]}
+}
+/// Whether two passes agree.
+fn settled(old: Record, new: Record) -> Bool {
+    all([for i in 1..len(old.l) { abs(new.l[i] - old.l[i]) < 1e-10 }])
+}
+let found = iterate(
+    start: {l: [0.7, 0.7, 0.7, 0.7, 0.7, 0.7]},
+    step: pass,
+    done: settled,
+    args: {r: r},
+)
+let loadings = found.l
+loadings
+
+// # What one cause leaves over
+let one = [1, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 4, 4, 5]
+let other = [2, 3, 4, 5, 6, 3, 4, 5, 6, 4, 5, 6, 5, 6, 6]
+let left = frame(
+    first = one,
+    second = other,
+    observed = [for k in 1..15 { r[one[k]][other[k]] }],
+    from_one_cause = [for k in 1..15 { loadings[one[k]] * loadings[other[k]] }],
+)
+    .add(left_over = observed - from_one_cause)
+left
+let gaps = left
+    .plot(x: from_one_cause, y: observed)
+    .points(size: 3, alpha: 0.7)
+    .lines(data: frame(from_one_cause = [0.4, 0.62], observed = [0.4, 0.62]))
+    .labels(x: "Correlation that one cause gives", y: "Correlation observed")
+gaps
+let widest = left.add(size = abs(left_over)).max(size)
+let chance = 1 / sqrt(people)
+[widest, chance]
+
+// # Would fewer statements do?
+// The formula of Spearman and Brown, from 1910: the reliability of a scale of k statements that go
+// together as these do.
+let mean_r = left.mean(observed)
+frame(statements = [2, 3, 4, 6, 10])
+    .add(alpha = statements * mean_r / (1 + (statements - 1) * mean_r))
+
+// # For the paper
+gaps.export("output/gaps.svg", size: [92, 74])
+export(
+    {
+        alpha_right: format(right.statistic(), digits: 2),
+        alpha_low: format(right.ci("alpha")[1], digits: 2),
+        alpha_high: format(right.ci("alpha")[2], digits: 2),
+        alpha_wrong: format(wrong.statistic(), digits: 2),
+        lowest: format(reduce(loadings, fn(a, b) min(a, b), 1.0), digits: 2),
+        highest: format(reduce(loadings, fn(a, b) max(a, b), 0.0), digits: 2),
+        widest: format(widest, digits: 3),
+        chance: format(chance, digits: 3),
+        mean_r: format(mean_r, digits: 2),
+        alpha_three: format(3 * mean_r / (1 + 2 * mean_r), digits: 2),
+    },
+    "output/one_thing.typ",
+)

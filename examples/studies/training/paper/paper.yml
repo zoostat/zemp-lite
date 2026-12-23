@@ -1,0 +1,22 @@
+# The settings of the paper beside this file, paper.typ.
+title: What a training course is worth
+author:
+  - name: Zeff example projects
+    affiliation: A worked example of instrumental variables
+date: December 2026
+abstract: |
+  A firm offers a course to half of its employees, drawn by lot. Some of those offered it
+  stay away, and some of the others come. Those who took it produce more, but they are not
+  like those who did not. This paper tells how economists came to distrust that comparison
+  and what they put in its place, and then works the case through on data made for the
+  purpose, in which the true effect of the course is known to be 4.5 units an hour. The
+  plain comparison gives 5.4 and its interval misses the truth. The lottery, used as an
+  instrument, gives 4.6 with an interval that holds it.
+keywords: [training, instrumental variables, selection, randomised offer]
+
+template: article
+paper: a4          # or us-letter
+
+# The works the paper cites, listed at its end.
+bibliography: ../refs.bib
+citation-style: chicago-author-date

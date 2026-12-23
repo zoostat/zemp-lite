@@ -1,0 +1,101 @@
+// 3. The course. Between the two waves of the survey half of the firm was offered a training
+//    course, by lot. Did it change how people feel about their work, or what they say of the firm?
+
+let staff = dataset(staff).select([employee, site, offer, training])
+let survey = dataset(engagement)
+    .merge(staff, on: employee, join: inner)
+    .update(eng4 = 6 - eng4)
+    .add(score = row([eng1..eng6], stat: mean, min_valid: 4))
+survey.summary(score)
+
+// # Engagement and what people say of the firm
+let by_score = survey
+    .drop_missing([score, recommend_after])
+    .add(third = bin(score, n: 3))
+    .aggregate(
+        by: third,
+        people = n(),
+        before = mean(recommend_before),
+        after = mean(recommend_after),
+    )
+by_score
+
+// # Did engagement move?
+// The offer was drawn by lot, so the scores of the two halves can be compared as they stand.
+let moved = survey.t_test(score, group: offer)
+moved
+
+// # Did more people recommend the firm?
+// The same question was put twice to the same people, so the two answers are paired: only those who
+// changed their answer count.
+let paired = survey.mcnemar_test(recommend_before, recommend_after)
+paired
+let kinds = survey
+    .drop_missing(recommend_after)
+    .aggregate(
+        by: offer,
+        people = n(),
+        before = mean(recommend_before),
+        after = mean(recommend_after),
+    )
+kinds
+
+// # What the course did
+// Those offered the course against those not offered it, with the answer before held fixed.
+let offered = survey.glm(recommend_after ~ recommend_before + score + offer, family: binomial)
+let took = survey.glm(recommend_after ~ recommend_before + score + training, family: binomial)
+let names = {
+    recommend_before: "Recommended it before",
+    score: "Engagement (1 to 5)",
+    offer: "Offered the course",
+    training: "Took the course",
+}
+report([offered, took], labels: names)
+offered.margins([recommend_before, score, offer])
+let on_scale = survey.ivreg(
+    recommend_after ~ recommend_before + score + training,
+    instruments: training ~ offer,
+    se: robust,
+)
+on_scale
+let shown = kinds
+    .rename(share_1 = before, share_2 = after)
+    .to_long("share_", names_to: "wave", values_to: "share", names_type: Int)
+    .add(percent = 100 * share)
+let waves = shown
+    .plot(x: wave, y: percent, color: offer)
+    .lines()
+    .points(size: 4)
+    .scale_x(limits: [0.7, 2.3], breaks: [1, 2], labels: ["Before the course", "After it"])
+    .scale_y(limits: [30, 70])
+    .labels(x: "", y: "Would recommend the firm (%)", color: "Offered the course")
+    .legend(position: bottom)
+waves
+
+// # For the paper
+report([offered, took], labels: names).export("output/recommend.typ")
+waves.export("output/waves.svg", size: [110, 74])
+let b = kinds["before"]
+let a = kinds["after"]
+export(
+    {
+        score_more: format(-moved.estimates()["estimate"][1], digits: 2),
+        score_p: format(moved.p_values(), digits: 2),
+        third_low: format(100 * by_score["after"][1], digits: 0),
+        third_high: format(100 * by_score["after"][3], digits: 0),
+        by_offer: format(offered.coef("offer"), digits: 2),
+        by_before: format(took.coef("recommend_before"), digits: 2),
+        by_took: format(took.coef("training"), digits: 2),
+        to_yes: survey.where(recommend_before == 0 && recommend_after == 1).n_rows(),
+        to_no: survey.where(recommend_before == 1 && recommend_after == 0).n_rows(),
+        chi2: format(paired.statistic(), digits: 1),
+        before_not: format(100 * b[1], digits: 0),
+        after_not: format(100 * a[1], digits: 0),
+        before_offered: format(100 * b[2], digits: 0),
+        after_offered: format(100 * a[2], digits: 0),
+        by_course: format(100 * on_scale.coef("training"), digits: 0),
+        by_course_low: format(100 * on_scale.ci("training")[1], digits: 0),
+        by_course_high: format(100 * on_scale.ci("training")[2], digits: 0),
+    },
+    "output/course.typ",
+)

@@ -1,0 +1,36 @@
+by_choice · 2 rows × 5 variables
+
+      training   employees   productivity       age   distance
+  1   no              1212        50.4989   41.8771    12.3179
+  2   yes             1188        55.9312    40.181    11.4822
+plot · staff · productivity
+
+  axis   title             scale    limits                     breaks
+  x      Output per hour   linear   24.8718 to 81.7502         30, 40, 50, 60, 70, 80
+  y      Density           linear   -0.00351569 to 0.0738943   0, 0.02, 0.04, 0.06
+
+  aesthetic   title             scale      values    shown as
+  color       Took the course   category   no, yes   orange, sky blue
+
+  layer   mark      data    marks   settings
+      1   density   staff   1,024   gaussian kernel, Silverman's bandwidth, width 1, 2 lines
+
+legend: under the panel
+margins · choice · average marginal effects
+glm · training ~ offer + age + distance + region · binomial, logit
+on the scale of the probability, averaged over the 2,400 observations the fit used
+standard errors: classical, by the delta method
+
+  variable   contrast   estimate   std.error   z value   p value   95% CI
+  offer      yes − no     0.4852      0.0175     27.66    <0.001   [0.4508, 0.5196]
+  age        dy/dx       -0.0038      0.0008     -4.91    <0.001   [-0.0054, -0.0023]
+  distance   dy/dx       -0.0058      0.0015     -3.97    <0.001   [-0.0087, -0.0029]
+[]
+instruments · 3 for the effect of training on productivity
+
+  instrument   given
+  age
+  distance
+  offer
+
+latent, so no instrument and in no set: ability

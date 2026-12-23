@@ -1,0 +1,21 @@
+# The settings of the paper beside this file, paper.typ.
+title: Two drugs for sleep
+author:
+  - name: Zeff example projects
+    affiliation: After Arthur Cushny and Roy Peebles, 1905, and Student, 1908
+date: December 2026
+abstract: |
+  In 1908 Student showed how to draw a conclusion from ten measurements, and used ten
+  patients who had been given two drugs for sleep. This paper follows the ten patients from
+  the asylum where they slept badly to the textbooks where they still are. The test was
+  right, and gives the same answer today. The names of the drugs were wrong for nearly 27 years.
+  The trial's own question was another one, and its answer was that there was no difference
+  to be found.
+keywords: [t test, paired comparison, small samples, history of statistics]
+
+template: article
+paper: a4          # or us-letter
+
+# The works the paper cites, listed at its end.
+bibliography: ../refs.bib
+citation-style: chicago-author-date

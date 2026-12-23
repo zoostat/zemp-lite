@@ -1,0 +1,22 @@
+# The settings of the paper beside this file, paper.typ.
+title: Small classes in Tennessee
+author:
+  - name: Zeff example projects
+    affiliation: After Alan Krueger, 1999
+date: December 2026
+abstract: |
+  From 1985 to 1989 the State of Tennessee put 11,600 young pupils and their teachers into
+  small and regular classes by lot. It remains the best known experiment in education.
+  This paper tells how it came about, works through the published records of the pupils,
+  and compares the results with those of Alan Krueger. In kindergarten a small class
+  raised the scores by 5.4 percentiles, as he found, and by 5 to 8 in the next three
+  grades. A teacher's aide made little difference. Black pupils gained most, and years
+  later those of them who had drawn a small class more often took a college entrance test.
+keywords: [class size, Project STAR, randomised experiment, education]
+
+template: article
+paper: a4          # or us-letter
+
+# The works the paper cites, listed at its end.
+bibliography: ../refs.bib
+citation-style: chicago-author-date

@@ -1,0 +1,4 @@
+note: to_long: 6 columns of `q_` into 7,200 rows as `statement` and `answer` (line 8)
+warning[W0201]: 242 rows with NA in answer were skipped (line 12)
+note: 242 rows with NA in answer dropped (line 13)
+note: 214 rows with NA in eng1, eng2, eng3, eng4, eng5 or eng6 dropped (line 32)

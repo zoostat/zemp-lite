@@ -1,0 +1,65 @@
+4.31767
+                        (1)         (2)         (3)               (4)           (5)
+  (intercept)       50.499***   51.051***
+                    (0.169)     (0.272)
+  Took the course    5.432***    4.318***    4.603***          4.582***      3.871***
+                    (0.241)     (0.498)     (0.428)           (0.423)       (0.485)
+  Age                                       -0.00041          -0.00048       0.001
+                                            (0.00947)         (0.00946)     (0.009)
+  Tenure (years)                                                             0.805***
+                                                                            (0.112)
+  ───────────────────────────────────────────────────────────────────────────────────
+  Fixed effects          none        none          site              site        site
+  Instruments                       offer         offer   offer, distance       offer
+  SEs                  robust      robust        robust            robust      robust
+  N                     2,400       2,400         2,400             2,400       2,400
+  R²                    0.175
+
+* p < 0.05, ** p < 0.01, *** p < 0.001
+first stage · training ~ age + offer + distance · fe: site
+
+  term       estimate   std.error   t value   p value   95% CI
+  age         -0.0039      0.0008     -4.87    <0.001   [-0.0054, -0.0023]
+  offer        0.4841      0.0176     27.50    <0.001   [0.4496, 0.5187]
+  distance    -0.0059      0.0015     -3.95    <0.001   [-0.0088, -0.0029]
+
+partial R² 0.2446
+F of the excluded instruments 396.58 on 2 and 2,385 degrees of freedom (robust)
+
+standard errors: robust (HC1)
+weak instruments: Kleibergen–Paap F 396.58 · effective F 383.11 (critical value 19.66)
+over-identification: Hansen's J, chi2(1) = 0.13   p = 0.723 (robust)
+endogeneity: Durbin–Wu–Hausman F(1, 2,385) = 13.74   p < 0.001 (robust)
+test · training ~ offer + distance + age · offer == 0, distance == 0
+F(2, 2,385) = 396.58   p < 0.001
+ar_test · iv2 · training
+  H0: the coefficient of training is zero          β = 0
+  H1: the coefficient of training is not zero      β ≠ 0
+F(1, 2,386) = 90.78   p < 0.001
+decision at α = 0.05: reject H0 (p < 0.001)
+95% confidence set for the coefficient of training: from 3.7526 to 5.4351
+Anderson–Rubin test on the instrument offer, with robust errors; valid however weak the instruments
+answers · 5 rows × 5 variables
+
+      method                   estimate       low      high   holds_it
+  1   Compared as they chose     5.4323   4.96048   5.90412   false
+  2   Offer                     4.31767    3.3417   5.29363   true
+  3   Offer, by site             4.6031   3.76407   5.44214   true
+  4   Offer and distance        4.58159    3.7519   5.41128   true
+  5   Tenure held fixed         3.87083   2.92033   4.82133   true
+plot · answers · estimate against method
+
+  axis   title                                     scale      limits
+  x                                                category   0.4 to 5.6
+  y      Effect of the course on output per hour   linear     2.77114 to 6.05331
+
+  breaks
+  Tenure held fixed, Offer and distance, Offer, by site, Offer, Compared as they chose
+  3, 3.5, 4, 4.5, 5, 5.5, 6
+
+  layer   mark        data      marks   settings
+      1   points      answers       5   size 4, alpha 1
+      2   errorbars   answers       5   low low, high high, interval given, width 0.15
+      3   hline       answers       1   at 4.5, width 0.5, style dashed
+
+coordinates: flipped, `x` up the side and `y` along the foot

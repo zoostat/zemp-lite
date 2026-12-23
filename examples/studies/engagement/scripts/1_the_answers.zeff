@@ -1,0 +1,36 @@
+// 1. The answers. Six statements put to 1,200 employees, each answered from 1, "strongly
+//    disagree", to 5, "strongly agree".
+
+let survey = dataset(engagement)
+survey.describe()
+
+// # How each statement was answered
+let answers = survey
+    .select([employee, eng1..eng6])
+    .rename(q_1 = eng1, q_2 = eng2, q_3 = eng3, q_4 = eng4, q_5 = eng5, q_6 = eng6)
+    .to_long("q_", names_to: "statement", values_to: "answer", names_type: Int)
+answers.summary(answer, by: statement)
+let shares = answers.drop_missing(answer).aggregate(by: [statement, answer], people = n())
+let spread = shares
+    .plot(x: answer, y: people)
+    .bars()
+    .facet(by: statement)
+    .labels(x: "Answer, from 1 (strongly disagree) to 5 (strongly agree)", y: "People")
+spread
+
+// # Do they go together?
+// Five of the statements do. The fourth, "I often think of leaving", goes against all the others:
+// it is worded the other way round.
+let r = survey.correlation([eng1..eng6])
+r
+let tiles = survey.heatmap([eng1..eng6])
+tiles
+
+// # For the paper
+spread.export("output/spread.svg", size: [140, 86])
+tiles.export("output/tiles.svg", size: [96, 84])
+let complete = survey.drop_missing([eng1..eng6]).n_rows()
+export(
+    {people: format(survey.n_rows(), digits: 0, big_mark: ","), complete: complete},
+    "output/answers.typ",
+)

@@ -1,0 +1,71 @@
+correlation · heard · pearson
+N = 3,653
+
+           first   second
+  first    1.000    0.862
+  second   0.862    1.000
+                         (1)              (2)              (3)
+  (intercept)         1.837***         2.005***         1.840***
+                     (0.050)          (0.048)          (0.054)
+  educ                0.074***
+                     (0.003)
+  exper               0.038***         0.036***         0.038***
+                     (0.004)          (0.004)          (0.004)
+  exper2             -0.001***        -0.001***        -0.001***
+                     (0.000)          (0.000)          (0.000)
+  female             -0.133***        -0.134***        -0.133***
+                     (0.013)          (0.013)          (0.013)
+  union               0.090***         0.091***         0.091***
+                     (0.013)          (0.014)          (0.014)
+  first                                0.063***         0.073***
+                                      (0.002)          (0.003)
+  ──────────────────────────────────────────────────────────────
+  Instruments                                             second
+  SEs           cluster worker   cluster worker   cluster worker
+  N                     15,366           15,366           15,366
+  R²                     0.181            0.162
+
+* p < 0.05, ** p < 0.01, *** p < 0.001
+(1) to (3) note: 217 of the 3,653 clusters hold one observation
+first stage · first ~ exper + exper2 + female + union + second
+
+  term          estimate   std.error   t value   p value   95% CI
+  (intercept)     2.6684      0.1976     13.50    <0.001   [2.2810, 3.0558]
+  exper          -0.0405      0.0156     -2.60     0.009   [-0.0710, -0.0100]
+  exper2          0.0005      0.0005      1.09     0.276   [-0.0004, 0.0014]
+  female         -0.0249      0.0525     -0.47     0.635   [-0.1279, 0.0781]
+  union          -0.0013      0.0545     -0.02     0.982   [-0.1082, 0.1057]
+  second          0.8433      0.0097     87.33    <0.001   [0.8243, 0.8622]
+
+partial R² 0.7100
+F of the excluded instruments 7626.44 on 1 and 3,652 degrees of freedom (clustered by worker)
+
+standard errors: clustered by worker (3,653 clusters, CR1)
+weak instruments: Kleibergen–Paap F 7626.44 · effective F 7626.44 (critical value 23.11)
+over-identification: exactly identified, no over-identification test
+endogeneity: Durbin–Wu–Hausman F(1, 3,652) = 38.63   p < 0.001 (clustered by worker)
+answers · 6 rows × 5 variables
+
+      equation                       effect         low        high   holds_it
+  1   Schooling alone             0.0547712   0.0493542   0.0601883   false
+  2   Age held fixed              0.0547937   0.0496911   0.0598963   false
+  3   Experience held fixed       0.0741105   0.0688987   0.0793223   true
+  4   And industry and year         0.07242   0.0672331   0.0776068   true
+  5   Schooling misreported       0.0629179   0.0580861   0.0677498   false
+  6   Mended by a second report   0.0731521   0.0674342   0.0788701   true
+plot · answers · effect against equation
+
+  axis   title                           scale      limits
+  x                                      category   0.4 to 6.6
+  y      Return to a year of schooling   linear     0.0478558 to 0.0808207
+
+  breaks
+  Mended by a second report, Schooling misreported, And industry and year, Experience held fixed, Age held fixed, Schooling alone
+  0.05, 0.055, 0.06, 0.065, 0.07, 0.075, 0.08
+
+  layer   mark        data      marks   settings
+      1   points      answers       6   size 4, alpha 1
+      2   errorbars   answers       6   low low, high high, interval given, width 0.15
+      3   hline       answers       1   at 0.074, width 0.5, style dashed
+
+coordinates: flipped, `x` up the side and `y` along the foot

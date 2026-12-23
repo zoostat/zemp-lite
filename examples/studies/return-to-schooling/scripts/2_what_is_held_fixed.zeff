@@ -1,0 +1,69 @@
+// 2. What is held fixed. The return changes with what stands beside schooling in the equation:
+//    nothing, experience, or age. Only one of the three answers the question asked.
+
+// # Sample
+let wages = dataset(wages)
+    .where(year >= 2012 && age >= 25)
+    .add(lwage = log(wage), exper2 = exper^2, age2 = age^2)
+    .drop_missing([lwage, exper])
+
+// # Three equations
+let alone = wages.reg(lwage ~ educ, cluster: worker)
+let mincer = wages.reg(lwage ~ educ + exper + exper2, cluster: worker)
+let same_age = wages.reg(lwage ~ educ + age + age2, cluster: worker)
+report([alone, mincer, same_age])
+
+// # Where the difference comes from
+// Those with more schooling have worked for fewer years. The return without experience is the
+// return with it, plus what goes with schooling through experience.
+let on_exper = wages.reg(exper ~ educ)
+let on_exper2 = wages.reg(exper2 ~ educ)
+let through = mincer.coef("exper") * on_exper.coef("educ") +
+    mincer.coef("exper2") * on_exper2.coef("educ")
+through
+mincer.coef("educ") + through
+alone.coef("educ")
+
+// # The profile
+// The mean log wage at each year of experience, for those with 12 years of schooling and those
+// with 16, and what the equation says of them.
+let seen = wages
+    .where((educ == 12 || educ == 16) && exper <= 30)
+    .aggregate(by: [educ, exper], lwage = mean(lwage), workers = n())
+    .where(workers >= 15)
+    .add(schooling = case { educ == 12 => "12 years", _ => "16 years" })
+let ages = frame(i = 0..61)
+    .add(exper = mod(i, 31), schooling = case { i < 31 => "12 years", _ => "16 years" })
+    .add(educ = case { i < 31 => 12, _ => 16 }, exper2 = exper^2)
+let lines = ages.add(lwage = mincer.predict(ages))
+let profiles = seen
+    .plot(x: exper, y: lwage, color: schooling)
+    .points(alpha: 0.5)
+    .lines(data: lines)
+    .scale(color: ["grey", "steelblue"])
+    .labels(x: "Years of experience", y: "Log hourly wage", color: "Schooling")
+    .legend(position: bottom)
+profiles
+
+// # For the paper
+let names = {
+    educ: "Years of schooling",
+    exper: "Years of experience",
+    exper2: "Experience, squared",
+    age: "Age",
+    age2: "Age, squared",
+}
+report([alone, mincer, same_age], labels: names).export("output/held.typ")
+profiles.export("output/profiles.svg", size: [110, 78])
+export(
+    {
+        b_alone: format(alone.coef("educ"), digits: 3),
+        b_with: format(mincer.coef("educ"), digits: 3),
+        b_age: format(same_age.coef("educ"), digits: 3),
+        through: round(through, 3),
+        less_exper: format(-on_exper.coef("educ"), digits: 2),
+        exper_12: format(wages.where(educ == 12).mean(exper), digits: 1),
+        exper_16: format(wages.where(educ == 16).mean(exper), digits: 1),
+    },
+    "output/held_numbers.typ",
+)

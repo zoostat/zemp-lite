@@ -1,0 +1,22 @@
+# The settings of the paper beside this file, paper.typ.
+title: Six statements about work
+author:
+  - name: Zeff example projects
+    affiliation: A worked example of a survey scale
+date: December 2026
+abstract: |
+  Firms ask their employees whether they agree with a handful of statements, and call the
+  mean of the answers their engagement. This paper tells where that practice comes from,
+  and then follows one survey of 1,200 employees from the raw answers to a decision. The
+  data were made for the purpose, so the truth is known. One statement is worded the other
+  way round, and left as it is it brings the reliability down from 0.85 to 0.51. Put
+  right, the six do measure one thing. A training course left the scale where it was, and
+  still made more people willing to recommend the firm.
+keywords: [engagement, reliability, Cronbach's alpha, McNemar's test, survey]
+
+template: article
+paper: a4          # or us-letter
+
+# The works the paper cites, listed at its end.
+bibliography: ../refs.bib
+citation-style: chicago-author-date

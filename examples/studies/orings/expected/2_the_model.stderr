@@ -1,0 +1,6 @@
+note: data/flights.csv read as CSV: 23 rows × 5 variables, types guessed; CSV carries no labels, value labels or categories (line 3)
+note: to_long: 2 columns of `n_` into 46 rows as `hurt` and `number` (line 8)
+note: 16 rows with a zero weight left out of the estimate and the observation count (line 16)
+note: 16 rows with a zero weight left out of the estimate and the observation count (line 22)
+note: 16 rows with a zero weight left out of the estimate and the observation count (line 32)
+note: 16 rows with a zero weight left out of the estimate and the observation count (line 54)

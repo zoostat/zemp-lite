@@ -1,0 +1,87 @@
+// 3. How exact. The panel has a row for each worker and year, and schooling is the same in every
+//    row of a worker. The rows are many. The workers are fewer, and it is they who count.
+
+// # Sample
+let wages = dataset(wages)
+    .where(year >= 2012 && age >= 25)
+    .add(lwage = log(wage), exper2 = exper^2)
+    .drop_missing([lwage, exper])
+wages.n_rows()
+n_distinct(wages["worker"])
+
+// # The same estimate, three errors
+let rows = wages.reg(lwage ~ educ + exper + exper2 + female + union, se: robust)
+let workers = wages.reg(lwage ~ educ + exper + exper2 + female + union, cluster: worker)
+let firms = wages.reg(lwage ~ educ + exper + exper2 + female + union, cluster: firm)
+report([rows, workers, firms])
+
+// # One row for each worker
+// The mean of a worker's years throws nothing away that schooling could use, and its rows are
+// independent. Its error is close to the clustered one, and not to the first.
+let one_each = wages.aggregate(
+    by: worker,
+    lwage = mean(lwage),
+    educ = mean(educ),
+    exper = mean(exper),
+    exper2 = mean(exper2),
+    female = mean(female),
+    union = mean(union),
+    years = n(),
+)
+let means = one_each.reg(lwage ~ educ + exper + exper2 + female + union, se: robust, weights: years)
+means
+
+// # Year by year
+let years = [for y in 2012..2021 {
+    wages
+        .where(year == y)
+        .reg(lwage ~ educ + exper + exper2 + female + union, se: robust)
+}]
+let by_year = frame(
+    year = 2012..2021,
+    effect = [for f in years { f.coef("educ") }],
+    low = [for f in years { f.ci("educ")[1] }],
+    high = [for f in years { f.ci("educ")[2] }],
+)
+by_year
+let each_year = by_year
+    .plot(x: year, y: effect)
+    .points(size: 3)
+    .errorbars(low: low, high: high, width: 0.2)
+    .hline(at: 0.074, style: dashed)
+    .scale_x(breaks: [2012, 2015, 2018, 2021])
+    .labels(x: "", y: "Return to a year of schooling")
+each_year
+
+// # For the paper
+let names = {
+    educ: "Years of schooling",
+    exper: "Years of experience",
+    exper2: "Experience, squared",
+    female: "Woman",
+    union: "Union member",
+}
+report([rows, workers, firms], labels: names).export("output/exact.typ")
+each_year.export("output/each_year.svg", size: [110, 70])
+export(
+    {
+        n_rows: format(wages.n_rows(), digits: 0, big_mark: ","),
+        n_workers: format(n_distinct(wages["worker"]), digits: 0, big_mark: ","),
+        a_worker: format(wages.n_rows() / n_distinct(wages["worker"]), digits: 1),
+        se_rows: format(rows.std_errors("educ"), digits: 4),
+        se_workers: format(workers.std_errors("educ"), digits: 4),
+        se_firms: format(firms.std_errors("educ"), digits: 4),
+        se_means: format(means.std_errors("educ"), digits: 4),
+        b_means: format(means.coef("educ"), digits: 3),
+        times: format(workers.std_errors("educ") / rows.std_errors("educ"), digits: 1),
+        as_many: format(
+            wages.n_rows() * (rows.std_errors("educ") / workers.std_errors("educ"))^2,
+            digits: 0,
+            big_mark: ",",
+        ),
+        year_low: format(by_year.min(effect), digits: 3),
+        year_high: format(by_year.max(effect), digits: 3),
+        holds: by_year.where(low <= 0.074 && high >= 0.074).n_rows(),
+    },
+    "output/exact_numbers.typ",
+)

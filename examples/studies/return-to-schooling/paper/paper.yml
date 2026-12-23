@@ -1,0 +1,20 @@
+# The settings of the paper beside this file, paper.typ.
+title: What a year of schooling adds to the wage
+author:
+  - name: Zeff example projects
+    affiliation: After Jacob Mincer, 1974
+date: December 2026
+abstract: |
+  Few figures in economics have been estimated as often as the return to a year of
+  schooling. This paper tells how the usual equation came about, what was held against it,
+  and how it behaves in data made with a known answer of 0.074. With experience held fixed
+  the equation finds it. Without experience, or with age in its place, it finds 0.055. With
+  schooling misreported by a year or so it finds 0.063, and a second report puts it right.
+keywords: [returns to schooling, earnings, measurement error, clustered errors]
+
+template: article
+paper: a4          # or us-letter
+
+# The works the paper cites, listed at its end.
+bibliography: ../refs.bib
+citation-style: chicago-author-date

@@ -1,0 +1,8 @@
+warning[W0201]: 188 rows with NA in lwage, 17 with NA in exper and 30 with NA in hours were skipped (line 10)
+note: 188 rows with NA in lwage dropped (line 11)
+note: 217 of the 3,653 clusters hold one observation (line 15)
+note: 217 of the 3,653 clusters hold one observation (line 16)
+note: 26 rows with NA in lwage dropped (line 25)
+note: 26 rows with NA in lwage dropped (line 48)
+note: 205 rows with NA in lwage or exper dropped (line 55)
+note: 26 rows with NA in lwage dropped (line 55)

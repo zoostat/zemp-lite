@@ -1,0 +1,97 @@
+// 3. What was compared. Student's two columns were not the two forms of one drug. The table of
+//    1905 answers the question that its authors asked, and the one that he thought he answered.
+
+// # The differences
+let nights = import("data/kalamazoo.csv")
+let d = nights
+    .where(patient != 11)
+    .add(on = case {
+        drug == "none"          => "nothing",
+        drug == "L-hyoscyamine" => "hyoscyamine",
+        drug == "L-hyoscine"    => "hyoscine",
+        _                       => "racemic",
+    })
+    .select([patient, on, sleep])
+    .to_wide(values_from: sleep, id: patient, names_from: on)
+    .rename(
+        nothing = sleep_nothing,
+        hyoscyamine = sleep_hyoscyamine,
+        hyoscine = sleep_hyoscine,
+        racemic = sleep_racemic,
+    )
+    .select([patient, nothing, hyoscyamine, hyoscine, racemic])
+// The first two columns of gains are his 1 and 2.
+let gains = d.add(
+    hyoscyamine = hyoscyamine - nothing,
+    hyoscine = hyoscine - nothing,
+    racemic = racemic - nothing,
+)
+gains
+
+// # Each drug against nothing, and the drugs against each other
+let c1 = d.t_test(hyoscyamine, nothing, paired: true)
+let c2 = d.t_test(hyoscine, nothing, paired: true)
+let c3 = d.t_test(racemic, nothing, paired: true)
+let c4 = d.t_test(hyoscine, hyoscyamine, paired: true)
+let c5 = d.t_test(hyoscine, racemic, paired: true)
+let tests = [c1, c2, c3, c4, c5]
+let compared = frame(
+    comparison = [
+        "Hyoscyamine and nothing", "Hyoscine and nothing", "Racemic hyoscine and nothing",
+        "Hyoscine and hyoscyamine", "Hyoscine and racemic hyoscine",
+    ],
+    hours = [for t in tests { t.estimates()["estimate"][1] }],
+    low = [for t in tests { t.estimates()["ci_lower"][1] }],
+    high = [for t in tests { t.estimates()["ci_upper"][1] }],
+    p = [for t in tests { t.p_values() }],
+)
+compared
+
+// # All in one model
+// Forty means, a level for each patient and an effect for each drug.
+let together = nights
+    .where(patient != 11)
+    .add(drug = category(drug, ["none", "L-hyoscyamine", "L-hyoscine", "racemic hyoscine"]))
+    .reg(sleep ~ drug, fe: patient, se: classical)
+together
+
+// # For the paper
+let picture = compared
+    .add(
+        comparison = category(
+            comparison,
+            [
+                "Hyoscine and racemic hyoscine", "Hyoscine and hyoscyamine",
+                "Racemic hyoscine and nothing", "Hyoscine and nothing", "Hyoscyamine and nothing",
+            ],
+        ),
+    )
+    .plot(x: comparison, y: hours)
+    .points(size: 4)
+    .errorbars(low: low, high: high, width: 0.15)
+    .hline(at: 0, style: dashed)
+    .coord(flip)
+    .labels(x: "", y: "Difference in hours of sleep")
+picture
+picture.export("output/compared.svg", size: [130, 62])
+let h = compared["hours"]
+let l = compared["low"]
+let u = compared["high"]
+let p = compared["p"]
+export(
+    {
+        d_hyoscyamine: format(h[1], digits: 2),
+        p_hyoscyamine: format(p[1], digits: 2),
+        d_hyoscine: format(h[2], digits: 2),
+        p_hyoscine: format(p[2], digits: 3),
+        d_racemic: format(h[3], digits: 2),
+        p_racemic: format(p[3], digits: 3),
+        d_two: format(h[4], digits: 2),
+        d_forms: format(h[5], digits: 2),
+        l_forms: round(l[5], 2),
+        u_forms: format(u[5], digits: 2),
+        minutes: format(60 * u[5], digits: 0),
+        p_forms: format(p[5], digits: 2),
+    },
+    "output/compared.typ",
+)

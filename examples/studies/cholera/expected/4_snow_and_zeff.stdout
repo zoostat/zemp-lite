@@ -1,0 +1,17 @@
+compared · 9 rows × 7 variables
+
+      period                     supply                   deaths   counted   snow    here   agrees
+  1   First four weeks of 1854   Southwark and Vauxhall      286     40046     71    71.4   true
+  2   First four weeks of 1854   Lambeth                      14     26107      5     5.4   true
+  3   First seven weeks          Southwark and Vauxhall     1263     40046    315   315.4   true
+  4   First seven weeks          Lambeth                      98     26107     37    37.5   true
+  5   First seven weeks          Rest of London             1422    256423     59    55.5   false
+  6   Next seven weeks           Southwark and Vauxhall     2353     40046    537   587.6   false
+  7   Next seven weeks           Lambeth                     302     26107    115   115.7   true
+  8   The whole epidemic         Southwark and Vauxhall     4267    266516    160   160.1   true
+  9   The whole epidemic         Lambeth                     473    173748     27    27.2   true
+frame · 2 rows × 7 variables
+
+      period              supply                   deaths   counted   snow    here   agrees
+  1   First seven weeks   Rest of London             1422    256423     59    55.5   false
+  2   Next seven weeks    Southwark and Vauxhall     2353     40046    537   587.6   false

@@ -1,0 +1,95 @@
+summary · survey
+
+  variable       N   missing    mean      sd     min     max
+  score      1,199         1   3.040   0.787   1.000   5.000
+by_score · 3 rows × 4 variables
+
+      third   people     before      after
+  1   1          429   0.296037   0.291375
+  2   2          365   0.427397   0.512329
+  3   3          382   0.643979   0.748691
+t_test · Welch two-sample · score by offer
+  H0: the population means of score are equal in no and yes        μ(no) − μ(yes) = 0
+  H1: the population means of score differ between no and yes      μ(no) − μ(yes) ≠ 0
+
+  group     N    mean      sd
+  no      614   3.002   0.771
+  yes     585   3.079   0.802
+
+difference (no − yes) = -0.077   95% CI [-0.166, 0.012]
+t = -1.70   df = 1,188.1   p = 0.090
+Hedges' g = -0.10   95% CI [-0.21, 0.02]
+decision at α = 0.05: fail to reject H0 (p = 0.090)
+mcnemar_test · recommend_before × recommend_after · continuity-corrected
+  H0: the population proportions of yes are equal in recommend_before and recommend_after
+      π(recommend_before) − π(recommend_after) = 0
+  H1: the population proportions of yes differ between recommend_before and recommend_after
+      π(recommend_before) − π(recommend_after) ≠ 0
+
+  recommend_before    no   yes   Total
+  no                 465   183     648
+  yes                114   415     529
+  ────────────────────────────────────
+  Total              579   598   1,177
+
+difference (recommend_before − recommend_after, Wald) = -0.059   95% CI [-0.087, -0.030]
+chi2(1) = 15.57   p < 0.001
+decision at α = 0.05: reject H0 (p < 0.001)
+297 of 1,177 pairs differ: recommend_before = yes alone in 114, recommend_after = yes alone in 183
+kinds · 2 rows × 4 variables
+
+      offer   people     before      after
+  1   no         604   0.438742   0.460265
+  2   yes        573   0.460733   0.558464
+                                     (1)                (2)
+  (intercept)                    -4.440***          -4.697***
+                                 (0.341)            (0.354)
+  Recommended it before           2.032***           2.049***
+                                 (0.147)            (0.149)
+  Engagement (1 to 5)             1.117***           1.155***
+                                 (0.105)            (0.107)
+  Offered the course              0.457**
+                                 (0.145)
+  Took the course                                    0.727***
+                                                    (0.147)
+  ───────────────────────────────────────────────────────────
+  SEs                            classical          classical
+  N                                  1,176              1,176
+  R²                      0.278 (McFadden)   0.287 (McFadden)
+
+* p < 0.05, ** p < 0.01, *** p < 0.001
+margins · offered · average marginal effects
+glm · recommend_after ~ recommend_before + score + offer · binomial, logit
+on the scale of the probability, averaged over the 1,176 observations the fit used
+standard errors: classical, by the delta method
+
+  variable           contrast   estimate   std.error   z value   p value   95% CI
+  recommend_before   yes − no     0.4042      0.0271     14.91    <0.001   [0.3511, 0.4573]
+  score              dy/dx        0.1835      0.0144     12.74    <0.001   [0.1553, 0.2118]
+  offer              yes − no     0.0754      0.0238      3.18     0.001   [0.0289, 0.1220]
+ivreg · recommend_after ~ recommend_before + score + training
+N = 1,176 (24 rows dropped for NA in model variables)
+standard errors: robust (HC1)
+
+  term               estimate   std.error   t value   p value   95% CI
+  (intercept)         -0.3389      0.0501     -6.76    <0.001   [-0.4373, -0.2406]
+  recommend_before     0.4063      0.0270     15.08    <0.001   [0.3534, 0.4592]
+  score                0.1923      0.0153     12.59    <0.001   [0.1623, 0.2222]
+  training             0.1630      0.0510      3.20     0.001   [0.0629, 0.2630]
+
+instrumented: training · instruments: offer
+Kleibergen–Paap F 323.28 · effective F 323.28 (critical value 23.11)
+plot · shown · percent against wave
+
+  axis   title                          scale    limits       breaks
+  x                                     linear   0.7 to 2.3   Before the course, After it
+  y      Would recommend the firm (%)   linear   30 to 70     30, 40, 50, 60, 70
+
+  aesthetic   title                scale      values    shown as
+  color       Offered the course   category   no, yes   orange, sky blue
+
+  layer   mark     data    marks   settings
+      1   lines    shown       4   width 1, 2 lines
+      2   points   shown       4   size 4, alpha 1
+
+legend: under the panel

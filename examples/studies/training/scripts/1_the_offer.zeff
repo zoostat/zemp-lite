@@ -1,0 +1,51 @@
+// 1. The offer. A firm offered a course to half of its 2,400 employees, chosen by lot. What did
+//    the offer change?
+
+// # The employees
+let staff = dataset(staff)
+staff.describe()
+
+// # Was the lot fair?
+// The offer cannot depend on anything that came before it, so the two halves should be alike.
+staff.t_test(age, group: offer)
+staff.t_test(distance, group: offer)
+let regions = staff.chi2_test(region, offer)
+regions
+
+// # Who came
+// Not everyone who was offered the course took it, and some who were not offered it found their
+// way in.
+let halves = staff.aggregate(
+    by: offer,
+    employees = n(),
+    took_it = mean(training),
+    productivity = mean(productivity),
+)
+halves
+
+// # What the offer did
+// The difference between the halves is the effect of the offer, whoever took it up.
+let to_course = staff.reg(training ~ offer, se: robust)
+let to_output = staff.reg(productivity ~ offer, se: robust)
+report([to_course, to_output], labels: {offer: "Offered the course"})
+
+// # For the paper
+report([to_course, to_output], labels: {offer: "Offered the course"}).export("output/offer.typ")
+let came = halves["took_it"]
+export(
+    {
+        n_all: format(staff.n_rows(), digits: 0, big_mark: ","),
+        n_offered: format(halves["employees"][2], digits: 0, big_mark: ","),
+        n_not: format(halves["employees"][1], digits: 0, big_mark: ","),
+        came_offered: format(100 * came[2], digits: 0),
+        came_not: format(100 * came[1], digits: 0),
+        moved: format(100 * to_course.coef("offer"), digits: 0),
+        itt: format(to_output.coef("offer"), digits: 2),
+        itt_low: format(to_output.ci("offer")[1], digits: 2),
+        itt_high: format(to_output.ci("offer")[2], digits: 2),
+        p_age: format(staff.t_test(age, group: offer).p_values(), digits: 2),
+        p_distance: format(staff.t_test(distance, group: offer).p_values(), digits: 2),
+        p_region: format(regions.p_values(), digits: 2),
+    },
+    "output/offer_numbers.typ",
+)

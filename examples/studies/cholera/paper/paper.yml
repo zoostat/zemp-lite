@@ -1,0 +1,22 @@
+# The settings of the paper beside this file, paper.typ.
+title: Cholera and the water companies
+author:
+  - name: Zeff example projects
+    affiliation: After John Snow, 1855 and 1856
+date: December 2026
+abstract: |
+  In 1854 two companies supplied the same streets of south London with water, one from
+  the river among the sewers and one from above them. John Snow counted the deaths from
+  cholera in the houses of each. This paper tells how he came to do it, runs his figures
+  again from the tables he printed, and adds a comparison with the epidemic of 1849. The
+  mortality in the first seven weeks was eight times higher in the houses with the fouler
+  water. Where the cleaner water had arrived, the deaths fell by 53 in every 10,000
+  people beside the places it did not reach.
+keywords: [cholera, water supply, natural experiment, difference in differences]
+
+template: article
+paper: a4          # or us-letter
+
+# The works the paper cites, listed at its end.
+bibliography: ../refs.bib
+citation-style: chicago-author-date

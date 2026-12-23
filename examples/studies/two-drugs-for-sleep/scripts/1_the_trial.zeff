@@ -1,0 +1,55 @@
+// 1. The trial. Eleven patients of the asylum at Kalamazoo, who slept badly, were given one of
+//    three drugs on some nights and nothing on others. The table of 1905 has the mean hours of
+//    sleep of each patient on each drug, and the number of nights the mean rests on.
+
+// # The table
+let nights = import("data/kalamazoo.csv")
+    .add(
+        drug = category(drug, ["none", "L-hyoscyamine", "L-hyoscine", "racemic hyoscine"]),
+    )
+let by_patient = nights
+    .add(on = case {
+        drug == "none"          => "nothing",
+        drug == "L-hyoscyamine" => "hyoscyamine",
+        drug == "L-hyoscine"    => "hyoscine",
+        _                       => "racemic",
+    })
+    .select([patient, on, sleep])
+    .to_wide(values_from: sleep, id: patient, names_from: on)
+    .rename(
+        nothing = sleep_nothing,
+        hyoscyamine = sleep_hyoscyamine,
+        hyoscine = sleep_hyoscine,
+        racemic = sleep_racemic,
+    )
+    .select([patient, nothing, hyoscyamine, hyoscine, racemic])
+by_patient
+nights.aggregate(by: drug, patients = n(), nights = sum(nights), sleep = mean(sleep))
+
+// # The patients
+// The eleventh has no night without a drug, so there is nothing to compare with.
+let ten = nights.where(patient != 11)
+let slept = ten
+    .plot(x: drug, y: sleep, group: patient)
+    .lines(color: "grey")
+    .points(size: 3, alpha: 0.7)
+    .labels(x: "", y: "Mean hours of sleep")
+slept
+
+// # For the paper
+slept.export("output/slept.svg", size: [120, 76])
+let level = [for x in ["none", "L-hyoscyamine", "L-hyoscine", "racemic hyoscine"] {
+    ten.where(drug == x).mean(sleep)
+}]
+export(
+    {
+        n_nights: nights.sum(nights),
+        nothing: format(level[1], digits: 2),
+        hyoscyamine: format(level[2], digits: 2),
+        hyoscine: format(level[3], digits: 2),
+        racemic: format(level[4], digits: 2),
+        least: format(by_patient.min(nothing), digits: 1),
+        most: format(by_patient.max(nothing), digits: 1),
+    },
+    "output/trial.typ",
+)

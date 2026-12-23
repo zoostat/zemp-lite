@@ -1,0 +1,103 @@
+// 4. Two reports. In a survey people do not always give their schooling right. Here each worker's
+//    schooling is reported twice, each time with an error of its own, to see what that does to
+//    the return and how a second report mends it.
+seed(1994)
+
+// # Sample
+let wages = dataset(wages)
+    .where(year >= 2012 && age >= 25)
+    .add(lwage = log(wage), exper2 = exper^2, age2 = age^2)
+    .drop_missing([lwage, exper])
+
+// # The reports
+// The error is a year up or down for most, and two years or more for a few.
+let people = wages.aggregate(by: worker, true_educ = mean(educ))
+let many = people.n_rows()
+let heard = people
+    .add(e1 = dist.normal(0, 1).draw(many), e2 = dist.normal(0, 1).draw(many))
+    .add(first = round(true_educ + e1), second = round(true_educ + e2))
+    .select([worker, first, second])
+heard.correlation([first, second])
+let d = wages.merge(heard, on: worker)
+
+// # What the error does, and what the second report undoes
+let truth = d.reg(lwage ~ educ + exper + exper2 + female + union, cluster: worker)
+let reported = d.reg(lwage ~ first + exper + exper2 + female + union, cluster: worker)
+let mended = d.ivreg(
+    lwage ~ first + exper + exper2 + female + union,
+    instruments: first ~ second,
+    cluster: worker,
+)
+report([truth, reported, mended])
+mended.first_stage()
+
+// # All the answers
+let alone = d.reg(lwage ~ educ, cluster: worker)
+let same_age = d.reg(lwage ~ educ + age + age2, cluster: worker)
+let industry = d.reg(
+    lwage ~ educ + exper + exper2 + female + union,
+    fe: industry + year,
+    cluster: worker,
+)
+let fits = [alone, same_age, truth, industry, reported, mended]
+let terms = ["educ", "educ", "educ", "educ", "first", "first"]
+let answers = frame(
+    equation = [
+        "Schooling alone", "Age held fixed", "Experience held fixed", "And industry and year",
+        "Schooling misreported", "Mended by a second report",
+    ],
+    effect = [for i in 1..6 { fits[i].coef(terms[i]) }],
+    low = [for i in 1..6 { fits[i].ci(terms[i])[1] }],
+    high = [for i in 1..6 { fits[i].ci(terms[i])[2] }],
+)
+    .add(holds_it = low <= 0.074 && high >= 0.074)
+    .add(
+        equation = category(
+            equation,
+            [
+                "Mended by a second report", "Schooling misreported", "And industry and year",
+                "Experience held fixed", "Age held fixed", "Schooling alone",
+            ],
+        ),
+    )
+answers
+let picture = answers
+    .plot(x: equation, y: effect)
+    .points(size: 4)
+    .errorbars(low: low, high: high, width: 0.15)
+    .hline(at: 0.074, style: dashed)
+    .coord(flip)
+    .labels(x: "", y: "Return to a year of schooling")
+picture
+
+// # For the paper
+let names = {
+    educ: "Years of schooling, true",
+    first: "Years of schooling, first report",
+    exper: "Years of experience",
+    exper2: "Experience, squared",
+    female: "Woman",
+    union: "Union member",
+}
+report([truth, reported, mended], labels: names).export("output/reports.typ")
+picture.export("output/answers.svg", size: [130, 68])
+let slope = heard.reg(first ~ second)
+let agree = sqrt(slope.fit_measures().r_squared)
+let stage = d.reg(first ~ second + exper + exper2 + female + union, cluster: worker)
+export(
+    {
+        agree: format(agree, digits: 2),
+        same: format(100 * heard.add(same = first == second).mean(same), digits: 0),
+        b_reported: format(reported.coef("first"), digits: 3),
+        b_mended: format(mended.coef("first"), digits: 3),
+        mended_low: format(mended.ci("first")[1], digits: 3),
+        mended_high: format(mended.ci("first")[2], digits: 3),
+        lost: format(100 * (1 - reported.coef("first") / truth.coef("educ")), digits: 0),
+        strength: format(
+            (stage.coef("second") / stage.std_errors("second"))^2,
+            digits: 0,
+            big_mark: ",",
+        ),
+    },
+    "output/reports_numbers.typ",
+)

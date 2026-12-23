@@ -1,0 +1,62 @@
+tabulate · years · grade × class_type
+
+  grade          Small   Regular   Regular with aide    Total
+  Kindergarten   1,900     2,194               2,231    6,325
+  Grade 1        1,925     2,584               2,320    6,829
+  Grade 2        2,016     2,329               2,495    6,840
+  Grade 3        2,174     2,085               2,543    6,802
+  ───────────────────────────────────────────────────────────
+  Total          8,015     9,192               9,589   26,796
+frame · 4 rows × 3 variables
+
+      grade          schools   classes
+  1   Kindergarten        79       325
+  2   Grade 1             76       339
+  3   Grade 2             75       340
+  4   Grade 3             75       337
+frame · 4 rows × 4 variables
+
+      grade          pupils_in_class_Small   pupils_in_class_Regular   pupils_in_class_Regular with aide
+  1   Kindergarten                 15.1168                   22.3829                             22.7741
+  2   Grade 1                      15.6971                   22.6966                             23.4362
+  3   Grade 2                      15.3016                   23.4749                             23.4569
+  4   Grade 3                      15.7111                    23.643                             24.0311
+plot · small_or_not · pupils against class_size
+
+  axis   title                 scale    limits               breaks
+  x      Pupils in the class   linear   10.05 to 30.95       15, 20, 25, 30
+  y      Pupils                linear   -154.75 to 3579.75   0, 1000, 2000, 3000
+
+  aesthetic   title           scale      values           shown as
+  color       Kind of class   category   Regular, Small   orange, sky blue
+
+  layer   mark     data           marks   settings
+      1   lines    small_or_not      26   width 1, 2 lines
+      2   points   small_or_not      26   size 3, alpha 1
+
+legend: under the panel
+                                      (1)               (2)               (3)
+  Small class                     -0.182            -0.342            -0.019
+                                  (1.333)           (1.386)           (0.652)
+  Regular class with aide          1.334            -0.671            -0.613
+                                  (1.185)           (1.279)           (0.600)
+  ─────────────────────────────────────────────────────────────────────────────
+  Fixed effects                      school            school            school
+  SEs                       cluster teacher   cluster teacher   cluster teacher
+  N                                   6,300             6,325             6,322
+  R²                         0.000 (within)    0.000 (within)    0.000 (within)
+
+* p < 0.05, ** p < 0.01, *** p < 0.001
+(2) note: not directly comparable with (1): (1) explains free, (2) explains girl
+(2) note: 6,325 rows, against 6,300 in (1): 25 rows have NA in free, which only (1) holds
+(3) note: not directly comparable with (2): (2) explains girl, (3) explains white
+(3) note: 6,322 rows, against 6,325 in (2): 3 rows have NA in white, which only (3) holds
+0.3817
+0.871268
+0.499454
+frame · 3 rows × 3 variables
+
+      class_type          pupils    stayed
+  1   Small                 1900   53.2105
+  2   Regular               2194   50.6381
+  3   Regular with aide     2231   49.7087

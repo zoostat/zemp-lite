@@ -1,0 +1,22 @@
+# The settings of the paper beside this file, paper.typ.
+title: The O-rings of the Challenger
+author:
+  - name: Zeff example projects
+    affiliation: After Dalal, Fowlkes and Hoadley, 1989
+date: December 2026
+abstract: |
+  On the evening before the space shuttle Challenger was lost, its engineers and managers
+  argued over the record of 23 flights. The question was whether cold weather harmed the
+  rubber rings that sealed the joints of the rockets. This paper tells how the argument
+  went, and fits to the same 23 flights the model that statisticians fitted afterwards.
+  Ten degrees Fahrenheit colder multiplied the odds of damage to a joint by about three.
+  At the 31 degrees that were forecast, the model expects five damaged joints of six, on
+  the strength of a record that stops at 53.
+keywords: [Challenger, O-rings, logistic regression, extrapolation]
+
+template: article
+paper: a4          # or us-letter
+
+# The works the paper cites, listed at its end.
+bibliography: ../refs.bib
+citation-style: chicago-author-date

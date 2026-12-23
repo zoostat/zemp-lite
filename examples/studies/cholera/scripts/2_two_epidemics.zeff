@@ -1,0 +1,137 @@
+// 2. The two epidemics. In 1849 both companies drew their water from the river in the middle
+//    of London. In 1852 the Lambeth Company moved its works above the sewers. The same
+//    sub-districts are compared before the move and after it.
+
+// # Snow's tables, checked against his own totals
+let census = import("data/snow_1855_table_8.csv")
+    .select([sub_district, population_1851, deaths])
+let years = import("data/snow_1855_table_12.csv")
+assert(census.sum(deaths) == 1514, "the deaths of Table 8")
+years.aggregate(
+    places = n(),
+    deaths_1849 = sum(deaths_1849),
+    deaths_1854 = sum(deaths_1854),
+    by: water_supply,
+)
+
+// The deaths agree with the sums he printed. The population falls 36 short of his 486,936.
+486936 - census.sum(population_1851)
+
+// Snow printed the same populations again in 1856. The two tables differ in two places: each
+// has one misprint, and the other has it right.
+let again = import("data/snow_1856_table_6.csv")
+    .recode(
+        sub_district,
+        [
+            "St. John, Horselydown" => "St. John, Horsleydown",
+            "Waterloo, part 1" => "Waterloo Road (1st)",
+            "Waterloo, part 2" => "Waterloo Road (2nd)",
+            "Lambeth church, pt. 1" => "Lambeth Church (1st)",
+            "Lambeth church, pt. 2" => "Lambeth Church (2nd)",
+            "Kennington, part 1" => "Kennington (1st)",
+            "Kennington, part 2" => "Kennington (2nd)",
+            "St. George" => "St. George, Camberwell",
+        ],
+    )
+    .rename(in_1856 = population_1851)
+    .select([sub_district, in_1856])
+census
+    .rename(in_1855 = population_1851)
+    .merge(again, on: sub_district, join: inner)
+    .where(in_1855 != in_1856)
+    .select([sub_district, in_1855, in_1856])
+
+let correct = census
+    .drop(deaths)
+    .update(population_1851 = 26784, where: sub_district == "Lambeth Church (2nd)")
+assert(correct.sum(population_1851) == 486936, "the population of Table 8, corrected")
+
+// # Why the comparison is fair
+// A place may be poor, low or crowded, and that may decide both who supplies it and how many
+// die. What stays the same in a place drops out when the place is compared with itself.
+let g = dag {
+    place -> clean_water -> deaths
+    place -> deaths
+    epidemic -> clean_water
+    epidemic -> deaths
+}
+g.adjustment_sets(exposure: clean_water, outcome: deaths)
+
+// # Before and after
+// The four places of the Lambeth Company alone are left out: three of them had no company's
+// water in 1849.
+let both = years
+    .merge(correct, on: sub_district)
+    .to_long(
+        "deaths_",
+        id: [sub_district, water_supply, population_1851],
+        names_to: "year",
+        values_to: "deaths",
+        names_type: Int,
+    )
+    .where(water_supply != "Lambeth only")
+    .add(
+        rate = 10000 * deaths / population_1851,
+        lambeth = water_supply == "Both companies",
+        after = year == 1854,
+    )
+let groups = both
+    .aggregate(
+        deaths = sum(deaths),
+        people = sum(population_1851),
+        by: [water_supply, year],
+    )
+    .add(rate = 10000 * deaths / people)
+groups
+let change = groups
+    .plot(x: year, y: rate, color: water_supply)
+    .lines()
+    .points(size: 4)
+    .scale(color: ["steelblue", "firebrick"])
+    .scale_x(breaks: [1849, 1854], limits: [1848, 1855])
+    .scale_y(limits: [0, 180])
+    .labels(x: "Epidemic", y: "Deaths per 10,000 people", color: "Water supply")
+    .legend(position: bottom)
+change
+
+// # The estimate
+// The change in the places the Lambeth Company partly supplied, less the change in the places
+// it did not reach.
+let d1 = both.reg(rate ~ lambeth * after, cluster: sub_district)
+let d2 = both.reg(
+    rate ~ lambeth:after,
+    fe: sub_district + year,
+    cluster: sub_district,
+)
+let d3 = both.reg(
+    rate ~ lambeth:after,
+    fe: sub_district + year,
+    cluster: sub_district,
+    weights: population_1851,
+    weight_type: analytic,
+)
+let names = {lambeth: "Partly Lambeth", after: "1854"}
+report([d1, d2, d3], labels: names)
+d2.ci()
+d3.ci()
+
+// # For the paper
+report([d1, d2, d3], labels: names).export("output/two_epidemics.typ")
+change.export("output/change.svg", size: [120, 78])
+g
+    .plot(exposure: clean_water, outcome: deaths)
+    .export("output/graph.svg", size: [70, 46])
+let r = groups["rate"]
+export(
+    {
+        both_1849: round(r[1], 1),
+        both_1854: round(r[2], 1),
+        sv_1849: round(r[3], 1),
+        sv_1854: round(r[4], 1),
+        did: round(-d2.coef("lambeth:after"), 1),
+        did_low: round(-d2.ci("lambeth:after")[2], 0),
+        did_high: round(-d2.ci("lambeth:after")[1], 0),
+        did_weighted: round(-d3.coef("lambeth:after"), 1),
+    },
+    "output/epidemics.typ",
+)

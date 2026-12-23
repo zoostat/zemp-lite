@@ -1,0 +1,94 @@
+// 3. The launch. What the model of the 23 flights says about 31 degrees Fahrenheit, the
+//    temperature forecast for the morning of 28 January 1986.
+
+let flights = import("data/flights.csv")
+let by_joint = flights
+    .add(n_1 = damaged, n_0 = joints - damaged)
+    .select([flight, temperature, n_0, n_1])
+    .to_long("n_", names_to: "hurt", values_to: "number", names_type: Int)
+let fit = by_joint.glm(
+    hurt ~ temperature,
+    family: binomial,
+    weights: number,
+    weight_type: frequency,
+)
+
+// # The curve and its band
+// Count the temperature from t degrees, and the intercept of the fit is the logit at t, with its
+// standard error. The band is computed there, where the estimate is close to normal, and carried
+// back to the scale of joints.
+let degrees = [for t in 30..82 { t }]
+let logits = [for t in degrees {
+    by_joint
+        .add(from_t = temperature - t)
+        .glm(hurt ~ from_t, family: binomial, weights: number, weight_type: frequency)
+}]
+let fitted_line = frame(
+    temperature = degrees,
+    logit = [for m in logits { m.coef("(intercept)") }],
+    se = [for m in logits { m.std_errors("(intercept)") }],
+)
+    .add(
+        damaged = 6 / (1 + exp(-logit)),
+        low = 6 / (1 + exp(1.96 * se - logit)),
+        high = 6 / (1 + exp(-logit - 1.96 * se)),
+        any_joint = 1 - (1 - 1 / (1 + exp(-logit)))^6,
+    )
+let expected = fitted_line
+    .plot(x: temperature, y: damaged)
+    .ribbon(low: low, high: high)
+    .lines()
+    .points(data: flights, alpha: 0.6, size: 3)
+    .vline(at: 31)
+    .annotate("the launch", x: 35.4, y: 0.35)
+    .scale_y(limits: [-0.15, 6], breaks: [0, 2, 4, 6])
+    .labels(x: "Temperature of the joints (°F)", y: "Joints damaged, of six")
+expected
+
+// # Four temperatures
+// The launch; the coldest flight before it, below which the engineers advised against a launch;
+// a mild morning; and the middle of the record.
+let four = fitted_line
+    .where(is_in(temperature, [31, 53, 60, 70]))
+    .select([temperature, damaged, low, high, any_joint])
+four
+
+// # How far the record reaches
+// 31 degrees lies 22 below the coldest flight. The logit and the probit fit the record alike and
+// part company beyond it.
+let probit = by_joint.glm(
+    hurt ~ temperature,
+    family: binomial,
+    link: probit,
+    weights: number,
+    weight_type: frequency,
+)
+let at = frame(temperature = [31, 53, 70])
+let both = at.add(
+    logit = 6 * fit.predict(newdata: at),
+    probit = 6 * probit.predict(newdata: at),
+)
+both
+
+// # For the paper
+expected.export("output/expected.svg", size: [120, 78])
+let d = four["damaged"]
+let l = four["low"]
+let h = four["high"]
+let a = four["any_joint"]
+export(
+    {
+        at_31: format(d[1], digits: 1),
+        low_31: format(l[1], digits: 1),
+        high_31: format(h[1], digits: 1),
+        any_31: format(100 * a[1], digits: 1),
+        probit_31: format(both["probit"][1], digits: 1),
+        at_53: format(d[2], digits: 1),
+        any_53: format(100 * a[2], digits: 0),
+        at_60: format(d[3], digits: 1),
+        any_60: format(100 * a[3], digits: 0),
+        at_70: format(d[4], digits: 1),
+        any_70: format(100 * a[4], digits: 0),
+    },
+    "output/launch.typ",
+)

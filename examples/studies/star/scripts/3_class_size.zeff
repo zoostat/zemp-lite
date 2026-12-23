@@ -1,0 +1,98 @@
+// 3. Class size. Classes meant to be small were not all small, and some pupils changed their kind of
+//    class. The lot a pupil drew on arrival serves as an instrument for the size of the class.
+
+// # The scores, as in script 2
+let pupils = import("data/pupils.csv")
+let years = import("data/years.csv")
+let tests = years
+    .select([pupil, grade, class_type, reading, mathematics])
+    .rename(score_reading = reading, score_mathematics = mathematics)
+    .to_long("score_", names_to: "test", values_to: "score")
+    .drop_missing(score)
+    .add(in_regular = to(class_type != 1, Int))
+let places = tests
+    .aggregate(by: [grade, test, score], regular = sum(in_regular))
+    .sort([grade, test, score])
+    .add(place = 100 * running(regular, stat: sum) / sum(regular), by: [grade, test])
+let marks = tests
+    .merge(places.drop(regular), on: [grade, test, score])
+    .aggregate(by: [pupil, grade], percentile = mean(place))
+
+// # The lot each pupil drew
+// The kind of class in the first year a pupil spent in the project.
+let drawn = years
+    .sort([pupil, grade])
+    .aggregate(by: pupil, first_type = first(class_type), entry = first(grade))
+let d = years
+    .merge(marks, on: [pupil, grade], join: inner)
+    .merge(pupils, on: pupil)
+    .merge(drawn, on: pupil)
+    .add(
+        drew_small = first_type == 1,
+        free = free_lunch == 1,
+        girl = gender == 2,
+        white = race == 1 || race == 3,
+    )
+d
+    .where(grade > entry)
+    .add(small = class_type == 1)
+    .tabulate([drew_small, small], percent: row)
+
+// # What is assumed
+// A home acts on the scores, and may act on the class a pupil sits in when parents ask for a move.
+// The lot was drawn within schools and reaches the scores only through the class.
+let g = dag {
+    latent home
+    school -> lot
+    school -> class_size
+    school -> score
+    lot -> class_size -> score
+    home -> class_size
+    home -> score
+}
+g.adjustment_sets(exposure: class_size, outcome: score)
+g.instruments(exposure: class_size, outcome: score)
+
+// # One pupil fewer
+let plain = [for g in 0..3 {
+    d
+        .where(grade == g)
+        .reg(percentile ~ class_size + white + girl + free, fe: school, cluster: teacher)
+}]
+let by_lot = [for g in 0..3 {
+    d
+        .where(grade == g)
+        .ivreg(
+            percentile ~ class_size + white + girl + free,
+            fe: school,
+            instruments: class_size ~ drew_small,
+            cluster: teacher,
+        )
+}]
+let names = {
+    class_size: "Pupils in the class",
+    white: "White or Asian",
+    girl: "Girl",
+    free: "Free lunch",
+}
+report(plain, labels: names)
+report(by_lot, labels: names)
+by_lot[1].first_stage()
+
+// # For the paper
+g
+    .plot(exposure: class_size, outcome: score, direction: right)
+    .export("output/graph.svg", size: [104, 56])
+report(by_lot, labels: names).export("output/size.typ")
+let one_fewer = [for f in by_lot { round(-f.coef("class_size"), 2) }]
+export(
+    {
+        fewer_k: one_fewer[1],
+        fewer_1: one_fewer[2],
+        fewer_2: one_fewer[3],
+        fewer_3: one_fewer[4],
+        ols_k: format(-plain[1].coef("class_size"), digits: 2),
+        seven_k: format(7 * one_fewer[1], digits: 0),
+    },
+    "output/size_numbers.typ",
+)

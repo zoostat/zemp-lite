@@ -1,0 +1,74 @@
+// 2. The model. The chance that a joint is damaged, as a function of the temperature at launch.
+
+let flights = import("data/flights.csv").add(any_damage = damaged > 0)
+
+// # Two ways to count
+// Flight by flight: was any joint damaged? Joint by joint: of six, how many? The second frame has
+// two rows for each flight, the joints damaged and the joints sound, with their number.
+let by_joint = flights
+    .add(n_1 = damaged, n_0 = joints - damaged)
+    .select([flight, temperature, pressure, n_0, n_1])
+    .to_long("n_", names_to: "hurt", values_to: "number", names_type: Int)
+by_joint.head(6)
+
+// # The fits
+let m1 = flights.glm(any_damage ~ temperature, family: binomial)
+let m2 = by_joint.glm(
+    hurt ~ temperature,
+    family: binomial,
+    weights: number,
+    weight_type: frequency,
+)
+let m3 = by_joint.glm(
+    hurt ~ temperature + pressure,
+    family: binomial,
+    weights: number,
+    weight_type: frequency,
+)
+let names = {temperature: "Temperature (°F)", pressure: "Test pressure (psi)"}
+report([m1, m2, m3], labels: names)
+
+// # Is the temperature needed? Is the pressure?
+let none = by_joint.glm(hurt ~ 1, family: binomial, weights: number, weight_type: frequency)
+let by_temperature = m2.compare(none)
+by_temperature
+let by_pressure = m3.compare(m2)
+by_pressure
+
+// Ten degrees colder multiply the odds of damage by this much.
+let ten_colder = exp(-10 * m2.coef("temperature"))
+ten_colder
+
+// # Do the joints of a flight fail apart from one another?
+// The binomial says they do. Pearson's sum of squares, divided by its 21 degrees of freedom,
+// should then be near one.
+let expected = flights.add(p = m2.predict(newdata: flights))
+let pearson = expected
+    .add(q = (damaged - 6 * p)^2 / (6 * p * (1 - p)))
+    .sum(q)
+[pearson, pearson / 21]
+
+// # Without the coldest flight
+// One flight was made at 53 degrees and two of its joints were damaged. Does everything hang on
+// it?
+let m4 = by_joint
+    .where(temperature > 53)
+    .glm(hurt ~ temperature, family: binomial, weights: number, weight_type: frequency)
+m4
+
+// # For the paper
+report([m1, m2, m3], labels: names).export("output/models.typ")
+export(
+    {
+        slope: round(m2.coef("temperature"), 3),
+        slope_flight: round(m1.coef("temperature"), 3),
+        odds_ten: format(ten_colder, digits: 1),
+        lr: format(by_temperature.statistic(), digits: 1),
+        lr_p: format(by_temperature.p_values(), digits: 3),
+        lr_pressure_p: format(by_pressure.p_values(), digits: 2),
+        spread: format(pearson / 21, digits: 2),
+        slope_without: round(m4.coef("temperature"), 3),
+        p_without: format(m4.p_values("temperature"), digits: 2),
+    },
+    "output/model.typ",
+)

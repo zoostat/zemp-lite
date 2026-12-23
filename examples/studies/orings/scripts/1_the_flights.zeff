@@ -1,0 +1,47 @@
+// 1. The flights. The 23 shuttle flights before the accident whose rockets were recovered, with
+//    the temperature of the joints at launch and the number of the six field joints whose
+//    primary O-ring was found damaged by hot gas.
+
+// # The record
+let flights = import("data/flights.csv").add(any_damage = damaged > 0)
+flights.sort(temperature)
+
+// # What was compared on the evening before
+// The managers looked at the flights with damage. Among those seven the damage shows no
+// clear relation to the temperature.
+let looked_at = flights.where(any_damage)
+let slope = looked_at.reg(damaged ~ temperature)
+slope
+let part = looked_at
+    .plot(x: temperature, y: damaged)
+    .points(size: 4, alpha: 0.6)
+    .scale_x(limits: [50, 85])
+    .scale_y(limits: [-0.1, 3], breaks: [0, 1, 2, 3])
+    .labels(x: "Temperature of the joints (°F)", y: "Joints damaged")
+part
+
+// # What the whole record shows
+// The flights without damage carry the other half of the evidence: all sixteen were made at 66
+// degrees or more.
+let whole = flights
+    .plot(x: temperature, y: damaged)
+    .points(size: 4, alpha: 0.6)
+    .scale_x(limits: [50, 85])
+    .scale_y(limits: [-0.1, 3], breaks: [0, 1, 2, 3])
+    .labels(x: "Temperature of the joints (°F)", y: "Joints damaged")
+whole
+let halves = flights.add(cold = temperature < 65)
+halves.aggregate(by: cold, flights = n(), with_damage = sum(any_damage), coldest = min(temperature))
+let exact = halves.fisher_test(cold, any_damage)
+exact
+
+// # For the paper
+part.export("output/part.svg", size: [76, 62])
+whole.export("output/whole.svg", size: [76, 62])
+export(
+    {
+        p_seven: format(slope.p_values("temperature"), digits: 2),
+        exact_p: format(exact.p_values(), digits: 3),
+    },
+    "output/flights.typ",
+)

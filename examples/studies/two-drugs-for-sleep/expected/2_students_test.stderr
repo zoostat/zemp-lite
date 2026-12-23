@@ -1,0 +1,4 @@
+note: `group` replaced the variable of that name (line 6)
+note: to_wide: 2 columns of `extra` by `group`, 10 rows of `id` (line 6)
+warning[W1006]: 1 observation drives a coefficient: removing it moves an estimate by more than its standard error (row 9) (line 64)
+  = help: check the row's values; `influence()` lists leverage, Cook's distance and studentized residuals by row

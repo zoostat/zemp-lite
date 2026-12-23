@@ -1,0 +1,111 @@
+// 4. Afterwards. Who gained most, and did anything last until the end of school?
+
+// # The scores, as in script 2
+let pupils = import("data/pupils.csv")
+let years = import("data/years.csv")
+let tests = years
+    .select([pupil, grade, class_type, reading, mathematics])
+    .rename(score_reading = reading, score_mathematics = mathematics)
+    .to_long("score_", names_to: "test", values_to: "score")
+    .drop_missing(score)
+    .add(in_regular = to(class_type != 1, Int))
+let places = tests
+    .aggregate(by: [grade, test, score], regular = sum(in_regular))
+    .sort([grade, test, score])
+    .add(place = 100 * running(regular, stat: sum) / sum(regular), by: [grade, test])
+let marks = tests
+    .merge(places.drop(regular), on: [grade, test, score])
+    .aggregate(by: [pupil, grade], percentile = mean(place))
+
+let drawn = years
+    .sort([pupil, grade])
+    .aggregate(
+        by: pupil,
+        first_type = first(class_type),
+        entry = first(grade),
+        entry_school = first(school),
+        ever_free = min(free_lunch),
+    )
+
+// # Who gained most
+let all_grades = years
+    .merge(marks, on: [pupil, grade], join: inner)
+    .merge(pupils, on: pupil)
+    .merge(drawn, on: pupil)
+    .add(
+        small = class_type == 1,
+        aide = class_type == 3,
+        free = ever_free == 1,
+        girl = gender == 2,
+        black = race == 2,
+    )
+let g1 = all_grades.reg(
+    percentile ~ small * free + aide + girl + black,
+    fe: school:grade,
+    cluster: school,
+)
+let g2 = all_grades.reg(
+    percentile ~ small * black + aide + girl + free,
+    fe: school:grade,
+    cluster: school,
+)
+let names = {
+    small: "Small class",
+    aide: "Regular class with aide",
+    free: "Ever had free lunch",
+    black: "Black",
+    girl: "Girl",
+}
+report([g1, g2], labels: names)
+
+// # Ten years later
+// The archive says who took a college entrance test in the last years of school, in 1998 for those
+// who kept pace. A pupil keeps the kind of class drawn on arrival.
+let later = pupils
+    .merge(drawn, on: pupil, join: inner)
+    .drop_missing(college_test)
+    .add(
+        small = first_type == 1,
+        black = race == 2,
+        free = ever_free == 1,
+        took = 100 * college_test,
+    )
+later.aggregate(by: small, pupils = n(), took = mean(took))
+later.aggregate(by: [black, small], pupils = n(), took = mean(took))
+let later_names = {small: "Drew a small class", black: "Black"}
+let c1 = later.reg(took ~ small, fe: entry_school:entry, cluster: entry_school)
+let c2 = later.reg(took ~ small * black, fe: entry_school:entry, cluster: entry_school)
+report([c1, c2], labels: later_names)
+let shares = later
+    .drop_missing(race)
+    .add(
+        group = case { black => "Black pupils", _ => "All other pupils" },
+        kind = case { small => "Small", _ => "Regular" },
+    )
+    .aggregate(by: [group, kind], took = mean(took))
+let tests_taken = shares
+    .plot(x: group, y: took, fill: kind)
+    .bars(position: dodge, width: 0.6)
+    .labels(x: "", y: "Took a college entrance test (%)", fill: "Class drawn on arrival")
+    .legend(position: bottom)
+tests_taken
+
+// # For the paper
+report([g1, g2], labels: names).export("output/who.typ")
+report([c1, c2], labels: later_names).export("output/later.typ")
+tests_taken.export("output/tests_taken.svg", size: [110, 72])
+export(
+    {
+        small_paid: format(g1.coef("small"), digits: 1),
+        small_free: format(g1.coef("small") + g1.coef("small:free"), digits: 1),
+        small_white: format(g2.coef("small"), digits: 1),
+        small_black: format(g2.coef("small") + g2.coef("small:black"), digits: 1),
+        took_share: format(later.mean(took), digits: 0),
+        took_all: format(c1.coef("small"), digits: 1),
+        took_low: round(c1.ci("small")[1], 1),
+        took_high: format(c1.ci("small")[2], digits: 1),
+        took_black: format(c2.coef("small") + c2.coef("small:black"), digits: 1),
+        took_white: format(c2.coef("small"), digits: 1),
+    },
+    "output/afterwards.typ",
+)

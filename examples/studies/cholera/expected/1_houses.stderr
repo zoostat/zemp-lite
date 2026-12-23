@@ -1,0 +1,3 @@
+note: data/snow_1855_table_9.csv read as CSV: 3 rows × 3 variables, types guessed; CSV carries no labels, value labels or categories (line 5)
+note: data/snow_1855_table_10.csv read as CSV: 7 rows × 7 variables, types guessed; CSV carries no labels, value labels or categories (line 29)
+note: to_long: 2 columns of `deaths_` into 14 rows as `company` and `deaths` (line 36)

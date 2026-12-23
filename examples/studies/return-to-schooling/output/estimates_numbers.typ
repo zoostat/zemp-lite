@@ -1,0 +1,15 @@
+// Named values written by Zeff. In a paper: #import "estimates_numbers.typ": *
+// then #name where the value is wanted. Written anew at every run.
+#let n_rows = "15,366"
+#let n_workers = "3,653"
+#let n_2019 = "1,492"
+#let b_mincer = "0.074"
+#let b_full = "0.074"
+#let b_low = "0.069"
+#let b_high = "0.079"
+#let b_industry = "0.072"
+#let exact = "7.7"
+#let four_years = "35"
+#let turns = "32"
+#let women = "12"
+#let union = "9"

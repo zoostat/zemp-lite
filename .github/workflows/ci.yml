@@ -153,6 +153,11 @@ jobs:
       - name: The engine's own sample projects, through this worker, against their expected output
         run: npm run check:samples
 
+      # Until Zemp Lite 0.5 this stands where `zeff verify` will: a study whose outputs are
+      # not what the carried engine writes is not served (open decision #433, as amended).
+      - name: The seven studies of the example projects, through this worker, against what is kept of them
+        run: npm run check:studies
+
       - name: The engine's size as the loading screen gives it, held to this worker
         run: npm run check:facts
 

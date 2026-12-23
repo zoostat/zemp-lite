@@ -1,0 +1,73 @@
+// 1. The houses. Snow's great comparison of 1854: the deaths in the houses of each water
+//    company, set against the number of houses it supplied.
+
+// # The first seven weeks
+let supply = import("data/snow_1855_table_9.csv")
+    .add(per_10000 = 10000 * deaths / houses)
+supply
+
+// How many times higher was the mortality in the houses of Southwark and Vauxhall?
+let rates = supply["per_10000"]
+rates[1] / rates[2]
+
+// The two companies as one test, with each death taken as a house of its own.
+let companies = frame(
+    company = ["Southwark and Vauxhall", "Southwark and Vauxhall", "Lambeth", "Lambeth"],
+    died = [1, 0, 1, 0],
+    houses = [1263, 40046 - 1263, 98, 26107 - 98],
+)
+let apart = companies.proportion_test(
+    died,
+    group: company,
+    weights: houses,
+    weight_type: frequency,
+)
+apart
+
+// # The next seven weeks
+// From 26 August the registrars asked for the water supply of every house with a death.
+let weeks = import("data/snow_1855_table_10.csv")
+weeks
+let late_sv = 10000 * weeks.sum(southwark_vauxhall) / 40046
+let late_la = 10000 * weeks.sum(lambeth) / 26107
+[late_sv, late_la, late_sv / late_la]
+
+// # The epidemic week by week
+let weekly = weeks
+    .select([week_ending, southwark_vauxhall, lambeth])
+    .rename(deaths_1 = southwark_vauxhall, deaths_2 = lambeth)
+    .to_long(
+        "deaths_",
+        id: week_ending,
+        names_to: "company",
+        values_to: "deaths",
+        names_type: Int,
+    )
+    .add(houses = 40046)
+    .update(houses = 26107, where: company == 2)
+    .label(company, [1 => "Southwark and Vauxhall", 2 => "Lambeth"])
+    .add(rate = 10000 * deaths / houses)
+let by_week = weekly
+    .plot(x: week_ending, y: rate, color: company)
+    .lines()
+    .points(size: 3)
+    .scale(color: ["firebrick", "steelblue"])
+    .labels(x: "Week ending, 1854", y: "Deaths per 10,000 houses", color: "Water company")
+    .legend(position: bottom)
+by_week
+
+// # For the paper
+by_week.export("output/by_week.svg", size: [120, 78])
+export(
+    {
+        sv: round(rates[1], 1),
+        la: round(rates[2], 1),
+        rest: round(rates[3], 1),
+        ratio: round(rates[1] / rates[2], 1),
+        z: round(abs(apart.statistic()), 1),
+        late_sv: round(late_sv, 1),
+        late_la: round(late_la, 1),
+        late_ratio: round(late_sv / late_la, 1),
+    },
+    "output/houses.typ",
+)

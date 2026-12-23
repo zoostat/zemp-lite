@@ -1,0 +1,13 @@
+note: data/snow_1855_table_8.csv read as CSV: 32 rows × 8 variables, types guessed; CSV carries no labels, value labels or categories (line 6)
+note: data/snow_1855_table_12.csv read as CSV: 32 rows × 4 variables, types guessed; CSV carries no labels, value labels or categories (line 8)
+note: data/snow_1856_table_6.csv read as CSV: 31 rows × 6 variables, types guessed; CSV carries no labels, value labels or categories (line 22)
+note: `sub_district` recoded: 8 rows changed (line 22)
+note: merge: 31 rows matched; 1 left row unmatched; 0 right rows unmatched (line 38)
+note: merge: 32 rows matched; 0 left rows unmatched; 0 right rows unmatched (line 63)
+note: to_long: 2 columns of `deaths_` into 64 rows as `year` and `deaths` (line 63)
+warning[W1002]: few clusters: 28 clusters give clustered errors little to rest on (line 100)
+  = help: the wild cluster bootstrap (`se: bootstrap`, release 1.1) is the usual remedy below 30 clusters
+warning[W1002]: few clusters: 28 clusters give clustered errors little to rest on (line 101)
+  = help: the wild cluster bootstrap (`se: bootstrap`, release 1.1) is the usual remedy below 30 clusters
+warning[W1002]: few clusters: 28 clusters give clustered errors little to rest on (line 106)
+  = help: the wild cluster bootstrap (`se: bootstrap`, release 1.1) is the usual remedy below 30 clusters

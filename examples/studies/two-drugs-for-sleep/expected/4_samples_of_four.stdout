@@ -1,0 +1,44 @@
+summary · cards
+
+  variable        N   missing     mean      sd      min      max
+  height_in   3,000         0   65.473   2.558   56.000   77.000
+  finger_cm   3,000         0   11.547   0.549    9.500   13.500
+hands · 750 rows × 4 variables
+
+       hand        m          s            t
+   1      1   11.525   0.340343    -0.131436
+   2      2   11.725   0.694622     0.511453
+   3      3    11.55   0.613732   0.00858138
+   4      4     11.6   0.752773     0.139839
+   5      5     11.4   0.541603    -0.544187
+   6      6   11.625   0.434933      0.35699
+   7      7   11.275   0.499166     -1.09129
+   8      8   11.625   0.818026     0.189806
+   9      9     11.5   0.541603    -0.174913
+  10     10   12.325   0.699405       2.2237
+  … and 740 more rows
+beyond · 4 rows × 4 variables
+
+      limit   seen   students        normal
+  1    1.96    113    108.639       37.4968
+  2     2.5     65      65.78        9.3145
+  3    3.18     32    37.5705       1.10456
+  4       5     10    11.5443   0.000429977
+plot · counted · hands against middle
+
+  axis   title                                                             scale    limits
+  x      Distance of the mean from the truth, in its own standard errors   linear   -6.6 to 6.6
+  y      Hands of four                                                     linear   -7.48017 to 157.084
+
+  breaks
+  -6, -4, -2, 0, 2, 4, 6
+  0, 50, 100, 150
+
+  aesthetic   title   scale      values                              shown as
+  color               category   Student's curve, The normal curve   firebrick, steelblue
+
+  layer   mark    data      marks   settings
+      1   bars    counted      21   width 0.96, alpha 0.35
+      2   lines   curves      242   color by curve, width 1.4, 2 lines
+
+legend: under the panel

@@ -1,0 +1,8 @@
+note: data/pupils.csv read as CSV: 11,601 rows × 5 variables, types guessed; CSV carries no labels, value labels or categories (line 4)
+note: data/years.csv read as CSV: 26,796 rows × 13 variables, types guessed; CSV carries no labels, value labels or categories (line 5)
+note: to_long: 2 columns of `score_` into 53,592 rows as `test` and `score` (line 11)
+note: 4,720 rows with NA in score dropped (line 11)
+note: merge: 48,872 rows matched; 0 left rows unmatched; 0 right rows unmatched (line 21)
+note: merge: 24,693 rows matched; 2,103 left rows unmatched; 0 right rows unmatched (line 24)
+note: merge: 24,693 rows matched; 0 left rows unmatched; 812 right rows unmatched (line 24)
+note: `grade` replaced the variable of that name (line 79)

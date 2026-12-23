@@ -1,0 +1,25 @@
+plot · fitted_line · damaged against temperature
+
+  axis   title                            scale    limits         breaks
+  x      Temperature of the joints (°F)   linear   27.4 to 84.6   30, 40, 50, 60, 70, 80
+  y      Joints damaged, of six           linear   -0.15 to 6     0, 2, 4, 6
+
+  layer   mark     data          marks   settings
+      1   ribbon   fitted_line      53   low low, high high, alpha 0.3, 1 band
+      2   lines    fitted_line      53   width 1, 1 line
+      3   points   flights          23   size 3, alpha 0.6
+      4   vline    fitted_line       1   at 31, width 0.5, style dashed
+      5   text     annotation        1   "the launch" at 35.4, 0.35, size 8
+four · 4 rows × 5 variables
+
+      temperature    damaged        low       high   any_joint
+  1            31    4.90665   0.957561    5.94395    0.999963
+  2            53    1.56472   0.542916    3.33452    0.836838
+  3            60   0.814468   0.392299    1.56422    0.583272
+  4            70   0.282636   0.122659   0.628934    0.251369
+both · 3 rows × 3 variables
+
+      temperature      logit     probit
+  1            31    4.90665    4.17839
+  2            53    1.56472     1.4389
+  3            70   0.282636   0.296604

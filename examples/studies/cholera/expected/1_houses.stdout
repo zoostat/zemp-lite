@@ -1,0 +1,51 @@
+supply · 3 rows × 4 variables
+
+      supply                   houses   deaths   per_10000
+  1   Southwark and Vauxhall    40046     1263     315.387
+  2   Lambeth                   26107       98     37.5378
+  3   Rest of London           256423     1422     55.4552
+8.40185
+proportion_test · two-sample · died by company
+  H0: the population proportions of died are equal in Lambeth and Southwark and Vauxhall
+      π(Lambeth) − π(Southwark and Vauxhall) = 0
+  H1: the population proportions of died differ between Lambeth and Southwark and Vauxhall
+      π(Lambeth) − π(Southwark and Vauxhall) ≠ 0
+
+  group                         N   successes   proportion
+  Lambeth                  26,107          98        0.004
+  Southwark and Vauxhall   40,046       1,263        0.032
+
+difference (Lambeth − Southwark and Vauxhall, Newcombe) = -0.028   95% CI [-0.030, -0.026]
+z = -24.61   p < 0.001
+decision at α = 0.05: reject H0 (p < 0.001)
+weeks · 7 rows × 7 variables
+
+      week_ending   deaths   southwark_vauxhall   lambeth   kent   other   not_known
+  1   1854-09-02       670                  399        45     38      72         116
+  2   1854-09-09       972                  580        72     45      62         213
+  3   1854-09-16       856                  524        66     48      44         174
+  4   1854-09-23       724                  432        72     28      62         130
+  5   1854-09-30       383                  228        25     19      24          87
+  6   1854-10-07       200                  121        14     10       9          46
+  7   1854-10-14       115                   69         8      3       6          29
+587.574
+115.678
+5.0794
+plot · weekly · rate against week_ending
+
+  axis   title                      scale    limits
+  x      Week ending, 1854          date     1854-08-30 to 1854-10-16
+  y      Deaths per 10,000 houses   linear   -4.02414 to 151.922
+
+  breaks
+  1854-09-04, 1854-09-11, 1854-09-18, 1854-09-25, 1854-10-02, 1854-10-09, 1854-10-16
+  0, 20, 40, 60, 80, 100, 120, 140
+
+  aesthetic   title           scale      values                            shown as
+  color       Water company   category   Southwark and Vauxhall, Lambeth   firebrick, steelblue
+
+  layer   mark     data     marks   settings
+      1   lines    weekly      14   width 1, 2 lines
+      2   points   weekly      14   size 3, alpha 1
+
+legend: under the panel

@@ -1,0 +1,115 @@
+// 2. The scores. Krueger's estimates of 1999: what a small class did to the test scores of each
+//    grade, within schools.
+
+let pupils = import("data/pupils.csv")
+let years = import("data/years.csv")
+
+// # Scores as percentiles
+// The tests changed from grade to grade, so a score is replaced by its place among the pupils of
+// the regular classes: 50 is the middle of them. The mean of a pupil's reading and mathematics
+// percentiles is the measure, as Krueger and Whitmore describe it.
+let tests = years
+    .select([pupil, grade, class_type, reading, mathematics])
+    .rename(score_reading = reading, score_mathematics = mathematics)
+    .to_long("score_", names_to: "test", values_to: "score")
+    .drop_missing(score)
+    .add(in_regular = to(class_type != 1, Int))
+let places = tests
+    .aggregate(by: [grade, test, score], regular = sum(in_regular))
+    .sort([grade, test, score])
+    .add(place = 100 * running(regular, stat: sum) / sum(regular), by: [grade, test])
+let marks = tests
+    .merge(places.drop(regular), on: [grade, test, score])
+    .aggregate(by: [pupil, grade], percentile = mean(place))
+let d = years
+    .merge(marks, on: [pupil, grade], join: inner)
+    .merge(pupils, on: pupil)
+    .add(
+        small = class_type == 1,
+        aide = class_type == 3,
+        free = free_lunch == 1,
+        girl = gender == 2,
+        white = race == 1 || race == 3,
+    )
+d.aggregate(by: [grade, class_type], pupils = n(), percentile = mean(percentile))
+let curves = d
+    .where(grade == 0)
+    .add(kind = case { small => "Small", _ => "Regular" })
+    .plot(x: percentile, color: kind)
+    .density()
+    .scale(color: ["grey", "firebrick"])
+    .labels(x: "Mean percentile of the kindergarten tests", y: "Density", color: "Class")
+    .legend(position: bottom)
+curves
+
+// # Kindergarten, four ways
+let k = d.where(grade == 0)
+let k1 = k.reg(percentile ~ small + aide, cluster: teacher)
+let k2 = k.reg(percentile ~ small + aide, fe: school, cluster: teacher)
+let k3 = k.reg(percentile ~ small + aide + white + girl + free, fe: school, cluster: teacher)
+let k4 = k.reg(
+    percentile ~ small + aide + white + girl + free + teacher_years,
+    fe: school,
+    cluster: teacher,
+)
+let names = {
+    small: "Small class",
+    aide: "Regular class with aide",
+    white: "White or Asian",
+    girl: "Girl",
+    free: "Free lunch",
+    teacher_years: "Years of teaching",
+}
+report([k1, k2, k3, k4], labels: names)
+
+// # Every grade
+let pupil_names = {
+    small: "Small class",
+    aide: "Regular class with aide",
+    white: "White or Asian",
+    girl: "Girl",
+    free: "Free lunch",
+}
+let grades = [for g in 0..3 {
+    d
+        .where(grade == g)
+        .reg(percentile ~ small + aide + white + girl + free, fe: school, cluster: teacher)
+}]
+report(grades, labels: pupil_names)
+let effects = frame(
+    grade = ["Kindergarten", "Grade 1", "Grade 2", "Grade 3"],
+    effect = [for f in grades { f.coef("small") }],
+    low = [for f in grades { f.ci("small")[1] }],
+    high = [for f in grades { f.ci("small")[2] }],
+)
+    .add(grade = category(grade, ["Kindergarten", "Grade 1", "Grade 2", "Grade 3"]))
+effects
+let by_grade = effects
+    .plot(x: grade, y: effect)
+    .points(size: 4)
+    .errorbars(low: low, high: high, width: 0.12)
+    .hline(at: 0)
+    .labels(x: "", y: "Effect of a small class (percentiles)")
+by_grade
+
+// # For the paper
+report([k1, k2, k3, k4], labels: names).export("output/kindergarten.typ")
+report(grades, labels: pupil_names).export("output/grades.typ")
+curves.export("output/curves.svg", size: [110, 74])
+by_grade.export("output/by_grade.svg", size: [110, 70])
+let e = effects["effect"]
+export(
+    {
+        n_scores: format(k.n_rows(), digits: 0, big_mark: ","),
+        krueger_here: format(k2.coef("small"), digits: 2),
+        krueger_se: format(k2.std_errors("small"), digits: 2),
+        aide_here: format(k2.coef("aide"), digits: 2),
+        e_k: format(e[1], digits: 1),
+        e_1: format(e[2], digits: 1),
+        e_2: format(e[3], digits: 1),
+        e_3: format(e[4], digits: 1),
+        spread_k: format(k.where(!small).sd(percentile), digits: 1),
+        in_sd: format(e[1] / k.where(!small).sd(percentile), digits: 2),
+    },
+    "output/scores.typ",
+)

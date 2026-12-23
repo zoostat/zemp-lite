@@ -1,0 +1,70 @@
+// 3. The shares. By 1856 Snow had the number of people each company supplied in every
+//    sub-district. If the water was to blame, the deaths should fall as the Lambeth share
+//    rises. His table is put to that test by a line.
+
+// # Snow's table of 1856
+// One population is a misprint, 11,300 for 11,360: with it mended the column gives his total.
+let places = import("data/snow_1856_table_6.csv")
+    .update(population_1851 = 11360, where: sub_district == "St. John, Horselydown")
+    .add(
+        rate = 10000 * deaths / population_1851,
+        lambeth_share = supplied_lambeth / supplied_both,
+    )
+assert(places.sum(population_1851) == 482435, "the population of Table 6, corrected")
+places
+    .sort(lambeth_share)
+    .select([sub_district, lambeth_share, rate])
+
+// # The line
+// Where it starts is the mortality of a place with none of the Lambeth water, and where it
+// ends that of a place with nothing else. Snow had reckoned both from the houses.
+let s1 = places.reg(rate ~ lambeth_share, se: robust)
+let s2 = places.reg(
+    rate ~ lambeth_share,
+    se: robust,
+    weights: population_1851,
+    weight_type: analytic,
+)
+let names = {lambeth_share: "Share on Lambeth water"}
+report([s1, s2], labels: names)
+
+// The first fit warns of row 25. It is Putney: of its 5,280 people 74 had any company's water,
+// and it lies far below the line. With each place counted by its people, as in the second fit,
+// the warning goes.
+let b = s2.coef()
+let none_of_it = b["(intercept)"]
+let all_of_it = b["(intercept)"] + b["lambeth_share"]
+[none_of_it, all_of_it]
+
+let ends = frame(lambeth_share = [0.0, 1.0], rate = [none_of_it, all_of_it])
+let by_share = places
+    .plot(x: lambeth_share, y: rate)
+    .points(alpha: 0.6)
+    .lines(data: ends)
+    .text(data: places.where(sub_district == "Putney"), label: sub_district, nudge: [22, 0])
+    .labels(
+        x: "Share of the people supplied who had Lambeth water",
+        y: "Deaths per 10,000 people, 1854",
+    )
+by_share
+
+// # Snow's own reckoning
+// He gave each place 160 deaths for every 10,000 people on Southwark and Vauxhall water and
+// 27 for every 10,000 on Lambeth water, and set the sum beside the deaths that happened.
+let reckoned = places.add(
+    snow = 10000 * (0.0160 * supplied_southwark_vauxhall + 0.0027 * supplied_lambeth) /
+        supplied_both,
+)
+reckoned.correlation([rate, snow])
+
+// # For the paper
+report([s1, s2], labels: names).export("output/shares.typ")
+by_share.export("output/by_share.svg", size: [120, 78])
+export(
+    {
+        none_of_it: round(none_of_it),
+        all_of_it: round(all_of_it),
+        r2: round(s2.r_squared().r_squared, 2),
+    },
+    "output/line.typ",
+)

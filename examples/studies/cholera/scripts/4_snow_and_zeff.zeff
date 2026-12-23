@@ -1,0 +1,43 @@
+// 4. Snow's figures and ours. Each rate he printed, beside the rate that his own counts of
+//    deaths and houses, or people, give. He dropped the decimals and did not round them.
+
+let printed = frame(
+    period = [
+        "First four weeks of 1854", "First four weeks of 1854", "First seven weeks",
+        "First seven weeks", "First seven weeks", "Next seven weeks", "Next seven weeks",
+        "The whole epidemic", "The whole epidemic",
+    ],
+    supply = [
+        "Southwark and Vauxhall", "Lambeth", "Southwark and Vauxhall", "Lambeth", "Rest of London",
+        "Southwark and Vauxhall", "Lambeth", "Southwark and Vauxhall", "Lambeth",
+    ],
+    deaths = [286, 14, 1263, 98, 1422, 2353, 302, 4267, 473],
+    counted = [40046, 26107, 40046, 26107, 256423, 40046, 26107, 266516, 173748],
+    snow = [71, 5, 315, 37, 59, 537, 115, 160, 27],
+)
+let compared = printed.add(
+    here = round(10000 * deaths / counted, 1),
+    agrees = floor(10000 * deaths / counted) == snow,
+)
+compared
+
+// Seven of the nine agree. The other two do not follow from his own counts: 1,422 deaths in
+// 256,423 houses are 55 in 10,000 and not 59, and 2,353 in 40,046 are 587 and not 537.
+compared.where(!agrees)
+
+// # For the paper
+let r = compared["here"]
+export(
+    {
+        w4_sv: r[1],
+        w4_la: r[2],
+        w7_sv: r[3],
+        w7_la: r[4],
+        w7_rest: r[5],
+        w14_sv: r[6],
+        w14_la: r[7],
+        all_sv: r[8],
+        all_la: r[9],
+    },
+    "output/compared.typ",
+)

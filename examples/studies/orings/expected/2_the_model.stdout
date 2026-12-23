@@ -1,0 +1,54 @@
+frame · 6 rows × 5 variables
+
+      flight   temperature   pressure   hurt   number
+  1        1            66         50      0        6
+  2        1            66         50      1        0
+  3        2            70         50      0        5
+  4        2            70         50      1        1
+  5        3            69         50      0        6
+  6        3            69         50      1        0
+                                   (1)                (2)                (3)
+  (intercept)                  15.043*             5.085              2.520
+                               (7.379)            (3.052)            (3.487)
+  Temperature (°F)             -0.232*            -0.116*            -0.098*
+                               (0.108)            (0.047)            (0.045)
+  Test pressure (psi)                                                 0.008
+                                                                     (0.008)
+  ────────────────────────────────────────────────────────────────────────────
+  SEs                          classical          classical          classical
+  N                                   23                138                138
+  R²                    0.281 (McFadden)   0.092 (McFadden)   0.115 (McFadden)
+
+* p < 0.05, ** p < 0.01, *** p < 0.001
+(2), (3) note: 16 rows with a zero weight left out of the estimate and the observation count
+(2) note: not directly comparable with (1): (1) explains any_damage, (2) explains hurt
+(2) note: fitted on another frame than (1): 30 rows, against 23 in (1)
+compare · m2 against none
+
+  model     N   log-likelihood   deviance
+  m2      138           -30.20      60.40
+  none    138           -33.27      66.54
+
+chi2(1) = 6.14   p = 0.013
+compare · m3 against m2
+
+  model     N   log-likelihood   deviance
+  m3      138           -29.43      58.86
+  m2      138           -30.20      60.40
+
+chi2(1) = 1.54   p = 0.215
+3.17724
+29.9803
+1.42763
+glm · hurt ~ temperature · binomial, logit
+N = 132 (the sum of the frequency weights over 28 rows; 16 rows with zero weight left out)
+weights: number (frequency)
+standard errors: classical
+
+  term          estimate   std.error   z value   p value   95% CI
+  (intercept)     3.5360      4.1431      0.85     0.393   [-4.5843, 11.6562]
+  temperature    -0.0934      0.0614     -1.52     0.129   [-0.2138, 0.0270]
+
+log-likelihood -26.22 · AIC 56.44 · McFadden R² 0.042
+deviance 52.44 on 130 df · null deviance 54.74 on 131 df
+converged in 6 iterations of Fisher scoring

@@ -1,0 +1,57 @@
+// 2. The tempting answer. Compare those who took the course with those who did not, and see why it
+//    will not do.
+
+let staff = dataset(staff)
+
+// # The comparison
+let by_choice = staff.aggregate(
+    by: training,
+    employees = n(),
+    productivity = mean(productivity),
+    age = mean(age),
+    distance = mean(distance),
+)
+by_choice
+let spread = staff
+    .plot(x: productivity, color: training)
+    .density()
+    .labels(x: "Output per hour", y: "Density", color: "Took the course")
+    .legend(position: bottom)
+spread
+let n1 = staff.reg(productivity ~ training, se: robust)
+let n2 = staff.reg(productivity ~ training + age + distance, fe: site, se: robust)
+
+// # Who chooses a course
+// Those who took it differ in the things the firm knows. They may differ as much in what it does
+// not know.
+let choice = staff.glm(training ~ offer + age + distance + region, family: binomial)
+choice.margins([offer, age, distance])
+
+// # What the firm must assume
+let g = dag {
+    latent ability
+    offer -> training -> productivity
+    distance -> training
+    age -> training
+    training -> tenure -> productivity
+    ability -> training
+    ability -> productivity
+}
+g.adjustment_sets(exposure: training, outcome: productivity)
+g.instruments(exposure: training, outcome: productivity)
+
+// # For the paper
+spread.export("output/spread.svg", size: [110, 74])
+g
+    .plot(exposure: training, outcome: productivity, direction: right)
+    .export("output/graph.svg", size: [110, 60])
+export(
+    {
+        naive: format(n1.coef("training"), digits: 2),
+        naive_low: format(n1.ci("training")[1], digits: 1),
+        naive_high: format(n1.ci("training")[2], digits: 1),
+        adjusted: format(n2.coef("training"), digits: 2),
+        chose: format(by_choice["employees"][2], digits: 0, big_mark: ","),
+    },
+    "output/naive.typ",
+)

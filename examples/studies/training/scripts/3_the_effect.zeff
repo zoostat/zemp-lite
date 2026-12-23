@@ -1,0 +1,103 @@
+// 3. The effect. The offer was drawn by lot and reaches output only through the course, so it
+//    serves as an instrument for it.
+
+let staff = dataset(staff)
+
+// # By hand, as Wald would have done it
+// What the offer did to output, divided by what it did to the take-up.
+let halves = staff.aggregate(by: offer, took = mean(training), made = mean(productivity))
+let took = halves["took"]
+let made = halves["made"]
+let wald = (made[2] - made[1]) / (took[2] - took[1])
+wald
+
+// # By two-stage least squares
+let naive = staff.reg(productivity ~ training, se: robust)
+let iv1 = staff.ivreg(
+    productivity ~ training,
+    instruments: training ~ offer,
+    se: robust,
+)
+let iv2 = staff.ivreg(
+    productivity ~ training + age,
+    fe: site,
+    instruments: training ~ offer,
+    se: robust,
+)
+let iv3 = staff.ivreg(
+    productivity ~ training + age,
+    fe: site,
+    instruments: training ~ offer + distance,
+    se: robust,
+)
+
+// A mistake to avoid: the course also kept people with the firm, so holding the years of tenure
+// fixed takes away a part of what it did.
+let held = staff.ivreg(
+    productivity ~ training + age + tenure,
+    fe: site,
+    instruments: training ~ offer,
+    se: robust,
+)
+let fits = [naive, iv1, iv2, iv3, held]
+let names = {training: "Took the course", age: "Age", tenure: "Tenure (years)"}
+report(fits, labels: names)
+
+// # Are the instruments strong, and do they agree?
+iv3.first_stage()
+let both = staff
+    .reg(training ~ offer + distance + age, fe: site, se: robust)
+    .test(offer == 0, distance == 0)
+both
+iv2.ar_test()
+
+// # The answer is known
+// The data were made with an effect of 4.5 units per hour. Which estimates have it in their
+// interval?
+let answers = frame(
+    method = [
+        "Compared as they chose", "Offer", "Offer, by site", "Offer and distance",
+        "Tenure held fixed",
+    ],
+    estimate = [for f in fits { f.coef("training") }],
+    low = [for f in fits { f.ci("training")[1] }],
+    high = [for f in fits { f.ci("training")[2] }],
+)
+    .add(holds_it = low <= 4.5 && high >= 4.5)
+    .add(
+        method = category(
+            method,
+            [
+                "Tenure held fixed", "Offer and distance", "Offer, by site", "Offer",
+                "Compared as they chose",
+            ],
+        ),
+    )
+answers
+let picture = answers
+    .plot(x: method, y: estimate)
+    .points(size: 4)
+    .errorbars(low: low, high: high, width: 0.15)
+    .hline(at: 4.5)
+    .coord(flip)
+    .labels(x: "", y: "Effect of the course on output per hour")
+picture
+
+// # For the paper
+report(fits, labels: names).export("output/effects.typ")
+picture.export("output/answers.svg", size: [130, 62])
+let e = answers["estimate"]
+let l = answers["low"]
+let h = answers["high"]
+export(
+    {
+        wald: format(wald, digits: 2),
+        iv: format(e[3], digits: 2),
+        iv_low: format(l[3], digits: 1),
+        iv_high: format(h[3], digits: 1),
+        iv_both: format(e[4], digits: 2),
+        tenure_held: format(e[5], digits: 2),
+        strength: format(both.statistic(), digits: 0),
+    },
+    "output/answers.typ",
+)

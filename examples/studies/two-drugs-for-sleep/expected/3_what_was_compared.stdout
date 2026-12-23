@@ -1,0 +1,48 @@
+gains · 10 rows × 5 variables
+
+       patient   nothing   hyoscyamine   hyoscine   racemic
+   1         1       0.6           0.7        1.9       1.5
+   2         2         3          -1.6        0.8       1.4
+   3         3       4.7          -0.2        1.1         0
+   4         4       5.5          -1.2        0.1      -0.7
+   5         5       6.2          -0.1       -0.1       0.5
+   6         6       3.2           3.4        4.4       5.1
+   7         7       2.5           3.7        5.5       5.7
+   8         8       2.8           0.8        1.6       1.5
+   9         9       1.1             0        4.6       4.7
+  10        10       2.9             2        3.4       3.5
+compared · 5 rows × 5 variables
+
+      comparison                      hours         low       high            p
+  1   Hyoscyamine and nothing          0.75    -0.52978    2.02978     0.217598
+  2   Hyoscine and nothing             2.33    0.897678    3.76232   0.00507613
+  3   Racemic hyoscine and nothing     2.32    0.698945    3.94105     0.010199
+  4   Hyoscine and hyoscyamine         1.58    0.700114    2.45989   0.00283289
+  5   Hyoscine and racemic hyoscine    0.01   -0.422448   0.442448     0.959424
+reg · sleep ~ drug · fe: patient
+N = 40 (no singletons)
+fixed effects: patient (10)
+standard errors: classical
+
+  term                    estimate   std.error   t value   p value   95% CI
+  drug=L-hyoscyamine        0.7500      0.5188      1.45     0.160   [-0.3146, 1.8146]
+  drug=L-hyoscine           2.3300      0.5188      4.49    <0.001   [1.2654, 3.3946]
+  drug=racemic hyoscine     2.3200      0.5188      4.47    <0.001   [1.2554, 3.3846]
+
+R² within 0.529 · R² overall 0.782
+plot · hours against comparison
+
+  axis   title                          scale      limits
+  x                                     category   0.4 to 5.6
+  y      Difference in hours of sleep   linear     -0.753322 to 4.1646
+
+  breaks
+  Hyoscine and racemic hyoscine, Hyoscine and hyoscyamine, Racemic hyoscine and nothing, Hyoscine and nothing, Hyoscyamine and nothing
+  0, 1, 2, 3, 4
+
+  layer   mark        data        marks   settings
+      1   points      the frame       5   size 4, alpha 1
+      2   errorbars   the frame       5   low low, high high, interval given, width 0.15
+      3   hline       the frame       1   at 0, width 0.5, style dashed
+
+coordinates: flipped, `x` up the side and `y` along the foot

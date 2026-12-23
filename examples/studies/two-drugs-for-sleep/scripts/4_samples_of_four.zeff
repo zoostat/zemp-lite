@@ -1,0 +1,75 @@
+// 4. Samples of four. Before he had his formula, Student wrote the measurements of 3,000 men on
+//    pieces of card, shuffled them, and dealt 750 samples of four. Here it is done again.
+seed(1908)
+
+// # The cards
+let cards = import("data/cards.csv")
+cards.summary([height_in, finger_cm])
+
+// # The shuffle and the deal
+let dealt = cards
+    .add(shuffle = dist.uniform(0, 1).draw(3000))
+    .sort(shuffle)
+    .add(hand = ceil(row_number() / 4))
+let mu = cards.mean(finger_cm)
+let hands = dealt
+    .aggregate(by: hand, m = mean(finger_cm), s = sd(finger_cm))
+    .add(t = (m - mu) / (s / 2))
+hands
+
+// # What a table of the normal curve would say, and what the cards say
+// With four measurements the mean is often farther from the truth, in its own standard errors,
+// than the normal curve allows.
+let sure = hands.where(s > 0)
+let limits = [1.96, 2.5, 3.18, 5.0]
+let beyond = frame(
+    limit = limits,
+    seen = [for a in limits { sure.where(abs(t) > a).n_rows() }],
+    students = [for a in limits { 1500 * dist.t(3).cdf(a, upper: true) }],
+    normal = [for a in limits { 1500 * dist.normal(0, 1).cdf(a, upper: true) }],
+)
+beyond
+let classes = frame(middle = [for i in 0..120 { 0.1 * i - 6 }])
+    .add(
+        hands_t = 750 * 0.5 * dist.t(3).pdf(middle),
+        hands_normal = 750 * 0.5 * dist.normal(0, 1).pdf(middle),
+    )
+let counted = sure
+    .where(abs(t) < 6)
+    .add(middle = floor(2 * t) / 2 + 0.25)
+    .aggregate(by: middle, hands = n())
+let curves = classes
+    .to_long("hands_", names_to: "curve", values_to: "hands")
+    .add(curve = case { curve == "t" => "Student's curve", _ => "The normal curve" })
+let picture = counted
+    .plot(x: middle, y: hands)
+    .bars(width: 0.96, alpha: 0.35)
+    .lines(data: curves, color: curve, width: 1.4)
+    .scale(color: ["firebrick", "steelblue"])
+    .labels(
+        x: "Distance of the mean from the truth, in its own standard errors",
+        y: "Hands of four",
+        color: "",
+    )
+    .legend(position: bottom)
+picture
+
+// # For the paper
+picture.export("output/hands.svg", size: [116, 78])
+export(
+    {
+        mean_finger: format(mu, digits: 2),
+        sd_finger: format(cards.sd(finger_cm), digits: 2),
+        n_same: 750 - sure.n_rows(),
+        s_two: beyond["seen"][1],
+        e_two: format(beyond["students"][1], digits: 0),
+        g_two: format(beyond["normal"][1], digits: 0),
+        s_far: beyond["seen"][3],
+        e_far: format(beyond["students"][3], digits: 0),
+        g_far: format(beyond["normal"][3], digits: 0),
+        s_five: beyond["seen"][4],
+        e_five: format(beyond["students"][4], digits: 0),
+        wrong: format(100 * beyond["seen"][1] / sure.n_rows(), digits: 0),
+    },
+    "output/hands.typ",
+)

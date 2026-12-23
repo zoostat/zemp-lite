@@ -1,0 +1,61 @@
+survey · 1,200 rows × 9 variables
+
+  variable           type        non-missing   missing   example
+  employee           Int               1,200         0   1
+  eng1               Int               1,162        38   4
+  eng2               Int               1,165        35   3
+  eng3               Int               1,160        40   3
+  eng4               Int               1,167        33   1
+  eng5               Int               1,151        49   5
+  eng6               Int               1,153        47   4
+  recommend_before   Int (lab)         1,200         0   yes
+  recommend_after    Int (lab)         1,177        23   yes
+summary · by statement
+
+  statement   variable       N   missing    mean      sd     min     max
+  1           answer     1,162        38   3.024   1.013   1.000   5.000
+  2           answer     1,165        35   3.058   1.007   1.000   5.000
+  3           answer     1,160        40   3.051   1.011   1.000   5.000
+  4           answer     1,167        33   2.961   1.045   1.000   5.000
+  5           answer     1,151        49   3.026   0.975   1.000   5.000
+  6           answer     1,153        47   3.049   1.049   1.000   5.000
+plot · shares · people against answer
+
+  axis   title                                                      scale    limits             breaks
+  x      Answer, from 1 (strongly disagree) to 5 (strongly agree)   linear   0.305 to 5.695     1, 2, 3, 4, 5
+  y      People                                                     linear   -23.15 to 486.15   0, 100, 200, 300, 400
+
+  layer   mark   data     marks   settings
+      1   bars   shares      30   width 0.9, alpha 1
+
+panels: 6 by statement: statement = 1, statement = 2, statement = 3, statement = 4, statement = 5, statement = 6
+correlation · survey · pearson
+
+           eng1     eng2     eng3     eng4     eng5     eng6
+  eng1    1.000    0.572    0.546   -0.577    0.512    0.507
+  eng2    0.572    1.000    0.520   -0.521    0.460    0.520
+  eng3    0.546    0.520    1.000   -0.502    0.427    0.460
+  eng4   -0.577   -0.521   -0.502    1.000   -0.497   -0.507
+  eng5    0.512    0.460    0.427   -0.497    1.000    0.425
+  eng6    0.507    0.520    0.460   -0.507    0.425    1.000
+
+N per pair
+
+          eng1    eng2    eng3    eng4    eng5    eng6
+  eng1   1,162   1,129   1,123   1,129   1,114   1,118
+  eng2   1,129   1,165   1,126   1,134   1,116   1,119
+  eng3   1,123   1,126   1,160   1,127   1,116   1,117
+  eng4   1,129   1,134   1,127   1,167   1,120   1,123
+  eng5   1,114   1,116   1,116   1,120   1,151   1,108
+  eng6   1,118   1,119   1,117   1,123   1,108   1,153
+plot · row against column
+
+  axis   title   scale      limits       breaks
+  x              category   0.4 to 6.6   eng1, eng2, eng3, eng4, eng5, eng6
+  y              category   0.4 to 6.6   eng6, eng5, eng4, eng3, eng2, eng1
+
+  aesthetic   title         scale    values    shown as
+  fill        correlation   linear   -1 to 1   a ramp through #2B5C9E, #F4F4F4, #B5352B
+
+  layer   mark   data        marks   settings
+      1   tile   the frame      36   alpha 1

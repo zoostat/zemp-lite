@@ -1,0 +1,90 @@
+// 2. Student's test. What Student did with ten pairs of figures in 1908, and what the same
+//    figures give today.
+
+// # The figures
+// The extra hours of sleep against a night without a drug, as he printed them.
+let pairs = dataset(sleep)
+    .select([id, group, extra])
+    .add(group = case { group == 1 => "one", _ => "two" })
+    .to_wide(values_from: extra, id: id, names_from: group)
+    .rename(one = extra_one, two = extra_two)
+    .add(difference = two - one)
+pairs
+
+// # His way
+// He divided the mean by the standard deviation, with n below the sum of squares, and called the
+// ratio z. Today's t is z times the root of n - 1.
+let his = frame(
+    question = ["Does 1 help?", "Does 2 help?", "Is 2 better than 1?"],
+    mean = [pairs.mean(one), pairs.mean(two), pairs.mean(difference)],
+    sd = [pairs.sd(one), pairs.sd(two), pairs.sd(difference)],
+)
+    .add(z = mean / (sd * sqrt(0.9)))
+    .add(t = 3 * z)
+    .add(chance = dist.t(9).cdf(t), normal = dist.normal(0, 1).cdf(t))
+    .add(odds = chance / (1 - chance), normal_odds = normal / (1 - normal))
+his
+
+// # Today's way
+let drug_1 = pairs.t_test(one)
+let drug_2 = pairs.t_test(two)
+let paired = pairs.t_test(two, one, paired: true)
+drug_1
+drug_2
+paired
+
+// # If the pairs are forgotten
+// The same twenty figures, taken for those of twenty people.
+let apart = dataset(sleep).t_test(extra, group: group)
+apart
+
+// # Fisher's check, and two others
+// Nine of the ten did better on the second drug and one did the same. With no difference
+// between the drugs, nine that all go one way have a chance of two in 512.
+let better = pairs.where(difference > 0).n_rows()
+2 * dist.binomial(9, 0.5).cdf(0)
+let ranks = pairs.wilcoxon_test(two, one, paired: true)
+ranks
+// One patient gained 4.6 hours. Without that patient the case is clearer still.
+let nine = pairs.where(difference < 4)
+nine.t_test(two, one, paired: true)
+let shape = pairs.shapiro_test(difference)
+shape
+let gains = dataset(sleep)
+    .add(drug = case { group == 1 => "Drug 1", _ => "Drug 2" })
+    .plot(x: drug, y: extra, group: id)
+    .lines(color: "grey")
+    .points(size: 4, alpha: 0.7)
+    .hline(at: 0, style: dashed)
+    .labels(x: "", y: "Extra hours of sleep")
+gains
+
+// # For the paper
+gains.export("output/gains.svg", size: [84, 74])
+export(
+    {
+        z_1: format(his["z"][1], digits: 2),
+        z_2: format(his["z"][2], digits: 2),
+        z_3: format(his["z"][3], digits: 2),
+        c_1: format(his["chance"][1], digits: 4),
+        c_2: format(his["chance"][2], digits: 4),
+        c_3: format(his["chance"][3], digits: 4),
+        o_1: format(his["odds"][1], digits: 0),
+        o_2: format(his["odds"][2], digits: 0),
+        o_3: format(his["odds"][3], digits: 0),
+        normal_3: format(round(his["normal_odds"][3], -2), digits: 0, big_mark: ","),
+        t_3: format(paired.statistic(), digits: 2),
+        p_3: format(paired.p_values(), digits: 4),
+        d_3: format(paired.estimates()["estimate"][1], digits: 2),
+        l_3: format(paired.estimates()["ci_lower"][1], digits: 1),
+        u_3: format(paired.estimates()["ci_upper"][1], digits: 1),
+        p_apart: format(apart.p_values(), digits: 2),
+        p_signs: format(2 * dist.binomial(9, 0.5).cdf(0), digits: 4),
+        p_ranks: format(ranks.p_values(), digits: 3),
+        p_nine: format(nine.t_test(two, one, paired: true).p_values(), digits: 5),
+        d_nine: format(nine.mean(difference), digits: 1),
+        r_pairs: format(sqrt(pairs.reg(two ~ one).fit_measures().r_squared), digits: 2),
+        p_shape: format(shape.p_values(), digits: 2),
+    },
+    "output/test.typ",
+)

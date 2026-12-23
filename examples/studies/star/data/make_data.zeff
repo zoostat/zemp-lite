@@ -1,0 +1,40 @@
+// How the two tables of this folder were made. They hold a part of the published file of pupils,
+// STAR_Students.tab of the Project STAR archive (doi:10.7910/DVN/SIWH9F, CC0 1.0), 11,601 rows and
+// 379 variables, 13.1 MB. No value was changed. To make them again, put that file in this folder and
+// run this script, then move the two tables from output/ to data/. The study does not need it.
+
+let published = import("data/STAR_Students.tab", format: "tsv")
+
+// # One row for each pupil
+published
+    .select([stdntid, gender, race, birthyear, hstest])
+    .rename(pupil = stdntid, birth_year = birthyear, college_test = hstest)
+    .save("output/pupils.csv")
+
+// # One row for each pupil and grade
+// Kindergarten is written as grade 0.
+let k = published
+    .select([stdntid, gkclasstype, gkclasssize, gkschid, gktchid, gkfreelunch, gktreadss, gktmathss, gkwordskillss, gktrace, gktyears, gkthighdegree])
+    .rename(class_type = gkclasstype, class_size = gkclasssize, school = gkschid, teacher = gktchid, free_lunch = gkfreelunch, reading = gktreadss, mathematics = gktmathss, words = gkwordskillss, teacher_race = gktrace, teacher_years = gktyears, teacher_degree = gkthighdegree)
+    .add(grade = 0)
+let one = published
+    .select([stdntid, g1classtype, g1classsize, g1schid, g1tchid, g1freelunch, g1treadss, g1tmathss, g1wordskillss, g1trace, g1tyears, g1thighdegree])
+    .rename(class_type = g1classtype, class_size = g1classsize, school = g1schid, teacher = g1tchid, free_lunch = g1freelunch, reading = g1treadss, mathematics = g1tmathss, words = g1wordskillss, teacher_race = g1trace, teacher_years = g1tyears, teacher_degree = g1thighdegree)
+    .add(grade = 1)
+let two = published
+    .select([stdntid, g2classtype, g2classsize, g2schid, g2tchid, g2freelunch, g2treadss, g2tmathss, g2wordskillss, g2trace, g2tyears, g2thighdegree])
+    .rename(class_type = g2classtype, class_size = g2classsize, school = g2schid, teacher = g2tchid, free_lunch = g2freelunch, reading = g2treadss, mathematics = g2tmathss, words = g2wordskillss, teacher_race = g2trace, teacher_years = g2tyears, teacher_degree = g2thighdegree)
+    .add(grade = 2)
+let three = published
+    .select([stdntid, g3classtype, g3classsize, g3schid, g3tchid, g3freelunch, g3treadss, g3tmathss, g3wordskillss, g3trace, g3tyears, g3thighdegree])
+    .rename(class_type = g3classtype, class_size = g3classsize, school = g3schid, teacher = g3tchid, free_lunch = g3freelunch, reading = g3treadss, mathematics = g3tmathss, words = g3wordskillss, teacher_race = g3trace, teacher_years = g3tyears, teacher_degree = g3thighdegree)
+    .add(grade = 3)
+k
+    .append(one)
+    .append(two)
+    .append(three)
+    .where(!is_missing(class_type))
+    .rename(pupil = stdntid)
+    .select([pupil, grade, school, teacher, class_type, class_size, free_lunch, reading, mathematics, words, teacher_race, teacher_years, teacher_degree])
+    .sort([pupil, grade])
+    .save("output/years.csv")

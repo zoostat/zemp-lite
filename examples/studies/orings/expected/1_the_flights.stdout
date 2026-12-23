@@ -1,0 +1,58 @@
+frame · 23 rows × 6 variables
+
+       flight   temperature   pressure   joints   damaged   any_damage
+   1       14            53        200        6         2   true
+   2        9            57        200        6         1   true
+   3       23            58        200        6         1   true
+   4       10            63        200        6         1   true
+   5        1            66         50        6         0   false
+   6        5            67         50        6         0   false
+   7       13            67        200        6         0   false
+   8       15            67        200        6         0   false
+   9        4            68         50        6         0   false
+  10        3            69         50        6         0   false
+  … and 13 more rows
+reg · damaged ~ temperature
+N = 7
+standard errors: classical
+
+  term          estimate   std.error   t value   p value   95% CI
+  (intercept)     1.1946      1.7155      0.70     0.517   [-3.2153, 5.6044]
+  temperature     0.0014      0.0267      0.05     0.959   [-0.0673, 0.0702]
+
+R² 0.001 · adjusted R² -0.199
+plot · looked_at · damaged against temperature
+
+  axis   title                            scale    limits      breaks
+  x      Temperature of the joints (°F)   linear   50 to 85    50, 55, 60, 65, 70, 75, 80, 85
+  y      Joints damaged                   linear   -0.1 to 3   0, 1, 2, 3
+
+  layer   mark     data        marks   settings
+      1   points   looked_at       7   size 4, alpha 0.6
+plot · flights · damaged against temperature
+
+  axis   title                            scale    limits      breaks
+  x      Temperature of the joints (°F)   linear   50 to 85    50, 55, 60, 65, 70, 75, 80, 85
+  y      Joints damaged                   linear   -0.1 to 3   0, 1, 2, 3
+
+  layer   mark     data      marks   settings
+      1   points   flights      23   size 4, alpha 0.6
+frame · 2 rows × 4 variables
+
+      cold    flights   with_damage   coldest
+  1   false        19             3        66
+  2   true          4             4        53
+fisher_test · exact · cold × any_damage
+  H0: cold and any_damage are independent in the population      OR = 1
+  H1: cold and any_damage are associated in the population       OR ≠ 1
+
+  cold    false   true   Total
+  false      16      3      19
+  true        0      4       4
+  ────────────────────────────
+  Total      16      7      23
+
+odds ratio (conditional MLE) = Inf   95% CI [2.093, Inf)
+p = 0.004
+decision at α = 0.05: reject H0 (p = 0.004)
+exact p-value from the distribution of the first cell given the margins, 5 outcomes

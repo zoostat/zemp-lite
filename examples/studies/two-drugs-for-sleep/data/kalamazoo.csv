@@ -1,0 +1,44 @@
+patient,drug,nights,sleep
+1,none,9,0.6
+1,L-hyoscyamine,6,1.3
+1,L-hyoscine,6,2.5
+1,racemic hyoscine,6,2.1
+2,none,9,3.0
+2,L-hyoscyamine,6,1.4
+2,L-hyoscine,6,3.8
+2,racemic hyoscine,6,4.4
+3,none,8,4.7
+3,L-hyoscyamine,6,4.5
+3,L-hyoscine,6,5.8
+3,racemic hyoscine,6,4.7
+4,none,9,5.5
+4,L-hyoscyamine,3,4.3
+4,L-hyoscine,3,5.6
+4,racemic hyoscine,3,4.8
+5,none,9,6.2
+5,L-hyoscyamine,3,6.1
+5,L-hyoscine,3,6.1
+5,racemic hyoscine,3,6.7
+6,none,8,3.2
+6,L-hyoscyamine,4,6.6
+6,L-hyoscine,3,7.6
+6,racemic hyoscine,3,8.3
+7,none,8,2.5
+7,L-hyoscyamine,3,6.2
+7,L-hyoscine,3,8.0
+7,racemic hyoscine,3,8.2
+8,none,7,2.8
+8,L-hyoscyamine,6,3.6
+8,L-hyoscine,6,4.4
+8,racemic hyoscine,5,4.3
+9,none,8,1.1
+9,L-hyoscyamine,5,1.1
+9,L-hyoscine,6,5.7
+9,racemic hyoscine,5,5.8
+10,none,9,2.9
+10,L-hyoscyamine,5,4.9
+10,L-hyoscine,5,6.3
+10,racemic hyoscine,6,6.4
+11,L-hyoscyamine,2,6.3
+11,L-hyoscine,2,6.8
+11,racemic hyoscine,2,7.3

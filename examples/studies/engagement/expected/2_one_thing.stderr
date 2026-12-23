@@ -1,0 +1,6 @@
+note: 214 rows with NA in eng1, eng2, eng3, eng4, eng5 or eng6 dropped (line 8)
+warning[W0213]: `eng4` runs against the rest of the scale: its correlation with the sum of the other items is negative (line 8)
+  = help: an item worded the other way round is named in `reverse:`, as `reverse: [eng4]`; the items are left as they are here
+note: 214 rows with NA in eng1, eng2, eng3, eng4, eng5 or eng6 dropped (line 10)
+note: 214 rows with NA in eng1, eng2, eng3, eng4, eng5 or eng6 dropped (line 17)
+note: 41 passes until done (line 41)

@@ -1,0 +1,10 @@
+note: data/pupils.csv read as CSV: 11,601 rows × 5 variables, types guessed; CSV carries no labels, value labels or categories (line 5)
+note: data/years.csv read as CSV: 26,796 rows × 13 variables, types guessed; CSV carries no labels, value labels or categories (line 6)
+note: to_long: 2 columns of `score_` into 53,592 rows as `test` and `score` (line 7)
+note: 4,720 rows with NA in score dropped (line 7)
+note: merge: 48,872 rows matched; 0 left rows unmatched; 0 right rows unmatched (line 17)
+note: merge: 24,693 rows matched; 2,103 left rows unmatched; 0 right rows unmatched (line 26)
+note: merge: 24,693 rows matched; 0 left rows unmatched; 812 right rows unmatched (line 26)
+note: merge: 24,693 rows matched; 0 left rows unmatched; 812 right rows unmatched (line 26)
+note: no adjustment set among observed variables: home is latent and confounds class_size -> score (line 53)
+  = help: consider an instrument for class_size, or a front-door variable
