@@ -5,10 +5,10 @@
 // and gives the statement that keeps them; and the menu of frames holds every script's latest
 // run, grouped by script with its time, an edited script's hatched.
 //
-// The project is the Scratch project a visitor opens: `main.zeff` makes `wages` of 15,571 rows
+// The project is the tests' own, with the scripts a first visitor meets: `main.zeff` makes `wages` of 15,571 rows
 // and 13 variables, and `plots.zeff` a `wages` of its own, of 18,201 rows and 12.
 import type { Locator, Page } from "@playwright/test";
-import { countAsked, editor, expect, scriptText, test } from "./support";
+import { countAsked, editor, expect, scriptText, test, ownProject } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 type Press = (target: Locator) => Promise<void>;
@@ -20,7 +20,7 @@ const BEGINS = {
 
 async function scratch(page: Page, press: Press): Promise<void> {
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
 }
 

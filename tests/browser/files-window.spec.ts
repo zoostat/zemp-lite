@@ -3,7 +3,16 @@
 // found by a part of its name and opened by the keys alone; the tree and the latest first;
 // the list beside Files; what is made and added; the top bar in every place; 1,024 by 768.
 import type { Locator, Page } from "@playwright/test";
-import { closeFiles, expect, filesWindow, openFiles, scriptText, test, write } from "./support";
+import {
+  closeFiles,
+  expect,
+  filesWindow,
+  openFiles,
+  scriptText,
+  test,
+  write,
+  ownProject,
+} from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 type Press = (target: Locator) => Promise<void>;
@@ -23,7 +32,7 @@ const shownFile = (page: Page) => top(page).locator(".file");
 
 async function scratch(page: Page, press: Press): Promise<void> {
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
 }
 
@@ -37,7 +46,7 @@ test("the top bar holds Projects ▾, the project's name, the file with saved, t
     await press(places(page).getByRole("button", { name: place, exact: true }));
     await expect(controls, place).toHaveText([
       "Projects ▾",
-      "Scratch",
+      "Sandbox",
       "Search or run a command",
       "Dark",
     ]);
@@ -67,12 +76,12 @@ test("the window opens by the project's name, from Files of Projects ▾ and fro
   const window = filesWindow(page);
 
   // The project's name, a button of the top bar that says what it opens, and its keys.
-  await expect(name(page)).toHaveText("Scratch");
-  await expect(name(page)).toHaveAttribute("title", /^All the files of Scratch \((⌘O|Ctrl O)\)$/);
+  await expect(name(page)).toHaveText("Sandbox");
+  await expect(name(page)).toHaveAttribute("title", /^All the files of Sandbox \((⌘O|Ctrl O)\)$/);
   await press(name(page));
   await expect(window).toBeVisible();
-  await expect(window).toHaveAccessibleName("All the files of Scratch");
-  await expect(window.getByRole("heading", { name: "Scratch" })).toBeVisible();
+  await expect(window).toHaveAccessibleName("All the files of Sandbox");
+  await expect(window.getByRole("heading", { name: "Sandbox" })).toBeVisible();
   // The cursor is in the field, and Escape closes the window.
   await expect(find(page)).toBeFocused();
   // Every control of the window is a stop of the Tab key, and has a name a screen reader says.
@@ -286,7 +295,7 @@ test("the window lists the files as a tree or the latest first, each with its si
   // The way chosen is kept with the project: it is there when the project is opened again.
   // (After a reload too, in a browser that keeps projects: `kept.spec.ts`.)
   await press(places(page).getByRole("button", { name: "All projects" }));
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
   await press(name(page));
   await expect(tree).toHaveAttribute("aria-pressed", "true");
@@ -306,6 +315,7 @@ test("Projects ▾ opens with Files, whose list is the project's tree: a folder 
     "Add files",
     "All projects",
     "Export project",
+    "Rename project",
     "Report a problem",
   ]);
   const item = list(page).getByRole("menuitem", { name: "Files", exact: true });

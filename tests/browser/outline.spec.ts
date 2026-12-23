@@ -2,7 +2,16 @@
 // read from the comments `// # Title` and `// ## Title`, each going to its line, the one the
 // cursor is in marked, and each run with what its statements need.
 import type { Page } from "@playwright/test";
-import { cursorTo, editor, expect, scriptText, test, write, openFiles } from "./support";
+import {
+  cursorTo,
+  editor,
+  expect,
+  scriptText,
+  test,
+  write,
+  openFiles,
+  ownProject,
+} from "./support";
 
 // The Outline button is off as Zemp Lite starts (release 0.4.1, step 15; open decision #403,
 // point 8). These tests press it, as a reader who has switched it on in Settings → Bars.
@@ -12,7 +21,7 @@ const READY = "engine Zeff 0.10.0 ready";
 
 async function scratch(page: Page, press: (target: ReturnType<Page["locator"]>) => Promise<void>) {
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
   await expect.poll(() => scriptText(page)).toMatch(/^\/\/ Returns to schooling/);
 }

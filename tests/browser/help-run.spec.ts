@@ -7,7 +7,7 @@
 // **Copy to script** and **Try in the console** are gone, and the tests of them with them
 // (each named in `docs/decisions.md`, 23 December 2026, step 10).
 import type { Locator, Page } from "@playwright/test";
-import { countAsked, expect, printed, test, useExample } from "./support";
+import { countAsked, expect, printed, test, useExample, ownProject } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 const shown = (page: Page) => page.getByTestId("help-page");
@@ -211,7 +211,7 @@ test("the reader's script and its results are untouched by the examples, which h
   const asked = await countAsked(page);
   await page.setViewportSize({ width: 1280, height: 3200 });
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
   await useExample(page);
   await press(page.getByRole("button", { name: "Run", exact: true }));

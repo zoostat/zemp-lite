@@ -5,7 +5,7 @@
 // machine, WebKit's page gave it one empty line too many. The editor now takes such text from
 // the browser's word at once, so that the script is the same however late the page is read.
 import type { Locator, Page } from "@playwright/test";
-import { editor, expect, scriptText, test, write } from "./support";
+import { editor, expect, scriptText, test, write, ownProject } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 type Press = (target: Locator) => Promise<void>;
@@ -14,12 +14,12 @@ type Press = (target: Locator) => Promise<void>;
 const LIST = "let xs = [\n    1,\n    2,\n]";
 
 /**
- * The Scratch project with `LIST` for its script, the cursor at its end: the last line then
+ * The tests' own project with `LIST` for its script, the cursor at its end: the last line then
  * carries the key that runs its statement, which is no text of the script.
  */
 async function listed(page: Page, press: Press): Promise<void> {
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
   await write(page, LIST);
   await expect.poll(() => scriptText(page)).toBe(LIST);

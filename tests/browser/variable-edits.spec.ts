@@ -5,17 +5,26 @@
 // statement that made the frame, as an ordinary edit undone by ⌘Z; and nothing changes until
 // the script runs.
 //
-// The project is the Scratch project a visitor opens: `main.zeff` makes `wages` by the
+// The project is the tests' own, with the scripts a first visitor meets: `main.zeff` makes `wages` by the
 // statement of lines 5 to 7, and reads it from line 10 on.
 import type { Locator, Page } from "@playwright/test";
-import { editor, expect, scriptText, test, wholeScript, write, frameShown } from "./support";
+import {
+  editor,
+  expect,
+  scriptText,
+  test,
+  wholeScript,
+  write,
+  frameShown,
+  ownProject,
+} from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 type Press = (target: Locator) => Promise<void>;
 
 async function scratch(page: Page, press: Press): Promise<void> {
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
 }
 

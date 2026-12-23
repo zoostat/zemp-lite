@@ -18,6 +18,7 @@ import {
   smallestText,
   test,
   write,
+  ownProject,
 } from "./support";
 
 // The Outline button is off as Zemp Lite starts (release 0.4.1, step 15; open decision #403,
@@ -99,7 +100,7 @@ const bar = (page: Page, place: string) =>
 async function scratch(page: Page, press: Press): Promise<void> {
   await page.setViewportSize(DESK);
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
 }
 

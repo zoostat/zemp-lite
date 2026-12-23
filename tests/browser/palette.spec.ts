@@ -11,6 +11,7 @@ import {
   useExample,
   write,
   filesWindow,
+  ownProject,
 } from "./support";
 
 // The Outline button is off as Zemp Lite starts (release 0.4.1, step 15; open decision #403,
@@ -19,10 +20,26 @@ test.use({ outlineButtons: true });
 
 const READY = "engine Zeff 0.10.0 ready";
 
-async function scratch(page: Page, press: (target: ReturnType<Page["locator"]>) => Promise<void>) {
+/**
+ * The Scratch project itself, by its button: for the one test here that holds what ⌘K offers
+ * in it, which is less than in a project of the reader's own. (The Scratch project leaves at
+ * release 0.4.1, step 20b.)
+ */
+async function scratchItself(
+  page: Page,
+  press: (target: ReturnType<Page["locator"]>) => Promise<void>,
+) {
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto("/");
   await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await expect(page.getByRole("status")).toHaveText(READY);
+  await useExample(page);
+}
+
+async function scratch(page: Page, press: (target: ReturnType<Page["locator"]>) => Promise<void>) {
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("/");
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
   await useExample(page);
 }
@@ -118,7 +135,7 @@ test("each command does what it says", async ({ page, press }) => {
 
   // A file is opened from the palette, as it is from the window of the project's files.
   await command(page, "open file zeff.toml");
-  await expect.poll(() => scriptText(page)).toMatch(/^\[project\]\nname = "Scratch"/);
+  await expect.poll(() => scriptText(page)).toMatch(/^\[project\]\nname = "Sandbox"/);
   await command(page, "open file main.zeff");
   await expect.poll(() => scriptText(page)).toBe("print(6 * 7)\n");
 
@@ -336,7 +353,7 @@ test("what release 0.2.2 added is reached from the keyboard: every menu, naming 
   page,
   press,
 }) => {
-  await scratch(page, press);
+  await scratchItself(page, press);
   const reached = async (...among: string[]) => {
     const controls = await controlsOf(page);
     expect(controls.filter((one) => !one.stops && !one.item && !one.runTo)).toEqual([]);

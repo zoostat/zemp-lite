@@ -4,7 +4,7 @@
 // ⌘-click choose several rows, which are moved together, all or none, and deleted together
 // after one question that counts them.
 import type { Locator, Page } from "@playwright/test";
-import { expect, filesWindow, openFiles, test } from "./support";
+import { expect, filesWindow, openFiles, test, ownProject } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 type Press = (target: Locator) => Promise<void>;
@@ -18,7 +18,7 @@ const mac = process.platform === "darwin";
 
 async function scratch(page: Page, press: Press): Promise<void> {
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
 }
 

@@ -6,7 +6,7 @@
 // size and Run at the end of a row of its own until release 0.4.1, step 14 (open decision
 // #403, points 5 and 6): it has no such row now, no Run, and the size in **View ▾**.
 import type { Locator, Page } from "@playwright/test";
-import { beginPaper, expect, paperBar, paperMenu, test } from "./support";
+import { beginPaper, expect, paperBar, paperMenu, test, ownProject, OWN } from "./support";
 
 // The Outline button is off as Zemp Lite starts (release 0.4.1, step 15; open decision #403,
 // point 8). These tests press it, as a reader who has switched it on in Settings → Bars.
@@ -17,7 +17,7 @@ type Press = (target: Locator) => Promise<void>;
 
 async function scratch(page: Page, press: Press): Promise<void> {
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
 }
 
@@ -44,7 +44,7 @@ test("the top bar is the same in every place, and Check and Run stand only in Sc
 }) => {
   await scratch(page, press);
   // (The project's name is a button from release 0.4.1, step 6: it opens all its files.)
-  const bar = ["Projects ▾", "Scratch", "Commands", "Dark theme"];
+  const bar = ["Projects ▾", OWN, "Commands", "Dark theme"];
   // Script: the two panes' words; then Fold all, Unfold all, the export, the size, Check, Run.
   expect(await controls(top(page))).toEqual(bar);
   expect(await controls(row(page, "Script"))).toEqual([

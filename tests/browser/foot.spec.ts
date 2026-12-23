@@ -6,14 +6,14 @@
 // at an error), and the light that repeated it in a colour left at release 0.4.1, step 4.
 // The word "done" has left it, and nothing is said twice.
 import type { Locator, Page } from "@playwright/test";
-import { expect, faintText, smallestText, test, useExample, write } from "./support";
+import { expect, faintText, smallestText, test, useExample, write, ownProject } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 type Press = (target: Locator) => Promise<void>;
 
 async function scratch(page: Page, press: Press): Promise<void> {
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
 }
 

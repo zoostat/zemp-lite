@@ -13,6 +13,7 @@ import {
   scriptText,
   test,
   write,
+  ownProject,
 } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
@@ -57,11 +58,11 @@ const PAPER = [
   "",
 ].join("\n");
 
-/** The Scratch project with the script of the test in place of its first, not run. */
+/** The tests' own project with the script of the test in place of its first, not run. */
 async function opened(page: Page, press: Press, terms = "educ"): Promise<void> {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
   await write(page, script(terms));
   await expect(page.getByText("saving")).toHaveCount(0);

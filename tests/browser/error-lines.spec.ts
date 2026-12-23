@@ -6,7 +6,7 @@
 // edited fades, its dot and link step aside, and it is checked again when typing pauses. The
 // run key is not shown on a red line.
 import type { Locator, Page } from "@playwright/test";
-import { cursorTo, editor, expect, scriptText, test, write } from "./support";
+import { cursorTo, editor, expect, scriptText, test, write, ownProject } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 type Press = (target: Locator) => Promise<void>;
@@ -25,7 +25,7 @@ const foot = (page: Page) => page.getByTestId("foot-run");
 
 async function scratch(page: Page, press: Press): Promise<void> {
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
 }
 

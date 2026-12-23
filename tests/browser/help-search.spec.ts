@@ -6,13 +6,13 @@
 // and `/` puts the cursor in the field, opening the pane where it is closed. Nothing found is
 // a sentence and the nearest names. No request leaves the page.
 import type { Locator, Page } from "@playwright/test";
-import { expect, faintText, smallestText, test, useExample } from "./support";
+import { expect, faintText, smallestText, test, useExample, ownProject } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 
 async function scratch(page: Page, press: (target: Locator) => Promise<void>) {
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
   await useExample(page);
   await press(
@@ -126,7 +126,7 @@ test("typed before the engine has given its index, the list waits for it and nev
   press,
 }) => {
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
   // Whether the sentence of nothing found was ever on the page, from before Help is opened.
   await page.evaluate(() => {

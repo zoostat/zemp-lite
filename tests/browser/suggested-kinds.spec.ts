@@ -8,7 +8,16 @@
 // The frame is the mockup's: the wages panel that ships with Zeff, saved as a CSV and read
 // back, 18,412 rows and 11 variables with nothing but their names and values.
 import type { Locator, Page } from "@playwright/test";
-import { editor, expect, scriptText, test, wholeScript, write, frameShown } from "./support";
+import {
+  editor,
+  expect,
+  scriptText,
+  test,
+  wholeScript,
+  write,
+  frameShown,
+  ownProject,
+} from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 type Press = (target: Locator) => Promise<void>;
@@ -20,7 +29,7 @@ const PLAIN = [
 
 async function scratch(page: Page, press: Press): Promise<void> {
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
 }
 

@@ -15,6 +15,7 @@ import {
   paperChoose,
   paperMenu,
   test,
+  ownProject,
 } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
@@ -47,11 +48,11 @@ const LIST = JSON.parse(readFileSync("paper/templates/article.json", "utf8")) as
   settings: { name: string; first: string[]; written?: boolean }[];
 };
 
-/** The Scratch project, and a new paper of this name open in Paper and set. */
+/** The tests' own project, and a new paper of this name open in Paper and set. */
 async function made(page: Page, press: Press, name: string): Promise<void> {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
   await press(places(page).getByRole("button", { name: "Paper" }));
   await beginPaper(page, press);

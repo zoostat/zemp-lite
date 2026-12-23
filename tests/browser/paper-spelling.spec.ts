@@ -5,9 +5,18 @@
 // fetched when Spelling first wants it, never before. Which words are text is held in
 // `paper/tests/spelling.rs`, and how a word is judged in `paper/js/spelling.test.mjs`.
 import type { Locator, Page } from "@playwright/test";
-import { expect, paperChoose, paperMenu, paperSays, paperTicked, test } from "./support";
+import {
+  expect,
+  paperChoose,
+  paperMenu,
+  paperSays,
+  paperTicked,
+  test,
+  ownPaper,
+  ownProject,
+} from "./support";
 
-// The Scratch project is given its sample paper.
+// The tests' own project is brought with the sample paper in it.
 test.use({ samplePaper: true });
 
 const READY = "engine Zeff 0.10.0 ready";
@@ -22,13 +31,13 @@ const marks = (page: Page) => source(page).locator(".cm-zemp-misspelt");
 /** The words underlined, in the order of the text. */
 const underlined = (page: Page) => marks(page).allTextContents();
 
-/** The Scratch project, in Paper with its sample paper set. */
+/** The tests' own project, in Paper with the sample paper set. */
 async function sample(page: Page, press: Press): Promise<void> {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
-  await press(places(page).getByRole("button", { name: "Paper" }));
+  await ownPaper(page, press);
   await expect(paperMenu(page, "Paper")).toHaveAttribute("data-paper", "paper/paper.typ");
   await expect(page.getByTestId("paper-typst")).toHaveText(SET, { timeout: 60_000 });
 }
@@ -254,7 +263,7 @@ test("Spelling is kept with the settings, and Settings has the same switch", asy
   const scratchRow = page.getByRole("button", { name: /^Scratch project/ });
   const status = page.getByRole("status").filter({ hasText: READY });
   await expect(scratchRow.or(status).first()).toBeVisible();
-  if (await scratchRow.isVisible()) await press(scratchRow);
+  if (await scratchRow.isVisible()) await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
   expect(await kept()).toBe("underlined");
   await press(places(page).getByRole("button", { name: "Settings" }));
@@ -267,7 +276,7 @@ test("Settings names the word lists under About, and shows the notice they carry
 }) => {
   const asked = listsAsked(page);
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
   await press(places(page).getByRole("button", { name: "Settings" }));
   const row = page.locator('[data-setting="word-lists"]');

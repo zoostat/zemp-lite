@@ -5,7 +5,17 @@
 import type { Locator, Page } from "@playwright/test";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { countRuns, expect, openFiles, paperChoose, paperMenu, test, write } from "./support";
+import {
+  countRuns,
+  expect,
+  openFiles,
+  ownPaper,
+  ownProject,
+  paperChoose,
+  paperMenu,
+  test,
+  write,
+} from "./support";
 
 // The Outline button is off as Zemp Lite starts (release 0.4.1, step 15; open decision #403,
 // point 8). These tests press it, as a reader who has switched it on in Settings → Bars.
@@ -34,11 +44,24 @@ async function run(page: Page, press: Press): Promise<void> {
   else await page.keyboard.press("ControlOrMeta+Shift+Enter");
 }
 
+/**
+ * The Scratch project itself, by its button: for the two tests of the giving of the sample,
+ * which is the Scratch project's alone. (It leaves at release 0.4.1, step 20b.)
+ */
 async function scratch(page: Page, press: Press): Promise<void> {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/");
   await press(page.getByRole("button", { name: /^Scratch project/ }));
   await expect(page.getByRole("status")).toHaveText(READY);
+}
+
+/** The tests' own project with the sample paper's files in it, and that paper open in Paper. */
+async function sample(page: Page, press: Press): Promise<void> {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/");
+  await ownProject(page, press);
+  await expect(page.getByRole("status")).toHaveText(READY);
+  await ownPaper(page, press);
 }
 
 /** The first page's picture, once the browser has drawn it: its address. */
@@ -152,8 +175,7 @@ test("Run in the sample paper runs its script and makes the same page again; the
 }) => {
   test.slow();
   const runs = await countRuns(page);
-  await scratch(page, press);
-  await press(places(page).getByRole("button", { name: "Paper" }));
+  await sample(page, press);
   await expect(foot(page)).toHaveText(SET, { timeout: 60_000 });
   const given = await drawn(page);
   // Run: the one script the paper's files come from is run, and writes what was given, to
@@ -220,8 +242,7 @@ test("Export PDF saves the sample paper as Typst sets it: the kept bytes, in eve
   press,
 }) => {
   test.slow();
-  await scratch(page, press);
-  await press(places(page).getByRole("button", { name: "Paper" }));
+  await sample(page, press);
   await expect(paperMenu(page, "Paper")).toHaveAttribute("data-paper", "paper/paper.typ");
   const saved = async (ask: () => Promise<void>) => {
     const [download] = await Promise.all([page.waitForEvent("download"), ask()]);

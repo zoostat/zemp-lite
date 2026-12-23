@@ -12,6 +12,7 @@ import {
   useExample,
   openFiles,
   closeFiles,
+  ownProject,
 } from "./support";
 
 // The Outline button is off as Zemp Lite starts (release 0.4.1, step 15; open decision #403,
@@ -22,9 +23,21 @@ const READY = "engine Zeff 0.10.0 ready";
 
 type Press = (target: ReturnType<Page["locator"]>) => Promise<void>;
 
-async function scratch(page: Page, press: Press) {
+/**
+ * The Scratch project itself, by its button: for the one test here that holds the question
+ * its **Reset** asks. (The Scratch project leaves at release 0.4.1, step 20b, and the end of
+ * that test with it.)
+ */
+async function scratchItself(page: Page, press: Press) {
   await page.goto("/");
   await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await expect(page.getByRole("status")).toHaveText(READY);
+  await useExample(page);
+}
+
+async function scratch(page: Page, press: Press) {
+  await page.goto("/");
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
   await useExample(page);
 }
@@ -43,7 +56,7 @@ test("the top bar carries its controls in order, the same in every place; Run, i
   await scratch(page, press);
   const top = page.locator("header.top");
   await expect(top).toContainText("Projects ▾");
-  await expect(top.getByRole("heading", { level: 1 })).toHaveText("Scratch");
+  await expect(top.getByRole("heading", { level: 1 })).toHaveText("Sandbox");
   await expect(top).toContainText("/ main.zeff · saved");
   const names = await top
     .getByRole("button")
@@ -56,7 +69,7 @@ test("the top bar carries its controls in order, the same in every place; Run, i
   // menu. From release 0.3.2 (open decision #263) the code's size, Check and Run are not in
   // it either: the mark, Projects ▾, the project and its file, the field of commands, Dark.
   // (And from release 0.4.1, step 6, the project's name is a button: it opens all its files.)
-  expect(names).toEqual(["Projects ▾", "Scratch", "Commands"]);
+  expect(names).toEqual(["Projects ▾", "Sandbox", "Commands"]);
   expect((await top.boundingBox())!.height).toBe(38);
   await expect(top.getByRole("switch", { name: "Dark" })).toBeVisible();
   const row = page.getByRole("toolbar", { name: "Script: its panes and its controls" });
@@ -132,7 +145,7 @@ test("a file opened from the window of the files or from ⌘K is shown in the Sc
   const toml = tree.getByRole("button", { name: /^zeff\.toml/ });
   await expect(main).toHaveAttribute("data-on", "");
   await press(toml);
-  await expect.poll(() => scriptText(page)).toMatch(/^\[project\]\nname = "Scratch"/);
+  await expect.poll(() => scriptText(page)).toMatch(/^\[project\]\nname = "Sandbox"/);
   await expect(top).toContainText("/ zeff.toml · saved");
   await project(page, press);
   await expect(toml).toHaveAttribute("data-on", "");
@@ -259,7 +272,7 @@ for (const theme of ["light", "dark"] as const) {
     press,
   }) => {
     await page.emulateMedia({ colorScheme: theme });
-    await scratch(page, press);
+    await scratchItself(page, press);
     await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
     const tree = await project(page, press);
     const sound = async (within: ReturnType<Page["locator"]>) => {
@@ -337,7 +350,7 @@ test("a project is closed and another opened, each with an engine of its own", a
     // Closing a project ends its worker; the next project starts a new one.
     await press(page.getByRole("button", { name: "All projects" }));
     await expect(page.getByText("No project open")).toBeVisible();
-    await press(page.getByRole("button", { name: /^Scratch project/ }));
+    await ownProject(page, press);
     await expect(page.getByRole("status")).toHaveText(READY);
   }
   await press(page.getByRole("button", { name: "Run", exact: true }));

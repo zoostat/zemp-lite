@@ -27,6 +27,7 @@ import {
   test,
   useExample,
   wholeScript,
+  ownProject,
 } from "./support";
 import {
   anotherBuild,
@@ -175,9 +176,9 @@ async function start(page: Page, press: Press, address: string): Promise<void> {
   await expect(page.getByRole("button", { name: /^Scratch project/ })).toBeVisible();
 }
 
-/** Open the Scratch project, put the tests' example in it and run it: its results are printed. */
+/** Open the tests' own project, put the tests' example in it and run it: its results are printed. */
 async function runsScratch(page: Page, press: Press): Promise<void> {
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
   await useExample(page);
   await press(page.getByRole("button", { name: "Run", exact: true }));
@@ -273,7 +274,7 @@ test("a first visit: the release is kept whole, each file with the digest the bu
   await expect(page.getByTestId("no-network")).toHaveCount(0);
   await expect(page.getByTestId("newer-version")).toHaveCount(0);
   // Settings, This browser: the app itself is kept, with its size.
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
   const said = await settingsSay(page, press);
   await expect(said).toHaveAttribute("data-kept", "kept");
@@ -282,7 +283,7 @@ test("a first visit: the release is kept whole, each file with the digest the bu
   );
 });
 
-test("a second visit with the network cut: the app opens, isolated, the Scratch project runs, Help is read, and the foot says there is no network", async ({
+test("a second visit with the network cut: the app opens, isolated, the tests' own project runs, Help is read, and the foot says there is no network", async ({
   page,
   context,
   press,
@@ -531,7 +532,7 @@ test("a paper's files are kept as they are first fetched, each by its digest, an
   const set = page.getByTestId("paper-typst");
   /** Go to Paper and make a paper of this name: its page is set by Typst. */
   const paper = async (name: string) => {
-    await press(page.getByRole("button", { name: /^Scratch project/ }));
+    await ownProject(page, press);
     await expect(page.getByRole("status")).toHaveText(READY);
     await press(places.getByRole("button", { name: "Paper" }));
     await beginPaper(page, press);
@@ -722,7 +723,7 @@ test("the host's own counting line, set in a page as it is sent, does not stop t
     expect(pages[address], address).toBe(made.replace("</body>", `${COUNTING_LINE}</body>`));
   }
   const said = async () => {
-    await press(page.getByRole("button", { name: /^Scratch project/ }));
+    await ownProject(page, press);
     await expect(page.getByRole("status")).toHaveText(READY);
     return settingsSay(page, press);
   };
@@ -773,11 +774,11 @@ test.describe("a file the host does not have, in a browser saving data, where a 
   const thePage = (page: Page) => page.getByRole("region", { name: "The page" });
   const places = (page: Page) => page.getByRole("navigation", { name: "Places" });
 
-  /** Open the Scratch project, where it is not open, go to Paper and make a paper of this name. */
+  /** Open the tests' own project, where none is open, go to Paper and make a paper of this name. */
   async function newPaper(page: Page, press: Press, name: string): Promise<void> {
     const scratch = page.getByRole("button", { name: /^Scratch project/ });
     await expect(scratch.or(places(page))).toBeVisible();
-    if (await scratch.isVisible()) await press(scratch);
+    if (await scratch.isVisible()) await ownProject(page, press);
     await expect(page.getByRole("status")).toHaveText(READY);
     await press(places(page).getByRole("button", { name: "Paper" }));
     await beginPaper(page, press);
@@ -816,7 +817,7 @@ test.describe("a file the host does not have, in a browser saving data, where a 
       return;
     }
     const scratch = page.getByRole("button", { name: /^Scratch project/ });
-    if (await scratch.isVisible()) await press(scratch);
+    if (await scratch.isVisible()) await ownProject(page, press);
     await expect(page.getByRole("status")).toHaveText(READY);
     await press(places(page).getByRole("button", { name: "Paper" }));
     // The place opens the paper it had open, once it has read what the project keeps of the

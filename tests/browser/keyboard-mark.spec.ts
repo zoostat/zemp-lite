@@ -6,7 +6,7 @@
 // while the keyboard is on it, where it was not before: the mark is looked for in what the
 // screen shows, so that a mark cut off by its pane, or drawn in no colour, does not pass.
 import type { Locator, Page } from "@playwright/test";
-import { expect, frameShown, test, useExample } from "./support";
+import { expect, frameShown, test, useExample, ownProject } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 
@@ -85,7 +85,7 @@ async function marked(page: Page, target: Locator, from: Locator, tab: string, w
 
 async function scratch(page: Page, press: Press): Promise<void> {
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
   await useExample(page);
 }

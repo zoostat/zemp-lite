@@ -4,7 +4,7 @@
 // its pin in Columns ▾, and from ⌘K; frozen columns gather at the left in the frame's order,
 // take at most half the grid's width, and are kept for each frame of the project.
 import type { Locator, Page } from "@playwright/test";
-import { expect, frameShown, test, write } from "./support";
+import { expect, frameShown, test, write, ownProject } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 type Press = (target: Locator) => Promise<void>;
@@ -16,7 +16,7 @@ let staff = dataset(staff)
 
 async function ran(page: Page, press: Press): Promise<void> {
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
   await write(page, SCRIPT);
   await press(page.getByRole("button", { name: "Run", exact: true }));
@@ -215,7 +215,7 @@ test("the choice is kept for each frame of the project, across a reload and by S
   // The app opened again: the project has the view it had, and the frames come with a run.
   await expect(page.getByText("saving")).toHaveCount(0);
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
   await press(page.getByRole("button", { name: "Run", exact: true }));
   await expect(page.getByRole("status")).toHaveText("done");

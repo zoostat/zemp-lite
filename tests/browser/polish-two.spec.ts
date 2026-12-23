@@ -6,14 +6,14 @@
 // the pointer rests on it or the keyboard is on it.
 import { readFileSync } from "node:fs";
 import type { Locator, Page } from "@playwright/test";
-import { expect, faintText, smallestText, test, write } from "./support";
+import { expect, faintText, smallestText, test, write, ownPaper, ownProject } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 type Press = (target: Locator) => Promise<void>;
 
 async function scratch(page: Page, press: Press): Promise<void> {
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
 }
 
@@ -148,7 +148,7 @@ test.describe("with the sample paper", () => {
   }) => {
     test.slow();
     await scratch(page, press);
-    await press(places(page).getByRole("button", { name: "Paper" }));
+    await ownPaper(page, press);
     const sheet = page.getByTestId("paper-page").first();
     await expect(sheet).toBeVisible({ timeout: 90_000 });
     const shadow = () => sheet.evaluate((one) => getComputedStyle(one).boxShadow);
@@ -206,7 +206,7 @@ test.describe("with the sample paper", () => {
     // In the app: a run from Paper, by its keys (the place has no Run button from release
     // 0.4.1, step 14), writes the same figure again, and the page has it.
     await scratch(page, press);
-    await press(places(page).getByRole("button", { name: "Paper" }));
+    await ownPaper(page, press);
     await expect(page.getByTestId("paper-page").first()).toBeVisible({ timeout: 90_000 });
     await page.keyboard.press("ControlOrMeta+Shift+Enter");
     await expect(page.getByTestId("foot-run")).toHaveText(

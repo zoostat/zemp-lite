@@ -2,7 +2,7 @@
 // each pane, above that pane, which opens and closes it; the left pane, the place in the
 // middle and the right pane. Whether the panes are kept after a reload is held in `kept.spec`.
 import type { Page } from "@playwright/test";
-import { editor, expect, scriptText, test, openFiles } from "./support";
+import { editor, expect, scriptText, test, openFiles, ownProject } from "./support";
 
 // The Outline button is off as Zemp Lite starts (release 0.4.1, step 15; open decision #403,
 // point 8). These tests press it, as a reader who has switched it on in Settings → Bars.
@@ -12,7 +12,7 @@ const READY = "engine Zeff 0.10.0 ready";
 
 async function scratch(page: Page, press: (target: ReturnType<Page["locator"]>) => Promise<void>) {
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
 }
 
@@ -195,7 +195,7 @@ test("a note stands inside the page, in the 300 pixels at the right of its state
       // A note with the arrow to its place beside it shares its 300 pixels with the arrow
       // (release 0.3.1, step 6c): what is measured is the two together.
       // On a line with a warning, **Show warning** stands in the note's place, in the same
-      // pixels (release 0.4, step 13): the Scratch project's summary warns of rows skipped.
+      // pixels (release 0.4, step 13): the tests' own project's summary warns of rows skipped.
       const notes = [...document.querySelectorAll('[data-testid="note"]')].map((note) => {
         const whole =
           note.closest(".cm-line")?.querySelector(".cm-zemp-error-link") ??

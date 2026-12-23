@@ -8,7 +8,7 @@
 // the result fits, puts the statement near the top when the result is taller than the place,
 // and does not move when the result is in view; **Run** of the whole script does not move it.
 import type { Locator, Page } from "@playwright/test";
-import { editor, expect, scriptText, test, write } from "./support";
+import { editor, expect, scriptText, test, write, ownProject } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 type Press = (target: Locator) => Promise<void>;
@@ -29,7 +29,7 @@ const SCRIPT = [
 
 async function scratch(page: Page, press: Press): Promise<void> {
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
 }
 

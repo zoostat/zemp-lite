@@ -5,7 +5,7 @@
 // is kept in tests/scripts/repl/.
 import { readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
-import { editor, expect, scriptText, test, write, useExample } from "./support";
+import { editor, expect, scriptText, test, write, useExample, ownProject } from "./support";
 
 const file = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
 
@@ -13,7 +13,7 @@ const READY = "engine Zeff 0.10.0 ready";
 
 async function scratch(page: Page, press: (target: ReturnType<Page["locator"]>) => Promise<void>) {
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
   await useExample(page);
 }

@@ -15,6 +15,8 @@ import {
   smallestText,
   test,
   useExample,
+  ownProject,
+  OWN,
 } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
@@ -32,7 +34,7 @@ const digest = (bytes: Buffer) => createHash("sha256").update(bytes).digest("hex
 async function opened(page: Page, press: Press): Promise<void> {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
   await useExample(page);
 }
@@ -169,7 +171,7 @@ test("the HTML page, opened, shows the script's lines, each result under its lin
   await reader.setContent(html.bytes.toString("utf8"), { waitUntil: "load" });
   await expect(reader.getByRole("heading", { level: 1 })).toHaveText("scripts/main.zeff");
   await expect(reader.locator(".about")).toHaveText(
-    "Project Scratch · Zeff 0.10.0 · 9 statements, each result of the script as it stands",
+    `Project ${OWN} · Zeff 0.10.0 · 9 statements, each result of the script as it stands`,
   );
   // The script's lines, each once, with its number.
   const lines = EXAMPLE.split("\n").slice(0, -1);
@@ -278,7 +280,7 @@ test("at 1,024 by 768 the menu is inside the window, no smaller than 12.5 pixels
   press,
 }) => {
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
   await page.setViewportSize({ width: 1024, height: 768 });
   for (const theme of ["light", "dark"]) {

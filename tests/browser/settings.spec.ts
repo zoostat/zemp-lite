@@ -4,7 +4,7 @@
 // a quick control and its setting together; and the theme's word, Dark, by the keyboard and
 // in a screen reader's words, in a project, on the projects screen and on the front page.
 import type { Locator, Page } from "@playwright/test";
-import { cursorTo, editor, expect, scriptText, test, write } from "./support";
+import { cursorTo, editor, expect, scriptText, test, write, ownProject } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 type Press = (target: Locator) => Promise<void>;
@@ -17,13 +17,13 @@ const shownTheme = (page: Page) => page.evaluate(() => document.documentElement.
 
 async function scratch(page: Page, press: Press): Promise<void> {
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
 }
 
 /**
  * The page loaded again, and the project opened where the browser kept it; a test browser that
- * keeps no project (WebKit here) shows the projects screen, and the Scratch project is opened
+ * keeps no project (WebKit here) shows the projects screen, and the tests' own project is opened
  * afresh: the settings are the browser's, not the project's.
  */
 async function reload(page: Page, press: Press): Promise<void> {
@@ -31,7 +31,7 @@ async function reload(page: Page, press: Press): Promise<void> {
   const scratchRow = page.getByRole("button", { name: /^Scratch project/ });
   const status = page.getByRole("status").filter({ hasText: READY });
   await expect(scratchRow.or(status).first()).toBeVisible();
-  if (await scratchRow.isVisible()) await press(scratchRow);
+  if (await scratchRow.isVisible()) await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
 }
 
@@ -267,7 +267,7 @@ test("Keys, This browser and About say what is true of this build, and Export al
       .getByRole("definition")
       .filter({ hasText: /^Settings$/ }),
   ).toBeVisible();
-  await expect(place(page).getByTestId("settings-projects")).toHaveText("1, the Scratch project");
+  await expect(place(page).getByTestId("settings-projects")).toHaveText("1");
   await expect(place(page).getByTestId("settings-kept")).toContainText(
     /The browser has agreed to keep them|The browser has not agreed|Not kept: this browser gives/,
   );
@@ -284,8 +284,8 @@ test("Keys, This browser and About say what is true of this build, and Export al
     page.waitForEvent("download"),
     press(place(page).getByRole("button", { name: "Export all projects" })),
   ]);
-  expect(download.suggestedFilename()).toBe("Scratch.zip");
-  await expect(place(page).getByText("1 project exported: Scratch.zip")).toBeVisible();
+  expect(download.suggestedFilename()).toBe("Sandbox.zip");
+  await expect(place(page).getByText("1 project exported: Sandbox.zip")).toBeVisible();
   // The keys link to the page of Help, and the footer to where the work is kept.
   await press(
     place(page).getByRole("button", { name: "Every key, in Help: Keyboard shortcuts ›" }),

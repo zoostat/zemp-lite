@@ -14,6 +14,7 @@ import {
   scriptText,
   test,
   wholeScript,
+  ownProject,
 } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
@@ -22,7 +23,7 @@ const scratch = (file: string) =>
 
 async function opened(page: Page, press: (target: ReturnType<Page["locator"]>) => Promise<void>) {
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
 }
 
@@ -39,7 +40,7 @@ async function ended(page: Page, run: number): Promise<void> {
   await expect(page.getByRole("status")).toHaveText("done");
 }
 
-test("the Scratch project opens on the returns to schooling, and both its scripts print what `zeff run` prints", async ({
+test("the tests' own project opens on the returns to schooling, and both its scripts print what `zeff run` prints", async ({
   page,
   press,
 }) => {

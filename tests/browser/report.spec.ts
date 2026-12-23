@@ -5,7 +5,7 @@
 // the platform named as the browser.
 import { readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
-import { expect, test, write } from "./support";
+import { expect, test, write, ownProject } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 const file = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
@@ -16,7 +16,7 @@ async function ranWith(
   text: string,
 ) {
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
   await write(page, text);
   await press(page.getByRole("button", { name: "Run", exact: true }));

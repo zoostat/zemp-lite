@@ -11,13 +11,13 @@
 // search field **Start here**, with Home and two pages of the app's own; and **Functions**,
 // every function by its name with its package, folded until it is asked for.
 import type { Locator, Page } from "@playwright/test";
-import { expect, faintText, smallestText, test, useExample } from "./support";
+import { expect, faintText, smallestText, test, useExample, ownProject } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 
 async function scratch(page: Page, press: (target: Locator) => Promise<void>, unfolded = true) {
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
   await useExample(page);
   await press(

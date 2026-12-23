@@ -90,6 +90,8 @@ for (const theme of ["light", "dark"] as const) {
     await drawnOn(page, "the welcome screen");
     expect(await faintText(page.locator("body"))).toEqual([]);
 
+    // (The Scratch project itself, by its button: the test goes on to addresses of Help, which
+    // open the Scratch project until release 0.4.1, step 20b.)
     await press(page.getByRole("button", { name: /^Scratch project/ }));
     await expect(page.getByRole("status")).toHaveText(READY);
     // (Until release 0.3.1 a project drew the name in the line a narrow window was shown; that

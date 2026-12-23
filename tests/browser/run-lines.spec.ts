@@ -6,7 +6,7 @@
 // next of them in turn, from any place; a Run refused while errors remain says nothing ran.
 import { readFileSync } from "node:fs";
 import type { Locator, Page } from "@playwright/test";
-import { cursorTo, expect, printed, scriptText, test, write } from "./support";
+import { cursorTo, expect, printed, scriptText, test, write, ownProject } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 type Press = (target: Locator) => Promise<void>;
@@ -48,7 +48,7 @@ async function token(page: Page, name: string): Promise<string> {
 
 async function scratch(page: Page, press: Press): Promise<void> {
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
 }
 

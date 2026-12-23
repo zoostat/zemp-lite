@@ -7,9 +7,18 @@
 // Insert writes, and the words counted, are held in `src/paper/bar.test.ts`. The two menus
 // and the bar of Typst's problems are held in `paper-bars.spec.ts`.
 import type { Locator, Page } from "@playwright/test";
-import { expect, paperBar, paperChoose, paperMenu, paperTicked, test } from "./support";
+import {
+  expect,
+  paperBar,
+  paperChoose,
+  paperMenu,
+  paperTicked,
+  test,
+  ownPaper,
+  ownProject,
+} from "./support";
 
-// The Scratch project is given its sample paper, whose script exports a table and a figure.
+// The tests' own project is brought with the sample paper in it, whose script exports a table and a figure.
 test.use({ samplePaper: true });
 
 const READY = "engine Zeff 0.10.0 ready";
@@ -31,13 +40,13 @@ const pagesView = (page: Page) => page.getByTestId("paper-pages-view");
 const written = (page: Page) => source(page).locator(".cm-zemp-written");
 const activeLine = (page: Page) => source(page).locator(".cm-activeLineGutter");
 
-/** The Scratch project, in Paper with its sample paper set. */
+/** The tests' own project, in Paper with the sample paper set. */
 async function sample(page: Page, press: Press): Promise<void> {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
-  await press(places(page).getByRole("button", { name: "Paper" }));
+  await ownPaper(page, press);
   await expect(paperMenu(page, "Paper")).toHaveAttribute("data-paper", "paper/paper.typ");
   await expect(foot(page)).toHaveText(SET, { timeout: 60_000 });
 }
@@ -303,7 +312,7 @@ test("Wrap long lines is kept with the settings: off, a long line runs on and th
   const scratchRow = page.getByRole("button", { name: /^Scratch project/ });
   const status = page.getByRole("status").filter({ hasText: READY });
   await expect(scratchRow.or(status).first()).toBeVisible();
-  if (await scratchRow.isVisible()) await press(scratchRow);
+  if (await scratchRow.isVisible()) await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
   expect(await kept()).toBe("one-line");
   await press(places(page).getByRole("button", { name: "Settings" }));

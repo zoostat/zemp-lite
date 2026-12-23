@@ -4,14 +4,14 @@
 // point 4) took the dot away. The favicon is the mark in cobalt: the page names it, and each
 // file of it is served.
 import type { Locator, Page } from "@playwright/test";
-import { expect, test, write } from "./support";
+import { expect, test, write, ownProject } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 type Press = (target: Locator) => Promise<void>;
 
 async function scratch(page: Page, press: Press): Promise<void> {
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
 }
 

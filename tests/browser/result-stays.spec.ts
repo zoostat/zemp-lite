@@ -8,7 +8,16 @@
 // last line opens the new line under its result, and the note stays beside the statement. At
 // 0.3.1 the new line stood between the statement and its result, and the note went to it.
 import type { Locator, Page } from "@playwright/test";
-import { cursorTo, editor, expect, scriptText, test, wholeScript, write } from "./support";
+import {
+  cursorTo,
+  editor,
+  expect,
+  scriptText,
+  test,
+  wholeScript,
+  write,
+  ownProject,
+} from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 type Press = (target: Locator) => Promise<void>;
@@ -28,7 +37,7 @@ const OWNERS = [
 
 async function scratch(page: Page, press: Press): Promise<void> {
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
 }
 
@@ -60,7 +69,7 @@ async function standing(page: Page, starts: string) {
     const result = next?.querySelector('[data-testid="block"]') ?? null;
     const after = parts.slice(at + 1).find((one) => one.classList.contains("cm-line"));
     // The note, or on a line with a warning the link that stands in its place (release 0.4,
-    // step 13: the Scratch project's summary warns of rows skipped).
+    // step 13: the tests' own project's summary warns of rows skipped).
     const noted = line.querySelector(
       '[data-testid="note"]:not(:is(.cm-zemp-problem-line *)), .cm-zemp-error-link',
     );
@@ -145,7 +154,7 @@ test("Return at the end of a statement opens the new line under its result, the 
   page,
   press,
 }) => {
-  // The owner's case (open decision #257): the Scratch project's own script, after a run,
+  // The owner's case (open decision #257): the tests' own project's own script, after a run,
   // Return at the end of line 10, `wages.summary(...)`.
   await scratch(page, press);
   await run(page, press);

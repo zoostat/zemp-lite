@@ -6,6 +6,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import type { Locator, Page } from "@playwright/test";
 import { readUsing, type Piece } from "../../src/using/read";
 import {
+  OWN,
   beginPaper,
   closeFiles,
   expect,
@@ -15,6 +16,7 @@ import {
   paperMenu,
   test,
   write,
+  ownProject,
 } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
@@ -64,7 +66,7 @@ const bar = (page: Page, place: string) =>
   page.getByRole("toolbar", { name: `${place}: its panes and its controls` });
 
 async function scratch(page: Page, press: Press): Promise<void> {
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
 }
 async function run(page: Page, press: Press): Promise<void> {
@@ -89,7 +91,10 @@ const SCREENS: Record<
     await press(start);
     await expect(page.getByRole("button", { name: /^Scratch project/ })).toBeVisible();
     await see();
-    await scratch(page, press);
+    // The page sends its reader to the Scratch project, by its button (until release 0.4.1,
+    // step 20b, when it sends them to an example project).
+    await press(page.getByRole("button", { name: /^Scratch project/ }));
+    await expect(page.getByRole("status")).toHaveText(READY);
     await see();
   },
   "projects-scripts-and-files": async (page, press, see) => {
@@ -165,7 +170,7 @@ const SCREENS: Record<
   "running-a-script": async (page, press, see) => {
     await scratch(page, press);
     await run(page, press);
-    // The Scratch project's summary warns, for Show warning.
+    // The tests' own project's summary warns, for Show warning.
     await expect(page.getByTestId("show-warning")).toHaveText("Show warning");
     await see();
     // A line with an error, for Show error; and its error opened, for Fold.
@@ -297,7 +302,7 @@ const SCREENS: Record<
     await see();
     // Back on the screen of projects, where the project has its row, with Export at its end.
     await press(page.getByRole("button", { name: "All projects" }));
-    await expect(page.getByRole("button", { name: "Actions for Scratch" })).toBeVisible();
+    await expect(page.getByRole("button", { name: `Actions for ${OWN}` })).toBeVisible();
     await see();
   },
   "where-the-work-is-kept": async (page, press, see) => {
@@ -307,8 +312,8 @@ const SCREENS: Record<
     await see();
   },
   "on-a-shared-computer": async (page, press, see) => {
-    // The screen of projects with its notes, the Scratch project made so that the table has a
-    // row; then the band, opened from the second note.
+    // The screen of projects with its notes, a project brought so that the table has a row;
+    // then the band, opened from the second note.
     // The band is opened from the list of commands in a project, which every browser has: the
     // WebKit these tests drive keeps nothing, as a private window, and its note has no button.
     await see();
@@ -320,7 +325,7 @@ const SCREENS: Record<
     await page.keyboard.press("Enter");
     await expect(page.getByRole("heading", { name: "Finish on a shared computer" })).toBeVisible();
     // A project ticked, for what Save and Remove are called then.
-    await press(page.getByRole("checkbox", { name: "Tick Scratch", exact: true }));
+    await press(page.getByRole("checkbox", { name: `Tick ${OWN}`, exact: true }));
     await expect(page.getByRole("button", { name: /^Save / })).toBeVisible();
     await see();
   },

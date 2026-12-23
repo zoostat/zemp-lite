@@ -4,7 +4,15 @@
 // itself unchanged. The reader that finds the pieces is held piece by piece in
 // `src/editor/yaml.test.ts`.
 import type { Locator, Page } from "@playwright/test";
-import { beginPaper, expect, filesWindow, openFiles, paperChoose, test } from "./support";
+import {
+  beginPaper,
+  expect,
+  filesWindow,
+  openFiles,
+  paperChoose,
+  test,
+  ownProject,
+} from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 const SET = /^Typst 0\.15\.1 · set in \d+ ms$/;
@@ -102,7 +110,7 @@ test("a paper's settings file is coloured as code is, in both themes, and the fi
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
   await press(places(page).getByRole("button", { name: "Paper" }));
   await beginPaper(page, press);
@@ -154,7 +162,7 @@ test("a YAML file that is no paper's settings is coloured the same where Script 
   test.slow();
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
   // A file from the computer, into `scripts/`.
   const window = await openFiles(page, press);

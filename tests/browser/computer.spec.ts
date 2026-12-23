@@ -5,7 +5,16 @@
 // pointer is a finger, whatever is pressed is at least 32 pixels high and wide. That a plot's
 // own window is never told so is held where that window is opened (`viewer.spec.ts`).
 import type { Page } from "@playwright/test";
-import { expect, faintText, notWhole, scriptText, smallestText, test, useExample } from "./support";
+import {
+  expect,
+  faintText,
+  notWhole,
+  scriptText,
+  smallestText,
+  test,
+  useExample,
+  ownProject,
+} from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 
@@ -76,7 +85,7 @@ test("Go on anyway opens the app as on a computer, and is kept for the visit, no
   await expect(page.getByRole("button", { name: /^Scratch project/ })).toBeVisible();
   await expect(notice(page)).toHaveCount(0);
   // The app is there, as on a computer: a project opens and its engine starts.
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
   await expect(notice(page)).toHaveCount(0);
   // Another tab is another visit.
@@ -103,7 +112,7 @@ test("from 1,000 pixels nothing is said; a window made narrower is told, over th
     await expect(page.getByRole("button", { name: /^Scratch project/ })).toBeVisible();
     await expect(notice(page)).toHaveCount(0);
   }
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
   await useExample(page);
   await press(page.getByRole("button", { name: "Run", exact: true }));
@@ -178,7 +187,7 @@ test.describe("where the pointer is a finger", () => {
     // (Each screen is measured once it has settled: a table's columns are sized as it is drawn.)
     await expect.poll(small, { message: "the projects screen" }).toEqual([]);
     expect(await notWhole(page), "the projects screen").toEqual([]);
-    await press(page.getByRole("button", { name: /^Scratch project/ }));
+    await ownProject(page, press);
     await expect(page.getByRole("status")).toHaveText(READY);
     await useExample(page);
     await press(page.getByRole("button", { name: "Run", exact: true }));

@@ -5,7 +5,7 @@
 // page is the engine's, set from its parts, its example on a shipped dataset run in the page
 // and showing the engine's print; a page of the language likewise; both found by the search.
 import type { Locator, Page } from "@playwright/test";
-import { cursorTo, expect, test, useExample, write } from "./support";
+import { cursorTo, expect, test, useExample, write, ownProject } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 const shown = (page: Page) => page.getByTestId("help-page");
@@ -26,9 +26,15 @@ const RAN = /^run by the engine in [\d.]+ m?s$/;
 /** An option as it reads: its kind, its name and the rest, with one space between the parts. */
 const reads = async (option: Locator) => (await option.innerText()).replace(/\s+/g, " ").trim();
 
-async function openHelp(page: Page, press: (target: Locator) => Promise<void>) {
+/**
+ * Help, on Home. With `scratch`, in the Scratch project itself, by its button, for the two
+ * tests that go on to an address of Help: such an address opens the Scratch project, until
+ * release 0.4.1, step 20b, and shows its page where that project is the one open.
+ */
+async function openHelp(page: Page, press: (target: Locator) => Promise<void>, scratch = false) {
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  if (scratch) await press(page.getByRole("button", { name: /^Scratch project/ }));
+  else await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
   await useExample(page);
   await press(
@@ -91,7 +97,7 @@ test("a method opens as the engine gives it, its example run in the page with th
   page,
   press,
 }) => {
-  await openHelp(page, press);
+  await openHelp(page, press, true);
   await press(opener(page, "Methods 98"));
   await press(shown(page).getByRole("button", { name: "Adjustment sets", exact: true }));
   await expect(title(page)).toHaveText("Adjustment sets");
@@ -163,7 +169,7 @@ test("a page of the language opens as the engine gives it, and F1 on a word of t
   page,
   press,
 }) => {
-  await openHelp(page, press);
+  await openHelp(page, press, true);
   // F1 on `for` in the script: the page of the language on loops, not the engine's plain print.
   await press(
     page.getByRole("navigation", { name: "Places" }).getByRole("button", { name: "Script" }),

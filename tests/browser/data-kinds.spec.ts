@@ -5,7 +5,15 @@
 // `tests/scripts/properties-kinds.json`, which a test under Node holds to the engine.
 import { readFileSync } from "node:fs";
 import type { Locator, Page } from "@playwright/test";
-import { chooseVariable, expect, faintText, smallestText, test, write } from "./support";
+import {
+  chooseVariable,
+  expect,
+  faintText,
+  smallestText,
+  test,
+  write,
+  ownProject,
+} from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 const FEW_TEXT = "Text of few values: category() would make it a category.";
@@ -30,11 +38,11 @@ async function chooseFrame(page: Page, press: Press, frame: string): Promise<voi
       .getByRole("menuitem", { name: new RegExp(`^${frame} · `) }),
   );
 }
-/** The Scratch project with the kept frames run, in the Data place. */
+/** The tests' own project with the kept frames run, in the Data place. */
 async function ran(page: Page, press: Press): Promise<void> {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
   await write(page, kept.setup);
   await press(page.getByRole("button", { name: "Run", exact: true }));

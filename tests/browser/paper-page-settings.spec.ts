@@ -7,7 +7,7 @@
 // `src/paper/template.node.test.ts`.
 import type { Locator, Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { beginPaper, expect, paperChoose, paperMenu, paperSays, test } from "./support";
+import { beginPaper, expect, paperChoose, paperMenu, paperSays, test, ownProject } from "./support";
 
 // The Outline button is off as Zemp Lite starts (release 0.4.1, step 15; open decision #403,
 // point 8). These tests press it, as a reader who has switched it on in Settings → Bars.
@@ -38,11 +38,11 @@ const underlined = (page: Page) =>
     .locator(".cm-zemp-misspelt")
     .allTextContents();
 
-/** The Scratch project, and a new paper of this name open in Paper and set. */
+/** The tests' own project, and a new paper of this name open in Paper and set. */
 async function made(page: Page, press: Press, name: string): Promise<void> {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
   await press(places(page).getByRole("button", { name: "Paper" }));
   await beginPaper(page, press);

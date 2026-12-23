@@ -5,7 +5,7 @@
 // unchanged; and a heading is aligned as its column, right over numbers and left over text.
 import type { Locator, Page } from "@playwright/test";
 import { mostDecimals, withDecimals } from "../../src/data/decimals";
-import { editor, expect, scriptText, test, useExample, write } from "./support";
+import { editor, expect, scriptText, test, useExample, write, ownProject } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 type Press = (target: Locator) => Promise<void>;
@@ -19,7 +19,7 @@ test.beforeEach(async ({ browserName, context }) => {
 
 async function scratch(page: Page, press: Press): Promise<void> {
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
 }
 

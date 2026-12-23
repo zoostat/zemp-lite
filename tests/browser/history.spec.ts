@@ -7,7 +7,7 @@
 import { readFileSync } from "node:fs";
 import type { Locator, Page } from "@playwright/test";
 import { readZip } from "../../src/project/zip";
-import { cursorTo, editor, expect, scriptText, test, write } from "./support";
+import { cursorTo, editor, expect, scriptText, test, write, ownProject, OWN } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 type Press = (target: Locator) => Promise<void>;
@@ -22,7 +22,7 @@ const chosen = (page: Page) => page.locator('[data-testid="ran-row"][aria-select
 
 async function scratch(page: Page, press: Press): Promise<void> {
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
 }
 
@@ -144,7 +144,7 @@ test("History in ⌘K opens the same list; the project opened again keeps it, an
   // Closed and opened again: the history is the project's.
   await press(page.getByRole("button", { name: "All projects" }));
   await expect(page.getByText("No project open")).toBeVisible();
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
   await line(page).focus();
   await page.keyboard.press("Control+r");
@@ -170,5 +170,5 @@ test("History in ⌘K opens the same list; the project opened again keeps it, an
   });
   const names = zip.files.map((file) => file.path);
   expect(names.some((name) => name.includes(".zemp"))).toBe(false);
-  expect(names).toContain("Scratch/scripts/main.zeff");
+  expect(names).toContain(`${OWN}/scripts/main.zeff`);
 });

@@ -4,7 +4,7 @@
 // its page; where a name has two functions, the one the call would run. It is shown under the
 // pointer, and for the keyboard by ⇧F1 with the cursor on the word; F1 opens the whole page.
 import type { Locator, Page } from "@playwright/test";
-import { editor, expect, test, write } from "./support";
+import { editor, expect, test, write, ownProject } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 const card = (page: Page) => page.getByTestId("hover");
@@ -50,7 +50,7 @@ const flat = (text: string | null) => (text ?? "").replace(/\s+/g, " ").trim();
 
 test.beforeEach(async ({ page, press }) => {
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
   await write(page, SCRIPT);
 });

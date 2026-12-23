@@ -6,7 +6,7 @@
 // would have replaced the one the project keeps. Held here with the reading of the project
 // held up by the test: the place pressed stands, and nothing is written over the kept view.
 import type { Locator, Page } from "@playwright/test";
-import { expect, test } from "./support";
+import { expect, test, ownProject } from "./support";
 
 // The Outline button is off as Zemp Lite starts (release 0.4.1, step 15; open decision #403,
 // point 8). These tests press it, as a reader who has switched it on in Settings → Bars.
@@ -22,12 +22,12 @@ const outline = (page: Page) =>
     .getByRole("toolbar", { name: "Script: its panes and its controls" })
     .getByRole("button", { name: "Outline", exact: true });
 
-/** The Scratch project's view file as the page's private file system has it; "" where none. */
+/** The view file of the tests' own project as the page's private file system has it; "" where none. */
 const keptView = (page: Page) =>
   page.evaluate(async () => {
     try {
       let folder = await navigator.storage.getDirectory();
-      for (const name of ["projects", "scratch", ".zemp"]) {
+      for (const name of ["projects", "sandbox", ".zemp"]) {
         folder = await folder.getDirectoryHandle(name);
       }
       return await (await (await folder.getFileHandle("views.json")).getFile()).text();
@@ -40,7 +40,7 @@ const consoleLine = (page: Page) => page.getByRole("textbox", { name: /^Console:
 
 async function scratch(page: Page, press: Press): Promise<void> {
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
 }
 

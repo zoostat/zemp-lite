@@ -5,7 +5,15 @@
 // `tests/scripts/properties-text.json`, which a test under Node holds to the engine.
 import { readFileSync } from "node:fs";
 import type { Locator, Page } from "@playwright/test";
-import { chooseVariable, expect, faintText, smallestText, test, write } from "./support";
+import {
+  chooseVariable,
+  expect,
+  faintText,
+  smallestText,
+  test,
+  write,
+  ownProject,
+} from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 
@@ -16,11 +24,11 @@ const kept = JSON.parse(
 ) as { setup: string; cases: { key: string; printed: string }[] };
 const printed = (key: string) => kept.cases.find((one) => one.key === key)?.printed ?? "";
 
-/** The Scratch project with the kept frame of reviews run, in the Data place. */
+/** The tests' own project with the kept frame of reviews run, in the Data place. */
 async function ran(page: Page, press: Press): Promise<void> {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
   await write(page, kept.setup);
   await press(page.getByRole("button", { name: "Run", exact: true }));

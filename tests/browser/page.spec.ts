@@ -12,6 +12,7 @@ import {
   write,
   openFiles,
   closeFiles,
+  ownProject,
 } from "./support";
 
 const example = (file: string) =>
@@ -19,11 +20,11 @@ const example = (file: string) =>
 
 const READY = "engine Zeff 0.10.0 ready";
 
-/** Open the Scratch project from the welcome screen and wait for the engine. */
+/** Open the tests' own project from the welcome screen and wait for the engine. */
 async function scratch(page: Page, press: (target: ReturnType<Page["locator"]>) => Promise<void>) {
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
-  await expect(page).toHaveURL(/#\/p\/scratch$/);
+  await ownProject(page, press);
+  await expect(page).toHaveURL(/#\/p\/sandbox$/);
   await expect(page.getByRole("status")).toHaveText(READY);
   await useExample(page);
 }
@@ -183,7 +184,7 @@ test("in a private window, where the browser keeps nothing, the screen says so a
   await page.setViewportSize({ width: 1100, height: 3600 });
   await page.goto("/");
   await expect(page.getByText("Not kept.")).toBeVisible();
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
   await useExample(page);
   await placeOf(page, 118);

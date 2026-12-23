@@ -6,7 +6,7 @@
 // ahead where the browser is saving data, and Paper then shows its bar as before; and nothing
 // of it is asked for before the app's own start is done, so that the start is no slower.
 import type { Locator, Page } from "@playwright/test";
-import { beginPaper, expect, test } from "./support";
+import { beginPaper, expect, test, ownProject } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 /** What the page's pane says at its foot once Typst is here and has set the paper. */
@@ -85,9 +85,9 @@ function keptOfPaper(page: Page): Promise<string[]> {
   });
 }
 
-/** Open the Scratch project and make a paper in Paper: its page is set by Typst. */
+/** Open the tests' own project and make a paper in Paper: its page is set by Typst. */
 async function aPaper(page: Page, press: Press, name: string): Promise<void> {
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
   await press(
     page.getByRole("navigation", { name: "Places" }).getByRole("button", { name: "Paper" }),
@@ -149,11 +149,11 @@ test.describe("a first visit", () => {
     const open = page.getByRole("button", { name: "Start", exact: true });
     await expect(open).toBeEnabled({ timeout: 30_000 });
     await press(open);
-    await press(page.getByRole("button", { name: /^Scratch project/ }));
+    await ownProject(page, press);
     await expect(page.getByRole("status")).toHaveText(READY);
     const opened = Date.now();
     await expect.poll(() => keptOfPaper(page), { timeout: 30_000 }).toHaveLength(FILES);
-    // The first file of Paper's was asked for after the Scratch project's engine was ready,
+    // The first file of Paper's was asked for after the project's engine was ready,
     // and after every file the browser keeps for the app's start had been asked for.
     const first = asked.find((one) => OF_PAPER.test(one.path))!;
     expect(first.at).toBeGreaterThanOrEqual(opened);
@@ -180,7 +180,7 @@ test.describe("a browser saving data", () => {
     const asked = requests(page);
     const barShown = await watchTheBar(page);
     await page.goto("/");
-    await press(page.getByRole("button", { name: /^Scratch project/ }));
+    await ownProject(page, press);
     await expect(page.getByRole("status")).toHaveText(READY);
     // The browser has kept the app, and has been at rest a while: nothing of Paper.
     await expect

@@ -2,13 +2,13 @@
 // themes, at 1,200 pixels and in a narrower window, with no text under 12.5 pixels, every
 // text at 4.5 to 1 against its ground, and nothing wider than its column.
 import type { Locator, Page } from "@playwright/test";
-import { expect, faintText, smallestText, test, useExample } from "./support";
+import { expect, faintText, smallestText, test, useExample, ownProject } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 
 async function scratch(page: Page, press: (target: Locator) => Promise<void>) {
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
   await useExample(page);
 }

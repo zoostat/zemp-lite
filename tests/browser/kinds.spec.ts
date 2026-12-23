@@ -7,7 +7,7 @@
 // 3 pixels and words of 13.5; and none has a second line round it, at rest or with the focus.
 // The check of two lines is the audit's own, brought here from where the audit is kept.
 import { FAILING, SCREENS, SIZE, places, ran, scratch } from "./screens";
-import { cursorTo, expect, test, write } from "./support";
+import { cursorTo, expect, ownPaper, test, write } from "./support";
 
 /** What is found wrong with the controls of the screen as it stands. Runs in the page. */
 const READ = () => {
@@ -233,7 +233,7 @@ test("Run is the filled button only while there is something to run", async ({ p
 test("the Tab key never stops where the focus is not shown", async ({ page, press }) => {
   test.slow();
   await page.setViewportSize(SIZE);
-  await ran(page, press);
+  await ran(page, press, true);
   const unseen: string[] = [];
   const walk = async (where: string, most = 70) => {
     await page.mouse.click(600, 5);
@@ -268,10 +268,8 @@ test("the Tab key never stops where the focus is not shown", async ({ page, pres
   };
   await walk("Script");
   for (const place of ["Data", "Plots", "Paper", "Help"]) {
-    if (place === "Paper") {
-      await page.evaluate(() => localStorage.removeItem("zemp-scratch-paper"));
-    }
-    await press(places(page).getByRole("button", { name: place }));
+    if (place === "Paper") await ownPaper(page, press);
+    else await press(places(page).getByRole("button", { name: place }));
     if (place === "Paper") {
       await expect(page.getByTestId("paper-pages")).toHaveText(/pages?$/, { timeout: 60_000 });
     }
@@ -290,7 +288,7 @@ test("every button that opens a menu opens it, closes it on Escape and has the f
 }) => {
   test.slow();
   await page.setViewportSize(SIZE);
-  await ran(page, press);
+  await ran(page, press, true);
   const failed: string[] = [];
   let tried = 0;
   const menus = async (where: string) => {
@@ -318,10 +316,8 @@ test("every button that opens a menu opens it, closes it on Escape and has the f
   };
   await menus("Script");
   for (const place of ["Data", "Plots", "Paper", "Help"]) {
-    if (place === "Paper") {
-      await page.evaluate(() => localStorage.removeItem("zemp-scratch-paper"));
-    }
-    await press(places(page).getByRole("button", { name: place }));
+    if (place === "Paper") await ownPaper(page, press);
+    else await press(places(page).getByRole("button", { name: place }));
     if (place === "Paper") {
       await expect(page.getByTestId("paper-pages")).toHaveText(/pages?$/, { timeout: 60_000 });
     }

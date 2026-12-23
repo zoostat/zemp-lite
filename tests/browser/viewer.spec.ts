@@ -3,7 +3,7 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import type { Locator, Page } from "@playwright/test";
-import { expect, test, useExample } from "./support";
+import { expect, test, useExample, ownProject } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 const kept = (name: string) => readFileSync(new URL(`../scripts/figures/${name}`, import.meta.url));
@@ -23,7 +23,7 @@ async function viewer(
 ): Promise<Locator> {
   await page.setViewportSize({ width, height: 900 });
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
   await useExample(page);
   await press(page.getByRole("button", { name: "Run", exact: true }));
@@ -280,7 +280,7 @@ test("the viewer is opened with ⌘K too, as the Plots place, and Script goes ba
 }) => {
   await page.setViewportSize({ width: 1400, height: 900 });
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
   await useExample(page);
   await press(page.getByRole("button", { name: "Run", exact: true }));
@@ -310,7 +310,7 @@ test("the viewer is opened with ⌘K too, as the Plots place, and Script goes ba
 
 test("the viewer says so where the last run drew no plot", async ({ page, press }) => {
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
   await page.keyboard.press("ControlOrMeta+k");
   await page.getByRole("combobox", { name: "Type a command" }).fill("plot viewer");
@@ -323,7 +323,7 @@ test("the Plots place: the plots of the run as a strip of its row, the plot in t
   press,
 }) => {
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
   await useExample(page);
   await press(page.getByRole("button", { name: "Run", exact: true }));

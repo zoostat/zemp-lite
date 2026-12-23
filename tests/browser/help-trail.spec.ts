@@ -5,14 +5,14 @@
 // and the codes by family, as the engine lists them.
 import { readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
-import { expect, faintText, smallestText, test, useExample } from "./support";
+import { expect, faintText, smallestText, test, useExample, ownProject } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 const file = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
 
 async function scratch(page: Page, press: (target: ReturnType<Page["locator"]>) => Promise<void>) {
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
   await useExample(page);
   await press(

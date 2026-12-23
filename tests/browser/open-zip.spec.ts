@@ -17,6 +17,7 @@ import {
   filesWindow,
   openFiles,
   closeFiles,
+  ownProject,
 } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
@@ -55,7 +56,7 @@ test("a project exported and opened again from its zip is the same project, unde
   press,
 }) => {
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
   const script =
     'let pay = frame(educ = [10.0, 12, 14], wage = [11.0, 14, 19])\npay.save("pay.csv")\nprint(pay.mean(wage))\n';
@@ -77,8 +78,8 @@ test("a project exported and opened again from its zip is the same project, unde
   await press(page.getByRole("button", { name: "All projects" }));
   await expect(page.getByRole("button", { name: "Open project" })).toBeVisible();
   await chooser(page).setInputFiles(zip);
-  await expect(page).toHaveURL(/#\/p\/scratch-2$/);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Scratch 2");
+  await expect(page).toHaveURL(/#\/p\/sandbox-2$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Sandbox 2");
   await expect(page.getByRole("status")).toHaveText(READY);
   // Its script is the script exported, and it runs to the same output.
   await expect.poll(() => scriptText(page)).toBe(script);
@@ -100,15 +101,15 @@ test("a project exported and opened again from its zip is the same project, unde
   ]);
   expect(readFileSync(await manifest.path(), "utf8")).toBe(
     "[project]\n" +
-      'name = "Scratch 2"        # the project\'s name\n' +
+      'name = "Sandbox 2"        # the project\'s name\n' +
       'zeff = "0.10.0"           # the engine this project runs on, exactly\n' +
       'edition = "preview"       # "2027" from Zeff 1.0.0\n',
   );
   await closeFiles(page, press);
   // Both projects are listed, and the first is as it was.
   await press(page.getByRole("button", { name: "All projects" }));
-  await expect(projectButton(page, "Scratch 2")).toBeVisible();
-  await expect(projectButton(page, "Scratch")).toBeVisible();
+  await expect(projectButton(page, "Sandbox 2")).toBeVisible();
+  await expect(projectButton(page, "Sandbox")).toBeVisible();
 });
 
 test("a project's folder zipped by another tool is opened: its one folder taken off, a file manager's own files left out", async ({

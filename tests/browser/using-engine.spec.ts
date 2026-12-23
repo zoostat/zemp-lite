@@ -7,7 +7,7 @@
 // show fails the build.
 import type { Locator, Page } from "@playwright/test";
 import { HELD, type Scene } from "../../src/using/held";
-import { cursorTo, editor, expect, test, write, openFiles } from "./support";
+import { cursorTo, editor, expect, test, write, openFiles, ownProject } from "./support";
 
 // The Outline button is off as Zemp Lite starts (release 0.4.1, step 15; open decision #403,
 // point 8). These tests press it, as a reader who has switched it on in Settings → Bars.
@@ -18,7 +18,7 @@ type Press = (target: Locator) => Promise<void>;
 
 async function scratch(page: Page, press: Press): Promise<void> {
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
 }
 async function run(page: Page, press: Press): Promise<void> {
@@ -60,7 +60,7 @@ const SCENES: Record<
   Scene,
   (page: Page, press: Press) => Promise<(quoted: string) => Promise<void>>
 > = {
-  // The Scratch project's own example, run: the notes, and the file's name with `saved`.
+  // The example of the tests' own project, run: the notes, and the file's name with `saved`.
   "a run": async (page, press) => {
     await scratch(page, press);
     await run(page, press);

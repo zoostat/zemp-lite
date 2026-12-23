@@ -7,7 +7,17 @@
 // (`paper/js/worker.test.mjs`), and that of ten choices passed over only the last is set, in
 // `src/paper/live.svelte.test.ts`.
 import type { Locator, Page } from "@playwright/test";
-import { beginPaper, countAsked, expect, paperBar, paperMenu, test, write } from "./support";
+import {
+  beginPaper,
+  countAsked,
+  expect,
+  paperBar,
+  paperMenu,
+  test,
+  write,
+  ownPaper,
+  ownProject,
+} from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 const SET = /^Typst 0\.15\.1 · set in \d+ ms$/;
@@ -65,13 +75,13 @@ const pictures = (page: Page) =>
     .locator("img")
     .evaluateAll((all) => all.map((one) => (one as HTMLImageElement).src));
 
-/** The Scratch project in Paper, its sample paper's writing put in place of by `text`, the cursor at its end. */
+/** The tests' own project in Paper, the sample paper's writing put in place of by `text`, the cursor at its end. */
 async function longPaper(page: Page, press: Press, text = TEXT): Promise<void> {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
-  await press(places(page).getByRole("button", { name: "Paper" }));
+  await ownPaper(page, press);
   await expect(paperMenu(page, "Paper")).toHaveAttribute("data-paper", "paper/paper.typ");
   await expect(foot(page)).toHaveText(SET, { timeout: 60_000 });
   await box(page).focus();
@@ -108,8 +118,8 @@ const lineOf = (area: Locator) =>
     };
   });
 
-test.describe("in a paper of the Scratch project", () => {
-  // The Scratch project is given its sample paper, whose script exports a table and a figure.
+test.describe("in a paper of the tests' own project", () => {
+  // The tests' own project is brought with the sample paper in it, whose script exports a table and a figure.
   test.use({ samplePaper: true });
 
   test("a table pointed at in Insert is drawn on the page and outlined, moving away puts the page back, and a click writes it for ⌘Z to take back", async ({
@@ -431,7 +441,7 @@ test.describe("with a table no run has written yet", () => {
     test.slow();
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto("/");
-    await press(page.getByRole("button", { name: /^Scratch project/ }));
+    await ownProject(page, press);
     await expect(page.getByRole("status")).toHaveText(READY);
     await write(page, SCRIPT);
     await expect(page.getByText("saving")).toHaveCount(0);

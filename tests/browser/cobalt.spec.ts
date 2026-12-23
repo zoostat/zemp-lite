@@ -9,7 +9,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import type { Locator, Page } from "@playwright/test";
 import { OLD_COLOURS } from "../../src/theme/tokens";
-import { expect, test, useExample } from "./support";
+import { expect, test, useExample, ownProject } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 const LIGHT = { accent: "rgb(36, 72, 168)", soft: "rgb(233, 238, 251)", ink: "rgb(255, 255, 255)" };
@@ -53,7 +53,7 @@ test("no built file holds a value of the violet, nor the blue that function name
 
 async function scratch(page: Page, press: Press) {
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
   await useExample(page);
 }

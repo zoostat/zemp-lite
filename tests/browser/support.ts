@@ -17,6 +17,7 @@ import {
   type Locator,
   type Page,
 } from "@playwright/test";
+import { writeZip } from "../../src/project/zip";
 
 /** Empty this origin's private file system and its kept settings, from a page with nothing on it. */
 async function empty(page: Page): Promise<void> {
@@ -91,6 +92,12 @@ interface Each {
   press: (target: Locator) => Promise<void>;
 }
 
+/**
+ * The browsers of the tests that ask for `samplePaper`: there the tests' own project is
+ * brought with the sample paper's files in it (`ownProject`).
+ */
+const withPaper = new WeakSet<BrowserContext>();
+
 export const test = base.extend<Each, Shared>({
   keptProfile: [false, { option: true }],
   firstVisit: [false, { option: true }],
@@ -123,6 +130,7 @@ export const test = base.extend<Each, Shared>({
     // A returning visitor: the note is put back before every page of the context, the
     // storage being emptied between tests of kept profiles.
     const returning = async (context: BrowserContext) => {
+      if (samplePaper) withPaper.add(context);
       if (!firstVisit) {
         await context.addInitScript((started: string) => {
           try {
@@ -858,6 +866,127 @@ export const projectButton = (page: Page, name: string): Locator =>
         hasText: new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`),
       }),
     });
+
+/**
+ * The tests' own project (release 0.4.1, step 20a; finding 9.5 of the release's plan). Until
+ * that step a test reached a project by the **Scratch project** button, which leaves Zemp Lite
+ * at step 20b. The tests now have a project of their own: the files the Scratch project is
+ * made with (`examples/scratch/`: its three scripts, and an empty `data` folder), under a name
+ * of its own, since the app keeps the name "Scratch" for the Scratch project. It is brought
+ * as a reader brings a project, through the door a zip opens (**Open project**), as a zip
+ * such as **Export project** writes.
+ */
+export const OWN = "Sandbox";
+
+/** A file of `examples/scratch/`, as text. */
+const scratchFile = (path: string): string =>
+  readFileSync(new URL(`../../examples/scratch/${path}`, import.meta.url), "utf8");
+
+/**
+ * The manifest of the tests' own project: the one Zemp Lite writes for a new project of that
+ * name (`manifest` of `src/project/projects.ts`), each setting set in 26 columns before its
+ * comment. The engine is the one every test names in the foot.
+ */
+const OWN_MANIFEST = [
+  ["[project]", ""],
+  [`name = ${JSON.stringify(OWN)}`, "the project's name"],
+  ['zeff = "0.10.0"', "the engine this project runs on, exactly"],
+  ['edition = "preview"', '"2027" from Zeff 1.0.0'],
+]
+  .map(([setting = "", comment = ""]) =>
+    comment === "" ? `${setting}\n` : `${setting.padEnd(26)}# ${comment}\n`,
+  )
+  .join("");
+
+/** The scripts the tests' own project holds, as the Scratch project is made with them. */
+const OWN_SCRIPTS = ["scripts/instruments.zeff", "scripts/main.zeff", "scripts/plots.zeff"];
+
+/**
+ * The files of the sample paper, which the Scratch project is given when Paper is first
+ * opened in it: the paper with its settings and its references, the script that writes its
+ * table and its figure, and the two as the engine writes them.
+ */
+export const OWN_PAPER = "paper/paper.typ";
+const OWN_PAPER_FILES = [
+  "scripts/paper.zeff",
+  "output/returns.typ",
+  "output/schooling.svg",
+  "paper/paper.yml",
+  "refs.bib",
+  OWN_PAPER,
+];
+
+const ownZips = new Map<boolean, Promise<Buffer>>();
+
+/** The tests' own project as a zip, as **Export project** writes one; with the sample paper if asked. */
+export function ownZip(paper = false): Promise<Buffer> {
+  let zip = ownZips.get(paper);
+  if (zip === undefined) {
+    const encoder = new TextEncoder();
+    const files = [
+      { path: `${OWN}/zeff.toml`, bytes: encoder.encode(OWN_MANIFEST) },
+      ...[...OWN_SCRIPTS, ...(paper ? OWN_PAPER_FILES : [])].map((path) => ({
+        path: `${OWN}/${path}`,
+        bytes: encoder.encode(scratchFile(path)),
+      })),
+    ];
+    zip = writeZip({ files, folders: [`${OWN}/data`] }, new Date(2026, 11, 24, 12)).then((bytes) =>
+      Buffer.from(bytes),
+    );
+    ownZips.set(paper, zip);
+  }
+  return zip;
+}
+
+/**
+ * Open the tests' own project from the projects screen: by its row where the browser has it
+ * already, and through the door a zip opens where it has not, as the **Scratch project**
+ * button opened the Scratch project and made it first where it was not there. With `paper`,
+ * a project not yet here is brought with the sample paper's files in it: so it is in a test
+ * that asks for `samplePaper`, where nothing else is said.
+ */
+export async function ownProject(
+  page: Page,
+  press: (target: Locator) => Promise<void>,
+  paper = withPaper.has(page.context()),
+): Promise<void> {
+  // The screen has read which projects the browser keeps once the line under its heading
+  // says how many there are.
+  await expect(page.getByTestId("project-count")).toHaveText(/\S/);
+  const row = projectButton(page, OWN);
+  if ((await row.count()) > 0) {
+    await press(row);
+  } else {
+    await page.getByLabel("A project's zip to open").setInputFiles({
+      name: `${OWN}.zip`,
+      mimeType: "application/zip",
+      buffer: await ownZip(paper),
+    });
+  }
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(OWN);
+}
+
+/**
+ * Go to Paper in the tests' own project and open its sample paper, where Paper has it not
+ * open yet: the Scratch project was given the sample with its paper opened, and a project a
+ * zip brought lists its papers, each opened by a press.
+ */
+export async function ownPaper(
+  page: Page,
+  press: (target: Locator) => Promise<void>,
+): Promise<void> {
+  await press(
+    page.getByRole("navigation", { name: "Places" }).getByRole("button", { name: "Paper" }),
+  );
+  // (By the paper's source, not by the bar's **Paper ▾**, which a reader can switch off.)
+  const row = page
+    .getByRole("region", { name: "No paper is open" })
+    .getByRole("button", { name: OWN_PAPER, exact: true });
+  const source = page.getByRole("region", { name: "The paper's source" });
+  await expect(row.or(source).first()).toBeVisible();
+  if (await row.isVisible()) await press(row);
+  await expect(source).toBeVisible();
+}
 
 /**
  * The cells of a project's row of the projects screen, after its name: its scripts, its last

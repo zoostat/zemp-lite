@@ -5,7 +5,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import type { Page, Request } from "@playwright/test";
-import { expect, test } from "./support";
+import { expect, test, ownProject } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 
@@ -120,7 +120,7 @@ test("an address of a part of the landing page of 0.2.4 opens the app", async ({
 test("the engine's file stands in the one folder of built files", async ({ page, press }) => {
   const asked = engineAsked(page);
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
   const engine = asked.filter((path) => path.endsWith(".wasm"));
   expect(engine.length).toBeGreaterThan(0);

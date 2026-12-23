@@ -3,11 +3,11 @@
 // the matches are grouped by file, each with its line; a press, or ↵, opens the file at the
 // line, in Script or in Paper; Esc closes the window. Nothing is replaced.
 //
-// The Scratch project is searched as a first visit has it (three scripts and `zeff.toml`),
+// The tests' own project is searched as a first visit has it (three scripts and `zeff.toml`),
 // with a paper made for the test; what each search is to find there was counted apart from
 // the app's own code.
 import type { Locator, Page } from "@playwright/test";
-import { editor, expect, filesWindow, openFiles, test } from "./support";
+import { editor, expect, filesWindow, openFiles, test, ownProject } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 type Press = (target: Locator) => Promise<void>;
@@ -28,7 +28,7 @@ const paperSource = (page: Page) => page.getByRole("textbox", { name: "The paper
 
 async function scratch(page: Page, press: Press): Promise<void> {
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
 }
 

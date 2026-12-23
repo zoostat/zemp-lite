@@ -19,6 +19,7 @@ import {
   test,
   useExample,
   write,
+  ownProject,
 } from "./support";
 
 // The Outline button is off as Zemp Lite starts (release 0.4.1, step 15; open decision #403,
@@ -100,7 +101,7 @@ test("the file shown, a folder folded in the files' window and the way the windo
   press,
 }) => {
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
   // The window of all the files lists the latest first in a project not opened before. Shown
   // as a tree, a folder of it folded, and another file of the project shown in Script.
@@ -114,7 +115,7 @@ test("the file shown, a folder folded in the files' window and the way the windo
   await press(data);
   await expect(data).toHaveAttribute("aria-expanded", "false");
   await press(tree.getByRole("button", { name: /^zeff\.toml/ }));
-  await expect.poll(() => scriptText(page)).toMatch(/^\[project\]\nname = "Scratch"/);
+  await expect.poll(() => scriptText(page)).toMatch(/^\[project\]\nname = "Sandbox"/);
   // The view state is written a moment after the last change.
   await page.waitForTimeout(1500);
 
@@ -122,7 +123,7 @@ test("the file shown, a folder folded in the files' window and the way the windo
   await expect(page.getByRole("status")).toHaveText(READY);
   // The file that was shown is the one shown, and the one marked in the tree.
   await expect(page.locator("header.top")).toContainText("/ zeff.toml · saved");
-  await expect.poll(() => scriptText(page)).toMatch(/^\[project\]\nname = "Scratch"/);
+  await expect.poll(() => scriptText(page)).toMatch(/^\[project\]\nname = "Sandbox"/);
   // The window is closed, as a page loaded opens; opened, it is the tree, as it was left.
   await expect(tree).toHaveCount(0);
   await press(name);
@@ -144,7 +145,7 @@ test("which panes are open is each project's own: a new project opens with Outli
   press,
 }) => {
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
   const bar = page.getByRole("toolbar", { name: "Script: its panes and its controls" });
   const project = bar.getByRole("button", { name: "Outline", exact: true });
@@ -167,7 +168,7 @@ test("which panes are open is each project's own: a new project opens with Outli
   await expect(left).toHaveCount(0);
   // And the Scratch project is as it was left.
   await press(page.getByRole("button", { name: "All projects" }));
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
   await expect(project).toHaveAttribute("aria-pressed", "true");
   await expect(notes).toHaveAttribute("aria-pressed", "false");
@@ -179,7 +180,7 @@ test("what is unfolded, and whether the notes are shown, are kept with the proje
   press,
 }) => {
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
   await useExample(page);
   await press(page.getByRole("button", { name: "Run", exact: true }));
@@ -219,7 +220,7 @@ test("which panes of a place are open, and the left pane's width, are kept with 
   press,
 }) => {
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
   const bar = page.getByRole("toolbar", { name: "Script: its panes and its controls" });
   const project = bar.getByRole("button", { name: "Outline", exact: true });
@@ -256,7 +257,7 @@ test("the order of the strip, the plots pinned and the page chosen are kept with
 }) => {
   await page.setViewportSize({ width: 1400, height: 900 });
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
   await useExample(page);
   await press(page.getByRole("button", { name: "Run", exact: true }));
@@ -303,7 +304,7 @@ test("the script whose plots the Plots place shows alone is kept with the projec
 }) => {
   await page.setViewportSize({ width: 1400, height: 900 });
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
   await useExample(page);
   await press(page.getByRole("button", { name: "Run", exact: true }));
@@ -793,7 +794,7 @@ test("a paper is saved as it is typed and found again: after Close, and after th
       await source.locator(".cm-line").evaluateAll((lines) => lines.map((line) => line.textContent))
     ).join("\n");
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
   await press(places.getByRole("button", { name: "Paper" }));
   await beginPaper(page, press);
@@ -886,7 +887,7 @@ test("which script wrote a paper's table is kept with the project: its stale mar
   const script = (terms: string) =>
     `let w = dataset(wages).where(year == 2019)\nlet m = w.reg(wage ~ ${terms}, se: robust)\nreport([m]).export("output/fit.typ")\n`;
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
   await write(page, script("educ"));
   await expect(page.getByText("saving")).toHaveCount(0);

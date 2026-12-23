@@ -3,14 +3,14 @@
 // as every page is: from the Topics pane, from search, by the trail and by links.
 import { readFileSync } from "node:fs";
 import type { Locator, Page } from "@playwright/test";
-import { expect, faintText, smallestText, test, useExample } from "./support";
+import { expect, faintText, smallestText, test, useExample, ownProject } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 const file = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
 
 async function scratch(page: Page, press: (target: Locator) => Promise<void>) {
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
   await useExample(page);
   await press(

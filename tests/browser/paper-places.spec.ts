@@ -10,7 +10,7 @@ import type { Locator, Page } from "@playwright/test";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
-import { asWritten, beginPaper, expect, paperChoose, paperMenu, test } from "./support";
+import { asWritten, beginPaper, expect, paperChoose, paperMenu, test, ownProject } from "./support";
 
 // The Outline button is off as Zemp Lite starts (release 0.4.1, step 15; open decision #403,
 // point 8). These tests press it, as a reader who has switched it on in Settings → Bars.
@@ -133,11 +133,11 @@ function pointsOf(): Map<string, Point> {
   return found;
 }
 
-/** The Scratch project with the paper of the test, its table and its figure, set. */
+/** The tests' own project with the paper of the test, its table and its figure, set. */
 async function opened(page: Page, press: Press): Promise<void> {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
   await page.getByLabel("Files to add to the project's data").setInputFiles({
     name: "figure.svg",

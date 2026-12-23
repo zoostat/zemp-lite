@@ -5,7 +5,7 @@
 // Variables. A column of the grid is as wide as its name and its widest value, a number's type
 // is said in the head's tooltip, and the grid and the dictionary end where their columns end.
 import type { Locator, Page } from "@playwright/test";
-import { expect, test, frameShown } from "./support";
+import { expect, test, frameShown, ownProject } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 type Press = (target: Locator) => Promise<void>;
@@ -26,7 +26,7 @@ const row = (page: Page, place: string) =>
 
 async function ran(page: Page, press: Press): Promise<void> {
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
   await press(page.getByRole("button", { name: "Run", exact: true }));
   await expect(page.getByRole("status")).toHaveText("done");

@@ -5,7 +5,7 @@
 // plot faded under a line with a button that runs it; a script renamed keeping its plots and
 // a script deleted taking them; and the plot's pane naming the script, the line and the run.
 //
-// The project is the Scratch project a visitor opens: `main.zeff` draws 2 plots and
+// The project is the tests' own, with the scripts a first visitor meets: `main.zeff` draws 2 plots and
 // `plots.zeff` 21.
 import type { Locator, Page } from "@playwright/test";
 import {
@@ -17,6 +17,7 @@ import {
   test,
   openFiles,
   closeFiles,
+  ownProject,
 } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
@@ -24,7 +25,7 @@ type Press = (target: Locator) => Promise<void>;
 
 /** A time of day as a run's head writes it: "9:05", "15:42". */
 const CLOCK = String.raw`\d{1,2}:\d{2}`;
-/** How each script of the Scratch project begins. */
+/** How each script of the tests' own project begins. */
 const BEGINS = {
   "main.zeff": /^\/\/ Returns to schooling/,
   "plots.zeff": /^\/\/ Plots in Zeff/,
@@ -33,7 +34,7 @@ const BEGINS = {
 
 async function scratch(page: Page, press: Press): Promise<void> {
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
 }
 
@@ -144,7 +145,7 @@ async function toEnd(plots: Locator, arrow: Locator, press: Press): Promise<void
   await expect(arrow).toBeDisabled();
 }
 
-test("the plots of every script's latest run are kept: `main.zeff` then `plots.zeff` of the Scratch project, 2 and 21, each group headed by its script and the time of its run", async ({
+test("the plots of every script's latest run are kept: `main.zeff` then `plots.zeff` of the tests' own project, 2 and 21, each group headed by its script and the time of its run", async ({
   page,
   press,
 }) => {

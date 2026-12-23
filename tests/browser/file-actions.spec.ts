@@ -5,7 +5,7 @@
 // its settings file beside it; a deletion asked first; and what the engine and Zemp open by
 // name left as it is.
 import type { Locator, Page } from "@playwright/test";
-import { closeFiles, expect, filesWindow, openFiles, test } from "./support";
+import { closeFiles, expect, filesWindow, openFiles, test, ownProject, OWN } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 type Press = (target: Locator) => Promise<void>;
@@ -34,7 +34,7 @@ const FILE = ["Open", "Rename", "Move to", "Duplicate", "Copy", "Delete", "Save 
 
 async function scratch(page: Page, press: Press): Promise<void> {
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
 }
 
@@ -180,7 +180,7 @@ test("a right-click on a row opens the menu of its ⋯ where the pointer is, and
     "Save a copy",
   ]);
   // A press beside it closes it.
-  await press(window.getByRole("heading", { name: "Scratch" }));
+  await press(window.getByRole("heading", { name: OWN }));
   await expect(menu(page, "scripts/main.zeff")).toHaveCount(0);
   await expect(window).toBeVisible();
 });

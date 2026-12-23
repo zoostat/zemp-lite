@@ -9,7 +9,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { brotliDecompressSync } from "node:zlib";
-import { expect, test } from "./support";
+import { expect, ownProject, test } from "./support";
 
 const dist = path.resolve("dist");
 // The engine's WebAssembly, by the name its build gives it: from release 0.3, step 11b, the
@@ -151,7 +151,7 @@ test.describe("a first visit", () => {
       expect(record?.travelled).toBe(engine.length);
     }
     await open.click();
-    await page.getByRole("button", { name: /^Scratch project/ }).click();
+    await ownProject(page, (target) => target.click());
     await expect(page.getByRole("status")).toHaveText("engine Zeff 0.10.0 ready", {
       timeout: 30_000,
     });

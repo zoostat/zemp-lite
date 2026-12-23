@@ -8,14 +8,14 @@
 // so (`ft` finds `fisher_test`), then names used recently, then A to Z. Every name is the
 // engine's own, asked of it in the browser.
 import type { Locator, Page } from "@playwright/test";
-import { editor, expect, scriptText, test, write } from "./support";
+import { editor, expect, scriptText, test, write, ownProject } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 type Press = (target: Locator) => Promise<void>;
 
 async function scratch(page: Page, press: Press): Promise<void> {
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
 }
 
@@ -149,11 +149,11 @@ test("at the start of a statement the script's own names come first, then datase
   }
 });
 
-test("after a frame's name and a dot only a frame's methods are offered, in the Scratch project and in a new one", async ({
+test("after a frame's name and a dot only a frame's methods are offered, in the tests' own project and in a new one", async ({
   page,
   press,
 }) => {
-  // The owner's case (open decision #262): in the Scratch project `wages.s` offered `scale`,
+  // The owner's case (open decision #262): in the tests' own project `wages.s` offered `scale`,
   // `scale_x` and `scale_y`, which are methods of a plot.
   await scratch(page, press);
   const OF_A_PLOT = ["scale", "scale_x", "scale_y", "step", "theme", "facet"];

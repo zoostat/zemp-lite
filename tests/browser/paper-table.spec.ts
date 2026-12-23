@@ -7,7 +7,16 @@
 // stand. The text each size writes is held in `src/paper/tables/typed.test.ts`, and that
 // Typst sets every one of the 48 in `paper/js/tables.test.mjs`.
 import type { Locator, Page } from "@playwright/test";
-import { beginPaper, countAsked, expect, paperBar, paperMenu, test } from "./support";
+import {
+  beginPaper,
+  countAsked,
+  expect,
+  paperBar,
+  paperMenu,
+  test,
+  ownPaper,
+  ownProject,
+} from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 const SET = /^Typst 0\.15\.1 · set in \d+ ms$/;
@@ -39,13 +48,13 @@ const shaded = (page: Page) => source(page).locator(".cm-zemp-written");
 const FROM_SCRIPT = /^output\/returns\.typ\s*written by scripts\/paper\.zeff, line 13$/;
 const TRIED = "Tried on page 1, not yet written";
 
-/** The Scratch project, in Paper with its sample paper set. */
+/** The tests' own project, in Paper with the sample paper set. */
 async function sample(page: Page, press: Press): Promise<void> {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
-  await press(places(page).getByRole("button", { name: "Paper" }));
+  await ownPaper(page, press);
   await expect(paperMenu(page, "Paper")).toHaveAttribute("data-paper", "paper/paper.typ");
   await expect(foot(page)).toHaveText(SET, { timeout: 60_000 });
 }
@@ -136,7 +145,7 @@ const twoByTwo = (label: string) =>
   ].join("\n");
 
 test.describe("in the sample project", () => {
-  // The Scratch project is given its sample paper, whose script exports a table.
+  // The tests' own project is brought with the sample paper in it, whose script exports a table.
   test.use({ samplePaper: true });
 
   test("Table opens a grid of 48 sizes over the tables of a script; a size pointed at is said and tried on the page, and nothing is written before the click", async ({
@@ -433,7 +442,7 @@ test("a project whose scripts export no table offers the grid all the same, and 
   test.slow();
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
   await press(places(page).getByRole("button", { name: "Paper" }));
   await beginPaper(page, press);

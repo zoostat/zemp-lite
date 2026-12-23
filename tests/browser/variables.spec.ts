@@ -4,17 +4,17 @@
 // panel role, a sketch of its distribution and a summary; Find over names and labels; the
 // chips; and the card, the same in both tabs.
 //
-// The project is the Scratch project a visitor opens: `main.zeff` makes `wages`, a panel of
+// The project is the tests' own, with the scripts a first visitor meets: `main.zeff` makes `wages`, a panel of
 // workers by year, 15,571 rows and 13 variables.
 import type { Locator, Page } from "@playwright/test";
-import { expect, test, frameShown } from "./support";
+import { expect, test, frameShown, ownProject } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 type Press = (target: Locator) => Promise<void>;
 
 async function scratch(page: Page, press: Press): Promise<void> {
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
 }
 

@@ -7,7 +7,7 @@
 // binary outcomes in `samples.spec.ts`.
 import { readFileSync } from "node:fs";
 import type { Locator, Page } from "@playwright/test";
-import { cursorTo, editor, expect, test, wholeScript, write } from "./support";
+import { cursorTo, editor, expect, test, wholeScript, write, ownProject } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 const SCRIPT = readFileSync(new URL("../scripts/binary.zeff", import.meta.url), "utf8");
@@ -25,7 +25,7 @@ async function scratch(page: Page, press: Press) {
   await page.emulateMedia({ colorScheme: "light" });
   await page.setViewportSize({ width: 1280, height: 3200 });
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
   await write(page, SCRIPT);
   await expect(page.locator("header.top")).toContainText("· saved");

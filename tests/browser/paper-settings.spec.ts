@@ -19,6 +19,8 @@ import {
   paperTicked,
   test,
   wholePaperText,
+  ownPaper,
+  ownProject,
 } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
@@ -48,7 +50,7 @@ const activeLine = (page: Page) => page.locator(".cm-lineNumbers .cm-activeLineG
 async function scratch(page: Page, press: Press): Promise<void> {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
 }
 
@@ -100,7 +102,7 @@ test.describe("the sample paper", () => {
   }) => {
     test.slow();
     await scratch(page, press);
-    await press(places(page).getByRole("button", { name: "Paper" }));
+    await ownPaper(page, press);
     await expect(paperMenu(page, "Paper")).toHaveAttribute("data-paper", "paper/paper.typ");
     await expect(foot(page)).toHaveText(SET, { timeout: 60_000 });
     // Two pages of A4, with nothing said of them.

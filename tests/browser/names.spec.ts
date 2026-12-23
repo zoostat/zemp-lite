@@ -16,6 +16,7 @@ import {
   scriptText,
   test,
   write,
+  ownProject,
 } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
@@ -23,7 +24,7 @@ type Press = (target: Locator) => Promise<void>;
 
 async function scratch(page: Page, press: Press): Promise<void> {
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
 }
 
@@ -71,7 +72,7 @@ test("no control, menu item or command ends in an ellipsis, on any screen and in
   await see("the projects screen, at a first visit");
 
   // Script: its row, Projects ▾ and Export ▾ open, the window of the files with its menus.
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
   await press(page.getByRole("button", { name: "Run", exact: true }));
   await expect(page.getByRole("status")).toHaveText("done");
@@ -230,7 +231,7 @@ test("⇧⌘E exports the project from every place, and is shown in Projects ▾
       page.waitForEvent("download"),
       page.keyboard.press("ControlOrMeta+Shift+E"),
     ]);
-    expect(download.suggestedFilename(), place).toBe("Scratch.zip");
+    expect(download.suggestedFilename(), place).toBe("Sandbox.zip");
     await expect(page.locator(`.frame[data-place="${place}"]`)).toBeVisible();
   }
   // From inside the script, where the keys are typed over code: nothing is written into it.
@@ -242,7 +243,7 @@ test("⇧⌘E exports the project from every place, and is shown in Projects ▾
     page.waitForEvent("download"),
     page.keyboard.press("ControlOrMeta+Shift+E"),
   ]);
-  expect(again.suggestedFilename()).toBe("Scratch.zip");
+  expect(again.suggestedFilename()).toBe("Sandbox.zip");
   expect(await scriptText(page)).toBe(before);
 });
 
@@ -281,6 +282,6 @@ test.describe("in a browser that keeps the keys for itself", () => {
       page.waitForEvent("download"),
       press(menu.getByRole("menuitem", { name: "Export project", exact: true })),
     ]);
-    expect(download.suggestedFilename()).toBe("Scratch.zip");
+    expect(download.suggestedFilename()).toBe("Sandbox.zip");
   });
 });

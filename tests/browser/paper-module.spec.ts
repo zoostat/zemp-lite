@@ -5,7 +5,7 @@
 // module is known to run in both before any screen is built on it.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import type { Request } from "@playwright/test";
-import { expect, test, useExample } from "./support";
+import { expect, test, useExample, ownProject } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 const assets = new URL("../../dist/assets/", import.meta.url);
@@ -73,7 +73,7 @@ test.describe("a first visit", () => {
     const open = page.getByRole("button", { name: "Start", exact: true });
     await expect(open).toBeEnabled({ timeout: 30_000 });
     await open.click();
-    await press(page.getByRole("button", { name: /^Scratch project/ }));
+    await ownProject(page, press);
     await expect(page.getByRole("status")).toHaveText(READY);
     await useExample(page);
     await press(page.getByRole("button", { name: "Run", exact: true }));

@@ -3,7 +3,7 @@
 // plot's note still folds and unfolds its figure, and a small arrow at its end opens the plot
 // in Plots; a table's or a fit's note folds and unfolds its result, as before.
 import type { Locator, Page } from "@playwright/test";
-import { expect, test, useExample, write } from "./support";
+import { expect, test, useExample, write, ownProject } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 
@@ -19,7 +19,7 @@ const shown = (page: Page, place: string) =>
 async function ran(page: Page, press: Press): Promise<void> {
   await page.setViewportSize({ width: 1280, height: 3200 });
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
   await useExample(page);
   await press(page.getByRole("button", { name: "Run", exact: true }));

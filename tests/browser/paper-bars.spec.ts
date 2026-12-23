@@ -19,13 +19,15 @@ import {
   paperShown,
   paperTicked,
   test,
+  ownPaper,
+  ownProject,
 } from "./support";
 
 // The Outline button is off as Zemp Lite starts (release 0.4.1, step 15; open decision #403,
 // point 8). These tests press it, as a reader who has switched it on in Settings → Bars.
 test.use({ outlineButtons: true });
 
-// The Scratch project is given its sample paper, with its settings and its references.
+// The tests' own project is brought with the sample paper in it, with its settings and its references.
 test.use({ samplePaper: true });
 
 const READY = "engine Zeff 0.10.0 ready";
@@ -35,7 +37,6 @@ const LAST =
 
 type Press = (target: Locator) => Promise<void>;
 
-const places = (page: Page) => page.getByRole("navigation", { name: "Places" });
 const typst = (page: Page) => page.getByTestId("paper-typst");
 const length = (page: Page) => page.getByTestId("paper-length");
 const from = (page: Page) => page.getByTestId("paper-from");
@@ -52,7 +53,7 @@ const outlinePane = (page: Page) =>
     .getByRole("complementary", { name: "Paper: the left pane" })
     .getByRole("region", { name: "Outline" });
 
-/** The Scratch project, in Paper with its sample paper set. */
+/** The tests' own project, in Paper with the sample paper set. */
 async function sample(
   page: Page,
   press: Press,
@@ -60,9 +61,9 @@ async function sample(
 ): Promise<void> {
   await page.setViewportSize(size);
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
-  await press(places(page).getByRole("button", { name: "Paper" }));
+  await ownPaper(page, press);
   await expect(paperMenu(page, "Paper")).toHaveAttribute("data-paper", "paper/paper.typ");
   await expect(typst(page)).toHaveText(SET, { timeout: 60_000 });
 }

@@ -7,7 +7,16 @@ import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import type { Download, Locator, Page } from "@playwright/test";
 import { readZip } from "../../src/project/zip";
-import { expect, scriptText, test, write, filesWindow, openFiles, closeFiles } from "./support";
+import {
+  expect,
+  scriptText,
+  test,
+  write,
+  filesWindow,
+  openFiles,
+  closeFiles,
+  ownProject,
+} from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 const LIMITS = { whole: 50_000_000, entries: 1_000 };
@@ -28,10 +37,10 @@ const more = (page: Page, path: string) =>
 const menu = (page: Page, path: string) =>
   page.getByRole("menu", { name: `Actions for ${path}`, exact: true });
 
-/** The Scratch project open, its engine ready. */
+/** The tests' own project open, its engine ready. */
 async function opened(page: Page, press: Press) {
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
 }
 

@@ -192,8 +192,9 @@ describe("the example the browser tests are written on, with its output", () => 
   it("is, set by Typst, the file Export script with output saves in a browser: one digest", () => {
     // The digest `tests/browser/script-pdf.spec.ts` holds the saved file to, in both engines.
     const { text, ranges, run, figures } = ran("main.zeff", "tests/scripts/example");
+    // (In the tests' own project, "Sandbox": the document prints its project's name.)
     const made = scriptDocument({
-      project: "Scratch",
+      project: "Sandbox",
       script: "scripts/main.zeff",
       engine: zeff.engineVersion(),
       text,
@@ -207,6 +208,6 @@ describe("the example the browser tests are written on, with its output", () => 
       createHash("sha256")
         .update(pdf as Uint8Array)
         .digest("hex"),
-    ).toBe("406202d5f0b89adb4b6e838003d090b6b59e21b07d235b6b015ce46443de6958");
+    ).toBe("1c8f85d1ac0d2e7efd900e23383eeeac7a9c6191287cdd4a02cb415fe566e57b");
   });
 });

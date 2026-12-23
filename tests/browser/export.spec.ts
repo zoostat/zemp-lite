@@ -5,7 +5,7 @@ import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import type { Download, Page } from "@playwright/test";
 import { readZip } from "../../src/project/zip";
-import { expect, scriptText, test, write } from "./support";
+import { expect, scriptText, test, write, ownProject } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 const LIMITS = { whole: 50_000_000, entries: 1_000 };
@@ -45,7 +45,7 @@ test("Export project, from ⌘K, gives the project as a zip: its files, what a r
   press,
 }) => {
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
   // A script that writes a file, typed and at once exported: what is typed is saved first.
   const typed =
@@ -57,40 +57,40 @@ test("Export project, from ⌘K, gives the project as a zip: its files, what a r
     page.waitForEvent("download"),
     palette(page, "Project: export"),
   ]);
-  expect(download.suggestedFilename()).toBe("Scratch.zip");
-  await expect(page.getByRole("status")).toHaveText("exported as Scratch.zip");
+  expect(download.suggestedFilename()).toBe("Sandbox.zip");
+  await expect(page.getByRole("status")).toHaveText("exported as Sandbox.zip");
   const zip = await held(download);
   // One folder of the project's name: its manifest, its scripts as they stand, what the run
   // wrote, and the empty folder of its data.
   expect(Object.keys(zip.files).sort()).toEqual([
-    "Scratch/output/pay.csv",
-    "Scratch/scripts/instruments.zeff",
-    "Scratch/scripts/main.zeff",
-    "Scratch/scripts/plots.zeff",
-    "Scratch/zeff.toml",
+    "Sandbox/output/pay.csv",
+    "Sandbox/scripts/instruments.zeff",
+    "Sandbox/scripts/main.zeff",
+    "Sandbox/scripts/plots.zeff",
+    "Sandbox/zeff.toml",
   ]);
-  expect(zip.folders).toEqual(["Scratch/data"]);
-  expect(zip.files["Scratch/scripts/main.zeff"]).toBe(typed);
-  expect(zip.files["Scratch/scripts/instruments.zeff"]).toBe(scratch("scripts/instruments.zeff"));
-  expect(zip.files["Scratch/scripts/plots.zeff"]).toBe(scratch("scripts/plots.zeff"));
+  expect(zip.folders).toEqual(["Sandbox/data"]);
+  expect(zip.files["Sandbox/scripts/main.zeff"]).toBe(typed);
+  expect(zip.files["Sandbox/scripts/instruments.zeff"]).toBe(scratch("scripts/instruments.zeff"));
+  expect(zip.files["Sandbox/scripts/plots.zeff"]).toBe(scratch("scripts/plots.zeff"));
   // The manifest is the one `zeff new` writes (a unit test holds it to that, to the character).
-  expect(zip.files["Scratch/zeff.toml"]).toBe(
+  expect(zip.files["Sandbox/zeff.toml"]).toBe(
     "[project]\n" +
-      'name = "Scratch"          # the project\'s name\n' +
+      'name = "Sandbox"          # the project\'s name\n' +
       'zeff = "0.10.0"           # the engine this project runs on, exactly\n' +
       'edition = "preview"       # "2027" from Zeff 1.0.0\n',
   );
-  expect(zip.files["Scratch/output/pay.csv"]).toBe("educ,wage\n10.0,11.0\n12.0,14.0\n");
+  expect(zip.files["Sandbox/output/pay.csv"]).toBe("educ,wage\n10.0,11.0\n12.0,14.0\n");
   // Nothing of the interface's view state or the engine's own folder.
   expect(Object.keys(zip.files).filter((path) => /\/\.zemp\/|\/\.zeff\//.test(path))).toEqual([]);
   // The reference reads the same names, every file's CRC holding.
   expect(reference(zip.path)).toEqual([
-    "Scratch/data/",
-    "Scratch/output/pay.csv",
-    "Scratch/scripts/instruments.zeff",
-    "Scratch/scripts/main.zeff",
-    "Scratch/scripts/plots.zeff",
-    "Scratch/zeff.toml",
+    "Sandbox/data/",
+    "Sandbox/output/pay.csv",
+    "Sandbox/scripts/instruments.zeff",
+    "Sandbox/scripts/main.zeff",
+    "Sandbox/scripts/plots.zeff",
+    "Sandbox/zeff.toml",
   ]);
   // The script is as it was: exporting writes nothing into it.
   await expect.poll(() => scriptText(page)).toBe(typed);
@@ -101,23 +101,28 @@ test("a project's row of the start screen has a menu, by the mouse and by the ke
   press,
 }) => {
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
   await press(page.getByRole("button", { name: "All projects" }));
   const recent = page.getByRole("region", { name: "Your projects" });
-  const more = recent.getByRole("button", { name: "Actions for Scratch" });
+  const more = recent.getByRole("button", { name: "Actions for Sandbox" });
   await expect(more).toHaveAttribute("aria-expanded", "false");
   // By the mouse.
   await press(more);
-  const menu = page.getByRole("menu", { name: "Actions for Scratch" });
-  await expect(menu.getByRole("menuitem")).toHaveText(["Duplicate", "Export project", "Reset"]);
+  const menu = page.getByRole("menu", { name: "Actions for Sandbox" });
+  await expect(menu.getByRole("menuitem")).toHaveText([
+    "Rename",
+    "Duplicate",
+    "Export project",
+    "Delete",
+  ]);
   const [download] = await Promise.all([
     page.waitForEvent("download"),
     press(menu.getByRole("menuitem", { name: "Export project" })),
   ]);
-  expect(download.suggestedFilename()).toBe("Scratch.zip");
-  await expect(recent.getByRole("status")).toHaveText("Scratch exported as Scratch.zip");
-  expect(Object.keys((await held(download)).files)).toContain("Scratch/scripts/main.zeff");
+  expect(download.suggestedFilename()).toBe("Sandbox.zip");
+  await expect(recent.getByRole("status")).toHaveText("Sandbox exported as Sandbox.zip");
+  expect(Object.keys((await held(download)).files)).toContain("Sandbox/scripts/main.zeff");
   // The project was not opened: the start screen is still shown, and the menu is closed.
   await expect(menu).toHaveCount(0);
   await expect(page.getByRole("button", { name: "New project" })).toBeVisible();
@@ -132,9 +137,10 @@ test("a project's row of the start screen has a menu, by the mouse and by the ke
   await page.keyboard.press("Enter");
   await expect(menu.getByRole("menuitem").first()).toBeFocused();
   await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowDown");
   await expect(menu.getByRole("menuitem", { name: "Export project" })).toBeFocused();
   const [again] = await Promise.all([page.waitForEvent("download"), page.keyboard.press("Enter")]);
-  expect(again.suggestedFilename()).toBe("Scratch.zip");
+  expect(again.suggestedFilename()).toBe("Sandbox.zip");
   await expect(more).toBeFocused();
   // A press elsewhere closes the list.
   await press(more);
@@ -142,6 +148,6 @@ test("a project's row of the start screen has a menu, by the mouse and by the ke
   await page.mouse.click(5, 5);
   await expect(menu).toHaveCount(0);
   // The row itself still opens the project.
-  await press(recent.getByRole("button", { name: /^Scratch/ }).first());
+  await press(recent.getByRole("button", { name: /^Sandbox/ }).first());
   await expect(page.getByRole("status")).toHaveText(READY);
 });

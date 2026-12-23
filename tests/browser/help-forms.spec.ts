@@ -9,13 +9,22 @@
 // on is the engine's word, each function's page is the one `zeff help <name> of …` prints,
 // and `plot` is three functions, the third the drawing of a causal graph.
 import type { Locator, Page } from "@playwright/test";
-import { cursorTo, expect, faintText, smallestText, test, useExample, write } from "./support";
+import {
+  cursorTo,
+  expect,
+  faintText,
+  smallestText,
+  test,
+  useExample,
+  write,
+  ownProject,
+} from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 
 async function scratch(page: Page, press: (target: Locator) => Promise<void>) {
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
   await useExample(page);
 }

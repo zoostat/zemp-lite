@@ -6,7 +6,7 @@
 // Zemp Lite starts with** undoes every change. The page Keyboard shortcuts says that a button
 // switched off keeps its key, and is listed under Start here and in ⌘K.
 import type { Locator, Page } from "@playwright/test";
-import { expect, paperBar, scriptText, test } from "./support";
+import { expect, paperBar, scriptText, test, ownPaper, ownProject } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 type Press = (target: Locator) => Promise<void>;
@@ -32,7 +32,7 @@ const buttons = (bar: Locator): Promise<string[]> =>
 
 async function scratch(page: Page, press: Press): Promise<void> {
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
 }
 
@@ -218,6 +218,7 @@ test.describe("with the sample paper", () => {
   }) => {
     test.slow();
     await scratch(page, press);
+    await ownPaper(page, press);
     await toPlace(page, press, "Paper");
     await expect(page.getByRole("textbox", { name: "The paper's source" })).toBeVisible({
       timeout: 60_000,
@@ -315,6 +316,7 @@ test.describe("with the sample paper", () => {
       const one = group(page, "Paper").getByRole("switch", { name, exact: true });
       if ((await one.getAttribute("aria-checked")) === "true") await press(one);
     }
+    await ownPaper(page, press);
     await toPlace(page, press, "Paper");
     const source = page.getByRole("textbox", { name: "The paper's source" });
     await expect(source).toBeVisible({ timeout: 60_000 });
@@ -401,7 +403,7 @@ test("the switches are kept in this browser, and Put back the buttons Zemp Lite 
   const scratchRow = page.getByRole("button", { name: /^Scratch project/ });
   const ready = page.getByRole("status").filter({ hasText: READY });
   await expect(scratchRow.or(ready).first()).toBeVisible();
-  if (await scratchRow.isVisible()) await press(scratchRow);
+  if (await scratchRow.isVisible()) await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
   expect(await buttons(scriptBar(page))).toEqual([
     "Outline",

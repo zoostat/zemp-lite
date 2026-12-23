@@ -4,7 +4,16 @@
 // Typst refuses the source, its words at their line in the editor and the last pages that set
 // kept, marked as not of the present text; and the files a paper reads taken from the project.
 import type { Locator, Page } from "@playwright/test";
-import { asWritten, beginPaper, expect, faintText, paperMenu, smallestText, test } from "./support";
+import {
+  asWritten,
+  beginPaper,
+  expect,
+  faintText,
+  paperMenu,
+  smallestText,
+  test,
+  ownProject,
+} from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 const SET = /^Typst 0\.15\.1 · set in \d+ ms$/;
@@ -24,7 +33,7 @@ const said = (page: Page) => source(page).getByTestId("said");
 const count = (page: Page) => page.getByTestId("paper-pages");
 const size = (page: Page) => page.getByTestId("paper-size");
 
-/** The Scratch project with a paper of this name made, and set for the first time. */
+/** The tests' own project with a paper of this name made, and set for the first time. */
 async function paper(page: Page, press: Press, name: string | null = null): Promise<void> {
   if (
     !(await places(page)
@@ -32,7 +41,7 @@ async function paper(page: Page, press: Press, name: string | null = null): Prom
       .catch(() => false))
   ) {
     await page.goto("/");
-    await press(page.getByRole("button", { name: /^Scratch project/ }));
+    await ownProject(page, press);
     await expect(page.getByRole("status")).toHaveText(READY);
   }
   await press(places(page).getByRole("button", { name: "Paper" }));
@@ -179,7 +188,7 @@ for (const theme of ["light", "dark"] as const) {
     press,
   }) => {
     await page.goto("/");
-    await press(page.getByRole("button", { name: /^Scratch project/ }));
+    await ownProject(page, press);
     await expect(page.getByRole("status")).toHaveText(READY);
     if (theme === "dark") await press(page.getByRole("switch", { name: "Dark" }));
     await paper(page, press);
@@ -258,7 +267,7 @@ for (const theme of ["light", "dark"] as const) {
   }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("/");
-    await press(page.getByRole("button", { name: /^Scratch project/ }));
+    await ownProject(page, press);
     await expect(page.getByRole("status")).toHaveText(READY);
     if (theme === "dark") await press(page.getByRole("switch", { name: "Dark" }));
     await paper(page, press);

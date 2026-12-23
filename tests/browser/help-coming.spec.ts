@@ -4,7 +4,7 @@
 // that page; and an R name of a row finds that function in Help's search. The tables against
 // every page of the engine are held in `src/help/coming.node.test.ts`.
 import type { Locator, Page } from "@playwright/test";
-import { expect, test } from "./support";
+import { expect, test, ownProject } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 
@@ -27,10 +27,10 @@ const cells = (rows: Locator) =>
     every.map((row) => [...row.querySelectorAll("td")].map((cell) => cell.textContent?.trim())),
   );
 
-/** The Scratch project, in Help, on Home. */
+/** The tests' own project, in Help, on Home. */
 async function help(page: Page, press: Press): Promise<void> {
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
   await press(
     page.getByRole("navigation", { name: "Places" }).getByRole("button", { name: "Help" }),

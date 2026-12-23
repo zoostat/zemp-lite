@@ -5,14 +5,22 @@
 import type { Locator, Page } from "@playwright/test";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { beginPaper, countRuns, expect, exportScriptAs, test, useExample } from "./support";
+import {
+  beginPaper,
+  countRuns,
+  expect,
+  exportScriptAs,
+  test,
+  useExample,
+  ownProject,
+} from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 /**
  * The example's script with its output, as a PDF, by its SHA-256: the digest the engine and
  * Typst give for the same script under Node (`src/paper/script-document.node.test.ts`).
  */
-const PDF = "406202d5f0b89adb4b6e838003d090b6b59e21b07d235b6b015ce46443de6958";
+const PDF = "1c8f85d1ac0d2e7efd900e23383eeeac7a9c6191287cdd4a02cb415fe566e57b";
 
 type Press = (target: Locator) => Promise<void>;
 
@@ -25,7 +33,7 @@ const digest = (bytes: Buffer) => createHash("sha256").update(bytes).digest("hex
 async function opened(page: Page, press: Press): Promise<void> {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
   await useExample(page);
 }

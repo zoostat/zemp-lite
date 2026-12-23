@@ -8,7 +8,16 @@
 // Return takes the row: a function with its brackets, the cursor inside them and its usage
 // under the line; a variable or a value alone.
 import type { Locator, Page } from "@playwright/test";
-import { editor, expect, faintText, scriptText, smallestText, test, write } from "./support";
+import {
+  editor,
+  expect,
+  faintText,
+  scriptText,
+  smallestText,
+  test,
+  write,
+  ownProject,
+} from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 type Press = (target: Locator) => Promise<void>;
@@ -25,10 +34,10 @@ const foot = (page: Page) => page.getByTestId("completion-foot");
 const told = (page: Page) => page.getByTestId("completion-told");
 const usage = (page: Page) => page.getByTestId("usage");
 
-/** The mockup's script in the Scratch project, run, with the cursor on a new line at its end. */
+/** The mockup's script in the tests' own project, run, with the cursor on a new line at its end. */
 async function moments(page: Page, press: Press): Promise<void> {
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
   await write(page, SCRIPT);
   await press(page.getByRole("button", { name: "Run", exact: true }));

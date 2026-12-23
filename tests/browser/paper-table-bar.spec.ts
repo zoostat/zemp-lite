@@ -9,14 +9,13 @@
 // Typst sets every one of them, each cell where the bar says, in
 // `src/paper/tables/table.node.test.ts`.
 import type { Locator, Page } from "@playwright/test";
-import { countAsked, expect, paperMenu, test } from "./support";
+import { countAsked, expect, paperMenu, test, ownPaper, ownProject } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 const SET = /^Typst 0\.15\.1 · set in \d+ ms$/;
 
 type Press = (target: Locator) => Promise<void>;
 
-const places = (page: Page) => page.getByRole("navigation", { name: "Places" });
 const foot = (page: Page) => page.getByTestId("paper-typst");
 const source = (page: Page) => page.getByRole("region", { name: "The paper's source" });
 const box = (page: Page) => page.getByRole("textbox", { name: "The paper's source" });
@@ -41,13 +40,13 @@ const sheets = (page: Page) => page.getByTestId("paper-page");
 
 const TRIED = "Tried on page 1, not yet written";
 
-/** The Scratch project, in Paper with its sample paper set. */
+/** The tests' own project, in Paper with the sample paper set. */
 async function sample(page: Page, press: Press): Promise<void> {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
-  await press(places(page).getByRole("button", { name: "Paper" }));
+  await ownPaper(page, press);
   await expect(paperMenu(page, "Paper")).toHaveAttribute("data-paper", "paper/paper.typ");
   await expect(foot(page)).toHaveText(SET, { timeout: 60_000 });
 }

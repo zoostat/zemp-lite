@@ -18,6 +18,7 @@ import {
   smallestText,
   test,
   write,
+  ownProject,
 } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
@@ -343,7 +344,7 @@ test("the field over the table keeps the rows whose name or script holds what is
   await page.goto("/");
   await made(page, press, "Wages");
   await made(page, press, "Engagement survey");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
   await press(all(page));
   await expect(rows(page)).toHaveCount(3);
@@ -353,10 +354,10 @@ test("the field over the table keeps the rows whose name or script holds what is
   await expect(rows(page)).toHaveCount(1);
   expect(await names()).toEqual(["Wages"]);
   await find(page).fill("s");
-  expect(await names()).toEqual(["Scratch", "Engagement survey", "Wages"]);
-  // By a script's name: the Scratch project alone has `plots.zeff`.
+  expect(await names()).toEqual(["Sandbox", "Engagement survey", "Wages"]);
+  // By a script's name: the tests' own project alone has `plots.zeff`.
   await find(page).fill("plots");
-  expect(await names()).toEqual(["Scratch"]);
+  expect(await names()).toEqual(["Sandbox"]);
   await find(page).fill("main");
   await expect(rows(page)).toHaveCount(3);
   // Nothing found is a sentence in the table's place, and the count is of all the projects.

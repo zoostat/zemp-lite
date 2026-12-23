@@ -3,7 +3,7 @@
 // project, for its row of the projects screen. A check, a statement of the console and a run
 // of an example in Help note nothing.
 import type { Page } from "@playwright/test";
-import { expect, test, useExample, write } from "./support";
+import { expect, test, useExample, write, ownProject } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 
@@ -25,7 +25,7 @@ test("a run of the script is remembered for its project: clean, with its warning
   press,
 }) => {
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
   // Nothing has run in this browser yet.
   expect(await ran(page)).toEqual({});
@@ -34,10 +34,10 @@ test("a run of the script is remembered for its project: clean, with its warning
   await press(run(page));
   await expect(sync(page)).toHaveAttribute("data-state", "in sync");
   let kept = await ran(page);
-  expect(Object.keys(kept)).toEqual(["scratch"]);
-  expect(kept["scratch"]).toMatchObject({ errors: 0, warnings: 0 });
-  expect(kept["scratch"]!.at).toBeGreaterThanOrEqual(before);
-  expect(kept["scratch"]!.at).toBeLessThanOrEqual(Date.now());
+  expect(Object.keys(kept)).toEqual(["sandbox"]);
+  expect(kept["sandbox"]).toMatchObject({ errors: 0, warnings: 0 });
+  expect(kept["sandbox"]!.at).toBeGreaterThanOrEqual(before);
+  expect(kept["sandbox"]!.at).toBeLessThanOrEqual(Date.now());
 
   // A run that warns: the warnings the foot counts are those remembered.
   await useExample(page);
@@ -47,10 +47,10 @@ test("a run of the script is remembered for its project: clean, with its warning
   const warnings = Number(/^(\d+) warning/.exec(said)?.[1]);
   expect(warnings).toBeGreaterThan(0);
   kept = await ran(page);
-  expect(kept["scratch"]).toMatchObject({ errors: 0, warnings });
+  expect(kept["sandbox"]).toMatchObject({ errors: 0, warnings });
 
   // A statement of the console, and a check, note nothing: the record is as it was.
-  const at = kept["scratch"]!.at;
+  const at = kept["sandbox"]!.at;
   await page.getByRole("textbox", { name: /^Console/ }).fill("1 + 1");
   await page.keyboard.press("Enter");
   await expect(
@@ -58,20 +58,20 @@ test("a run of the script is remembered for its project: clean, with its warning
   ).toHaveText("2");
   await press(page.getByRole("button", { name: "Check", exact: true }));
   await expect(sync(page)).toContainText("no problems");
-  expect((await ran(page))["scratch"]!.at).toBe(at);
+  expect((await ran(page))["sandbox"]!.at).toBe(at);
 
   // A run that an error stops, and one the engine's check refuses before anything runs.
   await write(page, 'print(1)\nlet w = import("data/none.csv")\n');
   await press(run(page));
   await expect(page.getByRole("status")).toHaveText("ended with exit code 1");
-  expect((await ran(page))["scratch"]).toMatchObject({ errors: 1, warnings: 0 });
-  const stopped = (await ran(page))["scratch"]!.at;
+  expect((await ran(page))["sandbox"]).toMatchObject({ errors: 1, warnings: 0 });
+  const stopped = (await ran(page))["sandbox"]!.at;
   await write(page, "print(nosuch)\n");
   await press(run(page));
   await expect(sync(page)).toHaveText("Not run · 1 error found by the check");
   kept = await ran(page);
-  expect(kept["scratch"]).toMatchObject({ errors: 1, warnings: 0 });
-  expect(kept["scratch"]!.at).toBeGreaterThan(stopped);
+  expect(kept["sandbox"]).toMatchObject({ errors: 1, warnings: 0 });
+  expect(kept["sandbox"]!.at).toBeGreaterThan(stopped);
 });
 
 test("each project has its own record, and a project deleted is forgotten", async ({
@@ -87,12 +87,12 @@ test("each project has its own record, and a project deleted is forgotten", asyn
   await press(run(page));
   await expect(sync(page)).toHaveAttribute("data-state", "in sync");
   expect(Object.keys(await ran(page))).toEqual(["wages"]);
-  // The Scratch project, opened and not run, has none.
+  // The tests' own project, opened and not run, has none.
   const all = page
     .getByRole("navigation", { name: "Places" })
     .getByRole("button", { name: "All projects" });
   await press(all);
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
   expect(Object.keys(await ran(page))).toEqual(["wages"]);
   // Deleted from ⌘K: its record goes with it.

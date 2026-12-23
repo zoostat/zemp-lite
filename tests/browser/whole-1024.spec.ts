@@ -14,6 +14,7 @@ import {
   smallestText,
   test,
   useExample,
+  ownProject,
 } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
@@ -51,7 +52,7 @@ async function openPanes(page: Page, press: Press, place: string): Promise<void>
 
 async function scratch(page: Page, press: Press): Promise<void> {
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
   await useExample(page);
 }

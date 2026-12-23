@@ -22,6 +22,7 @@ import {
   useExample,
   wheelTo,
   write,
+  ownProject,
 } from "./support";
 
 // The Outline button is off as Zemp Lite starts (release 0.4.1, step 15; open decision #403,
@@ -39,18 +40,18 @@ const file = (path: string) => readFileSync(new URL(`../../${path}`, import.meta
 type Press = (target: ReturnType<Page["locator"]>) => Promise<void>;
 
 /**
- * Open the Scratch project and put the tests' example in it; with `reopened`, then close the
+ * Open the tests' own project and put the tests' example in it; with `reopened`, then close the
  * project and open it again, so that its script is shown by an editor that was never typed
  * into, as a project opened afresh is.
  */
 async function scratch(page: Page, press: Press, reopened = false) {
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
   await useExample(page);
   if (reopened) {
     await press(page.getByRole("button", { name: "All projects" }));
-    await press(page.getByRole("button", { name: /^Scratch project/ }));
+    await ownProject(page, press);
     await expect(page.getByRole("status")).toHaveText(READY);
     await expect.poll(() => scriptText(page)).toBe(EXAMPLE);
   }
@@ -724,7 +725,7 @@ test("a print is made again at another width by the engine, and the script is no
   }
   await page.setViewportSize({ width: 1024, height: 3200 });
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
   const script =
     "let wages = dataset(wages)\nwages.summary([wage, educ, exper, hours, age])\nwages\n";

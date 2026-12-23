@@ -4,7 +4,7 @@
 // what they hold and their key when pointed at and when the keyboard is on them. Every place
 // is reached four ways: by its icon, by the keyboard alone, by ⌘1 to ⌘5, and from ⌘K.
 import type { Locator, Page } from "@playwright/test";
-import { expect, test, useExample } from "./support";
+import { expect, test, useExample, ownProject } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 const PLACES = ["Script", "Data", "Plots", "Paper", "Help"] as const;
@@ -21,7 +21,7 @@ const shown = (page: Page, place: string) => page.locator(`.frame[data-place="${
 
 async function scratch(page: Page, press: Press): Promise<void> {
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
   await useExample(page);
 }

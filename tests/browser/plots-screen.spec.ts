@@ -6,7 +6,16 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import type { Locator, Page } from "@playwright/test";
-import { countAsked, cursorTo, expect, scriptText, test, useExample, write } from "./support";
+import {
+  countAsked,
+  cursorTo,
+  expect,
+  scriptText,
+  test,
+  useExample,
+  write,
+  ownProject,
+} from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 type Press = (target: Locator) => Promise<void>;
@@ -24,7 +33,7 @@ const digestOf = (name: string) =>
 
 async function scratch(page: Page, press: Press): Promise<void> {
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
 }
 
@@ -70,7 +79,7 @@ async function inForm(within: Locator, form: typeof LIGHT) {
   return now;
 }
 
-test("the plots of the Scratch project's first script are shown in `screen`, and the switch turns them with nothing run", async ({
+test("the plots of the tests' own project's first script are shown in `screen`, and the switch turns them with nothing run", async ({
   page,
   press,
 }) => {
@@ -123,7 +132,7 @@ test("the plots of the Scratch project's first script are shown in `screen`, and
   expect(await asked("run")).toBe(runs);
 });
 
-test("the 21 plots of the Scratch project's showcase: twenty in `screen` in both themes, and the one that names `journal` on white", async ({
+test("the 21 plots of the tests' own project's showcase: twenty in `screen` in both themes, and the one that names `journal` on white", async ({
   page,
   press,
 }) => {

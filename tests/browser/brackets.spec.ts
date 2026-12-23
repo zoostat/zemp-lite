@@ -5,14 +5,14 @@
 // is on by default, and **Close brackets and quotes as typed** in ⌘K switches it, remembered
 // between visits.
 import type { Locator, Page } from "@playwright/test";
-import { beginPaper, editor, expect, scriptText, test, write } from "./support";
+import { beginPaper, editor, expect, scriptText, test, write, ownProject } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 type Press = (target: Locator) => Promise<void>;
 
 async function scratch(page: Page, press: Press): Promise<void> {
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
 }
 

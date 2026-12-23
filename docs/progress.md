@@ -147,3 +147,15 @@ The owner's word for the whole release: "go and continue till end with fable 5.2
 **Step 18b at GitHub.** Its check was still in its browser tests after 86 minutes, where 50 to 76 are usual, when this step was committed: the Mac was on its battery, at 32%, and the step was committed and pushed so that the work was at GitHub. The check and its deployment are read at the start of step 20a, before anything of that step is committed.
 
 **Next.** Step 20a `[function]`, the tests on a project of their own (finding 9.5) — model 2 · high.
+
+## 24 December 2026: release 0.4.1, step 20a, the tests on a project of their own
+
+**Done.** The browser tests no longer reach their project by the **Scratch project** button (finding 9.5), which leaves at step 20b. They open a project of their own, named "Sandbox": the files the Scratch project is made with, packed as **Export project** packs a project and given to **Open project**'s own field, with the sample paper's files in it where a test asks for the sample. Of the 159 presses of the button, 144 became the helper's, in 109 files of `tests/browser`. Fifteen are left, in twelve files, each of what is the Scratch project's alone (its first visit, that it is not renamed or deleted, its reset, its sample paper given once, an address of Help). Nothing of the app changed. Nine points in `docs/decisions.md`.
+
+**Found on the way, for step 20b.** An address of Help given while a project other than the Scratch project is open opens the Scratch project on Script, with no page of Help. Tried on the built app. Step 20b takes the mechanism away (Help opens with no project), and its row in the checklist now names the test.
+
+**Green.** The routine: 1,666 unit tests and 1,810 browser tests, 1,801 passed and 9 skipped by design, the counts of step 19; the 11 samples and the 7 studies identical.
+
+**Steps 18b and 19 at GitHub.** Both checks succeeded, and both deployments to the trial address. Step 19's check was read green before this step was committed.
+
+**Next.** Step 20b `[engine]`, the Scratch project leaves Zemp Lite (#433, amended, points 3 to 5) — model 1 · high. It guards a reader's kept files (a Scratch project a browser already holds must stay whole), so by the rule of 24 December it is offered to the owner as a step with reviewers.

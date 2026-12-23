@@ -4,7 +4,16 @@
 // (`words.spec.ts`).
 import type { Locator, Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { cursorTo, expect, write, frameShown, openFiles } from "./support";
+import {
+  OWN,
+  cursorTo,
+  expect,
+  frameShown,
+  openFiles,
+  ownPaper,
+  ownProject,
+  write,
+} from "./support";
 
 export const READY = "engine Zeff 0.10.0 ready";
 export const SIZE = { width: 1200, height: 750 };
@@ -14,22 +23,21 @@ export const places = (page: Page) => page.getByRole("navigation", { name: "Plac
 export const bar = (page: Page, place: string) =>
   page.getByRole("toolbar", { name: `${place}: its panes and its controls` });
 
-export async function scratch(page: Page, press: Press): Promise<void> {
+export async function scratch(page: Page, press: Press, paper = false): Promise<void> {
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press, paper);
   await expect(page.getByRole("status")).toHaveText(READY);
 }
 
-export async function ran(page: Page, press: Press): Promise<void> {
-  await scratch(page, press);
+export async function ran(page: Page, press: Press, paper = false): Promise<void> {
+  await scratch(page, press, paper);
   await press(page.getByRole("button", { name: "Run", exact: true }));
   await expect(page.getByRole("status")).toHaveText("done");
 }
 
 export async function paper(page: Page, press: Press): Promise<void> {
-  await scratch(page, press);
-  await page.evaluate(() => localStorage.removeItem("zemp-scratch-paper"));
-  await press(places(page).getByRole("button", { name: "Paper" }));
+  await scratch(page, press, true);
+  await ownPaper(page, press);
   await expect(page.getByTestId("paper-pages")).toHaveText("2 pages", { timeout: 60_000 });
 }
 
@@ -108,7 +116,7 @@ export const SCREENS: Record<string, (page: Page, press: Press) => Promise<void>
     await scratch(page, press);
     await press(places(page).getByRole("button", { name: "All projects" }));
     await press(page.getByRole("button", { name: "Finish on a shared computer" }));
-    await press(page.getByRole("checkbox", { name: "Tick Scratch", exact: true }));
+    await press(page.getByRole("checkbox", { name: `Tick ${OWN}`, exact: true }));
     await expect(page.getByRole("button", { name: /^Save / })).toBeVisible();
   },
   // The example projects (release 0.4.1, step 19): the page of all seven as it opens; and

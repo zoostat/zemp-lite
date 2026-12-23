@@ -3,7 +3,7 @@
 // in for, since a test cannot make a browser agree; WebKit's test profile gives a page no
 // private storage at all, which is the third case.
 import type { Page } from "@playwright/test";
-import { expect, projectButton, test } from "./support";
+import { expect, projectButton, test, ownProject } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 const DAY = 24 * 60 * 60 * 1000;
@@ -54,7 +54,7 @@ test("where the browser may clear the projects the status bar says so, with Expo
   } else {
     await expect(page.getByText("Not kept.")).toBeVisible();
   }
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
   // A browser that gives the page a storage is asked, once, to keep it for good.
   expect(await asked(page)).toBe(kept ? 1 : 0);
@@ -65,12 +65,12 @@ test("where the browser may clear the projects the status bar says so, with Expo
   await expect(exported(page)).toHaveText("Not exported");
   // Nothing is exported without the reader: the button beside the line does it.
   const [download] = await Promise.all([page.waitForEvent("download"), press(exportButton(page))]);
-  expect(download.suggestedFilename()).toBe("Scratch.zip");
+  expect(download.suggestedFilename()).toBe("Sandbox.zip");
   await expect(reminder(page)).toHaveAttribute("title", `${line} · exported today`);
   await expect(exported(page)).toHaveText("Exported today");
   // Made again, a project does not have the browser asked again.
   await press(page.getByRole("button", { name: "All projects" }));
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
   expect(await asked(page)).toBe(kept ? 1 : 0);
   await expect(reminder(page)).toHaveAttribute("title", `${line} · exported today`);
@@ -89,7 +89,7 @@ test("where the browser has agreed to keep the storage the status bar is silent,
   await browserThat(page, true);
   await page.goto("/");
   await expect(page.getByTestId("kept")).toContainText("the browser may clear it");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
   expect(await asked(page)).toBe(1);
   // Made today, kept for good: nothing to say.
@@ -102,7 +102,7 @@ test("where the browser has agreed to keep the storage the status bar is silent,
   // Thirty-one days on, never exported: the line says so.
   await page.clock.setFixedTime(new Date(Date.now() + 31 * DAY));
   await page.reload();
-  await press(projectButton(page, "Scratch"));
+  await press(projectButton(page, "Sandbox"));
   await expect(page.getByRole("status")).toHaveText(READY);
   await expect(reminder(page)).toHaveAttribute(
     "title",
@@ -110,7 +110,7 @@ test("where the browser has agreed to keep the storage the status bar is silent,
   );
   await expect(exported(page)).toHaveText("Not exported");
   const [download] = await Promise.all([page.waitForEvent("download"), press(exportButton(page))]);
-  expect(download.suggestedFilename()).toBe("Scratch.zip");
+  expect(download.suggestedFilename()).toBe("Sandbox.zip");
   // Exported, it has nothing more to say.
   await expect(reminder(page)).toHaveCount(0);
   // And 30 days after that export, it speaks again.
@@ -134,7 +134,7 @@ test("at the narrowest window the export's part is whole, the console keeps room
   await browserThat(page, false);
   await page.setViewportSize({ width: 1200, height: 800 });
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
   const line =
     browserName === "webkit"

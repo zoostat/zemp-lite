@@ -11,6 +11,7 @@ import {
   filesWindow,
   openFiles,
   closeFiles,
+  ownProject,
 } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
@@ -27,11 +28,11 @@ const run = (page: Page) => page.getByRole("button", { name: "Run", exact: true 
 const textOf = async (page: Page): Promise<string> =>
   (await file(page).locator(".cm-line").allTextContents()).join("\n");
 
-/** The Scratch project, and the script that exports a LaTeX table opened from its files and run. */
+/** The tests' own project, and the script that exports a LaTeX table opened from its files and run. */
 async function opened(page: Page, press: Press): Promise<void> {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
   await press((await openFiles(page, press)).getByRole("button", { name: /^instruments\.zeff/ }));
   await press(run(page));
