@@ -22,6 +22,7 @@
   import EngineLine from "./EngineLine.svelte";
   import Palette from "./Palette.svelte";
   import SideMenu from "./SideMenu.svelte";
+  import { pasteInto, refusal, type Deed, type Row } from "./file-actions";
   import { exportKeys, isExportKey, isOpenKey, openKeys } from "./keys";
   import { keyOf, placeOfKey } from "./sidemenu";
   import { paneCommand } from "./panes";
@@ -89,11 +90,17 @@
    */
   let chooser = $state<HTMLInputElement | null>(null);
 
-  // The files are taken before anything waits, so that a next choice finds the chooser free.
+  /** The folder the files chosen next are added into. */
+  let into = "data";
+
+  // The files are taken, with their folder, before anything waits, so that a next choice
+  // finds the chooser free.
   async function chosen(): Promise<void> {
     const files = [...(chooser?.files ?? [])];
+    const folder = into;
+    into = "data";
     if (chooser !== null) chooser.value = "";
-    if (files.length > 0) await workspace.addFiles(files, "data");
+    if (files.length > 0) await workspace.addFiles(files, folder);
   }
   let console_ = $state<ReturnType<typeof ConsoleLine> | null>(null);
   let side = $state<ReturnType<typeof SideMenu> | null>(null);
@@ -168,6 +175,26 @@
   function add(): void {
     workspace.openFiles();
     chooser?.click();
+  }
+
+  /**
+   * What an item of a file's or a folder's menu in **Files ▸** asks, or its key (release
+   * 0.4.1, step 7; open decision #394). Files are chosen from this computer here. What is
+   * refused, or goes wrong, is said in the window of all the files, which opens for it.
+   */
+  function deed(asked: Deed, row: Row): void {
+    if (refusal(asked, row) === null && asked === "add") {
+      into = row.path === "" ? "data" : row.path;
+      workspace.openFiles();
+      chooser?.click();
+    } else if (refusal(asked, row) === null && asked === "paste") {
+      void workspace.paste(pasteInto(row)).then((made) => {
+        if (made === null) workspace.openFiles();
+      });
+    } else {
+      workspace.act(asked, row);
+      if (workspace.problem !== "") workspace.openFiles();
+    }
   }
 
   /** A file is renamed, moved or deleted in its own row of that window, its folder unfolded. */
@@ -575,6 +602,7 @@
   onreport={() => void workspace.reportProblem()}
   onnew={make}
   onadd={add}
+  ondeed={deed}
 />
 
 <EngineLine {workspace} />

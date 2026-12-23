@@ -13,15 +13,14 @@
   // foot; then what is made and added (a script, a folder, files); then what is done with the
   // project as a whole. And the project's name is a button that opens the window of all its
   // files, as ⌘O does.
-  import { own } from "../project/files";
   import type { TreeNode } from "../project/projects";
-  import { isPaper } from "../paper/place";
   import Logo from "../theme/Logo.svelte";
   import ThemeSwitch from "../theme/ThemeSwitch.svelte";
+  import { deedOfKey, itemsOf, type Deed, type Row } from "./file-actions";
   import { exportKeys, openKeys } from "./keys";
   import RowMenu, { type RowAction } from "./RowMenu.svelte";
   import { PAPER, fileTab } from "./views";
-  import { editable, type Workspace } from "./workspace-state.svelte";
+  import type { Workspace } from "./workspace-state.svelte";
 
   let {
     workspace,
@@ -32,6 +31,7 @@
     onreport,
     onnew,
     onadd,
+    ondeed,
   }: {
     workspace: Workspace;
     onclose: () => void;
@@ -44,6 +44,8 @@
     onnew: (kind: "script" | "folder") => void;
     /** Add files from the computer to the project's data. */
     onadd: () => void;
+    /** Do to a file or a folder what an item of its menu, or its key, asks. */
+    ondeed: (deed: Deed, row: Row) => void;
   } = $props();
 
   // The keys as this computer writes them.
@@ -65,6 +67,37 @@
   /** The keys of the window of all the files, as this computer writes them. */
   const filesKeys = openKeys();
 
+  /**
+   * What a right-click on a file or a folder of **Files ▸** opens, and what its keys do
+   * (release 0.4.1, step 7; open decision #394, points 1 and 5): the menu of its row in the
+   * window of all the files, and F2, Delete, ⌘D, ⌘C and ⌘V.
+   */
+  function own(row: Row): Pick<RowAction, "context" | "pressed"> {
+    const closed = row.kind === "file" ? workspace.closedWhy(row.path) : null;
+    return {
+      context: itemsOf(row, {
+        opens: row.kind === "file" && closed === null,
+        ...(closed === null ? {} : { closed }),
+        copied: workspace.copiedFile,
+      }).map((item) => ({
+        id: `${item.deed}:${row.path}`,
+        name: item.name,
+        run: () => ondeed(item.deed, row),
+        ...(item.keys === undefined ? {} : { keys: item.keys }),
+        ...(item.why === undefined ? {} : { why: item.why }),
+        ...(item.rule === true ? { rule: true } : {}),
+      })),
+      pressed: (event) => {
+        const deed = deedOfKey(event);
+        // ↵ presses the item itself, which opens a file and folds or unfolds a folder.
+        if (deed === null || deed === "open") return null;
+        ondeed(deed, row);
+        // What is copied is pasted on another row of the list, which stays for it.
+        return deed === "copy" ? "stay" : "close";
+      },
+    };
+  }
+
   /** The files and folders of the project as the items of a tree, a folder's under it. */
   function tree(nodes: TreeNode[], depth: number): RowAction[] {
     return nodes.flatMap((node): RowAction[] => {
@@ -78,12 +111,12 @@
             unfolded: !folded,
             stays: true,
             run: () => workspace.toggleFolder(node.path),
+            ...own({ path: node.path, kind: "folder" }),
           },
           ...(folded ? [] : tree(node.children, depth + 1)),
         ];
       }
-      const opens =
-        editable(node.path) || isPaper(node.path) || workspace.readable[node.path] === true;
+      const closed = workspace.closedWhy(node.path);
       return [
         {
           id: node.path,
@@ -94,13 +127,8 @@
             workspace.views.active === fileTab(node.path) ||
             (workspace.views.active === PAPER && workspace.views.paper.open === node.path),
           run: () => void workspace.open(node.path),
-          ...(opens
-            ? {}
-            : {
-                why: own(node.path)
-                  ? "A file of the engine's own, which is not opened"
-                  : "Not a text file, so it does not open. All files has its menu",
-              }),
+          ...(closed === null ? {} : { why: closed }),
+          ...own({ path: node.path, kind: "file" }),
         },
       ];
     });

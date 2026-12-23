@@ -182,6 +182,7 @@ import {
   type ViewState,
 } from "./views";
 import type { FilesView } from "./all-files";
+import { pasteInto, refusal, type Deed, type Row } from "./file-actions";
 import type { Section } from "../editor/sections";
 import { exportFolder, exportProject } from "../project/export";
 import { own, placeOf } from "../project/files";
@@ -232,6 +233,25 @@ export interface Buffer {
  */
 export function editable(path: string): boolean {
   return /\.(zeff|toml|txt|md|ya?ml|bib)$/i.test(path);
+}
+
+/** What is made and named in a row of the window of all the files. */
+export type Making = "script" | "paper" | "text" | "folder";
+
+/** The kinds of picture the Plots place shows as a file is, each with the kind a browser knows it by. */
+const PICTURES: Record<string, string> = {
+  svg: "image/svg+xml",
+  png: "image/png",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  gif: "image/gif",
+  webp: "image/webp",
+};
+
+/** The kind a browser knows a picture file by, from its name; `null` for a file that is none. */
+export function pictureKind(path: string): string | null {
+  const ending = /\.([a-z0-9]+)$/i.exec(path)?.[1]?.toLowerCase();
+  return ending === undefined ? null : (PICTURES[ending] ?? null);
 }
 
 /** A completion the language server offers, as it gives it. */
@@ -978,6 +998,10 @@ export class Workspace {
   /** Read the project's files again. */
   async refresh(): Promise<void> {
     this.tree = await this.project.tree();
+    // A picture shown that is no longer there (deleted, renamed, moved) is left.
+    if (this.picture !== null && !this.#under(this.picture.path).includes(this.picture.path)) {
+      this.closePicture();
+    }
     void this.#classify();
   }
 
@@ -1184,6 +1208,56 @@ export class Workspace {
     this.making = null;
   }
 
+  /**
+   * Whether the app opens a file (release 0.4.1, step 7; open decision #394, point 2): one it
+   * writes in, a paper, a picture, or another text that is read.
+   */
+  opens(path: string): boolean {
+    return (
+      editable(path) ||
+      isPaper(path) ||
+      (pictureKind(path) !== null && !own(path)) ||
+      this.readable[path] === true
+    );
+  }
+
+  /** Why a file is not opened, as its row says it; `null` for one that is. */
+  closedWhy(path: string): string | null {
+    if (this.opens(path)) return null;
+    return own(path)
+      ? "A file of the engine's own, which is not opened"
+      : "Not text, a paper or a picture, so it is not opened. A script reads data with import";
+  }
+
+  /**
+   * A picture file of the project shown in the Plots place as it is (release 0.4.1, step 7;
+   * open decision #394, point 2), in place of the plots of the runs, until the place is left
+   * or the plots are asked for again; `null` where none is. The file is read once, and shown
+   * as a picture: nothing in it is run.
+   */
+  picture = $state<{ path: string; url: string } | null>(null);
+
+  async #showPicture(path: string, kind: string): Promise<void> {
+    this.problem = "";
+    const bytes = await this.project.read(path);
+    if (bytes === null) {
+      this.problem = `\`${path}\` could not be read.`;
+      return;
+    }
+    this.closePicture();
+    const url = URL.createObjectURL(new Blob([bytes as Uint8Array<ArrayBuffer>], { type: kind }));
+    this.picture = { path, url };
+    Object.assign(this.views, withTab(this.views, PLOTS));
+    this.#keep();
+  }
+
+  /** Leave the picture file: the Plots place shows the plots of the runs again. */
+  closePicture(): void {
+    if (this.picture === null) return;
+    URL.revokeObjectURL(this.picture.url);
+    this.picture = null;
+  }
+
   /** How that window lists the files, kept with the project. */
   setFilesView(view: FilesView): void {
     this.views.files = view;
@@ -1204,6 +1278,12 @@ export class Workspace {
   async open(path: string): Promise<void> {
     // A file opened is shown in its place: the window of all the files, if it is open, closes.
     this.closeFiles();
+    // A picture is shown in the Plots place, as it is.
+    const picture = own(path) ? null : pictureKind(path);
+    if (picture !== null) {
+      await this.#showPicture(path, picture);
+      return;
+    }
     if (isPaper(path)) {
       this.views.paper = { ...this.views.paper, open: path, settings: false, references: false };
       Object.assign(this.views, withTab(this.views, PAPER));
@@ -3058,6 +3138,7 @@ export class Workspace {
   }
 
   showPlot(plot: PlotStatement): void {
+    this.closePicture();
     this.views.plots.shown = plot.id;
     this.#keep();
   }
@@ -3066,6 +3147,7 @@ export class Workspace {
   openPlotAt(line: number): void {
     const plot = this.plots.find((one) => one.line === line);
     if (plot !== undefined) {
+      this.closePicture();
       this.views.plots.shown = plot.id;
       // The strip shows the plot's script, where it showed another alone.
       const chosen = this.views.plots.script;
@@ -4179,6 +4261,23 @@ export class Workspace {
     }
   }
 
+  /**
+   * Make a text file in a folder of the project, empty, and open it (release 0.4.1, step 7;
+   * open decision #394, point 3). Gives the reason, as a sentence, where it cannot be made.
+   */
+  async newText(name: string, folder: string): Promise<string | null> {
+    try {
+      const path = await this.project.newText(name, folder);
+      this.session.changed(path);
+      this.language?.changed(path);
+      await this.refresh();
+      await this.open(path);
+      return null;
+    } catch (error) {
+      return error instanceof ProjectError ? error.message : String(error);
+    }
+  }
+
   /** Make a folder in a folder of the project. Gives the reason where it cannot be made. */
   async newFolder(name: string, parent: string): Promise<string | null> {
     try {
@@ -4200,12 +4299,120 @@ export class Workspace {
    * A script or a folder the reader is naming, in the row of the window of all the files
    * where it will stand; `null` where none is. The window's menus set it, **Projects ▾**, and ⌘K.
    */
-  making = $state<{ kind: "script" | "folder"; parent: string } | null>(null);
+  making = $state<{ kind: Making; parent: string } | null>(null);
 
-  /** Begin naming a new script or folder in a folder, which is unfolded for it. */
-  make(kind: "script" | "folder", parent: string): void {
-    this.unfoldFolder(parent);
-    this.making = { kind, parent };
+  /**
+   * Begin naming a new script, paper, text file or folder in a folder, which is unfolded for
+   * it. A paper is made in the folder of papers, and is named there, or at the project's top
+   * where that folder is yet to be made.
+   */
+  make(kind: Making, parent: string): void {
+    const paper = this.tree.some((node) => node.kind === "folder" && node.path === PAPERS);
+    const where = kind === "paper" ? (paper ? PAPERS : "") : parent;
+    this.unfoldFolder(where);
+    this.making = { kind, parent: where };
+  }
+
+  /**
+   * The file or the folder ⌘C last took (release 0.4.1, step 7; open decision #394, point
+   * 5), by its path; `null` where none was. It is a note of the app's own: nothing is put on
+   * the computer's clipboard, and the file is read only when it is pasted.
+   */
+  copiedFile = $state<string | null>(null);
+
+  copy(path: string): void {
+    this.problem = "";
+    this.copiedFile = path;
+    this.status = `copied ${placeOf(path).name}: paste it on a folder`;
+  }
+
+  /**
+   * Paste what was copied into a folder, under its own name or one with "copy" in it where
+   * that is taken there. What is typed is saved first, so a script pasted is the script as it
+   * stands. Gives the path made, or `null` where nothing was (the reason is `problem`).
+   */
+  async paste(folder: string): Promise<string | null> {
+    this.problem = "";
+    const from = this.copiedFile;
+    if (from === null) {
+      this.problem = "Nothing is copied yet. Copy a file or a folder first.";
+      return null;
+    }
+    try {
+      await this.settle();
+      const made = await this.project.copyInto(from, folder);
+      await this.refresh();
+      this.unfoldFolder(folder);
+      for (const file of this.#under(made)) {
+        this.session.changed(file);
+        this.language?.changed(file);
+      }
+      this.status = `pasted as ${made}`;
+      return made;
+    } catch (error) {
+      this.problem = error instanceof ProjectError ? error.message : String(error);
+      return null;
+    }
+  }
+
+  /**
+   * Do to a row of the project's files what an item of its menu, or its key, asks (release
+   * 0.4.1, step 7; open decision #394). What is refused says why, and nothing is done. What
+   * is answered in a row (a name, a folder, the question before a deletion) opens the window
+   * of all the files on that row. Files from the computer are chosen by whoever asks: there
+   * is no chooser here.
+   */
+  act(deed: Deed, row: Row): void {
+    const why = refusal(deed, row);
+    if (why !== null) {
+      this.problem = why;
+      return;
+    }
+    this.problem = "";
+    switch (deed) {
+      case "open":
+        if (row.kind === "folder") this.toggleFolder(row.path);
+        else void this.open(row.path);
+        break;
+      case "new-script":
+        this.make("script", row.path === "" ? "scripts" : row.path);
+        this.openFiles();
+        break;
+      case "new-paper":
+        this.make("paper", PAPERS);
+        this.openFiles();
+        break;
+      case "new-text":
+        this.make("text", row.path);
+        this.openFiles();
+        break;
+      case "new-folder":
+        this.make("folder", row.path);
+        this.openFiles();
+        break;
+      case "rename":
+      case "move":
+      case "delete":
+        this.unfoldFolder(placeOf(row.path).parent);
+        this.asking = { kind: deed, path: row.path };
+        this.openFiles();
+        break;
+      case "duplicate":
+        void this.duplicate(row.path);
+        break;
+      case "copy":
+        this.copy(row.path);
+        break;
+      case "paste":
+        void this.paste(pasteInto(row));
+        break;
+      case "save":
+        if (row.kind === "file") void this.saveCopy(row.path);
+        else void this.saveFolder(row.path);
+        break;
+      case "add":
+        break;
+    }
   }
 
   /**

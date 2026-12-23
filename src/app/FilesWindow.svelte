@@ -4,21 +4,26 @@
   // **Files ▸** of **Projects ▾**. The files are listed as the tree of their folders or the
   // one changed last first, each with its size and when it changed. What is typed in the
   // field finds a file by a part of its name, in any folder, the part marked. ↑ and ↓ move
-  // over the files, ↵ opens the one they are on, and Esc closes the window. A script and a
-  // folder are made at its foot, and files added from the computer.
+  // over the rows, ↵ opens the one they are on, and Esc closes the window. A script, a paper,
+  // a text file and a folder are made at its foot, and files added from the computer.
+  //
+  // From step 7 (open decision #394, points 1 to 3, 5 and 9) a right-click on a row opens the
+  // menu of its **⋯** where the pointer is, and one on the empty part of the list the menu
+  // of what is made in the project; a file's menu begins with **Open**; and the row the
+  // keyboard is on answers F2, Delete, ⌘D, ⌘C and ⌘V (`file-actions.ts`).
   //
   // Until 0.4.1 the files were the Project pane at the left of Script and of Paper (#203).
   // The rows, their menus (#208), and the way a file is named, renamed, moved and deleted in
   // its own row are the pane's, and nothing of how a file is kept is changed.
   import { onDestroy, onMount, tick } from "svelte";
   import type { TreeNode } from "../project/projects";
-  import { fixed, inside, own, placeOf } from "../project/files";
+  import { inside, placeOf } from "../project/files";
   import { changedAt, filesOf, find, latestFirst, type Found } from "./all-files";
+  import { deedOfKey, itemsOf, refusal, type Deed } from "./file-actions";
   import { size } from "./format";
   import RowMenu, { type RowAction } from "./RowMenu.svelte";
-  import { isPaper } from "../paper/place";
   import { PAPER, fileTab } from "./views";
-  import { editable, type Workspace } from "./workspace-state.svelte";
+  import type { Making, Workspace } from "./workspace-state.svelte";
 
   let { workspace }: { workspace: Workspace } = $props();
 
@@ -54,7 +59,7 @@
   let list = $state<HTMLElement | null>(null);
   let field = $state<HTMLInputElement | null>(null);
 
-  /** A script or a folder being named, in a row where it will stand (`workspace.making`). */
+  /** A script, a paper, a text file or a folder being named, in a row where it will stand (`workspace.making`). */
   const naming = $derived(workspace.making);
   let named = $state("");
   /** Why what was typed cannot be the name, as a sentence. */
@@ -73,28 +78,37 @@
     return find(latestFirst(filesOf(workspace.tree)), "");
   });
 
-  /** Whether a file is one the app opens: to be written, set as a paper, or read. */
-  const opens = (path: string): boolean =>
-    editable(path) || isPaper(path) || workspace.readable[path] === true;
+  /** Whether a file is one the app opens: to be written, set as a paper, shown as a picture, or read. */
+  const opens = (path: string): boolean => workspace.opens(path);
 
-  /** The files the arrow keys go over: those that open, in the order they are drawn. */
-  const stops = $derived.by<string[]>(() => {
-    if (flat !== null) return flat.map((one) => one.row.path).filter(opens);
-    const found: string[] = [];
+  /** The rows the arrow keys go over, in the order they are drawn: every file, and in the tree every folder. */
+  const stops = $derived.by<Listed[]>(() => {
+    if (flat !== null) {
+      return flat.map((one) => ({ path: one.row.path, name: one.row.name, kind: "file" as const }));
+    }
+    const found: Listed[] = [];
     const walk = (nodes: TreeNode[]): void => {
       for (const node of nodes) {
-        if (node.kind === "file") {
-          if (opens(node.path)) found.push(node.path);
-        } else if (!workspace.views.folded.includes(node.path)) walk(node.children);
+        found.push({ path: node.path, name: node.name, kind: node.kind });
+        if (node.kind === "folder" && !workspace.views.folded.includes(node.path)) {
+          walk(node.children);
+        }
       }
     };
     walk(workspace.tree);
     return found;
   });
-  /** The file the arrow keys were last moved to. */
+  /** The row the arrow keys were last moved to. */
   let moved = $state<string | null>(null);
-  /** The file ↵ opens: the one the keys were moved to, or the first of the list. */
-  const at = $derived(moved !== null && stops.includes(moved) ? moved : (stops[0] ?? null));
+  /**
+   * The row the keys are on: the one they were moved to, or, until they are moved, the first
+   * file of the list that opens, which is the one ↵ in the field opens.
+   */
+  const at = $derived(
+    moved !== null && stops.some((one) => one.path === moved)
+      ? moved
+      : (stops.find((one) => one.kind === "file" && opens(one.path))?.path ?? null),
+  );
 
   function close(): void {
     workspace.closeFiles();
@@ -107,7 +121,7 @@
     refused = "";
   }
 
-  function name(kind: "script" | "folder", parent: string): void {
+  function name(kind: Making, parent: string): void {
     endNaming();
     typed = "";
     workspace.make(kind, parent);
@@ -119,13 +133,25 @@
     const problem =
       naming.kind === "script"
         ? await workspace.newScript(named, naming.parent)
-        : await workspace.newFolder(named, naming.parent);
+        : naming.kind === "paper"
+          ? await workspace.newPaper(named)
+          : naming.kind === "text"
+            ? await workspace.newText(named, naming.parent)
+            : await workspace.newFolder(named, naming.parent);
     if (problem === null) {
-      // A folder made is seen where it stands, in the tree; a script made is opened.
+      // A folder made is seen where it stands, in the tree; a file made is opened.
       if (naming.kind === "folder") workspace.setFilesView("tree");
       endNaming();
     } else refused = problem;
   }
+
+  /** What the field of a thing being named is called, and what it shows while empty. */
+  const NAMING: Record<Making, { label: string; hint: string }> = {
+    script: { label: "The name of the new script", hint: "name.zeff" },
+    paper: { label: "The name of the new paper", hint: "name.typ" },
+    text: { label: "The name of the new text file", hint: "name.txt" },
+    folder: { label: "The name of the new folder", hint: "name" },
+  };
 
   function focus(node: HTMLInputElement | HTMLSelectElement | HTMLButtonElement): void {
     node.focus();
@@ -193,47 +219,72 @@
     chooser?.click();
   }
 
-  /** What is made in a folder: a script, a folder, files from the computer. */
-  function making(folder: string): RowAction[] {
-    return [
-      { name: "New script", run: () => name("script", folder === "" ? "scripts" : folder) },
-      { name: "New folder", run: () => name("folder", folder) },
-      { name: "Add files", run: () => addInto(folder === "" ? "data" : folder) },
-    ];
+  /** The project itself as a row: what is made in it, and pasted into it. */
+  const whole = $derived<Listed>({ path: "", name: project, kind: "folder" });
+
+  /**
+   * Do to a row what an item of its menu, or its key, asks. What is named is named in this
+   * window, where it will stand; files are chosen here; the rest is the workspace's. What
+   * is refused says why, and nothing is done.
+   */
+  function does(deed: Deed, node: Listed): void {
+    const why = refusal(deed, node);
+    if (why !== null) {
+      workspace.problem = why;
+      return;
+    }
+    if (deed === "new-script") name("script", node.path === "" ? "scripts" : node.path);
+    else if (deed === "new-paper") name("paper", node.path);
+    else if (deed === "new-text") name("text", node.path);
+    else if (deed === "new-folder") name("folder", node.path);
+    else if (deed === "add") addInto(node.path === "" ? "data" : node.path);
+    else workspace.act(deed, node);
   }
 
-  /** What can be done with a row: the items of its menu, in order. */
+  /** What can be done with a row: the items of its menu, in order (`file-actions.ts`). */
   function actionsOf(node: Listed): RowAction[] {
-    // What the engine and Zemp open by name is not renamed or moved, and has no such items.
-    const placing: RowAction[] = fixed(node.path)
-      ? []
-      : [
-          { name: "Rename", run: () => (workspace.asking = { kind: "rename", path: node.path }) },
-          { name: "Move to", run: () => (workspace.asking = { kind: "move", path: node.path }) },
-        ];
-    // A copy can be made of anything of the reader's, what is fixed among it: the copy is not.
-    const copying: RowAction[] = own(node.path)
-      ? []
-      : [{ name: "Duplicate", run: () => void workspace.duplicate(node.path) }];
-    const deleting: RowAction[] = fixed(node.path)
-      ? []
-      : [{ name: "Delete", run: () => (workspace.asking = { kind: "delete", path: node.path }) }];
-    if (node.kind === "file") {
-      return [
-        ...placing,
-        ...copying,
-        ...deleting,
-        { name: "Save a copy", run: () => void workspace.saveCopy(node.path) },
-      ];
-    }
-    return [
-      // Nothing is made in the app's own folder or the engine's.
-      ...(own(node.path) ? [] : making(node.path)),
-      ...placing,
-      ...copying,
-      ...deleting,
-      { name: "Save as a zip", run: () => void workspace.saveFolder(node.path) },
-    ];
+    const closed = workspace.closedWhy(node.path);
+    return itemsOf(node, {
+      opens: node.kind === "file" && closed === null,
+      ...(closed === null ? {} : { closed }),
+      copied: workspace.copiedFile,
+    }).map((item) => ({
+      name: item.name,
+      run: () => does(item.deed, node),
+      ...(item.keys === undefined ? {} : { keys: item.keys }),
+      ...(item.why === undefined ? {} : { why: item.why }),
+      ...(item.rule === true ? { rule: true } : {}),
+    }));
+  }
+
+  /** The menu a right-click opens, where the pointer is; and the row it is the menu of. */
+  let pointer = $state<ReturnType<typeof RowMenu> | null>(null);
+  let pointed = $state<Listed | null>(null);
+
+  /** A right-click on a row: its menu, where the pointer is. */
+  function menuAt(event: MouseEvent, node: Listed): void {
+    event.preventDefault();
+    event.stopPropagation();
+    const line = event.currentTarget as HTMLElement;
+    const row = line.querySelector<HTMLElement>(".row");
+    // From the keyboard the event has no place of its own: the menu opens under the row.
+    const box = line.getBoundingClientRect();
+    const keyboard = event.clientX === 0 && event.clientY === 0;
+    pointed = node;
+    pointer?.showAt(
+      keyboard ? box.left + 24 : event.clientX,
+      keyboard ? box.bottom : event.clientY,
+      row,
+    );
+  }
+
+  /** A right-click on the empty part of the list: what is made in the project. */
+  function menuOfAll(event: MouseEvent): void {
+    // A field keeps the menu the browser gives it: what is copied is pasted from there.
+    if ((event.target as HTMLElement).closest("form, [data-row]") !== null) return;
+    event.preventDefault();
+    pointed = whole;
+    pointer?.showAt(event.clientX, event.clientY, field);
   }
 
   /**
@@ -255,14 +306,23 @@
     workspace.views.active === fileTab(path) ||
     (workspace.views.active === PAPER && workspace.views.paper.open === path);
 
-  /** Move the keys' file one row up or down, and bring its row into view. */
+  /**
+   * Move the keys one row up or down: the row is marked, has the keyboard, and is brought
+   * into view. ↑ from the first row goes back to the field.
+   */
   function step(by: 1 | -1): void {
     if (stops.length === 0) return;
-    const here = at === null ? -1 : stops.indexOf(at);
-    moved = stops[Math.max(0, Math.min(stops.length - 1, here + by))] ?? null;
-    void tick().then(() =>
-      list?.querySelector("[data-at]")?.scrollIntoView({ block: "nearest", inline: "nearest" }),
-    );
+    const here = stops.findIndex((one) => one.path === at);
+    if (by === -1 && here <= 0 && document.activeElement !== field) {
+      field?.focus();
+      return;
+    }
+    moved = stops[Math.max(0, Math.min(stops.length - 1, here + by))]?.path ?? null;
+    void tick().then(() => {
+      const row = list?.querySelector<HTMLElement>("[data-at]");
+      row?.focus();
+      row?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    });
   }
 
   function keys(event: KeyboardEvent): void {
@@ -272,19 +332,59 @@
     if (event.key === "Escape") {
       event.preventDefault();
       close();
-    } else if (target.closest("form, [role='menu']") !== null) {
+    } else if (target.closest("form, [role='menu'], .confirm") !== null) {
       return;
     } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
       step(event.key === "ArrowDown" ? 1 : -1);
-    } else if (event.key === "Enter" && target === field && at !== null) {
+    } else if (target === field) {
+      // In the field ↵ opens the file the keys are on; every other key is the field's own.
+      if (event.key === "Enter" && at !== null) {
+        event.preventDefault();
+        const on = stops.find((one) => one.path === at);
+        if (on !== undefined) does("open", on);
+      }
+    } else {
+      // The keys of the row the keyboard is on.
+      const path = target.closest<HTMLElement>("[data-row]")?.dataset["row"];
+      const on = stops.find((one) => one.path === path);
+      if (on === undefined) return;
+      const deed = deedOfKey(event);
+      if (deed === null) {
+        // What is typed on a row is typed in the field: a letter finds a file.
+        const letter =
+          event.key.length === 1 &&
+          event.key !== " " &&
+          !event.metaKey &&
+          !event.ctrlKey &&
+          !event.altKey;
+        if (letter) field?.focus();
+        return;
+      }
+      // ↵ presses the row itself, which opens a file and folds or unfolds a folder.
+      if (deed === "open") return;
       event.preventDefault();
-      void workspace.open(at);
+      moved = on.path;
+      does(deed, on);
     }
   }
+
+  // When a question asked in a row ends, the keyboard is on the row the keys are on again,
+  // or in the field, where nothing else has taken it.
+  let busy = false;
+  $effect(() => {
+    const now = workspace.asking !== null || workspace.making !== null;
+    if (busy && !now) {
+      void tick().then(() => {
+        if (document.activeElement !== document.body) return;
+        (list?.querySelector<HTMLElement>("[data-at]") ?? field)?.focus();
+      });
+    }
+    busy = now;
+  });
 </script>
 
-<!-- The row in which a new script or folder is named, where it will stand. -->
+<!-- The row in which a new script, paper, text file or folder is named, where it will stand. -->
 {#snippet namingRow(depth: number)}
   {#if naming !== null}
     <li>
@@ -294,10 +394,8 @@
           data-kind="field"
           bind:value={named}
           use:focus
-          aria-label={naming.kind === "script"
-            ? "The name of the new script"
-            : "The name of the new folder"}
-          placeholder={naming.kind === "script" ? "name.zeff" : "name"}
+          aria-label={NAMING[naming.kind].label}
+          placeholder={NAMING[naming.kind].hint}
           autocomplete="off"
           spellcheck="false"
           maxlength="120"
@@ -405,10 +503,12 @@
       <li>
         {#if node.kind === "folder"}
           {@const folded = workspace.views.folded.includes(node.path)}
-          <div class="line">
+          <!-- svelte-ignore a11y_no_static_element_interactions -->
+          <div class="line" data-row={node.path} oncontextmenu={(event) => menuAt(event, node)}>
             <button
               class="row"
               data-kind="row"
+              data-at={at === node.path ? "" : undefined}
               style:padding-left="{8 + depth * 18}px"
               aria-expanded={!folded}
               onclick={() => workspace.toggleFolder(node.path)}
@@ -424,7 +524,8 @@
             {@render rows(node.children, depth + 1, node.path)}
           {/if}
         {:else}
-          <div class="line">
+          <!-- svelte-ignore a11y_no_static_element_interactions -->
+          <div class="line" data-row={node.path} oncontextmenu={(event) => menuAt(event, node)}>
             {#if opens(node.path)}
               <button
                 class="row file"
@@ -438,7 +539,14 @@
                 {@render facts(node.size, node.changed ?? null)}
               </button>
             {:else}
-              <div class="row file plain" style:padding-left="{26 + depth * 18}px">
+              <!-- A file that is not opened is no button; the arrow keys reach it, for its own keys. -->
+              <div
+                class="row file plain"
+                tabindex="-1"
+                title={workspace.closedWhy(node.path)}
+                data-at={at === node.path ? "" : undefined}
+                style:padding-left="{26 + depth * 18}px"
+              >
                 <span class="name">{node.name}</span>
                 {@render facts(node.size, node.changed ?? null)}
               </div>
@@ -509,19 +617,27 @@
       />
       <button data-kind="tool" onclick={close}>Close</button>
     </header>
-    <div class="list" id="files-list" bind:this={list} data-view={flat === null ? "tree" : "list"}>
+    <!-- svelte-ignore a11y_no_static_element_interactions -->
+    <div
+      class="list"
+      id="files-list"
+      bind:this={list}
+      data-view={flat === null ? "tree" : "list"}
+      oncontextmenu={menuOfAll}
+    >
       {#if flat === null}
         {@render rows(workspace.tree, 0, "")}
       {:else}
         <ul>
-          {#if naming?.kind === "script"}
+          {#if naming !== null}
             {@render namingRow(0)}
           {/if}
           {#each flat as found (found.row.path)}
             {@const row = found.row}
             {@const node = { path: row.path, name: row.name, kind: "file" as const }}
             <li>
-              <div class="line">
+              <!-- svelte-ignore a11y_no_static_element_interactions -->
+              <div class="line" data-row={row.path} oncontextmenu={(event) => menuAt(event, node)}>
                 {#if opens(row.path)}
                   <button
                     class="row file flat"
@@ -533,7 +649,14 @@
                     {@render words(found)}
                   </button>
                 {:else}
-                  <div class="row file plain flat">{@render words(found)}</div>
+                  <div
+                    class="row file plain flat"
+                    tabindex="-1"
+                    title={workspace.closedWhy(row.path)}
+                    data-at={at === row.path ? "" : undefined}
+                  >
+                    {@render words(found)}
+                  </div>
                 {/if}
                 <RowMenu label="Actions for {row.path}" actions={actionsOf(node)} />
               </div>
@@ -578,10 +701,23 @@
         <button data-kind="tool" onclick={() => (workspace.named = null)}>Dismiss</button>
       </div>
     {/if}
+    <RowMenu
+      bare
+      bind:this={pointer}
+      label={pointed === null || pointed.path === ""
+        ? "Actions for the project's files"
+        : `Actions for ${pointed.path}`}
+      actions={pointed === null ? [] : actionsOf(pointed)}
+    />
     <footer>
-      {#each making("") as action (action.name)}
+      {#each actionsOf(whole).filter((action) => action.name !== "Paste") as action (action.name)}
         <button data-kind="tool" onclick={action.run}>{action.name}</button>
       {/each}
+      {#if workspace.copiedFile !== null}
+        <span class="copied" role="status" data-testid="copied-file"
+          ><span class="mono">{placeOf(workspace.copiedFile).name}</span> is copied</span
+        >
+      {/if}
       <input
         bind:this={chooser}
         type="file"
@@ -756,6 +892,21 @@
   }
   div.row {
     color: var(--ink-2);
+  }
+  /* A file that is not opened, while the arrow keys are on it. */
+  div.row[data-at] {
+    background: var(--hover);
+  }
+  /* What is copied, said at the foot's end. */
+  .copied {
+    color: var(--ink-2);
+    font-size: calc(12.5px * var(--ui-scale, 1));
+    margin-left: auto;
+    min-width: 0;
+    overflow: hidden;
+    padding: 0 6px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   /* On the ground of a row pointed at, or of the row the arrow keys are on, a file's facts and
      a folder's mark are set a shade darker: at their usual grey they stood at 4.47 to 1 there

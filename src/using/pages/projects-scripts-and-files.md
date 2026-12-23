@@ -16,18 +16,24 @@ Press the project's name, in the bar at the top, to open the window of all its f
 
 The window lists the files in two ways. **Tree** shows them in their folders. **Latest first** shows every file in one list, the one changed last at the top, with its folder beside it. Each file has its size and when it last changed.
 
-**Find a file** finds a file by any part of its name, in any folder. Type the part: the files that have it are listed, with the part marked. <kbd>↑</kbd> and <kbd>↓</kbd> move over the files, <kbd>↵</kbd> opens the one they are on, and <kbd>Esc</kbd> closes the window.
+**Find a file** finds a file by any part of its name, in any folder. Type the part: the files that have it are listed, with the part marked. <kbd>↑</kbd> and <kbd>↓</kbd> move over the rows, <kbd>↵</kbd> opens the one they are on, and <kbd>Esc</kbd> closes the window.
 
 **Projects ▾** begins with **Files**, which lists the same files beside the menu. Press one to open it. **All files**, at the foot of that list, opens the window.
 
-At the foot of the window, and in **Projects ▾**, three things add to the project:
+At the foot of the window, five things add to the project:
 
-- **New script** and **New folder**: type the name in the row where it will stand.
+- **New script**, **New paper**, **New text file** and **New folder**: type the name in the row where it will stand. A paper is made in the folder `paper`, with its settings file beside it, and opens in Paper. A text file holds plain notes, a README for instance. Its name ends in `.txt`, or in `.md` if you type that.
 - **Add files**: data files from this computer, which a script can then read.
 
-A script, a paper and a plain note open to be written. Any other file that is text, such as a table a script exported or a data file of comma-separated values, opens to be read. The line at the top of the window says beside its name that it is read only, and nothing typed changes it. A file that is not text does not open. **Save a copy**, in its menu, saves it to this computer.
+**Projects ▾** has **New script**, **New folder** and **Add files** too.
 
-Each file and folder has a menu at the right of its row in the window: **Rename**, **Move to**, **Duplicate**, **Delete** and **Save a copy**, which saves the file to this computer. The files Zeff opens by name, the main script and `zeff.toml` among them, keep their names and places: their menus have no rename, move or delete.
+A script, a paper and a plain note open to be written. A picture opens in Plots, as it is: an SVG, a PNG, a JPEG, a GIF or a WebP file. **Back to the plots**, over the picture, shows the plots of the runs again. Any other file that is text, such as a table a script exported or a data file of comma-separated values, opens to be read. The line at the top of the window says beside its name that it is read only, and nothing typed changes it. A file that is none of these does not open. **Save a copy**, in its menu, saves it to this computer.
+
+Each file and folder has a menu at the right of its row in the window. A right-click on the row opens the same menu where the pointer is. A file's menu has **Open**, **Rename**, **Move to**, **Duplicate**, **Copy**, **Delete** and **Save a copy**, which saves the file to this computer. A folder's menu has what is made in it, and **Paste** once a file or a folder is copied. A right-click on the empty part of the list has what is made in the project. In the list beside **Files**, a right-click on a file or a folder opens its menu too.
+
+The keys do the same for the row the keyboard is on. Press <kbd>↓</kbd> to go onto a row. Then <kbd>F2</kbd> renames it, <kbd>⌘D</kbd> duplicates it, and <kbd>Delete</kbd> deletes it, after the app asks. On a Mac, <kbd>⌘⌫</kbd> deletes too. <kbd>⌘C</kbd> copies the row, and <kbd>⌘V</kbd> pastes the copy into the folder of the row the keyboard is on then. A letter typed on a row goes into **Find a file**.
+
+The files Zeff opens by name, the main script and `zeff.toml` among them, keep their names and places: their menus have no rename, move or delete, and the keys say why.
 
 ## When a script names a file
 

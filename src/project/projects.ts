@@ -741,6 +741,11 @@ export class Project {
     return files.newPaper(this.#files, name, folder, encoder.encode(text));
   }
 
+  /** Make a text file, empty, in a folder of the project (its own where none is named); its path. */
+  newText(name: string, folder = ""): Promise<string> {
+    return files.newText(this.#files, name, folder);
+  }
+
   /** Make a folder in a folder of the project (the project's own where none is named); its path. */
   newFolder(name: string, parent = ""): Promise<string> {
     return files.newFolder(this.#files, name, parent);
@@ -772,6 +777,11 @@ export class Project {
   /** Make a copy of a file or a folder beside it, under a name with "copy" in it; its path. */
   duplicate(path: string): Promise<string> {
     return files.duplicate(this.#files, path);
+  }
+
+  /** Copy a file or a folder into another folder, under a name that is free there; its path. */
+  copyInto(path: string, folder: string): Promise<string> {
+    return files.copyInto(this.#files, path, folder);
   }
 
   /** How many files a path is: one, or those a folder holds. */

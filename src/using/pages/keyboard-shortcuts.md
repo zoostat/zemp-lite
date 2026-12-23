@@ -15,6 +15,17 @@ The sign ⌃ is the Control key itself, on every computer.
 - <kbd>⌘,</kbd>: open Settings, as the gear at the foot of the icons down the left does. A browser may keep these keys for its own settings. The gear and the list of commands remain.
 - <kbd>F8</kbd>: go to the next line of the script with an error or a warning, and open what is said of it. <kbd>⇧F8</kbd> goes to the one before. The foot counts them.
 
+## In the window of all the files
+
+- <kbd>↓</kbd> and <kbd>↑</kbd>: go onto a row, and from row to row. <kbd>↑</kbd> from the first row goes back to the field.
+- <kbd>↵</kbd>: open the file the keyboard is on.
+- <kbd>F2</kbd>: rename the row the keyboard is on.
+- <kbd>Delete</kbd>: delete it, after the app asks. On a Mac, <kbd>⌘⌫</kbd> does the same.
+- <kbd>⌘D</kbd>: duplicate it.
+- <kbd>⌘C</kbd>: copy it. <kbd>⌘V</kbd> pastes the copy into the folder of the row the keyboard is on.
+
+The same keys answer on a file or a folder of the list beside Files, in the menu Projects.
+
 ## In the script
 
 - <kbd>⌘↵</kbd>: run the statement the cursor is in, with the statements it needs, and move the cursor to the next statement. After the last statement the cursor goes to a new empty line under it. Settings can have the cursor stay instead. Either way the list of commands has the other. The key stands at the right end of the cursor's line, and can be pressed there.

@@ -4,14 +4,17 @@ import { describe, expect, it } from "vitest";
 import { ProjectError } from "./error";
 import {
   add,
+  copyInto,
   count,
   duplicate,
   fixed,
+  fixedWhy,
   move,
   nameProblem,
   newFolder,
   newPaper,
   newScript,
+  newText,
   remove,
 } from "./files";
 import { MemoryFolder } from "./folder";
@@ -139,6 +142,31 @@ describe("a script, a folder and a file made in a project", () => {
       /`paper` is a file of this project/,
     );
     expect(await read(files, "paper")).toBe("a file, not a folder");
+  });
+
+  it("makes a text file, empty, with `.txt` where the name has no ending, and `.md` kept; another ending is refused", async () => {
+    const files = await project();
+    expect(await newText(files, "README")).toBe("README.txt");
+    expect(await read(files, "README.txt")).toBe("");
+    expect(await newText(files, "notes.md", "data")).toBe("data/notes.md");
+    expect(await newText(files, " Sources.TXT ", "data")).toBe("data/Sources.TXT");
+    for (const name of ["table.csv", "run.zeff", "paper.typ", "notes.v2"]) {
+      await expect(newText(files, name), name).rejects.toThrow(
+        "A text file ends in `.txt` or `.md`. Choose such a name, or leave the ending out.",
+      );
+    }
+    // The rules of a name are those of every file: none, one taken, a place not the reader's.
+    await expect(newText(files, "  ")).rejects.toThrow("It needs a name.");
+    await expect(newText(files, "readme")).rejects.toThrow(
+      "differs from that name only in capitals",
+    );
+    await expect(newText(files, "notes", ".zemp")).rejects.toThrow(ProjectError);
+    await expect(newText(files, "notes", "nowhere")).rejects.toThrow(
+      "There is no folder `nowhere` in this project.",
+    );
+    expect(await all(files)).toEqual(
+      expect.arrayContaining(["README.txt", "data/notes.md", "data/Sources.TXT"]),
+    );
   });
 
   it("makes a folder, in the project or in a folder of it", async () => {
@@ -309,6 +337,71 @@ describe("a file or a folder duplicated and deleted", () => {
       /kept by Zemp and the engine, and is not copied/,
     );
     await expect(duplicate(files, "none")).rejects.toThrow("There is no `none` in this project.");
+  });
+
+  it("copies a file or a folder into another folder under its own name, or a name with copy in it where that is taken, and leaves the original", async () => {
+    const files = await project();
+    // A file into another folder, and into the project's own.
+    expect(await copyInto(files, "data/pay.csv", "output")).toBe("output/pay.csv");
+    expect(await read(files, "output/pay.csv")).toBe("id,wage\n1,23.5\n");
+    expect(await read(files, "data/pay.csv")).toBe("id,wage\n1,23.5\n");
+    expect(await copyInto(files, "data/pay.csv", "")).toBe("pay.csv");
+    // A name taken there, or one that differs only in capitals: a name with "copy" in it.
+    expect(await copyInto(files, "data/pay.csv", "output")).toBe("output/pay copy.csv");
+    expect(await copyInto(files, "data/pay.csv", "output")).toBe("output/pay copy 2.csv");
+    await files.write("scripts/PAY.csv", text("x\n"));
+    expect(await copyInto(files, "data/pay.csv", "scripts")).toBe("scripts/pay copy.csv");
+    // Into its own folder it is a duplicate.
+    expect(await copyInto(files, "data/pay.csv", "data")).toBe("data/pay copy.csv");
+    // A folder, with all it holds, the folder in it that holds nothing among it.
+    expect(await copyInto(files, "output", "data")).toBe("data/output");
+    expect(await read(files, "data/output/figures/one.svg")).toBe("<svg/>");
+    expect(await files.kind("data/output/empty")).toBe("folder");
+    expect(await read(files, "output/figures/one.svg")).toBe("<svg/>");
+    // What is fixed can be copied, as it can be duplicated: the copy is not fixed.
+    expect(await copyInto(files, "scripts/main.zeff", "data")).toBe("data/main.zeff");
+    expect(fixed("data/main.zeff")).toBe(false);
+  });
+
+  it("copies nothing into itself, into or out of what is Zemp's or the engine's, to a folder that is not there, or from nothing", async () => {
+    const files = await project();
+    const before = await all(files);
+    await expect(copyInto(files, "output", "output")).rejects.toThrow(
+      "`output` is not copied into itself. Choose another folder.",
+    );
+    await expect(copyInto(files, "output", "output/figures")).rejects.toThrow(
+      "`output` is not copied into itself. Choose another folder.",
+    );
+    await expect(copyInto(files, ".zemp/views.json", "data")).rejects.toThrow(
+      "`.zemp/views.json` is kept by Zemp and the engine, and is not copied.",
+    );
+    await expect(copyInto(files, "data/pay.csv", ".zemp")).rejects.toThrow(
+      "`.zemp` is kept by Zemp and the engine. Choose another place.",
+    );
+    await expect(copyInto(files, "data/pay.csv", "nowhere")).rejects.toThrow(
+      "There is no folder `nowhere` in this project.",
+    );
+    await expect(copyInto(files, "data/pay.csv", "zeff.toml")).rejects.toThrow(
+      "There is no folder `zeff.toml` in this project.",
+    );
+    await expect(copyInto(files, "data/none.csv", "output")).rejects.toThrow(
+      "There is no `data/none.csv` in this project.",
+    );
+    expect(await all(files)).toEqual(before);
+  });
+
+  it("says why what is fixed is not renamed, moved or deleted, in the words the refusals use", async () => {
+    const files = await project();
+    expect(fixedWhy("zeff.toml", "deleted")).toBe(
+      "`zeff.toml` is not deleted: without it this is no project.",
+    );
+    expect(fixedWhy("scripts", "renamed or moved")).toBe(
+      "`scripts` is not renamed or moved: the engine and Zemp open it by this name.",
+    );
+    await expect(remove(files, "zeff.toml")).rejects.toThrow(fixedWhy("zeff.toml", "deleted"));
+    await expect(move(files, "scripts", "code")).rejects.toThrow(
+      fixedWhy("scripts", "renamed or moved"),
+    );
   });
 
   it("counts the files a path is, and deletes a file or a folder with all it holds", async () => {

@@ -165,3 +165,15 @@ Opened on the owner's word, planned (`docs/releases/0.4.md`, 28 steps, 33 with t
 **Step 5 at GitHub.** Its check and its deployment to the trial address are green.
 
 **Next.** Step 7 `[function]`, the right-click menu, New paper, New text file, and the keys (#394, points 1 to 3, 5 and 9) — model 2 · high; on model 1 · high by the owner's word of 23 December.
+
+## 23 December 2026: release 0.4.1, step 7, the right-click menu, Open, New paper, New text file, and the keys of a row
+
+**Done.** A right-click on a row of the files window opens the menu of its **⋯** where the pointer is, and one on the empty part of the list opens the menu of what is made in the project. A file's menu begins with **Open**: a script and a text file in Script, a paper in Paper, a picture in Plots, where the file is shown as it is with **Back to the plots**. The window's foot has **New paper**, made with its settings file and opened in Paper, and **New text file**, which ends in `.txt` or `.md`. The row the keyboard is on answers ↵, F2, Delete (after the question; ⌘⌫ too on a Mac), ⌘D, ⌘C and ⌘V; ↓ and ↑ put the keyboard on the rows themselves. **Copy** and **Paste** are in the menus. In the list beside **Files** a right-click on a file or a folder opens its menu, and the same keys answer. `zeff.toml` and what the engine and Zemp open by name are not renamed, moved or deleted: no such items, and the keys say why.
+
+**Decided at the step** (`docs/decisions.md`). A data file is not opened in Data at 0.4.1: the carried engine makes a frame of a file only in a run, so that half of #394, point 2, is noted for 0.5 with the import preview (#305); a data file that is text opens in Script to be read, as at 0.4. ↓ and ↑ move the keyboard onto the rows, folders among them, where at step 6 the cursor stayed in the field. On a Mac ⌘⌫ deletes too. Copy is the app's own note, and nothing goes to the computer's clipboard. The file operations of 0.2.2 are unchanged; an empty text file and a copy into another folder were added beside them.
+
+**Green.** The routine: 1,136 unit tests, 19 of them new; 1,606 browser tests, 1,598 passed and 8 skipped by design, 14 of them new (`tests/browser/file-actions.spec.ts`); the 11 samples identical. The address checks against the built app: 18 of 20, as at 0.4, the first start in 559 ms and 741 ms, with another build busy on the machine.
+
+**Step 6 at GitHub.** Its check and its deployment to the trial address are green.
+
+**Next.** Step 8 `[function]`, dragging and several rows at once (#394, points 4 and 6) — model 2 · high; on model 1 · high by the owner's word of 23 December.

@@ -107,7 +107,27 @@ const SCREENS: Record<
     await openFiles(page, press);
     await press(page.getByRole("button", { name: /^Actions for .*second\.zeff$/ }));
     await see();
+    // Copied, a folder's menu has Paste.
+    await press(page.getByRole("menuitem", { name: "Copy", exact: true }));
+    await press(page.getByRole("button", { name: "Actions for scripts", exact: true }));
+    await see();
     await page.keyboard.press("Escape");
+    // A picture, added from this computer and opened: it is shown in Plots.
+    const choosing = page.waitForEvent("filechooser");
+    await press(page.getByRole("button", { name: "Add files", exact: true }));
+    await (
+      await choosing
+    ).setFiles({
+      name: "bar.svg",
+      mimeType: "image/svg+xml",
+      buffer: Buffer.from(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="80"><rect width="120" height="80"/></svg>',
+      ),
+    });
+    await press(page.getByRole("button", { name: /^bar\.svg/ }));
+    await expect(page.getByTestId("picture")).toBeVisible();
+    await see();
+    await press(page.getByRole("button", { name: "Back to the plots" }));
     await closeFiles(page, press);
     // Back on the screen of projects, the project's row and its menu.
     await press(page.getByRole("button", { name: "All projects" }));

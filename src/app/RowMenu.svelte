@@ -9,6 +9,11 @@
   // own beside it, as **Files ▸** of **Projects ▾** does: under the pointer, by a press, or by
   // → from the keyboard; ← and Escape go back to the item. Such a list may be a tree: a
   // folder's item folds and unfolds what it holds, and the lists stay open.
+  //
+  // From step 7 (open decision #394, points 1 and 5) a menu may open where the pointer is,
+  // with no button of its own (`bare`, `showAt`): the menu a right-click on a row opens. And
+  // an item may have a menu of its own for a right-click on it (`context`), and keys of its
+  // own (`pressed`): a file or a folder of **Files ▸** has those of its row.
 
   import { tick } from "svelte";
 
@@ -48,6 +53,18 @@
     on?: boolean;
     /** Why it cannot be chosen: it is then greyed, and says so as its tooltip. */
     why?: string;
+    /**
+     * The menu a right-click on it opens, where the pointer is (release 0.4.1, step 7: the
+     * actions of a file or a folder of **Files ▸**). An item that has one is reached by the
+     * keyboard and the pointer even where it cannot be chosen.
+     */
+    context?: RowAction[];
+    /**
+     * A key pressed while the keyboard is on it, which the list has no use of its own for:
+     * `"close"` where the key was the item's and the lists close, `"stay"` where it was and
+     * they stay, `null` where it was not.
+     */
+    pressed?: (event: KeyboardEvent) => "close" | "stay" | null;
   }
 
   let {
@@ -59,6 +76,7 @@
     disabled = false,
     why,
     wide = false,
+    bare = false,
   }: {
     label: string;
     actions: RowAction[];
@@ -85,6 +103,8 @@
      * scripts of **Every script ▾**, each with its count of plots and the time of its run).
      */
     wide?: boolean;
+    /** Whether it has no button: the list is opened where the pointer is, by `showAt`. */
+    bare?: boolean;
   } = $props();
 
   /** The items in their groups, in order; one group with no heading where none is named. */
@@ -171,46 +191,131 @@
     }
   }
 
+  /** A list's own edge and padding, above and below together, in pixels. */
+  const EDGE = 10;
+
+  /** The room a list of these items needs: each about 32 pixels, its rules, and its own edge. */
+  const roomFor = (of: RowAction[]): number =>
+    of.length * 32 + of.filter((action) => action.rule === true).length * 9 + 12;
+
   function show(): void {
     if (button === null) return;
     const at = button.getBoundingClientRect();
     const left = Math.max(8, Math.min(at.left, window.innerWidth - (wide ? 368 : 228)));
-    // The room the list needs: its items, each about 32 pixels, and its own edge.
-    const needs =
-      actions.length * 32 +
-      sets.filter((set) => set.name !== null).length * 28 +
-      actions.filter((action) => action.rule === true).length * 9 +
-      12;
+    const needs = roomFor(actions) + sets.filter((set) => set.name !== null).length * 28;
     const below = window.innerHeight - at.bottom - 12;
     const above = at.top - 12;
+    // (The list's own edge and padding, ten pixels, are over and above the height it is let.)
     place =
       below >= needs || below >= above
-        ? { left, top: at.bottom + 4, bottom: null, most: Math.max(below, 64) }
-        : { left, top: null, bottom: window.innerHeight - at.top + 4, most: Math.max(above, 64) };
+        ? { left, top: at.bottom + 4, bottom: null, most: Math.max(below - EDGE, 64) }
+        : {
+            left,
+            top: null,
+            bottom: window.innerHeight - at.top + 4,
+            most: Math.max(above - EDGE, 64),
+          };
     open = true;
     // The first item is where the keyboard begins: once the list is drawn, which `tick` waits
     // for (a moment sooner, on a slow machine, there was no item yet to take the focus).
     void tick().then(() => items()[0]?.focus());
   }
 
+  /** Where a list of these items stands when it opens at a point: under it, or over it where the window ends. */
+  function placeAt(
+    x: number,
+    y: number,
+    of: RowAction[],
+  ): { left: number; top: number | null; bottom: number | null; most: number } {
+    const left = Math.max(8, Math.min(x, window.innerWidth - 228));
+    const below = window.innerHeight - y - 12;
+    const above = y - 12;
+    return below >= roomFor(of) || below >= above
+      ? { left, top: y, bottom: null, most: Math.max(below - EDGE, 64) }
+      : { left, top: null, bottom: window.innerHeight - y, most: Math.max(above - EDGE, 64) };
+  }
+
+  /** What has the keyboard again when a list opened at a point closes. */
+  let from: HTMLElement | null = null;
+
+  /**
+   * Open the list where the pointer is (a right-click on a row): `back` has the keyboard
+   * again when it closes. The items are those the menu has when it is drawn next, so they
+   * may be set in the same moment.
+   */
+  export function showAt(x: number, y: number, back: HTMLElement | null = null): void {
+    from = back;
+    beside = null;
+    point = null;
+    void tick().then(() => {
+      if (actions.length === 0) return;
+      place = placeAt(x, y, actions);
+      open = true;
+      void tick().then(() => items()[0]?.focus());
+    });
+  }
+
+  /** The menu of an item, opened by a right-click on it, where the pointer is; `null` where none is. */
+  let point = $state<{
+    key: string;
+    name: string;
+    actions: RowAction[];
+    place: { left: number; top: number | null; bottom: number | null; most: number };
+  } | null>(null);
+  let pointlist = $state<HTMLElement | null>(null);
+
+  function showPoint(action: RowAction, event: MouseEvent): void {
+    if (action.context === undefined || action.context.length === 0) return;
+    event.preventDefault();
+    clearTimeout(leaving);
+    // From the keyboard the event has no place of its own: the menu opens under the item.
+    const item = (event.currentTarget as HTMLElement).getBoundingClientRect();
+    const keyboard = event.clientX === 0 && event.clientY === 0;
+    const [x, y] = keyboard ? [item.left + 24, item.bottom] : [event.clientX, event.clientY];
+    point = {
+      key: keyOf(action),
+      name: action.name,
+      actions: action.context,
+      place: placeAt(x, y, action.context),
+    };
+    void tick().then(() => itemsOf(pointlist)[0]?.focus());
+  }
+
+  /** Close the menu of an item; `back` gives the focus to that item again. */
+  function hidePoint(back: boolean): void {
+    const was = point?.key;
+    point = null;
+    if (back && was !== undefined) {
+      [...itemsOf(sublist), ...items()].find((item) => item.dataset["key"] === was)?.focus();
+    }
+  }
+
   function close(back = true): void {
     if (!open) return;
     clearTimeout(leaving);
     beside = null;
+    point = null;
     open = false;
-    if (back) button?.focus();
+    if (back) (button ?? from)?.focus();
+    from = null;
   }
 
   function keys(event: KeyboardEvent): void {
-    const inner = sublist !== null && sublist.contains(event.target as Node);
-    const all = inner ? itemsOf(sublist) : items();
+    const pointed = pointlist !== null && pointlist.contains(event.target as Node);
+    const inner = !pointed && sublist !== null && sublist.contains(event.target as Node);
+    const all = pointed ? itemsOf(pointlist) : inner ? itemsOf(sublist) : items();
     const at = all.indexOf(document.activeElement as HTMLElement);
     const to = (index: number) => all[(index + all.length) % all.length]?.focus();
-    const here = inner
+    const on = pointed
       ? undefined
-      : actions.find((action) => keyOf(action) === all[at]?.dataset["key"]);
-    // In a list beside an item, ← and Escape go back to the item; → on such an item opens its list.
-    if (inner && (event.key === "Escape" || event.key === "ArrowLeft")) hideBeside(true);
+      : (inner ? (opened?.sub ?? []) : actions).find(
+          (action) => keyOf(action) === all[at]?.dataset["key"],
+        );
+    const here = inner ? undefined : on;
+    // In the menu of an item, ← and Escape go back to the item; so do they in a list beside
+    // an item; and → on an item with a list opens it.
+    if (pointed && (event.key === "Escape" || event.key === "ArrowLeft")) hidePoint(true);
+    else if (inner && (event.key === "Escape" || event.key === "ArrowLeft")) hideBeside(true);
     else if (event.key === "ArrowRight" && here?.sub !== undefined) {
       showBeside(here, all[at] as HTMLElement, true);
     } else if (event.key === "Escape") close();
@@ -221,18 +326,33 @@
     else if (event.key === "Tab") {
       close(false);
       return;
-    } else return;
+    } else {
+      // A key of the item's own (a file's F2 or Delete): the lists close where it says so,
+      // and the focus is left to what the key opened.
+      const done = on?.pressed?.(event) ?? null;
+      if (done === null) return;
+      if (done === "close") close(false);
+    }
     event.preventDefault();
     event.stopPropagation();
   }
 
-  /** Keys as a screen reader is told them: `⇧⌘E` and `Ctrl ⇧ E` are `Meta+Shift+E` and `Control+Shift+E`. */
+  /**
+   * Keys as a screen reader is told them: `⇧⌘E` and `Ctrl ⇧ E` are `Meta+Shift+E` and
+   * `Control+Shift+E`; a key alone (`F2`, `Delete`, `↵`) is its own name.
+   */
   function shortcut(keys: string): string {
-    const letter = keys.replace(/[⇧⌘\s]|Ctrl/g, "");
-    return `${keys.includes("⌘") ? "Meta" : "Control"}+${keys.includes("⇧") ? "Shift+" : ""}${letter}`;
+    const key = keys
+      .replace(/[⇧⌘\s]|Ctrl/g, "")
+      .replace("↵", "Enter")
+      .replace("⌫", "Backspace");
+    const held = keys.includes("⌘") ? "Meta+" : keys.includes("Ctrl") ? "Control+" : "";
+    return `${held}${keys.includes("⇧") ? "Shift+" : ""}${key}`;
   }
 
   function choose(action: RowAction, item: HTMLElement): void {
+    // An item that cannot be chosen, and is reached for its own menu's sake, does nothing.
+    if (action.why !== undefined) return;
     if (action.sub !== undefined) {
       // A press on an item with a list of its own opens that list, the focus on its first item.
       showBeside(action, item, true);
@@ -246,12 +366,11 @@
 <svelte:window
   onpointerdown={(event) => {
     const target = event.target as Node;
-    if (
-      open &&
-      !list?.contains(target) &&
-      !sublist?.contains(target) &&
-      !button?.contains(target)
-    ) {
+    if (!open) return;
+    if (pointlist?.contains(target)) return;
+    // A press outside the menu of an item closes it; one outside every list closes them all.
+    if (point !== null) point = null;
+    if (!list?.contains(target) && !sublist?.contains(target) && !button?.contains(target)) {
       close(false);
     }
   }}
@@ -259,25 +378,25 @@
 />
 
 {#if actions.length > 0}
-  <button
-    class={words === undefined ? "more" : "worded"}
-    class:outlined
-    data-kind="tool"
-    data-sign={words === undefined ? "" : undefined}
-    {disabled}
-    bind:this={button}
-    aria-label={words === undefined ? label : undefined}
-    title={disabled && why !== undefined ? why : label}
-    aria-haspopup="menu"
-    aria-expanded={open}
-    onclick={(event) => {
-      event.stopPropagation();
-      if (open) close();
-      else show();
-    }}
-  >
-    {#if words === undefined}<span aria-hidden="true">{symbol}</span>{:else}{words}{/if}
-  </button>
+  {#if !bare}<button
+      class={words === undefined ? "more" : "worded"}
+      class:outlined
+      data-kind="tool"
+      data-sign={words === undefined ? "" : undefined}
+      {disabled}
+      bind:this={button}
+      aria-label={words === undefined ? label : undefined}
+      title={disabled && why !== undefined ? why : label}
+      aria-haspopup="menu"
+      aria-expanded={open}
+      onclick={(event) => {
+        event.stopPropagation();
+        if (open) close();
+        else show();
+      }}
+    >
+      {#if words === undefined}<span aria-hidden="true">{symbol}</span>{:else}{words}{/if}
+    </button>{/if}
   {#if open}
     {#snippet item(action: RowAction)}
       {#if action.rule}<div class="rule" role="separator"></div>{/if}
@@ -302,8 +421,12 @@
         aria-haspopup={action.sub === undefined ? undefined : "menu"}
         aria-expanded={action.sub === undefined ? action.unfolded : beside === keyOf(action)}
         aria-current={action.on === true ? "true" : undefined}
-        disabled={action.why !== undefined}
+        aria-disabled={action.why !== undefined && action.context !== undefined
+          ? "true"
+          : undefined}
+        disabled={action.why !== undefined && action.context === undefined}
         title={action.why}
+        oncontextmenu={(event) => showPoint(action, event)}
         style:padding-left={action.depth === undefined ? undefined : `${10 + action.depth * 16}px`}
         onclick={(event) => choose(action, event.currentTarget)}
         onpointerenter={(event) => {
@@ -360,6 +483,25 @@
         {#each opened.sub as action (keyOf(action))}{@render item(action)}{/each}
       </div>
     {/if}
+    {#if point !== null}
+      <!-- The menu of an item, where the pointer is: a right-click on a file or a folder. -->
+      <!-- svelte-ignore a11y_interactive_supports_focus -->
+      <div
+        class="list point"
+        data-menu
+        role="menu"
+        aria-label="Actions for {point.key}"
+        bind:this={pointlist}
+        style:left="{point.place.left}px"
+        style:top={point.place.top === null ? null : `${point.place.top}px`}
+        style:bottom={point.place.bottom === null ? null : `${point.place.bottom}px`}
+        style:max-height="{point.place.most}px"
+        onkeydown={keys}
+        onpointerenter={() => clearTimeout(leaving)}
+      >
+        {#each point.actions as action (keyOf(action))}{@render item(action)}{/each}
+      </div>
+    {/if}
   {/if}
 {/if}
 
@@ -389,6 +531,15 @@
     max-width: 288px;
     min-width: 200px;
     z-index: 31;
+  }
+  /* The menu of an item, over the lists it was opened from. */
+  .list.point {
+    z-index: 32;
+  }
+  /* An item that cannot be chosen but has a menu of its own is greyed as one that is off. */
+  .list button[aria-disabled="true"] {
+    color: var(--ink-3);
+    cursor: default;
   }
   /* A thin rule between the parts of a list. */
   .rule {

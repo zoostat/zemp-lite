@@ -39,6 +39,10 @@ export const own = (path: string): boolean => OWN.some((folder) => under(path, f
  */
 export const fixed = (path: string): boolean => FIXED.includes(path) || own(path);
 
+/** Why what is fixed is not renamed, moved or deleted, as a sentence. */
+export const fixedWhy = (path: string, deed: "renamed or moved" | "deleted"): string =>
+  `\`${path}\` is not ${deed}: ${path === "zeff.toml" ? "without it this is no project" : "the engine and Zemp open it by this name"}.`;
+
 /** Why a name cannot be a file's or a folder's, as a sentence; `null` where it can. */
 export function nameProblem(name: string): string | null {
   if (name.trim() === "") return "It needs a name.";
@@ -194,6 +198,27 @@ export async function newPaper(
   return path;
 }
 
+/**
+ * Make a text file in a folder, empty (release 0.4.1, step 7; open decision #394, point 3: a
+ * README, for instance): `.txt` after its name where the name has no ending, and `.md` kept.
+ * Another ending is refused, since these two are the text the editor writes in.
+ */
+export async function newText(files: Folder, name: string, folder = ""): Promise<string> {
+  const named = name.trim();
+  const dot = named.lastIndexOf(".");
+  const ending = dot > 0 ? named.slice(dot).toLowerCase() : "";
+  if (ending !== "" && ending !== ".txt" && ending !== ".md") {
+    throw new ProjectError(
+      "A text file ends in `.txt` or `.md`. Choose such a name, or leave the ending out.",
+    );
+  }
+  const whole = named === "" || ending !== "" ? named : `${named}.txt`;
+  await free(files, folder, whole);
+  const path = inside(folder, whole);
+  await files.write(path, new Uint8Array(0));
+  return path;
+}
+
 /** Make a folder in a folder (`""` is the project's own). */
 export async function newFolder(files: Folder, name: string, parent = ""): Promise<string> {
   await free(files, parent, name.trim());
@@ -230,9 +255,7 @@ export async function move(files: Folder, from: string, to: string): Promise<voi
   const kind = await there(files, from);
   if (from === to) return;
   if (fixed(from)) {
-    throw new ProjectError(
-      `\`${from}\` is not renamed or moved: ${from === "zeff.toml" ? "without it this is no project" : "the engine and Zemp open it by this name"}.`,
-    );
+    throw new ProjectError(fixedWhy(from, "renamed or moved"));
   }
   if (kind === "folder" && under(to, from)) {
     throw new ProjectError(`A folder is not moved into itself: \`${to}\` lies in \`${from}\`.`);
@@ -276,13 +299,44 @@ export async function duplicate(files: Folder, path: string): Promise<string> {
   return to;
 }
 
+/**
+ * Copy a file or a folder into another folder (release 0.4.1, step 7; open decision #394,
+ * point 5: ⌘C and ⌘V), under its own name, or under a name with "copy" in it where a
+ * neighbour there has that name; the copy's path. A folder is not copied into itself or into
+ * what lies in it, and nothing is copied out of or into what is Zemp's or the engine's own.
+ * The copy is made and checked as a duplicate is, and the original is left as it is.
+ */
+export async function copyInto(files: Folder, path: string, folder: string): Promise<string> {
+  const kind = await there(files, path);
+  if (own(path))
+    throw new ProjectError(`\`${path}\` is kept by Zemp and the engine, and is not copied.`);
+  if (folder !== "" && own(folder)) {
+    throw new ProjectError(`\`${folder}\` is kept by Zemp and the engine. Choose another place.`);
+  }
+  if (folder !== "" && (await files.kind(folder)) !== "folder") {
+    throw new ProjectError(`There is no folder \`${folder}\` in this project.`);
+  }
+  if (kind === "folder" && under(folder, path)) {
+    throw new ProjectError(`\`${path}\` is not copied into itself. Choose another folder.`);
+  }
+  const { name } = placeOf(path);
+  const taken = (await files.list(folder)).some(
+    (entry) => entry.name.toLowerCase() === name.toLowerCase(),
+  );
+  const to = inside(folder, taken ? await copyName(files, inside(folder, name), kind) : name);
+  try {
+    await copy(files, path, to);
+  } catch (error) {
+    throw new ProjectError(`\`${path}\` could not be copied: ${(error as Error).message}.`);
+  }
+  return to;
+}
+
 /** Delete a file, or a folder with all it holds; how many files went. What is fixed is not deleted. */
 export async function remove(files: Folder, path: string): Promise<number> {
   await there(files, path);
   if (fixed(path)) {
-    throw new ProjectError(
-      `\`${path}\` is not deleted: ${path === "zeff.toml" ? "without it this is no project" : "the engine and Zemp open it by this name"}.`,
-    );
+    throw new ProjectError(fixedWhy(path, "deleted"));
   }
   const gone = await count(files, path);
   await files.remove(path);

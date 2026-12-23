@@ -147,6 +147,18 @@ export const HELD: Record<string, Record<string, Held>> = {
   },
   "projects-scripts-and-files": {
     "zeff.toml": screen("the files' window"),
+    paper: {
+      by: "word",
+      why: "the folder New paper makes a paper in (the browser test of the files' actions makes one and finds it there)",
+    },
+    ".txt": {
+      by: "word",
+      why: "the ending New text file gives a name that has none (the browser test of the files' actions makes README.txt)",
+    },
+    ".md": {
+      by: "word",
+      why: "the other ending a text file may have (the browser test of the files' actions makes notes.md)",
+    },
   },
   "reporting-a-problem": {
     "Report a problem": command,

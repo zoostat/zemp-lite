@@ -55,7 +55,9 @@ test("a file's row has a menu that saves a copy of it to the computer: a script,
   // A script, as it stands: what was typed is saved first.
   await press(more(page, "scripts/main.zeff"));
   await expect(menu(page, "scripts/main.zeff").getByRole("menuitem")).toHaveText([
+    "Open",
     "Duplicate",
+    "Copy",
     "Save a copy",
   ]);
   const [script] = await Promise.all([
@@ -179,9 +181,12 @@ test("a script and a folder are made from the foot of the files' window, each na
 }) => {
   await opened(page, press);
   await show(page, press);
-  // The window's foot has what can be made: a script, a folder, files from the computer.
+  // The window's foot has what can be made: a script, a paper, a text file, a folder, and
+  // files from the computer.
   await expect(tree(page).locator("footer").getByRole("button")).toHaveText([
     "New script",
+    "New paper",
+    "New text file",
     "New folder",
     "Add files",
   ]);
@@ -226,11 +231,13 @@ test("a script and a folder are made from the foot of the files' window, each na
   await press(more(page, "drafts"));
   await expect(menu(page, "drafts").getByRole("menuitem")).toHaveText([
     "New script",
+    "New text file",
     "New folder",
     "Add files",
     "Rename",
     "Move to",
     "Duplicate",
+    "Copy",
     "Delete",
     "Save as a zip",
   ]);
@@ -274,6 +281,7 @@ test("by the keyboard alone a folder is made and files are added into it, which 
   await expect(menu(page, "survey").getByRole("menuitem").first()).toBeFocused();
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowDown");
   await expect(menu(page, "survey").getByRole("menuitem", { name: "Add files" })).toBeFocused();
   await page.keyboard.press("Enter");
   const chooser = await choosing;
@@ -312,6 +320,7 @@ test("by the keyboard alone a folder is made and files are added into it, which 
       await more(page, "survey").focus();
       await page.keyboard.press("Enter");
       await expect(menu(page, "survey").getByRole("menuitem").first()).toBeFocused();
+      await page.keyboard.press("ArrowDown");
       await page.keyboard.press("ArrowDown");
       await page.keyboard.press("ArrowDown");
       await expect(menu(page, "survey").getByRole("menuitem", { name: "Add files" })).toBeFocused();
@@ -392,12 +401,19 @@ test("a script is renamed while it is open and being edited: nothing typed is lo
   await button.focus();
   await page.keyboard.press("Enter");
   await expect(menu(page, "scripts/clean.zeff").getByRole("menuitem")).toHaveText([
+    "Open",
     "Rename",
     "Move to",
     "Duplicate",
+    "Copy",
     "Delete",
     "Save a copy",
   ]);
+  // The keys of each, at its end, are no part of its name.
+  await expect(
+    menu(page, "scripts/clean.zeff").getByRole("menuitem", { name: "Rename", exact: true }),
+  ).toHaveAttribute("aria-keyshortcuts", "F2");
+  await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Enter");
   // The name stands in the row, its ending left alone: what is typed takes the name's place.
   const name = tree(page).getByRole("textbox", { name: "The new name of clean.zeff" });
@@ -455,13 +471,17 @@ test("a script is renamed while it is open and being edited: nothing typed is lo
   );
   await press(more(page, "scripts/main.zeff"));
   await expect(menu(page, "scripts/main.zeff").getByRole("menuitem")).toHaveText([
+    "Open",
     "Duplicate",
+    "Copy",
     "Save a copy",
   ]);
   await page.keyboard.press("Escape");
   await press(more(page, "zeff.toml"));
   await expect(menu(page, "zeff.toml").getByRole("menuitem")).toHaveText([
+    "Open",
     "Duplicate",
+    "Copy",
     "Save a copy",
   ]);
   await page.keyboard.press("Escape");
@@ -640,13 +660,11 @@ test("a data file a script names is deleted: the script is said, with its line, 
   await press(page.getByRole("button", { name: "Run", exact: true }));
   await expect(page.getByRole("status")).toHaveText("done");
   await expect(page.getByTestId("printed")).toHaveText("2\n");
-  // By the keyboard alone: the menu, its fourth item, the question, the answer that deletes.
+  // By the keyboard alone: the menu, its sixth item, the question, the answer that deletes.
   await show(page, press);
   await more(page, "data/pay.csv").focus();
   await page.keyboard.press("Enter");
-  await page.keyboard.press("ArrowDown");
-  await page.keyboard.press("ArrowDown");
-  await page.keyboard.press("ArrowDown");
+  for (let down = 0; down < 5; down += 1) await page.keyboard.press("ArrowDown");
   await expect(menu(page, "data/pay.csv").getByRole("menuitem", { name: "Delete" })).toBeFocused();
   await page.keyboard.press("Enter");
   const asked = tree(page).getByRole("group", { name: "Delete pay.csv?" });
@@ -808,9 +826,11 @@ test("a folder is renamed, moved, duplicated and deleted with all it holds, and 
     await press(more(page, fixed));
     await expect(menu(page, fixed).getByRole("menuitem")).toHaveText([
       "New script",
+      "New text file",
       "New folder",
       "Add files",
       "Duplicate",
+      "Copy",
       "Save as a zip",
     ]);
     await page.keyboard.press("Escape");
@@ -840,10 +860,10 @@ test("a row's menu stands inside the window: over its button where there is no r
   const high = await within("data");
   expect(high.list.y).toBeGreaterThanOrEqual(high.button.y + high.button.height);
   await page.keyboard.press("Escape");
-  // The lowest row, with a list of five and no room for it below: the list over its button,
+  // The lowest row, with a list of seven and no room for it below: the list over its button,
   // every item of it to be pressed.
   await press(more(page, "scripts/plots.zeff"));
-  await expect(menu(page, "scripts/plots.zeff").getByRole("menuitem")).toHaveCount(5);
+  await expect(menu(page, "scripts/plots.zeff").getByRole("menuitem")).toHaveCount(7);
   const low = await within("scripts/plots.zeff");
   expect(low.list.y + low.list.height).toBeLessThanOrEqual(low.button.y);
   const [download] = await Promise.all([

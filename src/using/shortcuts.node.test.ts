@@ -30,6 +30,26 @@ const HELD: Record<string, [string, string]> = {
     "files-window",
     "⌘O opens the window of all the files from every place, and pressed again closes it",
   ],
+  F2: [
+    "file-actions",
+    "the row the keyboard is on answers F2, Delete, ⌘D, ⌘C and ⌘V, and Return opens it; in the field those keys are the field's own",
+  ],
+  Delete: [
+    "file-actions",
+    "the row the keyboard is on answers F2, Delete, ⌘D, ⌘C and ⌘V, and Return opens it; in the field those keys are the field's own",
+  ],
+  "⌘⌫": [
+    "file-actions",
+    "the row the keyboard is on answers F2, Delete, ⌘D, ⌘C and ⌘V, and Return opens it; in the field those keys are the field's own",
+  ],
+  "⌘D": [
+    "file-actions",
+    "the row the keyboard is on answers F2, Delete, ⌘D, ⌘C and ⌘V, and Return opens it; in the field those keys are the field's own",
+  ],
+  "⌘V": [
+    "file-actions",
+    "the row the keyboard is on answers F2, Delete, ⌘D, ⌘C and ⌘V, and Return opens it; in the field those keys are the field's own",
+  ],
   "⇧⌘E": [
     "names",
     "⇧⌘E exports the project from every place, and is shown in Projects ▾ and in ⌘K",

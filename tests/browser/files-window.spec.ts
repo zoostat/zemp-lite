@@ -204,8 +204,8 @@ test("a file is found by a part of its name, in any folder, the part marked, and
   await expect(window).toBeVisible();
   await find(page).fill("");
 
-  // With nothing typed, ↓ and ↑ move over the files of the tree, and Return opens the one
-  // they are on. The cursor stays in the field.
+  // With nothing typed, ↓ and ↑ move over the rows of the tree, and Return opens the one they
+  // are on. The keyboard is on that row, for the keys of a row (step 7).
   await press(window.getByRole("button", { name: "Tree", exact: true }));
   await find(page).focus();
   await expect(files(page)).toHaveText([
@@ -226,7 +226,7 @@ test("a file is found by a part of its name, in any folder, the part marked, and
   await page.keyboard.press("ArrowUp");
   await page.keyboard.press("ArrowUp");
   await expect(at(page)).toHaveText("main.zeff");
-  await expect(find(page)).toBeFocused();
+  await expect(window.locator("#files-list .row[data-at]")).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(window).toHaveCount(0);
   await expect(shownFile(page)).toHaveText("/ main.zeff · saved");
@@ -457,9 +457,15 @@ test("a script and a folder are made, and files added, from Projects ▾ and fro
   await press(window.getByRole("button", { name: "Actions for data/blob.bin", exact: true }));
   await expect(
     page.getByRole("menu", { name: "Actions for data/blob.bin" }).getByRole("menuitem"),
-  ).toHaveText(["Rename", "Move to", "Duplicate", "Delete", "Save a copy"]);
+  ).toHaveText(["Open", "Rename", "Move to", "Duplicate", "Copy", "Delete", "Save a copy"]);
+  // Open is greyed for it, and says why.
+  const open = page
+    .getByRole("menu", { name: "Actions for data/blob.bin" })
+    .getByRole("menuitem", { name: "Open", exact: true });
+  await expect(open).toBeDisabled();
+  await expect(open).toHaveAttribute("title", /^Not text, a paper or a picture/);
   await page.keyboard.press("Escape");
-  // The arrow keys pass it over: Return opens the first file that opens.
+  // Return in the field opens the first file that opens, which this is not.
   await find(page).focus();
   await expect(at(page)).toHaveText("extra.csv");
   await closeFiles(page, press);
@@ -467,8 +473,8 @@ test("a script and a folder are made, and files added, from Projects ▾ and fro
   await press(projects(page));
   await press(list(page).getByRole("menuitem", { name: "Files", exact: true }));
   const blob = beside(page).getByRole("menuitem", { name: "blob.bin", exact: true });
-  await expect(blob).toBeDisabled();
-  await expect(blob).toHaveAttribute("title", /^Not a text file/);
+  await expect(blob).toHaveAttribute("aria-disabled", "true");
+  await expect(blob).toHaveAttribute("title", /^Not text, a paper or a picture/);
 });
 
 test("at 1,024 by 768 the window and the list beside Files are inside the window, and nothing in them is cut", async ({

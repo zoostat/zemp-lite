@@ -17,6 +17,7 @@
   import type { Note } from "../margin/notes";
   import { offLines, placed } from "../output/place";
   import { runProblems } from "../output/problems";
+  import PictureFile from "../plots/PictureFile.svelte";
   import PlotViewer from "../plots/PlotViewer.svelte";
   import { sectionAt } from "../editor/sections";
   import OutlinePane from "./OutlinePane.svelte";
@@ -389,8 +390,12 @@
 </script>
 
 {#if workspace.views.active === PLOTS}
-  <!-- The Plots place, on its own frame of panes. -->
-  <PlotViewer {workspace} />
+  <!-- The Plots place, on its own frame of panes; or a picture file of the project, opened. -->
+  {#if workspace.picture !== null}
+    <PictureFile {workspace} />
+  {:else}
+    <PlotViewer {workspace} />
+  {/if}
 {:else if workspace.views.active === DATA}
   <DataViewer {workspace} />
 {:else if workspace.views.active === HELP}

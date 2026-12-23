@@ -306,7 +306,8 @@ test("every control of the window can be reached from the keyboard", async ({ pa
 async function controlsOf(page: Page) {
   return page
     .locator(
-      "button, select, input:not([hidden]), [role='separator'], [role='switch'], [contenteditable='true']",
+      // (A rule between the parts of a menu is a separator too, and no control: left out.)
+      "button, select, input:not([hidden]), [role='separator']:not([role='menu'] *), [role='switch'], [contenteditable='true']",
     )
     .evaluateAll((nodes) =>
       nodes
