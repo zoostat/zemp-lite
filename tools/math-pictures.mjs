@@ -11,6 +11,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { keyOf, wanted } from "../src/paper/math/pieces.ts";
+import { LOOK_TABLES, lookKey, lookPage } from "../src/paper/tables/looks.ts";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -35,10 +36,31 @@ const HEAD = [
 ].join("\n");
 
 /**
+ * The pictures that are no notation (release 0.4.1, step 17b): a small table in each of the
+ * four looks of a table's lines, for **Lines ▾** of the table's bar. Each has the name it is
+ * kept under and what Typst sets.
+ */
+export function others() {
+  return Object.entries(LOOK_TABLES).map(([look, table]) => ({
+    key: lookKey(look),
+    page: lookPage(table),
+  }));
+}
+
+/** Every picture the build makes: those of the notation, then the others. */
+export const everyPicture = () => [...wanted(), ...others()];
+
+/** What a picture is kept under. */
+const nameOf = (one) => one.key ?? keyOf(one.apart, one.text);
+
+/**
  * The page of one picture. A piece in the line of the text is followed by a mark of no width
- * that stands on the line, from which the line's place in the picture is read.
+ * that stands on the line, from which the line's place in the picture is read. A picture
+ * that is no notation is set as it stands, with a point of room so that a line on its edge
+ * is whole.
  */
 function pageOf(one) {
+  if (one.page !== undefined) return `#page(margin: 1pt)[\n${one.page}\n]`;
   if (one.apart) return `#page[$ ${one.text} $]`;
   return `#page[$${one.text}$#box(width: 0pt, text(size: 1pt, fill: rgb("${MARK}"))[x])]`;
 }
@@ -108,7 +130,7 @@ function fonts(at) {
  * not built, where Typst says anything of the pictures (a mistake or a warning), or where a
  * page is missing.
  */
-export function made(at = root, all = wanted()) {
+export function made(at = root, all = everyPicture()) {
   const built = path.join(at, "paper", "pkg", "node", "zemp_paper.js");
   if (!fs.existsSync(built)) {
     throw new PicturesError("the Paper module is not built: run `npm run build:paper` first");
@@ -122,7 +144,7 @@ export function made(at = root, all = wanted()) {
     // What Typst said, with the piece it said it of: the page of a picture is a line of its own.
     const said = set.said.map((one) => {
       const picture = all[one.line - 1 - HEAD.split("\n").length];
-      return `${one.severity}: ${one.message}${picture ? ` (of ${keyOf(picture.apart, picture.text)})` : ""}`;
+      return `${one.severity}: ${one.message}${picture ? ` (of ${nameOf(picture)})` : ""}`;
     });
     throw new PicturesError(`Typst did not set the pictures cleanly: ${said.join("; ")}`);
   }
@@ -131,7 +153,7 @@ export function made(at = root, all = wanted()) {
   }
   const pictures = {};
   all.forEach((one, index) => {
-    pictures[keyOf(one.apart, one.text)] = pictureFrom(paper.page_svg(index), one.apart);
+    pictures[nameOf(one)] = pictureFrom(paper.page_svg(index), one.page !== undefined || one.apart);
   });
   paper.free();
   return { typst: module.typstVersion(), size: SIZE, pictures };

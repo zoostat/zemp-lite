@@ -25,7 +25,7 @@ use typst::foundations::{
 };
 use typst::introspection::{Introspector, MetadataElem, PagedPosition};
 use typst::layout::{Abs, Point};
-use typst::model::{FigureElem, FigureKind, HeadingElem, Supplement};
+use typst::model::{FigureElem, FigureKind, HeadingElem, Supplement, TableElem};
 use typst::syntax::{FileId, RootedPath, Source, VirtualPath, VirtualRoot};
 use typst::text::{Font, FontBook};
 use typst::utils::{LazyHash, PicoStr};
@@ -34,6 +34,7 @@ use typst_layout::PagedDocument;
 
 #[cfg(target_arch = "wasm32")]
 mod browser;
+mod cells;
 pub mod spelling;
 mod tried;
 
@@ -417,6 +418,118 @@ impl Paper {
         .to_string()
     }
 
+    /// Give a file of the paper a text that is tried, in place of its own, for a setting
+    /// apart from the paper. What stood there before is given back, for `put_back`.
+    fn put_apart(&mut self, id: FileId, path: &str, text: &str) -> (Option<Source>, bool) {
+        let real = self.world.sources.get(&id).cloned();
+        let named = self.world.names.contains_key(&id);
+        // The text tried is the paper's source with the change made in it, so that every
+        // place the change leaves alone is the place it was, and Typst knows it again.
+        let mut tried = real
+            .clone()
+            .unwrap_or_else(|| Source::new(id, String::new()));
+        tried.replace(text);
+        self.world.sources.insert(id, tried);
+        if !named {
+            self.world.names.insert(id, path.to_string());
+        }
+        if let Ok(mut missing) = self.world.missing.lock() {
+            missing.clear();
+        }
+        if let Ok(mut read) = self.world.read.lock() {
+            read.clear();
+        }
+        (real, named)
+    }
+
+    /// Put the paper's own file back as it was before `put_apart`.
+    fn put_back(&mut self, id: FileId, real: Option<Source>, named: bool) {
+        match real {
+            Some(source) => {
+                self.world.sources.insert(id, source);
+            }
+            None => {
+                self.world.sources.remove(&id);
+            }
+        }
+        if !named {
+            self.world.names.remove(&id);
+        }
+    }
+
+    /// Where the cells of a table stand on the pages (step 17b; open decision #437,
+    /// revamped, point 7). `text` is tried for the file at `path` as `try_text` tries one,
+    /// apart from the paper, and nothing of it is kept: neither the paper nor a trial that
+    /// is held is touched. The table is the one whose `table(` begins at byte `at` of
+    /// `text`. The text is the paper's with that table given a fill, since Typst then draws
+    /// each cell's background as a rectangle of the cell's size (`cells.rs`).
+    ///
+    /// A line of JSON of type `cells`: `ok`, whether Typst set the text and found the
+    /// table; `cells`, each `[page, x, y, width, height, column, row, columns, rows]`, the
+    /// page counted from 0, the rectangle in points from the page's top left, and the place
+    /// Typst set the cell at with the columns and rows it takes (the place is -1 and the
+    /// rest 0 for the rest of a cell that began on a page before); `lines`, the table's
+    /// lines, each `[page, x, y, x, y]` from one end to the other.
+    pub fn cells(&mut self, path: &str, text: &str, at: usize) -> String {
+        let none = || json!({ "type": "cells", "ok": false, "cells": [], "lines": [] }).to_string();
+        let Some(id) = file(path) else {
+            return none();
+        };
+        let (real, named) = self.put_apart(id, path, text);
+        let compiled = typst::compile::<PagedDocument>(&self.world);
+        comemo::evict(KEPT_FOR);
+        let found = compiled.output.ok().and_then(|document| {
+            let table = document
+                .introspector()
+                .query(&TableElem::ELEM.select())
+                .iter()
+                .find_map(|element| {
+                    let span = element.span();
+                    let range = self.world.range(span)?;
+                    (span.id() == Some(id) && range.start == at)
+                        .then_some((element.location()?, span))
+                })?;
+            Some(cells::cells(&document, table.0, table.1))
+        });
+        self.put_back(id, real, named);
+        let Some((cells, rules)) = found else {
+            return none();
+        };
+        let hundredth = |value: f64| (value * 100.0).round() / 100.0;
+        let cells: Vec<Value> = cells
+            .iter()
+            .map(|cell| {
+                let place = cell
+                    .place
+                    .map_or([-1, -1, 0, 0], |place| place.map(|one| one as i64));
+                json!([
+                    cell.page,
+                    hundredth(cell.x),
+                    hundredth(cell.y),
+                    hundredth(cell.width),
+                    hundredth(cell.height),
+                    place[0],
+                    place[1],
+                    place[2],
+                    place[3],
+                ])
+            })
+            .collect();
+        let lines: Vec<Value> = rules
+            .iter()
+            .map(|rule| {
+                json!([
+                    rule.page,
+                    hundredth(rule.x0),
+                    hundredth(rule.y0),
+                    hundredth(rule.x1),
+                    hundredth(rule.y1),
+                ])
+            })
+            .collect();
+        json!({ "type": "cells", "ok": true, "cells": cells, "lines": lines }).to_string()
+    }
+
     /// Try a text for a file of the paper (Zemp Lite 0.4.1, step 16a; open decision #437,
     /// point 8): the paper is set as it would be with `text` at `path`, and the paper itself
     /// is left as it was. Its own document stays the last that set, with its pages, its
@@ -446,24 +559,7 @@ impl Paper {
             })
             .to_string();
         };
-        let real = self.world.sources.get(&id).cloned();
-        let named = self.world.names.contains_key(&id);
-        // The text tried is the paper's source with the change made in it, so that every
-        // place the change leaves alone is the place it was, and Typst knows it again.
-        let mut tried = real
-            .clone()
-            .unwrap_or_else(|| Source::new(id, String::new()));
-        tried.replace(text);
-        self.world.sources.insert(id, tried);
-        if !named {
-            self.world.names.insert(id, path.to_string());
-        }
-        if let Ok(mut missing) = self.world.missing.lock() {
-            missing.clear();
-        }
-        if let Ok(mut read) = self.world.read.lock() {
-            read.clear();
-        }
+        let (real, named) = self.put_apart(id, path, text);
         let compiled = typst::compile::<PagedDocument>(&self.world);
         comemo::evict(KEPT_FOR);
         let mut said: Vec<Value> = compiled.warnings.iter().map(|one| self.said(one)).collect();
@@ -508,18 +604,7 @@ impl Paper {
             }
             None => Vec::new(),
         };
-        // The paper's own file is put back as it was.
-        match real {
-            Some(source) => {
-                self.world.sources.insert(id, source);
-            }
-            None => {
-                self.world.sources.remove(&id);
-            }
-        }
-        if !named {
-            self.world.names.remove(&id);
-        }
+        self.put_back(id, real, named);
         let ok = document.is_some();
         self.trial = document;
         json!({

@@ -20,11 +20,13 @@ import {
   pictureOf,
   wanted,
 } from "../../src/paper/math/pieces.ts";
+import { LOOK_TABLES, lookKey } from "../../src/paper/tables/looks.ts";
 import {
   PicturesError,
   SIZE,
   documentOf,
   made,
+  others,
   pictureFrom,
   picturesFile,
 } from "../../tools/math-pictures.mjs";
@@ -42,10 +44,11 @@ test("the build made a picture for every piece, and none without one", () => {
   assert.equal(file.typst, "0.15.1");
   assert.equal(file.size, SIZE);
   // Exactly the pictures the list wants, in its order: none is missing and none is left over.
-  assert.deepEqual(
-    Object.keys(file.pictures),
-    wanted().map((one) => keyOf(one.apart, one.text)),
-  );
+  // After them, the four looks of a table's lines (step 17b).
+  assert.deepEqual(Object.keys(file.pictures), [
+    ...wanted().map((one) => keyOf(one.apart, one.text)),
+    ...others().map((one) => one.key),
+  ]);
   for (const one of FOUND) {
     const picture = pictureOf(one);
     assert.ok(file.pictures[keyOf(picture.apart, picture.text)], `no picture of ${one.name}`);
@@ -55,13 +58,39 @@ test("the build made a picture for every piece, and none without one", () => {
   }
   // 154 pieces are found by name, and 25 rows of Typst beside LaTeX are set.
   assert.equal(FOUND.length, 154);
-  assert.equal(Object.keys(file.pictures).length, 171);
+  assert.equal(wanted().length, 171);
+  assert.equal(Object.keys(file.pictures).length, 175);
+});
+
+test("a table is pictured in each of the four looks of its lines, as wide and as high in each", () => {
+  const looks = Object.keys(LOOK_TABLES);
+  assert.deepEqual(looks, ["three", "all", "frame", "none"]);
+  const drawn = looks.map((look) => file.pictures[lookKey(look)]);
+  for (const picture of drawn) {
+    assert.ok(picture, "a look has no picture");
+    assert.equal(picture.base, null);
+    // The size of a few words: it stands beside a look's name in a menu.
+    assert.ok(picture.w > 30 && picture.w < 60 && picture.h > 18 && picture.h < 34, picture.w);
+    assert.equal(picture.w, drawn[0].w);
+    assert.equal(picture.h, drawn[0].h);
+  }
+  // The lines Typst drew of each: three across; every edge of four rows... of three by three
+  // cells, each cell its own four; a frame and the line under the headings; none.
+  const lines = (picture) => (picture.svg.match(/<path[^>]*stroke=/g) ?? []).length;
+  const [three, all, frame, none] = drawn.map(lines);
+  assert.equal(three, 3);
+  assert.equal(frame, 5);
+  assert.equal(none, 0);
+  assert.ok(all > frame, `${all} lines where every cell is lined`);
+  // The letters are the same in each: only the lines differ.
+  const letters = (picture) => (picture.svg.match(/<use /g) ?? []).length;
+  for (const picture of drawn) assert.equal(letters(picture), letters(drawn[0]));
 });
 
 test("each picture is Typst's own setting: its size, the line it stands on, and glyphs and lines alone", () => {
   for (const [key, picture] of Object.entries(file.pictures)) {
     assert.ok(picture.w > 0 && picture.h > 0, key);
-    if (key.startsWith("apart:")) assert.equal(picture.base, null, key);
+    if (key.startsWith("apart:") || key.startsWith("look:")) assert.equal(picture.base, null, key);
     // The line of the text runs inside the picture, or at its foot.
     else assert.ok(picture.base > 0 && picture.base <= picture.h + 0.001, key);
     const view =

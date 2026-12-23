@@ -577,6 +577,96 @@ test("a text cannot be tried before a paper is opened", async (t) => {
   assert.deepEqual(said, []);
 });
 
+// The cells of a table on the pages (release 0.4.1, step 17b; open decision #437, revamped,
+// point 7).
+test("the cells of a table are found on the pages, with the paper and a trial as they were", async (t) => {
+  const { worker, said, next } = await opened(t);
+  // Letters a browser counts as one or two and Typst as two, three and four bytes stand
+  // before the table: its place is given as a browser counts it.
+  const head =
+    "#set page(width: 300pt, height: 200pt, margin: 20pt)\n" +
+    "A café, a dash — and 𝑥, before the table.\n\n";
+  const table = (fill) =>
+    `#table(${fill}columns: 2, stroke: none, [Group], [Mean], table.cell(colspan: 2)[Both], [a], [b])\n`;
+  const text = head + table("");
+  worker.postMessage({ type: "text", path: MAIN, text });
+  await next("put");
+  worker.postMessage({ type: "set" });
+  const set = await next("set");
+  assert.equal(set.ok, true);
+  worker.postMessage({ type: "page", index: 0 });
+  const page = (await next("page")).svg;
+  // A change is tried and held, as when a choice of the bar is pointed at.
+  const tried = text + "\nMore.\n";
+  worker.postMessage({ type: "try", path: MAIN, text: tried, from: text.length, to: tried.length });
+  assert.equal((await next("tried")).ok, true);
+  worker.postMessage({ type: "tried-page", index: 0 });
+  const trial = (await next("tried-page")).svg;
+
+  // The table with a fill, and where its `table(` begins as a browser counts it.
+  const filled = head + table("fill: black, ");
+  const at = filled.indexOf("table(");
+  worker.postMessage({ type: "cells", id: 7, path: MAIN, text: filled, at });
+  const found = await next("cells");
+  assert.equal(found.id, 7);
+  assert.equal(found.ok, true);
+  // Five cells: each with its page, its rectangle, its column and row and what it spans.
+  // (Typst draws them a column at a time: they are read here a row at a time.)
+  const cells = [...found.cells].sort((a, b) => a[6] - b[6] || a[5] - b[5]);
+  assert.deepEqual(
+    cells.map((cell) => cell.slice(5)),
+    [
+      [0, 0, 1, 1],
+      [1, 0, 1, 1],
+      [0, 1, 2, 1],
+      [0, 2, 1, 1],
+      [1, 2, 1, 1],
+    ],
+  );
+  for (const cell of cells) {
+    const [index, x, y, width, height] = cell;
+    assert.equal(index, 0);
+    assert.ok(x >= 20 && y > 20 && width > 5 && height > 5, cell.join(" "));
+  }
+  // The merged cell is as wide as the two over it, and begins where the first begins.
+  const [first, second, both] = cells;
+  assert.ok(Math.abs(both[1] - first[1]) < 0.01);
+  assert.ok(Math.abs(both[3] - (first[3] + second[3])) < 0.01, `${both[3]}`);
+  assert.deepEqual(found.lines, []);
+
+  // Nothing of the paper or of the trial was touched: each page is the page it was.
+  worker.postMessage({ type: "page", index: 0 });
+  assert.equal((await next("page")).svg, page);
+  worker.postMessage({ type: "tried-page", index: 0 });
+  assert.equal((await next("tried-page")).svg, trial);
+  worker.postMessage({ type: "set" });
+  assert.deepEqual((await next("set")).marks, set.marks);
+
+  // Where no table begins, where the table has no fill, and where Typst refuses the text.
+  worker.postMessage({ type: "cells", path: MAIN, text: filled, at: at + 1 });
+  assert.deepEqual(await next("cells"), { type: "cells", ok: false, cells: [], lines: [] });
+  worker.postMessage({ type: "cells", path: MAIN, text, at });
+  assert.deepEqual(await next("cells"), { type: "cells", ok: true, cells: [], lines: [] });
+  worker.postMessage({ type: "cells", path: MAIN, text: filled + "#nosuch()\n", at });
+  assert.equal((await next("cells")).ok, false);
+  // A place that is no number is the text's beginning, where no table stands.
+  worker.postMessage({ type: "cells", path: MAIN, text: filled });
+  assert.equal((await next("cells")).ok, false);
+  assert.deepEqual(said, []);
+});
+
+test("the cells of a table cannot be asked for before a paper is opened", async (t) => {
+  const { worker, said, next } = started(t);
+  await next("ready");
+  worker.postMessage({ type: "cells", id: 1, path: MAIN, text: "#table([a])", at: 1 });
+  assert.deepEqual(await next("error"), {
+    type: "error",
+    id: 1,
+    message: "the cells of a table were asked for before a paper was opened",
+  });
+  assert.deepEqual(said, []);
+});
+
 // How long a change may take to be tried on a paper of 30 pages, with the page it stands on
 // drawn: the least of five trials, each of a change Typst has not set before. Measured at
 // 130 to 240 ms for the trial and 15 to 35 ms for the page on the computer the step was
@@ -655,6 +745,56 @@ test("a change is tried on a paper of 30 pages, and its page drawn, within the t
   // And the paper is the paper after them.
   worker.postMessage({ type: "untry" });
   await next("untried");
+  worker.postMessage({ type: "set" });
+  assert.deepEqual((await next("set")).marks, set.marks);
+});
+
+// How long the cells of a table may take to be found on a paper of 30 pages: the least of
+// five, each of a table Typst has not set with a fill before. The paper is set a second time
+// for it, apart, with what Typst worked out for the paper (release 0.4.1, step 17b). The
+// bound is the trial's: the cells are asked for once for each setting of the paper while the
+// cursor is in a table, and once for each change of the bar that is tried.
+const CELLS_IN_MS = 600;
+
+test("the cells of a table are found on a paper of 30 pages within the time recorded for it", async (t) => {
+  const { worker, next } = await opened(t);
+  const text = longPaper();
+  worker.postMessage({ type: "text", path: MAIN, text });
+  await next("put");
+  let began = performance.now();
+  worker.postMessage({ type: "set" });
+  const set = await next("set");
+  const first = performance.now() - began;
+  assert.equal(set.ok, true);
+  assert.ok(set.pages.length >= 30, `${set.pages.length} pages`);
+  const times = [];
+  for (let turn = 0; turn < 5; turn += 1) {
+    // The table of a section in the middle of the paper, another at each turn.
+    const at = text.indexOf("table(", text.indexOf(`= Section ${16 + turn}`));
+    const filled = `${text.slice(0, at)}table(fill: black, ${text.slice(at + "table(".length)}`;
+    began = performance.now();
+    worker.postMessage({ type: "cells", path: MAIN, text: filled, at });
+    const found = await next("cells");
+    times.push(performance.now() - began);
+    assert.equal(found.ok, true);
+    // Its twelve cells, on one page in the middle of the paper.
+    assert.equal(found.cells.length, 12, JSON.stringify(found.cells));
+    const pages = new Set(found.cells.map((cell) => cell[0]));
+    assert.equal(pages.size, 1);
+    const [page] = pages;
+    assert.ok(page > 8 && page < 22, `page ${page}`);
+  }
+  const least = Math.min(...times);
+  t.diagnostic(
+    `the paper of ${set.pages.length} pages first set in ${first.toFixed(0)} ms; the cells of a table found in ${times.map((ms) => ms.toFixed(0)).join(", ")} ms`,
+  );
+  assert.ok(
+    least <= CELLS_IN_MS,
+    `the least of five was ${least.toFixed(0)} ms, over ${CELLS_IN_MS} ms`,
+  );
+  // It costs less than the paper's first setting: it uses what Typst worked out for it.
+  assert.ok(least < first, `${least.toFixed(0)} ms against ${first.toFixed(0)} ms`);
+  // And the paper is the paper after them.
   worker.postMessage({ type: "set" });
   assert.deepEqual((await next("set")).marks, set.marks);
 });

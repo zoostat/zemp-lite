@@ -284,3 +284,34 @@ describe("a change tried on the page (release 0.4.1, step 16a)", () => {
     expect(tries()).toHaveLength(1);
   });
 });
+
+describe("the cells of a table on the pages (release 0.4.1, step 17b)", () => {
+  const TABLE = "= One\nA page.\n#figure(\n  table(\n    columns: 2,\n    [a], [b],\n  ),\n)\n";
+  const table = TABLE.indexOf("table(");
+
+  it("are found for a text without the paper being set again or a trial being touched", async () => {
+    const { module, page } = await opened(TABLE);
+    const sets = module.asked.filter((one) => one === "set").length;
+    const outcome = page.outcome;
+    const cells = await page.cells(TABLE, table);
+    expect(cells.map((cell) => [cell.page, cell.column, cell.row])).toEqual([
+      [0, 0, 0],
+      [0, 1, 0],
+    ]);
+    expect(module.asked.filter((one) => one === "set")).toHaveLength(sets);
+    expect(page.outcome).toBe(outcome);
+    expect(page.trial).toBeNull();
+  });
+
+  it("are none where no table begins there, where the module fails, and for a paper that is left", async () => {
+    const { module, page } = await opened(TABLE);
+    expect(await page.cells(TABLE, 0)).toEqual([]);
+    module.cells = () => Promise.reject(new Error("the worker is gone"));
+    expect(await page.cells(TABLE, table)).toEqual([]);
+    const again = await opened(TABLE);
+    again.page.close();
+    const asked = again.module.asked.length;
+    expect(await again.page.cells(TABLE, table)).toEqual([]);
+    expect(again.module.asked).toHaveLength(asked);
+  });
+});

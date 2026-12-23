@@ -284,10 +284,15 @@ test.describe("with the sample paper", () => {
     await expect(page.getByRole("status")).toHaveText("done", { timeout: 60_000 });
     await command(page, "check the script", /^Check the script/);
     await expect(page.getByTestId("foot-run")).toHaveText(/^Checked · /, { timeout: 30_000 });
-    await page.keyboard.press("ControlOrMeta+Shift+Enter");
-    await expect(page.getByRole("status")).toHaveText("done", { timeout: 60_000 });
-    // Unfold all and Fold all, from ⌘K: the outputs open under their statements, and close.
+    // Fold all and Unfold all, from ⌘K. The run left every output open under its statement,
+    // and a check that finds nothing leaves them so: they close, open again, and close. The
+    // script is not run a second time here: after a check the status already says "done", so
+    // that word cannot be waited for, and the end of a run, which unfolds every output, could
+    // come after Fold all (release 0.4.1, step 17b).
     const outputs = page.locator(".cm-zemp-output");
+    await expect.poll(() => outputs.count()).toBeGreaterThan(0);
+    await command(page, "fold all", /^Script: fold all outputs/);
+    await expect(outputs).toHaveCount(0);
     await command(page, "unfold all", /^Script: unfold all outputs/);
     await expect.poll(() => outputs.count()).toBeGreaterThan(0);
     await command(page, "fold all", /^Script: fold all outputs/);

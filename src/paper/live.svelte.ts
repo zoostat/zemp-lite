@@ -6,7 +6,15 @@
 // A change tried on the page (release 0.4.1, step 16a; open decision #437, point 8) is kept
 // beside all of that and touches none of it: the paper as it would be with a text that is not
 // written, drawn while a choice is pointed at, and gone when the pointer moves away.
-import { Live, type Outcome, type Read, type Settings, type Trial, type Typesetter } from "./live";
+import {
+  Live,
+  type CellArea,
+  type Outcome,
+  type Read,
+  type Settings,
+  type Trial,
+  type Typesetter,
+} from "./live";
 import type { Place, Spot } from "./messages";
 
 /** The pause after the last key before the paper is set, in milliseconds. */
@@ -503,6 +511,17 @@ export class LivePage {
     const outcome = this.outcome;
     if (this.#closed || outcome === null) return null;
     return this.#live.place(outcome.pages, index, x, y).catch(() => null);
+  }
+
+  /**
+   * Where the cells of a table stand on the pages of a text (release 0.4.1, step 17b): the
+   * paper's own, or one that is tried, with the table given a fill and `at` where the table
+   * begins. Nothing of the paper or of a trial is touched. None where Typst finds no table
+   * there, or the paper is left.
+   */
+  async cells(text: string, at: number): Promise<CellArea[]> {
+    if (this.#closed) return [];
+    return this.#live.cells(text, at).catch(() => []);
   }
 
   /**

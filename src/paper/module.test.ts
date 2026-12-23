@@ -148,6 +148,44 @@ describe("the paper's worker, from the interface's side", () => {
     expect(await nowhere).toBeNull();
   });
 
+  it("asks where the cells of a table stand, and gives their rectangles and its lines (release 0.4.1, step 17b)", async () => {
+    const { module, worker } = await started();
+    const text = "One.\n\n#table(fill: black, columns: 2, [a], [b])\n";
+    const found = module.cells("paper/paper.typ", text, 7);
+    await settle();
+    expect(worker.last).toMatchObject({ type: "cells", path: "paper/paper.typ", text, at: 7 });
+    worker.answer({
+      type: "cells",
+      ok: true,
+      cells: [
+        [0, 70.87, 96.2, 20.5, 18.1, 0, 0, 1, 1],
+        [0, 91.37, 96.2, 20.5, 18.1, 1, 0, 1, 1],
+      ],
+      lines: [[0, 70.87, 96.2, 111.87, 96.2]],
+    });
+    expect(await found).toEqual({
+      ok: true,
+      cells: [
+        [0, 70.87, 96.2, 20.5, 18.1, 0, 0, 1, 1],
+        [0, 91.37, 96.2, 20.5, 18.1, 1, 0, 1, 1],
+      ],
+      lines: [[0, 70.87, 96.2, 111.87, 96.2]],
+    });
+    // No table there: Typst's answer, with nothing found.
+    const none = module.cells("paper/paper.typ", text, 0);
+    await settle();
+    worker.answer({ type: "cells", ok: false, cells: [], lines: [] });
+    expect(await none).toEqual({ ok: false, cells: [], lines: [] });
+    // The worker's own words where it cannot.
+    const refused = module.cells("../outside.typ", "x", 0);
+    await settle();
+    worker.answer({
+      type: "error",
+      message: "the path `../outside.typ` is not inside the project",
+    });
+    await expect(refused).rejects.toThrow("the path `../outside.typ` is not inside the project");
+  });
+
   it("has a text tried apart from the paper, asks for a page of the trial, and lets it go (release 0.4.1, step 16a)", async () => {
     const { module, worker } = await started();
     const tried = module.tryText("paper/paper.typ", "One.\n\n= Heading\n", 6, 15);

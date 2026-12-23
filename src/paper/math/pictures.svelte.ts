@@ -29,6 +29,11 @@ class Held {
   of(apart: boolean, text: string): Picture | null {
     return pictureOf(this.#all, apart, text);
   }
+
+  /** A picture that is no notation, by the name it is kept under (a look of a table's lines). */
+  named(key: string): Picture | null {
+    return this.#all?.pictures[key] ?? null;
+  }
 }
 
 /** The pictures of the notation, for the window. */

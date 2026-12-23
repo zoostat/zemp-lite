@@ -47,6 +47,36 @@ export async function equation(page: Page, press: Press): Promise<void> {
   await expect(page.getByTestId("equation-bar")).toBeVisible();
 }
 
+/**
+ * The sample paper with a table typed at its end and the cursor in a cell of it: the table's
+ * bar stands under Paper's (release 0.4.1, step 17b).
+ */
+export async function typedTable(page: Page, press: Press): Promise<void> {
+  await paper(page, press);
+  await page.getByRole("textbox", { name: "The paper's source" }).focus();
+  await page.keyboard.press("ControlOrMeta+End");
+  await page.keyboard.insertText(
+    [
+      "",
+      "",
+      "#figure(",
+      "  table(",
+      "    columns: 2,",
+      "    stroke: none,",
+      "    table.header([Group], [Mean]),",
+      "    [Treated], [1.2],",
+      "    [Control], [0.9],",
+      "  ),",
+      "  caption: [Two groups.],",
+      ") <tbl-groups>",
+    ].join("\n"),
+  );
+  // From the end of the last line, up to the line of the second row: into its second cell.
+  for (let line = 0; line < 3; line += 1) await page.keyboard.press("ArrowUp");
+  await expect(page.getByTestId("table-bar")).toBeVisible();
+  await expect(page.getByTestId("table-name")).toHaveText(/ · row 2, column 2$/);
+}
+
 /** A script that fails, as the tests of the report have it: a file that is not there. */
 export const FAILING = readFileSync(
   new URL("../scripts/report/error.zeff", import.meta.url),
@@ -250,6 +280,18 @@ export const SCREENS: Record<string, (page: Page, press: Press) => Promise<void>
     await equation(page, press);
     await press(page.getByTestId("equation-bar").getByRole("button", { name: "Typst and LaTeX" }));
     await expect(page.getByRole("dialog", { name: "Typst and LaTeX" })).toBeVisible();
+  },
+  "Paper, the table's bar": typedTable,
+  "Paper, Merge open in the table's bar, with what cannot be merged": async (page, press) => {
+    await typedTable(page, press);
+    await press(page.getByTestId("table-bar").getByRole("button", { name: "Merge ▾" }));
+    await expect(page.getByRole("menu", { name: "Merge", exact: true })).toBeVisible();
+  },
+  "Paper, Lines open in the table's bar, its four looks": async (page, press) => {
+    await typedTable(page, press);
+    await press(page.getByTestId("table-bar").getByRole("button", { name: "Lines ▾" }));
+    await expect(page.getByRole("menu", { name: "Lines", exact: true })).toBeVisible();
+    await expect(page.getByTestId("look-picture").locator(".set")).toHaveCount(4);
   },
   "Help, its first page": async (page, press) => {
     await scratch(page, press);

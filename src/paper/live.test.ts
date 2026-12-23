@@ -711,3 +711,57 @@ describe("a change tried on the page (release 0.4.1, step 16a)", () => {
     expect(await live.triedDrawn(trial, 0)).toBe("<svg>= One\nA page.\n= Tried\n</svg>");
   });
 });
+
+describe("the cells of a table on the pages (release 0.4.1, step 17b)", () => {
+  const TEXT = "= One\nA page.\n#figure(\n  table(\n    columns: 3,\n    [a], [b], [c],\n  ),\n)\n";
+  const table = TEXT.indexOf("table(");
+
+  it("are asked for the paper's own file, and given as rectangles that name their row and column", async () => {
+    const module = new Stand();
+    const live = new Live(module, project({}).read, MAIN, clock());
+    const set = await live.set(TEXT);
+    const drawn = await live.drawn(set.pages, 0);
+    const asked = module.asked.length;
+    const cells = await live.cells(TEXT.replace("table(", "table(fill: black,"), table);
+    expect(cells).toEqual([
+      { page: 0, x: 72, y: 100, width: 50, height: 20, column: 0, row: 0, columns: 1, rows: 1 },
+      { page: 0, x: 122, y: 100, width: 50, height: 20, column: 1, row: 0, columns: 1, rows: 1 },
+      { page: 0, x: 172, y: 100, width: 50, height: 20, column: 2, row: 0, columns: 1, rows: 1 },
+    ]);
+    // The module was asked for the cells and for nothing else, and the paper is as it was:
+    // its pages are its own, and the page drawn is still the page of its text.
+    expect(module.asked.slice(asked)).toEqual([`cells ${MAIN} ${table}`]);
+    expect(await live.drawn(set.pages, 0)).toBe(drawn);
+    expect(module.asked.slice(asked).filter((one) => one === "set")).toEqual([]);
+  });
+
+  it("are none where Typst finds no table there, or refuses the text", async () => {
+    const module = new Stand();
+    const live = new Live(module, project({}).read, MAIN, clock());
+    await live.set(TEXT);
+    expect(await live.cells(TEXT, table + 1)).toEqual([]);
+    expect(await live.cells(`${TEXT}#nosuch()\n`, table)).toEqual([]);
+  });
+
+  it("leave a trial that is held as it was, and wait their turn behind a setting", async () => {
+    const module = new Stand();
+    const live = new Live(module, project({}).read, MAIN, clock());
+    await live.set(TEXT);
+    const at = TEXT.indexOf("#figure");
+    const tried = `${TEXT.slice(0, at)}= Tried\n${TEXT.slice(at)}`;
+    const trial = await live.tried(tried, at, at + 7);
+    let release: () => void = () => undefined;
+    module.hold = new Promise<void>((resolve) => (release = resolve));
+    const setting = live.set(TEXT);
+    const finding = live.cells(tried, tried.indexOf("table("));
+    release();
+    await setting;
+    expect(await finding).toHaveLength(3);
+    const order = module.asked.filter((one) => one === "set" || one.startsWith("cells"));
+    expect(order).toEqual(["set", "set", `cells ${MAIN} ${tried.indexOf("table(")}`]);
+    // The trial's page is the trial's still.
+    const mark = trial.pages[0]?.mark ?? "";
+    expect(mark).toContain("= Tried");
+    expect(await live.triedDrawn(trial, 0)).toBe(`<svg>${mark.slice("mark:".length)}</svg>`);
+  });
+});

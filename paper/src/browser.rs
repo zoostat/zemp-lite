@@ -91,6 +91,13 @@ impl Paper {
         self.paper.untry()
     }
 
+    /// Where the cells of a table stand on the pages of `text`, set apart for a file of the
+    /// paper with nothing of it kept: a line of JSON of type `cells`. The table is the one
+    /// that begins at the byte `at` of `text`.
+    pub fn cells(&mut self, path: &str, text: &str, at: u32) -> String {
+        self.paper.cells(path, text, at as usize)
+    }
+
     /// The PDF; `created` is seconds since 1970 in UTC, or not a number for a file that names
     /// no time. Typst's words, thrown, where there is none.
     pub fn pdf(&self, created: f64) -> Result<Vec<u8>, String> {

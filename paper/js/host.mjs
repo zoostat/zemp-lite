@@ -33,6 +33,11 @@
 //                                       counts a text
 //   { type: "tried-page", index }       a page of the trial that is held, from 0
 //   { type: "untry" }                   let the trial go
+//   { type: "cells", path, text, at }   where the cells of a table stand on the pages of
+//                                       `text` at `path`, set apart as `try` sets a text and
+//                                       with nothing of it kept. The table is the one whose
+//                                       `table(` begins at `at` of `text`, counted as a
+//                                       browser counts a text, and `text` gives it a fill
 //   { type: "words", name, aff, dic, more, british }
 //                                       a word list for Spelling, by its name: its two
 //                                       files as text (the forms of Hunspell), with more
@@ -82,6 +87,11 @@
 //   { type: "tried-page", index, svg }  the trial's page as Typst's own SVG; empty where no
 //                                       trial is held, or it has no such page
 //   { type: "untried", was }            the trial is let go; `was`, whether one was held
+//   { type: "cells", ok, cells, lines } whether Typst set the text and found the table; each
+//                                       cell's rectangle and place, [page, x, y, width,
+//                                       height, column, row, columns, rows], the place -1
+//                                       for the rest of a cell begun on a page before; and
+//                                       the table's lines, each [page, x, y, x, y]
 //   { type: "listed", name }            the word list is held
 //   { type: "spelt", lang, region, list, marks }
 //                                       the language the paper names (`#set text(lang:,
@@ -178,6 +188,7 @@ export function serve(module, port) {
       "try",
       "tried-page",
       "untry",
+      "cells",
     ];
     if (!known.includes(said.type)) {
       refuse(`no such message: ${String(said.type)}`);
@@ -198,6 +209,7 @@ export function serve(module, port) {
         try: "a text was to be tried",
         "tried-page": "a page of a trial was asked for",
         untry: "a trial was to be let go",
+        cells: "the cells of a table were asked for",
       }[said.type];
       refuse(`${what} before a paper was opened`);
       return;
@@ -269,6 +281,17 @@ export function serve(module, port) {
       case "untry":
         answer({ type: "untried", was: paper.untry() });
         break;
+      case "cells": {
+        const text = String(said.text);
+        // Typst counts a text in bytes.
+        const at = Number.isInteger(said.at) && said.at > 0 ? said.at : 0;
+        answer(
+          JSON.parse(
+            paper.cells(String(said.path), text, encoder.encode(text.slice(0, at)).length),
+          ),
+        );
+        break;
+      }
     }
   };
   port.postMessage({ type: "ready", typst: module.typstVersion() });

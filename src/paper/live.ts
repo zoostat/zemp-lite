@@ -3,7 +3,7 @@
 // are kept to be drawn, each asked of the module only where it is not the page already held.
 // This file is the logic, with the module and the project behind two small interfaces so that
 // a test can stand in for either; what a screen draws from it is in `live.svelte.ts`.
-import type { Figure, Heading, Place, Said, Setting, Spot, Tried } from "./messages";
+import type { CellsFound, Figure, Heading, Place, Said, Setting, Spot, Tried } from "./messages";
 import { checked, entriesOf, labelsOf } from "./references";
 import {
   ARTICLE,
@@ -38,6 +38,8 @@ export interface Typesetter {
   tryText(path: string, text: string, from: number, to: number): Promise<Tried>;
   triedPage(index: number): Promise<string>;
   untry(): Promise<boolean>;
+  /** Where the cells of a table stand on the pages of a text, set apart with nothing kept. */
+  cells(path: string, text: string, at: number): Promise<CellsFound>;
 }
 
 /** A file of the project, as its bytes; `null` where the project holds none at that path. */
@@ -80,6 +82,19 @@ export interface Area {
   y: number;
   width: number;
   height: number;
+}
+
+/**
+ * A cell of a table on a page (release 0.4.1, step 17b; open decision #437, revamped, point
+ * 7): its rectangle, and the column and row Typst set it at with the columns and rows it
+ * takes. The rest of a cell that began on a page before is a rectangle of no cell: its
+ * column and row are -1.
+ */
+export interface CellArea extends Area {
+  column: number;
+  row: number;
+  columns: number;
+  rows: number;
 }
 
 /**
@@ -513,6 +528,33 @@ export class Live {
       if (this.#tried?.pages[index]?.mark !== page.mark) return null;
       const svg = await this.#module.triedPage(index);
       return svg === "" ? null : svg;
+    });
+  }
+
+  /**
+   * Where the cells of a table stand on the pages (release 0.4.1, step 17b): `text` is the
+   * paper's text, or one that is tried, with the table given a fill, and `at` is where the
+   * table's `table(` begins in it. Typst sets it apart from the paper and keeps nothing of
+   * it: the paper, and a trial that is shown, are as they were. The rectangles are those of
+   * the pages the text sets to without the fill, which moves nothing. None where Typst
+   * refuses the text or finds no table there.
+   */
+  cells(text: string, at: number): Promise<CellArea[]> {
+    return this.#inTurn(async () => {
+      await this.#open();
+      const told = await this.#module.cells(this.main, text, at);
+      if (!told.ok) return [];
+      return told.cells.map(([page, x, y, width, height, column, row, columns, rows]) => ({
+        page,
+        x,
+        y,
+        width,
+        height,
+        column,
+        row,
+        columns,
+        rows,
+      }));
     });
   }
 

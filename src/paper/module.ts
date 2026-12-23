@@ -15,6 +15,7 @@ import type {
   Spelt,
   Spot,
   Tried,
+  CellsFound,
 } from "./messages";
 
 /** The module could not do what it was asked: the worker's own words, or how the worker failed. */
@@ -205,6 +206,16 @@ export class PaperModule {
   /** Let the trial go. Whether the worker held one. */
   async untry(): Promise<boolean> {
     return expect(await this.#ask({ type: "untry" }), "untried").was;
+  }
+
+  /**
+   * Where the cells of a table stand on the pages (release 0.4.1, step 17b): `text` is tried
+   * for a file of the paper, apart from it and with nothing kept, and the table is the one
+   * whose `table(` begins at `at`, counted as a text's letters are.
+   */
+  async cells(path: string, text: string, at: number): Promise<CellsFound> {
+    const told = expect(await this.#ask({ type: "cells", path, text, at }), "cells");
+    return { ok: told.ok, cells: told.cells, lines: told.lines };
   }
 
   /**

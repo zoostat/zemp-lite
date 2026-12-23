@@ -255,7 +255,23 @@
     return view !== null && useNearestAt(view, line);
   }
 
-  /** Give the editor the focus, its cursor where it was. */
+  /**
+   * Put the cursor at a place of the text; with `keep`, choose from where what is chosen
+   * began to that place, as a click with Shift does. For a cell of a table pressed on the
+   * page (release 0.4.1, step 17b). The place is brought into view, and the editor takes the
+   * focus.
+   */
+  export function select(head: number, keep = false): void {
+    if (view === null) return;
+    const to = Math.max(0, Math.min(head, view.state.doc.length));
+    view.dispatch({
+      selection: { anchor: keep ? view.state.selection.main.anchor : to, head: to },
+      effects: EditorView.scrollIntoView(to, { y: "nearest", yMargin: 40 }),
+      userEvent: "select",
+    });
+    view.focus();
+  }
+
   /**
    * The editor's top edge has moved: a bar over it, now `by` pixels high, came, went or
    * went on to another line, `moved` pixels of it just now. The text keeps its place on the
@@ -277,6 +293,7 @@
     view.requestMeasure();
   }
 
+  /** Give the editor the focus, its cursor where it was. */
   export function focus(): void {
     view?.focus();
   }

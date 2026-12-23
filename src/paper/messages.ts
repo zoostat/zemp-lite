@@ -77,6 +77,24 @@ export interface Tried {
   missing: string[];
 }
 
+/**
+ * Where the cells of a table stand on the pages (release 0.4.1, step 17b; open decision
+ * #437, revamped, point 7), read from the paper set apart with the table given a fill.
+ */
+export interface CellsFound {
+  /** Whether Typst set the text and found the table. */
+  ok: boolean;
+  /**
+   * Each cell's rectangle and its place: the page from 0; its left, its top, its width and
+   * its height in points from the page's top left; the column and the row Typst set it at,
+   * from 0; and the columns and rows it takes. The place is -1 for the rest of a cell that
+   * began on a page before.
+   */
+  cells: [number, number, number, number, number, number, number, number, number][];
+  /** The table's lines, each from one end to the other: the page, then two points. */
+  lines: [number, number, number, number, number][];
+}
+
 /** The place in the sources that a point of a page came from. */
 export interface Place {
   file: string;
@@ -162,6 +180,7 @@ export type Request =
   | { type: "try"; path: string; text: string; from: number; to: number }
   | { type: "tried-page"; index: number }
   | { type: "untry" }
+  | { type: "cells"; path: string; text: string; at: number }
   | { type: "words"; name: string; aff: string; dic: string; more: string; british: boolean }
   | { type: "spell"; text: string; list: string; of?: string };
 
@@ -187,6 +206,7 @@ export type Reply =
   | ({ type: "tried" } & Tried)
   | { type: "tried-page"; index: number; svg: string }
   | { type: "untried"; was: boolean }
+  | ({ type: "cells" } & CellsFound)
   | { type: "listed"; name: string }
   | ({ type: "spelt" } & Spelt)
   | { type: "error"; message: string };

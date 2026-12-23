@@ -1,7 +1,7 @@
 // A stand-in for Typst, for the tests of a paper set as it is typed (`live.test.ts`) and of
 // the page a screen draws from it (`live.svelte.test.ts`).
 import type { Typesetter } from "./live";
-import type { Figure, Heading, Place, Said, Setting, Spot, Tried } from "./messages";
+import type { CellsFound, Figure, Heading, Place, Said, Setting, Spot, Tried } from "./messages";
 
 const encode = (text: string) => new TextEncoder().encode(text);
 
@@ -192,6 +192,40 @@ export class Stand implements Typesetter {
     const was = this.#trial !== null;
     this.#trial = null;
     return Promise.resolve(was);
+  }
+  /**
+   * The cells of a table (release 0.4.1, step 17b): one rectangle for each `[` of the line
+   * the table's first cells stand on, side by side on the first page. None where the text
+   * does not set, or no table begins at `at`.
+   */
+  async cells(path: string, text: string, at: number): Promise<CellsFound> {
+    this.asked.push(`cells ${path} ${at}`);
+    await this.hold;
+    const made = this.#made(path, text);
+    if (made.pages === null || !text.startsWith("table(", at)) {
+      return { ok: false, cells: [], lines: [] };
+    }
+    const row =
+      text
+        .slice(at)
+        .split("\n")
+        .find((line) => line.trimStart().startsWith("[")) ?? "";
+    const count = [...row.matchAll(/\[/g)].length;
+    return {
+      ok: true,
+      cells: Array.from({ length: count }, (_, column): CellsFound["cells"][number] => [
+        0,
+        72 + column * 50,
+        100,
+        50,
+        20,
+        column,
+        0,
+        1,
+        1,
+      ]),
+      lines: [],
+    };
   }
   page(index: number): Promise<string> {
     this.asked.push(`page ${index}`);

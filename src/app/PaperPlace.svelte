@@ -61,7 +61,28 @@
     type Piece,
   } from "../paper/bar";
   import { entriesOf, labelsOf, named } from "../paper/references";
+  import {
+    acrossPagesAt,
+    acrossPagesChange,
+    landscapeAt,
+    landscapeChange,
+    offers,
+    tableChange,
+    typedAt,
+    type Made,
+    type Pick,
+  } from "../paper/tables/changes";
+  import {
+    areaAt,
+    areasOf,
+    cellOf,
+    edgesOf,
+    filledText,
+    fromBytes,
+    shapeOf,
+  } from "../paper/tables/page";
   import { COLUMNS_MOST, ROWS_MOST, sizeName, sizeWords, typedTable } from "../paper/tables/typed";
+  import type { CellArea } from "../paper/live";
   import { ableWords, check, spellingWords, unableWords, type Checked } from "../paper/spelling";
   import { fetchList } from "../paper/words/lists";
   import { bars } from "../theme/bars.svelte";
@@ -72,6 +93,7 @@
   import { codeLarger, codeSize, codeSmaller } from "../theme/codesize.svelte";
   import BarMenu, { type Entry } from "./BarMenu.svelte";
   import EquationBar from "./EquationBar.svelte";
+  import TableBar from "./TableBar.svelte";
   import InsertMenu, { type Item } from "./InsertMenu.svelte";
   import SymbolPalette from "./SymbolPalette.svelte";
   import TypstLatexWindow from "./TypstLatexWindow.svelte";
@@ -388,11 +410,11 @@
     // the time the press is heard: it leads nowhere.
     if (pressedOnTrial) return;
     const sheet = (event.currentTarget as HTMLElement).getBoundingClientRect();
-    void workspace.goFromPage(
-      index,
-      (event.clientX - sheet.left) / scale,
-      (event.clientY - sheet.top) / scale,
-    );
+    const x = (event.clientX - sheet.left) / scale;
+    const y = (event.clientY - sheet.top) / scale;
+    // A cell of the table the cursor is in takes the press itself (step 17b).
+    if (pressedCell(index, x, y, event.shiftKey)) return;
+    void workspace.goFromPage(index, x, y);
   }
 
   // The Outline: the headings of the paper as it last set, with its tables and figures among
@@ -512,7 +534,7 @@
   // says: the text is settled as soon as one of them has changed what is drawn, before the
   // next press of a button or a key is read.
   $effect(() => {
-    const from = [inside === null, insideAt, barSaid?.words];
+    const from = [inside === null, insideAt, barSaid?.words, typed === null];
     if (from.length > 0) untrack(settle);
   });
   let latexOpen = $state(false);
@@ -579,6 +601,191 @@
         : line !== null
           ? { at, words: unlabelledWords(label, line) }
           : null;
+  }
+
+  // A table typed in the paper (release 0.4.1, step 17b; open decision #437, revamped, point
+  // 7). The table the cursor is in has a bar of its own in the equation's place, which goes
+  // when the cursor leaves the table: in a formula inside a cell the bar is the equation's.
+  // Each change is worked out from the text and the cursor when it is made
+  // (`paper/tables/changes.ts`), tried on the page while it is pointed at, and made as one
+  // edit. A table written in a way that is not read has no bar, and is never written again.
+  const typed = $derived(
+    writing && inside === null ? typedAt(writingText, chosen.from, chosen.to) : null,
+  );
+  /** The number Typst gave the table when it last set the paper: found by its label, or else by its line. */
+  const tableNumber = $derived.by(() => {
+    const now = typed;
+    if (now === null) return null;
+    const tables = (outcome?.figures ?? []).filter((one) => one.kind === "table");
+    const named = now.label === null ? undefined : tables.find((one) => one.label === now.label);
+    if (named !== undefined) return named.number;
+    const line = now.text.slice(0, now.figure.from).split("\n").length;
+    return tables.find((one) => one.file === path && one.line === line)?.number ?? null;
+  });
+  /** A change of the table the cursor is in; `seen` is told what it makes of the table. */
+  const tableMakes =
+    (pick: Pick, seen?: (made: Made) => void): Makes =>
+    (text, from, to) => {
+      const now = typedAt(text, from, to);
+      if (now === null) return null;
+      const offer = pick(offers(now.table, now.cell, now.other));
+      if (offer.make === null) return null;
+      const made = offer.make();
+      const change = tableChange(now, made, from, to);
+      if (change !== null) seen?.(made);
+      return change;
+    };
+  const acrossMakes: Makes = (text, from, to) => {
+    const now = typedAt(text, from, to);
+    return now === null ? null : acrossPagesChange(now, from, to);
+  };
+  const turnMakes: Makes = (text, from, to) => {
+    const now = typedAt(text, from, to);
+    return now === null ? null : landscapeChange(now, from, to);
+  };
+  /** The cells a change of the table that is tried would make, with the text it is tried in. */
+  let touchedTried = $state.raw<{ text: string; cells: { row: number; column: number }[] } | null>(
+    null,
+  );
+  function tryTable(pick: Pick): void {
+    let touched: { row: number; column: number }[] = [];
+    tryWith(() => {
+      const text = editor?.triedOf(tableMakes(pick, (made) => (touched = made.touched))) ?? null;
+      touchedTried = text === null ? null : { text: text.text, cells: touched };
+      return text;
+    });
+  }
+
+  // The cells of the cursor's table on the pages (`paper/tables/page.ts`): Typst is asked
+  // where they stand once the pages are of the text as it is, and their edges are drawn,
+  // dashed, while the cursor stays in the table. A press on a cell then goes to its text.
+  let cellsShown = $state.raw<{
+    text: string;
+    at: number;
+    ordinal: number;
+    shape: string;
+    cells: CellArea[];
+  } | null>(null);
+  /** What Typst was last asked the cells of: an answer to an earlier asking is let go. */
+  let cellsAsked: { text: string; at: number } | null = null;
+  $effect(() => {
+    const now = typed;
+    const page = live;
+    const set = outcome;
+    const open = pageOpen;
+    untrack(() => {
+      // Out of the table, or in another: its cells are no longer drawn.
+      if (now === null || (cellsShown !== null && cellsShown.ordinal !== now.ordinal)) {
+        cellsShown = null;
+        cellsAsked = null;
+      }
+      if (now === null || page === null || !open) return;
+      // Only of the text the pages are set from: until then, what is drawn stays.
+      if (set?.ok !== true || set.text !== now.text) return;
+      const at = now.table.from;
+      if (cellsShown !== null && cellsShown.text === now.text && cellsShown.at === at) return;
+      if (cellsAsked !== null && cellsAsked.text === now.text && cellsAsked.at === at) return;
+      const asked = { text: now.text, at };
+      cellsAsked = asked;
+      const probe = filledText(now.text, now.table);
+      void page.cells(probe.text, probe.at).then((cells) => {
+        if (cellsAsked !== asked) return;
+        cellsShown = { ...asked, ordinal: now.ordinal, shape: shapeOf(now.table), cells };
+      });
+    });
+  });
+  /** The cells of the table of a change that is tried, on the trial's pages. */
+  let triedCells = $state.raw<{ text: string; cells: CellArea[] } | null>(null);
+  $effect(() => {
+    const one = tried;
+    const page = live;
+    if (one === null || page === null) {
+      untrack(() => (triedCells = null));
+      return;
+    }
+    if (untrack(() => triedCells)?.text === one.text) return;
+    untrack(() => (triedCells = null));
+    // The table the change stands in, or is: a trial of anything else has no cells to draw.
+    const now = typedAt(one.text, one.from + 1);
+    if (now === null) return;
+    const probe = filledText(one.text, now.table);
+    let late = false;
+    void page.cells(probe.text, probe.at).then((cells) => {
+      if (!late) triedCells = { text: one.text, cells };
+    });
+    return () => {
+      late = true;
+    };
+  });
+  // A change that was tried and is written: the cells found for the trial are those of the
+  // paper as it now is, and are drawn on without a gap once the paper is set from it.
+  $effect(() => {
+    const one = tried;
+    const found = triedCells;
+    const now = typed;
+    if (one === null || found === null || now === null || live?.triedWritten !== true) return;
+    if (found.text !== one.text || now.text !== one.text) return;
+    untrack(() => {
+      cellsAsked = null;
+      cellsShown = {
+        text: now.text,
+        at: now.table.from,
+        ordinal: now.ordinal,
+        shape: shapeOf(now.table),
+        cells: found.cells,
+      };
+    });
+  });
+  /**
+   * The cells drawn on the pages, and those among them that are marked. On the pages of a
+   * change that is tried: its table's cells, and the ones the change would make. On the
+   * paper's own: the cells of the cursor's table, and those chosen where several are. Cells
+   * found for an earlier text are still drawn while the table keeps its shape (a letter typed
+   * in a cell), and not once it has another.
+   */
+  const cellsDrawn = $derived.by((): { cells: CellArea[]; marked: CellArea[] } | null => {
+    if (tried !== null) {
+      if (triedCells === null || triedCells.text !== tried.text) return null;
+      const touched = trying && touchedTried?.text === tried.text ? touchedTried.cells : [];
+      return { cells: triedCells.cells, marked: areasOf(triedCells.cells, touched) };
+    }
+    const now = typed;
+    const have = cellsShown;
+    if (now === null || have === null || outcome?.ok !== true) return null;
+    if (have.ordinal !== now.ordinal) return null;
+    if (have.text !== outcome.text && have.shape !== shapeOf(now.table)) return null;
+    const several = have.text === now.text && now.selected.length > 1 ? now.selected : [];
+    return { cells: have.cells, marked: areasOf(have.cells, several) };
+  });
+  const cellEdges = $derived(
+    cellsDrawn === null ? [] : sheets.map((_page, index) => edgesOf(cellsDrawn.cells, index)),
+  );
+  /**
+   * A press on the page falls on a cell of the table the cursor is in: the cursor goes into
+   * that cell, at the letter pressed or else at the end of the cell's text, and with Shift
+   * what is chosen reaches from the cursor's cell to it. Whether the press was on such a
+   * cell: only where the cells drawn are those of the text as it stands.
+   */
+  function pressedCell(index: number, x: number, y: number, shift: boolean): boolean {
+    const now = typed;
+    const have = cellsShown;
+    const page = live;
+    if (now === null || have === null || page === null || tried !== null) return false;
+    if (outcome?.ok !== true || have.text !== now.text || outcome.text !== now.text) return false;
+    const area = areaAt(have.cells, index, x, y);
+    const cell = area === null ? null : cellOf(now.table, area.column, area.row);
+    if (cell === null || cell.to < 0) return false;
+    if (shift && now.cell !== null) {
+      editor?.select(cell.to, true);
+      return true;
+    }
+    const text = now.text;
+    void page.place(index, x, y).then((place) => {
+      if (writingText !== text) return;
+      const exact = place !== null && place.file === page.main ? fromBytes(text, place.offset) : -1;
+      editor?.select(exact >= cell.from && exact <= cell.to ? exact : cell.to);
+    });
+    return true;
   }
 
   const insertItems = $derived.by((): Item[] => {
@@ -1307,6 +1514,22 @@
                 onlatex={() => (latexOpen = true)}
                 onback={() => editor?.focus()}
               />
+            {:else if typed !== null}
+              <!-- The table's bar (point 7 of the revamp), in the same place, while the
+                   cursor is in a table typed in the paper. -->
+              <TableBar
+                {typed}
+                number={tableNumber}
+                across={acrossPagesAt(typed) !== null}
+                turned={landscapeAt(typed) !== null}
+                onmake={(pick) => alter(tableMakes(pick))}
+                ontry={tryTable}
+                onacross={() => alter(acrossMakes)}
+                ontryacross={() => tryChange(acrossMakes)}
+                onturn={() => alter(turnMakes)}
+                ontryturn={() => tryChange(turnMakes)}
+                onuntry={untry}
+              />
             {/if}
           </div>
           {#key source}
@@ -1586,6 +1809,36 @@
                         <span
                           class="tried"
                           data-testid="paper-tried-area"
+                          aria-hidden="true"
+                          style:left="{area.x * scale}px"
+                          style:top="{area.y * scale}px"
+                          style:width="{area.width * scale}px"
+                          style:height="{area.height * scale}px"
+                        ></span>
+                      {/if}
+                    {/each}
+                  {/if}
+                  {#if cellsDrawn !== null && drawn.picture !== undefined}
+                    <!-- The cells of the cursor's table, or of the table of a change that
+                         is tried: each edge once, dashed, and the cells that are marked. -->
+                    {@const edges = cellEdges[index] ?? []}
+                    {#if edges.length > 0}
+                      <svg class="cells" data-testid="paper-cells" aria-hidden="true">
+                        {#each edges as edge, at (at)}
+                          <line
+                            x1={edge.x0 * scale}
+                            y1={edge.y0 * scale}
+                            x2={edge.x1 * scale}
+                            y2={edge.y1 * scale}
+                          />
+                        {/each}
+                      </svg>
+                    {/if}
+                    {#each cellsDrawn.marked as area, at (at)}
+                      {#if area.page === index}
+                        <span
+                          class="cell-marked"
+                          data-testid="paper-cell-marked"
                           aria-hidden="true"
                           style:left="{area.x * scale}px"
                           style:top="{area.y * scale}px"
@@ -1936,6 +2189,27 @@
     border-radius: 2px;
     content: "";
     inset: -4.5px;
+    position: absolute;
+  }
+  /* The cells of the table the cursor is in (open decision #437, revamped, point 7): each
+     edge once, dashed, in the accent. A cell chosen among several, and one a change that is
+     tried would make, has a line of its own just inside its edges. */
+  .cells {
+    height: 100%;
+    inset: 0;
+    overflow: visible;
+    pointer-events: none;
+    position: absolute;
+    width: 100%;
+  }
+  .cells line {
+    stroke: color-mix(in srgb, var(--accent-paper) 55%, transparent);
+    stroke-dasharray: 3 2;
+    stroke-width: 1;
+  }
+  .cell-marked {
+    box-shadow: inset 0 0 0 1.5px var(--accent-paper);
+    pointer-events: none;
     position: absolute;
   }
   .sheet img {
