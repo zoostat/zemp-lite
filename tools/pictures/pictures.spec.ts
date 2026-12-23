@@ -189,8 +189,8 @@ const SCENES: Record<string, (page: Page, press: Press) => Promise<void>> = {
       .click({ position: { x: 1, y: 4 } });
     await press(page.getByRole("button", { name: "Insert ▾" }));
     const menu = page.getByRole("menu", { name: "Insert", exact: true });
-    await press(menu.getByRole("menuitem", { name: /^Table from a script/ }));
-    await expect(menu.getByRole("menu", { name: "Table from a script" })).toBeVisible();
+    await press(menu.getByRole("menuitem", { name: /^Table/ }));
+    await expect(menu.getByRole("menu", { name: "Table" })).toBeVisible();
   },
   // Finding help: a name of R typed in the search field of Help.
   "search-in-help": async (page, press) => {

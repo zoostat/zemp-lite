@@ -211,6 +211,7 @@ export class Stand implements Typesetter {
                 supplement: line.includes("table") ? "Table" : "Figure",
                 number: 1,
                 caption: null,
+                label: null,
                 file: this.main,
                 line: at + 1,
                 page: index,

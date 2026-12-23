@@ -98,14 +98,14 @@ test("Insert writes each of its items where the cursor is, shaded a moment, and 
   const items: [RegExp, RegExp | undefined, string][] = [
     [/^Heading/, undefined, after("= Heading")],
     [
-      /^Table from a script/,
+      /^Table/,
       /^output\/returns\.typ\s*written by scripts\/paper\.zeff, line 13$/,
       after(
         '#figure(\n  kind: table,\n  include "../output/returns.typ",\n  caption: [],\n) <tbl-returns>',
       ),
     ],
     [
-      /^Figure from a script/,
+      /^Figure/,
       /^output\/schooling\.svg\s*written by scripts\/paper\.zeff, line 23$/,
       after(
         '#figure(\n  image("../output/schooling.svg", width: 80%),\n  caption: [],\n) <fig-schooling>',
@@ -116,7 +116,8 @@ test("Insert writes each of its items where the cursor is, shaded a moment, and 
     [/^Equation/, undefined, inline(" $x$")],
     [/^Footnote/, undefined, inline("#footnote[]")],
     [/^Citation/, /^mincer1974\s*Mincer \(1974\)$/, inline(" @mincer1974")],
-    [/^Cross-reference/, /^tbl-a$/, inline(" @tbl-a")],
+    // A table's label is listed with the number Typst gave it (release 0.4.1, step 17a).
+    [/^Cross-reference/, /^tbl-a\s*Table 1$/, inline(" @tbl-a")],
   ];
   for (const [item, choice, expected] of items) {
     await cursorAt(page, 3, BEFORE_STOP);
@@ -136,7 +137,7 @@ test("Insert writes each of its items where the cursor is, shaded a moment, and 
   await page.keyboard.type("Results");
   await expect.poll(() => shownText(page)).toBe(after("= Results"));
   await cursorAt(page, 1, 0);
-  await choose(page, press, /^Table from a script/, /^output\/returns\.typ/);
+  await choose(page, press, /^Table/, /^output\/returns\.typ/);
   await page.keyboard.type("Returns to schooling.");
   await expect.poll(() => shownText(page)).toContain("  caption: [Returns to schooling.],\n");
   // The table is set on the page: the paper has two tables now, and a table's cells are no
@@ -155,7 +156,7 @@ test("Insert says why an item cannot be chosen: no table exported, no file of re
   await expect(cross).toHaveAttribute("aria-disabled", "true");
   await expect(cross).toHaveAttribute("title", "The paper has no label yet, as <tbl-main>");
   // The others are there to choose; Escape closes the menu, and Insert has the focus again.
-  for (const name of [/^Table from a script/, /^Figure from a script/, /^Citation/]) {
+  for (const name of [/^Table/, /^Figure/, /^Citation/]) {
     await expect(menu(page).getByRole("menuitem", { name })).toHaveAttribute(
       "aria-disabled",
       "false",
@@ -170,10 +171,10 @@ test("Insert says why an item cannot be chosen: no table exported, no file of re
   await press(insert(page));
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("ArrowRight");
-  await expect(menu(page).getByRole("menu", { name: "Table from a script" })).toBeVisible();
+  await expect(menu(page).getByRole("menu", { name: "Table" })).toBeVisible();
   await page.keyboard.press("ArrowLeft");
   await expect(menu(page).getByRole("menu")).toHaveCount(0);
-  await expect(menu(page).getByRole("menuitem", { name: /^Table from a script/ })).toBeFocused();
+  await expect(menu(page).getByRole("menuitem", { name: /^Table/ })).toBeFocused();
   await page.keyboard.press("ArrowUp");
   await page.keyboard.press("Enter");
   await expect.poll(() => shownText(page)).toBe("Text.\n\n= Heading");

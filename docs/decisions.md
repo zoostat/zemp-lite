@@ -5689,3 +5689,68 @@ Open decision #437 (revamped), points 1 to 5, 9 and 10, with points 8 to 10 of t
 **31. The measures against R4.** Typst with its faces and the pictures: 7,587.7 kB as it travels, of the 8,500 allowed (7,551.2 at step 16a): the pictures 35.6, and the module 0.9 more for point 11. The interface's own files, counted as at 0.4 (every `.js`, `.css` and `.html` of the built app, each packed at brotli's highest setting, without Spelling's four word lists, which are 340,633 bytes now as then): 412,954 bytes, so 413.0 kB, against 400.2 for step 16a's tree built and counted the same way, and 381.2 at 0.4. This step adds 12.7 kB: the main script 300.6 to 312.1 kB, the styles 15.3 to 16.1. The release so far adds 31.8 kB, 8 per cent.
 
 **Tests.** Unit, 102 new: the list's counts and its words; what each piece writes in the text, in an equation and round words chosen; the labels and the line written once; an equation found at the cursor; finding by the three kinds of name; what the suggestions offer and where they do not open; the pictures read. The build: a picture for every piece and none without one. Typst itself: the two of point 11. Browser, both engines, nine new (`tests/browser/paper-math.spec.ts`): the bar coming and going with the cursor and the text keeping its place; a double click in an equation, and a structure written; a 3 × 3 matrix tried and written, and the brackets; the suggestions' keys; the palette open while one types; ⌃=; Numbered, the line written once, and the label taken away; the find field by the three kinds of name; the page Typst and LaTeX. Five new screens in the audits of the controls and of the words. The older tests of Insert follow the new menu, and those that count Paper's files count eleven. In the test of the suggestions a key the list is to take is pressed 200 ms after the list opens, as the tests of a script's list do: the editor's list takes no key in its first 75 ms, by design, and the test had pressed Return sooner under load.
+
+## 23 December 2026: release 0.4.1, step 17a, tables typed in the paper
+
+Open decision #437 (revamped), point 6, as #442 takes it into 0.4.1. That Table ▸ keeps the tables a script exports and adds a grid of up to 8 rows by 6 columns under a row of headings, that a size pointed at is tried on the page, and that a click writes a Typst table in a figure with Zeff's three lines, its caption above and the label `<tbl-1>`, the cursor in the first heading, are #437's, after the mockup the owner approved (`~/dev/handbook/zemp-paper-math-mockup/`). How each is built was left to the step and is settled here; the owner was asked nothing.
+
+**1. The names are Table and Figure.** The two items of Insert ▾ that read "Table from a script" and "Figure from a script" through step 16b take the decision's names. Under each, the list of what a script exports is headed **From a script**. Insert's ten items are now Heading, Table, Figure; Equation, Numbered equation, Symbol; Footnote, Citation, Cross-reference; Typst and LaTeX.
+
+**2. The grid** stands at the head of Table's list: 48 boxes, 8 rows of 6, each 30 by 22 px, of the kind `form` of the controls' sheet. The rows are counted under the row of headings, as the decision counts them, so "3 rows, 4 columns" is a table of four lines of cells. The boxes up to the one pointed at are marked in the accent's soft colour with the accent's edge.
+
+**3. The words over the grid are the mockup's:** "Headings, then **point at a size**", and "Headings, then **3 rows, 4 columns**" once a size is pointed at. They are set as one phrase at the left, over the grid, not at the two ends of a list as wide as a script's line. A box is named for a screen reader "3 rows by 4 columns".
+
+**4. What a click writes** (`src/paper/tables/typed.ts`), for two rows by three columns:
+
+```
+#figure(
+  table(
+    columns: 3,
+    align: (left, right, right),
+    stroke: none,
+    table.hline(stroke: 0.8pt),
+    table.header([], [], []),
+    table.hline(stroke: 0.5pt),
+    [], [], [],
+    [], [], [],
+    table.hline(stroke: 0.8pt),
+  ),
+  caption: [Write the caption here.],
+) <tbl-1>
+```
+
+It is written as a block of its own after the cursor's paragraph, as a table from a script is, in one step for ⌘Z. A row has a line of its own and each cell stands empty between its square brackets, so that the text reads as the table does. The cursor waits between the brackets of the first heading.
+
+**5. The three lines are Zeff's:** no lines but a rule of 0.8 pt above, one of 0.5 pt under the headings and one of 0.8 pt below, in the words Zeff's own export writes (`examples/scratch/output/returns.typ`). The headings are a `table.header`, so that Typst repeats them where a table runs over a page.
+
+**6. The first column is set to the left and the others to the right,** as the mockup writes and as Zeff sets a table of its own. A table of one column writes `align: (left,),`: the comma makes it a list of one for Typst. It is one line of the table and the writer's to edit.
+
+**7. The caption holds "Write the caption here."**, the mockup's words. The cursor waits in the first heading, so the caption is not the place it waits, and an empty caption would print as "Table 1:" with nothing after it. The caption stands above the table by the Article template, which sets every table's caption above (`paper/templates/article.typ`); nothing is written in the paper for it.
+
+**8. The label is `tbl-1`, then the first number that no label of the paper has** (`tableLabel`). The labels are read outside the paper's comments, as Cross-reference reads them. A table from a script keeps the label made from its file's name (`tbl-returns`), so the two kinds stand side by side and neither takes the other's.
+
+**9. A new table is small on the page until its cells are typed.** Typst gives an empty cell no size: a row of empty cells is 10 pt high, its two insets of 5 pt, and an empty column 10 pt wide. So a table just written, or tried, is three short rules under its caption, taller by 10 pt for each row, and it takes its width as its cells are typed. The mockup drew the table in HTML and showed it roomier. Nothing is written to change this: words standing in each cell would have to be deleted from every cell, and widths written for the columns would stay in the paper once it was typed. It is Typst's own setting, as every picture of the page is, and the page shown to the owner says so.
+
+**10. A size is tried on the page as any choice of Insert is** (step 16a): while the pointer or the keys are at a box, the pages are drawn as they would be with the table written, the caption and the rules in one outline, and brought into view. Nothing is written before the click. Moving off the grid within the menu puts the pages back, as moving off a choice does.
+
+**11. Cross-reference names every table and figure by its number.** The Paper module now gives, with each figure of the paper it has set, the figure's label (`outline()` of `paper/src/lib.rs`; `Figure.label` of `src/paper/messages.ts`). Cross-reference shows that number beside the label: "Table 1" beside `tbl-1`, "Table 2" beside `tbl-returns`, "Figure 1" beside `fig-schooling`. This holds for a table and a figure from a script too, which were listed by the label alone. The number is the one Typst gave at its last setting of the paper; a label Typst has not yet set is listed alone until it has.
+
+**12. Numbered with the others in the order they stand.** This is Typst's own counting and nothing of Zemp Lite's: `figure(table(…))` is a figure of the kind `table`, as `figure(kind: table, include …)` is, and Typst counts the two together. A test of the module under Node holds it, with a typed table before and after a script's.
+
+**13. The keys.** → on Table opens its list with the keys at the first size, which is tried. On the grid the four arrows move a row or a column at a time and stop at its edges; Home and End go along a row; ↓ from the last row goes on to the first table of a script; ← in the first column, and Escape, close the list and go back to Table. In the tables of a script ↓ stops at the last, and ↑ from the first goes to the grid's last row. Return writes the size or the table the keys are at. At an edge of the grid a key that cannot move tries nothing a second time.
+
+**14. Where no script exports a table the grid is offered all the same.** Through step 16b Table was greyed there. Now it opens, and under the grid a greyed line says "No script exports a table yet", its title "A table is listed here once a script of the project exports one to a .typ file" (the house rule: a greyed control says why). Figure is still greyed where no script exports a figure, with its reason. With the cursor in an equation both are greyed, as before.
+
+**15. The list of commands** (⌘K) has no line for a size: 48 would crowd it, and a size is chosen by pointing. A table from a script has its line as before, now "Paper: insert table output/returns.typ", and a figure "Paper: insert figure output/schooling.svg".
+
+**16. Insert's menu** (`InsertMenu.svelte`) takes, for an item, a grid of sizes (`sizes`), a heading over its choices (`head`) and a line where there are none (`empty`). They are given by Paper's screen and the menu knows nothing of tables. A size is read before the menu closes: the list it stood in goes with the menu, and its values with it.
+
+**17. The screen of the audits** that showed Insert open at "Table from a script" is now "Paper, Insert open at Table, its grid over the tables of a script", with a size pointed at, so that the audits of the controls, of the words and of the names read the grid in both themes.
+
+**18. The Using pages and their pictures are step 21's.** No page uses the two names that went, so none is wrong at this step. The tool that takes the pictures (`tools/pictures/pictures.spec.ts`) follows the new names, so that it still runs.
+
+**19. The tests of Typst under Node share one helper** (`paper/js/through-template.mjs`): a paper set through the Article template with the nine faces. The test of the pictures had its own copy, which is removed.
+
+**20. The measures against R4.** Typst with its faces and the pictures: 7,592.4 kB as it travels, of the 8,500 allowed (7,587.7 at step 16b). The module is 4.7 kB more, for the label it now gives with each figure. The interface's own files, counted as at 0.4: 414,407 bytes, so 414.4 kB, against 413.0 at step 16b and 381.2 at 0.4. This step adds 1.4 kB. The release so far adds 33.2 kB, 9 per cent.
+
+**Tests.** Unit, 11 new (`src/paper/tables/typed.test.ts`): the 48 sizes; the words and the names of a size; the text written for 2 × 3, to the letter; one column's list of one; for each of the 48 sizes, its lines, its brackets and the cursor in the first heading; the labels, beside a script's; a label in a comment not counted; the table written after the cursor's paragraph. Typst itself, 1 new (`paper/tests/places.rs`): the label of a table or a figure is given with it, typed and from a script, and none where none is written. The module under Node, 5 new (`paper/js/tables.test.mjs`): Typst sets each of the 48 sizes with nothing said, as Table 1 with its caption and its label; an empty table grows by ten points to a row; a typed table and a script's are numbered together in the order they stand; a table with its cells typed sets, and Typst refuses a label two tables share. Browser, both engines, 5 new (`tests/browser/paper-table.spec.ts`): the grid of 48 over a script's tables, a size said and tried, and nothing written before the click; the click, the caption, the label, the cursor in the first heading, a heading typed, and ⌘Z; Cross-reference by number with a script's table between two typed ones, and the next label; the keys; a project whose scripts export no table. The older tests of Insert follow the new names, and the test of the keys of step 16a now passes over the grid on its way to the script's table.

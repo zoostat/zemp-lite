@@ -621,7 +621,9 @@ impl Paper {
     /// its `kind` as Typst names it (`table`, `image`, or the name a paper gives), the word
     /// Typst sets before its number (`supplement`: "Table", "Figure"), its `number` among
     /// those of its kind (null where the paper numbers none), its `caption` (null where it
-    /// has none), and the same `file`, `line`, `page`, `x` and `y` as a heading.
+    /// has none), the `label` the paper gives it (`tbl-1` for `<tbl-1>`, null where it has
+    /// none; Zemp Lite 0.4.1, for Cross-reference), and the same `file`, `line`, `page`, `x`
+    /// and `y` as a heading.
     pub fn outline(&self) -> String {
         let Some(document) = self.document.as_ref() else {
             return json!({ "type": "outline", "headings": [], "figures": [] }).to_string();
@@ -690,11 +692,15 @@ impl Paper {
                     .get_ref(styles)
                     .as_ref()
                     .map(|caption| caption.body.plain_text().to_string());
+                let label = element
+                    .label()
+                    .map(|label| label.resolve().as_str().to_string());
                 Some(json!({
                     "kind": kind,
                     "supplement": supplement,
                     "number": number,
                     "caption": caption,
+                    "label": label,
                     "file": file,
                     "line": line,
                     "page": position.page.get() - 1,

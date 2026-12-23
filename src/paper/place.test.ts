@@ -485,6 +485,7 @@ describe("the Outline of a paper", () => {
       supplement: "Table",
       number: 1 as number | null,
       caption: null as string | null,
+      label: null as string | null,
       file: "paper/paper.typ" as string | null,
       line: 5 as number | null,
       page: 0,

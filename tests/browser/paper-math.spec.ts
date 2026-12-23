@@ -139,8 +139,8 @@ test("the equation's bar comes while the cursor is in an equation and goes when 
   await press(insert(page));
   for (const [item, why] of [
     [/^Heading/, "The cursor is in an equation"],
-    [/^Table from a script/, "The cursor is in an equation"],
-    [/^Figure from a script/, "The cursor is in an equation"],
+    [/^Table/, "The cursor is in an equation"],
+    [/^Figure/, "The cursor is in an equation"],
     [/^Equation/, "The cursor is in an equation already"],
     [/^Citation/, "A citation is written in the text, not in an equation"],
     [/^Cross-reference/, "A reference is written in the text, not in an equation"],

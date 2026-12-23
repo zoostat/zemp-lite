@@ -100,53 +100,15 @@ The owner's word for the whole release: "go and continue till end with fable 5.2
 
 **At GitHub.** Steps 7, 8 and 9 were red on one test's own slip (it confirmed a move by ↵ on the list of folders, which a browser on a Mac takes and one on Linux does not), mended in step 9's second commit, which is green. Steps 10, 11 and 13 are green and at the trial address. Step 12 failed on one WebKit test of Data, a press lost on a variable's row, which the step did not touch and a test helper guards from step 14; its build is at the trial address.
 
-## 23 December 2026: release 0.4.1, step 14, Paper in two bars
+## 23 December 2026: release 0.4.1, steps 14 to 16a (shortened)
 
-**Done.** Paper has no row of its own (#403, points 5 to 7). Over the source: **Paper ▾** (the paper's three files, New paper, Export PDF, Close paper), **View ▾** (the text size, Wrap long lines, Spelling, Outline pane, The page), **Outline**, **Insert ▾**, **Find**, **Show in page**. Over the page: the count, **Fit width**, the zoom. The length, the script the tables come from and Typst's version and timing are in the line at the window's foot; the strip under the page is gone. No Run button: ⌘⇧↵ runs the paper's scripts and Run is in ⌘K. A problem in the paper, its settings or its references raises a bar at the foot of the text, with the file, the line, Typst's words and the way there; it goes when the problem is put right.
+**Step 14, Paper in two bars.** Paper has no row of its own (#403, points 5 to 7): **Paper ▾**, **View ▾**, **Outline**, **Insert ▾**, **Find** and **Show in page** over the source; the count, **Fit width** and the zoom over the page; the length, the script and Typst's timing in the line at the window's foot. No Run button. A problem in the paper, its settings or its references raises a bar at the foot of the text, with the way there. For the owner to say: whether the page's pane should still list what Typst says, beside the new bar. 1,244 unit tests, 1,638 browser tests passed. Pictures shown: `zemp-lite-0.4.1-shown/step-14`.
 
-**Decided at the step** (`docs/decisions.md`, 15 points). The menu's lines are **New paper** and **Export PDF**, without the "…" of #403, by the house rule (#263). A warning raises the bar too, in its own colour, after any errors. The count is a button to the next problem. The script is named in the foot from 1,400 px, and in the length's resting words below. "Press Run" became "run that script" in the sentences and in the sample paper's opening note.
+**Step 15, Settings → Bars, Outline off, and the page of keys.** A group **Bars** with a switch for each button of the two bars, and **Put back the buttons Zemp Lite starts with** (#403, points 8 and 9). A button switched off keeps its key and its line of ⌘K. **Outline** is off as Zemp Lite starts. **Keyboard shortcuts** is listed under _Start here_. 1,265 unit tests, 1,652 browser tests passed.
 
-**For the owner to say on seeing it.** The page's pane still lists what Typst says, beside the new bar; whether that list should go now is his.
+**Step 16a, a change tried on the page.** A choice of **Insert ▾** that is pointed at is tried on the page (#437, revamped, point 8): the pages drawn as they would be, the change outlined and brought into view, "Tried on page 2, not yet written" in the page's bar, and nothing written before the click. A paper of 32 pages is tried in 83 to 299 ms, under a bound of 600 ms. For the owner to say: whether Citation and Cross-reference should be tried too, and the words in the page's bar. 1,293 unit tests, 1,664 browser tests passed. Pictures shown: `step-16a`.
 
-**Shown to the owner.** `~/dev/handbook/zemp-lite-0.4.1-shown/step-14/index.html`: the place, the two menus, a problem in the writing and two in the settings, in both themes, and the place at 1,024 × 768.
-
-**Green.** The routine: 1,244 unit tests, 7 more than at step 13; 1,646 browser tests, 1,638 passed and 8 skipped by design, 12 of them new (`tests/browser/paper-bars.spec.ts`); the 11 samples identical. After the routine one test helper was changed (point 15) and the five files that use it run again in both engines: 150 passed. The address checks on the built app: 18 of 20, the two that need a real address apart.
-
-**Steps 12 and 13 at GitHub.** Step 12's check failed on one WebKit test of Data, a press lost on a variable's row, which the step did not touch; its build is at the trial address. Step 13's check, on the same code, is green and its build is at the trial address. The helper now presses until the card is there.
-
-**Next.** Step 15 `[function]`, Settings → Bars, Outline off, and the page of keys (#403, points 8 and 9) — model 2 · medium.
-
-## 23 December 2026: release 0.4.1, step 15, Settings → Bars, Outline off, and the page of keys
-
-**Done.** Settings has a group **Bars**, between Editing and Keys (#403, points 8 and 9): each of the two bars drawn as it will look, a switch for each of its buttons (Script: Outline, Notes, Fold all, Unfold all, Export, the code's size, Check, Run; Paper: Paper, View, Outline, Insert, Find, Show in page), and **Put back the buttons Zemp Lite starts with**. The **Outline** button is off in both bars as Zemp Lite starts. A button switched off keeps its key, and what it did is a line of ⌘K: new there are fold and unfold all, the three exports, a paper's three files, Wrap long lines, Spelling, Find, Show in page and a line for each thing **Insert ▾** writes, the paper's listed while a paper is open. The switches are kept in the browser and forgotten with the other settings. **Keyboard shortcuts** is the fourth line under *Start here* in Help, and a line of ⌘K. Six pages of Using Zemp Lite say where the buttons now are.
-
-**Decided at the step** (`docs/decisions.md`, 14 points). Off means out of the bar and nothing else: the key, the menu line and the ⌘K line stay. With Run off, Stop is off too, and a run is stopped from ⌘K. The Outline pane with its button off opens from ⌘K (and in Paper from **View ▾**) and closes by its own ×. A bar's rules stand only between two groups that both show a button, and a bar with every switch off says so in a line. A browser that last ran 0.4 starts with the bars as 0.4.1 starts them. Fifteen test files that press the Outline button ask for a browser whose reader has switched it on.
-
-**Green.** The routine: 1,265 unit tests, 21 more than at step 14 (`src/theme/bars.test.ts`); 1,660 browser tests, 1,652 passed and 8 skipped by design, 14 of them new (`tests/browser/bars.spec.ts`); the 11 samples identical. The address checks on the built app: 18 of 20, the two that need a real address apart. The first routine of the step stopped at one time limit of the unit tests (2,080 ms against 1,500) while other programs had the computer at six times its processors; no limit was lengthened, and the routine passed when run again.
-
-**Step 14 at GitHub.** Its check failed on one Chromium test of Paper's run keys, so its build did not go to the trial address. The cause was found and made again here (point 14): the test asked for a run in the moment after the foot says a run is done and before its files are kept, where a run is not taken. The test now waits for each run's true end; after the routine its file was run again in both engines (12 passed, and the test itself five times over in each). The app is unchanged by it.
-
-**Next.** Step 16a `[engine]`, a change tried on the page (#437, revamped, point 8) — model 1 · high.
-
-## 23 December 2026: release 0.4.1, step 16a, a change tried on the page
-
-**Done.** A choice of **Insert ▾** that is pointed at, or that the keys are at, is tried on the page (#437, revamped, point 8): the pages are drawn as they would be with it written, a line in the accent stands round the change, the change is brought into view, and the page's bar says "Tried on page 2, not yet written". Moving away puts the pages and the view back with nothing set again. Nothing is written before the click, the text and its undo are untouched, and one ⌘Z takes the click back. First used by Heading, a table and a figure from a script, and Footnote. Typst sets the trial as a second paper beside the paper's own pages, from a copy of the source with the change in it, and finds the rectangles of the change from its own tags.
-
-**Decided at the step** (`docs/decisions.md`, 21 points). A choice is tried 120 ms after the pointer comes to it, one at a time, the last one wins. The pages a change stands on are drawn before the trial is shown. The click writes the very text that was tried, so its pages become the paper's with no page drawn twice. The line is the light theme's cobalt in both themes, the page being white in both (a new token, `accent-paper`). Nothing is tried while Typst refuses the paper as it stands. A table whose file no run has written says which script to run. Citation and Cross-reference are not tried: the plan names four choices.
-
-**Found by looking at the picture.** In a browser the pages a change moved without standing on them were never drawn for a trial, though every unit test passed: the interface wraps what it keeps, and the unit tests run without that wrapping. Mended twice over (point 18), with a browser test that was seen to fail on the fault.
-
-**The time.** A paper of 32 pages: a heading tried in its middle, with its page drawn, in 83 to 299 ms here over three runs, against 390 to 455 ms for the paper's first setting. The bound recorded is 600 ms.
-
-**Shown to the owner.** `~/dev/handbook/zemp-lite-0.4.1-shown/step-16a/index.html`: a table, a figure, a heading and a footnote tried, in both themes; moving away; the click and ⌘Z; a table no run has written.
-
-**For the owner to say on seeing it.** Whether Citation and Cross-reference should be tried too; the words in the page's bar.
-
-**Green.** The routine: 1,293 unit tests, 28 more than at step 15; 1,672 browser tests, 1,664 passed and 8 skipped by design, 12 of them new (`tests/browser/paper-tried.spec.ts`, which was also run six times over in both engines: 72 passed); Typst's own tests with 17 new, and 3 new of the module under Node; the 11 samples identical. The first routine of the step stopped at one browser test, in both engines: it names the size of Typst's download, which this step took from 7,545.0 to 7,551.2 kB as it travels, so the app now says "7.6 MB" where it said "7.5 MB". The test says the true figure, and the routine passed when run again.
-
-**Step 15 at GitHub.** Its check is green, and its build, which carries step 14 too, is at the trial address.
-
-**Next.** Step 16b `[function]`, Mathematics in Paper (#437, revamped, points 1 to 5, 9 and 10) — model 2 · high.
+**At GitHub.** Step 14's check failed on one Chromium test of Paper's run keys, a slip of the test's own (it asked for a run in the moment before the last run's files were kept), mended at step 15. Steps 15 and 16a are green and at the trial address.
 
 ## 23 December 2026: release 0.4.1, step 16b, mathematics in Paper
 
@@ -167,3 +129,23 @@ The owner's word for the whole release: "go and continue till end with fable 5.2
 **Step 16a at GitHub.** Its check is green and its build is at the trial address.
 
 **Next.** Step 17a `[function]`, tables typed in the paper (#437, revamped, point 6) — model 2 · high.
+
+## 23 December 2026: release 0.4.1, step 17a, tables typed in the paper
+
+**Done.** A table can be typed in a paper (#437, revamped, point 6). Insert's two lists are now **Table** and **Figure**, the decision's names. **Table** opens a grid of up to 8 rows by 6 columns, counted under a row of headings, over the tables a script exports, which stand under the words "From a script". A size pointed at is said over the grid ("Headings, then 3 rows, 4 columns") and tried on the page in one outline. A click writes a Typst table in a figure after the cursor's paragraph: Zeff's three lines, the headings in a `table.header`, a row to a line with each cell empty between its square brackets, a caption and the label `<tbl-1>`, the cursor in the first heading, one ⌘Z to take it back. **Cross-reference** now gives the number of every table and figure ("Table 1", "Figure 1"), a typed table and a script's counted together in the order they stand.
+
+**Decided at the step** (`docs/decisions.md`, 20 points). The first column is set to the left and the others to the right, as Zeff sets its own. The caption holds "Write the caption here.", the mockup's words, and stands above by the Article template. The label is the first `tbl-N` no label of the paper has. The words over the grid are the mockup's. Where no script exports a table the grid is offered all the same, with a greyed line under it that says so. No line in the list of commands for the 48 sizes. The Paper module now gives each figure's label, which is how Cross-reference knows the numbers. The keys of the grid: arrows by row and column, Home and End along a row, ↓ on to a script's tables, ← back to Insert.
+
+**Found by looking, and by the tests.** (1) A new table is small on the page until its cells are typed: Typst gives an empty cell no size, so each row is 10 pt high and each column 10 pt wide. The mockup drew it roomier in HTML. Nothing is written to change it, and the page shown to the owner says so. (2) A click on a size did nothing: the menu read the size after it had closed the list the size stood in. The size is now read first. (3) The greyed line had no reason in its title, which the audit of the words asks of every greyed control. It has one.
+
+**The measures against R4.** Typst with its faces and the pictures: 7,592.4 kB as it travels, of the 8,500 allowed (7,587.7 at step 16b), the module 4.7 kB more for the labels it now gives. The interface's own files, by 0.4's count: 414.4 kB, against 413.0 at step 16b and 381.2 at 0.4. This step adds 1.4 kB.
+
+**Shown to the owner.** `~/dev/handbook/zemp-lite-0.4.1-shown/step-17a/index.html`: Table's grid; a size pointed at and tried; the largest; the table written; its cells and its caption typed; Cross-reference with the numbers; a project whose scripts export no table; in both themes.
+
+**For the owner to say on seeing it.** That a new table is small until typed. The caption's words. The words over the grid. The names Table and Figure with "From a script" under each.
+
+**Green.** The routine: 1,406 unit tests, 11 more than at step 16b; 1,730 browser tests, 1,722 passed and 8 skipped by design, 10 of them new (the five of `tests/browser/paper-table.spec.ts` in both engines, also run six times over in each with the changed test of the keys: 132 passed); Typst's own tests with 1 new, and 5 new of the module under Node; the 11 samples identical. The checks of the address against the built app: 18 of 20, the two that fail being the two that need a real address.
+
+**Step 16b at GitHub.** Its check is green, after 76 minutes where 50 are usual: the server was slow and no test failed. Its build goes to the trial address after it.
+
+**Next.** Step 17b `[engine]`, the table's own bar (#437, revamped, point 7) — model 1 · high.

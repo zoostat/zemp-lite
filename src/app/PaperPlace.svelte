@@ -61,6 +61,7 @@
     type Piece,
   } from "../paper/bar";
   import { entriesOf, labelsOf, named } from "../paper/references";
+  import { COLUMNS_MOST, ROWS_MOST, sizeName, sizeWords, typedTable } from "../paper/tables/typed";
   import { ableWords, check, spellingWords, unableWords, type Checked } from "../paper/spelling";
   import { fetchList } from "../paper/words/lists";
   import { bars } from "../theme/bars.svelte";
@@ -84,6 +85,7 @@
     fetchingWords,
     mendOf,
     particularsOf,
+    figureName,
     fileNamed,
     offeredName,
     outlineOf,
@@ -603,12 +605,20 @@
     const figures = offered("figure");
     const fileName = references?.slice(references.lastIndexOf("/") + 1) ?? "";
     // A label of an equation is referred to where Typst numbers the equations, and is then
-    // named with its number; a label of a table or a figure as it always was.
+    // named with its number. A label of a table or a figure is named as Typst numbered it
+    // when it last set the paper ("Table 2"), a table typed here and one from a script
+    // counted together in the order they stand; one Typst has not yet set is listed alone.
     const ofEquations = equationLabels(writingText);
     const numberedNow = numberedOf(writingText);
+    const setNow = outcome?.figures ?? [];
     const crossed = labels.flatMap((label) => {
       const run = () => put(reference(label));
-      if (!ofEquations.includes(label)) return [{ name: label, run }];
+      if (!ofEquations.includes(label)) {
+        const one = setNow.find((other) => other.label === label);
+        return [
+          one === undefined ? { name: label, run } : { name: label, hint: figureName(one), run },
+        ];
+      }
       const one = numberedNow.find((other) => other.label === label);
       return one === undefined ? [] : [{ name: label, hint: `Equation ${one.number}`, run }];
     });
@@ -622,18 +632,31 @@
         unable: inEquation ? IN_EQUATION : null,
       },
       {
-        name: "Table from a script",
+        // A table typed here, its size pointed at on the grid, or one a script exports.
+        name: "Table",
         hint: "",
+        sizes: {
+          rows: ROWS_MOST,
+          columns: COLUMNS_MOST,
+          before: "Headings, then",
+          idle: "point at a size",
+          said: sizeWords,
+          named: sizeName,
+          run: (rows, columns) => put(typedTable(rows, columns, labels)),
+          tryIt: (rows, columns) => tryPiece(typedTable(rows, columns, labels)),
+        },
+        head: "From a script",
         choices: tables,
-        unable: inEquation
-          ? IN_EQUATION
-          : tables.length > 0
-            ? null
-            : "No script of the project exports a table (a .typ file)",
+        empty: {
+          name: "No script exports a table yet",
+          why: "A table is listed here once a script of the project exports one to a .typ file",
+        },
+        unable: inEquation ? IN_EQUATION : null,
       },
       {
-        name: "Figure from a script",
+        name: "Figure",
         hint: "",
+        head: "From a script",
         choices: figures,
         unable: inEquation
           ? IN_EQUATION

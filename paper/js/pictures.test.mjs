@@ -6,7 +6,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -29,6 +28,7 @@ import {
   pictureFrom,
   picturesFile,
 } from "../../tools/math-pictures.mjs";
+import { setThroughTemplate } from "./through-template.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, "..", "..");
@@ -161,46 +161,15 @@ test("a page that is not Typst's, or has no mark of its line, is refused", () =>
 const NUMBERING = '#set math.equation(numbering: "(1)")';
 const PAPER = `${NUMBERING}\n\n= Model\n\nWages follow\n\n$ y = a + b x $ <eq-1>\n\nand @eq-1 is the model.\n`;
 
-/** A paper set through the app's main file and the Article template; what Typst says of it. */
-function setThroughTemplate(text) {
-  const module = createRequire(import.meta.url)(path.join(root, "paper/pkg/node/zemp_paper.js"));
-  const own = ".zemp/typst";
-  const paper = new module.Paper(`${own}/main.typ`);
-  const fonts = path.join(root, "paper", "fonts");
-  for (const name of fs.readdirSync(fonts).sort()) {
-    if (/\.(otf|ttf)$/.test(name)) {
-      paper.add_font(new Uint8Array(fs.readFileSync(path.join(fonts, name))));
-    }
-  }
-  // The three lines `src/paper/template.ts` writes, whose test holds the same.
-  paper.put_text(
-    `${own}/main.typ`,
-    '#import "/.zemp/typst/article.typ": article\n' +
-      '#show: article.with(yaml("/paper/paper.yml"), folder: "/paper")\n' +
-      '#include "/paper/paper.typ"\n',
-  );
-  for (const name of ["article.typ", "article.json"]) {
-    paper.put_text(
-      `${own}/${name}`,
-      fs.readFileSync(path.join(root, "paper/templates", name), "utf8"),
-    );
-  }
-  paper.put_text("paper/paper.yml", "title: A paper\n");
-  paper.put_text("paper/paper.typ", text);
-  const set = JSON.parse(paper.set());
-  paper.free();
-  return set;
-}
-
 test("a numbered equation sets through the Article template, and the text refers to it", () => {
-  const set = setThroughTemplate(PAPER);
+  const { set } = setThroughTemplate(PAPER);
   assert.equal(set.ok, true);
   assert.deepEqual(set.said, []);
   assert.equal(set.pages.length, 1);
 });
 
 test("without the line that numbers the equations, Typst refuses the reference: the line is needed", () => {
-  const set = setThroughTemplate(PAPER.replace(`${NUMBERING}\n\n`, ""));
+  const { set } = setThroughTemplate(PAPER.replace(`${NUMBERING}\n\n`, ""));
   assert.equal(set.ok, false);
   assert.equal(set.said.length, 1);
   assert.match(set.said[0].message, /cannot reference equation without numbering/);

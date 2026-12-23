@@ -132,7 +132,7 @@ test.describe("in a paper of the Scratch project", () => {
     // Pointed at: the pages as they would be, the table outlined on the last page and
     // brought into view.
     await press(insert(page));
-    await pointAt(item(page, /^Table from a script/), mouseWorks);
+    await pointAt(item(page, /^Table/), mouseWorks);
     await expect(words(page)).toHaveText("");
     await pointAt(choice(page, TABLE), mouseWorks);
     await expect(words(page)).toHaveText(TRIED);
@@ -172,7 +172,7 @@ test.describe("in a paper of the Scratch project", () => {
 
     // Pointed at again and clicked: the text is written, the page that was tried is the
     // page of the paper, with no page drawn again, and the pane stays at the table.
-    await pointAt(item(page, /^Table from a script/), mouseWorks);
+    await pointAt(item(page, /^Table/), mouseWorks);
     await pointAt(choice(page, TABLE), mouseWorks);
     await expect(words(page)).toHaveText(TRIED);
     await expect(areas(page)).toHaveCount(1);
@@ -217,19 +217,27 @@ test.describe("in a paper of the Scratch project", () => {
     // An item with a list of its own is not tried itself: the pages go back, and the pane
     // stays where the change would be.
     await page.keyboard.press("ArrowDown");
-    await expect(item(page, /^Table from a script/)).toBeFocused();
+    await expect(item(page, /^Table/)).toBeFocused();
     await expect(words(page)).toHaveText("");
     await expect(areas(page)).toHaveCount(0);
     expect(await scrolled(page)).toBeGreaterThan(300);
-    // Its first choice, once the keys are in its list.
+    // Its first size, once the keys are in its list: a table of one row under its heading
+    // (release 0.4.1, step 17a; `paper-table.spec.ts` has the grid's keys).
     await page.keyboard.press("ArrowRight");
+    await expect(choice(page, /^1 row by 1 column$/)).toBeFocused();
+    await expect(words(page)).toHaveText(TRIED);
+    await expect(areas(page)).toHaveCount(1);
+    // Down the grid's eight rows, and on to the table a script exports.
+    for (let row = 0; row < 8; row += 1) await page.keyboard.press("ArrowDown");
     await expect(choice(page, TABLE)).toBeFocused();
     await expect(words(page)).toHaveText(TRIED);
     await expect(areas(page)).toHaveCount(1);
-    const table = await areas(page).boundingBox();
-    expect(table?.height).toBeGreaterThan((heading?.height ?? 0) * 3);
+    // Its outline takes the place of the last size's, which was a few lines high.
+    await expect
+      .poll(async () => (await areas(page).boundingBox())?.height ?? 0)
+      .toBeGreaterThan((heading?.height ?? 0) * 3);
     await page.keyboard.press("ArrowLeft");
-    await expect(item(page, /^Table from a script/)).toBeFocused();
+    await expect(item(page, /^Table/)).toBeFocused();
     await expect(areas(page)).toHaveCount(0);
     // A footnote: its mark in the line, and its number at the foot of the page. (Figure,
     // Equation, Numbered equation and Symbol are passed on the way.)
@@ -442,7 +450,7 @@ test.describe("with a table no run has written yet", () => {
     const before = await pictures(page);
 
     await press(insert(page));
-    await pointAt(item(page, /^Table from a script/), mouseWorks);
+    await pointAt(item(page, /^Table/), mouseWorks);
     await pointAt(choice(page, FIT), mouseWorks);
     await expect(words(page)).toHaveText(
       "This cannot be tried yet. Run scripts/main.zeff to make output/fit.typ.",
@@ -465,7 +473,7 @@ test.describe("with a table no run has written yet", () => {
     await expect(foot(page)).toHaveText(SET, { timeout: 60_000 });
     await box(page).focus();
     await press(insert(page));
-    await pointAt(item(page, /^Table from a script/), mouseWorks);
+    await pointAt(item(page, /^Table/), mouseWorks);
     await pointAt(choice(page, FIT), mouseWorks);
     await expect(words(page)).toHaveText("Tried on page 1, not yet written");
     await expect(areas(page)).toHaveCount(1);

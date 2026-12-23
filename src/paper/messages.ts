@@ -115,13 +115,16 @@ export interface Heading {
  * A table or a figure of the paper as it last set (Zemp Lite 0.3.1, for the Outline): its kind
  * as Typst names it (`table`, `image`, or a name the paper gives), the word Typst sets before
  * its number, its number among those of its kind (`null` where the paper numbers none), its
- * caption (`null` where it has none), and where it is written and stands, as a heading has.
+ * caption (`null` where it has none), the label the paper gives it (`tbl-1` for `<tbl-1>`,
+ * `null` where it has none; release 0.4.1, step 17a, for Cross-reference), and where it is
+ * written and stands, as a heading has.
  */
 export interface Figure {
   kind: string;
   supplement: string;
   number: number | null;
   caption: string | null;
+  label: string | null;
   file: string | null;
   line: number | null;
   page: number;

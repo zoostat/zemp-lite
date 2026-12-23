@@ -212,7 +212,7 @@ export const SCREENS: Record<string, (page: Page, press: Press) => Promise<void>
     await paper(page, press);
     await press(page.getByRole("button", { name: "Settings", exact: true }).last());
   },
-  "Paper, Insert open at the tables of a script": async (page, press) => {
+  "Paper, Insert open at Table, its grid over the tables of a script": async (page, press) => {
     await paper(page, press);
     await page
       .getByRole("region", { name: "The paper's source" })
@@ -221,8 +221,14 @@ export const SCREENS: Record<string, (page: Page, press: Press) => Promise<void>
       .click({ position: { x: 1, y: 4 } });
     await press(page.getByRole("button", { name: "Insert ▾" }));
     const menu = page.getByRole("menu", { name: "Insert", exact: true });
-    await press(menu.getByRole("menuitem", { name: /^Table from a script/ }));
-    await expect(menu.getByRole("menu", { name: "Table from a script" })).toBeVisible();
+    await press(menu.getByRole("menuitem", { name: /^Table/ }));
+    const table = menu.getByRole("menu", { name: "Table" });
+    await expect(table).toBeVisible();
+    // A size pointed at: the boxes up to it are marked, and its words stand beside the grid.
+    await table
+      .getByRole("menuitem", { name: "3 rows by 4 columns", exact: true })
+      .dispatchEvent("pointerenter");
+    await expect(table.getByTestId("insert-size")).toHaveText("3 rows, 4 columns");
   },
   "Paper, the equation's bar": equation,
   "Paper, Matrix open in the equation's bar": async (page, press) => {

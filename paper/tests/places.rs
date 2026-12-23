@@ -291,6 +291,49 @@ fn the_tables_and_figures_of_a_paper_are_given_with_their_numbers_and_their_plac
     assert!(headings(&plain).is_empty());
 }
 
+/// The label a paper gives a table or a figure is given with it (Zemp Lite 0.4.1, step 17a,
+/// for Cross-reference): the name between its angle brackets, and none where it has none.
+/// A table typed in the paper and one a script wrote are numbered together, in their order.
+#[test]
+fn the_label_of_a_table_or_a_figure_is_given_with_it() {
+    let text = "#figure(table(columns: 2, [a], [b]), caption: [Typed.]) <tbl-1>\n\
+        #figure(rect(width: 2cm, height: 1cm), caption: [A drawing.]) <fig-drawing>\n\
+        #figure(kind: table, include \"tables/fit.typ\", caption: [From a script.]) <tbl-returns>\n\
+        #figure(table(columns: 1, [c]), caption: [No label.])\n\
+        @tbl-1, @tbl-returns and @fig-drawing.\n";
+    let mut paper = paper(text);
+    assert!(paper.put_text(TABLE, "#table(columns: 2, [educ], [0.08])\n"));
+    let told = set(&mut paper);
+    assert_eq!(told["ok"], true, "{told}");
+    let labels: Vec<(Value, Value, Value)> = figures(&paper)
+        .iter()
+        .map(|one| {
+            (
+                one["label"].clone(),
+                one["kind"].clone(),
+                one["number"].clone(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        labels,
+        vec![
+            (Value::from("tbl-1"), Value::from("table"), Value::from(1)),
+            (
+                Value::from("fig-drawing"),
+                Value::from("image"),
+                Value::from(1)
+            ),
+            (
+                Value::from("tbl-returns"),
+                Value::from("table"),
+                Value::from(2)
+            ),
+            (Value::Null, Value::from("table"), Value::from(3)),
+        ]
+    );
+}
+
 fn spots(paper: &Paper, file: &str, line: usize, column: usize) -> Vec<(u64, f64, f64)> {
     let told: Value = serde_json::from_str(&paper.spot(file, line, column)).unwrap();
     assert_eq!(told["type"], "spots");
