@@ -115,11 +115,13 @@ test("the Paper module, a paper's fonts and the word lists are kept when asked f
     release.files.filter((file) => !file.start).map((file) => file.path),
     ["/assets/paper-Serif-1.otf", "/assets/zemp_paper_bg-1.wasm"],
   );
-  // And the word lists of Spelling (release 0.4, step 23), each kept when it is first wanted.
+  // And the word lists of Spelling (release 0.4, step 23), each kept when it is first wanted,
+  // and the pictures of the notation, which travel with the module (release 0.4.1, step 16b).
   const spelt = releaseOf(
     files({
       "/assets/paper-words-en-gb-1.js": "export const dic = 'words'",
       "/assets/paper-words-notice-1.js": "export const british = 'notice'",
+      "/assets/paper-math-pictures-1.json": '{"pictures":{}}',
       "/assets/paper-1.js": "console.log('the Paper place')",
     }),
     "1.2.3",
@@ -128,6 +130,7 @@ test("the Paper module, a paper's fonts and the word lists are kept when asked f
     spelt.files.filter((file) => !file.start).map((file) => file.path),
     [
       "/assets/paper-Serif-1.otf",
+      "/assets/paper-math-pictures-1.json",
       "/assets/paper-words-en-gb-1.js",
       "/assets/paper-words-notice-1.js",
       "/assets/zemp_paper_bg-1.wasm",

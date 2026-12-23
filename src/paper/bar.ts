@@ -382,9 +382,6 @@ export function figureOf(paper: string, file: string, taken: readonly string[]):
   );
 }
 
-/** An equation set apart, the cursor inside it. */
-export const equation = (): Piece => piece("$ ", "", " $", true);
-
 /** A footnote at the cursor, the cursor inside it. */
 export const footnote = (): Piece => piece("#footnote[", "", "]", false);
 

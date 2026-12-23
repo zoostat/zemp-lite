@@ -3,7 +3,6 @@
 // (`tests/browser/paper-bar.spec.ts`).
 import { describe, expect, it } from "vitest";
 import {
-  equation,
   figureOf,
   footnote,
   fromPaper,
@@ -22,6 +21,9 @@ import { exportsAt } from "./exports";
 import { SAMPLE as SAMPLE_FILES, SAMPLE_PAPER } from "./sample";
 
 const SAMPLE = SAMPLE_FILES.find((one) => one.path === SAMPLE_PAPER)?.text ?? "";
+
+/** A block with the cursor inside it: an equation set apart, as Insert wrote one until 0.4.1. */
+const equation = (): Piece => ({ text: "$  $", select: { from: 2, to: 2 }, block: true });
 
 describe("the length of a paper", () => {
   it("counts the words of its headings, paragraphs, captions and footnotes", () => {

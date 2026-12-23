@@ -1,5 +1,6 @@
 // The Paper module fetched ahead (release 0.4, step 19; open decision #384, point 1): once the
-// app has started and the browser has done keeping it, the module and its nine fonts are
+// app has started and the browser has done keeping it, the module, its nine fonts and, from
+// release 0.4.1, step 16b, the pictures of the notation are
 // fetched quietly, each checked against the build's digest, and kept with the release's other
 // files, so that Paper opens at once, with no bar, and with no network; nothing is fetched
 // ahead where the browser is saving data, and Paper then shows its bar as before; and nothing
@@ -12,8 +13,10 @@ const READY = "engine Zeff 0.10.0 ready";
 const SET = /^Typst 0\.15\.1 · set in \d+ ms$/;
 type Press = (target: Locator) => Promise<void>;
 
-/** The addresses of the Paper module's files: its WebAssembly and its fonts. */
-const OF_PAPER = /\/assets\/(zemp_paper_bg-[\w-]+\.wasm|paper-[\w.-]+\.(otf|ttf))$/;
+/** The addresses of the Paper module's files: its WebAssembly, its fonts and the pictures of the notation. */
+const OF_PAPER = /\/assets\/(zemp_paper_bg-[\w-]+\.wasm|paper-[\w.-]+\.(otf|ttf|json))$/;
+/** How many they are: the module, nine fonts and the one file of pictures. */
+const FILES = 11;
 
 /**
  * The Paper module's files as the page was answered them, from a given moment: by its path,
@@ -114,16 +117,16 @@ test.describe("a first visit", () => {
     expect(asked.filter((one) => OF_PAPER.test(one.path))).toEqual([]);
     await press(open);
     await expect(page.getByRole("button", { name: /^Scratch project/ })).toBeVisible();
-    // Fetched ahead and kept with the release: the module and its nine fonts.
-    await expect.poll(() => keptOfPaper(page), { timeout: 30_000 }).toHaveLength(10);
+    // Fetched ahead and kept with the release: the module, its nine fonts and the pictures.
+    await expect.poll(() => keptOfPaper(page), { timeout: 30_000 }).toHaveLength(FILES);
     const paperAsked = asked.filter((one) => OF_PAPER.test(one.path));
-    expect(new Set(paperAsked.map((one) => one.path)).size).toBe(10);
+    expect(new Set(paperAsked.map((one) => one.path)).size).toBe(FILES);
     expect(await keptOfPaper(page)).toEqual([...new Set(paperAsked.map((one) => one.path))].sort());
     // A paper: Typst is started from what the browser keeps, and nothing more travels. (The
     // module reads its files again as it starts, and each is answered from what is kept.)
     const answered = answersOfPaper(page);
     await aPaper(page, press, "first");
-    expect(answered.length).toBeGreaterThanOrEqual(10);
+    expect(answered.length).toBeGreaterThanOrEqual(FILES);
     expect(answered.filter((one) => !one.kept)).toEqual([]);
     expect(await barShown()).toBe(false);
     // The network cut and the address opened again: Paper opens at once, before this window
@@ -149,7 +152,7 @@ test.describe("a first visit", () => {
     await press(page.getByRole("button", { name: /^Scratch project/ }));
     await expect(page.getByRole("status")).toHaveText(READY);
     const opened = Date.now();
-    await expect.poll(() => keptOfPaper(page), { timeout: 30_000 }).toHaveLength(10);
+    await expect.poll(() => keptOfPaper(page), { timeout: 30_000 }).toHaveLength(FILES);
     // The first file of Paper's was asked for after the Scratch project's engine was ready,
     // and after every file the browser keeps for the app's start had been asked for.
     const first = asked.find((one) => OF_PAPER.test(one.path))!;
@@ -204,6 +207,6 @@ test.describe("a browser saving data", () => {
     expect(await barShown()).toBe(true);
     expect(
       new Set(asked.filter((one) => OF_PAPER.test(one.path)).map((one) => one.path)).size,
-    ).toBe(10);
+    ).toBe(FILES);
   });
 });

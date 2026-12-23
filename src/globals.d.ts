@@ -26,10 +26,15 @@ interface PaperFile {
 
 /**
  * What the Paper module is as it travels (`tools/paper-lib.mjs`): its WebAssembly, each font a
- * paper is set in, and the bytes that travel in all; `null` before the module is built, which
- * a build refuses.
+ * paper is set in, the pictures of the notation, and the bytes that travel in all; `null`
+ * before the module is built, which a build refuses.
  */
-declare const __PAPER_FACTS__: { module: PaperFile; fonts: PaperFile[]; travels: number } | null;
+declare const __PAPER_FACTS__: {
+  module: PaperFile;
+  fonts: PaperFile[];
+  pictures: PaperFile;
+  travels: number;
+} | null;
 
 /**
  * The page "Coming from R or Stata" of Help, made by the build from the engine it carries

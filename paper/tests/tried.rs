@@ -98,6 +98,16 @@ fn leads(paper: &Paper, page: usize, x: f64, y: f64, from: usize, to: usize) -> 
             .is_some_and(|offset| (from..=to).contains(&(offset as usize)))
 }
 
+/// The place in the source that the first sign met from `x` leads to, going along the line
+/// `step` points at a time: a point between two signs of a formula leads nowhere.
+fn met(paper: &Paper, page: usize, x: f64, y: f64, step: f64) -> Option<usize> {
+    (0..40).find_map(|at| {
+        click(paper, page, x + f64::from(at) * step, y)["offset"]
+            .as_u64()
+            .map(|offset| offset as usize)
+    })
+}
+
 /// Where the last paragraph of `TEXT` begins: a change written here is a block of its own.
 fn before_the_last() -> usize {
     TEXT.find("The last words").unwrap()
@@ -342,6 +352,87 @@ fn an_equation_in_a_line_is_one_rectangle_as_high_as_its_signs() {
     assert!(area.width > 20.0 && area.width < 60.0, "{area:?}");
     // A sum with its limits stands taller than the letters of its line.
     assert!(area.height > 13.0 && area.height < 30.0, "{area:?}");
+}
+
+/// A paper with an equation set apart, into which a piece is written before its `a`.
+const FORMULA: &str = "#set page(width: 300pt, height: 200pt, margin: 20pt)\n\
+    #show math.equation: set text(font: \"Libertinus Math\")\n\
+    The model is\n\
+    \n\
+    $ y = a + b x $\n\
+    \n\
+    and no more.\n";
+
+#[test]
+fn a_piece_written_into_an_equation_is_one_rectangle_however_far_apart_its_signs_are_set() {
+    let at = FORMULA.find("a + b x").unwrap();
+    for piece in [
+        // The columns of a matrix stand half an em apart, and its rows under one another.
+        "mat(a_(11), a_(12), a_(13); a_(21), a_(22), a_(23); a_(31), a_(32), a_(33)) ",
+        // The two sides of a set of cases stand an em and more apart.
+        "cases(1 quad & \"if\" x > 0, 0 quad & \"otherwise\") ",
+        // Signs with wide spaces written between them.
+        "x_1 quad x_2 wide x_3 ",
+        // A relation, whose sign has a thick space on either side.
+        "c <= d ",
+    ] {
+        let mut paper = paper(FORMULA);
+        assert_eq!(set(&mut paper)["ok"], true);
+        let told = tried(&mut paper, FORMULA, at, piece);
+        assert_eq!(told["said"], serde_json::json!([]), "{piece}");
+        let found = areas(&told);
+        assert_eq!(found.len(), 1, "{piece}: {found:?}");
+        let area = found[0];
+
+        // It is round the piece and no more: the signs on either side of it, on its line,
+        // lead to the formula as it was.
+        assert!(paper.put_text(MAIN, &with(FORMULA, at, piece)));
+        assert_eq!(set(&mut paper)["ok"], true);
+        let middle = area.y + area.height / 2.0;
+        assert!(
+            leads(&paper, 0, area.x + 2.0, middle, at, at + piece.len()),
+            "{piece}: {area:?}"
+        );
+        let before = met(&paper, 0, area.x - 1.0, middle, -1.0);
+        assert!(
+            before.is_some_and(|offset| offset < at),
+            "{piece}: {before:?} {area:?}"
+        );
+        let after = met(&paper, 0, area.x + area.width + 1.0, middle, 1.0);
+        assert!(
+            after.is_some_and(|offset| offset >= at + piece.len()),
+            "{piece}: {after:?} {area:?}"
+        );
+    }
+}
+
+#[test]
+fn a_piece_written_into_an_equation_of_a_line_leaves_the_words_of_the_line_out() {
+    let text = FORMULA.replace("The model is", "The mean of $x$ is here, and the model is");
+    let at = text.find("x$").unwrap();
+    // Two signs an em apart, before the x of the equation.
+    let piece = "y quad z quad ";
+    let mut paper = paper(&text);
+    assert_eq!(set(&mut paper)["ok"], true);
+    let told = tried(&mut paper, &text, at, piece);
+    assert_eq!(told["said"], serde_json::json!([]));
+    let found = areas(&told);
+    assert_eq!(found.len(), 1, "{found:?}");
+    let area = found[0];
+    // The two signs and the em between them, and not the line.
+    assert!(area.width > 12.0 && area.width < 40.0, "{area:?}");
+
+    assert!(paper.put_text(MAIN, &with(&text, at, piece)));
+    assert_eq!(set(&mut paper)["ok"], true);
+    let middle = area.y + area.height / 2.0;
+    // The words before the equation, and the x after the piece, are not in it.
+    let before = met(&paper, 0, area.x - 1.0, middle, -1.0);
+    assert!(before.is_some_and(|offset| offset < at), "{before:?}");
+    let after = met(&paper, 0, area.x + area.width + 1.0, middle, 1.0);
+    assert!(
+        after.is_some_and(|offset| offset >= at + piece.len()),
+        "{after:?}"
+    );
 }
 
 #[test]

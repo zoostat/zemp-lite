@@ -147,3 +147,23 @@ The owner's word for the whole release: "go and continue till end with fable 5.2
 **Step 15 at GitHub.** Its check is green, and its build, which carries step 14 too, is at the trial address.
 
 **Next.** Step 16b `[function]`, Mathematics in Paper (#437, revamped, points 1 to 5, 9 and 10) — model 2 · high.
+
+## 23 December 2026: release 0.4.1, step 16b, mathematics in Paper
+
+**Done.** Mathematics is written in a paper from four places (#437, revamped, points 1 to 5, 9 and 10). **Insert ▾** is short, ten items in four groups: Equation (⌃=, and Alt = off a Mac), Numbered equation, Symbol and Typst and LaTeX are new. While the cursor is in an equation a bar of its own stands under Paper's: the word Equation with its number, a find field, seven structures, **Matrix ▾** (a grid of up to 6 × 6, three brackets, three of a kind), Cases, Lines, Symbols, Numbered, Typst and LaTeX. Two letters typed in an equation open a list of what they may begin. **Symbols** opens a strip under the text, seven groups of 150 pieces, that stays open while one types. A piece is found by its meaning, by Typst's word, or after a backslash by LaTeX's. A numbered equation gets `<eq-1>`, the first writing once the line that has Typst number them, and Cross-reference lists it with its number. Every picture is Typst's own setting, made at the build by the Typst the app carries: 171, in one file fetched with Typst.
+
+**Decided at the step** (`docs/decisions.md`, 31 points). Footnote stays in Insert, and the two lists from a script keep their names until 17a. Symbol and Typst and LaTeX carry no dots, by the house rule. Tried on the page: Insert's Equation and Numbered equation, a matrix's size and its three of a kind, Cases, Lines and Numbered; the seven structures, the symbols and the suggestions are named, not tried. The bar has no switch in Settings and goes on to a second line in a narrow pane. The pictures travel and are counted with Typst, never with the app's start.
+
+**Found by looking, and by the tests.** (1) The text jumped by the bar's height as the cursor entered an equation, so the second click of a double click landed on another line: the text now keeps its place, to the half pixel in both engines, and the bar waits for the mouse button to rise. (2) A matrix tried in an equation was outlined in nine boxes and more: a formula tried in an equation is now one rectangle to a line (a change to step 16a's file, with two tests of Typst itself). (3) A letter typed straight after a piece was taken back with it by ⌘Z: what a button or a list writes is now a step of its own. (4) Numbered, switched off, takes the label away, and the equation keeps its number while the line stands: the bar now says so.
+
+**The measures against R4.** Typst with its faces and the pictures: 7,587.7 kB as it travels, of the 8,500 allowed (7,551.2 at step 16a; the pictures are 35.6). The interface's own files, by 0.4's count: 413.0 kB, against 400.2 for step 16a's tree and 381.2 at 0.4. This step adds 12.7 kB, nearly all of it the main script (300.6 to 312.1 kB).
+
+**Shown to the owner.** `~/dev/handbook/zemp-lite-0.4.1-shown/step-16b/index.html`: the short Insert; the bar; Matrix, Cases and Numbered tried on the page; the suggestions; the find field; the symbols; Cross-reference with an equation; the page Typst and LaTeX; in both themes.
+
+**For the owner to say on seeing it.** Whether Footnote stays in Insert. The names without dots. Alt = off a Mac. The bar on two lines at the size the app opens in. Whether the seven structures and the symbols should be tried on the page too.
+
+**Green.** The routine: 1,395 unit tests, 102 more than at step 16a; 1,720 browser tests, 1,712 passed and 8 skipped by design, 48 of them new (the nine of `tests/browser/paper-math.spec.ts` in both engines, also run eight times over in each: 144 passed; and five new screens in the audits of the controls and of the words); Typst's own tests with 2 new, and 9 new of the build's pictures under Node; the 11 samples identical. The checks of the address against the built app here: 18 of 20, the two that fail being the sizes only a real address sends packed, as before. Before the routine every browser test was run in Chromium, to find the older tests the new menu had put out: two that count Paper's files, now eleven, and the new test of the suggestions, which pressed Return before the list takes keys.
+
+**Step 16a at GitHub.** Its check is green and its build is at the trial address.
+
+**Next.** Step 17a `[function]`, tables typed in the paper (#437, revamped, point 6) — model 2 · high.

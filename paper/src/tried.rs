@@ -20,6 +20,12 @@
 //! a cell that runs over a page) names that element as its parent, and is taken or left by
 //! it. And a paragraph, a list and a group of citations take their place in the source from
 //! the first thing in them, so their own place says nothing of a change that begins one.
+//!
+//! What a change set in an equation is one rectangle to a line (step 16b). Typst sets the
+//! signs of a formula each on its own, a thick space apart at a relation and half an em and
+//! more between the columns of a matrix or the two sides of a set of cases: further than two
+//! words of a line stand. So in one equation the signs of one line are drawn as one however
+//! far apart they stand, and a matrix written into a formula has one line round it.
 
 use std::collections::{HashMap, HashSet};
 use std::ops::Range;
@@ -28,6 +34,7 @@ use typst::WorldExt;
 use typst::foundations::Content;
 use typst::introspection::{Location, Tag};
 use typst::layout::{Frame, FrameItem, Point, Size, Transform};
+use typst::math::EquationElem;
 use typst::model::{CiteGroup, EnumElem, ListElem, ParElem, TermsElem};
 use typst::pdf::ArtifactElem;
 use typst::syntax::{FileId, Source, Span, SyntaxKind};
@@ -97,19 +104,24 @@ impl Area {
         area.sound().then_some(area)
     }
 
+    /// Whether two rectangles stand on one line of text: each shares more than half the
+    /// height of the lower of the two.
+    fn lined(&self, other: &Area) -> bool {
+        let shared = self.y1.min(other.y1) - self.y0.max(other.y0);
+        let least = (self.y1 - self.y0).min(other.y1 - other.y0);
+        shared > 0.5 * least
+    }
+
     /// Whether two rectangles are drawn as one: they overlap, or they stand on one line of
-    /// text (each shares more than half the height of the lower of the two) and no further
-    /// apart than `NEAR`.
+    /// text and no further apart than `NEAR`.
     fn joins(&self, other: &Area) -> bool {
         let across = self.x0 <= other.x1 && other.x0 <= self.x1;
         let down = self.y0 <= other.y1 && other.y0 <= self.y1;
         if across && down {
             return true;
         }
-        let shared = self.y1.min(other.y1) - self.y0.max(other.y0);
-        let least = (self.y1 - self.y0).min(other.y1 - other.y0);
         let apart = self.x0.max(other.x0) - self.x1.min(other.x1);
-        shared > 0.5 * least && apart <= NEAR
+        self.lined(other) && apart <= NEAR
     }
 }
 
@@ -121,6 +133,8 @@ struct Open {
     /// An artifact that is no part of the change (a page's head, its foot, the rule over
     /// its footnotes): what is open around it does not reach into it.
     barrier: bool,
+    /// An equation: what a change set in it is one rectangle to a line.
+    formula: bool,
 }
 
 /// The elements open in one run of frames: the page's own text, or the frames of one parent.
@@ -149,6 +163,10 @@ struct Walk<'a> {
     /// The rectangles found on the page being read; none on the first reading, which only
     /// learns which elements are part of the change.
     found: Option<Vec<Area>>,
+    /// The equation that what is being read stands in; none in the text.
+    now: Option<Location>,
+    /// The equation the rectangle found last stands in.
+    last: Option<Location>,
 }
 
 impl Walk<'_> {
@@ -234,7 +252,19 @@ impl Walk<'_> {
             location,
             inside,
             barrier: artifact && !inside,
+            formula: content.is::<EquationElem>(),
         });
+    }
+
+    /// The equation that what stands here is part of: the innermost that is open around it.
+    fn formula(&self, key: Option<Location>) -> Option<Location> {
+        self.streams
+            .get(&key)?
+            .open
+            .iter()
+            .rev()
+            .find(|one| one.formula)
+            .map(|one| one.location)
     }
 
     fn ends(&mut self, location: Location, key: Option<Location>) {
@@ -260,6 +290,9 @@ impl Walk<'_> {
     }
 
     fn push(&mut self, area: Area, clip: Option<&Area>) {
+        // In one equation, the signs of a line are one rectangle however far apart.
+        let formula = self.now;
+        let same = formula.is_some() && formula == self.last;
         let Some(found) = self.found.as_mut() else {
             return;
         };
@@ -272,9 +305,12 @@ impl Walk<'_> {
         };
         // What follows on the same line is the same rectangle, at once.
         match found.last_mut() {
-            Some(last) if last.joins(&area) => *last = last.with(&area),
+            Some(last) if last.joins(&area) || (same && last.lined(&area)) => {
+                *last = last.with(&area);
+            }
             _ => found.push(area),
         }
+        self.last = formula;
     }
 
     /// The rectangle of a page that a rectangle of a frame takes: `x` and `y` from the
@@ -412,7 +448,10 @@ impl Walk<'_> {
                             Some(all)
                         });
                         if let Some(all) = all {
-                            // (Each was cut to what shows of it as it was found.)
+                            // (Each was cut to what shows of it as it was found.) The
+                            // rectangle found last is now one found before this frame.
+                            self.last = None;
+                            self.now = self.formula(key);
                             self.push(all, None);
                         }
                     }
@@ -420,10 +459,12 @@ impl Walk<'_> {
                 _ if !self.look || self.found.is_none() => {}
                 FrameItem::Text(text) => {
                     let member = self.member(key, parent);
+                    self.now = self.formula(key);
                     self.text(*at, text, ts, clip, member);
                 }
                 FrameItem::Shape(shape, span) => {
                     if self.member(key, parent) || self.spanned(*span) {
+                        self.now = self.formula(key);
                         let held = shape.bbox(true);
                         let area = Self::area(
                             ts,
@@ -438,6 +479,7 @@ impl Walk<'_> {
                 }
                 FrameItem::Image(_, size, span) => {
                     if self.member(key, parent) || self.spanned(*span) {
+                        self.now = self.formula(key);
                         let area = Self::area(ts, *at, 0.0, 0.0, size.x.to_pt(), size.y.to_pt());
                         self.push(area, clip);
                     }
@@ -500,6 +542,8 @@ pub(crate) fn areas(
         streams: HashMap::new(),
         look: true,
         found: None,
+        now: None,
+        last: None,
     };
     // Once to learn which elements are part of the change: a figure that floats to the head
     // of its page is read before the tag that says where it was written.
@@ -512,6 +556,7 @@ pub(crate) fn areas(
     for (index, page) in document.pages().iter().enumerate() {
         walk.look = changed.get(index).copied().unwrap_or(true);
         walk.found = Some(Vec::new());
+        walk.last = None;
         walk.frame(&page.frame, Transform::identity(), None, None, false);
         let found = walk.found.take().unwrap_or_default();
         all.extend(joined(found).into_iter().map(|area| (index, area)));

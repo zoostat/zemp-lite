@@ -3,6 +3,8 @@
 // example; and the first start, from a browser that has never seen the page to the engine
 // ready, is measured against the Zemp Specification's 2 seconds (section 14).
 import { readFileSync } from "node:fs";
+import http from "node:http";
+import https from "node:https";
 import { expect, test } from "@playwright/test";
 import { readZip } from "../../src/project/zip";
 
@@ -443,11 +445,34 @@ test("the first drawing of a run's figures is timed at the address", async ({ pa
   console.log(`first drawing: ${description}`);
 });
 
+/**
+ * The bytes of a file as this address sends it to a browser: asked for again, from here, with
+ * the packings a browser takes, and counted as they arrive, still packed. For a file whose
+ * answer gives no length, which is how a host answers a file of text it packs as it sends it
+ * (the pictures of the notation, from release 0.4.1, step 16b): the keeper passes such an
+ * answer on, and the browser then counts its body as nothing.
+ */
+function packedBytes(address: string): Promise<number> {
+  const get = address.startsWith("https:") ? https.get : http.get;
+  return new Promise((resolve, reject) => {
+    get(address, { headers: { "accept-encoding": "gzip, deflate, br" } }, (answer) => {
+      let bytes = 0;
+      answer.on("data", (chunk: Buffer) => {
+        bytes += chunk.length;
+      });
+      answer.on("end", () => resolve(bytes));
+      answer.on("error", reject);
+    }).on("error", reject);
+  });
+}
+
 test("Paper is opened for the first time at the address: Typst as it travels, the first paper, and a keystroke to its page", async ({
   page,
 }) => {
-  // Release 0.3, step 22. A visitor who has never opened Paper: the place fetches Typst and its
-  // nine fonts, gives the Scratch project its sample paper and sets it. Measured here: the
+  // Release 0.3, step 22. A visitor who has never opened Paper: the place fetches Typst, its
+  // nine fonts and, from release 0.4.1, step 16b, the pictures of the notation (one file of
+  // text, which the host packs as it sends it), gives the Scratch project its sample paper and
+  // sets it. Measured here: the
   // bytes that travelled, against the limit the module is built under (8,500 kB packed); the
   // time from the place being pressed to the first page drawn; and, the paper once set, the
   // time from a key to the page drawn anew (of which 200 ms is the pause the page waits for
@@ -459,7 +484,7 @@ test("Paper is opened for the first time at the address: Typst as it travels, th
   // started, and that answer comes from the browser's own store: the larger figure is kept.)
   page.on("requestfinished", (request) => {
     const path = new URL(request.url()).pathname;
-    if (!/zemp_paper_bg|\.otf$|\.ttf$/.test(path)) return;
+    if (!/zemp_paper_bg|\.otf$|\.ttf$|\/paper-math-[^/]+\.json$/.test(path)) return;
     void (async () => {
       const headers = await (await request.response())?.allHeaders();
       // An answer from what the keeper keeps did not travel: it bears the keeper's mark, and
@@ -468,7 +493,8 @@ test("Paper is opened for the first time at the address: Typst as it travels, th
       // so; counted, those answers failed this check on a local server (release 0.4, step 28).
       if (headers?.["x-zemp-sha256"] !== undefined) return;
       const length = Number(headers?.["content-length"]);
-      const sent = Number.isFinite(length) ? length : (await request.sizes()).responseBodySize;
+      const counted = Number.isFinite(length) ? length : (await request.sizes()).responseBodySize;
+      const sent = counted > 0 ? counted : await packedBytes(request.url());
       travelled[path] = Math.max(travelled[path] ?? 0, sent);
     })().catch(() => {});
   });
@@ -504,8 +530,8 @@ test("Paper is opened for the first time at the address: Typst as it travels, th
   // Set without a word from Typst: no error, no warning, and no file it lacks.
   await expect(page.getByRole("list", { name: "What Typst says of the paper" })).toHaveCount(0);
   await expect(page.getByTestId("paper-lacking")).toHaveCount(0);
-  // The module and the nine fonts, and each sent packed: under the limit, all told.
-  await expect.poll(() => Object.keys(travelled).length, { timeout: 30_000 }).toBe(10);
+  // The module, the nine fonts and the pictures of the notation: under the limit, all told.
+  await expect.poll(() => Object.keys(travelled).length, { timeout: 30_000 }).toBe(11);
   const bytes = Object.values(travelled).reduce((sum, one) => sum + one, 0);
   expect(bytes).toBeGreaterThan(5_000_000);
   expect(bytes).toBeLessThan(8_500_000);
@@ -548,7 +574,7 @@ test("Paper is opened for the first time at the address: Typst as it travels, th
   for (const [type, description] of [
     [
       "Typst as it travels",
-      `${bytes} bytes from this address for the module and its nine fonts (the limit: 8,500,000)`,
+      `${bytes} bytes from this address for the module, its nine fonts and the pictures of the notation (the limit: 8,500,000)`,
     ],
     [
       "first paper",

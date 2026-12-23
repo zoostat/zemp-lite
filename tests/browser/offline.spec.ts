@@ -213,13 +213,14 @@ test("a first visit: the release is kept whole, each file with the digest the bu
   const kept = await keptIs(page, served);
   expect(kept.mine).toBe(release.id);
   // One release is kept, under its id: every file the app starts with; and then, fetched
-  // ahead once that is done (release 0.4, step 19), the ten of Paper's. The four files of
-  // Spelling's word lists (step 23) are neither: each is kept when Spelling first wants it.
+  // ahead once that is done (release 0.4, step 19), the eleven of Paper's: the module, its
+  // nine fonts and, from release 0.4.1, step 16b, the pictures of the notation. The four files
+  // of Spelling's word lists (step 23) are neither: each is kept when Spelling first wants it.
   expect(Object.keys(kept.kept)).toEqual([release.id]);
   const starting = release.files.filter((file) => file.start);
   const lists = release.files.filter(wordList);
   expect(lists.map((file) => file.start)).toEqual([false, false, false, false]);
-  expect(starting.length).toBe(release.files.length - 10 - lists.length);
+  expect(starting.length).toBe(release.files.length - 11 - lists.length);
   for (const file of starting) expect(kept.kept[release.id], file.path).toContain(file.path);
   const unasked = release.files.filter((file) => !wordList(file));
   await expect
@@ -506,11 +507,12 @@ test("a paper's files are kept as they are first fetched, each by its digest, an
     await field.press("Enter");
     await expect(set).toHaveText(/^Typst 0\.15\.1 · set in \d+ ms$/, { timeout: 60_000 });
   };
-  // The first paper: Typst and its fonts are asked of the host, through the keeper. Not the
-  // word lists of Spelling (step 23), which a paper does not ask for until it is to be spelt.
+  // The first paper: Typst, its fonts and the pictures of the notation are asked of the host,
+  // through the keeper. Not the word lists of Spelling (step 23), which a paper does not ask
+  // for until it is to be spelt.
   const later = release.files.filter((file) => !file.start && !wordList(file));
   const lists = release.files.filter(wordList);
-  expect(later.length).toBe(10);
+  expect(later.length).toBe(11);
   expect(lists.length).toBe(4);
   await paper("first");
   for (const file of later) expect(at.times(file.path), file.path).toBeGreaterThan(0);

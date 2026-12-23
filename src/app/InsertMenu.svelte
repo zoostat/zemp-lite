@@ -6,6 +6,10 @@
   // it. The arrow keys move through the lists (→ opens one, ← and Escape close it), and focus
   // goes back to the button once an item is chosen or the menu closed.
   //
+  // From release 0.4.1, step 16b (open decision #437, point 1 of the revamp) the menu is in
+  // parts, a rule between them: what is set on lines of its own from a script; an equation,
+  // a numbered one and the symbols; what is written in a sentence; and Typst and LaTeX.
+  //
   // A choice that can be tried on the page (release 0.4.1, step 16a; open decision #437,
   // point 8) is tried while the pointer or the keys are at it: the pages are drawn as they
   // would be with it written. At a choice that is not tried, and once the pointer leaves the
@@ -35,6 +39,12 @@
     choices?: Choice[];
     /** Why it cannot be chosen now, said as its title; `null` where it can. */
     unable?: string | null;
+    /** Whether a rule stands above it: it begins a part of the menu. */
+    rule?: boolean;
+    /** The key that does the same, as a screen reader is told it (`Control+=`). */
+    keys?: string;
+    /** Its line of ⌘K, where that is not "Paper: insert" and its name. */
+    command?: string;
   }
 
   let {
@@ -172,7 +182,7 @@
   bind:this={button}
   title={disabled && why !== undefined
     ? why
-    : "Write a heading, a table or a figure from a script, an equation, a footnote, a citation or a cross-reference at the cursor"}
+    : "Write a heading, a table or a figure from a script, an equation, a symbol, a footnote, a citation or a cross-reference at the cursor"}
   aria-haspopup="menu"
   aria-expanded={open}
   onclick={(event) => {
@@ -198,11 +208,13 @@
   >
     {#each items as item, index (item.name)}
       {@const unable = item.unable ?? null}
+      {#if item.rule === true}<div class="rule" role="separator"></div>{/if}
       <button
         data-kind="item"
         role="menuitem"
         tabindex="-1"
         aria-disabled={unable !== null}
+        aria-keyshortcuts={item.keys}
         aria-haspopup={item.choices === undefined ? undefined : "menu"}
         aria-expanded={item.choices === undefined ? undefined : sub === index}
         class:on={sub === index}
@@ -297,6 +309,12 @@
   .list button[aria-disabled="true"] {
     color: var(--ink-3);
     cursor: default;
+  }
+  .rule {
+    background: var(--line);
+    flex: none;
+    height: 1px;
+    margin: 4px 4px;
   }
   .hint {
     color: var(--ink-3);

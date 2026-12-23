@@ -291,10 +291,14 @@ export default defineConfig(({ command }) => {
           // The fonts a paper is set in are named apart from every other built file (release
           // 0.3, step 11c): under their first names the host's cache had kept copies of four
           // of them, which it packed itself; under these it has kept none, and keeps none.
+          // The pictures of the notation travel with them (release 0.4.1, step 16b), named
+          // so that the keeper knows the file for one a paper asks for (`tools/keep-lib.mjs`).
           assetFileNames: (asset) =>
             asset.originalFileNames.some((name) => name.startsWith("paper/fonts/"))
               ? "assets/paper-[name]-[hash][extname]"
-              : "assets/[name]-[hash][extname]",
+              : asset.originalFileNames.some((name) => name.startsWith("paper/pkg/math/"))
+                ? "assets/paper-math-[name]-[hash][extname]"
+                : "assets/[name]-[hash][extname]",
         },
       },
     },

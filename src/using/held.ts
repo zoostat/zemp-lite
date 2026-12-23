@@ -143,6 +143,10 @@ export const HELD: Record<string, Record<string, Held>> = {
     "Script: show Outline": command,
   },
   "keyboard-shortcuts": {
+    $x$: {
+      by: "word",
+      why: "what Equation of Insert writes in a sentence (the browser test of mathematics in Paper presses its key and reads it)",
+    },
     "Project: export": command,
     "Close brackets and quotes as typed": command,
     History: command,

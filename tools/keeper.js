@@ -49,6 +49,7 @@ const TYPES = {
   webp: "image/webp",
   png: "image/png",
   svg: "image/svg+xml",
+  json: "application/json; charset=utf-8",
 };
 
 const FILES = new Map(RELEASE.files.map((file) => [file.path, file]));

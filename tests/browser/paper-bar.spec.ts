@@ -111,7 +111,9 @@ test("Insert writes each of its items where the cursor is, shaded a moment, and 
         '#figure(\n  image("../output/schooling.svg", width: 80%),\n  caption: [],\n) <fig-schooling>',
       ),
     ],
-    [/^Equation/, undefined, after("$  $")],
+    // In a sentence an equation is written in the line, its x chosen to be typed over
+    // (release 0.4.1, step 16b; `paper-math.spec.ts` has it on a line of its own).
+    [/^Equation/, undefined, inline(" $x$")],
     [/^Footnote/, undefined, inline("#footnote[]")],
     [/^Citation/, /^mincer1974\s*Mincer \(1974\)$/, inline(" @mincer1974")],
     [/^Cross-reference/, /^tbl-a$/, inline(" @tbl-a")],

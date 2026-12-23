@@ -2,11 +2,15 @@
 // #303): what **Insert ▾** writes, put in at the cursor as an edit like any other (⌘Z takes it
 // back) and shaded for a moment; **Find**, CodeMirror's own search with replace, in words of
 // the app; and ⌘J, **Show in page** from the keyboard. From step 23, the marks under the
-// misspelt words of the text (**Spelling**).
+// misspelt words of the text (**Spelling**). From release 0.4.1, step 16b, a change worked
+// out from the text and what is chosen in it (a piece of notation, an equation, its number),
+// made as one edit and tried on the page as a piece of Insert's is.
+import { isolateHistory } from "@codemirror/commands";
 import { search, searchKeymap } from "@codemirror/search";
 import { EditorState, StateEffect, StateField, type Extension } from "@codemirror/state";
 import { Decoration, EditorView, keymap, type DecorationSet } from "@codemirror/view";
 import { written, type Piece } from "../paper/bar";
+import { applied, type Change } from "../paper/math/write";
 
 /** How long what Insert wrote stays shaded, in milliseconds. */
 export const SHADED_FOR = 1600;
@@ -67,12 +71,66 @@ export function writePiece(view: EditorView, one: Piece): void {
     selection: { anchor: change.anchor, head: change.head },
     effects: [shade.of(change.written), EditorView.scrollIntoView(change.anchor, { y: "center" })],
     userEvent: "input.insert",
+    // A step of its own for ⌘Z, whatever is typed straight after it.
+    annotations: isolateHistory.of("full"),
   });
   view.focus();
+  unshadeLater(view);
+}
+
+/** What is shaded is shaded no more, once its moment has passed. */
+function unshadeLater(view: EditorView): void {
   setTimeout(() => {
     // The editor may be gone, or what is shaded since replaced by a later piece.
     if (view.dom.isConnected) view.dispatch({ effects: shade.of(null) });
   }, SHADED_FOR);
+}
+
+/**
+ * A change to the text, worked out from the text as it stands and from what is chosen in it:
+ * `null` where there is nothing to change there.
+ */
+export type Makes = (text: string, from: number, to: number) => Change | null;
+
+/** The change `makes` would make of the editor's text as it stands. Nothing is written. */
+export function changeOf(state: EditorState, makes: Makes): Change | null {
+  const { from, to } = state.selection.main;
+  return makes(state.doc.toString(), from, to);
+}
+
+/**
+ * The text as it would be with a change made, and where the change stands in it, for a change
+ * tried on the page (release 0.4.1, step 16b): the very text `writeChange` would make.
+ */
+export function triedChange(state: EditorState, makes: Makes): TriedText | null {
+  const change = changeOf(state, makes);
+  if (change === null) return null;
+  return {
+    text: applied(state.doc.toString(), change),
+    from: change.written.from,
+    to: change.written.to,
+  };
+}
+
+/**
+ * Make a change: its edits as one, which ⌘Z takes back as one; what it chooses is chosen, the
+ * editor has the focus, and what was written is shaded for a moment. The view moves only
+ * where the cursor would otherwise be out of it.
+ */
+export function writeChange(view: EditorView, change: Change, how = "input.insert"): void {
+  view.dispatch({
+    changes: change.edits.map((edit) => ({ from: edit.from, to: edit.to, insert: edit.insert })),
+    selection: { anchor: change.anchor, head: change.head },
+    effects: [
+      shade.of(change.written),
+      EditorView.scrollIntoView(change.head, { y: "nearest", yMargin: 40 }),
+    ],
+    userEvent: how,
+    // A step of its own for ⌘Z, whatever is typed straight after it.
+    annotations: isolateHistory.of("full"),
+  });
+  view.focus();
+  unshadeLater(view);
 }
 
 /** The words of the search panel, as the app says them. */

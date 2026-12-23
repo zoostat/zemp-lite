@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { copy, start, tokens, type State } from "./typst";
+import { copy, start, tokens, type Dollar, type State } from "./typst";
 
 /** The tokens of each line of a text, as `kind:text`, the lines read one after another. */
 function read(text: string, state: State = start()): string[][] {
@@ -189,6 +189,64 @@ describe("the reader of Typst, for the colours of a paper", () => {
         "math:$",
       ],
     ]);
+  });
+
+  it("reads the brackets of a call written in a formula as code, and a formula inside them", () => {
+    expect(one("$ x = #box($y$) + z $")).toEqual([
+      "math:$",
+      "math: x = ",
+      "operator:#",
+      "function:box",
+      "operator:(",
+      "math:$",
+      "math:y",
+      "math:$",
+      "operator:)",
+      "math: + z ",
+      "math:$",
+    ]);
+    // The call goes on with its content in square brackets, which is markup.
+    expect(one("$ #text(fill: red)[*so* $y$] z $")).toEqual([
+      "math:$",
+      "math: ",
+      "operator:#",
+      "function:text",
+      "operator:(",
+      "option:fill",
+      "operator::",
+      "variable:red",
+      "operator:)",
+      "operator:[",
+      "strong:*",
+      "strong:so",
+      "strong:*",
+      "math:$",
+      "math:y",
+      "math:$",
+      "operator:]",
+      "math: z ",
+      "math:$",
+    ]);
+    // A bracket of the formula's own is no call's, nor is one after a space.
+    expect(one("$ f(x) + #total (y) $")).toEqual([
+      "math:$",
+      "math: f(x) + ",
+      "operator:#",
+      "variable:total",
+      "math: (y) ",
+      "math:$",
+    ]);
+  });
+
+  it("says where each $ opens a formula and where it closes one", () => {
+    const state = start();
+    const found = ["Cost \\$5, $x$ and #box($ y", '  + z $, "$") // $', "`$` $ a"].map((line) => {
+      const dollars: Dollar[] = [];
+      tokens(line, state, dollars);
+      return dollars.map((one) => `${one.at}${one.opens ? " opens" : " closes"}`);
+    });
+    expect(found).toEqual([["10 opens", "12 closes", "23 opens"], ["6 closes"], ["4 opens"]]);
+    expect(state.frames).toEqual(["math"]);
   });
 
   it("ends strong and emphasised text at the end of a paragraph, however it was left", () => {

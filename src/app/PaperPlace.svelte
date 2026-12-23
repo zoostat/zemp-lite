@@ -27,8 +27,30 @@
   // pages of the text as it last set stay, marked as not of the present text.
   import { tick, untrack } from "svelte";
   import Editor from "../editor/Editor.svelte";
+  import type { Makes, TriedText } from "../editor/paper";
   import {
-    equation,
+    equationLabels,
+    equationsOf,
+    nextLabel,
+    numberOf,
+    numberedOf,
+    numberingLine,
+  } from "../paper/math/equations";
+  import { palette } from "../paper/math/palette.svelte";
+  import type { Wrote } from "../paper/math/pieces";
+  import {
+    equationHere,
+    equationOf,
+    notationAt,
+    numberedHere,
+    numberedWords,
+    refersWords,
+    unableOf,
+    unlabelledWords,
+    unnumberedHere,
+    type Change,
+  } from "../paper/math/write";
+  import {
     figureOf,
     footnote,
     heading,
@@ -48,7 +70,10 @@
   import { CODE_SIZES } from "../theme/codesize";
   import { codeLarger, codeSize, codeSmaller } from "../theme/codesize.svelte";
   import BarMenu, { type Entry } from "./BarMenu.svelte";
+  import EquationBar from "./EquationBar.svelte";
   import InsertMenu, { type Item } from "./InsertMenu.svelte";
+  import SymbolPalette from "./SymbolPalette.svelte";
+  import TypstLatexWindow from "./TypstLatexWindow.svelte";
   import { comesFrom, lackingWords } from "../paper/exports";
   import { share } from "../paper/fetching";
   import { isBib, isYaml, languageOf } from "../paper/template";
@@ -291,15 +316,22 @@
   // the pages while a change was tried on them.
   let viewBefore: { top: number; left: number } | null = null;
   let pressedOnTrial = false;
-  /** The paper as it would be with a piece of Insert's written, while the piece is pointed at. */
-  function tryPiece(piece: Piece): void {
+  /** The paper as it would be with a change made, while what makes it is pointed at. */
+  function tryWith(tried: () => TriedText | null | undefined): void {
     if (live === null) return;
     // Only where the pages are in view, and are of the text as it stands. Where they are
     // not, nothing is tried, and nothing that was tried before stays.
-    const text =
-      pageOpen && writing && outcome?.ok === true ? (editor?.tried(piece) ?? null) : null;
+    const text = pageOpen && writing && outcome?.ok === true ? (tried() ?? null) : null;
     if (text === null) live.untry();
     else live.try(text.text, text.from, text.to);
+  }
+  /** With a piece of Insert's written. */
+  function tryPiece(piece: Piece): void {
+    tryWith(() => editor?.tried(piece));
+  }
+  /** With a change worked out from the text and the cursor: an equation, its number, a matrix. */
+  function tryChange(makes: Makes): void {
+    tryWith(() => editor?.triedOf(makes));
   }
   // The place left, or another paper opened, with a change still tried (the keys can do it
   // with the menu open): the trial goes with the menu that made it.
@@ -409,9 +441,149 @@
     viewBefore = null;
     editor?.write(piece);
   }
+
+  // Mathematics (release 0.4.1, step 16b; open decision #437). The equation the cursor is in
+  // has a bar of its own under this one, which goes when the cursor leaves it. A piece of
+  // notation is written from that bar, from the palette of symbols under the text, or from
+  // the list that opens as one types in an equation (`editor/notation.ts`); what each writes,
+  // and where, is `paper/math/write.ts`'s.
+  let chosen = $state({ from: 0, to: 0 });
+  const inside = $derived(writing ? equationOf(writingText, chosen.from, chosen.to) : null);
+  // The bar comes and goes when the mouse button is let go, not under it: while the button
+  // is down in the source, what is chosen there waits.
+  let down = false;
+  let awaited: { from: number; to: number } | null = null;
+  function selected(from: number, to: number): void {
+    if (down) awaited = { from, to };
+    else chosen = { from, to };
+  }
+  function pressedDown(): void {
+    if (down) return;
+    down = true;
+    const up = (): void => {
+      down = false;
+      for (const kind of ["pointerup", "pointercancel", "blur"]) {
+        window.removeEventListener(kind, up, true);
+      }
+      if (awaited !== null) chosen = awaited;
+      awaited = null;
+    };
+    for (const kind of ["pointerup", "pointercancel", "blur"]) {
+      window.addEventListener(kind, up, true);
+    }
+  }
+  // The room the bar takes over the text. The editor is told as the bar comes, goes or goes
+  // on to a second line, and keeps the text where it stands on the screen (`Editor.pushed`).
+  let over = $state<HTMLElement | null>(null);
+  let overWas = 0;
+  function settle(): void {
+    const now = over?.offsetHeight ?? 0;
+    if (now === overWas) return;
+    editor?.pushed(now, now - overWas);
+    overWas = now;
+  }
+  // The window made wider or narrower takes the bar on to another line, or back.
+  $effect(() => {
+    const box = over;
+    if (box === null) return;
+    const watch = new ResizeObserver(settle);
+    watch.observe(box);
+    return () => {
+      watch.disconnect();
+      overWas = 0;
+    };
+  });
+  /** The equation the cursor is in, by its place among the paper's; -1 in the text. */
+  const insideAt = $derived.by(() => {
+    const one = inside;
+    return one === null
+      ? -1
+      : equationsOf(writingText).findIndex((other) => other.from === one.from);
+  });
+  /** What the equation's bar says of what was last done in an equation, and in which. */
+  let barSaid = $state<{ at: number; words: string } | null>(null);
+  // It is said while the cursor stays in that equation.
+  $effect(() => {
+    if (insideAt === -1) untrack(() => (barSaid = null));
+  });
+  // The bar's height follows from the equation the cursor is in, its number and what the bar
+  // says: the text is settled as soon as one of them has changed what is drawn, before the
+  // next press of a button or a key is read.
+  $effect(() => {
+    const from = [inside === null, insideAt, barSaid?.words];
+    if (from.length > 0) untrack(settle);
+  });
+  let latexOpen = $state(false);
+
+  /** Make a change worked out from the text and the cursor: what was tried of it is written. */
+  function alter(makes: Makes): { change: Change; text: string } | null {
+    viewBefore = null;
+    return editor?.change(makes) ?? null;
+  }
+  const notation =
+    (one: Wrote): Makes =>
+    (text, from, to) =>
+      notationAt(text, from, to, one);
+  function writeNotation(one: Wrote): void {
+    barSaid = null;
+    alter(notation(one));
+  }
+  /** An equation where the cursor is: Insert's **Equation**, and its key. */
+  function writeEquation(): void {
+    barSaid = null;
+    alter(equationHere);
+  }
+  /**
+   * A numbered equation, or the number of the one the cursor is in: its label is written,
+   * and, the first time in a paper, the line that has Typst number the equations. The
+   * equation's bar says how to refer to it, and that the line was written.
+   */
+  function number(): void {
+    const made = alter(numberedHere);
+    if (made === null) return;
+    const now = equationOf(made.text, made.change.anchor, made.change.head);
+    if (now === null || now.label === null) return;
+    barSaid = {
+      at: equationsOf(made.text).findIndex((other) => other.from === now.from),
+      words: numberedWords(numberOf(made.text, now), now.label, made.change.numbered),
+    };
+  }
+  /**
+   * **Numbered** of the equation's bar: pressed on an equation with a label, the label is
+   * taken away. It stays where the text refers to it, and the bar says why. Typst numbers
+   * every equation set apart while the paper's line has it do so, with a label or without
+   * one: the bar says that this one keeps its number.
+   */
+  function numbered(): void {
+    if (inside === null) return;
+    const label = inside.label;
+    if (label === null) {
+      number();
+      return;
+    }
+    const at = insideAt;
+    const refused: { words: string | null } = { words: null };
+    const made = alter((text, from, to) => {
+      const off = unnumberedHere(text, from, to);
+      if (off === null) return null;
+      if ("change" in off) return off.change;
+      refused.words = refersWords(off.refers, off.label);
+      return null;
+    });
+    const line = made === null ? null : numberingLine(made.text);
+    barSaid =
+      refused.words !== null
+        ? { at, words: refused.words }
+        : line !== null
+          ? { at, words: unlabelledWords(label, line) }
+          : null;
+  }
+
   const insertItems = $derived.by((): Item[] => {
     if (path === null) return [];
     const paper = path;
+    const inEquation = inside !== null;
+    const IN_EQUATION = "The cursor is in an equation";
     const offered = (kind: "table" | "figure") =>
       workspace.paperOffers
         .filter((offer) => offer.kind === kind)
@@ -430,31 +602,77 @@
     const tables = offered("table");
     const figures = offered("figure");
     const fileName = references?.slice(references.lastIndexOf("/") + 1) ?? "";
+    // A label of an equation is referred to where Typst numbers the equations, and is then
+    // named with its number; a label of a table or a figure as it always was.
+    const ofEquations = equationLabels(writingText);
+    const numberedNow = numberedOf(writingText);
+    const crossed = labels.flatMap((label) => {
+      const run = () => put(reference(label));
+      if (!ofEquations.includes(label)) return [{ name: label, run }];
+      const one = numberedNow.find((other) => other.label === label);
+      return one === undefined ? [] : [{ name: label, hint: `Equation ${one.number}`, run }];
+    });
+    const numbers = inside !== null && inside.apart;
     return [
       {
         name: "Heading",
         hint: "= Heading",
         run: () => put(heading()),
         tryIt: () => tryPiece(heading()),
+        unable: inEquation ? IN_EQUATION : null,
       },
       {
         name: "Table from a script",
         hint: "",
         choices: tables,
-        unable: tables.length > 0 ? null : "No script of the project exports a table (a .typ file)",
+        unable: inEquation
+          ? IN_EQUATION
+          : tables.length > 0
+            ? null
+            : "No script of the project exports a table (a .typ file)",
       },
       {
         name: "Figure from a script",
         hint: "",
         choices: figures,
-        unable: figures.length > 0 ? null : "No script of the project exports a figure (a picture)",
+        unable: inEquation
+          ? IN_EQUATION
+          : figures.length > 0
+            ? null
+            : "No script of the project exports a figure (a picture)",
       },
-      { name: "Equation", hint: "$  $", run: () => put(equation()) },
+      {
+        name: "Equation",
+        hint: mac ? "⌃=" : "Alt =",
+        keys: mac ? "Control+=" : "Alt+=",
+        run: writeEquation,
+        tryIt: () => tryChange(equationHere),
+        unable: inEquation ? "The cursor is in an equation already" : null,
+        rule: true,
+      },
+      {
+        name: numbers ? "Number this equation" : "Numbered equation",
+        hint: `<${nextLabel(writingText)}>`,
+        run: number,
+        tryIt: () => tryChange(numberedHere),
+        unable: unableOf(inside),
+        ...(numbers ? { command: "Paper: number this equation" } : {}),
+      },
+      {
+        name: "Symbol",
+        hint: "",
+        run: () => {
+          palette.open = true;
+          editor?.focus();
+        },
+        command: "Paper: open the symbols",
+      },
       {
         name: "Footnote",
         hint: "#footnote[]",
         run: () => put(footnote()),
         tryIt: () => tryPiece(footnote()),
+        rule: true,
       },
       {
         name: "Citation",
@@ -464,8 +682,9 @@
           hint: named(entry),
           run: () => put(reference(entry.key)),
         })),
-        unable:
-          references === null
+        unable: inEquation
+          ? "A citation is written in the text, not in an equation"
+          : references === null
             ? "The paper's settings name no file of references"
             : entries.length === 0
               ? `${fileName} has no entry yet`
@@ -473,9 +692,22 @@
       },
       {
         name: "Cross-reference",
-        hint: "to a table or figure",
-        choices: labels.map((label) => ({ name: label, run: () => put(reference(label)) })),
-        unable: labels.length > 0 ? null : "The paper has no label yet, as <tbl-main>",
+        hint: "to a table, a figure or an equation",
+        choices: crossed,
+        unable: inEquation
+          ? "A reference is written in the text, not in an equation"
+          : crossed.length > 0
+            ? null
+            : labels.length > 0
+              ? "Typst numbers no equation of this paper yet. Numbered equation writes the line that numbers them"
+              : "The paper has no label yet, as <tbl-main>",
+      },
+      {
+        name: "Typst and LaTeX",
+        hint: "",
+        run: () => (latexOpen = true),
+        command: "Paper: Typst and LaTeX",
+        rule: true,
       },
     ];
   });
@@ -628,9 +860,11 @@
           });
         }
         for (const item of insertItems) {
+          // An item that cannot be chosen where the cursor is has no line.
+          if ((item.unable ?? null) !== null) continue;
           if (item.run !== undefined) {
             lines.push({
-              name: `Paper: insert ${small(item.name)}`,
+              name: item.command ?? `Paper: insert ${small(item.name)}`,
               hint: item.hint,
               run: item.run,
             });
@@ -972,7 +1206,7 @@
     </section>
   {:else}
     <div class="sides" bind:this={sides}>
-      <section class="source" aria-label="The paper's source">
+      <section class="source" aria-label="The paper's source" onpointerdowncapture={pressedDown}>
         {#if buffer?.loaded && shownBuffer?.loaded && source !== null}
           <!-- The bar over the source (open decision #403, point 5): the two menus, Outline,
                and what #303 put there, Insert, Find and Show in page. -->
@@ -1031,6 +1265,27 @@
               >
             {/if}
           </div>
+          <!-- The equation's bar (open decision #437, point 2 of the revamp): a row of its
+               own while the cursor is in an equation, gone when the cursor leaves it. -->
+          <div class="over" bind:this={over}>
+            {#if inside !== null}
+              <EquationBar
+                number={numberOf(writingText, inside)}
+                label={inside.label}
+                unable={inside.label === null ? unableOf(inside) : null}
+                symbols={palette.open}
+                said={barSaid !== null && barSaid.at === insideAt ? barSaid.words : ""}
+                onwrite={writeNotation}
+                ontry={(one) => tryChange(notation(one))}
+                onuntry={untry}
+                onsymbols={() => (palette.open = !palette.open)}
+                onnumbered={numbered}
+                ontrynumbered={() => tryChange(numberedHere)}
+                onlatex={() => (latexOpen = true)}
+                onback={() => editor?.focus()}
+              />
+            {/if}
+          </div>
           {#key source}
             <Editor
               bind:this={editor}
@@ -1043,6 +1298,9 @@
               language={source === path ? "typst" : isYaml(source) ? "yaml" : "plain"}
               wrap={editing.wrap}
               findable
+              notation={source === path}
+              onselect={selected}
+              onequation={source === path ? writeEquation : undefined}
               onshow={source === path ? (line, column) => void showInPage(line, column) : undefined}
               onchange={(text) => workspace.edit(source, text)}
               onrun={() => void workspace.run()}
@@ -1051,6 +1309,11 @@
               reveal={workspace.reveal?.path === source ? workspace.reveal : null}
             />
           {/key}
+          <!-- The palette of symbols (point 5 of the revamp): docked under the text, and
+               open while one types. -->
+          {#if writing && palette.open}
+            <SymbolPalette onwrite={writeNotation} onback={() => editor?.focus()} />
+          {/if}
           {#if shownProblem !== null}
             {@const one = shownProblem}
             <!-- What Typst says, one thing at a time (open decision #403, point 7): where it
@@ -1094,6 +1357,14 @@
               {/if}
             </section>
           {/if}
+        {/if}
+        {#if latexOpen}
+          <TypstLatexWindow
+            onclose={() => {
+              latexOpen = false;
+              editor?.focus();
+            }}
+          />
         {/if}
       </section>
       {#if pageOpen}
@@ -1338,6 +1609,10 @@
     flex-direction: column;
     min-height: 0;
     min-width: 0;
+  }
+  /* The room of the equation's bar: none while the cursor is in the text. */
+  .over {
+    flex: none;
   }
   /* The bar over the source: as tall as the page's row of tools beside it. */
   .bar {

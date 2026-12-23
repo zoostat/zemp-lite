@@ -2,7 +2,8 @@
 // to WebAssembly and bound for JavaScript twice, as the engine's worker is: `pkg/web/` for the
 // browser (a module the paper's worker script imports) and `pkg/node/` for the tests under
 // Node; and the module packed tight beside the browser's (`.wasm.br`), for the host to send
-// as it is. The output is not committed.
+// as it is. From release 0.4.1, step 16b, the module just built then sets the pictures of the
+// notation (`pkg/math/`, `tools/math-pictures.mjs`). The output is not committed.
 //
 // Usage: node paper/build.mjs
 import { spawnSync } from "node:child_process";
@@ -10,6 +11,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { bindgenOf } from "../tools/bindgen-lib.mjs";
+import { PicturesError, written } from "../tools/math-pictures.mjs";
 import { packedBeside } from "../tools/pack-lib.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -53,3 +55,15 @@ const packed = packedBeside(
 console.log(
   `The Paper module is built: paper/pkg/web and paper/pkg/node. Packed tight it is ${packed.bytes} bytes of ${packed.of}.`,
 );
+// The pictures of the notation, set by the module as it is now built: every piece of the one
+// list, and the build stops where Typst says anything of one.
+try {
+  const pictures = written(path.join(here, ".."));
+  console.log(
+    `The pictures of the notation are made: ${pictures.count} of them, ${pictures.bytes} bytes, in paper/pkg/math.`,
+  );
+} catch (error) {
+  if (!(error instanceof PicturesError)) throw error;
+  console.error(`The pictures of the notation could not be made: ${error.message}.`);
+  process.exit(1);
+}

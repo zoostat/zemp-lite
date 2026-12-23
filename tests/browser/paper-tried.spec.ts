@@ -231,10 +231,9 @@ test.describe("in a paper of the Scratch project", () => {
     await page.keyboard.press("ArrowLeft");
     await expect(item(page, /^Table from a script/)).toBeFocused();
     await expect(areas(page)).toHaveCount(0);
-    // A footnote: its mark in the line, and its number at the foot of the page.
-    await page.keyboard.press("ArrowDown");
-    await page.keyboard.press("ArrowDown");
-    await page.keyboard.press("ArrowDown");
+    // A footnote: its mark in the line, and its number at the foot of the page. (Figure,
+    // Equation, Numbered equation and Symbol are passed on the way.)
+    for (let count = 0; count < 5; count += 1) await page.keyboard.press("ArrowDown");
     await expect(item(page, /^Footnote/)).toBeFocused();
     await expect(words(page)).toHaveText(TRIED);
     await expect(areas(page)).toHaveCount(2);
@@ -280,10 +279,14 @@ test.describe("in a paper of the Scratch project", () => {
     await expect(words(page)).toHaveText(TRIED);
     await expect(areas(page)).toHaveCount(2);
     expect(await asked("try")).toBe(1);
-    // An equation is not tried at this step: pointed at, it puts the pages back.
-    await pointAt(item(page, /^Equation/), mouseWorks);
+    // Symbol opens the symbols and writes nothing itself, so it is not tried: pointed at, it
+    // puts the pages back. (An equation is tried from release 0.4.1, step 16b.)
+    await pointAt(item(page, /^Symbol/), mouseWorks);
     await expect(words(page)).toHaveText("");
     await expect(areas(page)).toHaveCount(0);
+    await pointAt(item(page, /^Equation/), mouseWorks);
+    await expect(words(page)).toHaveText(TRIED);
+    await expect(areas(page)).toHaveCount(1);
     // A press outside the menu closes it: the pages and the pane are as they were.
     await pointAt(item(page, /^Heading/), mouseWorks);
     await expect(areas(page)).toHaveCount(1);

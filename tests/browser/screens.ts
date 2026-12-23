@@ -33,6 +33,20 @@ export async function paper(page: Page, press: Press): Promise<void> {
   await expect(page.getByTestId("paper-pages")).toHaveText("2 pages", { timeout: 60_000 });
 }
 
+/**
+ * The sample paper with an equation set apart written at its end and the cursor in it: the
+ * equation's bar stands under Paper's (release 0.4.1, step 16b).
+ */
+export async function equation(page: Page, press: Press): Promise<void> {
+  await paper(page, press);
+  await page.getByRole("textbox", { name: "The paper's source" }).focus();
+  await page.keyboard.press("ControlOrMeta+End");
+  await page.keyboard.insertText("\n\n$ y = a + b x $");
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("ArrowLeft");
+  await expect(page.getByTestId("equation-bar")).toBeVisible();
+}
+
 /** A script that fails, as the tests of the report have it: a file that is not there. */
 export const FAILING = readFileSync(
   new URL("../scripts/report/error.zeff", import.meta.url),
@@ -209,6 +223,27 @@ export const SCREENS: Record<string, (page: Page, press: Press) => Promise<void>
     const menu = page.getByRole("menu", { name: "Insert", exact: true });
     await press(menu.getByRole("menuitem", { name: /^Table from a script/ }));
     await expect(menu.getByRole("menu", { name: "Table from a script" })).toBeVisible();
+  },
+  "Paper, the equation's bar": equation,
+  "Paper, Matrix open in the equation's bar": async (page, press) => {
+    await equation(page, press);
+    await press(page.getByTestId("equation-bar").getByRole("button", { name: "Matrix" }));
+    await expect(page.getByTestId("matrix-menu")).toBeVisible();
+  },
+  "Paper, what a name finds in the equation's bar": async (page, press) => {
+    await equation(page, press);
+    await page.getByTestId("equation-bar").getByRole("combobox").fill("var");
+    await expect(page.getByTestId("equation-found")).toBeVisible();
+  },
+  "Paper, the symbols under the text": async (page, press) => {
+    await equation(page, press);
+    await press(page.getByTestId("equation-bar").getByRole("button", { name: "Symbols" }));
+    await expect(page.getByTestId("symbols")).toBeVisible();
+  },
+  "Paper, Typst and LaTeX": async (page, press) => {
+    await equation(page, press);
+    await press(page.getByTestId("equation-bar").getByRole("button", { name: "Typst and LaTeX" }));
+    await expect(page.getByRole("dialog", { name: "Typst and LaTeX" })).toBeVisible();
   },
   "Help, its first page": async (page, press) => {
     await scratch(page, press);

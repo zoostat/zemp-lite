@@ -3,12 +3,18 @@
 // page checks what it fetched against it) and its size packed at brotli's highest setting,
 // which is how the host sends it. The build puts these into the app, so that it can say the
 // size before it fetches; the routine holds their sum to the limit recorded for the module.
+// From release 0.4.1, step 16b, the pictures of the notation travel with them (one file,
+// `tools/math-pictures.mjs`), counted as they are: it is text, which the host packs as it
+// sends it, and it is counted here at brotli's highest setting as the app's own files are.
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { pack, unpacksTo, PACKED_QUALITY, PACKED_WINDOW } from "./pack-lib.mjs";
 
-/** The limit recorded with step 2 of release 0.3: the module and its fonts together, packed. */
+/**
+ * The limit recorded with step 2 of release 0.3: the module and its fonts together, packed;
+ * and from release 0.4.1, step 16b, the pictures of the notation with them.
+ */
 export const LIMIT_BYTES = 8_500_000;
 
 export class PaperError extends Error {}
@@ -41,11 +47,17 @@ export function packedOf(file, kept) {
   return { buffer, digest, packed };
 }
 
-/** The module and its fonts as they travel. Throws a `PaperError` where the module is not built. */
+/** The file of the pictures of the notation, which the module's build makes beside it. */
+export const picturesFile = (root) => path.join(root, "paper", "pkg", "math", "pictures.json");
+
+/**
+ * The module, its fonts and the pictures of the notation as they travel. Throws a
+ * `PaperError` where the module is not built.
+ */
 export function paperFacts(root) {
   const kept = path.join(root, "node_modules", ".cache", "zemp-lite");
   const wasm = path.join(root, "paper", "pkg", "web", "zemp_paper_bg.wasm");
-  if (!fs.existsSync(wasm)) {
+  if (!fs.existsSync(wasm) || !fs.existsSync(picturesFile(root))) {
     throw new PaperError("the Paper module is not built: run `npm run build:paper` first");
   }
   const one = (file) => {
@@ -59,9 +71,11 @@ export function paperFacts(root) {
   };
   const module = one(wasm);
   const fonts = fontFiles(root).map(one);
+  const pictures = one(picturesFile(root));
   return {
     module,
     fonts,
-    travels: module.travels + fonts.reduce((sum, font) => sum + font.travels, 0),
+    pictures,
+    travels: module.travels + fonts.reduce((sum, font) => sum + font.travels, 0) + pictures.travels,
   };
 }

@@ -120,11 +120,19 @@ function match(pattern: RegExp, line: string, at: number): string | null {
 const letter = (character: string | undefined) =>
   character !== undefined && /[\p{L}\p{N}]/u.test(character);
 
+/** A `$` that opens a formula or closes one: where it is in its line. */
+export interface Dollar {
+  at: number;
+  opens: boolean;
+}
+
 /**
  * The tokens of one line, read from the state the line begins in; the state is changed to
- * the one the next line begins in.
+ * the one the next line begins in. Where `dollars` is given, each `$` of the line that opens
+ * a formula or closes one is added to it (release 0.4.1, step 16b): the equation the cursor
+ * is in is found from them (`paper/math/equations.ts`).
  */
-export function tokens(line: string, state: State): Token[] {
+export function tokens(line: string, state: State, dollars?: Dollar[]): Token[] {
   const found: Token[] = [];
   let at = 0;
   const give = (to: number, kind: Kind) => {
@@ -221,6 +229,7 @@ export function tokens(line: string, state: State): Token[] {
     if (character === "`") return raw();
     if (character === "$") {
       state.frames.push("math");
+      dollars?.push({ at, opens: true });
       return give(at + 1, "math");
     }
     if (character === "(") {
@@ -241,8 +250,8 @@ export function tokens(line: string, state: State): Token[] {
       while (top() === "line") state.frames.pop();
       if (top() === wanted) state.frames.pop();
       give(at + 1, "operator");
-      // Back in markup, the call may go on with content in square brackets.
-      callOpen = !inCode() && top() !== "math";
+      // Back in markup or in a formula, the call may go on with content in square brackets.
+      callOpen = !inCode();
       return;
     }
     if (character === ";") {
@@ -317,8 +326,21 @@ export function tokens(line: string, state: State): Token[] {
   /** One token of a formula. */
   const math = (): void => {
     const character = line[at] as string;
+    if (callOpen) {
+      // The brackets of a call written in a formula hold code, as they do in markup.
+      callOpen = false;
+      if (character === "(") {
+        state.frames.push("paren");
+        return give(at + 1, "operator");
+      }
+      if (character === "[") {
+        state.frames.push("content");
+        return give(at + 1, "operator");
+      }
+    }
     if (character === "$") {
       state.frames.pop();
+      dollars?.push({ at, opens: false });
       return give(at + 1, "math");
     }
     if (commentAt()) return;
@@ -367,12 +389,13 @@ export function tokens(line: string, state: State): Token[] {
     if (character === "]" && top() === "content") {
       state.frames.pop();
       give(at + 1, "operator");
-      callOpen = !inCode() && top() !== "math";
+      callOpen = !inCode();
       return;
     }
     if (character === "#") return hash();
     if (character === "$") {
       state.frames.push("math");
+      dollars?.push({ at, opens: true });
       return give(at + 1, "math");
     }
     if (character === "`") return raw();

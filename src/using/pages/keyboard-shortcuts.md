@@ -48,6 +48,9 @@ A bracket or a quote typed in the script, or in the console line, is closed afte
 - <kbd>⌘J</kbd>: show where the cursor's text is set on the page, marked for a moment. On the page, go back to the source, the cursor where it was.
 - <kbd>⌘F</kbd>: find in the source, and replace.
 - <kbd>⌘.</kbd>: with the cursor on a line where a citation's key or a label is not there, write the nearest name there is in its place, as the button under the line does.
+- <kbd>⌃=</kbd>: write an equation where the cursor is. In a sentence it is `$x$`, with the x chosen to type over. On an empty line it is set apart, on lines of its own. Round words that are chosen it puts the two $ signs. On Windows and Linux the key is <kbd>Alt =</kbd>, since Ctrl with the equals sign is there the browser's own key for drawing the page larger.
+
+Inside an equation, two letters, or a backslash and a letter, open a list of the notation they may begin. <kbd>↑</kbd> and <kbd>↓</kbd> choose, <kbd>Tab</kbd> or <kbd>↵</kbd> writes the one marked, and <kbd>Esc</kbd> closes the list. Any other key goes on typing.
 
 ## In the console line
 

@@ -17,17 +17,31 @@ export const KEEPER = "sw.js";
 const NOT_THE_APP = new Set(["_headers", "_routes.json", "_worker.js", KEEPER]);
 
 /** The kinds of file a release may hold: the keeper answers each as its type (`TYPES` there). */
-export const KINDS = ["html", "js", "css", "wasm", "woff2", "otf", "ttf", "webp", "png", "svg"];
+export const KINDS = [
+  "html",
+  "js",
+  "css",
+  "wasm",
+  "woff2",
+  "otf",
+  "ttf",
+  "webp",
+  "png",
+  "svg",
+  "json",
+];
 
 /**
  * What is not fetched when a release is first kept, for its size: the Paper module and the
- * fonts a paper is set in, and the word lists of Spelling (release 0.4, step 23). Each is
+ * fonts a paper is set in, the word lists of Spelling (release 0.4, step 23), and the
+ * pictures of the notation, which travel with the module (release 0.4.1, step 16b). Each is
  * kept, checked as the others are, when a paper asks for it.
  */
 const LATER = [
   /^\/assets\/zemp_paper_bg-[^/]+\.wasm$/,
   /^\/assets\/paper-[^/]+\.(otf|ttf)$/,
   /^\/assets\/paper-words-[^/]+\.js$/,
+  /^\/assets\/paper-math-[^/]+\.json$/,
 ];
 
 /** Where the app's page says its release: the build puts the id between the quotes. */

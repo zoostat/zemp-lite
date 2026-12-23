@@ -1,12 +1,16 @@
 // The Paper module in the browser: its files as the build carries them, fetched the first
 // time a paper is opened, and its worker, a module worker running `paper/js/worker.js`, which
 // loads the WebAssembly build of Typst (`npm run build:paper`). Nothing of this file is
-// fetched by the app's start: it is a part of the app that is asked for when Paper is.
+// fetched by the app's start: it is a part of the app that is asked for when Paper is. From
+// release 0.4.1, step 16b, the pictures of the notation are one of the files: the module's
+// build made them, and they are fetched, checked and kept as the fonts are.
 import type { WorkerLike } from "../engine/engine";
 import workerUrl from "../../paper/js/worker.js?worker&url";
+import picturesUrl from "../../paper/pkg/math/pictures.json?url";
 import moduleUrl from "../../paper/pkg/web/zemp_paper_bg.wasm?url";
 import { askingOfApp } from "../app/offline.svelte";
 import { fetchAll, type Carried, type Progress } from "./fetching";
+import { pictures } from "./math/pictures.svelte";
 import { PaperModule } from "./module";
 
 /** The fonts a paper is set in, each by its file's name with its address in the build. */
@@ -18,14 +22,16 @@ const fontUrls = import.meta.glob<string>("../../paper/fonts/*.{otf,ttf}", {
 
 const facts = __PAPER_FACTS__;
 const said = (name: string) =>
-  [facts?.module, ...(facts?.fonts ?? [])].find((one) => one?.name === name) ?? null;
+  [facts?.module, ...(facts?.fonts ?? []), facts?.pictures].find((one) => one?.name === name) ??
+  null;
 
-/** The module's WebAssembly, then each font, in the order of their names. */
+/** The module's WebAssembly, then each font in the order of their names, then the pictures. */
 export const FILES: Carried[] = [
   { name: "zemp_paper_bg.wasm", url: moduleUrl },
   ...Object.entries(fontUrls)
     .map(([path, url]) => ({ name: path.slice(path.lastIndexOf("/") + 1), url }))
     .sort((a, b) => (a.name < b.name ? -1 : 1)),
+  { name: "pictures.json", url: picturesUrl },
 ].map(({ name, url }) => ({
   name,
   url,
@@ -73,7 +79,10 @@ export async function fetchAhead(tell?: (progress: Progress) => void): Promise<v
  * file by then, so the worker's own asking for it is answered from what the browser keeps.
  */
 export async function loadPaper(tell?: (progress: Progress) => void): Promise<PaperModule> {
-  const [, ...fonts] = await fetchAll(FILES, (url) => fetch(url), tell, undefined, askingOfApp());
+  const fetched = await fetchAll(FILES, (url) => fetch(url), tell, undefined, askingOfApp());
+  const fonts = fetched.slice(1, -1);
+  // The pictures of the notation are the last file: read here, and the window's from now on.
+  pictures.take(new TextDecoder().decode(fetched[fetched.length - 1]));
   const module = new PaperModule(() => {
     // Each worker is asked for under an address of its own, as the engine's is
     // (`engine/browser.ts`): a kept copy answered "not modified" may come without the page's

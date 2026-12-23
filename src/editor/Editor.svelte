@@ -41,14 +41,20 @@
   import { saidAtLines, showSaid, useNearestAt, type SaidAt } from "./said";
   import { openSearchPanel } from "@codemirror/search";
   import type { Piece } from "../paper/bar";
+  import type { Change } from "../paper/math/write";
+  import { notationOf } from "./notation";
   import {
+    changeOf,
     finding,
     markMisspelt,
     showKey,
     spellingMarks,
+    triedChange,
     triedPiece,
+    writeChange,
     writePiece,
     writtenShade,
+    type Makes,
     type Misspelt,
     type TriedText,
   } from "./paper";
@@ -86,6 +92,9 @@
     readOnly = false,
     findable = false,
     onshow,
+    notation = false,
+    onselect,
+    onequation,
   }: {
     /** The text of the file. A change made elsewhere is taken into the editor. */
     text: string;
@@ -176,6 +185,15 @@
     findable?: boolean;
     /** ⌘J: show where this line and column (from 1) are set on the page (a paper's source). */
     onshow?: (line: number, column: number) => void;
+    /**
+     * Whether notation is suggested as one types in an equation (a paper's writing, release
+     * 0.4.1, step 16b): a list under the cursor of what the letters typed may begin.
+     */
+    notation?: boolean;
+    /** What is chosen changed: from where to where in the text (the cursor, where the two are one). */
+    onselect?: (from: number, to: number) => void;
+    /** ⌃= (Alt = off a Mac): an equation is asked for where the cursor is. */
+    onequation?: () => void;
   } = $props();
 
   /** Open the search panel, with replace (the bar's **Find**). */
@@ -198,6 +216,27 @@
   }
 
   /**
+   * Make a change worked out from the text as it stands and from what is chosen in it (a
+   * piece of notation, an equation, its number; `paper/math/write.ts`): one edit, which ⌘Z
+   * takes back. The change made and the text it left; `null` where there was none to make.
+   */
+  export function change(makes: Makes): { change: Change; text: string } | null {
+    if (view === null) return null;
+    const made = changeOf(view.state, makes);
+    if (made === null) return null;
+    writeChange(view, made);
+    return { change: made, text: view.state.doc.toString() };
+  }
+
+  /**
+   * The text as it would be with such a change made, and where the change stands in it, for a
+   * change tried on the page. Nothing is written. `null` where there is none to make.
+   */
+  export function triedOf(makes: Makes): TriedText | null {
+    return view === null ? null : triedChange(view.state, makes);
+  }
+
+  /**
    * Mark the misspelt words of a paper's text (**Spelling**): each from where to where in
    * `text`, which is the text they were found in. Where the editor's text is no longer that
    * one, nothing is marked: the words are found again for the text as it stands.
@@ -217,6 +256,27 @@
   }
 
   /** Give the editor the focus, its cursor where it was. */
+  /**
+   * The editor's top edge has moved: a bar over it, now `by` pixels high, came, went or
+   * went on to another line, `moved` pixels of it just now. The text keeps its place on the
+   * screen, so that a click, a double click and a drag land where they were aimed: the
+   * editor scrolls by as much, a short text being given the room to. Where the bar would
+   * then stand over the line of the cursor, that line is brought back under it.
+   */
+  export function pushed(by: number, moved: number): void {
+    if (view === null) return;
+    host.style.setProperty("--pushed", `${by}px`);
+    const scroller = view.scrollDOM;
+    scroller.scrollTop += moved;
+    if (moved > 0) {
+      const head = view.state.selection.main.head;
+      const line = view.documentTop + view.lineBlockAt(head).top;
+      const edge = scroller.getBoundingClientRect().top;
+      if (line < edge && line >= edge - moved) scroller.scrollTop -= Math.ceil(edge - line) + 2;
+    }
+    view.requestMeasure();
+  }
+
   export function focus(): void {
     view?.focus();
   }
@@ -329,7 +389,14 @@
     },
     // The space above and below only: the right padding is the margin's (`margin.ts`), which a
     // shorthand here would set to nothing, leaving the notes outside the sheet.
-    ".cm-content": { caretColor: "var(--ink)", paddingTop: "10px", paddingBottom: "24px" },
+    // (The least height is the editor's own and what a bar over it has taken, `pushed`: a
+    // short text can then be scrolled by as much, and keeps its place when the bar comes.)
+    ".cm-content": {
+      caretColor: "var(--ink)",
+      minHeight: "calc(100% + var(--pushed, 0px))",
+      paddingTop: "10px",
+      paddingBottom: "24px",
+    },
     ".cm-line": { padding: "0 18px 0 16px" },
     ".cm-gutters": {
       backgroundColor: "var(--window)",
@@ -450,6 +517,50 @@
       padding: "10px 13px 11px",
       width: "360px",
     },
+    // The list of notation, in an equation of a paper (release 0.4.1, step 16b; open
+    // decision #437): wider than a script's, each row the piece as Typst sets it, its name
+    // in the words of the interface, the Typst it writes and its LaTeX.
+    ".cm-tooltip.cm-tooltip-autocomplete.cm-zemp-notation > ul": {
+      fontFamily: '"Atkinson Hyperlegible Next", system-ui, sans-serif',
+      fontSize: "13.5px",
+      maxHeight: "214px",
+      maxWidth: "min(580px, 92vw)",
+      minWidth: "min(580px, 92vw)",
+    },
+    ".cm-tooltip.cm-tooltip-autocomplete.cm-zemp-notation > ul > li": {
+      display: "grid",
+      gap: "10px",
+      gridTemplateColumns: "64px minmax(0, 168px) minmax(0, 140px) minmax(0, 1fr)",
+      height: "30px",
+      justifyContent: "start",
+      lineHeight: "30px",
+    },
+    ".cm-zemp-notation .cm-zemp-set": {
+      alignItems: "center",
+      display: "flex",
+      height: "100%",
+      justifyContent: "center",
+    },
+    // A piece as Typst sets it: the picture is the shape the colour of the words shows through.
+    ".cm-zemp-shape": {
+      "-webkit-mask": "var(--shape) center / 100% 100% no-repeat",
+      backgroundColor: "currentColor",
+      display: "block",
+      flex: "none",
+      mask: "var(--shape) center / 100% 100% no-repeat",
+    },
+    ".cm-zemp-notation code": {
+      fontFamily: '"JetBrains Mono", ui-monospace, Menlo, monospace',
+      fontSize: "12.5px",
+      // What is to be typed is shown key by key: the face joins no two signs into one.
+      fontVariantLigatures: "none",
+      overflow: "hidden",
+      textOverflow: "ellipsis",
+      whiteSpace: "nowrap",
+    },
+    ".cm-zemp-notation .cm-zemp-writes": { color: "var(--ink-2)" },
+    ".cm-zemp-notation .cm-zemp-latex": { color: "var(--ink-3)" },
+    ".cm-zemp-notation li[aria-selected] .cm-zemp-latex": { color: "var(--ink-2)" },
     ".cm-completionInfo.cm-completionInfo-right": { marginLeft: "6px" },
     ".cm-completionInfo.cm-completionInfo-left": { marginRight: "6px" },
     ".cm-zemp-told": {
@@ -719,27 +830,30 @@
           findable ? [finding(), writtenShade(), spellingMarks()] : [],
           onshow === undefined ? [] : showKey(onshow),
           look,
-          // Completion: the engine's names for the place, in the list's own order.
-          completionOf(() =>
-            oncomplete === undefined
-              ? undefined
-              : {
-                  at: oncomplete,
-                  ...(onlater === undefined ? {} : { later: onlater }),
-                  // What the note beside the statement that binds a frame says of it, after a
-                  // run: its type, its rows and its variables.
-                  note: (name) => {
-                    const all = notes?.notes ?? [];
-                    for (let at = all.length - 1; at >= 0; at -= 1) {
-                      const one = all[at];
-                      if (one?.main === name && one.place === "data") return one.sub;
-                    }
-                    return null;
-                  },
-                  closing: () => closing.on,
-                  onKey: () => editing.onKey,
-                },
-          ),
+          // Completion: the engine's names for the place, in the list's own order. In a
+          // paper's writing the list is of notation, inside an equation (`notation.ts`).
+          notation
+            ? notationOf()
+            : completionOf(() =>
+                oncomplete === undefined
+                  ? undefined
+                  : {
+                      at: oncomplete,
+                      ...(onlater === undefined ? {} : { later: onlater }),
+                      // What the note beside the statement that binds a frame says of it, after a
+                      // run: its type, its rows and its variables.
+                      note: (name) => {
+                        const all = notes?.notes ?? [];
+                        for (let at = all.length - 1; at >= 0; at -= 1) {
+                          const one = all[at];
+                          if (one?.main === name && one.place === "data") return one.sub;
+                        }
+                        return null;
+                      },
+                      closing: () => closing.on,
+                      onKey: () => editing.onKey,
+                    },
+              ),
           usageOfCalls(async (line, character) =>
             onusage === undefined ? null : onusage(line, character),
           ),
@@ -840,6 +954,20 @@
               },
             },
             { key: "Shift-Mod-Enter", run },
+            // An equation where the cursor is: ⌃= on a Mac, where ⌥= types a sign, and Alt =
+            // elsewhere, where Ctrl = is the browser's own key to draw the page larger.
+            ...(onequation === undefined
+              ? []
+              : [
+                  {
+                    key: "Alt-=",
+                    mac: "Ctrl-=",
+                    run: () => {
+                      onequation();
+                      return true;
+                    },
+                  },
+                ]),
             ...defaultKeymap,
             ...historyKeymap,
             indentWithTab,
@@ -854,14 +982,17 @@
           EditorView.updateListener.of((update) => {
             if (update.docChanged) onchange(update.state.doc.toString());
             if (update.selectionSet || update.docChanged) {
-              const head = update.state.selection.main.head;
-              const line = update.state.doc.lineAt(head);
+              const { main } = update.state.selection;
+              const line = update.state.doc.lineAt(main.head);
               oncursor?.(line.number);
+              onselect?.(main.from, main.to);
             }
           }),
         ],
       }),
     });
+    // The cursor begins at the top of the text.
+    onselect?.(0, 0);
     return () => {
       view?.destroy();
       view = null;

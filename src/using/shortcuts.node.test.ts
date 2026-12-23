@@ -126,6 +126,14 @@ const HELD: Record<string, [string, string]> = {
     "Show in page (⌘J) marks where the cursor's text is set on the page, and ⌘J on the page goes back",
   ],
   "⌘F": ["paper-bar", "Find searches the source and replaces in it, from the bar or by ⌘F"],
+  "⌃=": [
+    "paper-math",
+    "⌃= writes an equation in the sentence, set apart on an empty line, and round the words chosen",
+  ],
+  "Alt =": [
+    "paper-math",
+    "⌃= writes an equation in the sentence, set apart on an empty line, and round the words chosen",
+  ],
   "⌘.": [
     "paper-references",
     "a key that is not in the references is marked at its place as one types, and mended by its nearest match in one press; the press is undone as typing is",
@@ -155,6 +163,7 @@ function written(key: string): string {
   const last = parts.pop() ?? "";
   const marks = [
     parts.includes("Mod") ? "⌘" : "",
+    parts.includes("Ctrl") ? "⌃" : "",
     parts.includes("Alt") ? "⌥" : "",
     parts.includes("Shift") ? "⇧" : "",
   ].join("");
@@ -174,12 +183,14 @@ describe("the page of keyboard shortcuts", () => {
   });
 
   it("has every key the script's editor is given", () => {
-    const given = [...text("src/editor/Editor.svelte").matchAll(/key: "([^"]+)"/g)].map(
-      (found) => found[1] ?? "",
-    );
+    // A key that is another on a Mac is listed as the Mac's, in whose signs the page is written.
+    const given = [
+      ...text("src/editor/Editor.svelte").matchAll(/key: "([^"]+)"(?:,\s*mac: "([^"]+)")?/g),
+    ].map((found) => found[2] ?? found[1] ?? "");
     // (Escape is every editor's key for taking a card away, and is on the page as Esc.)
     expect(given.filter((key) => key !== "Escape").sort()).toEqual([
       "Alt-Enter",
+      "Ctrl-=",
       "F1",
       "Mod-Enter",
       "Shift-F1",
@@ -192,5 +203,6 @@ describe("the page of keyboard shortcuts", () => {
     expect(written("Shift-F1")).toBe("⇧F1");
     expect(written("Shift-Mod-Enter")).toBe("⌘⇧↵");
     expect(written("Alt-Enter")).toBe("⌥↵");
+    expect(written("Ctrl-=")).toBe("⌃=");
   });
 });
