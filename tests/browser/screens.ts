@@ -111,6 +111,29 @@ export const SCREENS: Record<string, (page: Page, press: Press) => Promise<void>
     await press(page.getByRole("checkbox", { name: "Tick Scratch", exact: true }));
     await expect(page.getByRole("button", { name: /^Save / })).toBeVisible();
   },
+  // The example projects (release 0.4.1, step 19): the page of all seven as it opens; and
+  // with one study downloaded, a fresh copy of it made and the network gone, so that its row
+  // offers Open and Fresh copy, the others say why they cannot be downloaded, and the list
+  // says what it last did.
+  "the page of example projects": async (page) => {
+    await page.goto("/#/examples");
+    await expect(
+      page
+        .getByRole("region", { name: "Example projects" })
+        .getByRole("button", { name: /^Download / }),
+    ).toHaveCount(7);
+  },
+  "the page of example projects, a study downloaded and no network": async (page, press) => {
+    await page.goto("/#/examples");
+    const list = page.getByRole("region", { name: "Example projects" });
+    await press(list.getByRole("button", { name: "Download The O-rings of the Challenger" }));
+    const copy = list.getByRole("button", { name: "Fresh copy of The O-rings of the Challenger" });
+    await expect(copy).toBeVisible({ timeout: 30_000 });
+    await press(copy);
+    await expect(list.getByTestId("examples-said")).toHaveText(/^A fresh copy of /);
+    await page.context().setOffline(true);
+    await expect(list.getByTestId("why-not")).toHaveCount(6);
+  },
   "Script, not run yet": scratch,
   "Script after a run": ran,
   // (Until 0.4.1 the files were a pane of Script; they are a window and a list of Projects ▾.)

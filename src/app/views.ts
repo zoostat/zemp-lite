@@ -205,6 +205,21 @@ export const fileTab = (path: string) => `file:${path}`;
 /** The path of a file's tab, or `null` for a tab that is not a file's. */
 export const tabPath = (tab: string) => (tab.startsWith("file:") ? tab.slice(5) : null);
 
+/**
+ * The script a project opens on where no file is open in it and it holds no
+ * `scripts/main.zeff` (release 0.4.1, step 19): the first of its scripts, in the order the
+ * list of its files has them, those of `scripts/` before any other. A study of the example
+ * projects is such a project: its scripts are numbered, and none is called `main`. `null`
+ * where the project has no script. The interface's own files and the engine's are no scripts
+ * of the project.
+ */
+export function firstScript(paths: readonly string[]): string | null {
+  const scripts = paths
+    .filter((path) => path.endsWith(".zeff") && !/^\.(zemp|zeff)\//.test(path))
+    .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+  return scripts.find((path) => path.startsWith("scripts/")) ?? scripts[0] ?? null;
+}
+
 /** A project opened for the first time: its main script in a tab. */
 export function usual(): ViewState {
   return {

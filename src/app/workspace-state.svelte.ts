@@ -159,6 +159,7 @@ import {
   SETTINGS,
   PLOTS,
   fileTab,
+  firstScript,
   leftWidth,
   pageShare,
   rightWidth,
@@ -968,6 +969,14 @@ export class Workspace {
     for (const tab of views.tabs) {
       const path = tabPath(tab);
       if (path === null || (await this.project.read(path)) !== null) tabs.push(tab);
+    }
+    // A project with no file left to open, as one with no `scripts/main.zeff` when it is
+    // opened for the first time, opens on the first of its scripts (release 0.4.1, step 19;
+    // `firstScript`): a study of the example projects is such a project.
+    if (!tabs.some((tab) => tabPath(tab) !== null)) {
+      this.tree = await this.project.tree();
+      const first = firstScript(this.#under(""));
+      if (first !== null) tabs.unshift(fileTab(first));
     }
     views.tabs = tabs;
     views.active =
@@ -4532,8 +4541,12 @@ export class Workspace {
     const shown = this.views.active === null ? null : tab(this.views.active);
     this.views.tabs = this.views.tabs.flatMap((one) => tab(one) ?? []);
     // A file that is gone leaves the script's place to the main script, or the first one open.
+    // In a project that has no main script, as a study of the example projects has none, it
+    // leaves the place to the first of the scripts that are left (release 0.4.1, step 19).
     if (!this.views.tabs.some((one) => tabPath(one)?.endsWith(".zeff"))) {
-      this.views.tabs = [fileTab(MAIN), ...this.views.tabs];
+      const left = this.#under("").flatMap((path) => (hit(path) ? (at(path) ?? []) : path));
+      const next = left.includes(MAIN) ? MAIN : (firstScript(left) ?? MAIN);
+      this.views.tabs = [fileTab(next), ...this.views.tabs];
     }
     this.views.active =
       shown ??

@@ -15,14 +15,18 @@
   // **Export all projects**; and the projects of this browser as a table, the one opened last
   // first, each with its scripts, how its last run went, its size, when it was opened and
   // exported, and **Open**, **Export** and ⋯ at its end. A field over the table keeps the
-  // rows whose name or script holds what is typed. Under it three cards lead to a first
-  // analysis and into Help. No watermark stands behind (it went at release 0.4.1, step 4). On a shared computer (release
+  // rows whose name or script holds what is typed. Under the table stand the example projects
+  // (release 0.4.1, step 19; open decision #433, as amended): five of the studies, drawn at
+  // random when the page is loaded, each downloaded, opened or copied afresh from its row, and
+  // **More**, which opens the page **Example projects**. That page is this screen with all
+  // the studies in the place of the reader's projects, and **‹ All projects** to come back.
+  // Under the examples three cards lead to a first analysis and into Help. No watermark stands behind (it went at release 0.4.1, step 4). On a shared computer (release
   // 0.4, step 17; open decision #304) a second note under the first says that projects
   // belong to the browser, not to a person, with **Finish on a shared computer**: a band
   // above the table, a box on each row, and three steps, to save the projects ticked, then
   // remove them, then a closing line. A private window's second note says it is the safest
   // way.
-  import { tick } from "svelte";
+  import { tick, untrack } from "svelte";
   import { limitsFor, projectOf } from "../project/from-zip";
   import type { Keeping } from "../project/keeping";
   import { ZipError, readZip } from "../project/zip";
@@ -46,9 +50,17 @@
   import { withoutTheApp } from "./offline";
   import { mayRemove, namesOf, projectsWord, toRemove, unsaved, type Pass } from "./finish";
   import { usualSettings } from "./finish.svelte";
+  import Examples from "./Examples.svelte";
+  import { STUDIES } from "../studies/list";
+  import type { Mine } from "../studies/mine";
+  import { FIVE } from "../studies/shown";
+  import type { Studies } from "../studies/studies";
 
   let {
     projects,
+    studies,
+    mine,
+    examples = false,
     lasting,
     keeping,
     naming: asked = false,
@@ -58,6 +70,12 @@
     finishing: finishAsked = false,
   }: {
     projects: Projects;
+    /** The studies of the example projects, as this browser keeps them. */
+    studies: Studies;
+    /** Which project is the reader's own of each study. */
+    mine: Mine;
+    /** Whether the screen shows the page **Example projects** in the place of the projects. */
+    examples?: boolean;
     /** Whether the screen opens asking for a new project's name. */
     naming?: boolean;
     /** Whether the browser keeps the projects after the tab is closed. */
@@ -91,8 +109,42 @@
       read = true;
     }
     void measured();
+    // A project that is gone leaves no note of having been an example's (see `Mine`).
+    void mine.tidy().catch(() => {});
   }
   void refresh();
+
+  // The page Example projects and the way back (#433, amended, point 2). Each is an address of
+  // its own, so the browser's Back comes back too. The column begins at its top each time,
+  // and the button that leads back to where the reader was has the keyboard: **More** on the
+  // way back, which brings the examples into view again. Where the reader came back to finish
+  // on a shared computer, the band of finishing has it.
+  let column = $state<HTMLElement | null>(null);
+  let back = $state<HTMLButtonElement | null>(null);
+  let more = $state<HTMLButtonElement | null>(null);
+  let wasExamples: boolean | null = null;
+  $effect(() => {
+    const now = examples;
+    if (wasExamples !== null && wasExamples !== now) {
+      if (column !== null) column.scrollTop = 0;
+      void tick().then(() => {
+        if (now) back?.focus();
+        else if (untrack(() => finishing)) document.getElementById("finish-heading")?.focus();
+        else more?.focus();
+      });
+    }
+    wasExamples = now;
+  });
+  /** How many studies there are, as a sentence begins with it. */
+  const HOW_MANY =
+    ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"][
+      STUDIES.length
+    ] ?? String(STUDIES.length);
+  /** A study became a project here: the browser is asked to keep it, and the list is read again. */
+  function studyMade(): void {
+    onmade();
+    void refresh();
+  }
 
   // The space the browser says the site uses: asked of the browser, and left out of the note
   // where it gives no number.
@@ -338,7 +390,10 @@
 
   function startFinishing(): void {
     finishing = true;
-    toBand();
+    // The band stands over the reader's projects: from the page of examples, the screen goes
+    // back to them, and the band has the keyboard once it is there.
+    if (examples) window.location.hash = "";
+    else toBand();
   }
 
   function stopFinishing(): void {
@@ -693,162 +748,201 @@
       {/if}
     </section>
 
-    <section class="main" aria-label="Your projects">
-      <div class="head">
-        <div>
-          <h2>Your projects</h2>
-          <p class="sub" data-testid="project-count">
-            {#if !read}
-              &nbsp;
-            {:else if first}
-              None yet. Start with the Scratch project: press its row to open it.
-            {:else if recent.length === 1}
-              1 project. Press its row to open it.
-            {:else}
-              {recent.length} projects, the last opened first. Press a row to open it.
-            {/if}
+    <div class="main" bind:this={column}>
+      {#if examples}
+        <p class="back">
+          <button bind:this={back} data-kind="tool" onclick={() => (window.location.hash = "")}
+            >‹ All projects</button
+          >
+        </p>
+        <section class="examples all" aria-labelledby="examples-heading">
+          <h2 id="examples-heading">Example projects</h2>
+          <p class="sub about">
+            {HOW_MANY} complete studies: the data, the scripts, the figures and tables they write, and
+            a paper that tells the history of the question and what was found. None is in this browser
+            until you download it. From then on it works without a network, and it is yours to change.
           </p>
-        </div>
-        <input
-          class="find"
-          data-kind="field"
-          type="search"
-          bind:value={finding}
-          aria-label="Find a project"
-          placeholder="Find a project"
-          autocomplete="off"
-          spellcheck="false"
-        />
-      </div>
-      {#if finishing}
-        {@render band()}
-      {/if}
-      <table class="projects" class:finishing>
-        <thead>
-          <tr>
-            {#if finishing}<th scope="col" class="tick"><span class="hid">Ticked</span></th>{/if}
-            <th scope="col">Project</th>
-            <th scope="col" class="scripts">Scripts</th>
-            <th scope="col">Last run</th>
-            <th scope="col" class="num">Size</th>
-            <th scope="col">Opened</th>
-            <th scope="col">Exported</th>
-            <th scope="col"><span class="hid">What can be done</span></th>
-          </tr>
-        </thead>
-        <tbody>
-          {#if !read}
-            <!-- The list is being read: nothing yet. -->
-          {:else if first}
-            <tr class="project" data-testid="first-visit" onclick={() => void scratch()}>
-              {#if finishing}<td class="tick"></td>{/if}
-              <th scope="row">
-                <button class="name" data-kind="row" onclick={() => void scratch()}>
-                  <b>Scratch</b>
-                  <small>Two worked examples, ready to run</small>
-                </button>
-              </th>
-              <td class="scripts"></td>
-              <td><span class="chip none">not run</span></td>
-              <td class="num"></td>
-              <td>{when(null, now)}</td>
-              <td><span class="chip none">never</span></td>
-              <td class="acts">
-                <button data-kind="tool" onclick={() => void scratch()}
-                  >Open <span class="hid">Scratch</span></button
-                >
-              </td>
-            </tr>
-          {:else}
-            {#each rows as project (project.folder)}
-              {@const ran = lastRun(project.ran)}
-              <!-- The keyboard opens a project by its name or by Open; the row answers the pointer. -->
-              <tr
-                class="project"
-                class:sel={finishing && ticked.includes(project.folder)}
-                onclick={(event) => rowPressed(event, project.folder)}
-              >
-                {#if finishing}
-                  <td class="tick">
-                    <input
-                      type="checkbox"
-                      aria-label="Tick {project.name}"
-                      checked={ticked.includes(project.folder)}
-                      disabled={working}
-                      title={working ? "The projects ticked are being saved or removed" : undefined}
-                      onchange={(event) => tickOne(project.folder, event.currentTarget.checked)}
-                    />
-                  </td>
+          <Examples list={STUDIES} {studies} {mine} {lasting} {onopen} onmade={studyMade} />
+        </section>
+      {:else}
+        <section aria-label="Your projects">
+          <div class="head">
+            <div>
+              <h2>Your projects</h2>
+              <p class="sub" data-testid="project-count">
+                {#if !read}
+                  &nbsp;
+                {:else if first}
+                  None yet. Start with the Scratch project: press its row to open it.
+                {:else if recent.length === 1}
+                  1 project. Press its row to open it.
+                {:else}
+                  {recent.length} projects, the last opened first. Press a row to open it.
                 {/if}
-                <th scope="row">
-                  <button class="name" data-kind="row" onclick={() => onopen(project.folder)}>
-                    <b>{project.name}</b>
-                    <small>{scriptsLine(project.scripts)}</small>
-                  </button>
-                </th>
-                <td class="scripts num">{project.scripts.length}</td>
-                <td><span class="chip {ran.tone}">{ran.words}</span></td>
-                <td class="num">{sizeOf(project.size)}</td>
-                <td>{when(project.opened, now)}</td>
-                <td>
-                  {#if project.exported === null}
-                    <span class="chip none">never</span>
-                  {:else}
-                    <span class="chip ok">{when(project.exported, now)}</span>
-                  {/if}
-                </td>
-                <td class="acts">
-                  <button data-kind="tool" onclick={() => onopen(project.folder)}
-                    >Open <span class="hid">{project.name}</span></button
-                  >
-                  <button data-kind="tool" onclick={() => void exportOne(project)}
-                    >Export <span class="hid">{project.name}</span></button
-                  >
-                  <RowMenu label="Actions for {project.name}" actions={actionsOf(project)} />
-                </td>
-              </tr>
-              {#if asking !== null && asking.folder === project.folder}
-                <tr class="asked">
-                  <td colspan={finishing ? 8 : 7}>{@render question(project, asking)}</td>
-                </tr>
-              {/if}
-            {/each}
-            {#if rows.length === 0}
-              <tr class="nothing">
-                <td colspan={finishing ? 8 : 7} data-testid="none-found"
-                  >No project is called “{finding.trim()}”, and none has a script of that name.</td
-                >
-              </tr>
-            {/if}
+              </p>
+            </div>
+            <input
+              class="find"
+              data-kind="field"
+              type="search"
+              bind:value={finding}
+              aria-label="Find a project"
+              placeholder="Find a project"
+              autocomplete="off"
+              spellcheck="false"
+            />
+          </div>
+          {#if finishing}
+            {@render band()}
           {/if}
-        </tbody>
-      </table>
-      <p class="said" role="status"><Named text={said} /></p>
+          <table class="projects" class:finishing>
+            <thead>
+              <tr>
+                {#if finishing}<th scope="col" class="tick"><span class="hid">Ticked</span></th
+                  >{/if}
+                <th scope="col">Project</th>
+                <th scope="col" class="scripts">Scripts</th>
+                <th scope="col">Last run</th>
+                <th scope="col" class="num">Size</th>
+                <th scope="col">Opened</th>
+                <th scope="col">Exported</th>
+                <th scope="col"><span class="hid">What can be done</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              {#if !read}
+                <!-- The list is being read: nothing yet. -->
+              {:else if first}
+                <tr class="project" data-testid="first-visit" onclick={() => void scratch()}>
+                  {#if finishing}<td class="tick"></td>{/if}
+                  <th scope="row">
+                    <button class="name" data-kind="row" onclick={() => void scratch()}>
+                      <b>Scratch</b>
+                      <small>Two worked examples, ready to run</small>
+                    </button>
+                  </th>
+                  <td class="scripts"></td>
+                  <td><span class="chip none">not run</span></td>
+                  <td class="num"></td>
+                  <td>{when(null, now)}</td>
+                  <td><span class="chip none">never</span></td>
+                  <td class="acts">
+                    <button data-kind="tool" onclick={() => void scratch()}
+                      >Open <span class="hid">Scratch</span></button
+                    >
+                  </td>
+                </tr>
+              {:else}
+                {#each rows as project (project.folder)}
+                  {@const ran = lastRun(project.ran)}
+                  <!-- The keyboard opens a project by its name or by Open; the row answers the pointer. -->
+                  <tr
+                    class="project"
+                    class:sel={finishing && ticked.includes(project.folder)}
+                    onclick={(event) => rowPressed(event, project.folder)}
+                  >
+                    {#if finishing}
+                      <td class="tick">
+                        <input
+                          type="checkbox"
+                          aria-label="Tick {project.name}"
+                          checked={ticked.includes(project.folder)}
+                          disabled={working}
+                          title={working
+                            ? "The projects ticked are being saved or removed"
+                            : undefined}
+                          onchange={(event) => tickOne(project.folder, event.currentTarget.checked)}
+                        />
+                      </td>
+                    {/if}
+                    <th scope="row">
+                      <button class="name" data-kind="row" onclick={() => onopen(project.folder)}>
+                        <b>{project.name}</b>
+                        <small>{scriptsLine(project.scripts)}</small>
+                      </button>
+                    </th>
+                    <td class="scripts num">{project.scripts.length}</td>
+                    <td><span class="chip {ran.tone}">{ran.words}</span></td>
+                    <td class="num">{sizeOf(project.size)}</td>
+                    <td>{when(project.opened, now)}</td>
+                    <td>
+                      {#if project.exported === null}
+                        <span class="chip none">never</span>
+                      {:else}
+                        <span class="chip ok">{when(project.exported, now)}</span>
+                      {/if}
+                    </td>
+                    <td class="acts">
+                      <button data-kind="tool" onclick={() => onopen(project.folder)}
+                        >Open <span class="hid">{project.name}</span></button
+                      >
+                      <button data-kind="tool" onclick={() => void exportOne(project)}
+                        >Export <span class="hid">{project.name}</span></button
+                      >
+                      <RowMenu label="Actions for {project.name}" actions={actionsOf(project)} />
+                    </td>
+                  </tr>
+                  {#if asking !== null && asking.folder === project.folder}
+                    <tr class="asked">
+                      <td colspan={finishing ? 8 : 7}>{@render question(project, asking)}</td>
+                    </tr>
+                  {/if}
+                {/each}
+                {#if rows.length === 0}
+                  <tr class="nothing">
+                    <td colspan={finishing ? 8 : 7} data-testid="none-found"
+                      >No project is called “{finding.trim()}”, and none has a script of that name.</td
+                    >
+                  </tr>
+                {/if}
+              {/if}
+            </tbody>
+          </table>
+          <p class="said" role="status"><Named text={said} /></p>
+        </section>
 
-      <div class="learn" role="group" aria-label="Where to begin">
-        <button class="card" data-kind="row" onclick={() => void scratch()}>
-          <span class="k">Learn</span>
-          <b>Your first analysis</b>
-          <span
-            >Five steps in the Scratch project: a sample, a summary, three models, a table, a
-            figure.</span
-          >
-        </button>
-        <a class="card" data-kind="row" href={COMING}>
-          <span class="k">Help</span>
-          <b>Coming from R or Stata</b>
-          <span
-            >Every function beside what you write in R and in Stata. Search Help by the name you
-            know: <span class="mono">lm</span> finds <span class="mono">reg</span>.</span
-          >
-        </a>
-        <a class="card" data-kind="row" href={REG}>
-          <span class="k">Reference</span>
-          <b><span class="mono">reg</span>, the workhorse</b>
-          <span>Least squares with fixed effects and clustered errors.</span>
-        </a>
-      </div>
-    </section>
+        <section class="examples" aria-labelledby="examples-heading">
+          <h2 id="examples-heading">Example projects</h2>
+          <p class="sub about">
+            Complete studies: the data, the scripts, the figures and tables they write, and a paper.
+            None is in this browser until you download it.
+          </p>
+          <Examples list={FIVE} {studies} {mine} {lasting} {onopen} onmade={studyMade} />
+          <p class="more">
+            <button
+              bind:this={more}
+              data-kind="form"
+              title="All the example projects"
+              onclick={() => (window.location.hash = "#/examples")}>More</button
+            >
+          </p>
+        </section>
+
+        <div class="learn" role="group" aria-label="Where to begin">
+          <button class="card" data-kind="row" onclick={() => void scratch()}>
+            <span class="k">Learn</span>
+            <b>Your first analysis</b>
+            <span
+              >Five steps in the Scratch project: a sample, a summary, three models, a table, a
+              figure.</span
+            >
+          </button>
+          <a class="card" data-kind="row" href={COMING}>
+            <span class="k">Help</span>
+            <b>Coming from R or Stata</b>
+            <span
+              >Every function beside what you write in R and in Stata. Search Help by the name you
+              know: <span class="mono">lm</span> finds <span class="mono">reg</span>.</span
+            >
+          </a>
+          <a class="card" data-kind="row" href={REG}>
+            <span class="k">Reference</span>
+            <b><span class="mono">reg</span>, the workhorse</b>
+            <span>Least squares with fixed effects and clustered errors.</span>
+          </a>
+        </div>
+      {/if}
+    </div>
   </main>
 
   <footer class="bottom">
@@ -1276,12 +1370,30 @@
     margin: 8px 12px 0;
     min-height: 1.45em;
   }
-  /* Three cards under the table: where to begin. */
+  /* The example projects, under the reader's own, and on a page of their own. */
+  .examples {
+    margin-top: 34px;
+  }
+  .examples.all {
+    margin-top: 0;
+  }
+  .about {
+    line-height: 1.45;
+    margin-bottom: 14px;
+    max-width: 820px;
+  }
+  .more {
+    margin: 4px 0 0 12px;
+  }
+  .back {
+    margin: -6px 0 12px -8px;
+  }
+  /* Three cards under the examples: where to begin. */
   .learn {
     display: grid;
     gap: 14px;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    margin-top: 18px;
+    margin-top: 30px;
   }
   /* Each is a row of the sheet of the controls, with no box round it: one hairline above. */
   .card {

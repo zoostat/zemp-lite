@@ -142,6 +142,65 @@ for (const [theme, size] of ROUNDS) {
       await whole(page, "the projects screen, a project saved on a shared computer");
     });
 
+    test("the example projects: the five under the projects, the page of all seven, a study here, one that did not come, no network", async ({
+      page,
+      press,
+      context,
+    }) => {
+      const list = page.getByRole("region", { name: "Example projects" });
+      const downloads = list.getByRole("button", { name: /^Download / });
+      const more = list.getByRole("button", { name: "More", exact: true });
+      // A greyed Download is drawn faint on purpose, with the study it would download.
+      const greyed = [
+        "Download",
+        "Cholera and the water companies",
+        "Two drugs for sleep",
+        "The O-rings of the Challenger",
+        "Small classes in Tennessee",
+        "The return to schooling",
+        "What a training course is worth",
+        "Six statements about work",
+      ];
+      await page.goto("/");
+      await expect(downloads).toHaveCount(5);
+      await whole(page, "the projects screen, as it opens over the example projects");
+      await more.scrollIntoViewIfNeeded();
+      await whole(page, "the projects screen, the five example projects");
+      await press(more);
+      await expect(downloads).toHaveCount(7);
+      await whole(page, "the page of example projects");
+      // One is downloaded: its row offers Open and Fresh copy, and the list says so.
+      await press(list.getByRole("button", { name: "Download The O-rings of the Challenger" }));
+      await expect(
+        list.getByRole("button", { name: "Open The O-rings of the Challenger" }),
+      ).toBeVisible({ timeout: 30_000 });
+      await expect(list.getByTestId("examples-said")).toHaveText(
+        /downloaded, and among your projects$/,
+      );
+      await whole(page, "the page of example projects, a study here");
+      // One does not come, because nothing answers, and its row says so. (The network is cut,
+      // and the page is told there is one, so that Download can be pressed.)
+      await context.setOffline(true);
+      await page.evaluate(() => window.dispatchEvent(new Event("online")));
+      await press(list.getByRole("button", { name: "Download Two drugs for sleep" }));
+      await expect(list.getByRole("alert")).toHaveText(
+        "“Two drugs for sleep” was not downloaded, because nothing answered. Check the network, then press Download again.",
+      );
+      await whole(page, "the page of example projects, a study that did not come");
+      // No network, as the browser says it: Download greyed, with why beside it.
+      await page.evaluate(() => window.dispatchEvent(new Event("offline")));
+      await expect(list.getByTestId("why-not")).toHaveCount(6);
+      await whole(page, "the page of example projects, no network", greyed);
+      await list
+        .getByRole("button", { name: "Download Six statements about work" })
+        .scrollIntoViewIfNeeded();
+      await whole(page, "the page of example projects, no network, its last rows", greyed);
+      // The five of the projects screen, so; and the reader's project over them.
+      await press(page.getByRole("button", { name: "‹ All projects", exact: true }));
+      await expect(more).toBeVisible();
+      await whole(page, "the projects screen, the example projects with no network", greyed);
+    });
+
     test("Script: as it opens, run, with every pane open, the commands, the largest code", async ({
       page,
       press,

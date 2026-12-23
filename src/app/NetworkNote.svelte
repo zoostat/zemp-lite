@@ -26,7 +26,7 @@
     class="none"
     aria-live="polite"
     data-testid="no-network"
-    title="There is no network. Zemp Lite goes on working from what this browser keeps: nothing it does needs the network."
+    title="There is no network. Zemp Lite goes on working from what this browser keeps: only an example project not yet downloaded needs the network."
     >No network</span
   >
 {/if}

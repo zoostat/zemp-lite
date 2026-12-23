@@ -3,6 +3,7 @@ import {
   TOPICS,
   familyTopic,
   fileTab,
+  firstScript,
   leftWidth,
   readViews,
   rightWidth,
@@ -587,6 +588,49 @@ describe("the views a start begins from", () => {
     // The state given is not changed: the start is a view of it.
     expect(before.active).toBe("view:help");
     expect(before.help.topics["packages"]).toBe(true);
+  });
+});
+
+describe("the script a project opens on where none is open and it has no main script", () => {
+  it("is the first of its scripts by name, as a study's are numbered", () => {
+    expect(
+      firstScript([
+        "README.md",
+        "zeff.toml",
+        "data/flights.csv",
+        "scripts/3_the_launch.zeff",
+        "scripts/1_the_flights.zeff",
+        "scripts/2_the_model.zeff",
+        "paper/paper.typ",
+      ]),
+    ).toBe("scripts/1_the_flights.zeff");
+  });
+
+  it("is a script of `scripts/` before one of any other folder, whatever their names", () => {
+    expect(
+      firstScript(["data/make_data.zeff", "a.zeff", "scripts/4_afterwards.zeff", "scripts/z.zeff"]),
+    ).toBe("scripts/4_afterwards.zeff");
+    expect(firstScript(["scripts/more/a.zeff", "scripts/b.zeff"])).toBe("scripts/b.zeff");
+    expect(firstScript(["scripts/a/z.zeff", "scripts/a/b.zeff"])).toBe("scripts/a/b.zeff");
+  });
+
+  it("is a script elsewhere where `scripts/` has none, and none where the project has no script", () => {
+    expect(firstScript(["data/make_data.zeff", "analysis.zeff", "README.md"])).toBe(
+      "analysis.zeff",
+    );
+    expect(firstScript(["README.md", "data/pay.csv", "paper/paper.typ"])).toBeNull();
+    expect(firstScript([])).toBeNull();
+  });
+
+  it("is never a file of the interface's own or of the engine's", () => {
+    expect(firstScript([".zemp/kept.zeff", ".zeff/cache/a.zeff"])).toBeNull();
+    expect(firstScript([".zemp/kept.zeff", "scripts/main.zeff"])).toBe("scripts/main.zeff");
+  });
+
+  it("does not change the list it is given", () => {
+    const paths = ["scripts/b.zeff", "scripts/a.zeff"];
+    expect(firstScript(paths)).toBe("scripts/a.zeff");
+    expect(paths).toEqual(["scripts/b.zeff", "scripts/a.zeff"]);
   });
 });
 

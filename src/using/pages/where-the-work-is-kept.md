@@ -24,7 +24,7 @@ Anyone who uses this browser on this computer sees its projects. Before you go, 
 
 ## With no network
 
-Once Zemp Lite has been opened, this browser keeps the app itself as well as your projects: the page, the engine and Help. It then opens, runs scripts and reads Help with no network. Paper's files, Typst and its fonts, are kept the first time a paper asks for them, or quietly in the background where the browser is not saving data. So a paper too is set with no network once it has been opened. While there is no network, the foot of the window says so, but nothing the app does needs it.
+Once Zemp Lite has been opened, this browser keeps the app itself as well as your projects: the page, the engine and Help. It then opens, runs scripts and reads Help with no network. Paper's files, Typst and its fonts, are kept the first time a paper asks for them, or quietly in the background where the browser is not saving data. So a paper too is set with no network once it has been opened. While there is no network, the foot of the window says so. Nothing the app does needs it but downloading an example project that this browser does not have yet.
 
 Settings, under This browser, says whether the browser keeps Zemp Lite itself, and how much room it takes. Some browsers, and some private windows, keep nothing of a site: there the app needs the network to open, and Settings says so.
 

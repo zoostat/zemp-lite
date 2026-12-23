@@ -116,20 +116,28 @@ test("the screen: the name in the bar, a column of what can be done, and the pro
     "Exported",
     "What can be done",
   ]);
+  // (From release 0.4.1, step 19, the part at the column's right holds the reader's projects
+  // and, under them, the example projects. It is that part which begins level with the
+  // column; the projects begin at its head, under its own margin.)
   const sides = await page.evaluate(() => {
-    const box = (query: string) =>
-      (document.querySelector(query) as HTMLElement).getBoundingClientRect();
-    const [side, main] = [
-      box('section[aria-label="Start"]'),
-      box('section[aria-label="Your projects"]'),
+    const projects = document.querySelector('section[aria-label="Your projects"]') as HTMLElement;
+    const part = projects.parentElement as HTMLElement;
+    const [side, main, first] = [
+      (
+        document.querySelector('section[aria-label="Start"]') as HTMLElement
+      ).getBoundingClientRect(),
+      part.getBoundingClientRect(),
+      projects.getBoundingClientRect(),
     ];
     return {
-      beside: main.left >= side.right - 1,
+      beside: main.left >= side.right - 1 && first.left >= side.right - 1,
       level: Math.abs(main.top - side.top) <= 1,
+      head: first.top - main.top === parseFloat(getComputedStyle(part).paddingTop),
+      first: part.firstElementChild === projects,
       side: side.width,
     };
   });
-  expect(sides).toEqual({ beside: true, level: true, side: 260 });
+  expect(sides).toEqual({ beside: true, level: true, head: true, first: true, side: 260 });
 
   // The note at the column's foot, with what exports every project.
   const note = page.getByTestId("kept");
@@ -459,12 +467,14 @@ test("the space the site uses is said where the browser gives it, with its share
   await context.close();
 });
 
-test("the three cards under the table lead to the Scratch project and into Help", async ({
+test("the three cards under the example projects lead to the Scratch project and into Help", async ({
   page,
   press,
 }) => {
   await page.goto("/");
-  const cards = projectsOf(page).getByRole("group", { name: "Where to begin" }).locator(".card");
+  // (Until release 0.4.1, step 19, they stood under the table of the reader's projects; the
+  // example projects now stand between.)
+  const cards = page.getByRole("group", { name: "Where to begin" }).locator(".card");
   await expect(cards).toHaveText([
     "Learn Your first analysis Five steps in the Scratch project: a sample, a summary, three models, a table, a figure.",
     "Help Coming from R or Stata Every function beside what you write in R and in Stata. Search Help by the name you know: lm finds reg.",
@@ -513,7 +523,8 @@ test("every entry, the field, every row and every card is reached by the Tab key
   await made(page, press, "Wages");
   const order: string[] = [];
   await page.locator("body").focus();
-  for (let at = 0; at < 18; at++) {
+  // (Six more presses from release 0.4.1, step 19: the five example projects and More.)
+  for (let at = 0; at < 24; at++) {
     await page.keyboard.press(tab);
     const name = await page.evaluate(() => {
       const on = document.activeElement as HTMLElement | null;
@@ -524,7 +535,8 @@ test("every entry, the field, every row and every card is reached by the Tab key
   }
   const at = (starts: string) => order.findIndex((name) => name.startsWith(starts));
   // The entry that waits for the desktop app is passed over; the others come in the order
-  // they are drawn: the column, the field, the row, the cards, then the foot.
+  // they are drawn: the column, the field, the row, the example projects with More under
+  // them, the cards, then the foot.
   const wanted = [
     "Scratch project",
     "New project",
@@ -535,6 +547,8 @@ test("every entry, the field, every row and every card is reached by the Tab key
     "Open Wages",
     "Export Wages",
     "Actions for Wages",
+    "Download ",
+    "More",
     "Learn Your first analysis",
     "Help Coming from R or Stata",
     "Reference reg, the workhorse",
@@ -546,6 +560,10 @@ test("every entry, the field, every row and every card is reached by the Tab key
     `reached: ${order.join(" | ")}`,
   ).toBe(true);
   expect(places).toEqual([...places].sort((a, b) => a - b));
+  // Each of the five example projects is reached, one after another, and More after the last.
+  const downloads = order.flatMap((name, place) => (name.startsWith("Download ") ? [place] : []));
+  expect(downloads).toEqual([0, 1, 2, 3, 4].map((more) => at("Download ") + more));
+  expect(at("More")).toBe(at("Download ") + 5);
   expect(order.some((name) => name.startsWith("Open folder"))).toBe(false);
   // Return on the entry asks the new project's name, in the entry's place.
   await page.getByRole("button", { name: "New project" }).focus();

@@ -16,8 +16,8 @@ import type { Locator, Page } from "@playwright/test";
 import { filesOf, listOf, travels } from "../../tools/studies-lib.mjs";
 import {
   beginPaper,
+  closeFiles,
   expect,
-  filesWindow,
   onPage,
   openFiles,
   placeOf,
@@ -666,10 +666,11 @@ test("a study is not asked of the host until it is asked for: fetched, it is kep
   expect((await rows.allTextContents()).sort()).toEqual(
     given.map((file) => file.slice(file.lastIndexOf("/") + 1)).sort(),
   );
-  // Its first script, opened from that window, is the study's. With no network it runs, and
-  // prints what is kept of it, to the letter, and says what the engine said.
-  await press(window.getByRole("button", { name: /^1_the_flights\.zeff/ }));
-  await expect(filesWindow(page)).toHaveCount(0);
+  await closeFiles(page, press);
+  // It has no `scripts/main.zeff`, and opened on its first script, which is the study's
+  // (release 0.4.1, step 19). With no network it runs, and prints what is kept of it, to the
+  // letter, and says what the engine said.
+  await expect(page.getByRole("banner").locator(".file")).toContainText("1_the_flights.zeff");
   await expect.poll(() => scriptText(page)).toBe(kept("scripts/1_the_flights.zeff"));
   await placeOf(page, 118);
   await expect(page.locator(".sheet")).toHaveAttribute("data-width", "118");

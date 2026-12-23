@@ -10,6 +10,8 @@
   import { MemoryFolder, OpfsFolder } from "../project/folder";
   import { keepingOf, type Keeping } from "../project/keeping";
   import { Projects, SCRATCH, type Project } from "../project/projects";
+  import { Mine } from "../studies/mine";
+  import { Studies } from "../studies/studies";
   import { browserStorage } from "../theme/theme.svelte";
   import ComputerNotice from "./ComputerNotice.svelte";
   import { goOn, tabStorage, tooNarrow, wentOn } from "./narrow";
@@ -27,6 +29,11 @@
   let keeping = $state<Keeping>("may-clear");
   const ASKED = "zemp-asked-to-keep";
   let projects = $state<Projects | null>(null);
+  // The studies of the example projects are kept beside the projects, in the same storage
+  // (release 0.4.1, step 19; open decision #433): a study is fetched from this page's own
+  // address when its reader asks for it, and never before.
+  let studies = $state<Studies | null>(null);
+  let mine = $state<Mine | null>(null);
 
   /** A project was made: the browser is asked to keep the storage, the first time. */
   async function made(): Promise<void> {
@@ -108,6 +115,8 @@
   let ready = $state(false);
   /** The welcome screen is to open with the new project's name asked for (`#/new`). */
   let naming = $state(false);
+  /** The welcome screen is to show the page Example projects (`#/examples`). */
+  let examples = $state(false);
   /**
    * The page of Help an address asked for (`#/help/…`; release 0.2.4, step 3): the project
    * opened shows it, once, and sets this down.
@@ -118,10 +127,17 @@
     if (projects === null) {
       const kept = await OpfsFolder.open();
       lasting = kept !== null;
-      projects = new Projects(kept ?? new MemoryFolder(), browserStorage());
+      const folder = kept ?? new MemoryFolder();
+      projects = new Projects(folder, browserStorage());
+      // A study is asked of the server itself, not of the browser's own store of what it has
+      // fetched, so that a file that once came wrong is not handed back when it is asked for
+      // again. (A study the keeper keeps is answered by the keeper, with no network.)
+      studies = new Studies(folder, (url) => fetch(url, { cache: "reload" }));
+      mine = new Mine(studies, projects, browserStorage());
       keeping = await keepingOf(navigator.storage, lasting, false);
     }
     naming = window.location.hash === "#/new";
+    examples = window.location.hash === "#/examples";
     // An address of Help: Help is a place inside a project, so the Scratch project is opened,
     // made first where this browser has none, and shows the page. The address becomes the
     // project's own without a step of the browser's history, so that Back leaves the app for
@@ -182,12 +198,15 @@
 {/if}
 {#if !started}
   <Start {engine} onopen={onstarted} />
-{:else if !ready || projects === null}
+{:else if !ready || projects === null || studies === null || mine === null}
   <p class="waiting" role="status">Opening…</p>
 {:else if project === null}
   {#key naming}
     <Welcome
       {projects}
+      {studies}
+      {mine}
+      {examples}
       {lasting}
       {keeping}
       {naming}

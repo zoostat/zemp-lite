@@ -36,6 +36,13 @@ export const keptAs = (study: Study): string => `${study.name}.${study.sha256.sl
 const studyOf = (file: string): string | null =>
   /^(.+)\.[0-9a-f]{16}\.zip$/.exec(file)?.[1] ?? null;
 
+/** A study is asked of this browser, which does not keep it (or no longer keeps it whole). */
+export class NotHere extends ProjectError {
+  constructor(study: Study) {
+    super(`"${study.title}" is not in this browser. Download it first.`);
+  }
+}
+
 export class Studies {
   readonly #folder: Folder;
   readonly #get: Get;
@@ -180,9 +187,7 @@ export class Studies {
    */
   async copy(study: Study, projects: Projects): Promise<ProjectInfo> {
     const published = await this.published(study);
-    if (published === null) {
-      throw new ProjectError(`"${study.title}" is not in this browser. Download it first.`);
-    }
+    if (published === null) throw new NotHere(study);
     return projects.adopt({ ...published, name: null }, study.title);
   }
 }
