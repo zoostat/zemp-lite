@@ -162,4 +162,16 @@ The owner's word for the whole release: "go and continue till end with fable 5.2
 
 **For the owner to say on seeing** (page `step-21` of the handbook's folder of what was shown): the three pages made beyond the one the plan asked for, and the example project the pictures show.
 
-**Next.** Step 22 `[engine]`, the pre-release routine — model 1 · high. The owner sets the model before it is begun.
+**Step 21 at GitHub.** The check of commit `5c42c2b` succeeded at its first run, and it was deployed to the trial address, where the 20 checks passed with no try failed.
+
+## 24 December 2026: release 0.4.1, step 22, the pre-release routine
+
+**Done.** The routine of the testing handbook's section 2.4, as far as it exists here. The test that failed now and then in WebKit on GitHub's machines is explained and its cause mended: a dot typed while the engine was still answering about the name before it left the list of methods shut. A test makes it happen at will. The measures against R4 are taken, all within their limits. The trial address was walked. Dragging was tried in Firefox by machine. `docs/releases/0.4.1-built.md` is complete for the Zeff session (Part 3), and the notes are written (`docs/releases/0.4.1-notes.md`). `docs/decisions.md` has the twelve points.
+
+**Green.** The routine: 1,680 unit tests and 1,850 browser tests, 1,841 passed and 9 skipped by design; the 11 samples and the 7 studies identical. The checks of the address on the built app: 18 pass, and the two size checks of WebKit fail on a local copy as they always do. The interface's own files are 415.4 kB, 34.2 kB more than 0.4's.
+
+**Not done, and said in the notes.** The reader test (#230). The checks by hand, among them ⌘O and ⇧⌘F in a real Firefox window. The copy of the specification is not brought forward: the Zeff session has not yet written the rows.
+
+**For the owner to decide** (listed in the notes): the names and defaults of a paper's settings; the four choices of step 20c; the three extra pages and the pictures' example of step 21; whether Firefox joins the routine's browsers, for the plan of 0.5.
+
+**Next.** The release itself, on the owner's word "Release 0.4.1": the version `0.4.1` in the places that name it, the pictures that show it, the routine, the commit, GitHub's check, the trial address and then `lite.zeff-lang.dev`, the tag and the GitHub release — model 1 · high.

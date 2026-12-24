@@ -585,3 +585,44 @@ test("at 1,024 by 768 the list, its panel and the usage are inside the window, n
     expect(shown.x + shown.width, theme).toBeLessThanOrEqual(1024);
   }
 });
+
+test("a dot typed while the engine is still asked about the name before it opens the list all the same", async ({
+  page,
+  press,
+}) => {
+  // What is sent to a worker can be held up by the test, each message as long as the last
+  // and so in their order, and the questions about a place counted as they are sent.
+  await page.addInitScript(() => {
+    const held = window as unknown as { hold?: number; asked?: number };
+    const post = Worker.prototype.postMessage as (this: Worker, ...sent: unknown[]) => void;
+    Worker.prototype.postMessage = function (this: Worker, ...sent: unknown[]): void {
+      const hold = held.hold ?? 0;
+      if (hold === 0) {
+        post.apply(this, sent);
+        return;
+      }
+      if (JSON.stringify(sent[0])?.includes("textDocument/completion") === true)
+        held.asked = (held.asked ?? 0) + 1;
+      setTimeout(() => post.apply(this, sent), hold);
+    };
+  });
+  const asked = () => page.evaluate(() => (window as unknown as { asked?: number }).asked ?? 0);
+  await moments(page, press);
+  // `recent`, the one name there is and written whole: the engine is asked, a moment after
+  // the last letter, and there will be nothing to offer. Its answer is held up.
+  await page.evaluate(() => ((window as unknown as { hold: number }).hold = 700));
+  await page.keyboard.type("recent");
+  await expect.poll(asked).toBe(1);
+  await expect(list(page)).toHaveCount(0);
+  // The dot, typed before the answer has come. The list of methods opens once it has.
+  await page.keyboard.type(".");
+  await page.evaluate(() => ((window as unknown as { hold: number }).hold = 0));
+  await expect(names(page).first()).toHaveText("describe");
+  await expect(foot(page).locator(".foot-count")).toHaveText(/^\d+ methods$/);
+  // And a name written whole, with nothing typed after it, still offers nothing.
+  await emptyLine(page);
+  await page.keyboard.type("recent");
+  await expect.poll(asked).toBe(1);
+  await page.waitForTimeout(400);
+  await expect(list(page)).toHaveCount(0);
+});

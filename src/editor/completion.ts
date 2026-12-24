@@ -247,9 +247,24 @@ function take(target: EditorView, row: Row, start: number, end: number, closing:
   if (row.kind === "option") setTimeout(() => startCompletion(target), 0);
 }
 
+/**
+ * Where there is nothing to offer for a place, and more has been typed since the engine was
+ * asked about it: an answer with no names, which nothing typed keeps. The list replays what
+ * was typed meanwhile on an answer, and asks again where the cursor now is when the answer
+ * does not survive it. A plain "nothing" it takes as the end, with the place the cursor has
+ * come to never asked about: `recent` typed, the engine asked, the dot typed before it had
+ * answered, and no list after the dot until one more letter. Seen as a test failing now and
+ * then in WebKit on a slow machine (16 to 24 December 2026), where the answer takes longest.
+ */
+function typedOn(context: CompletionContext): CompletionResult | null {
+  const now = context.view?.state;
+  if (context.aborted || now === undefined || now.selection.main.head <= context.pos) return null;
+  return { from: context.pos, options: [], filter: false, update: () => null };
+}
+
 /** The completion of a script, asking through `asks` (none while there is no engine to ask). */
 export function completionOf(asks: () => Asks | undefined): Extension {
-  const source = async (context: CompletionContext): Promise<CompletionResult | null> => {
+  const answer = async (context: CompletionContext): Promise<CompletionResult | null> => {
     const asked = asks();
     if (asked === undefined) return null;
     const state = context.state;
@@ -351,6 +366,8 @@ export function completionOf(asks: () => Asks | undefined): Extension {
     };
     return build(typed, from);
   };
+  const source = async (context: CompletionContext): Promise<CompletionResult | null> =>
+    (await answer(context)) ?? typedOn(context);
   return [
     autocompletion({
       activateOnTyping: true,
