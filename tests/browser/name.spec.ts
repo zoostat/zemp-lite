@@ -2,7 +2,7 @@
 // decision #425, point 4): on every screen Zemp Lite's name is the two words, with no badge,
 // never parted at the end of a line, and read, found and copied as "Zemp Lite".
 import type { Page } from "@playwright/test";
-import { expect, faintText, test } from "./support";
+import { expect, faintText, ownProject, test } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 
@@ -90,9 +90,9 @@ for (const theme of ["light", "dark"] as const) {
     await drawnOn(page, "the welcome screen");
     expect(await faintText(page.locator("body"))).toEqual([]);
 
-    // (The Scratch project itself, by its button: the test goes on to addresses of Help, which
-    // open the Scratch project until release 0.4.1, step 20b.)
-    await press(page.getByRole("button", { name: /^Scratch project/ }));
+    // The addresses of Help further down open their pages in this project, which stays open
+    // (release 0.4.1, step 20b).
+    await ownProject(page, press);
     await expect(page.getByRole("status")).toHaveText(READY);
     // (Until release 0.3.1 a project drew the name in the line a narrow window was shown; that
     // line is gone, open decision #243, and a project shows the mark alone.)

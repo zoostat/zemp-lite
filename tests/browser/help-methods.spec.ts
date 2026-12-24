@@ -26,15 +26,10 @@ const RAN = /^run by the engine in [\d.]+ m?s$/;
 /** An option as it reads: its kind, its name and the rest, with one space between the parts. */
 const reads = async (option: Locator) => (await option.innerText()).replace(/\s+/g, " ").trim();
 
-/**
- * Help, on Home. With `scratch`, in the Scratch project itself, by its button, for the two
- * tests that go on to an address of Help: such an address opens the Scratch project, until
- * release 0.4.1, step 20b, and shows its page where that project is the one open.
- */
-async function openHelp(page: Page, press: (target: Locator) => Promise<void>, scratch = false) {
+/** Help, on Home, in the tests' own project. */
+async function openHelp(page: Page, press: (target: Locator) => Promise<void>) {
   await page.goto("/");
-  if (scratch) await press(page.getByRole("button", { name: /^Scratch project/ }));
-  else await ownProject(page, press);
+  await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
   await useExample(page);
   await press(
@@ -97,7 +92,7 @@ test("a method opens as the engine gives it, its example run in the page with th
   page,
   press,
 }) => {
-  await openHelp(page, press, true);
+  await openHelp(page, press);
   await press(opener(page, "Methods 98"));
   await press(shown(page).getByRole("button", { name: "Adjustment sets", exact: true }));
   await expect(title(page)).toHaveText("Adjustment sets");
@@ -169,7 +164,7 @@ test("a page of the language opens as the engine gives it, and F1 on a word of t
   page,
   press,
 }) => {
-  await openHelp(page, press, true);
+  await openHelp(page, press);
   // F1 on `for` in the script: the page of the language on loops, not the engine's plain print.
   await press(
     page.getByRole("navigation", { name: "Places" }).getByRole("button", { name: "Script" }),

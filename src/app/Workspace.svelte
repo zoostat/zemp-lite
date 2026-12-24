@@ -13,7 +13,8 @@
   import { codeLarger, codeSize, codeSmaller, codeUsual } from "../theme/codesize.svelte";
   import { switchTheme, theme } from "../theme/theme.svelte";
   import { sectionAt } from "../editor/sections";
-  import { after, before, called, type Stop } from "../help/history";
+  import { after, before, called } from "../help/history";
+  import type { Apart } from "./apart";
   import type { Command } from "./commands";
   import ConsoleLine from "./ConsoleLine.svelte";
   import FilesWindow from "./FilesWindow.svelte";
@@ -31,6 +32,7 @@
   import TopBar from "./TopBar.svelte";
   import { SETTINGS, fileTab } from "./views";
   import SettingsPlace from "./SettingsPlace.svelte";
+  import { settingRows } from "./setting-rows";
   import type { Papers } from "../paper/lazy";
   import { isPaper } from "../paper/place";
   import { Workspace, editable } from "./workspace-state.svelte";
@@ -43,8 +45,8 @@
     keeping = "may-clear",
     projects = null,
     lasting = true,
-    help = null,
-    onhelp = () => {},
+    apart = null,
+    onapart = () => {},
     onclose,
     onask = () => {},
     onfinish = () => {},
@@ -59,9 +61,12 @@
     /** The projects of this browser, and whether it keeps them, for Settings' This browser. */
     projects?: Projects | null;
     lasting?: boolean;
-    /** A page of Help the address asked for: shown once, and `onhelp` then says it was. */
-    help?: Stop | null;
-    onhelp?: () => void;
+    /**
+     * A page of Help, or Settings, that the address asked for: shown once, and `onapart` then
+     * says it was.
+     */
+    apart?: Apart | null;
+    onapart?: () => void;
     onclose: () => void;
     /** A question about this project, which the start screen asks in the project's row. */
     onask?: (kind: "rename" | "duplicate" | "delete" | "reset") => void;
@@ -75,13 +80,15 @@
   $effect(() => {
     workspace.keeping = keeping;
   });
-  // An address of Help (release 0.2.4, step 3): the page it names is opened in the Help place,
-  // here as the project opens, or later where the address is given while it is open.
+  // An address of Help (release 0.2.4, step 3) given while the project is open: the page it
+  // names is opened in the Help place of this project. And an address of Settings likewise
+  // (release 0.4.1, step 20b).
   $effect(() => {
-    if (help === null) return;
-    const stop = help;
-    onhelp();
-    void workspace.showHelpStop(stop);
+    if (apart === null) return;
+    const asked = apart;
+    onapart();
+    if (asked.place === "settings") workspace.openSettings();
+    else void workspace.showHelpStop(asked.stop);
   });
 
   let palette = $state(false);
@@ -108,21 +115,7 @@
   // The keys as this computer writes them.
   const mac = /Mac|iPhone|iPad/.test(navigator.platform);
   /** Each setting found by its name in ⌘K: its row of Settings, its name, and its group. */
-  const SETTING_ROWS: [string, string, string][] = [
-    ["theme", "Theme", "Appearance"],
-    ["code-size", "Code size", "Appearance"],
-    ["text-size", "Interface text size", "Appearance"],
-    ["brackets", "Close brackets and quotes", "Editing"],
-    ["after-run", `After ${mac ? "⌘↵" : "Ctrl ↵"}`, "Editing"],
-    ["completion", "Completion opens", "Editing"],
-    ["run-key", "The run key on the cursor's line", "Editing"],
-    ["paper-wrap", "Wrap a paper's long lines", "Editing"],
-    ["paper-spelling", "Check a paper's spelling", "Editing"],
-    ["bars", "Bars", "the buttons of Script's bar and of Paper's"],
-    ["keys", "Keys", "the keys of Zemp Lite"],
-    ["browser", "This browser", "projects kept, space used, Export all projects"],
-    ["about", "About", "the version, the engine, the licence"],
-  ];
+  const SETTING_ROWS = settingRows(mac);
 
   /**
    * A question about the project as a whole (to rename, duplicate, delete or reset it): it is

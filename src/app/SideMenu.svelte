@@ -6,12 +6,25 @@
   // its name, what it holds and its key when it is pointed at and when the keyboard is on it,
   // and each carries its name, with those words as its description, for a screen reader. The
   // place shown is marked in the accent, with a bar at the window's edge.
+  //
+  // With no project open (release 0.4.1, step 20b; open decision #433, as amended, point 3)
+  // the places of a project's work are not there: the column has Help, and at its foot
+  // Settings and All projects.
   import Named from "../theme/Named.svelte";
   import { KEYED, holds, keyOf, type Keyed } from "./sidemenu";
   import { DATA, HELP, PAPER, PLOTS, SETTINGS, fileTab } from "./views";
   import type { Workspace } from "./workspace-state.svelte";
 
-  let { workspace, onclose }: { workspace: Workspace; onclose: () => void } = $props();
+  let {
+    workspace,
+    onclose,
+    none = false,
+  }: {
+    workspace: Workspace;
+    onclose: () => void;
+    /** Whether no project is open: Help, Settings and All projects alone. */
+    none?: boolean;
+  } = $props();
 
   const mac = /Mac|iPhone|iPad/.test(navigator.platform);
 
@@ -118,11 +131,13 @@
 {/snippet}
 
 <nav class="side" aria-label="Places">
-  {@render entry("script")}
-  {@render entry("data")}
-  {@render entry("plots")}
-  {@render entry("paper")}
-  <span class="rule" aria-hidden="true"></span>
+  {#if !none}
+    {@render entry("script")}
+    {@render entry("data")}
+    {@render entry("plots")}
+    {@render entry("paper")}
+    <span class="rule" aria-hidden="true"></span>
+  {/if}
   {@render entry("help")}
   <span class="gap"></span>
   <!-- Settings (release 0.4, step 15; open decision #300, point 1): above All projects, apart

@@ -348,4 +348,16 @@ export const SCREENS: Record<string, (page: Page, press: Press) => Promise<void>
     await press(page.getByRole("button", { name: "Settings", exact: true }));
     await expect(page.getByRole("heading", { name: "Settings", level: 2 })).toBeVisible();
   },
+  // The two places that need no project (release 0.4.1, step 20b), in the window that has
+  // none: its bar, its side menu and its foot are not a project's.
+  "Help with no project open": async (page) => {
+    await page.goto("/#/help/name/reg");
+    await expect(page.getByTestId("help-title")).toHaveText("reg");
+    await expect(page.getByTestId("no-project-foot")).toBeVisible();
+  },
+  "Settings with no project open": async (page) => {
+    await page.goto("/#/settings");
+    await expect(page.getByRole("heading", { name: "Settings", level: 2 })).toBeVisible();
+    await expect(page.getByTestId("no-project-foot")).toBeVisible();
+  },
 };

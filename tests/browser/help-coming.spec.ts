@@ -119,9 +119,10 @@ test("a row's call opens its function's page, the one of a name that has two by 
   page,
   press,
 }) => {
-  // Its address opens it, in the Scratch project's Help, as any page of Help's.
+  // Its address opens it, as any page of Help's, with no project open (release 0.4.1, step
+  // 20b), and stays its own.
   await page.goto("/#/help/coming-from-r-or-stata");
-  await expect(page).toHaveURL(/\/#\/p\/scratch$/);
+  await expect(page).toHaveURL(/\/#\/help\/coming-from-r-or-stata$/);
   await expect(title(page)).toHaveText("Coming from R or Stata");
   await press(shown(page).getByRole("button", { name: "d.reg(y ~ x): open the page of reg" }));
   await expect(title(page)).toHaveText("reg");
@@ -137,7 +138,8 @@ test("a row's call opens its function's page, the one of a name that has two by 
   await expect(page.getByRole("navigation", { name: "Where this page stands" })).toHaveText(
     /Packages\s*›\s*results\s*›\s*summary\s*›\s*of a result/,
   );
-  await expect(page).toHaveURL(/#\/p\/scratch$/);
+  // The address is that one function's: its name, its package and what it is called on.
+  await expect(page).toHaveURL(/\/#\/help\/name\/summary\/results\/[^/]+$/);
   await expect(bar(page).getByRole("button", { name: "Back" })).toHaveAttribute(
     "title",
     "Back: Coming from R or Stata",

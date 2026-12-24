@@ -5,16 +5,16 @@
   import { browserEngine } from "../engine/browser";
   import { aheadOf, answeredByKeeper, lineOf, whenIdle } from "../paper/ahead";
   import { Papers } from "../paper/lazy";
-  import { stopOf } from "../help/address";
-  import type { Stop } from "../help/history";
   import { MemoryFolder, OpfsFolder } from "../project/folder";
   import { keepingOf, type Keeping } from "../project/keeping";
-  import { Projects, SCRATCH, type Project } from "../project/projects";
+  import { Projects, type Project } from "../project/projects";
   import { Mine } from "../studies/mine";
   import { Studies } from "../studies/studies";
   import { browserStorage } from "../theme/theme.svelte";
+  import { apartOf, type Apart } from "./apart";
   import ComputerNotice from "./ComputerNotice.svelte";
   import { goOn, tabStorage, tooNarrow, wentOn } from "./narrow";
+  import NoProject from "./NoProject.svelte";
   import { keepApp, offline } from "./offline.svelte";
   import Start from "./Start.svelte";
   import { ENGINE_SHA256, VERSION } from "./version";
@@ -118,10 +118,16 @@
   /** The welcome screen is to show the page Example projects (`#/examples`). */
   let examples = $state(false);
   /**
-   * The page of Help an address asked for (`#/help/…`; release 0.2.4, step 3): the project
-   * opened shows it, once, and sets this down.
+   * Help or Settings, which need no project (release 0.4.1, step 20b; open decision #433, as
+   * amended, point 3), as the address names one (`#/help/…`, `#/settings`): with no project
+   * open, the place the window shows, with no project.
    */
-  let helpAsked = $state<Stop | null>(null);
+  let apart = $state<Apart | null>(null);
+  /**
+   * The same, where the address was given while a project was open: that project shows the
+   * place, once, and sets this down.
+   */
+  let apartAsked = $state<Apart | null>(null);
 
   async function follow(): Promise<void> {
     if (projects === null) {
@@ -138,23 +144,29 @@
     }
     naming = window.location.hash === "#/new";
     examples = window.location.hash === "#/examples";
-    // An address of Help: Help is a place inside a project, so the Scratch project is opened,
-    // made first where this browser has none, and shows the page. The address becomes the
-    // project's own without a step of the browser's history, so that Back leaves the app for
-    // the page the link was on.
-    const help = stopOf(window.location.hash);
-    if (help !== null) {
-      await projects.scratch();
-      helpAsked = help;
-      window.history.replaceState(null, "", `#/p/${SCRATCH}`);
+    // An address of Help or of Settings. Given while a project is open, the project shows the
+    // place and stays open: the address becomes the project's own again without a step of the
+    // browser's history. (Until release 0.4.1, step 20b, an address of Help opened the Scratch
+    // project, made first where the browser had none, whatever project was open.)
+    const asked = apartOf(window.location.hash);
+    if (asked !== null && project !== null) {
+      apartAsked = asked;
+      window.history.replaceState(null, "", `#/p/${encodeURIComponent(project.info.folder)}`);
+      return;
     }
+    // Given with no project open, the window shows the place with no project.
     const folder = named();
-    if (project !== null && project.info.folder !== folder) {
-      // The project closes: its workers are ended, which returns their memory to the browser.
+    if (
+      (project !== null && project.info.folder !== folder) ||
+      (apart !== null && asked === null)
+    ) {
+      // The project closes, or the window with no project does: the workers are ended, which
+      // returns their memory to the browser.
       engine.close();
       language.close();
       papers.close();
     }
+    apart = asked;
     project = folder === null ? null : await projects.open(folder);
     if (folder !== null && project === null) {
       // The address names a project that is not here.
@@ -200,6 +212,16 @@
   <Start {engine} onopen={onstarted} />
 {:else if !ready || projects === null || studies === null || mine === null}
   <p class="waiting" role="status">Opening…</p>
+{:else if project === null && apart !== null}
+  <NoProject
+    at={apart}
+    {engine}
+    {language}
+    {projects}
+    {lasting}
+    {keeping}
+    onclose={() => (window.location.hash = "")}
+  />
 {:else if project === null}
   {#key naming}
     <Welcome
@@ -226,8 +248,8 @@
       {keeping}
       {projects}
       {lasting}
-      help={helpAsked}
-      onhelp={() => (helpAsked = null)}
+      apart={apartAsked}
+      onapart={() => (apartAsked = null)}
       onask={ask}
       onfinish={finish}
       onclose={() => {

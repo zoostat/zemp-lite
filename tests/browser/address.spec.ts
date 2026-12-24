@@ -91,7 +91,8 @@ test("the naming of a new project, asked for at /app/ as in 0.2.4, is asked at t
 
 test("an address of 0.2.4 of a page of Help opens that page at the root", async ({ page }) => {
   await page.goto("/app/#/help/name/reg");
-  await expect(page).toHaveURL(/\/#\/p\/scratch$/);
+  // Help needs no project (release 0.4.1, step 20b): the address stays the page's own.
+  await expect(page).toHaveURL(/\/#\/help\/name\/reg$/);
   expect(new URL(page.url()).pathname).toBe("/");
   await expect(page.getByTestId("help-title")).toHaveText("reg");
 });

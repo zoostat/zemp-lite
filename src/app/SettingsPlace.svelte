@@ -37,11 +37,17 @@
     projects = null,
     lasting = true,
     keeping = "may-clear",
+    none = false,
   }: {
     workspace: Workspace;
     projects?: Projects | null;
     lasting?: boolean;
     keeping?: Keeping;
+    /**
+     * Whether no project is open (release 0.4.1, step 20b): a problem is then not reported
+     * from here, since the report is built of a project's script and its last run.
+     */
+    none?: boolean;
   } = $props();
 
   const mac = isMac();
@@ -703,8 +709,13 @@
             </div>
           </dl>
           <p class="more">
-            <button data-kind="form" onclick={() => void workspace.reportProblem()}
-              >Report a problem</button
+            <button
+              data-kind="form"
+              disabled={none}
+              title={none
+                ? "A report is built of a project's script and its last run. Open a project first"
+                : undefined}
+              onclick={() => void workspace.reportProblem()}>Report a problem</button
             >
           </p>
         </section>

@@ -158,4 +158,18 @@ The owner's word for the whole release: "go and continue till end with fable 5.2
 
 **Steps 18b and 19 at GitHub.** Both checks succeeded, and both deployments to the trial address. Step 19's check was read green before this step was committed.
 
-**Next.** Step 20b `[engine]`, the Scratch project leaves Zemp Lite (#433, amended, points 3 to 5) — model 1 · high. It guards a reader's kept files (a Scratch project a browser already holds must stay whole), so by the rule of 24 December it is offered to the owner as a step with reviewers.
+**Next.** Step 20b `[engine]`, the Scratch project leaves Zemp Lite (#433, amended, points 3 to 5) — model 1 · high. It guards a reader's kept files (a Scratch project a browser already holds must stay whole). It is done by one session with the usual checks: the owner's rule of the same day stopped the many-agent mode.
+
+## 24 December 2026: release 0.4.1, step 20b, Help and Settings with no project open
+
+**Split.** The step was too large for one commit, so the checklist has two: 20b, Help and Settings with no project open (#433, amended, point 3), and 20c, the Scratch project leaves (points 3 to 5). Each can be released alone.
+
+**Done.** Help and Settings open with no project open, from two links in the top bar of the screen of projects and at addresses of their own (`#/help` and a page after it, `#/settings`). The window then has a side menu of Help, Settings and All projects, **Projects ▾** with New project, Example projects and All projects, and a foot that says "No project open". The two places are the ones a project shows, on a project of no files kept in memory alone, so nothing is made in the browser. A Help address no longer opens or makes the Scratch project. Given while a project is open, a Help or Settings address opens the place in that project, which mends the fault found at step 20a. The reasons are in `docs/decisions.md` (13 points).
+
+**Green.** The routine: 1,669 unit tests (3 new) and 1,838 browser tests, 1,829 passed and 9 skipped by design (28 new: the window with no project, the addresses, and the two screens in the audits); the 11 samples and the 7 studies identical. The checks of the address on the built app: 18 pass, and the two size checks of WebKit fail on a local copy as they always do. The interface's own files are 429.4 kB, 0.8 kB more than at step 19.
+
+**Step 20a at GitHub.** Its check failed twice, neither time by its own change: the first run lost its machine, and the run made again failed one WebKit test of 1,810, the list of names that does not open now and then on GitHub's machines (recorded on 17 December; seen on 16 and 22 December too, never here). It was not deployed alone. This step's push carries both, and step 22 now has a line to look into that test.
+
+**For the owner to say on seeing** (page `step-20b` of the handbook's folder of what was shown): where the two links stand; that Settings greys **Report a problem** with no project; that the top bar shows no title for Help or Settings.
+
+**Next.** Step 20c `[engine]`, the Scratch project leaves Zemp Lite — model 1 · high.

@@ -13,13 +13,18 @@
   // foot; then what is made and added (a script, a folder, files); then what is done with the
   // project as a whole. And the project's name is a button that opens the window of all its
   // files, as ⌘O does.
+  //
+  // With no project open (release 0.4.1, step 20b; open decision #433, as amended, point 3)
+  // the bar has no project to name: **Projects ▾** lists a new project, the example projects
+  // and all the projects, and the place shown, Help or Settings, is the heading a screen
+  // reader finds.
   import type { TreeNode } from "../project/projects";
   import Logo from "../theme/Logo.svelte";
   import ThemeSwitch from "../theme/ThemeSwitch.svelte";
   import { deedOfKey, itemsOf, type Deed, type Row } from "./file-actions";
   import { exportKeys, openKeys } from "./keys";
   import RowMenu, { type RowAction } from "./RowMenu.svelte";
-  import { PAPER, fileTab } from "./views";
+  import { PAPER, SETTINGS, fileTab } from "./views";
   import type { Workspace } from "./workspace-state.svelte";
 
   let {
@@ -32,6 +37,7 @@
     onnew,
     onadd,
     ondeed,
+    none = null,
   }: {
     workspace: Workspace;
     onclose: () => void;
@@ -46,6 +52,8 @@
     onadd: () => void;
     /** Do to a file or a folder what an item of its menu, or its key, asks. */
     ondeed: (deed: Deed, row: Row) => void;
+    /** With no project open: what **Projects ▾** then lists besides all the projects. */
+    none?: { onnew: () => void; onexamples: () => void } | null;
   } = $props();
 
   // The keys as this computer writes them.
@@ -155,7 +163,7 @@
    * What **Projects ▾** lists: the project's files; what is made in it and added to it; and
    * the projects, with what is done with this one as a whole.
    */
-  const projects = $derived<RowAction[]>([
+  const inProject = $derived<RowAction[]>([
     { name: "Files", sub: files, run: () => {} },
     { name: "New script", rule: true, run: () => onnew("script") },
     { name: "New folder", run: () => onnew("folder") },
@@ -165,29 +173,42 @@
     ...(onrename === null ? [] : [{ name: "Rename project", run: onrename }]),
     { name: "Report a problem", run: () => onreport() },
   ]);
+  const projects = $derived<RowAction[]>(
+    none !== null
+      ? [
+          { name: "New project", run: () => none.onnew() },
+          { name: "Example projects", run: () => none.onexamples() },
+          { name: "All projects", rule: true, run: () => onclose() },
+        ]
+      : inProject,
+  );
 </script>
 
 <header class="top">
   <Logo size={20} />
   <RowMenu label="Projects" words="Projects ▾" actions={projects} />
-  <span class="where">
-    <h1>
-      <button
-        class="name"
-        data-kind="tool"
-        title="All the files of {workspace.project.info.name} ({filesKeys})"
-        aria-haspopup="dialog"
-        aria-keyshortcuts="Meta+O Control+O"
-        onclick={() => workspace.openFiles()}>{workspace.project.info.name}</button
-      >
-    </h1>
-    {#if path !== null}
-      <span class="file"
-        >/ {path.split("/").at(-1)} ·
-        <span class="state" class:saved={state === "saved"}>{state}</span></span
-      >
-    {/if}
-  </span>
+  {#if none !== null}
+    <h1 class="hid">{workspace.views.active === SETTINGS ? "Settings" : "Help"}</h1>
+  {:else}
+    <span class="where">
+      <h1>
+        <button
+          class="name"
+          data-kind="tool"
+          title="All the files of {workspace.project.info.name} ({filesKeys})"
+          aria-haspopup="dialog"
+          aria-keyshortcuts="Meta+O Control+O"
+          onclick={() => workspace.openFiles()}>{workspace.project.info.name}</button
+        >
+      </h1>
+      {#if path !== null}
+        <span class="file"
+          >/ {path.split("/").at(-1)} ·
+          <span class="state" class:saved={state === "saved"}>{state}</span></span
+        >
+      {/if}
+    </span>
+  {/if}
   <span class="gap"></span>
   <button
     class="search"
@@ -230,6 +251,15 @@
     overflow: hidden;
     padding: 0 8px;
     text-overflow: ellipsis;
+  }
+  /* The place's name with no project open: for a screen reader, the bar showing none. */
+  .hid {
+    clip-path: inset(50%);
+    height: 1px;
+    overflow: hidden;
+    position: absolute;
+    white-space: nowrap;
+    width: 1px;
   }
   h1 {
     display: inline;

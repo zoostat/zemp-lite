@@ -1,7 +1,9 @@
 // An address that opens a page of Help (release 0.2.4, step 3; kept at 0.2.5, open decision
-// #225, item 1, when the landing page whose links it served went). Help is a place inside a
-// project, so the app, given such an address, opens the Scratch project on the Help place at
-// the page named. The address is the app's with `#/help` and, after it, the page: nothing
+// #225, item 1, when the landing page whose links it served went). Help needs no project
+// (release 0.4.1, step 20b; open decision #433, as amended, point 3): given such an address
+// with no project open, the app shows the page in the window that has none, and given it
+// while a project is open, in that project (`app/apart.ts`). Until that step it opened the
+// Scratch project. The address is the app's with `#/help` and, after it, the page: nothing
 // (Home); `using/<page>`; `name/<name>`, and for one function of a name with two (#215) its
 // package and what it is called on after it; `packages`; `package/<name>`; `codes` or
 // `codes/<family>`; `code/<code>`; and from release 0.4 (step 4) `methods` or

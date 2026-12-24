@@ -464,7 +464,7 @@
   const APART = addressOf({ kind: "using", page: "on-a-shared-computer" });
 
   // The three cards under the table: into the Scratch project, and into Help, which opens
-  // in the Scratch project (Help is a place inside a project).
+  // with no project open (release 0.4.1, step 20b).
   const COMING = addressOf({ kind: "coming" });
   const REG = addressOf({ kind: "name", name: "reg" });
 </script>
@@ -632,6 +632,12 @@
     <span class="report"
       >Something wrong? In a project, press ⌘K and choose <b>Report a problem</b></span
     >
+    <!-- Help and Settings need no project (release 0.4.1, step 20b; open decision #433, as
+         amended, point 3): each opens from here, at its own address. -->
+    <nav class="apart" aria-label="Help and Settings">
+      <a data-kind="link" href="#/help">Help</a>
+      <a data-kind="link" href="#/settings">Settings</a>
+    </nav>
   </FrontBar>
   <main class="body">
     <section class="side" aria-label="Start">
@@ -970,6 +976,11 @@
   }
   .report b {
     color: var(--ink-2);
+  }
+  .apart {
+    display: flex;
+    font-size: calc(13.5px * var(--ui-scale, 1));
+    gap: 14px;
   }
   /* Two columns: what can be done, and the projects; each moves by itself where it is long. */
   .body {
