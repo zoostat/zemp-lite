@@ -1,6 +1,8 @@
-// A project renamed, duplicated and deleted, and the Scratch project's own items (open
-// decision #208; release 0.2.2, step 9; the owner's answers to questions 1 and 4): from each
-// project's row of the start screen, and for the project open, from ⌘K.
+// A project renamed, duplicated and deleted (open decision #208; release 0.2.2, step 9; the
+// owner's answers to questions 1 and 4): from each project's row of the start screen, and for
+// the project open, from ⌘K. Until release 0.4.1, step 20c, the Scratch project had items of
+// its own. A project called Scratch is now a project as any other (open decision #433, as
+// amended, point 4).
 import { readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import {
@@ -13,6 +15,8 @@ import {
   write,
   openFiles,
   closeFiles,
+  SCRATCH_OF_04,
+  scratchZip,
 } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
@@ -64,12 +68,10 @@ test("a project is renamed and duplicated from its row of the start screen, and 
   expect(
     await name.evaluate((box: HTMLInputElement) => [box.selectionStart, box.selectionEnd]),
   ).toEqual([0, 5]);
-  // The Scratch project's name is its own, and a name is needed: refused in a sentence.
-  await page.keyboard.type("scratch");
+  // A name is needed: none is refused in a sentence.
+  await page.keyboard.press("Backspace");
   await page.keyboard.press("Enter");
-  await expect(recent(page).getByRole("alert")).toHaveText(
-    "That name is the Scratch project's. Choose another.",
-  );
+  await expect(recent(page).getByRole("alert")).toHaveText("A project needs a name.");
   await name.fill("Returns to schooling");
   await expect(recent(page).getByRole("alert")).toHaveCount(0);
   await name.press("Enter");
@@ -178,49 +180,72 @@ test("a project is deleted after one question in its row, which offers to export
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Wages 2");
 });
 
-test("the Scratch project is not renamed or deleted: it is duplicated into a project of the reader's own, and reset", async ({
+test("a project called Scratch, as a zip that Zemp Lite 0.4 exported of its Scratch project, is a project as any other: opened, duplicated, renamed and deleted", async ({
   page,
   press,
 }) => {
+  // In every browser, one that keeps no project among them (the browser that holds the
+  // Scratch project of 0.4 itself is in `kept.spec.ts`).
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await page.getByLabel("A project's zip to open").setInputFiles({
+    name: "Scratch.zip",
+    mimeType: "application/zip",
+    buffer: await scratchZip(SCRATCH_OF_04),
+  });
+  // Under its own name, at the address that was the Scratch project's, on its first script.
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Scratch");
+  await expect(page).toHaveURL(/#\/p\/scratch$/);
   await expect(page.getByRole("status")).toHaveText(READY);
+  await expect
+    .poll(() => scriptText(page))
+    .toMatch(/^\/\/ Returns to schooling, in the wages panel that ships with Zeff\./);
   const mine = 'print("my own work in the scratch project")\n';
   await write(page, mine);
+  // The list of the project has Rename, which the Scratch project's had not.
+  const projects = page.getByRole("button", { name: "Projects ▾", exact: true });
+  await press(projects);
+  await expect(
+    page.getByRole("menu", { name: "Projects" }).getByRole("menuitem", { name: "Rename" }),
+  ).toHaveCount(1);
+  await page.keyboard.press("Escape");
   await press(page.getByRole("button", { name: "All projects" }));
   await press(more(page, "Scratch"));
   await expect(
     page.getByRole("menu", { name: "Actions for Scratch" }).getByRole("menuitem"),
-  ).toHaveText(["Duplicate", "Export project", "Reset"]);
-  // Duplicate is the one step by which its work becomes a named project.
+  ).toHaveText(["Rename", "Duplicate", "Export project", "Delete"]);
+  // Duplicated, as any project.
   await press(item(page, "Scratch", "Duplicate"));
   const copy = recent(page).getByRole("textbox", { name: "The name of the copy of Scratch" });
   await copy.fill("My returns");
   await copy.press("Enter");
   await expect(said(page)).toHaveText("Scratch copied as My returns");
+  // Renamed, as any project: it keeps its address.
+  await press(more(page, "Scratch"));
+  await press(item(page, "Scratch", "Rename"));
+  const name = recent(page).getByRole("textbox", { name: "The new name of Scratch" });
+  await name.fill("Old examples");
+  await name.press("Enter");
+  await expect(said(page)).toHaveText("Scratch renamed to Old examples");
+  await press(row(page, "Old examples"));
+  await expect(page).toHaveURL(/#\/p\/scratch$/);
+  await expect.poll(() => scriptText(page)).toBe(mine);
+  await press(page.getByRole("button", { name: "All projects" }));
+  // Deleted, as any project: asked once, and nothing puts it back.
+  await press(more(page, "Old examples"));
+  await press(item(page, "Old examples", "Delete"));
+  const asked = recent(page).getByRole("group", { name: "Delete Old examples?" });
+  await expect(asked).toContainText(
+    "Delete Old examples and the 10 files in it? It cannot be brought back.",
+  );
+  await expect(asked.getByRole("button")).toHaveText(["Export project first", "Delete", "Keep"]);
+  await expect(asked.getByRole("button", { name: "Keep" })).toBeFocused();
+  await press(asked.getByRole("button", { name: "Delete", exact: true }));
+  await expect(said(page)).toHaveText("Old examples deleted");
+  await expect(row(page, "Old examples")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /Scratch/ })).toHaveCount(0);
+  // The reader's copy is untouched by it.
   await press(row(page, "My returns"));
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("My returns");
-  await expect.poll(() => scriptText(page)).toBe(mine);
-  // Reset puts the Scratch project back as a first visit has it, after one question.
-  await press(page.getByRole("button", { name: "All projects" }));
-  await press(more(page, "Scratch"));
-  await press(item(page, "Scratch", "Reset"));
-  const asked = recent(page).getByRole("group", { name: "Reset the Scratch project?" });
-  await expect(asked).toContainText(
-    "Reset the Scratch project? What it holds, 4 files, is deleted, and its examples are put back as a first visit has them. It cannot be brought back.",
-  );
-  await expect(asked.getByRole("button")).toHaveText(["Export project first", "Reset", "Keep"]);
-  await expect(asked.getByRole("button", { name: "Keep" })).toBeFocused();
-  await press(asked.getByRole("button", { name: "Reset" }));
-  await expect(said(page)).toHaveText("The Scratch project is as a first visit has it");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
-  await expect(page.getByRole("status")).toHaveText(READY);
-  await expect
-    .poll(() => scriptText(page))
-    .toMatch(/^\/\/ Returns to schooling, in the wages panel that ships with Zeff\./);
-  // The reader's copy is untouched by it.
-  await press(page.getByRole("button", { name: "All projects" }));
-  await press(row(page, "My returns"));
   await expect.poll(() => scriptText(page)).toBe(mine);
 });
 
@@ -254,13 +279,19 @@ test("the project open is renamed, duplicated and deleted from ⌘K, which asks 
   await press(asked.getByRole("button", { name: "Delete" }));
   await expect(row(page, "Pay")).toHaveCount(0);
   await expect(row(page, "Pay copy")).toBeVisible();
-  // In the Scratch project the commands are its own: no rename, and a reset for a deletion.
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  // In a project called Scratch the commands are those of any project: until release 0.4.1,
+  // step 20c, the Scratch project had no rename, and a reset for a deletion.
+  await page.getByLabel("A project's zip to open").setInputFiles({
+    name: "Scratch.zip",
+    mimeType: "application/zip",
+    buffer: await scratchZip(SCRATCH_OF_04),
+  });
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Scratch");
   await expect(page.getByRole("status")).toHaveText(READY);
   await page.keyboard.press("ControlOrMeta+k");
   await page.getByRole("combobox", { name: "Type a command" }).fill("Project: ");
   const commands = page.getByRole("option");
-  await expect(commands.filter({ hasText: "Project: reset" })).toHaveCount(1);
-  await expect(commands.filter({ hasText: "Project: rename" })).toHaveCount(0);
-  await expect(commands.filter({ hasText: "Project: delete" })).toHaveCount(0);
+  await expect(commands.filter({ hasText: "Project: reset" })).toHaveCount(0);
+  await expect(commands.filter({ hasText: "Project: rename" })).toHaveCount(1);
+  await expect(commands.filter({ hasText: "Project: delete" })).toHaveCount(1);
 });

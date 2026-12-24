@@ -534,7 +534,7 @@ test("Start here holds Home, three pages of the app's own and the page of R and 
   await expect(start.nth(1)).not.toHaveAttribute("aria-current", "page");
   await expect(start.nth(1)).toHaveAttribute(
     "title",
-    "Open the Scratch project, run a script, and read what each statement made.",
+    "Open an example project, run a script, and read what each statement made.",
   );
   // A page of the app's own: opened, with its neighbours beside it; All topics has the three
   // again, that page marked.

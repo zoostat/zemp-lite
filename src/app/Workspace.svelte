@@ -5,7 +5,7 @@
   import { fixed, placeOf } from "../project/files";
   import type { Keeping } from "../project/keeping";
   import { browserStorage } from "../theme/theme.svelte";
-  import { SCRATCH, type Project, type Projects } from "../project/projects";
+  import type { Project, Projects } from "../project/projects";
   import { closePopOuts } from "../plots/popout";
   import type { TreeNode } from "../project/projects";
   import { closing, switchClosing } from "../theme/brackets.svelte";
@@ -69,7 +69,7 @@
     onapart?: () => void;
     onclose: () => void;
     /** A question about this project, which the start screen asks in the project's row. */
-    onask?: (kind: "rename" | "duplicate" | "delete" | "reset") => void;
+    onask?: (kind: "rename" | "duplicate" | "delete") => void;
     /** Finish on a shared computer: the project is closed and the projects screen opens with its band. */
     onfinish?: () => void;
   } = $props();
@@ -118,10 +118,10 @@
   const SETTING_ROWS = settingRows(mac);
 
   /**
-   * A question about the project as a whole (to rename, duplicate, delete or reset it): it is
+   * A question about the project as a whole (to rename, duplicate or delete it): it is
    * asked on the start screen, in the project's own row, once what is typed is written.
    */
-  function asking(kind: "rename" | "duplicate" | "delete" | "reset"): void {
+  function asking(kind: "rename" | "duplicate" | "delete"): void {
     closePopOuts();
     void workspace.settle().then(() => onask(kind));
   }
@@ -230,20 +230,12 @@
         ]),
     // The project itself is renamed, copied and deleted on the start screen, in its own row:
     // the project is closed first, what is typed being written.
-    ...(project.info.folder === SCRATCH
-      ? ([
-          [
-            "duplicate",
-            "Project: duplicate",
-            "a project of your own name, with all this one holds",
-          ],
-          ["reset", "Project: reset", "the Scratch project as a first visit has it"],
-        ] as const)
-      : ([
-          ["rename", "Project: rename", "another name, typed on the start screen"],
-          ["duplicate", "Project: duplicate", "a copy under another name"],
-          ["delete", "Project: delete", "asked once, on the start screen"],
-        ] as const)
+    ...(
+      [
+        ["rename", "Project: rename", "another name, typed on the start screen"],
+        ["duplicate", "Project: duplicate", "a copy under another name"],
+        ["delete", "Project: delete", "asked once, on the start screen"],
+      ] as const
     ).map(([kind, name, hint]) => ({
       name,
       hint,
@@ -617,7 +609,7 @@
   onclose={() => void close()}
   onpalette={() => (palette = true)}
   onexport={() => void workspace.exportProject()}
-  onrename={project.info.folder === SCRATCH ? null : () => asking("rename")}
+  onrename={() => asking("rename")}
   onreport={() => void workspace.reportProblem()}
   onnew={make}
   onadd={add}

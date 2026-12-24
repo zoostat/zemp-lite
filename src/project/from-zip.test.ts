@@ -156,9 +156,15 @@ describe("a project made of a zip", () => {
       folder: "wages-3",
       name: "Wages 3",
     });
-    // The Scratch project's name is its own, whether or not it has been made.
-    const scratch = projectOf(held({ "zeff.toml": manifest("Scratch"), "scripts/main.zeff": "" }));
-    expect(await projects.adopt(scratch, "fallback")).toMatchObject({
+    // No name is the app's own (release 0.4.1, step 20c): a zip of a project called Scratch
+    // is taken under that name, and a second beside it as any second copy is.
+    const scratch = () =>
+      projectOf(held({ "zeff.toml": manifest("Scratch"), "scripts/main.zeff": "" }));
+    expect(await projects.adopt(scratch(), "fallback")).toMatchObject({
+      folder: "scratch",
+      name: "Scratch",
+    });
+    expect(await projects.adopt(scratch(), "fallback")).toMatchObject({
       folder: "scratch-2",
       name: "Scratch 2",
     });

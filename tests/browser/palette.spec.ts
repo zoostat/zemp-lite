@@ -20,22 +20,6 @@ test.use({ outlineButtons: true });
 
 const READY = "engine Zeff 0.10.0 ready";
 
-/**
- * The Scratch project itself, by its button: for the one test here that holds what ⌘K offers
- * in it, which is less than in a project of the reader's own. (The Scratch project leaves at
- * release 0.4.1, step 20b.)
- */
-async function scratchItself(
-  page: Page,
-  press: (target: ReturnType<Page["locator"]>) => Promise<void>,
-) {
-  await page.emulateMedia({ colorScheme: "light" });
-  await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
-  await expect(page.getByRole("status")).toHaveText(READY);
-  await useExample(page);
-}
-
 async function scratch(page: Page, press: (target: ReturnType<Page["locator"]>) => Promise<void>) {
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto("/");
@@ -353,7 +337,7 @@ test("what release 0.2.2 added is reached from the keyboard: every menu, naming 
   page,
   press,
 }) => {
-  await scratchItself(page, press);
+  await scratch(page, press);
   const reached = async (...among: string[]) => {
     const controls = await controlsOf(page);
     expect(controls.filter((one) => !one.stops && !one.item && !one.runTo)).toEqual([]);
@@ -374,25 +358,27 @@ test("what release 0.2.2 added is reached from the keyboard: every menu, naming 
   };
   const has = (listed: string[], word: string) => listed.some((name) => name.startsWith(word));
 
-  // ⌘K in the Scratch project, its main script shown: what its menus offer, and no more (the
-  // Scratch project is not renamed or deleted, nor the main script renamed, moved or deleted).
-  const inScratch = await names();
+  // ⌘K in a project, its main script shown: what its menus offer, and no more (the main
+  // script is not renamed, moved or deleted). No project has commands of its own: until
+  // release 0.4.1, step 20c, the Scratch project had a reset in place of rename and delete.
+  const inProject = await names();
   for (const word of [
     "Project: new script",
     "Project: new folder",
     "Project: add files",
     "Project: export",
+    "Project: rename",
     "Project: duplicate",
-    "Project: reset",
+    "Project: delete",
     "File: save a copy of main.zeff",
     "File: duplicate main.zeff",
   ]) {
-    expect(has(inScratch, word), word).toBe(true);
+    expect(has(inProject, word), word).toBe(true);
   }
-  for (const word of ["Project: rename", "Project: delete", "File: rename", "File: move"]) {
-    expect(has(inScratch, word), word).toBe(false);
+  for (const word of ["Project: reset", "File: rename", "File: move"]) {
+    expect(has(inProject, word), word).toBe(false);
   }
-  expect(has(inScratch, "File: delete"), "File: delete").toBe(false);
+  expect(has(inProject, "File: delete"), "File: delete").toBe(false);
 
   // Project: new script opens the window of the files with the row in which it is named.
   const tree = filesWindow(page);
@@ -456,9 +442,9 @@ test("what release 0.2.2 added is reached from the keyboard: every menu, naming 
   // The start screen: each project's row and its menu, and each question asked in the row.
   await command(page, "project duplicate");
   const recent = page.getByRole("region", { name: "Your projects" });
-  const copy = recent.getByLabel("The name of the copy of Scratch");
+  const copy = recent.getByLabel("The name of the copy of Sandbox");
   await expect(copy).toBeFocused();
-  await reached("The name of the copy of Scratch", "Actions for Scratch", "New project");
+  await reached("The name of the copy of Sandbox", "Actions for Sandbox", "New project");
   await page.keyboard.type("Wages");
   await page.keyboard.press("Enter");
   await expect(

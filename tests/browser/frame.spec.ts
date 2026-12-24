@@ -239,23 +239,7 @@ test("Projects ▾ lists what is done with the project as a whole, and each entr
   await expect(page.getByRole("status")).toHaveText(READY);
   await press(projects);
   await press(list.getByRole("menuitem", { name: "All projects" }));
-  await expect(page.getByRole("button", { name: /^Scratch project/ })).toBeVisible();
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
-  await expect(page.getByRole("status")).toHaveText(READY);
-  // The Scratch project has no name of its own to change: its list has no Rename.
-  await press(projects);
-  await expect(list.getByRole("menuitem")).toHaveText([
-    "Files",
-    "New script",
-    "New folder",
-    "Add files",
-    "All projects",
-    "Export project",
-    "Report a problem",
-  ]);
-  await page.keyboard.press("Escape");
-  await press(side(page).getByRole("button", { name: "All projects" }));
-  await expect(page.getByRole("button", { name: /^Scratch project/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^New project/ })).toBeVisible();
 });
 
 test("an entry pointed at says its words, and one just pressed keeps them to itself until the pointer leaves", async ({

@@ -22,7 +22,7 @@ function engineAsked(page: Page): string[] {
 test("the root is the app: the project screen, and no page before it", async ({ page }) => {
   await page.goto("/");
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole("button", { name: /^Scratch project/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^New project/ })).toBeVisible();
   await expect(page.getByRole("button", { name: "New project" })).toBeVisible();
   // Nothing of the landing page of 0.2.4 is here: no way in to press, and none of its bands.
   await expect(page.getByRole("link", { name: "Open Zemp Lite" })).toHaveCount(0);
@@ -43,7 +43,7 @@ test.describe("a first visit", () => {
     expect(asked.filter((path) => path.endsWith(".wasm")).length).toBeGreaterThan(0);
     await open.click();
     await expect(page).toHaveURL(/\/$/);
-    await expect(page.getByRole("button", { name: /^Scratch project/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^New project/ })).toBeVisible();
   });
 });
 
@@ -54,7 +54,7 @@ test("an address of 0.2.4 with nothing after it goes on to the root, and Back do
   await page.goto("/app/");
   await expect(page).toHaveURL(/^[^#]*\/$/);
   expect(new URL(page.url()).pathname).toBe("/");
-  await expect(page.getByRole("button", { name: /^Scratch project/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^New project/ })).toBeVisible();
   // The address of `/app/` was replaced, not left behind to send the reader on again.
   await page.goBack();
   expect(page.url()).toBe("about:blank");
@@ -77,7 +77,7 @@ test("an address of 0.2.4 of a project that is no longer here opens the app at t
   await page.goto("/app/#/p/not-here");
   await expect(page).toHaveURL(/\/#?$/);
   expect(new URL(page.url()).pathname).toBe("/");
-  await expect(page.getByRole("button", { name: /^Scratch project/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^New project/ })).toBeVisible();
 });
 
 test("the naming of a new project, asked for at /app/ as in 0.2.4, is asked at the root", async ({
@@ -114,7 +114,7 @@ test("an address of a part of the landing page of 0.2.4 opens the app", async ({
   // it). The page is gone; such an address names nothing of the app, which opens as it does
   // for the root alone.
   await page.goto("/#see-it-work");
-  await expect(page.getByRole("button", { name: /^Scratch project/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^New project/ })).toBeVisible();
   await expect(page.getByRole("button", { name: "New project" })).toBeVisible();
 });
 
@@ -138,7 +138,7 @@ test("what is counted is said on a page of its own, reached from the app and lea
   await expect(page.getByRole("link", { name: "The front page" })).toHaveCount(0);
   await page.getByRole("link", { name: "Back to Zemp Lite" }).click();
   expect(new URL(page.url()).pathname).toBe("/");
-  await expect(page.getByRole("button", { name: /^Scratch project/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^New project/ })).toBeVisible();
 });
 
 test("the build carries nothing of the landing page, and the page at /app/ is one small script", async ({

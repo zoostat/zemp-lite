@@ -95,7 +95,7 @@ export const FAILING = readFileSync(
 export const SCREENS: Record<string, (page: Page, press: Press) => Promise<void>> = {
   "the screen of projects on a first visit": async (page) => {
     await page.goto("/");
-    await expect(page.getByRole("button", { name: /^Scratch project/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^New project/ })).toBeVisible();
   },
   "the screen of projects, a project being named": async (page, press) => {
     await page.goto("/");

@@ -63,7 +63,7 @@ const zeff = engine();
 /** A script run as one of the Scratch project's: the run as the app hears it, and its figures. */
 function ran(
   name: string,
-  from = "examples/scratch",
+  from = "tests/sandbox",
 ): {
   text: string;
   ranges: Ranged[];
@@ -73,7 +73,7 @@ function ran(
   const script = `scripts/${name}`;
   const text = read(`${from}/${script}`).toString("utf8");
   const project = new zeff.Project("scratch");
-  project.add_file("zeff.toml", read("examples/scratch/zeff.toml"));
+  project.add_file("zeff.toml", read("tests/sandbox/zeff.toml"));
   project.add_file(script, new TextEncoder().encode(text));
   const ranges = (JSON.parse(zeff.statements(script, text)) as { statements: Ranged[] }).statements;
   const run = begin(script, text, 0, "9:05");
@@ -164,7 +164,7 @@ describe("a script of the Scratch project with its output, set by Typst", () => 
         .map((match) => quotedIn(match[1] as string)[0])
         .join("\n");
       expect(printed.replace(/\n+/g, "\n")).toBe(
-        read(`examples/scratch/expected/${name.replace(".zeff", "")}.stdout`)
+        read(`tests/sandbox/expected/${name.replace(".zeff", "")}.stdout`)
           .toString("utf8")
           .replace(/\n+$/, "")
           .replace(/\n+/g, "\n"),

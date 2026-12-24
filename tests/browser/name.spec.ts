@@ -86,7 +86,7 @@ for (const theme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: theme });
     await page.setViewportSize({ width: 1100, height: 800 });
     await page.goto("/");
-    await expect(page.getByRole("button", { name: /^Scratch project/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^New project/ })).toBeVisible();
     await drawnOn(page, "the welcome screen");
     expect(await faintText(page.locator("body"))).toEqual([]);
 

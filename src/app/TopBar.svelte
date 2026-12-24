@@ -43,7 +43,7 @@
     onclose: () => void;
     onpalette: () => void;
     onexport: () => void;
-    /** Rename the project, or `null` where it has no name of its own to change (Scratch). */
+    /** Rename the project, or `null` where there is none to rename (no project open). */
     onrename: (() => void) | null;
     onreport: () => void;
     /** Name a new script or folder, in its row of the window of all the files. */

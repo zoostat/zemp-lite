@@ -1,12 +1,12 @@
 # Getting started
 
-Open the Scratch project, run a script, and read what each statement made.
+Open an example project, run a script, and read what each statement made.
 
 Zemp Lite runs the Zeff engine inside this browser. Nothing is installed, there is nothing to sign up for, and your data stays on this computer.
 
 ## Run the example
 
-1. The front page starts the engine, and a line under its bar says how far it has come. When the line says that Zeff is ready, press **Start**. On the screen of projects that follows, press **Scratch project**, at the head of the column on the left. It holds worked examples to run and change.
+1. The front page starts the engine, and a line under its bar says how far it has come. When the line says that Zeff is ready, press **Start**. The screen of projects follows. Under your own projects it lists example projects, each a whole study with its data, its scripts and a paper. Press **Download** in the row of one, and then **Open** in the same row.
 2. Press **Run**, at the right end of the row over the script, or <kbd>⌘⇧↵</kbd> (<kbd>Ctrl ⇧ ↵</kbd> on Windows and Linux). The script runs from its first statement to its last, and the foot of the window says how the run went.
 3. Read the note beside each statement: it says what the statement made. A note with more to show is a button. Press it to unfold what the statement printed.
 
@@ -26,7 +26,7 @@ The icons down the left of the window are the places of the app. Point at one, o
 
 ## Change something
 
-Change a number in the script. The statement you changed is marked `edited · not run`, and the results under it `stale`, until the script is run again. The foot of the window turns amber and says that the results are out of date, with **Run** beside the words. **Smaller code text** and **Larger code text**, the two letters A in the row over the script, set the size of the script and of its output. Nothing you do in the Scratch project can be lost for good: it can be reset to its examples from the screen of projects.
+Change a number in the script. The statement you changed is marked `edited · not run`, and the results under it `stale`, until the script is run again. The foot of the window turns amber and says that the results are out of date, with **Run** beside the words. **Smaller code text** and **Larger code text**, the two letters A in the row over the script, set the size of the script and of its output. Nothing you do in an example project can be lost for good: **Fresh copy**, in its row of the screen of projects, adds the study again as it was published.
 
 ## Writing a statement
 

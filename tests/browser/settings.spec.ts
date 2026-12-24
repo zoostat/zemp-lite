@@ -28,7 +28,7 @@ async function scratch(page: Page, press: Press): Promise<void> {
  */
 async function reload(page: Page, press: Press): Promise<void> {
   await page.reload();
-  const scratchRow = page.getByRole("button", { name: /^Scratch project/ });
+  const scratchRow = page.getByRole("button", { name: /^New project/ });
   const status = page.getByRole("status").filter({ hasText: READY });
   await expect(scratchRow.or(status).first()).toBeVisible();
   if (await scratchRow.isVisible()) await ownProject(page, press);
@@ -298,7 +298,7 @@ test("the word Dark stands on the projects screen and the front page too, and sa
 }) => {
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto("/");
-  await expect(page.getByRole("button", { name: /^Scratch project/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^New project/ })).toBeVisible();
   const one = themeSwitch(page);
   await expect(one).toHaveCount(1);
   await expect(one).toHaveAttribute("aria-checked", "false");

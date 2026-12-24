@@ -400,7 +400,7 @@ test("the switches are kept in this browser, and Put back the buttons Zemp Lite 
   // (A browser that keeps projects opens the project again; one that does not, as a private
   // window, shows the screen of projects.)
   await page.reload();
-  const scratchRow = page.getByRole("button", { name: /^Scratch project/ });
+  const scratchRow = page.getByRole("button", { name: /^New project/ });
   const ready = page.getByRole("status").filter({ hasText: READY });
   await expect(scratchRow.or(ready).first()).toBeVisible();
   if (await scratchRow.isVisible()) await ownProject(page, press);

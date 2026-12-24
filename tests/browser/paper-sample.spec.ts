@@ -1,7 +1,9 @@
-// The sample paper of the Scratch project (release 0.3, step 15c; the owner's answer to
-// question 4): a first visitor who opens Paper meets a page, set from a table and a figure a
-// script of the project exports; the sample is fetched only then; and **Run** makes its table
-// and its figure again, to the same page.
+// The sample paper (release 0.3, step 15c; the owner's answer to question 4): a paper that is
+// set from a table and a figure a script of its project exports, with nothing run; and **Run**
+// makes its table and its figure again, to the same page. Until release 0.4.1, step 20c, the
+// app gave it to the Scratch project the first time Paper was opened there. Zemp Lite has no
+// Scratch project now and hands out no paper (open decision #433, as amended, point 3): the
+// tests' own project brings the sample in its zip, as a study brings its paper.
 import type { Locator, Page } from "@playwright/test";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -44,17 +46,6 @@ async function run(page: Page, press: Press): Promise<void> {
   else await page.keyboard.press("ControlOrMeta+Shift+Enter");
 }
 
-/**
- * The Scratch project itself, by its button: for the two tests of the giving of the sample,
- * which is the Scratch project's alone. (It leaves at release 0.4.1, step 20b.)
- */
-async function scratch(page: Page, press: Press): Promise<void> {
-  await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
-  await expect(page.getByRole("status")).toHaveText(READY);
-}
-
 /** The tests' own project with the sample paper's files in it, and that paper open in Paper. */
 async function sample(page: Page, press: Press): Promise<void> {
   await page.setViewportSize({ width: 1280, height: 900 });
@@ -73,21 +64,17 @@ async function drawn(page: Page): Promise<string> {
   return (await picture.getAttribute("src")) ?? "";
 }
 
-test("a visitor who opens Paper in the Scratch project meets a page, with its table and its figure, and nothing has run", async ({
+test("a project that holds the sample paper sets it when it is opened in Paper, with its table and its figure, and nothing has run", async ({
   page,
   press,
 }) => {
   test.slow();
   const runs = await countRuns(page);
-  // The sample is a part of the app of its own: nothing of it is asked for before Paper.
+  // The app carries no sample of its own to hand out: no part of it is asked for one.
   const asked: string[] = [];
   page.on("request", (request) => asked.push(new URL(request.url()).pathname));
   const ofSample = () => asked.filter((path) => /\/assets\/sample-[\w-]+\.js$/.test(path));
-  await scratch(page, press);
-  await press(places(page).getByRole("button", { name: "Data" }));
-  await press(places(page).getByRole("button", { name: "Help" }));
-  expect(ofSample()).toEqual([]);
-  await press(places(page).getByRole("button", { name: "Paper" }));
+  await sample(page, press);
   // The paper is open, and its pages are set, with nothing to say of them: two, from release
   // 0.4, step 20, by the Article template from the settings file beside the paper.
   await expect(paperMenu(page, "Paper")).toHaveAttribute("data-paper", "paper/paper.typ");
@@ -98,7 +85,7 @@ test("a visitor who opens Paper in the Scratch project meets a page, with its ta
   await expect(page.getByTestId("paper-lacking")).toHaveCount(0);
   await expect(page.getByTestId("paper-stale")).toHaveCount(0);
   expect(await drawn(page)).toMatch(/^blob:/);
-  expect(ofSample()).toHaveLength(1);
+  expect(ofSample()).toEqual([]);
   expect(await runs()).toBe(0);
   // The line at the window's foot says the paper's length, with where its table and its
   // figure come from (release 0.4.1, step 14; open decision #403, point 5; until then in the
@@ -214,24 +201,32 @@ test("Run in the sample paper runs its script and makes the same page again; the
   await expect.poll(() => drawn(page), { timeout: 30_000 }).not.toBe(given);
 });
 
-test("the sample is given once: taken out of Paper, it is not put back when Paper is opened again", async ({
+test("no paper is handed out: Paper in a new project has none until its reader makes one, and nothing is noted of a giving", async ({
   page,
   press,
 }) => {
-  test.slow();
-  await scratch(page, press);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/");
+  await press(page.getByRole("button", { name: "New project" }));
+  await page.getByLabel("The name of the new project").fill("Wages");
+  await press(page.getByRole("button", { name: "Create" }));
+  await expect(page.getByRole("status")).toHaveText(READY);
   await press(places(page).getByRole("button", { name: "Paper" }));
-  await expect(paperMenu(page, "Paper")).toHaveAttribute("data-paper", "paper/paper.typ");
-  await paperChoose(page, press, "Paper", "Close paper");
+  // No paper is open and none is listed: the place says what a paper is, and offers a new one.
   const none = page.getByRole("region", { name: "No paper is open" });
-  await expect(none.getByRole("button", { name: "paper/paper.typ" })).toBeVisible();
-  // Closed, and Paper left and come back to: the place has no paper open, as the reader left it.
+  await expect(none).toBeVisible();
+  await expect(none.getByRole("button", { name: /\.typ$/ })).toHaveCount(0);
+  await expect(paperMenu(page, "Paper")).toHaveCount(0);
+  // Left and come back to, it is the same, and the project holds what it was made with.
   await press(places(page).getByRole("button", { name: "Script" }));
   await press(places(page).getByRole("button", { name: "Paper" }));
   await expect(none).toBeVisible();
-  await expect(paperMenu(page, "Paper")).toHaveCount(0);
-  // The note that it was given is kept by the browser.
-  expect(await page.evaluate(() => localStorage.getItem("zemp-scratch-paper"))).toBe("given");
+  await expect(none.getByRole("button", { name: /\.typ$/ })).toHaveCount(0);
+  const project = await openFiles(page, press);
+  await expect(project.getByRole("button", { name: /^main\.zeff/ })).toBeVisible();
+  await expect(project.getByText(/\.(typ|yml|bib|svg)$/)).toHaveCount(0);
+  // The browser keeps no note of a sample given.
+  expect(await page.evaluate(() => localStorage.getItem("zemp-scratch-paper"))).toBeNull();
 });
 
 /** The sample paper's PDF with no time in it, by its SHA-256, as the module's own tests hold it. */

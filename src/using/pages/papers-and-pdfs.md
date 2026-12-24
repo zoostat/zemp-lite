@@ -4,7 +4,7 @@ Write a paper beside its page as Typst sets it, with the tables and figures your
 
 ## A paper
 
-A paper is a Typst file of the project. Press **Paper** to write one: its source stands in the middle, and at the right the page as Typst sets it. The Scratch project holds a sample paper, which is open the first time you press **Paper** there.
+A paper is a Typst file of the project. Press **Paper** to write one: its source stands in the middle, and at the right the page as Typst sets it. Each example project holds a paper. Press **Paper** in one and the place lists it, and a press of its name opens it.
 
 ![The Paper place with the sample paper open: its source in the middle, and at the right its first page, with its title, its author, its abstract, a figure and an equation.](the-paper-place)
 

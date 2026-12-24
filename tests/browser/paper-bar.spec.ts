@@ -309,7 +309,7 @@ test("Wrap long lines is kept with the settings: off, a long line runs on and th
   await wrap();
   expect(await wrapped()).toBe(false);
   await page.reload();
-  const scratchRow = page.getByRole("button", { name: /^Scratch project/ });
+  const scratchRow = page.getByRole("button", { name: /^New project/ });
   const status = page.getByRole("status").filter({ hasText: READY });
   await expect(scratchRow.or(status).first()).toBeVisible();
   if (await scratchRow.isVisible()) await ownProject(page, press);

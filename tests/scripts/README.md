@@ -9,7 +9,7 @@ browser tests run the same scripts through the interface and hold what the page 
 statements to these files: a plain script, one with warnings, one that stops at an error, and one the engine's check
 refuses before it starts.
 
-Everything else kept in this folder and in `examples/scratch/` was made again by the command line of
+Everything else kept in this folder and in `tests/sandbox/` was made again by the command line of
 the released 0.10.0 on 12 December 2026 (release 0.4, step 2), after the way of making each had been
 shown to give the files of 0.9.0 byte for byte with the command line of 0.9.0. What 0.10.0 changed is
 named in `docs/decisions.md` under that step: the note on rows dropped, which names only the variables
@@ -20,7 +20,7 @@ and every line that names the engine.
 0.1 (`scripts/main.zeff`), with what the released `zeff run` 0.10.0 printed and said for it
 (`expected/`; what it printed is what 0.9.0 printed, and its note on the rows dropped names one
 variable where 0.9.0 named two). The tests write it into the Scratch project, whose own scripts a visitor opens
-(`examples/scratch/`, with their expected outputs beside them, and tests of their own).
+(`tests/sandbox/`, with their expected outputs beside them, and tests of their own).
 
 `figures/example-with-exports.zeff` is that example with the two `export` lines the interface
 adds to draw its two plots at 567 by 352 pixels (150.02 by 93.13 mm); the two SVG files beside it are
@@ -28,7 +28,7 @@ what the released command line wrote for that text. A unit test holds the text t
 to this file, and the engine's worker build to these bytes.
 
 `figures/plots-with-exports.zeff` is the Scratch project's third script, the showcase of plots
-(`examples/scratch/scripts/plots.zeff`), with the 21 `export` lines the interface adds to draw its
+(`tests/sandbox/scripts/plots.zeff`), with the 21 `export` lines the interface adds to draw its
 plots at the same size; `figures/plots-figures.sha256` holds the SHA-256 of each file the released
 command line wrote for that text (2.2 MB in all, so their digests are kept in place of the files). A
 unit test holds the engine's worker build to these digests.

@@ -3,7 +3,10 @@
 // section 2); a browser carries one engine. So such a project opens as any project does, a
 // line under the bar says which engine it names and offers to move it, the engine refuses a
 // run in its own words (Z0710) until it is moved, and the move rewrites the one line of the
-// manifest. The Scratch project, the app's own example, is moved without the asking.
+// manifest. Until release 0.4.1, step 20c, the Scratch project, the app's own example, was
+// moved without the asking. Zemp Lite has no Scratch project now, and one a reader holds
+// from an earlier release is asked about as any project of theirs is (open decision #433,
+// as amended, point 4).
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -21,6 +24,10 @@ import {
   write,
   filesWindow,
   openFiles,
+  closeFiles,
+  SCRATCH_OF_04,
+  manifestFor,
+  scratchZip,
 } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
@@ -177,34 +184,45 @@ test("the manifest edited by hand names what it names: the line comes and goes w
   await expect.poll(() => scriptText(page)).toBe(MOVED);
 });
 
-test("the Scratch project of an earlier visit is moved to this engine without the asking", async ({
+test("a project called Scratch that names an earlier engine is asked about as any other: nothing of it is rewritten until its reader says", async ({
   page,
   press,
 }) => {
-  await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
-  await expect(page.getByRole("status")).toHaveText(READY);
-  await expect(line(page)).toHaveCount(0);
-  // As an earlier visit left it: its manifest names the engine of that visit.
-  await showProject(page, press);
-  await press(tree(page).getByRole("button", { name: /^zeff\.toml/ }));
-  await expect.poll(() => scriptText(page)).toContain('zeff = "0.10.0"');
-  const now = await scriptText(page);
   // The Scratch project as Zemp Lite 0.3 made it, on Zeff 0.9.0: that engine's manifest,
   // whose version is a character shorter.
-  const earlier = now.replace('zeff = "0.10.0"           #', 'zeff = "0.9.0"            #');
+  const earlier = manifestFor("Scratch").replace(
+    'zeff = "0.10.0"           #',
+    'zeff = "0.9.0"            #',
+  );
   expect(earlier).toContain('zeff = "0.9.0"            # the engine this project runs on');
-  await write(page, earlier);
+  await page.goto("/");
+  await page.getByLabel("A project's zip to open").setInputFiles({
+    name: "Scratch.zip",
+    mimeType: "application/zip",
+    buffer: await scratchZip({ ...SCRATCH_OF_04, "zeff.toml": earlier }),
+  });
+  await expect(page).toHaveURL(/#\/p\/scratch$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Scratch");
+  await expect(page.getByRole("status")).toHaveText(READY);
+  // The line asks, and the manifest is as it came.
   await expect(line(page)).toContainText("This project names Zeff 0.9.0");
-  await expect(page.getByText("saving")).toHaveCount(0);
-  // Left, and opened again from the start screen: it names this engine, and runs.
+  await showProject(page, press);
+  expect(await manifestOf(page, press)).toBe(earlier);
+  // Left, and opened again from the start screen: still as it came, and still asked about.
+  await closeFiles(page, press);
   await press(page.getByRole("button", { name: "All projects" }));
   await press(projectButton(page, "Scratch"));
   await expect(page.getByRole("status")).toHaveText(READY);
-  await expect(line(page)).toHaveCount(0);
-  await expect.poll(() => scriptText(page)).toBe(now);
+  await expect(line(page)).toContainText("This project names Zeff 0.9.0");
   await showProject(page, press);
-  await press(tree(page).getByRole("button", { name: /^main\.zeff/ }));
+  expect(await manifestOf(page, press)).toBe(earlier);
+  await closeFiles(page, press);
+  // Moved when its reader says: the one line rewritten, and it runs.
+  await press(line(page).getByRole("button", { name: "Move to Zeff 0.10.0", exact: true }));
+  await expect(line(page)).toContainText("This project now names Zeff 0.10.0. It named 0.9.0.");
+  await showProject(page, press);
+  expect(await manifestOf(page, press)).toBe(manifestFor("Scratch"));
+  await closeFiles(page, press);
   await press(run(page));
   await expect(page.getByRole("status")).toHaveText("done");
 });

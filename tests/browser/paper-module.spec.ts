@@ -99,7 +99,7 @@ test("the module's worker starts in the browser, is given the fonts, and sets a 
   const worker = paperWorker();
   const fonts = built().filter((name) => /\.(otf|ttf)$/.test(name));
   await page.goto("/");
-  await expect(page.getByRole("button", { name: /^Scratch project/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^New project/ })).toBeVisible();
   const got = await page.evaluate(
     async ({ worker, fonts }) => {
       const started = new Worker(`/assets/${worker}`, { type: "module" });

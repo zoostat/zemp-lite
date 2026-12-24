@@ -70,9 +70,9 @@ interface Each {
    */
   firstVisit: boolean;
   /**
-   * Whether the Scratch project is given its sample paper when Paper is opened in it, as a
-   * visitor's is (release 0.3, step 15c); every other test's browser was given it before, and
-   * the reader has taken it out, so that Paper opens with no paper.
+   * Whether the tests' own project is brought with the sample paper's files in it
+   * (`ownProject`); every other test's project has no paper, so that Paper opens with none.
+   * (Until release 0.4.1, step 20c, the app gave the sample to the Scratch project.)
    */
   samplePaper: boolean;
   /**
@@ -168,18 +168,6 @@ export const test = base.extend<Each, Shared>({
             configurable: true,
             value: { saveData: true, type: "wifi" },
           });
-        });
-      }
-      // A visitor who was given the sample paper before, unless the test is of its giving.
-      if (!samplePaper) {
-        await context.addInitScript(() => {
-          try {
-            if (location.pathname !== "/empty-the-storage") {
-              localStorage.setItem("zemp-scratch-paper", "given");
-            }
-          } catch {
-            // A page that is given no storage is given no sample either.
-          }
         });
       }
     };
@@ -423,8 +411,8 @@ export async function write(page: Page, text: string): Promise<void> {
 
 /**
  * The example the browser tests are written on: the Scratch project's example of release
- * 0.1, kept in `tests/scripts/example/` with what `zeff run` prints for it. The Scratch
- * project a visitor opens holds other scripts (`examples/scratch/`), with tests of their own.
+ * 0.1, kept in `tests/scripts/example/` with what `zeff run` prints for it. The tests' own
+ * project holds other scripts (`tests/sandbox/`), with tests of their own.
  */
 export const EXAMPLE = readFileSync(
   new URL("../scripts/example/scripts/main.zeff", import.meta.url),
@@ -869,40 +857,43 @@ export const projectButton = (page: Page, name: string): Locator =>
 
 /**
  * The tests' own project (release 0.4.1, step 20a; finding 9.5 of the release's plan). Until
- * that step a test reached a project by the **Scratch project** button, which leaves Zemp Lite
- * at step 20b. The tests now have a project of their own: the files the Scratch project is
- * made with (`examples/scratch/`: its three scripts, and an empty `data` folder), under a name
- * of its own, since the app keeps the name "Scratch" for the Scratch project. It is brought
- * as a reader brings a project, through the door a zip opens (**Open project**), as a zip
- * such as **Export project** writes.
+ * that step a test reached a project by the **Scratch project** button, which left Zemp Lite
+ * at step 20c. The tests have a project of their own: the files the Scratch project was
+ * made with (`tests/sandbox/`: its three scripts, and an empty `data` folder), under a name
+ * of its own. It is brought as a reader brings a project, through the door a zip opens
+ * (**Open project**), as a zip such as **Export project** writes.
  */
 export const OWN = "Sandbox";
 
-/** A file of `examples/scratch/`, as text. */
+/** A file of `tests/sandbox/`, as text. */
 const scratchFile = (path: string): string =>
-  readFileSync(new URL(`../../examples/scratch/${path}`, import.meta.url), "utf8");
+  readFileSync(new URL(`../../tests/sandbox/${path}`, import.meta.url), "utf8");
 
 /**
- * The manifest of the tests' own project: the one Zemp Lite writes for a new project of that
- * name (`manifest` of `src/project/projects.ts`), each setting set in 26 columns before its
- * comment. The engine is the one every test names in the foot.
+ * The manifest Zemp Lite writes for a new project of a name (`manifest` of
+ * `src/project/projects.ts`), each setting set in 26 columns before its comment. The engine
+ * is the one every test names in the foot, where no other is asked for.
  */
-const OWN_MANIFEST = [
-  ["[project]", ""],
-  [`name = ${JSON.stringify(OWN)}`, "the project's name"],
-  ['zeff = "0.10.0"', "the engine this project runs on, exactly"],
-  ['edition = "preview"', '"2027" from Zeff 1.0.0'],
-]
-  .map(([setting = "", comment = ""]) =>
-    comment === "" ? `${setting}\n` : `${setting.padEnd(26)}# ${comment}\n`,
-  )
-  .join("");
+export const manifestFor = (name: string, engine = "0.10.0"): string =>
+  [
+    ["[project]", ""],
+    [`name = ${JSON.stringify(name)}`, "the project's name"],
+    [`zeff = ${JSON.stringify(engine)}`, "the engine this project runs on, exactly"],
+    ['edition = "preview"', '"2027" from Zeff 1.0.0'],
+  ]
+    .map(([setting = "", comment = ""]) =>
+      comment === "" ? `${setting}\n` : `${setting.padEnd(26)}# ${comment}\n`,
+    )
+    .join("");
 
-/** The scripts the tests' own project holds, as the Scratch project is made with them. */
+/** The manifest of the tests' own project. */
+const OWN_MANIFEST = manifestFor(OWN);
+
+/** The scripts the tests' own project holds, as the Scratch project was made with them. */
 const OWN_SCRIPTS = ["scripts/instruments.zeff", "scripts/main.zeff", "scripts/plots.zeff"];
 
 /**
- * The files of the sample paper, which the Scratch project is given when Paper is first
+ * The files of the sample paper, which the Scratch project was given when Paper was first
  * opened in it: the paper with its settings and its references, the script that writes its
  * table and its figure, and the two as the engine writes them.
  */
@@ -940,8 +931,7 @@ export function ownZip(paper = false): Promise<Buffer> {
 
 /**
  * Open the tests' own project from the projects screen: by its row where the browser has it
- * already, and through the door a zip opens where it has not, as the **Scratch project**
- * button opened the Scratch project and made it first where it was not there. With `paper`,
+ * already, and through the door a zip opens where it has not. With `paper`,
  * a project not yet here is brought with the sample paper's files in it: so it is in a test
  * that asks for `samplePaper`, where nothing else is said.
  */
@@ -968,8 +958,7 @@ export async function ownProject(
 
 /**
  * Go to Paper in the tests' own project and open its sample paper, where Paper has it not
- * open yet: the Scratch project was given the sample with its paper opened, and a project a
- * zip brought lists its papers, each opened by a press.
+ * open yet: a project a zip brought lists its papers, each opened by a press.
  */
 export async function ownPaper(
   page: Page,
@@ -986,6 +975,142 @@ export async function ownPaper(
   await expect(row.or(source).first()).toBeVisible();
   if (await row.isVisible()) await press(row);
   await expect(source).toBeVisible();
+}
+
+/**
+ * The Scratch project as a browser holds it from Zemp Lite 0.4 (release 0.4.1, step 20c; open
+ * decision #433, as amended, point 4): in the folder `scratch`, under the name "Scratch",
+ * with the manifest of a new project, its three scripts, an empty `data` folder and, Paper
+ * having been opened in it once, the sample paper's six files. Each by its path, as text.
+ */
+export const SCRATCH_OF_04: Record<string, string> = {
+  "zeff.toml": manifestFor("Scratch"),
+  ...Object.fromEntries(
+    [...OWN_SCRIPTS, ...OWN_PAPER_FILES].map((path) => [path, scratchFile(path)]),
+  ),
+};
+
+/**
+ * Put the Scratch project of 0.4 into this browser as 0.4 left it, before the app is loaded:
+ * its files (`files`, by path) in the private file system, under `projects/scratch`, with
+ * its empty `data` folder, and the notes 0.4 kept of it in the browser. For a browser that
+ * keeps projects (Chromium, and WebKit with a profile on disk: `keptProfile`).
+ */
+export async function holdScratch(page: Page, files: Record<string, string>): Promise<void> {
+  await page.route("**/empty-the-storage", (route) =>
+    route.fulfill({ contentType: "text/html", body: "<!doctype html><title>0.4</title>" }),
+  );
+  await page.goto("/empty-the-storage");
+  await page.evaluate(async (held: Record<string, string>) => {
+    const root = await navigator.storage.getDirectory();
+    const folder = async (parts: string[]) => {
+      let here = root;
+      for (const part of parts) here = await here.getDirectoryHandle(part, { create: true });
+      return here;
+    };
+    for (const [path, text] of Object.entries(held)) {
+      const parts = ["projects", "scratch", ...path.split("/")];
+      const name = parts.pop() as string;
+      const file = await (await folder(parts)).getFileHandle(name, { create: true });
+      const writing = await file.createWritable();
+      await writing.write(new TextEncoder().encode(text));
+      await writing.close();
+    }
+    await folder(["projects", "scratch", "data"]);
+    const at = Date.now() - 3 * 24 * 60 * 60 * 1000;
+    localStorage.setItem("zemp-opened", JSON.stringify({ scratch: at }));
+    localStorage.setItem("zemp-made", JSON.stringify({ scratch: at }));
+    localStorage.setItem("zemp-scratch-examples", '["instruments.zeff","plots.zeff"]');
+    localStorage.setItem("zemp-scratch-paper", "given");
+  }, files);
+  await page.unroute("**/empty-the-storage");
+}
+
+/**
+ * Every file a project's folder of the browser's private file system holds, by its path in
+ * the project, each as its bytes in base 64; a folder that holds nothing by its path and a
+ * `/`. The interface's own folder (`.zemp`) is left out: what it notes of the view and of
+ * the runs is the app's, and is written as the project is used.
+ */
+export function heldIn(page: Page, project: string): Promise<Record<string, string>> {
+  return page.evaluate(async (name: string) => {
+    const found: Record<string, string> = {};
+    const walk = async (folder: FileSystemDirectoryHandle, under: string): Promise<void> => {
+      let any = false;
+      for await (const [entry, handle] of (
+        folder as unknown as { entries(): AsyncIterable<[string, FileSystemHandle]> }
+      ).entries()) {
+        any = true;
+        if (under === "" && entry === ".zemp") continue;
+        const at = `${under}${entry}`;
+        if (handle.kind === "directory") {
+          await walk(handle as FileSystemDirectoryHandle, `${at}/`);
+        } else {
+          const bytes = new Uint8Array(
+            await (await (handle as FileSystemFileHandle).getFile()).arrayBuffer(),
+          );
+          let text = "";
+          for (const byte of bytes) text += String.fromCharCode(byte);
+          found[at] = btoa(text);
+        }
+      }
+      if (!any && under !== "") found[under] = "";
+    };
+    const root = await navigator.storage.getDirectory();
+    try {
+      const projects = await root.getDirectoryHandle("projects");
+      await walk(await projects.getDirectoryHandle(name), "");
+    } catch {
+      return { "(no such project)": "" };
+    }
+    return found;
+  }, project);
+}
+
+/** Files by their paths, as `heldIn` gives a project that holds them and an empty `data`. */
+export const asHeld = (files: Record<string, string>): Record<string, string> => ({
+  ...Object.fromEntries(
+    Object.entries(files).map(([path, text]) => [path, Buffer.from(text).toString("base64")]),
+  ),
+  ...(Object.keys(files).some((path) => path.startsWith("data/")) ? {} : { "data/": "" }),
+});
+
+/** A project called Scratch as a zip, such as **Export project** of 0.4 wrote of the Scratch project. */
+export async function scratchZip(files: Record<string, string>): Promise<Buffer> {
+  const encoder = new TextEncoder();
+  const zip = await writeZip(
+    {
+      files: Object.entries(files).map(([path, text]) => ({
+        path: `Scratch/${path}`,
+        bytes: encoder.encode(text),
+      })),
+      folders: ["Scratch/data"],
+    },
+    new Date(2026, 11, 24, 12),
+  );
+  return Buffer.from(zip);
+}
+
+/** The O-rings study, which a test that needs an example project downloads. */
+export const STUDY = { name: "orings", title: "The O-rings of the Challenger" };
+
+/**
+ * Download an example project from the page of them all and open it, as a reader does who
+ * has no project yet: **More**, **Download** in the study's row, then **Open** there.
+ */
+export async function studyProject(
+  page: Page,
+  press: (target: Locator) => Promise<void>,
+  see: () => Promise<void> = () => Promise.resolve(),
+): Promise<void> {
+  await press(page.getByRole("button", { name: "More", exact: true }));
+  const row = page.locator(`tbody tr.study[data-study="${STUDY.name}"]`);
+  await press(row.getByRole("button", { name: /^Download / }));
+  const open = row.getByRole("button", { name: /^Open / });
+  await expect(open).toBeVisible({ timeout: 30_000 });
+  await see();
+  await press(open);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(STUDY.title);
 }
 
 /**

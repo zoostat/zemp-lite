@@ -8,7 +8,16 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { Locator, Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { cursorTo, expect, test, write, openFiles } from "../../tests/browser/support";
+import {
+  OWN,
+  cursorTo,
+  expect,
+  openFiles,
+  ownPaper,
+  ownProject,
+  test,
+  write,
+} from "../../tests/browser/support";
 
 /** The size every picture is taken at: the narrowest window the app is laid out for. */
 const SIZE = { width: 1200, height: 750 };
@@ -19,10 +28,15 @@ const folder = fileURLToPath(new URL("../../src/using/pictures/", import.meta.ur
 const READY = "engine Zeff 0.10.0 ready";
 type Press = (target: Locator) => Promise<void>;
 
-/** The Scratch project as a reader first opens it, with its own example. */
+/**
+ * A project open, for the scenes: the tests' own, with the sample paper's files in it. Until
+ * release 0.4.1, step 20c, the scenes opened the Scratch project, which Zemp Lite no longer
+ * has. Step 21 of that release makes every picture again, and takes its scenes from an
+ * example project, which is what a reader is now sent to.
+ */
 async function scratch(page: Page, press: Press): Promise<void> {
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
+  await ownProject(page, press, true);
   await expect(page.getByRole("status")).toHaveText(READY);
 }
 
@@ -125,8 +139,8 @@ const SCENES: Record<string, (page: Page, press: Press) => Promise<void>> = {
   // they are kept at the foot of the column on the left.
   "the-screen-of-projects": async (page) => {
     await page.goto("/");
-    await expect(page.getByRole("button", { name: /^Scratch project/ })).toBeVisible();
-    await expect(page.getByTestId("first-visit")).toBeVisible();
+    await expect(page.getByRole("button", { name: /^New project/ })).toBeVisible();
+    await expect(page.getByTestId("project-count")).toHaveText(/^None yet\./);
   },
   // Settings: the place, at its first group, opened by the gear.
   "the-settings-place": async (page, press) => {
@@ -134,14 +148,14 @@ const SCENES: Record<string, (page: Page, press: Press) => Promise<void>> = {
     await press(page.getByRole("button", { name: "Settings", exact: true }));
     await expect(page.getByRole("heading", { name: "Settings", level: 2 })).toBeVisible();
   },
-  // On a shared computer: the band above the table, the Scratch project ticked.
+  // On a shared computer: the band above the table, a project ticked.
   "finishing-on-a-shared-computer": async (page, press) => {
-    // The Scratch project made, so that the table has a row to tick.
+    // A project made, so that the table has a row to tick.
     await scratch(page, press);
     await press(places(page).getByRole("button", { name: "All projects" }));
     await press(page.getByRole("button", { name: "Finish on a shared computer" }));
     await expect(page.getByRole("heading", { name: "Finish on a shared computer" })).toBeVisible();
-    await press(page.getByRole("checkbox", { name: "Tick Scratch", exact: true }));
+    await press(page.getByRole("checkbox", { name: `Tick ${OWN}`, exact: true }));
     await expect(page.getByRole("button", { name: /^Save / })).toBeVisible();
   },
   // Reporting a problem: the report of a script that fails, shown whole.
@@ -157,13 +171,11 @@ const SCENES: Record<string, (page: Page, press: Press) => Promise<void>> = {
       page.getByRole("dialog", { name: "Report a problem" }).getByTestId("report-text"),
     ).toBeVisible();
   },
-  // Papers and PDFs: the sample paper of the Scratch project, as a first visitor meets it in
-  // Paper, its page set by Typst from the table and the figure its script exports.
+  // Papers and PDFs: the sample paper open in Paper, its page set by Typst from the table
+  // and the figure its script exports.
   "the-paper-place": async (page, press) => {
     await scratch(page, press);
-    // As a visitor who has not been given the sample before.
-    await page.evaluate(() => localStorage.removeItem("zemp-scratch-paper"));
-    await press(places(page).getByRole("button", { name: "Paper" }));
+    await ownPaper(page, press);
     await expect(page.getByTestId("paper-path")).toContainText("paper/paper.typ");
     await expect(page.getByTestId("paper-pages")).toHaveText("2 pages", { timeout: 60_000 });
     const picture = page.getByTestId("paper-page").first().locator("img");
@@ -175,8 +187,7 @@ const SCENES: Record<string, (page: Page, press: Press) => Promise<void>> = {
   // script exports, each with the script and the line that writes it.
   "the-bar-over-a-paper": async (page, press) => {
     await scratch(page, press);
-    await page.evaluate(() => localStorage.removeItem("zemp-scratch-paper"));
-    await press(places(page).getByRole("button", { name: "Paper" }));
+    await ownPaper(page, press);
     await expect(page.getByTestId("paper-pages")).toHaveText("2 pages", { timeout: 60_000 });
     const picture = page.getByTestId("paper-page").first().locator("img");
     await expect

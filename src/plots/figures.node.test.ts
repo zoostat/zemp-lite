@@ -71,7 +71,7 @@ describe("the figures the interface asks the engine for", () => {
       stderr: string;
     };
     expect(done.exit_code, done.stderr).toBe(0);
-    expect(done.stdout).toBe(read("examples/scratch/expected/plots.stdout").toString("utf8"));
+    expect(done.stdout).toBe(read("tests/sandbox/expected/plots.stdout").toString("utf8"));
     const wanted = read("tests/scripts/figures/plots-figures.sha256")
       .toString("utf8")
       .trim()

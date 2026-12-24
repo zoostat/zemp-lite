@@ -68,7 +68,7 @@ test("no control, menu item or command ends in an ellipsis, on any screen and in
   };
   // The projects screen, and the menu of a project's row.
   await page.goto("/");
-  await expect(page.getByRole("button", { name: /^Scratch project/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^New project/ })).toBeVisible();
   await see("the projects screen, at a first visit");
 
   // Script: its row, Projects ▾ and Export ▾ open, the window of the files with its menus.

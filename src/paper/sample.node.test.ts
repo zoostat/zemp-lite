@@ -51,13 +51,13 @@ function typst(): { Paper: new (main: string) => Paper } {
 
 describe("the sample paper of the Scratch project", () => {
   it("has a script that exports its table and its figure, and nothing else", () => {
-    expect(exportsOf(read(`examples/scratch/${SCRIPT}`).toString("utf8"))).toEqual(WRITTEN);
+    expect(exportsOf(read(`tests/sandbox/${SCRIPT}`).toString("utf8"))).toEqual(WRITTEN);
   });
 
   it("keeps the table and the figure its script writes, byte for byte as the engine writes them", () => {
     const project = new (engine().Project)("scratch");
-    project.add_file("zeff.toml", read("examples/scratch/zeff.toml"));
-    const text = read(`examples/scratch/${SCRIPT}`).toString("utf8");
+    project.add_file("zeff.toml", read("tests/sandbox/zeff.toml"));
+    const text = read(`tests/sandbox/${SCRIPT}`).toString("utf8");
     project.add_file(SCRIPT, new TextEncoder().encode(text));
     const done = JSON.parse(project.run(SCRIPT, text, 0)) as {
       exit_code: number;
@@ -70,12 +70,11 @@ describe("the sample paper of the Scratch project", () => {
       const written = project.file(path);
       expect(written, path).toBeDefined();
       if (process.env["ZEMP_KEEP_SAMPLE_PAPER"] === "1") {
-        writeFileSync(at(`examples/scratch/${path}`), written as Uint8Array);
+        writeFileSync(at(`tests/sandbox/${path}`), written as Uint8Array);
       }
-      expect(
-        Buffer.from(written as Uint8Array).equals(read(`examples/scratch/${path}`)),
-        path,
-      ).toBe(true);
+      expect(Buffer.from(written as Uint8Array).equals(read(`tests/sandbox/${path}`)), path).toBe(
+        true,
+      );
     }
   });
 
@@ -90,14 +89,11 @@ describe("the sample paper of the Scratch project", () => {
     paper.put_text(MAIN, mainOf(PAPER, SETTINGS));
     paper.put_text(ARTICLE, ARTICLE_TEXT);
     paper.put_text(LIST, LIST_TEXT);
-    paper.put_text(PAPER, read(`examples/scratch/${PAPER}`).toString("utf8"));
-    paper.put_text(SETTINGS, read(`examples/scratch/${SETTINGS}`).toString("utf8"));
-    paper.put_text(REFERENCES, read(`examples/scratch/${REFERENCES}`).toString("utf8"));
-    paper.put_text(
-      "output/returns.typ",
-      read("examples/scratch/output/returns.typ").toString("utf8"),
-    );
-    paper.put_bytes("output/schooling.svg", read("examples/scratch/output/schooling.svg"));
+    paper.put_text(PAPER, read(`tests/sandbox/${PAPER}`).toString("utf8"));
+    paper.put_text(SETTINGS, read(`tests/sandbox/${SETTINGS}`).toString("utf8"));
+    paper.put_text(REFERENCES, read(`tests/sandbox/${REFERENCES}`).toString("utf8"));
+    paper.put_text("output/returns.typ", read("tests/sandbox/output/returns.typ").toString("utf8"));
+    paper.put_bytes("output/schooling.svg", read("tests/sandbox/output/schooling.svg"));
     const set = JSON.parse(paper.set()) as {
       ok: boolean;
       pages: [number, number][];
@@ -130,18 +126,18 @@ describe("the sample paper of the Scratch project", () => {
   });
 
   it("holds only its writing, its title and its page in its settings file", () => {
-    const writing = read("examples/scratch/paper/paper.typ").toString("utf8");
+    const writing = read("tests/sandbox/paper/paper.typ").toString("utf8");
     expect(writing).not.toMatch(/#(import|show|set)\b/);
-    const settings = read("examples/scratch/paper/paper.yml").toString("utf8");
+    const settings = read("tests/sandbox/paper/paper.yml").toString("utf8");
     expect(settings).toContain("\ntitle: What a year of schooling adds to the wage\n");
     expect(settings).toContain("\ntemplate: article\n");
     expect(settings).toMatch(/\npaper: a4\b/);
   });
 
   it("cites two works from its file of references, and refers to its figure and its table by their labels", () => {
-    const writing = read("examples/scratch/paper/paper.typ").toString("utf8");
-    const settings = read("examples/scratch/paper/paper.yml").toString("utf8");
-    const works = entriesOf(read("examples/scratch/refs.bib").toString("utf8"));
+    const writing = read("tests/sandbox/paper/paper.typ").toString("utf8");
+    const settings = read("tests/sandbox/paper/paper.yml").toString("utf8");
+    const works = entriesOf(read("tests/sandbox/refs.bib").toString("utf8"));
     expect(settings).toContain("\nbibliography: ../refs.bib\n");
     expect(works.map((one) => [one.key, named(one)])).toEqual([
       ["mincer1974", "Mincer (1974)"],

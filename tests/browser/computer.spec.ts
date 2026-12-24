@@ -79,10 +79,10 @@ test("Go on anyway opens the app as on a computer, and is kept for the visit, no
   await page.goto("/");
   await press(onwards(page));
   await expect(notice(page)).toHaveCount(0);
-  await expect(page.getByRole("button", { name: /^Scratch project/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^New project/ })).toBeVisible();
   // The page loaded again in the same tab: not asked again.
   await page.reload();
-  await expect(page.getByRole("button", { name: /^Scratch project/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^New project/ })).toBeVisible();
   await expect(notice(page)).toHaveCount(0);
   // The app is there, as on a computer: a project opens and its engine starts.
   await ownProject(page, press);
@@ -97,7 +97,7 @@ test("Go on anyway opens the app as on a computer, and is kept for the visit, no
   await other.keyboard.press("Escape");
   await expect(notice(other)).toHaveCount(0);
   await other.reload();
-  await expect(other.getByRole("button", { name: /^Scratch project/ })).toBeVisible();
+  await expect(other.getByRole("button", { name: /^New project/ })).toBeVisible();
   await expect(notice(other)).toHaveCount(0);
 });
 
@@ -109,7 +109,7 @@ test("from 1,000 pixels nothing is said; a window made narrower is told, over th
   for (const width of [1024, 1000]) {
     await page.setViewportSize({ width, height: 3200 });
     await page.goto("/");
-    await expect(page.getByRole("button", { name: /^Scratch project/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^New project/ })).toBeVisible();
     await expect(notice(page)).toHaveCount(0);
   }
   await ownProject(page, press);
@@ -146,7 +146,7 @@ test.describe("a first visit", () => {
     const start = page.getByRole("button", { name: "Start" });
     await expect(start).toBeEnabled({ timeout: 30_000 });
     await press(start);
-    await expect(page.getByRole("button", { name: /^Scratch project/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^New project/ })).toBeVisible();
   });
 });
 
@@ -183,7 +183,7 @@ test.describe("where the pointer is a finger", () => {
         }
         return found;
       });
-    await expect(page.getByRole("button", { name: /^Scratch project/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^New project/ })).toBeVisible();
     // (Each screen is measured once it has settled: a table's columns are sized as it is drawn.)
     await expect.poll(small, { message: "the projects screen" }).toEqual([]);
     expect(await notWhole(page), "the projects screen").toEqual([]);

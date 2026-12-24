@@ -96,7 +96,7 @@ test("a page of Using Zemp Lite opens from Topics, set in type, every word its f
   // The title, the one line, the headings; a numbered list and a plain one.
   await expect(shown(page).getByRole("heading", { level: 3 })).toHaveText("Getting started");
   await expect(shown(page).locator(".does")).toHaveText(
-    "Open the Scratch project, run a script, and read what each statement made.",
+    "Open an example project, run a script, and read what each statement made.",
   );
   await expect(shown(page).getByRole("heading", { level: 4 })).toHaveText([
     "Run the example",
@@ -111,7 +111,9 @@ test("a page of Using Zemp Lite opens from Topics, set in type, every word its f
   await expect(shown(page).locator("b.control")).toHaveText([
     // (From 0.4.1 the page begins at the landing page, whose one button it names.)
     "Start",
-    "Scratch project",
+    // (From 0.4.1, step 20c, it sends its reader to an example project, by its row.)
+    "Download",
+    "Open",
     "Run",
     "Script",
     "Data",
@@ -123,6 +125,7 @@ test("a page of Using Zemp Lite opens from Topics, set in type, every word its f
     "Run",
     "Smaller code text",
     "Larger code text",
+    "Fresh copy",
   ]);
   await expect(shown(page).locator("kbd")).toHaveText([
     "⌘⇧↵",
@@ -216,7 +219,7 @@ test("the pages are found by search and by the trail, and listed on a page of th
   await field(page).fill("getting");
   const options = page.getByRole("listbox", { name: "What was found" }).getByRole("option");
   await expect(options.first()).toHaveText(
-    /^page\s*Getting started\s*Open the Scratch project, run a script, and read what each statement made\.\s*$/,
+    /^page\s*Getting started\s*Open an example project, run a script, and read what each statement made\.\s*$/,
   );
   await field(page).fill("finding");
   await expect(options.first()).toHaveText(
@@ -240,9 +243,7 @@ test("the pages are found by search and by the trail, and listed on a page of th
   // Each page with its one line, in the order they are read.
   const rows = shown(page).getByRole("row");
   await expect(rows.getByRole("button")).toHaveText(PAGES);
-  await expect(rows.first()).toHaveText(
-    /^Getting started\s*Open the Scratch project, run a script/,
-  );
+  await expect(rows.first()).toHaveText(/^Getting started\s*Open an example project, run a script/);
   await expect(rows.last()).toHaveText(/^Reporting a problem\s*When a script fails/);
   await press(shown(page).getByRole("button", { name: "Getting started" }));
   await expect(title(page)).toHaveText("Getting started");

@@ -173,11 +173,11 @@ function keptFiles(
 async function start(page: Page, press: Press, address: string): Promise<void> {
   await page.goto(address);
   await press(page.getByRole("button", { name: "Start", exact: true }));
-  await expect(page.getByRole("button", { name: /^Scratch project/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^New project/ })).toBeVisible();
 }
 
 /** Open the tests' own project, put the tests' example in it and run it: its results are printed. */
-async function runsScratch(page: Page, press: Press): Promise<void> {
+async function runsOwn(page: Page, press: Press): Promise<void> {
   await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
   await useExample(page);
@@ -238,7 +238,7 @@ test("a first visit: the release is kept whole, each file with the digest the bu
   await expect(page.getByRole("button", { name: "Start", exact: true })).toBeEnabled();
   expect(at.times("/sw.js")).toBe(0);
   await press(page.getByRole("button", { name: "Start", exact: true }));
-  await expect(page.getByRole("button", { name: /^Scratch project/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^New project/ })).toBeVisible();
   const kept = await keptIs(page, served);
   expect(kept.mine).toBe(release.id);
   // One release is kept, under its id: every file the app starts with; and then, fetched
@@ -308,9 +308,9 @@ test("a second visit with the network cut: the app opens, isolated, the tests' o
   expect(await page.evaluate(() => crossOriginIsolated)).toBe(true);
   expect((await now(page)).controlled).toBe(true);
   // The projects' screen, with its foot saying so.
-  await expect(page.getByRole("button", { name: /^Scratch project/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^New project/ })).toBeVisible();
   await expect(page.getByTestId("no-network")).toHaveText("No network");
-  await runsScratch(page, press);
+  await runsOwn(page, press);
   // The workspace's foot says it too, and at 1,024 pixels nothing of the foot is pushed out.
   const note = page.getByTestId("no-network");
   await expect(note).toHaveText("No network");
@@ -327,7 +327,7 @@ test("a second visit with the network cut: the app opens, isolated, the tests' o
   at.mend();
   await context.setOffline(false);
   await page.goto(at.address);
-  await expect(page.getByRole("button", { name: /^Scratch project/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^New project/ })).toBeVisible();
   await expect(page.getByTestId("no-network")).toHaveCount(0);
 });
 
@@ -345,13 +345,13 @@ test("a newer build replaces the old whole: a window that is open keeps its own 
   const at = await hosting(older);
   await start(page, press, at.address);
   await keptIs(page, older);
-  await runsScratch(page, press);
+  await runsOwn(page, press);
   // A newer release is published. A second window, opened then, is still the release kept;
   // the browser sees the new keeper, which keeps the new release beside the old one.
   at.served = newer;
   const second = await context.newPage();
   await second.goto(at.address);
-  await expect(second.getByRole("button", { name: /^Scratch project/ })).toBeVisible();
+  await expect(second.getByRole("button", { name: /^New project/ })).toBeVisible();
   expect((await now(second)).mine).toBe(older.release!.id);
   const both = await keptIs(second, newer);
   expect(Object.keys(both.kept).sort()).toEqual([older.release!.id, newer.release!.id].sort());
@@ -411,7 +411,7 @@ test("a newer build replaces the old whole: a window that is open keeps its own 
   at.cut();
   await context.setOffline(true);
   await page.goto(at.address);
-  await expect(page.getByRole("button", { name: /^Scratch project/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^New project/ })).toBeVisible();
   expect((await now(page)).mine).toBe(newer.release!.id);
 });
 
@@ -448,7 +448,7 @@ test("the update from 0.3.2's files: a browser that holds a release from before 
     `Zemp Lite ${VERSION.replace(/\.0(-|$)/, "$1")}`,
   );
   await press(page.getByRole("button", { name: "Start", exact: true }));
-  await expect(page.getByRole("button", { name: /^Scratch project/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^New project/ })).toBeVisible();
   const kept = await keptIs(page, served);
   expect(Object.keys(kept.kept)).toEqual([served.release!.id]);
   // Every file kept is this release's, the font among them: what the browser had kept by
@@ -463,7 +463,7 @@ test("the update from 0.3.2's files: a browser that holds a release from before 
   await context.setOffline(true);
   await page.goto(at.address);
   await expect(page.getByTestId("no-network")).toHaveText("No network");
-  await runsScratch(page, press);
+  await runsOwn(page, press);
 });
 
 test("a file answered with the app's page is refused: nothing of the release is used until the host sends the file", async ({
@@ -491,7 +491,7 @@ test("a file answered with the app's page is refused: nothing of the release is 
   // Nothing of the release is left in the browser's keeping.
   expect((await now(page)).kept).toEqual({});
   // The app works as it did, from the host; Settings says it is not kept.
-  await runsScratch(page, press);
+  await runsOwn(page, press);
   const said = await settingsSay(page, press);
   await expect(said).toHaveAttribute("data-kept", "not");
   await expect(said).toContainText("Not kept: a file of it did not arrive");
@@ -504,7 +504,7 @@ test("a file answered with the app's page is refused: nothing of the release is 
   await context.setOffline(false);
   at.wrong.clear();
   await page.goto(at.address);
-  await expect(page.getByRole("button", { name: /^Scratch project/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^New project/ })).toBeVisible();
   const kept = await keptIs(page, served);
   expect(kept.kept[release.id]).toContain(picture);
   expect((await keptFiles(page, release.id))[picture]?.sha256).toBe(
@@ -513,7 +513,7 @@ test("a file answered with the app's page is refused: nothing of the release is 
   at.cut();
   await context.setOffline(true);
   await page.goto(at.address);
-  await expect(page.getByRole("button", { name: /^Scratch project/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^New project/ })).toBeVisible();
   await expect(page.getByTestId("no-network")).toHaveText("No network");
 });
 
@@ -737,7 +737,7 @@ test("the host's own counting line, set in a page as it is sent, does not stop t
   expect(await page.evaluate(() => crossOriginIsolated)).toBe(true);
   await expect(page.getByTestId("no-network")).toHaveText("No network");
   expect(await page.locator("script[data-cf-beacon]").count()).toBe(1);
-  await runsScratch(page, press);
+  await runsOwn(page, press);
   expect(at.asked.filter((one) => one !== "/sw.js")).toEqual([]);
 });
 
@@ -776,7 +776,7 @@ test.describe("a file the host does not have, in a browser saving data, where a 
 
   /** Open the tests' own project, where none is open, go to Paper and make a paper of this name. */
   async function newPaper(page: Page, press: Press, name: string): Promise<void> {
-    const scratch = page.getByRole("button", { name: /^Scratch project/ });
+    const scratch = page.getByRole("button", { name: /^New project/ });
     await expect(scratch.or(places(page))).toBeVisible();
     if (await scratch.isVisible()) await ownProject(page, press);
     await expect(page.getByRole("status")).toHaveText(READY);
@@ -791,7 +791,7 @@ test.describe("a file the host does not have, in a browser saving data, where a 
   /** After the page was loaded: on from the Start screen, where it is shown, to the app. */
   async function onwards(page: Page, press: Press): Promise<void> {
     const begin = page.getByRole("button", { name: "Start", exact: true });
-    const scratch = page.getByRole("button", { name: /^Scratch project/ });
+    const scratch = page.getByRole("button", { name: /^New project/ });
     await expect(begin.or(scratch).or(places(page))).toBeVisible();
     if (await begin.isVisible()) {
       await press(begin);
@@ -816,7 +816,7 @@ test.describe("a file the host does not have, in a browser saving data, where a 
       await newPaper(page, press, name);
       return;
     }
-    const scratch = page.getByRole("button", { name: /^Scratch project/ });
+    const scratch = page.getByRole("button", { name: /^New project/ });
     if (await scratch.isVisible()) await ownProject(page, press);
     await expect(page.getByRole("status")).toHaveText(READY);
     await press(places(page).getByRole("button", { name: "Paper" }));

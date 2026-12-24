@@ -1,13 +1,15 @@
 // The projects screen redrawn (release 0.3.1, step 12b; open decision #245, as completed on 28
 // November 2026; it was the screen of #220, item 4, until then). At the left a column of what
-// can be done: **Scratch project**, filled, **New project**, **Open project** and **Open
+// can be done: **New project**, **Open project** and **Open
 // folder**, which waits for the desktop app; at its foot the note on where the work is kept,
 // the space the browser says the site uses, and **Export all projects**. At its right the
 // projects of this browser as a table, the one opened last first: each with its scripts, how
 // its last run went, its size, when it was opened and exported, and **Open**, **Export** and
 // ⋯ at its end. A field over the table keeps the rows whose name or script holds what is
-// typed. Under it three cards lead to a first analysis and into Help. A first visit's table
-// has the Scratch project alone, not yet made. Nothing is drawn behind (from release 0.4.1).
+// typed. Under the example projects three links lead into Help. A browser with no project
+// says "None yet" in place of the table: Zemp Lite has no Scratch project (release 0.4.1,
+// step 20c; open decision #433, as amended, point 3). Nothing is drawn behind (from release
+// 0.4.1).
 import type { Download, Page } from "@playwright/test";
 import {
   expect,
@@ -68,16 +70,15 @@ test("the screen: the name in the bar, a column of what can be done, and the pro
     page.getByText("Something wrong? In a project, press ⌘K and choose Report a problem"),
   ).toBeVisible();
 
-  // The column: its heading, and four entries one under another.
+  // The column: its heading, and three entries one under another.
   await expect(start(page).getByRole("heading", { level: 2 })).toHaveText("Start");
   const entries = start(page).locator(".act");
   await expect(entries).toHaveText([
-    /^\s*Scratch project\s*Two worked examples, ready to run\s*$/,
     /^\s*New project\s*An empty project with a first script\s*$/,
     /^\s*Open project\s*A project's zip: one that Export project wrote, or a folder zipped\s*$/,
     /^\s*Open folder\s*\(desktop app\)\s*A project folder on this computer\s*$/,
   ]);
-  await expect(entries.nth(3)).toBeDisabled();
+  await expect(entries.nth(2)).toBeDisabled();
   await expect(page.getByRole("button", { name: "Open project" })).toBeEnabled();
   const boxes = await entries.evaluateAll((every) =>
     every.map((one) => {
@@ -90,33 +91,28 @@ test("the screen: the name in the bar, a column of what can be done, and the pro
     [...boxes.map((box) => box.top)].sort((a, b) => a - b),
   );
   // The entries are rows of one list, the first no different from the others (from release
-  // 0.4.1, step 2: open decision #425; until then the Scratch project was filled).
+  // 0.4.1, step 2: open decision #425; until then the first was filled).
   const painted = await page.evaluate(() => {
-    const of = (query: string) =>
-      getComputedStyle(document.querySelector(query) as HTMLElement).backgroundColor;
+    const of = (at: number) =>
+      getComputedStyle(document.querySelectorAll(".act")[at] as HTMLElement).backgroundColor;
     const probe = document.createElement("i");
     probe.style.background = "var(--button)";
     document.body.append(probe);
     const button = getComputedStyle(probe).backgroundColor;
     probe.remove();
-    return { first: of(".act.primary"), second: of(".act:not(.primary)"), button };
+    return { first: of(0), second: of(1), button, filled: document.querySelector(".act.primary") };
   });
   expect(painted.button).not.toBe("rgba(0, 0, 0, 0)");
   expect(painted.first).toBe("rgba(0, 0, 0, 0)");
   expect(painted.second).toBe("rgba(0, 0, 0, 0)");
+  expect(painted.filled).toBeNull();
 
-  // The projects are at the column's right, under their heading, with the field at its end.
+  // The projects are at the column's right, under their heading. This browser has none, so
+  // there is no table to head and nothing for the field to find (the table and the field
+  // are in the test of the list, below).
   await expect(projectsOf(page).getByRole("heading", { level: 2 })).toHaveText("Your projects");
-  await expect(find(page)).toHaveAttribute("placeholder", "Find a project");
-  await expect(projectsOf(page).getByRole("columnheader")).toHaveText([
-    "Project",
-    "Scripts",
-    "Last run",
-    "Size",
-    "Opened",
-    "Exported",
-    "What can be done",
-  ]);
+  await expect(find(page)).toHaveCount(0);
+  await expect(projectsOf(page).getByRole("table")).toHaveCount(0);
   // (From release 0.4.1, step 19, the part at the column's right holds the reader's projects
   // and, under them, the example projects. It is that part which begins level with the
   // column; the projects begin at its head, under its own margin.)
@@ -176,51 +172,66 @@ test("the screen: the name in the bar, a column of what can be done, and the pro
   }
 });
 
-test("a first visit's table has the Scratch project alone, not yet made, and its row opens it", async ({
+test("a browser with no project says so in place of the table, makes none, and lists the one its reader makes", async ({
   page,
   press,
 }) => {
   await page.goto("/");
+  // No Scratch project: no button, no row, no card (open decision #433, as amended, point 3).
   await expect(count(page)).toHaveText(
-    "None yet. Start with the Scratch project: press its row to open it.",
+    "None yet. Make a new one, or download one of the examples below and change it as you like.",
   );
-  const first = page.getByTestId("first-visit");
-  await expect(rows(page)).toHaveCount(1);
-  await expect(first.getByRole("rowheader")).toHaveText(
-    /^\s*Scratch\s*Two worked examples, ready to run\s*$/,
-  );
-  await expect(first.locator("td")).toHaveText([
-    "",
-    "not run",
-    "",
-    "not opened yet",
-    "never",
-    /^\s*Open\s*Scratch\s*$/,
-  ]);
-  // It is not made yet: nothing to export, to rename or to delete.
-  await expect(first.getByRole("button")).toHaveCount(2);
-  await expect(projectsOf(page).getByRole("button", { name: /^Actions for/ })).toHaveCount(0);
-  await press(first.getByRole("button", { name: "Open Scratch" }));
+  await expect(page.getByText("Scratch")).toHaveCount(0);
+  await expect(page.getByTestId("first-visit")).toHaveCount(0);
+  await expect(rows(page)).toHaveCount(0);
+  await expect(projectsOf(page).getByRole("table")).toHaveCount(0);
+  await expect(find(page)).toHaveCount(0);
+  await expect(projectsOf(page).getByRole("button")).toHaveCount(0);
+  // The examples stand under the words, none of them in this browser yet.
+  const examples = page.getByRole("region", { name: "Example projects" });
+  await expect(examples.getByRole("button", { name: /^Download / })).toHaveCount(5);
+  // The address is the screen's own, and the browser holds no project, looked at again.
+  expect(new URL(page.url()).hash).toBe("");
+  await page.reload();
+  await expect(count(page)).toHaveText(/^None yet\./);
+  await expect(rows(page)).toHaveCount(0);
+
+  // **New project** asks for a name and opens an empty script, of that name's one line.
+  await press(page.getByRole("button", { name: "New project" }));
+  await page.getByLabel("The name of the new project").fill("Wages");
+  await press(page.getByRole("button", { name: "Create" }));
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Wages");
   await expect(page.getByRole("status")).toHaveText(READY);
+  await expect(page.locator(".cm-content")).toHaveText("// Wages");
   await press(all(page));
-  // Made: its own row, with what it holds.
+  // Made: its row, in a table with the field over it, and no other row.
   await expect(count(page)).toHaveText("1 project. Press its row to open it.");
-  await expect(first).toHaveCount(0);
   await expect(rows(page)).toHaveCount(1);
-  await expect(projectButton(page, "Scratch")).toHaveText(
-    /^\s*Scratch\s*instruments\.zeff, main\.zeff, plots\.zeff\s*$/,
-  );
-  await expect(cells(page, "Scratch")).toHaveText([
-    "3",
+  await expect(find(page)).toHaveAttribute("placeholder", "Find a project");
+  await expect(projectButton(page, "Wages")).toHaveText(/^\s*Wages\s*main\.zeff\s*$/);
+  await expect(cells(page, "Wages")).toHaveText([
+    "1",
     "not run",
     /^\d+(\.\d)? (bytes|kB|MB)$/,
     /^today, \d{1,2}:\d\d$/,
     "never",
-    /^\s*Open\s*Scratch\s*Export\s*Scratch\s*⋯\s*$/,
+    /^\s*Open\s*Wages\s*Export\s*Wages\s*⋯\s*$/,
   ]);
+  // Deleted, the screen says "None yet" again, and what was done.
+  await press(projectsOf(page).getByRole("button", { name: "Actions for Wages", exact: true }));
+  await press(page.getByRole("menuitem", { name: "Delete" }));
+  await press(
+    projectsOf(page).getByRole("group", { name: "Delete Wages?" }).getByRole("button", {
+      name: "Delete",
+      exact: true,
+    }),
+  );
+  await expect(said(page)).toHaveText("Wages deleted");
+  await expect(count(page)).toHaveText(/^None yet\./);
+  await expect(projectsOf(page).getByRole("table")).toHaveCount(0);
 });
 
-test("a visitor with a project is never shown the row of a first visit, not for the moment the list takes to be read", async ({
+test("a visitor with a project is never told there is none, not for the moment the list takes to be read", async ({
   page,
   press,
 }) => {
@@ -229,17 +240,12 @@ test("a visitor with a project is never shown the row of a first visit, not for 
   await page.getByLabel("The name of the new project").fill("Wages");
   await press(page.getByRole("button", { name: "Create" }));
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Wages");
-  // From here, every change of the page is looked at for the row and for its words.
+  // From here, every change of the page is looked at for the words.
   await page.evaluate(() => {
     const seen = window as unknown as { firstVisit: boolean };
     seen.firstVisit = false;
     new MutationObserver(() => {
-      if (
-        document.querySelector('[data-testid="first-visit"]') !== null ||
-        document.body.textContent.includes("None yet.")
-      ) {
-        seen.firstVisit = true;
-      }
+      if (document.body.textContent.includes("None yet.")) seen.firstVisit = true;
     }).observe(document, { subtree: true, childList: true, characterData: true });
   });
   await press(all(page));
@@ -247,7 +253,6 @@ test("a visitor with a project is never shown the row of a first visit, not for 
   expect(await page.evaluate(() => (window as unknown as { firstVisit: boolean }).firstVisit)).toBe(
     false,
   );
-  await expect(page.getByTestId("first-visit")).toHaveCount(0);
   await expect(count(page)).toHaveText("1 project. Press its row to open it.");
 });
 
@@ -266,6 +271,17 @@ test("the table lists the projects, the last opened first, each with its scripts
   await expect(count(page)).toHaveText(
     "3 projects, the last opened first. Press a row to open it.",
   );
+  // The table's headings, with the field over it.
+  await expect(find(page)).toHaveAttribute("placeholder", "Find a project");
+  await expect(projectsOf(page).getByRole("columnheader")).toHaveText([
+    "Project",
+    "Scripts",
+    "Last run",
+    "Size",
+    "Opened",
+    "Exported",
+    "What can be done",
+  ]);
   await expect(projectsOf(page).getByRole("rowheader")).toHaveText([
     /^\s*Three\s*main\.zeff\s*$/,
     /^\s*Two\s*main\.zeff\s*$/,
@@ -468,52 +484,55 @@ test("the space the site uses is said where the browser gives it, with its share
   await context.close();
 });
 
-test("the three cards under the example projects lead to the Scratch project and into Help", async ({
+test("the three links under the example projects open Help with no project open", async ({
   page,
   press,
 }) => {
   await page.goto("/");
-  // (Until release 0.4.1, step 19, they stood under the table of the reader's projects; the
-  // example projects now stand between.)
-  const cards = page.getByRole("group", { name: "Where to begin" }).locator(".card");
-  await expect(cards).toHaveText([
-    "Learn Your first analysis Five steps in the Scratch project: a sample, a summary, three models, a table, a figure.",
-    "Help Coming from R or Stata Every function beside what you write in R and in Stata. Search Help by the name you know: lm finds reg.",
-    "Reference reg, the workhorse Least squares with fixed effects and clustered errors.",
+  // (Until release 0.4.1, step 20c, three cards stood here, the first of them into the
+  // Scratch project. The links are the mockup's of release 0.5.)
+  const links = page.getByRole("navigation", { name: "Where to begin" }).getByRole("link");
+  await expect(links).toHaveText([
+    "What a project is",
+    "Coming from R or Stata",
+    "Keyboard shortcuts",
   ]);
-  // Side by side, and as high as one another.
-  const boxes = await cards.evaluateAll((every) =>
+  // One under another, in one column.
+  const boxes = await links.evaluateAll((every) =>
     every.map((one) => {
       const box = one.getBoundingClientRect();
-      return {
-        top: Math.round(box.top),
-        height: Math.round(box.height),
-        left: Math.round(box.left),
-      };
+      return { top: Math.round(box.top), left: Math.round(box.left) };
     }),
   );
-  expect(new Set(boxes.map((box) => box.top)).size).toBe(1);
-  expect(new Set(boxes.map((box) => box.height)).size).toBe(1);
-  expect(boxes[1]!.left).toBeGreaterThan(boxes[0]!.left);
-  // The first opens the Scratch project.
-  await press(cards.nth(0));
-  await expect(page.getByRole("status")).toHaveText(READY);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Scratch");
-  await press(all(page));
-  // The second and the third open Help, which is a place inside the Scratch project: at the
-  // page of every function beside R and Stata (release 0.4, step 24), and at the page of `reg`.
-  await cards.nth(1).focus();
-  await page.keyboard.press("Enter");
-  await expect(page.getByTestId("help-title")).toHaveText("Coming from R or Stata");
-  await press(all(page));
-  await press(cards.nth(2));
-  await expect(page.getByTestId("help-title")).toHaveText("reg");
-  await expect(page.getByTestId("help-page")).toContainText(
-    "Linear regression by least squares, with fixed effects",
-  );
+  expect(new Set(boxes.map((box) => box.left)).size).toBe(1);
+  expect(boxes[1]!.top).toBeGreaterThan(boxes[0]!.top);
+  expect(boxes[2]!.top).toBeGreaterThan(boxes[1]!.top);
+  // Each opens its page of Help, in the window with no project, which makes none.
+  const pages: [string, RegExp, string][] = [
+    ["Projects, scripts and seeds", /#\/help\/language\//, "What a project is"],
+    ["Coming from R or Stata", /#\/help\/coming-from-r-or-stata$/, "Coming from R or Stata"],
+    ["Keyboard shortcuts", /#\/help\/using\/keyboard-shortcuts$/, "Keyboard shortcuts"],
+  ];
+  for (const [title, address, link] of pages) {
+    const one = page.getByRole("navigation", { name: "Where to begin" }).getByRole("link", {
+      name: link,
+      exact: true,
+    });
+    if (link === "Coming from R or Stata") {
+      await one.focus();
+      await page.keyboard.press("Enter");
+    } else {
+      await press(one);
+    }
+    await expect(page.getByTestId("help-title")).toHaveText(title);
+    await expect(page).toHaveURL(address);
+    await expect(page.getByTestId("no-project-foot")).toContainText("No project open");
+    await page.goBack();
+    await expect(count(page)).toHaveText(/^None yet\./);
+  }
 });
 
-test("every entry, the field, every row and every card is reached by the Tab key, in the order of the screen", async ({
+test("every entry, the field, every row and every link is reached by the Tab key, in the order of the screen", async ({
   page,
   press,
   browserName,
@@ -537,9 +556,8 @@ test("every entry, the field, every row and every card is reached by the Tab key
   const at = (starts: string) => order.findIndex((name) => name.startsWith(starts));
   // The entry that waits for the desktop app is passed over; the others come in the order
   // they are drawn: the column, the field, the row, the example projects with More under
-  // them, the cards, then the foot.
+  // them, the links, then the foot.
   const wanted = [
-    "Scratch project",
     "New project",
     "Open project",
     "Export all projects",
@@ -550,9 +568,9 @@ test("every entry, the field, every row and every card is reached by the Tab key
     "Actions for Wages",
     "Download ",
     "More",
-    "Learn Your first analysis",
-    "Help Coming from R or Stata",
-    "Reference reg, the workhorse",
+    "What a project is",
+    "Coming from R or Stata",
+    "Keyboard shortcuts",
     "What is counted",
   ];
   const places = wanted.map(at);
@@ -573,14 +591,21 @@ test("every entry, the field, every row and every card is reached by the Tab key
   const form = await page.evaluate(() => {
     const box = (query: string) =>
       (document.querySelector(query) as HTMLElement).getBoundingClientRect();
-    const [naming, first, side] = [
+    // The entry stood first in the column, under its heading; the entry after it is the
+    // first that is left.
+    const [naming, head, next, side] = [
       box("form.naming"),
-      box(".act.primary"),
+      box('section[aria-label="Start"] h2'),
+      box(".act"),
       box('section[aria-label="Start"]'),
     ];
-    return { under: naming.top >= first.bottom, inside: naming.right <= side.right };
+    return {
+      under: naming.top >= head.bottom,
+      over: naming.bottom <= next.top,
+      inside: naming.right <= side.right,
+    };
   });
-  expect(form).toEqual({ under: true, inside: true });
+  expect(form).toEqual({ under: true, over: true, inside: true });
 });
 
 for (const theme of ["light", "dark"] as const) {

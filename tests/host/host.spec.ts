@@ -2,18 +2,44 @@
 // isolated, so that a run can be cancelled; the engine of the release starts and runs the
 // example; and the first start, from a browser that has never seen the page to the engine
 // ready, is measured against the Zemp Specification's 2 seconds (section 14).
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import http from "node:http";
 import https from "node:https";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { readZip } from "../../src/project/zip";
 
 const READY = "engine Zeff 0.10.0 ready";
 /**
- * The line of the sample paper that holds its first heading, which is on its first page. (The
+ * The example project the checks open (release 0.4.1, step 20c; until then they opened the
+ * Scratch project, which Zemp Lite no longer has): the smallest of the studies, whose first
+ * script draws two figures and whose paper sets a table and three figures.
+ */
+const STUDY = { name: "orings", title: "The O-rings of the Challenger" };
+/**
+ * The line of the study's paper that holds its first heading, which is on its first page. (A
  * paper's title is in its settings file, from release 0.4, step 20.)
  */
-const TITLE = "= Introduction";
+const TITLE = "= The question";
+
+/**
+ * Whether a file of a study's folder travels to its reader (`travels` of
+ * `tools/studies-lib.mjs`): all but the prints the routine holds it to, and the list's own
+ * note of it.
+ */
+const travels = (path: string): boolean => !path.startsWith("expected/") && path !== "about.json";
+
+/**
+ * Download the study from the address and open it, as a reader does who has no project yet:
+ * **More**, **Download** in the study's row, then **Open** there. The study is a file of the
+ * address, fetched only now and checked against the digest the build lists for it.
+ */
+async function study(page: Page): Promise<void> {
+  await page.getByRole("button", { name: "More", exact: true }).click();
+  const row = page.locator(`tbody tr.study[data-study="${STUDY.name}"]`);
+  await row.getByRole("button", { name: /^Download / }).click();
+  await row.getByRole("button", { name: /^Open / }).click({ timeout: 30_000 });
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(STUDY.title);
+}
 
 // What a try that failed leaves to be read (release 0.4, step 28). A check that fails at its
 // first try and passes at its second fails no deployment, and until now left only the line it
@@ -131,7 +157,7 @@ test("the page is isolated, and the engine starts and runs the example", async (
   console.log(`first start: ${started} ms (the goal: 2,000 ms)`);
   await expect(page.getByTestId("step-check")).toHaveClass(/done/);
   await open.click();
-  await page.getByRole("button", { name: /^Scratch project/ }).click();
+  await study(page);
   await expect(page.getByRole("status")).toHaveText(READY, { timeout: 30_000 });
   await page.getByRole("button", { name: "Run", exact: true }).click();
   await expect(page.getByRole("status")).toHaveText("done", { timeout: 30_000 });
@@ -152,12 +178,12 @@ test("the root is the app; an address of 0.2.4, with /app/ in it, goes on to the
   // Nothing of the landing page of 0.2.4 is here.
   await expect(page.getByRole("link", { name: "Open Zemp Lite" })).toHaveCount(0);
   await open.click();
-  await expect(page.getByRole("button", { name: /^Scratch project/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^New project/ })).toBeVisible();
   // The page at `/app/` is isolated too, and goes on: with nothing after it, with a project,
   // and with a page of Help.
   await page.goto("about:blank");
   await page.goto("/app/");
-  await expect(page.getByRole("button", { name: /^Scratch project/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^New project/ })).toBeVisible();
   expect(new URL(page.url()).pathname).toBe("/");
   await page.goto("/app/#/p/not-here");
   await expect(page).toHaveURL(/\/#?$/);
@@ -240,14 +266,13 @@ test("Help opens on Home, the search finds reg by R's lm, and a page of the app 
   await expect(open).toBeEnabled({ timeout: 30_000 });
   reached(page, "Start open");
   await open.click();
-  await page.getByRole("button", { name: /^Scratch project/ }).click();
-  await expect(page.getByRole("status")).toHaveText(READY, { timeout: 30_000 });
-  reached(page, "the project's engine ready");
+  // Help opens with no project open, from the screen of projects (release 0.4.1, step 20b).
   await page
-    .getByRole("navigation", { name: "Places" })
-    .getByRole("button", { name: "Help", exact: true })
+    .getByRole("navigation", { name: "Help and Settings" })
+    .getByRole("link", { name: "Help", exact: true })
     .click();
   reached(page, "Help pressed");
+  await expect(page.getByTestId("no-project-foot")).toContainText("No project open");
   // Home, with the engine's version and its counts, read from the engine at the address.
   const shown = page.getByTestId("help-page");
   await expect(shown.getByRole("heading", { level: 3 })).toHaveText("Help", { timeout: 30_000 });
@@ -292,7 +317,7 @@ test("a statement run alone and a plot drawn afresh are timed at the address", a
   const open = page.getByRole("button", { name: "Start", exact: true });
   await expect(open).toBeEnabled({ timeout: 30_000 });
   await open.click();
-  await page.getByRole("button", { name: /^Scratch project/ }).click();
+  await study(page);
   await expect(page.getByRole("status")).toHaveText(READY, { timeout: 30_000 });
   await page.getByRole("button", { name: "Run", exact: true }).click();
   await expect(page.getByRole("status")).toHaveText("done", { timeout: 30_000 });
@@ -300,8 +325,11 @@ test("a statement run alone and a plot drawn afresh are timed at the address", a
   // has unfolded every output, and the editor draws only the lines near its window: folded,
   // the whole script is drawn, and its last line is the script's last, which is held.
   await page.getByRole("button", { name: "Fold all", exact: true }).click();
+  // (By the keyboard: the study's script is longer than the window, and the editor draws
+  // only the lines near it, so the last line drawn is not the script's last.)
   await page.locator(".cm-content .cm-line").last().click();
-  await expect(page.locator(".cm-lineNumbers .cm-activeLineGutter")).toHaveText("24");
+  await page.keyboard.press("ControlOrMeta+End");
+  await expect(page.locator(".cm-lineNumbers .cm-activeLineGutter")).toHaveText("48");
   // Timed in the page: from the key to the status saying "done" again after it changed, and
   // of that, how long before the status first changed (the run had not begun until then).
   const timed = page.evaluate(
@@ -416,7 +444,7 @@ test("the first drawing of a run's figures is timed at the address", async ({ pa
   const open = page.getByRole("button", { name: "Start", exact: true });
   await expect(open).toBeEnabled({ timeout: 30_000 });
   await open.click();
-  await page.getByRole("button", { name: /^Scratch project/ }).click();
+  await study(page);
   await expect(page.getByRole("status")).toHaveText(READY, { timeout: 30_000 });
   // Timed in the page: from the status saying "done" to the first figure standing on it.
   const timed = page.evaluate(
@@ -471,8 +499,8 @@ test("Paper is opened for the first time at the address: Typst as it travels, th
 }) => {
   // Release 0.3, step 22. A visitor who has never opened Paper: the place fetches Typst, its
   // nine fonts and, from release 0.4.1, step 16b, the pictures of the notation (one file of
-  // text, which the host packs as it sends it), gives the Scratch project its sample paper and
-  // sets it. Measured here: the
+  // text, which the host packs as it sends it), and sets the paper of the example project
+  // when it is opened from the place's list. Measured here: the
   // bytes that travelled, against the limit the module is built under (8,500 kB packed); the
   // time from the place being pressed to the first page drawn; and, the paper once set, the
   // time from a key to the page drawn anew (of which 200 ms is the pause the page waits for
@@ -502,7 +530,7 @@ test("Paper is opened for the first time at the address: Typst as it travels, th
   const open = page.getByRole("button", { name: "Start", exact: true });
   await expect(open).toBeEnabled({ timeout: 30_000 });
   await open.click();
-  await page.getByRole("button", { name: /^Scratch project/ }).click();
+  await study(page);
   await expect(page.getByRole("status")).toHaveText(READY, { timeout: 30_000 });
   // Nothing of Typst has been asked for until the place is opened.
   expect(Object.keys(travelled)).toEqual([]);
@@ -511,21 +539,26 @@ test("Paper is opened for the first time at the address: Typst as it travels, th
     .getByRole("navigation", { name: "Places" })
     .getByRole("button", { name: "Paper", exact: true })
     .click();
+  // The place lists the project's paper, which a press opens.
+  await page
+    .getByRole("region", { name: "No paper is open" })
+    .getByRole("button", { name: "paper/paper.typ", exact: true })
+    .click();
   const foot = page.getByTestId("paper-typst");
   await expect(foot).toHaveText(/^Typst 0\.15\.1 · set in [\d,]+ ms$/, { timeout: 120_000 });
   await expect(page.getByTestId("paper-page").first().locator("img")).toBeVisible();
   const first = Date.now() - from;
   const firstSet = ((await foot.textContent()) ?? "").replace(/^.* · /, "");
   // The paper is named in the first of the two menus over it, and the line at the window's
-  // foot says, with its length, where its table and figure come from (release 0.4.1, step 14;
-  // until then both stood in a row of the place).
+  // foot says, with its length, where its table and figures come from (release 0.4.1, step
+  // 14; until then both stood in a row of the place).
   await expect(page.getByRole("button", { name: "Paper ▾", exact: true })).toHaveAttribute(
     "data-paper",
     "paper/paper.typ",
   );
   await expect(page.getByTestId("paper-length")).toHaveAttribute(
     "title",
-    /\. Its table and figure from scripts\/paper\.zeff$/,
+    /\. Its table and figures from scripts\/1_the_flights\.zeff, scripts\/2_the_model\.zeff and scripts\/3_the_launch\.zeff$/,
   );
   // Set without a word from Typst: no error, no warning, and no file it lacks.
   await expect(page.getByRole("list", { name: "What Typst says of the paper" })).toHaveCount(0);
@@ -578,7 +611,7 @@ test("Paper is opened for the first time at the address: Typst as it travels, th
     ],
     [
       "first paper",
-      `${first} ms from Paper being pressed to the sample paper's first page drawn, Typst fetched on the way (${firstSet})`,
+      `${first} ms from Paper being pressed to the first page of the study's paper drawn, Typst fetched on the way (${firstSet})`,
     ],
     [
       "a keystroke to its page",
@@ -600,7 +633,7 @@ test("a project is exported at the address as a zip, and the zip opened there ag
   const open = page.getByRole("button", { name: "Start", exact: true });
   await expect(open).toBeEnabled({ timeout: 30_000 });
   await open.click();
-  await page.getByRole("button", { name: /^Scratch project/ }).click();
+  await study(page);
   await expect(page.getByRole("status")).toHaveText(READY, { timeout: 30_000 });
   await page.keyboard.press("ControlOrMeta+k");
   await page.getByRole("combobox", { name: "Type a command" }).fill("Project: export");
@@ -608,29 +641,41 @@ test("a project is exported at the address as a zip, and the zip opened there ag
     page.waitForEvent("download"),
     page.keyboard.press("Enter"),
   ]);
-  expect(download.suggestedFilename()).toBe("Scratch.zip");
+  expect(download.suggestedFilename()).toBe(`${STUDY.title}.zip`);
   const path = await download.path();
   const zip = await readZip(new Uint8Array(readFileSync(path)), {
     whole: 50_000_000,
     entries: 1_000,
   });
-  expect(zip.files.map((file) => file.path)).toEqual([
-    "Scratch/scripts/instruments.zeff",
-    "Scratch/scripts/main.zeff",
-    "Scratch/scripts/plots.zeff",
-    "Scratch/zeff.toml",
-  ]);
-  expect(zip.folders).toEqual(["Scratch/data"]);
+  // Every file of the study as this repository keeps it, under the project's name, and none
+  // besides: each to the byte, but for the manifest, which names the reader's project.
+  const kept = new URL(`../../examples/studies/${STUDY.name}/`, import.meta.url);
+  const under = (folder: string): string[] =>
+    readdirSync(new URL(folder, kept), { withFileTypes: true }).flatMap((entry) =>
+      entry.isDirectory() ? under(`${folder}${entry.name}/`) : [`${folder}${entry.name}`],
+    );
+  const paths = zip.files.map((file) => file.path.replace(`${STUDY.title}/`, "")).sort();
+  expect(paths).toEqual(under("").filter(travels).sort());
+  for (const file of zip.files) {
+    const path = file.path.replace(`${STUDY.title}/`, "");
+    if (path === "zeff.toml") {
+      expect(Buffer.from(file.bytes).toString("utf8")).toContain(
+        `name = ${JSON.stringify(STUDY.title)}`,
+      );
+    } else {
+      expect(Buffer.from(file.bytes).equals(readFileSync(new URL(path, kept))), path).toBe(true);
+    }
+  }
   // Opened again from the start screen: a project of its own name, which runs.
   await page.getByRole("button", { name: "All projects" }).click();
   await page.getByLabel("A project's zip to open").setInputFiles(path);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Scratch 2");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(`${STUDY.title} 2`);
   await expect(page.getByRole("status")).toHaveText(READY, { timeout: 30_000 });
   await page.getByRole("button", { name: "Run", exact: true }).click();
   await expect(page.getByRole("status")).toHaveText("done", { timeout: 30_000 });
 });
 
-test("with the network cut the address opens from what the browser keeps: the app is isolated, the Scratch project runs, and Help is read", async ({
+test("with the network cut the address opens from what the browser keeps: the app is isolated, a project is made and runs, and Help is read", async ({
   page,
   context,
 }) => {
@@ -641,7 +686,7 @@ test("with the network cut the address opens from what the browser keeps: the ap
   const from = Date.now();
   await page.goto("/");
   await page.getByRole("button", { name: "Start", exact: true }).click({ timeout: 60_000 });
-  await expect(page.getByRole("button", { name: /^Scratch project/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^New project/ })).toBeVisible();
   const standing = () =>
     page.evaluate(async () => {
       const registration = await navigator.serviceWorker.getRegistration("/");
@@ -667,8 +712,15 @@ test("with the network cut the address opens from what the browser keeps: the ap
   await page.goto("/");
   expect(await page.evaluate(() => window.crossOriginIsolated)).toBe(true);
   await expect(page.getByTestId("no-network")).toHaveText("No network");
-  await page.getByRole("button", { name: /^Scratch project/ }).click();
+  // A new project needs no network. (An example project downloaded before the cut is kept
+  // where the browser keeps projects, which the browser of these checks does not always do.)
+  await page.getByRole("button", { name: "New project" }).click();
+  await page.getByLabel("The name of the new project").fill("With no network");
+  await page.getByRole("button", { name: "Create" }).click();
   await expect(page.getByRole("status")).toHaveText(READY, { timeout: 30_000 });
+  await page.locator(".cm-content").click();
+  await page.keyboard.press("ControlOrMeta+End");
+  await page.keyboard.insertText("let d = dataset(wages)\nd.variables()\n");
   await page.getByRole("button", { name: "Run", exact: true }).click();
   await expect(page.getByRole("status")).toHaveText("done", { timeout: 30_000 });
   await expect(page.locator(".cm-zemp-output").first()).toBeVisible();

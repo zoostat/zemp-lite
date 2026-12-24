@@ -173,3 +173,15 @@ The owner's word for the whole release: "go and continue till end with fable 5.2
 **For the owner to say on seeing** (page `step-20b` of the handbook's folder of what was shown): where the two links stand; that Settings greys **Report a problem** with no project; that the top bar shows no title for Help or Settings.
 
 **Next.** Step 20c `[engine]`, the Scratch project leaves Zemp Lite — model 1 · high.
+
+## 24 December 2026: release 0.4.1, step 20c, the Scratch project leaves Zemp Lite
+
+**Done.** Zemp Lite has no Scratch project (#433, amended, points 3 to 5). The store of projects no longer makes one or knows its folder, so one that a browser holds from an earlier release is an ordinary project by construction: listed under its name with every file as it was, and renamed, duplicated, exported and deleted like any other. Nothing is written into it unasked. A browser with no project says "None yet" with the examples under it, and three links into Help stand in place of the three cards. No paper is handed out. The files the Scratch project was made of moved to `tests/sandbox`, the tests' own. The checks of the address open the O-rings study, downloaded from the address. Five sentences of Using Zemp Lite send a reader to an example project. The decisions are in `docs/decisions.md` (12 points).
+
+**Green.** The routine: 1,672 unit tests (3 more) and 1,838 browser tests, 1,829 passed and 9 skipped by design; the 11 samples and the 7 studies identical. The checks of the address on the built app: 18 pass, and the two size checks of WebKit fail on a local copy as they always do. The interface's own files are 409.4 kB, 20.0 kB less than at step 20b, the sample paper having left the app.
+
+**Step 20b at GitHub.** Its check succeeded at the first run, and it was deployed to the trial address, where the 20 checks passed with no try failed. It was read before this step was committed.
+
+**For the owner to say on seeing** (page `step-20c` of the handbook's folder of what was shown): that the table's headings and the Find field are not drawn with no project; where the three links stand; the sentence of Using Zemp Lite about a Scratch project kept from an earlier version; that a Scratch project of an older engine is now asked about before it is moved.
+
+**Next.** Step 21 `[function]`, Using Zemp Lite and its pictures — model 2 · high. The owner sets the model before it is begun (his rule of 24 December).

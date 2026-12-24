@@ -22,7 +22,7 @@ const AT: i64 = 1_796_126_400;
 /// The file `typst compile` 0.15.1 writes for the sample at that time, from these fonts alone
 /// (`--root <root> --ignore-system-fonts --ignore-embedded-fonts --font-path paper/fonts
 /// --creation-timestamp 1796126400 <root>/.zemp/typst/main.typ`, where `<root>` is a copy of
-/// `examples/scratch` with `MAIN` below written to `.zemp/typst/main.typ` and
+/// `tests/sandbox` with `MAIN` below written to `.zemp/typst/main.typ` and
 /// `paper/templates/article.typ` copied beside it, and from release 0.4.1 its list of
 /// settings, `article.json`), taken from the desktop Typst built from
 /// the published crate with its own lock file: on 27 November 2026, again on 3 December 2026
@@ -41,7 +41,7 @@ const MAIN: &str = "#import \"/.zemp/typst/article.typ\": article\n\
 
 fn sample() -> Paper {
     let here = env!("CARGO_MANIFEST_DIR");
-    let scratch = format!("{here}/../examples/scratch");
+    let scratch = format!("{here}/../tests/sandbox");
     let mut paper = Paper::new(".zemp/typst/main.typ");
     let mut fonts: Vec<String> = fs::read_dir(format!("{here}/fonts"))
         .unwrap()

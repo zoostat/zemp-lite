@@ -116,7 +116,7 @@ test.describe("a first visit", () => {
     // Nothing of Paper while the Start screen fetches and starts the engine.
     expect(asked.filter((one) => OF_PAPER.test(one.path))).toEqual([]);
     await press(open);
-    await expect(page.getByRole("button", { name: /^Scratch project/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^New project/ })).toBeVisible();
     // Fetched ahead and kept with the release: the module, its nine fonts and the pictures.
     await expect.poll(() => keptOfPaper(page), { timeout: 30_000 }).toHaveLength(FILES);
     const paperAsked = asked.filter((one) => OF_PAPER.test(one.path));

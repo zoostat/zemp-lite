@@ -1,8 +1,9 @@
-// The first visit (release 0.2, step 18): the Scratch project a visitor opens holds the
+// The first visit (release 0.2, step 18). Until release 0.4.1, step 20c, a visitor opened the
+// Scratch project, and the tests' own project holds what it held: the
 // returns to schooling on `wages`, the script the margin editor's design is drawn on, the
 // engine's own sample of 0.9.0 on instrumental variables (the owner's answer to question 7
 // of the release), and the showcase of plots (his answer of 21 November 2026); each prints what the released `zeff run` 0.10.0 prints for it, kept in
-// `examples/scratch/expected/`.
+// `tests/sandbox/expected/`.
 import { readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import {
@@ -15,11 +16,12 @@ import {
   test,
   wholeScript,
   ownProject,
+  studyProject,
 } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
 const scratch = (file: string) =>
-  readFileSync(new URL(`../../examples/scratch/${file}`, import.meta.url), "utf8");
+  readFileSync(new URL(`../../tests/sandbox/${file}`, import.meta.url), "utf8");
 
 async function opened(page: Page, press: (target: ReturnType<Page["locator"]>) => Promise<void>) {
   await page.goto("/");
@@ -224,23 +226,29 @@ test.describe("a first visit, in a browser that has never opened Zemp Lite", () 
     const open = start.getByRole("button", { name: "Start", exact: true });
     await expect(open).toBeEnabled();
     await press(open);
-    await expect(page.getByRole("button", { name: /^Scratch project/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^New project/ })).toBeVisible();
     await expect(page.getByTestId("version")).toHaveText(/ alpha$/);
     await expect(page.getByText("Report a problem", { exact: true })).toBeVisible();
 
     // The next visit opens straight on the welcome screen.
     await page.reload();
-    await expect(page.getByRole("button", { name: /^Scratch project/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^New project/ })).toBeVisible();
     await expect(page.getByTestId("start")).toHaveCount(0);
 
-    // And a stranger runs the example and reads its results, untold: Run, and each result is
-    // open under its statement, with its note beside it.
-    await press(page.getByRole("button", { name: /^Scratch project/ }));
+    // No project was made for the visitor (release 0.4.1, step 20c): none yet, and the
+    // examples under the words.
+    await expect(page.getByTestId("project-count")).toHaveText(/^None yet\./);
+    await expect(page.getByText("Scratch")).toHaveCount(0);
+    // And a stranger downloads an example, runs it and reads its results, untold: Run, and
+    // each result is open under its statement, with its note beside it.
+    await studyProject(page, press);
     await expect(page.getByRole("status")).toHaveText(READY);
     await press(page.getByRole("button", { name: "Run", exact: true }));
-    await expect(page.getByRole("status")).toHaveText("done");
-    await expect(page.locator(".cm-zemp-output").first()).toContainText("summary · by female");
-    await expect(page.locator('[data-testid="note"][data-line="10"]')).toHaveAttribute(
+    await expect(page.getByRole("status")).toHaveText("done", { timeout: 60_000 });
+    await expect(page.locator(".cm-zemp-output").first()).toContainText(
+      "data/flights.csv read as CSV: 23 rows × 5 variables",
+    );
+    await expect(page.locator('[data-testid="note"][data-line="7"]')).toHaveAttribute(
       "aria-expanded",
       "true",
     );

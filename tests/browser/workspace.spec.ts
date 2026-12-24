@@ -23,18 +23,6 @@ const READY = "engine Zeff 0.10.0 ready";
 
 type Press = (target: ReturnType<Page["locator"]>) => Promise<void>;
 
-/**
- * The Scratch project itself, by its button: for the one test here that holds the question
- * its **Reset** asks. (The Scratch project leaves at release 0.4.1, step 20b, and the end of
- * that test with it.)
- */
-async function scratchItself(page: Page, press: Press) {
-  await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
-  await expect(page.getByRole("status")).toHaveText(READY);
-  await useExample(page);
-}
-
 async function scratch(page: Page, press: Press) {
   await page.goto("/");
   await ownProject(page, press);
@@ -272,7 +260,7 @@ for (const theme of ["light", "dark"] as const) {
     press,
   }) => {
     await page.emulateMedia({ colorScheme: theme });
-    await scratchItself(page, press);
+    await scratch(page, press);
     await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
     const tree = await project(page, press);
     const sound = async (within: ReturnType<Page["locator"]>) => {
@@ -335,9 +323,6 @@ for (const theme of ["light", "dark"] as const) {
       await page.keyboard.press("Escape");
       await expect(shown).toHaveCount(0);
     }
-    await press(recent.getByRole("button", { name: "Actions for Scratch", exact: true }));
-    await press(page.getByRole("menuitem", { name: "Reset", exact: true }));
-    await sound(recent);
   });
 }
 

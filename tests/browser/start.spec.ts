@@ -234,7 +234,7 @@ test("Start is quiet and says why until the engine is ready, then filled, and Re
   // The cursor is on the button once the engine runs: Return opens the app.
   await expect(button).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("button", { name: /^Scratch project/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^New project/ })).toBeVisible();
 });
 
 test("Start is reached by Tab and pressed by Space", async ({ page, browserName }) => {
@@ -246,7 +246,7 @@ test("Start is reached by Tab and pressed by Space", async ({ page, browserName 
   await page.keyboard.press(browserName === "webkit" ? "Alt+Tab" : "Tab");
   await expect(open(page)).toBeFocused();
   await page.keyboard.press("Space");
-  await expect(page.getByRole("button", { name: /^Scratch project/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^New project/ })).toBeVisible();
 });
 
 test("the first step says how the engine came: the bytes that travelled, or that it was already in this browser", async ({

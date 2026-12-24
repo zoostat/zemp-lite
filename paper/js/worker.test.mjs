@@ -329,7 +329,7 @@ test("the sample paper's PDF with no time in it is the kept file, and with a tim
   // Article template from its settings file, through the app's main file: the three lines
   // `src/paper/template.ts` writes, whose test holds the same.
   const { worker, next } = await opened(t);
-  const scratch = (file) => fs.readFileSync(path.resolve(here, "../../examples/scratch", file));
+  const scratch = (file) => fs.readFileSync(path.resolve(here, "../../tests/sandbox", file));
   const own = ".zemp/typst";
   worker.postMessage({ type: "open", main: `${own}/main.typ` });
   await next("opened");

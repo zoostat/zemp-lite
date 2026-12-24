@@ -103,7 +103,7 @@ for (const [theme, size] of ROUNDS) {
       press,
     }) => {
       await page.goto("/");
-      await expect(page.getByRole("button", { name: /^Scratch project/ })).toBeVisible();
+      await expect(page.getByRole("button", { name: /^New project/ })).toBeVisible();
       await whole(page, "the projects screen");
       await press(page.getByRole("button", { name: /^New project/ }));
       const name = page.getByLabel("The name of the new project");

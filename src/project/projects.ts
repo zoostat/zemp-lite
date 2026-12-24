@@ -1,10 +1,14 @@
 // The projects of this browser. Zemp works only in projects (Zemp Specification, section 4):
-// a project is a folder with `zeff.toml`, `scripts/` and `data/`, and the Scratch project is
-// always there for quick exploration. On the web the folders live in the browser's private
-// file system, under `projects/`.
-import example from "../../examples/scratch/scripts/main.zeff?raw";
-import instruments from "../../examples/scratch/scripts/instruments.zeff?raw";
-import plots from "../../examples/scratch/scripts/plots.zeff?raw";
+// a project is a folder with `zeff.toml`, `scripts/` and `data/`. On the web the folders live
+// in the browser's private file system, under `projects/`.
+//
+// Until release 0.4.1, step 20c, the app made a Scratch project of its own, in the folder
+// `scratch`: always there, never renamed or deleted, reset to its examples, given a new
+// example when a release brought one, and moved to the app's engine without being asked.
+// Zemp Lite has no Scratch project now (open decision #433, as amended, points 3 and 4).
+// One that a browser holds from an earlier release is an ordinary project of its reader's:
+// nothing here knows its folder, so it is listed, opened, renamed, duplicated, exported and
+// deleted as any other, and no file of it is ever written but by its reader.
 import { ENGINE } from "../app/version";
 import type { Kept } from "../theme/theme";
 import { ProjectError } from "./error";
@@ -68,19 +72,11 @@ const EXPORTED = "zemp-exported";
 const MADE = "zemp-made";
 /** How each project's last run went, by its folder. */
 const RAN = "zemp-ran";
-/** The examples the Scratch project of this browser has been given, each given once. */
-const GIVEN = "zemp-scratch-examples";
-
 /**
- * The examples of the Scratch project besides `main.zeff`, in the order they came: one added
- * by a later release is given to a Scratch project made before it.
+ * The notes a browser kept for the Scratch project of the releases before 0.4.1: the examples
+ * it had been given, and that it had been given its sample paper. Nothing reads them now.
  */
-const EXAMPLES: [string, string][] = [
-  ["instruments.zeff", instruments],
-  ["plots.zeff", plots],
-];
-/** The folder of the Scratch project. */
-export const SCRATCH = "scratch";
+const OLD_NOTES = ["zemp-scratch-examples", "zemp-scratch-paper"];
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -350,63 +346,16 @@ export class Projects {
   }
 
   /**
-   * The Scratch project, made the first time it is asked for with its three examples: the
-   * returns to schooling on `wages`, which opens; instrumental variables on `staff`, the
-   * engine's own sample of 0.8.0 (the owner's answer to question 7 of release 0.2); and the
-   * showcase of plots, from one line to a finished figure (his answer of 21 November 2026).
-   * A Scratch project made before an example came is given it, once: the examples given are
-   * remembered, so one the user deletes or renames is not given again, and a file of that
-   * name already there is never written over. A Scratch project of an earlier engine is moved
-   * to this one.
+   * Forget the notes a browser kept for the Scratch project of earlier releases, which nothing
+   * reads now (release 0.4.1, step 20c). They held nothing of the reader's.
    */
-  async scratch(): Promise<ProjectInfo> {
-    const toml = await this.#root.read(`${ROOT}/${SCRATCH}/zeff.toml`);
-    const made = toml === null;
-    if (made) {
-      await this.#fill(SCRATCH, "Scratch", example);
-    } else {
-      await this.#scratchMoved(decoder.decode(toml));
-    }
-    const given = made ? [] : this.#given();
-    for (const [name, text] of EXAMPLES) {
-      const path = `${ROOT}/${SCRATCH}/scripts/${name}`;
-      if (!given.includes(name) && (await this.#root.kind(path)) === null) {
-        await this.#root.write(path, encoder.encode(text));
+  forgetOldNotes(): void {
+    for (const key of OLD_NOTES) {
+      try {
+        this.#kept.removeItem?.(key);
+      } catch {
+        // A browser that keeps no note has none to forget.
       }
-    }
-    this.#kept.setItem(GIVEN, JSON.stringify(EXAMPLES.map(([name]) => name)));
-    return {
-      folder: SCRATCH,
-      name: "Scratch",
-      opened: this.#opened()[SCRATCH] ?? null,
-      exported: this.#times(EXPORTED)[SCRATCH] ?? null,
-      made: this.#made(SCRATCH),
-    };
-  }
-
-  /**
-   * The Scratch project's manifest, moved to this engine where it names another: a Scratch
-   * project of an earlier visit names the engine of that visit. It is the app's own example,
-   * so it is moved without the asking, as the engine moves its own scratch project (release
-   * 0.3, step 3b); a project of the reader's is asked about. The manifest as it now stands.
-   */
-  async #scratchMoved(toml: string): Promise<string> {
-    const names = engineIn(toml);
-    if (names === null || names === ENGINE) return toml;
-    const now = movedTo(toml, ENGINE);
-    await this.#root.write(`${ROOT}/${SCRATCH}/zeff.toml`, encoder.encode(now));
-    return now;
-  }
-
-  /** The examples given before; none remembered where the browser kept no record of them. */
-  #given(): string[] {
-    try {
-      const read = JSON.parse(this.#kept.getItem(GIVEN) ?? "[]") as unknown;
-      return Array.isArray(read)
-        ? read.filter((name): name is string => typeof name === "string")
-        : [];
-    } catch {
-      return [];
     }
   }
 
@@ -419,13 +368,10 @@ export class Projects {
 
   /** Open a project by its folder, and note the time; `null` where there is none. */
   async open(folder: string): Promise<Project | null> {
-    let toml = await this.#root.read(`${ROOT}/${folder}/zeff.toml`);
+    const toml = await this.#root.read(`${ROOT}/${folder}/zeff.toml`);
     if (toml === null) {
       return null;
     }
-    // The Scratch project of an earlier visit, however it is come back to: by its row, or by
-    // its address.
-    if (folder === SCRATCH) toml = encoder.encode(await this.#scratchMoved(decoder.decode(toml)));
     const opened = this.#opened();
     opened[folder] = this.#now();
     try {
@@ -475,7 +421,10 @@ export class Projects {
   async adopt(from: FromZip, fallback: string): Promise<ProjectInfo> {
     const wanted = (from.name ?? fallback).trim().slice(0, 80) || "Project";
     const here = await this.list();
-    const name = freeName(wanted, ["Scratch", ...here.map((one) => one.name)]);
+    const name = freeName(
+      wanted,
+      here.map((one) => one.name),
+    );
     const folder = await this.#freeFolder(name);
     const base = `${ROOT}/${folder}`;
     try {
@@ -496,16 +445,13 @@ export class Projects {
 
   /**
    * Hold that `name` can be a project's: a name, of 80 characters at most, that no other
-   * project here has, whatever the capitals, and that is not the Scratch project's. `but` is
-   * the folder of the project being named, whose own name does not count against it.
+   * project here has, whatever the capitals. `but` is the folder of the project being named,
+   * whose own name does not count against it.
    */
   async #name(name: string, but: string | null): Promise<string> {
     const wanted = name.trim();
     if (wanted === "") throw new ProjectError("A project needs a name.");
     if (wanted.length > 80) throw new ProjectError("A project's name is at most 80 characters.");
-    if (wanted.toLowerCase() === "scratch" && but !== SCRATCH) {
-      throw new ProjectError("That name is the Scratch project's. Choose another.");
-    }
     for (const one of await this.list()) {
       if (one.folder !== but && one.name.toLowerCase() === wanted.toLowerCase()) {
         throw new ProjectError(
@@ -521,14 +467,9 @@ export class Projects {
    * is rewritten, and every other character of the file is as it was. Its folder in the
    * browser's storage keeps its name: it is the app's own key for the project, a reader does
    * not meet it, and moving a whole tree there is a copy and a deletion that a closed tab can
-   * leave half done. The Scratch project is not renamed (the owner's answer to question 4).
+   * leave half done.
    */
   async rename(folder: string, name: string): Promise<ProjectInfo> {
-    if (folder === SCRATCH) {
-      throw new ProjectError(
-        "The Scratch project keeps its name. Duplicate it to make a project of your own name.",
-      );
-    }
     const path = `${ROOT}/${folder}/zeff.toml`;
     const toml = await this.#root.read(path);
     if (toml === null) throw new ProjectError("That project is no longer here.");
@@ -539,9 +480,8 @@ export class Projects {
 
   /**
    * Make a copy of a project under another name: every file of it, the interface's view state
-   * among them, in a folder of its own, its manifest naming it anew. This is the one step by
-   * which the Scratch project's work becomes a named project (Zemp Specification, section 3).
-   * The whole copy or none: what was written is removed if a file cannot be.
+   * among them, in a folder of its own, its manifest naming it anew. The whole copy or none:
+   * what was written is removed if a file cannot be.
    */
   async duplicate(folder: string, name: string): Promise<ProjectInfo> {
     const from = `${ROOT}/${folder}`;
@@ -577,28 +517,6 @@ export class Projects {
     return { folder: made, name: wanted, opened: null, exported: null, made: this.#made(made) };
   }
 
-  /**
-   * Put the Scratch project back as a first visit has it: what it holds is deleted, and it is
-   * made again with its examples (the owner's answer to question 4: in place of a deletion).
-   */
-  async resetScratch(): Promise<ProjectInfo> {
-    await this.removeScratch();
-    return this.scratch();
-  }
-
-  /**
-   * Take the Scratch project off this browser, as a first visit finds it: not yet made, its
-   * examples given afresh when it is (release 0.4, step 17: **Remove** on a shared computer).
-   */
-  async removeScratch(): Promise<void> {
-    await this.remove(SCRATCH);
-    try {
-      this.#kept.setItem(GIVEN, "[]");
-    } catch {
-      // The examples are given again all the same, the project being made anew.
-    }
-  }
-
   /** How many files a project holds, the interface's and the engine's own not counted. */
   async count(folder: string): Promise<number> {
     const within = async (path: string): Promise<number> => {
@@ -618,8 +536,7 @@ export class Projects {
     const wanted = folderOf(name);
     for (let n = 1; ; n += 1) {
       const folder = n === 1 ? wanted : `${wanted}-${n}`;
-      if (folder !== SCRATCH && (await this.#root.kind(`${ROOT}/${folder}`)) === null)
-        return folder;
+      if ((await this.#root.kind(`${ROOT}/${folder}`)) === null) return folder;
     }
   }
 

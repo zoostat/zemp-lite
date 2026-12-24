@@ -164,11 +164,6 @@
   }
   const pageShare = $derived(workspace.views.paper.share);
 
-  // The Scratch project is given its sample paper the first time the place is shown in it.
-  $effect(() => {
-    if (workspace.ready) untrack(() => void workspace.giveSample());
-  });
-
   // A paper the place has open is read when the place is first shown with it.
   $effect(() => {
     if (!workspace.ready || path === null) return;

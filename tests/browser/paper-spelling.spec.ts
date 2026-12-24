@@ -260,7 +260,7 @@ test("Spelling is kept with the settings, and Settings has the same switch", asy
   // Kept after a reload. (The paper's own file is not needed for this: the choice is kept
   // with the settings, and Settings shows it.)
   await page.reload();
-  const scratchRow = page.getByRole("button", { name: /^Scratch project/ });
+  const scratchRow = page.getByRole("button", { name: /^New project/ });
   const status = page.getByRole("status").filter({ hasText: READY });
   await expect(scratchRow.or(status).first()).toBeVisible();
   if (await scratchRow.isVisible()) await ownProject(page, press);

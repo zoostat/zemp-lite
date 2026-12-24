@@ -46,7 +46,7 @@ test("the welcome screen opens, names the release and says where projects are ke
   await expect(folder).toBeDisabled();
   await expect(folder).toContainText("desktop app");
   await expect(folder).not.toContainText("prototype");
-  await expect(page.getByRole("button", { name: /^Scratch project/ })).toBeEnabled();
+  await expect(page.getByRole("button", { name: /^New project/ })).toBeEnabled();
   // WebKit's test profile behaves as a private window does, which keeps nothing; that
   // projects are kept, in both browsers, is tested in `kept.spec.ts`.
   await expect(
@@ -58,8 +58,8 @@ test("the welcome screen opens, names the release and says where projects are ke
   await expect(
     page.getByTestId("kept").getByRole("button", { name: "Export all projects" }),
   ).toBeVisible();
-  // A first visit: the table has the Scratch project alone, not yet made.
-  await expect(page.getByTestId("first-visit")).toBeVisible();
+  // A first visit: no project yet.
+  await expect(page.getByTestId("project-count")).toHaveText(/^None yet\./);
   await expect(page.getByText("engine Zeff 0.10.0 · in this browser")).toBeVisible();
   // The shipped fonts are the ones drawn: no outside server is asked for one.
   await page.evaluate(() => document.fonts.ready);

@@ -182,11 +182,11 @@ test.describe("with the sample paper", () => {
     // The figure kept with the sample is the engine's own (a test under Node holds it to what
     // the script writes, byte for byte): here it is read as a drawing.
     const figure = readFileSync(
-      new URL("../../examples/scratch/output/schooling.svg", import.meta.url),
+      new URL("../../tests/sandbox/output/schooling.svg", import.meta.url),
       "utf8",
     );
     const script = readFileSync(
-      new URL("../../examples/scratch/scripts/paper.zeff", import.meta.url),
+      new URL("../../tests/sandbox/scripts/paper.zeff", import.meta.url),
       "utf8",
     );
     expect(script).toContain(".points(alpha: 0.25)");

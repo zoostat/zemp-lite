@@ -130,9 +130,9 @@ for (const theme of ["light", "dark"] as const) {
       };
       await page.setViewportSize({ width: 1440, height: 900 });
       await page.goto("/");
-      await expect(page.getByRole("button", { name: /^Scratch project/ })).toBeVisible();
-      // A first visit: the Scratch project alone in the table, not yet made.
-      await expect(page.getByTestId("first-visit")).toBeVisible();
+      await expect(page.getByRole("button", { name: /^New project/ })).toBeVisible();
+      // A first visit: no project yet, and the examples under the words.
+      await expect(page.getByTestId("project-count")).toHaveText(/^None yet\./);
       await floor(page, "the project screen, empty");
       // The naming row, with a name that is refused.
       await made("Wages");

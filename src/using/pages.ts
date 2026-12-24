@@ -20,7 +20,7 @@ export const USING: UsingPage[] = [
   {
     slug: "getting-started",
     title: "Getting started",
-    line: "Open the Scratch project, run a script, and read what each statement made.",
+    line: "Open an example project, run a script, and read what each statement made.",
   },
   {
     slug: "projects-scripts-and-files",

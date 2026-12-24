@@ -290,7 +290,7 @@ fn the_example_prints_what_zeff_run_prints() {
     );
 }
 
-/// The three scripts of the Scratch project a first visitor opens (`examples/scratch/`): the
+/// The three scripts of the Scratch project a first visitor opens (`tests/sandbox/`): the
 /// returns to schooling, the engine's own sample on instrumental variables, and the showcase of
 /// plots, each printing what `zeff run` of the released 0.10.0 printed for it.
 #[test]
@@ -300,9 +300,9 @@ fn the_scratch_projects_scripts_print_what_zeff_run_prints() {
         prints_as_zeff_run(
             &host,
             &format!("scripts/{name}.zeff"),
-            &read(&format!("examples/scratch/scripts/{name}.zeff")),
-            &read(&format!("examples/scratch/expected/{name}.stdout")),
-            &read(&format!("examples/scratch/expected/{name}.stderr")),
+            &read(&format!("tests/sandbox/scripts/{name}.zeff")),
+            &read(&format!("tests/sandbox/expected/{name}.stdout")),
+            &read(&format!("tests/sandbox/expected/{name}.stderr")),
         );
     }
     // The table the sample's last section exports is written into the project.

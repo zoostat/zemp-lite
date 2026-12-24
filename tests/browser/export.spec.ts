@@ -10,7 +10,7 @@ import { expect, scriptText, test, write, ownProject } from "./support";
 const READY = "engine Zeff 0.10.0 ready";
 const LIMITS = { whole: 50_000_000, entries: 1_000 };
 const scratch = (file: string) =>
-  readFileSync(new URL(`../../examples/scratch/${file}`, import.meta.url), "utf8");
+  readFileSync(new URL(`../../tests/sandbox/${file}`, import.meta.url), "utf8");
 
 /** What a downloaded zip holds, by this repository's reader: each file's text by its path, and its empty folders. */
 async function held(download: Download) {

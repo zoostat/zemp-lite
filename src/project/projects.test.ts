@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { Kept } from "../theme/theme";
 import { BadPath, Inside, MemoryFolder, parts } from "./folder";
+import { SCRATCH, SCRATCH_FILES, keepScratch, scratchNotes, wholeOf } from "./scratch-fixture";
 import {
   ProjectError,
   Projects,
-  SCRATCH,
   engineIn,
   folderOf,
   manifest,
@@ -22,6 +22,9 @@ function kept(): Kept & { held: Record<string, string> } {
     getItem: (key) => held[key] ?? null,
     setItem: (key, value) => {
       held[key] = value;
+    },
+    removeItem: (key) => {
+      Reflect.deleteProperty(held, key);
     },
   };
 }
@@ -159,36 +162,25 @@ describe("the projects of a browser", () => {
     }
   });
 
-  it("moves a Scratch project of an earlier engine to this one, and no project of the reader's", async () => {
-    // Release 0.3, step 3b: the Scratch project is the app's own example, moved without the
-    // asking, as the engine moves its own; a project the reader made is asked about.
-    const { projects } = empty();
-    await projects.scratch();
-    const mine = await projects.create("Wages");
+  it("moves no project to this engine unasked, a Scratch project of an earlier release no more than another", async () => {
+    // Until release 0.4.1, step 20c, the Scratch project was the app's own and was moved to
+    // the app's engine as it was opened. It is its reader's now: opening it writes nothing,
+    // and the line under the top bar asks, as for any project.
+    const root = new MemoryFolder();
+    const projects = new Projects(root, kept(), () => 1_000);
     // As Zemp Lite 0.3 wrote it on Zeff 0.9.0, whose version is a character shorter.
     const earlier = (toml: string) =>
       toml.replace('zeff = "0.10.0"           #', 'zeff = "0.9.0"            #');
     expect(earlier(manifest("Scratch"))).toContain('zeff = "0.9.0"            # the engine');
+    await keepScratch(root, kept(), { "zeff.toml": earlier(manifest("Scratch")) });
+    const mine = await projects.create("Wages");
+    await root.write("projects/wages/zeff.toml", bytes(earlier(manifest("Wages"))));
     for (const folder of [SCRATCH, mine.folder]) {
+      const before = await wholeOf(root, `projects/${folder}`);
       const project = await projects.open(folder);
-      const toml = (await project!.readText("zeff.toml"))!;
-      await project!.writeText("zeff.toml", earlier(toml));
-      await project!.writeText("scripts/main.zeff", 'print("kept")\n');
+      expect(engineIn((await project!.readText("zeff.toml"))!), folder).toBe("0.9.0");
+      expect(await wholeOf(root, `projects/${folder}`), folder).toEqual(before);
     }
-    // Come back to by its row or its address, which opens it and makes nothing.
-    const scratch = await projects.open(SCRATCH);
-    expect(await scratch!.readText("zeff.toml")).toBe(manifest("Scratch"));
-    // And by the Scratch card, which makes it where there is none.
-    await scratch!.writeText("zeff.toml", earlier(manifest("Scratch")));
-    await projects.scratch();
-    expect(await scratch!.readText("zeff.toml")).toBe(manifest("Scratch"));
-    // What the reader left in it is as it was.
-    expect(await scratch!.readText("scripts/main.zeff")).toBe('print("kept")\n');
-    const wages = await projects.open(mine.folder);
-    expect(await wages!.readText("zeff.toml")).toBe(earlier(manifest("Wages")));
-    // A Scratch project that already names this engine is not written again.
-    await projects.scratch();
-    expect(await scratch!.readText("zeff.toml")).toBe(manifest("Scratch"));
   });
 
   it("creates a project with its manifest, a script and a data folder, and lists it", async () => {
@@ -222,54 +214,108 @@ describe("the projects of a browser", () => {
     );
     await expect(projects.create("   ")).rejects.toThrow(ProjectError);
     await expect(projects.create("x".repeat(81))).rejects.toThrow("at most 80 characters");
-    await projects.scratch();
-    await expect(projects.create("Scratch")).rejects.toThrow("the Scratch project's");
-    expect(await projects.list()).toHaveLength(2);
+    expect(await projects.list()).toHaveLength(1);
   });
 
-  it("has a Scratch project, made once with the example and kept as the user leaves it", async () => {
+  it("keeps no name for itself: a project may be called Scratch, unless one of that name is here", async () => {
+    // Until release 0.4.1, step 20c, the name was the Scratch project's whether or not that
+    // project had been made.
     const { projects } = empty();
-    const scratch = await projects.scratch();
-    expect(scratch).toEqual({
-      folder: SCRATCH,
-      name: "Scratch",
-      opened: null,
-      exported: null,
-      made: 1_000,
-    });
-    const project = await projects.open(SCRATCH);
-    const script = await project!.readText("scripts/main.zeff");
-    expect(script).toContain("let wages = dataset(wages)");
-    await project!.writeText("scripts/main.zeff", "print(1)\n");
-    await projects.scratch();
-    expect(await project!.readText("scripts/main.zeff")).toBe("print(1)\n");
+    expect(await projects.create("Scratch")).toMatchObject({ folder: "scratch", name: "Scratch" });
+    await expect(projects.create("scratch")).rejects.toThrow(
+      'A project called "Scratch" is already here. Choose another name.',
+    );
+    // And where a browser holds the Scratch project of an earlier release, the name is taken
+    // by it, as by any project.
+    const root = new MemoryFolder();
+    const held = new Projects(root, kept(), () => 1_000);
+    await keepScratch(root, kept());
+    await expect(held.create("SCRATCH")).rejects.toThrow(
+      'A project called "Scratch" is already here. Choose another name.',
+    );
+    // A folder of that name being taken, another project takes the next.
+    await held.rename(SCRATCH, "Old examples");
+    expect(await held.create("Scratch")).toMatchObject({ folder: "scratch-2", name: "Scratch" });
   });
 
-  it("gives a Scratch project made before an example came that example, once", async () => {
+  it("lists a Scratch project a browser holds from an earlier release as any other, and writes nothing into it", async () => {
+    // Open decision #433, as amended, point 4. What the reader left in it: a script changed, a
+    // script of their own, a data file, a paper, the interface's own notes of the view.
     const root = new MemoryFolder();
     const store = kept();
-    // A Scratch project of an earlier release: the returns to schooling and the instruments.
+    const mine = {
+      "scripts/main.zeff": 'print("my own first lines")\n',
+      "scripts/second look.zeff": "let d = dataset(wages)\n",
+      "data/pay.csv": "id,pay\n1,10\n",
+      "paper/notes.typ": "= Notes\n",
+      ".zemp/views.json": '{"tabs":["file:scripts/main.zeff"]}',
+    };
+    await keepScratch(root, store, mine, 500);
+    const before = await wholeOf(root, "projects/scratch");
+    expect(Object.keys(before).sort()).toEqual([
+      "projects/scratch/.zemp/views.json",
+      "projects/scratch/data/pay.csv",
+      "projects/scratch/paper/notes.typ",
+      "projects/scratch/scripts/instruments.zeff",
+      "projects/scratch/scripts/main.zeff",
+      "projects/scratch/scripts/plots.zeff",
+      "projects/scratch/scripts/second look.zeff",
+      "projects/scratch/zeff.toml",
+    ]);
+    const projects = new Projects(root, store, () => 9_000);
+    projects.forgetOldNotes();
+    // Listed under its name, with the times the browser kept of it.
+    expect(await projects.list()).toEqual([
+      { folder: SCRATCH, name: "Scratch", opened: 500, exported: null, made: 500 },
+    ]);
+    const rows = await projects.rows();
+    expect(rows[0]).toMatchObject({
+      folder: SCRATCH,
+      name: "Scratch",
+      scripts: [
+        "scripts/instruments.zeff",
+        "scripts/main.zeff",
+        "scripts/plots.zeff",
+        "scripts/second look.zeff",
+      ],
+    });
+    // Looked at and opened, every file is as it was, to the byte, and no file is added.
+    await projects.peek(SCRATCH);
+    const project = await projects.open(SCRATCH);
+    expect(project!.info.name).toBe("Scratch");
+    expect(await project!.readText("scripts/main.zeff")).toBe(mine["scripts/main.zeff"]);
+    expect(await wholeOf(root, "projects/scratch")).toEqual(before);
+    // No other project appeared beside it.
+    expect((await root.list("projects")).map((entry) => entry.name)).toEqual([SCRATCH]);
+  });
+
+  it("gives a Scratch project made before an example came no example now", async () => {
+    // Zemp Lite gave an example a later release brought to a Scratch project made before it.
+    // It gives none now: the project is its reader's, with what they have in it.
+    const root = new MemoryFolder();
+    const store = kept();
     await root.write("projects/scratch/zeff.toml", bytes(manifest("Scratch")));
     await root.write("projects/scratch/scripts/main.zeff", bytes("print(1)\n"));
     await root.write("projects/scratch/scripts/instruments.zeff", bytes("// mine\n"));
+    store.setItem("zemp-scratch-examples", JSON.stringify(["instruments.zeff"]));
+    const before = await wholeOf(root, "projects/scratch");
     const projects = new Projects(root, store);
-    await projects.scratch();
+    await projects.list();
+    await projects.rows();
     const project = await projects.open(SCRATCH);
-    // The showcase of plots is added; what the user had is as it was.
-    expect(await project!.readText("scripts/plots.zeff")).toMatch(/^\/\/ Plots in Zeff/);
-    expect(await project!.readText("scripts/main.zeff")).toBe("print(1)\n");
-    expect(await project!.readText("scripts/instruments.zeff")).toBe("// mine\n");
-    // Deleted, an example given once is not given again.
-    await root.remove("projects/scratch/scripts/plots.zeff");
-    await projects.scratch();
     expect(await project!.readText("scripts/plots.zeff")).toBeNull();
-    // A new browser's Scratch project has all three.
-    const fresh = empty();
-    await fresh.projects.scratch();
-    const scratch = await fresh.projects.open(SCRATCH);
-    for (const name of ["main", "instruments", "plots"]) {
-      expect(await scratch!.readText(`scripts/${name}.zeff`), name).not.toBeNull();
-    }
+    expect(await wholeOf(root, "projects/scratch")).toEqual(before);
+  });
+
+  it("forgets the notes kept for the Scratch project of earlier releases, and no other note", () => {
+    const store = kept();
+    for (const [key, value] of Object.entries(scratchNotes(500))) store.setItem(key, value);
+    store.setItem("zemp-theme", "dark");
+    new Projects(new MemoryFolder(), store).forgetOldNotes();
+    expect(Object.keys(store.held).sort()).toEqual(["zemp-made", "zemp-opened", "zemp-theme"]);
+    // A browser that keeps nothing, or cannot take a note away, is left as it is.
+    const none: Kept = { getItem: () => null, setItem: () => undefined };
+    expect(() => new Projects(new MemoryFolder(), none).forgetOldNotes()).not.toThrow();
   });
 
   it("lists the project opened last first, and those never opened by name", async () => {
@@ -408,7 +454,7 @@ describe("a project renamed, duplicated and deleted", () => {
     expect(await projects.create("Wages")).toMatchObject({ folder: "wages-2", name: "Wages" });
   });
 
-  it("refuses a name another project has, whatever the capitals, no name, and the Scratch project's", async () => {
+  it("refuses a name another project has, whatever the capitals, and no name", async () => {
     const { projects } = empty();
     await projects.create("Wages");
     await projects.create("Pay");
@@ -416,14 +462,58 @@ describe("a project renamed, duplicated and deleted", () => {
       'A project called "Wages" is already here. Choose another name.',
     );
     await expect(projects.rename("pay", "  ")).rejects.toThrow("A project needs a name.");
-    await expect(projects.rename("pay", "scratch")).rejects.toThrow("the Scratch project's");
     await expect(projects.rename("none", "x")).rejects.toThrow("That project is no longer here.");
     // Its own name in other capitals is a rename.
     expect((await projects.rename("pay", "PAY")).name).toBe("PAY");
-    await projects.scratch();
-    await expect(projects.rename(SCRATCH, "Mine")).rejects.toThrow(
-      "The Scratch project keeps its name",
+  });
+
+  it("renames, duplicates and deletes a Scratch project of an earlier release like any other", async () => {
+    // Open decision #433, as amended, point 4. Until release 0.4.1, step 20c, it kept its
+    // name, and was reset to its examples in place of a deletion.
+    const root = new MemoryFolder();
+    const store = kept();
+    const mine = { "scripts/main.zeff": "// mine\n", "data/pay.csv": "id\n1\n" };
+    await keepScratch(root, store, mine);
+    const projects = new Projects(root, store, () => 9_000);
+    const before = await wholeOf(root, "projects/scratch");
+    // Renamed: the line of the name in its manifest, and no other byte of the project.
+    expect(await projects.rename(SCRATCH, "Returns, my notes")).toMatchObject({
+      folder: SCRATCH,
+      name: "Returns, my notes",
+    });
+    const after = await wholeOf(root, "projects/scratch");
+    const toml = "projects/scratch/zeff.toml";
+    expect(after[toml]!.split("\n")[1]).toBe('name = "Returns, my notes" # the project\'s name');
+    expect(after[toml]!.split("\n").slice(2)).toEqual(before[toml]!.split("\n").slice(2));
+    expect({ ...after, [toml]: "" }).toEqual({ ...before, [toml]: "" });
+    // Duplicated: every file of it under the copy's name, the original as it was.
+    const copy = await projects.duplicate(SCRATCH, "A second look");
+    expect(copy).toMatchObject({ folder: "a-second-look", name: "A second look" });
+    const copied = await wholeOf(root, "projects/a-second-look");
+    expect(copied["projects/a-second-look/scripts/main.zeff"]).toBe("// mine\n");
+    expect(copied["projects/a-second-look/scripts/instruments.zeff"]).toBe(
+      SCRATCH_FILES["scripts/instruments.zeff"],
     );
+    expect(copied["projects/a-second-look/data/pay.csv"]).toBe("id\n1\n");
+    expect(await wholeOf(root, "projects/scratch")).toEqual(after);
+    // Its files are given whole to an export.
+    const project = await projects.open(SCRATCH);
+    expect((await project!.files()).map((file) => file.path).sort()).toEqual([
+      "data/pay.csv",
+      "scripts/instruments.zeff",
+      "scripts/main.zeff",
+      "scripts/plots.zeff",
+      "zeff.toml",
+    ]);
+    // Deleted: it is gone, with what the browser kept of it, and is not made again.
+    expect(await projects.count(SCRATCH)).toBe(5);
+    await projects.remove(SCRATCH);
+    expect(await root.kind("projects/scratch")).toBeNull();
+    expect((await projects.list()).map((one) => one.name)).toEqual(["A second look"]);
+    expect(JSON.parse(store.held["zemp-opened"]!)).toEqual({});
+    expect(JSON.parse(store.held["zemp-made"]!)).toEqual({ "a-second-look": 9_000 });
+    expect(await projects.open(SCRATCH)).toBeNull();
+    expect(await root.kind("projects/scratch")).toBeNull();
   });
 
   it("duplicates a project with all it holds, under another name and in a folder of its own", async () => {
@@ -453,12 +543,6 @@ describe("a project renamed, duplicated and deleted", () => {
     expect(await text("projects/wages/zeff.toml")).toContain('name = "Wages"');
     await expect(projects.duplicate("wages", "wages")).rejects.toThrow("is already here");
     await expect(projects.duplicate("none", "x")).rejects.toThrow("no longer here");
-    // The Scratch project becomes a named project by the same step.
-    await projects.scratch();
-    expect(await projects.duplicate(SCRATCH, "My returns")).toMatchObject({ folder: "my-returns" });
-    expect(await text("projects/my-returns/scripts/instruments.zeff")).toContain(
-      "Instrumental variables",
-    );
   });
 
   it("copies the whole project or none of it", async () => {
@@ -477,23 +561,13 @@ describe("a project renamed, duplicated and deleted", () => {
     expect((await projects.list()).map((one) => one.name)).toEqual(["Wages"]);
   });
 
-  it("counts a project's files, and puts the Scratch project back as a first visit has it", async () => {
+  it("counts a project's files, the interface's own not among them", async () => {
     const { projects, root } = empty();
-    await projects.scratch();
-    expect(await projects.count(SCRATCH)).toBe(4);
-    await root.write("projects/scratch/scripts/main.zeff", bytes("// mine\n"));
-    await root.write("projects/scratch/data/pay.csv", bytes("id\n1\n"));
-    await root.remove("projects/scratch/scripts/plots.zeff");
-    await root.write("projects/scratch/.zemp/views.json", bytes("{}"));
-    expect(await projects.count(SCRATCH)).toBe(4);
-    const fresh = await projects.resetScratch();
-    expect(fresh).toMatchObject({ folder: SCRATCH, name: "Scratch", opened: null, exported: null });
-    expect(await projects.count(SCRATCH)).toBe(4);
-    expect(await root.kind("projects/scratch/data/pay.csv")).toBeNull();
-    expect(await root.kind("projects/scratch/.zemp")).toBeNull();
-    const main = new TextDecoder().decode((await root.read("projects/scratch/scripts/main.zeff"))!);
-    expect(main).toContain("Returns to schooling");
-    expect(await root.kind("projects/scratch/scripts/plots.zeff")).toBe("file");
+    await projects.create("Wages");
+    expect(await projects.count("wages")).toBe(2);
+    await root.write("projects/wages/data/pay.csv", bytes("id\n1\n"));
+    await root.write("projects/wages/.zemp/views.json", bytes("{}"));
+    expect(await projects.count("wages")).toBe(3);
   });
 });
 

@@ -171,8 +171,8 @@ test("a zip that cannot be opened is refused in a sentence, and no project is ma
     ],
   ];
   await page.goto("/");
-  // A first visit: the table has the Scratch project alone, not yet made.
-  await expect(page.getByTestId("first-visit")).toBeVisible();
+  // A first visit: no project yet.
+  await expect(page.getByTestId("project-count")).toHaveText(/^None yet\./);
   for (const [name, script, sentence] of refused) {
     await chooser(page).setInputFiles(written(`${name}.zip`, script));
     const said = page.getByRole("alert");
@@ -180,8 +180,8 @@ test("a zip that cannot be opened is refused in a sentence, and no project is ma
     else await expect(said, name).toHaveText(sentence);
     // Still the start screen, and no project in its list.
     await expect(page.getByRole("button", { name: "New project" })).toBeVisible();
-    await expect(page.getByTestId("first-visit")).toBeVisible();
-    await expect(page.locator("tbody tr.project")).toHaveCount(1);
+    await expect(page.getByTestId("project-count")).toHaveText(/^None yet\./);
+    await expect(page.locator("tbody tr.project")).toHaveCount(0);
   }
   // A zip that opens takes the sentence away with it.
   const good = written(

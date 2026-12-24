@@ -24,7 +24,6 @@
   import { chooseTextSize, textSize } from "../theme/textsize.svelte";
   import { exportedWords, exportedZips } from "./export-all";
   import { isMac } from "./mac";
-  import { SCRATCH } from "../project/projects";
   import { fetchNotice } from "../paper/words/lists";
   import { keptWords as appWords, withoutTheApp } from "./offline";
   import { keptBytes, lookForNewer, offline } from "./offline.svelte";
@@ -178,15 +177,7 @@
 
   const keptWords = $derived.by(() => {
     if (kept === null) return "";
-    const scratch = kept.some((one) => one.folder === SCRATCH);
-    const count = kept.length === 1 ? "1" : String(kept.length);
-    return kept.length === 0
-      ? "none yet"
-      : scratch
-        ? kept.length === 1
-          ? "1, the Scratch project"
-          : `${count}, the Scratch project among them`
-        : count;
+    return kept.length === 0 ? "none yet" : String(kept.length);
   });
 
   /** **Export all projects**: each project of this browser as a zip of its own. */

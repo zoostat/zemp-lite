@@ -17,6 +17,7 @@ import {
   test,
   write,
   ownProject,
+  studyProject,
 } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
@@ -89,11 +90,13 @@ const SCREENS: Record<
     await expect(start).toBeEnabled({ timeout: 30_000 });
     await see();
     await press(start);
-    await expect(page.getByRole("button", { name: /^Scratch project/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^New project/ })).toBeVisible();
     await see();
-    // The page sends its reader to the Scratch project, by its button (until release 0.4.1,
-    // step 20b, when it sends them to an example project).
-    await press(page.getByRole("button", { name: /^Scratch project/ }));
+    // The page sends its reader to an example project, by its row (from release 0.4.1, step
+    // 20c; until then to the Scratch project, by its button): Download, then Open and Fresh
+    // copy in the same row.
+    await see();
+    await studyProject(page, press, see);
     await expect(page.getByRole("status")).toHaveText(READY);
     await see();
   },
@@ -512,14 +515,14 @@ for (const slug of pages) {
       const controls = controlsOf(slug);
       await page.goto("/");
       if (!first) {
-        await expect(page.getByRole("button", { name: /^Scratch project/ })).toBeVisible();
+        await expect(page.getByRole("button", { name: /^New project/ })).toBeVisible();
       }
       const seen = new Set<string>();
       await SCREENS[slug]?.(page, press, async () => {
         for (const name of await named(page)) seen.add(name);
       });
       // A control is there under the name the page gives it: that name whole, or the words a
-      // longer name begins with ("Projects ▾"; "Scratch project", with its line under it).
+      // longer name begins with ("Projects ▾"; "New project", with its line under it).
       const there = (control: string) =>
         [...seen].some((name) => name === control || name.startsWith(`${control} `));
       expect(controls.filter((control) => !there(control))).toEqual([]);

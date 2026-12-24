@@ -135,6 +135,8 @@
       lasting = kept !== null;
       const folder = kept ?? new MemoryFolder();
       projects = new Projects(folder, browserStorage());
+      // The notes of the Scratch project of earlier releases are read by nothing now.
+      projects.forgetOldNotes();
       // A study is asked of the server itself, not of the browser's own store of what it has
       // fetched, so that a file that once came wrong is not handed back when it is asked for
       // again. (A study the keeper keeps is answered by the keeper, with no network.)

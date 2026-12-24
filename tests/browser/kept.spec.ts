@@ -20,7 +20,13 @@ import {
   useExample,
   write,
   ownProject,
+  SCRATCH_OF_04,
+  asHeld,
+  heldIn,
+  holdScratch,
 } from "./support";
+import { readFileSync } from "node:fs";
+import { readZip } from "../../src/project/zip";
 
 // The Outline button is off as Zemp Lite starts (release 0.4.1, step 15; open decision #403,
 // point 8). These tests press it, as a reader who has switched it on in Settings → Bars.
@@ -34,8 +40,8 @@ const READY = "engine Zeff 0.10.0 ready";
 test("the projects screen says that projects are kept in this browser", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByText("Kept in this browser.")).toBeVisible();
-  // A first visit: the Scratch project alone in the table, not yet made.
-  await expect(page.getByTestId("first-visit")).toBeVisible();
+  // A first visit: no project, and none made for the visitor.
+  await expect(page.getByTestId("project-count")).toHaveText(/^None yet\./);
 });
 
 test("a project is made, and is still there with its script after the page is reloaded", async ({
@@ -83,17 +89,132 @@ test("a project is made, and is still there with its script after the page is re
   await expect.poll(() => scriptText(page)).toBe('// Returns to schooling\nprint("kept")\n');
 });
 
-test("the Scratch project keeps what the user wrote in it", async ({ page, press }) => {
+test("a browser that holds the Scratch project of Zemp Lite 0.4 finds it an ordinary project: every file as it was, to the byte, then renamed, exported and deleted", async ({
+  page,
+  press,
+}) => {
+  // Open decision #433, as amended, point 4. The browser as 0.4 left it: the Scratch project
+  // with its three scripts and its sample paper, and what its reader did in it since: the
+  // first script written over, a script and a data file of their own.
+  const mine = 'print("what I wrote in the Scratch project")\n';
+  const held: Record<string, string> = {
+    ...SCRATCH_OF_04,
+    "scripts/main.zeff": mine,
+    "scripts/my second look.zeff": "let d = dataset(wages)\nd.variables()\n",
+    "data/pay.csv": "id,pay\n1,10\n2,12\n",
+  };
+  await holdScratch(page, held);
+  expect(await heldIn(page, "scratch")).toEqual(asHeld(held));
+
+  // The new release is loaded. The project is listed under its name, among the reader's own,
+  // with no button, row or card of the app's for it.
   await page.goto("/");
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
-  await expect
-    .poll(() => scriptText(page))
-    .toMatch(/^\/\/ Returns to schooling, in the wages panel/);
-  await write(page, "print(1)\n");
-  await expect(page.getByText("saving")).toHaveCount(0);
+  await expect(page.getByTestId("project-count")).toHaveText(
+    "1 project. Press its row to open it.",
+  );
+  await expect(projectButton(page, "Scratch")).toHaveText(
+    /^\s*Scratch\s*instruments\.zeff, main\.zeff, my second look\.zeff and 2 more\s*$/,
+  );
+  // Opened three days ago, as the browser's note of it says: a day of the month, not today.
+  await expect(projectCells(page, "Scratch").nth(3)).toHaveText(/^\d{1,2} [A-Z][a-z]+( \d{4})?$/);
+  await expect(page.getByRole("button", { name: /^Scratch project/ })).toHaveCount(0);
+  await expect(page.getByTestId("first-visit")).toHaveCount(0);
+  const recent = page.getByRole("region", { name: "Your projects" });
+  await press(recent.getByRole("button", { name: "Actions for Scratch", exact: true }));
+  await expect(
+    page.getByRole("menu", { name: "Actions for Scratch" }).getByRole("menuitem"),
+  ).toHaveText(["Rename", "Duplicate", "Export project", "Delete"]);
+  await page.keyboard.press("Escape");
+  // Listed, every file of it is as it was, to the byte, and none is added.
+  expect(await heldIn(page, "scratch")).toEqual(asHeld(held));
+  // The notes the app kept for a Scratch project of its own are forgotten.
+  expect(
+    await page.evaluate(() => [
+      localStorage.getItem("zemp-scratch-examples"),
+      localStorage.getItem("zemp-scratch-paper"),
+    ]),
+  ).toEqual([null, null]);
+
+  // Opened: at its own address, on what its reader wrote, and it runs.
+  await press(projectButton(page, "Scratch"));
+  await expect(page).toHaveURL(/#\/p\/scratch$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Scratch");
+  await expect(page.getByRole("status")).toHaveText(READY);
+  await expect(page.getByTestId("engine-line")).toHaveCount(0);
+  await expect.poll(() => scriptText(page)).toBe(mine);
+  await press(page.getByRole("button", { name: "Run", exact: true }));
+  await expect(page.getByRole("status")).toHaveText("done");
+  await press(page.getByRole("button", { name: "Unfold all", exact: true }));
+  await expect.poll(() => printed(page)).toBe("what I wrote in the Scratch project\n");
+  // Its paper is there, and is not handed out again or written over: Paper lists it.
+  await press(
+    page.getByRole("navigation", { name: "Places" }).getByRole("button", { name: "Paper" }),
+  );
+  await expect(
+    page
+      .getByRole("region", { name: "No paper is open" })
+      .getByRole("button", { name: "paper/paper.typ", exact: true }),
+  ).toBeVisible();
+  // Opened, run and looked at in Paper, every file is still as it was, to the byte.
   await press(page.getByRole("button", { name: "All projects" }));
-  await press(page.getByRole("button", { name: /^Scratch project/ }));
-  await expect.poll(() => scriptText(page)).toBe("print(1)\n");
+  await expect(projectCells(page, "Scratch").nth(1)).toHaveText("clean");
+  expect(await heldIn(page, "scratch")).toEqual(asHeld(held));
+
+  // Renamed, as any project: the line of the name in its manifest, and no other byte.
+  await press(recent.getByRole("button", { name: "Actions for Scratch", exact: true }));
+  await press(page.getByRole("menuitem", { name: "Rename", exact: true }));
+  const name = recent.getByRole("textbox", { name: "The new name of Scratch" });
+  await name.fill("My first analyses");
+  await name.press("Enter");
+  await expect(recent.getByRole("status")).toHaveText("Scratch renamed to My first analyses");
+  const renamed = {
+    ...held,
+    "zeff.toml": (held["zeff.toml"] ?? "").replace(
+      /^name = "Scratch" +#/m,
+      'name = "My first analyses" #',
+    ),
+  };
+  expect(renamed["zeff.toml"]).toContain('name = "My first analyses" #');
+  expect(await heldIn(page, "scratch")).toEqual(asHeld(renamed));
+
+  // Exported, as any project: a zip under its name, of every file of it.
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    press(recent.getByRole("button", { name: "Export My first analyses", exact: true })),
+  ]);
+  expect(download.suggestedFilename()).toBe("My first analyses.zip");
+  const zip = await readZip(new Uint8Array(readFileSync(await download.path())), {
+    whole: 50_000_000,
+    entries: 1_000,
+  });
+  const exported = Object.fromEntries(
+    zip.files.map((file) => [
+      file.path.replace(/^My first analyses\//, ""),
+      Buffer.from(file.bytes).toString("base64"),
+    ]),
+  );
+  expect(exported).toEqual(asHeld(renamed));
+
+  // Deleted, as any project: after one question, and it is not made again.
+  await press(recent.getByRole("button", { name: "Actions for My first analyses", exact: true }));
+  await press(page.getByRole("menuitem", { name: "Delete", exact: true }));
+  const asked = recent.getByRole("group", { name: "Delete My first analyses?" });
+  await expect(asked).toContainText(
+    "Delete My first analyses and the 12 files in it? It cannot be brought back.",
+  );
+  await press(asked.getByRole("button", { name: "Delete", exact: true }));
+  await expect(recent.getByRole("status")).toHaveText("My first analyses deleted");
+  await expect(page.getByTestId("project-count")).toHaveText(/^None yet\./);
+  expect(await heldIn(page, "scratch")).toEqual({ "(no such project)": "" });
+  await page.reload();
+  await expect(page.getByTestId("project-count")).toHaveText(/^None yet\./);
+  expect(await heldIn(page, "scratch")).toEqual({ "(no such project)": "" });
+  // The name and the folder are free: a project of the reader's may take them.
+  await press(page.getByRole("button", { name: "New project" }));
+  await page.getByLabel("The name of the new project").fill("Scratch");
+  await press(page.getByRole("button", { name: "Create" }));
+  await expect(page).toHaveURL(/#\/p\/scratch$/);
+  await expect.poll(() => scriptText(page)).toBe("// Scratch\n");
 });
 
 test("the file shown, a folder folded in the files' window and the way the window lists the files are kept with the project, and come back after a reload", async ({
@@ -166,7 +287,7 @@ test("which panes are open is each project's own: a new project opens with Outli
   await expect(project).toHaveAttribute("aria-pressed", "false");
   await expect(notes).toHaveAttribute("aria-pressed", "true");
   await expect(left).toHaveCount(0);
-  // And the Scratch project is as it was left.
+  // And the tests' own project is as it was left.
   await press(page.getByRole("button", { name: "All projects" }));
   await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);

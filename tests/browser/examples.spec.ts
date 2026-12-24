@@ -88,15 +88,17 @@ test("under the reader's projects stand five of the seven studies, each with its
   const { list } = await listOf(repository);
   expect(list.length).toBe(7);
   await page.goto("/");
-  // Under the projects, over the cards.
+  // Under the projects, over the three links into Help (cards until release 0.4.1, step 20c).
   await expect(examples(page).getByRole("heading", { level: 2 })).toHaveText("Example projects");
   await expect(examples(page).locator("p.about")).toHaveText(
     "Complete studies: the data, the scripts, the figures and tables they write, and a paper. None is in this browser until you download it.",
   );
   const [mine, theirs, cards] = await Promise.all(
-    [projectsOf(page), examples(page), page.getByRole("group", { name: "Where to begin" })].map(
-      async (one) => (await one.boundingBox())!,
-    ),
+    [
+      projectsOf(page),
+      examples(page),
+      page.getByRole("navigation", { name: "Where to begin" }),
+    ].map(async (one) => (await one.boundingBox())!),
   );
   expect(theirs!.y).toBeGreaterThanOrEqual(mine!.y + mine!.height);
   expect(cards!.y).toBeGreaterThanOrEqual(theirs!.y + theirs!.height);
@@ -146,7 +148,7 @@ test("under the reader's projects stand five of the seven studies, each with its
   expect(await titles(page)).toEqual(list.map((one) => one.title));
   for (const study of list) await asListed(study);
   await expect(projectsOf(page)).toHaveCount(0);
-  await expect(page.getByRole("group", { name: "Where to begin" })).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: "Where to begin" })).toHaveCount(0);
   await expect(more(page)).toHaveCount(0);
   // The way back has the keyboard, and Enter takes it. The same five stand there, and More
   // has the keyboard, so the reader is where they were.

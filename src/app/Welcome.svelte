@@ -1,7 +1,7 @@
 <script lang="ts" module>
   /** A question about a project, asked in its row of the start screen. */
   export interface Asking {
-    kind: "rename" | "duplicate" | "delete" | "reset";
+    kind: "rename" | "duplicate" | "delete";
     folder: string;
   }
 </script>
@@ -9,8 +9,8 @@
 <script lang="ts">
   // The projects screen (Zemp Specification, section 5; open decision #245, as completed on 28
   // November 2026; redrawn at release 0.3.1, step 12b, from the screen of #220, item 4). With
-  // no project open: at the left a column of what can be done (the Scratch project, a new
-  // project, a project's zip, and a folder, which waits for the desktop app) with, at its
+  // no project open: at the left a column of what can be done (a new project, a project's
+  // zip, and a folder, which waits for the desktop app) with, at its
   // foot, the note on where the work is kept, the space the browser says the site uses and
   // **Export all projects**; and the projects of this browser as a table, the one opened last
   // first, each with its scripts, how its last run went, its size, when it was opened and
@@ -20,7 +20,10 @@
   // random when the page is loaded, each downloaded, opened or copied afresh from its row, and
   // **More**, which opens the page **Example projects**. That page is this screen with all
   // the studies in the place of the reader's projects, and **‹ All projects** to come back.
-  // Under the examples three cards lead to a first analysis and into Help. No watermark stands behind (it went at release 0.4.1, step 4). On a shared computer (release
+  // Under the examples three links lead into Help. There is no Scratch project (release
+  // 0.4.1, step 20c; open decision #433, as amended, point 3): a browser with no project says
+  // "None yet" in place of the table, and one it holds from an earlier release is a row as any
+  // other. No watermark stands behind (it went at release 0.4.1, step 4). On a shared computer (release
   // 0.4, step 17; open decision #304) a second note under the first says that projects
   // belong to the browser, not to a person, with **Finish on a shared computer**: a band
   // above the table, a box on each row, and three steps, to save the projects ticked, then
@@ -32,7 +35,6 @@
   import { ZipError, readZip } from "../project/zip";
   import {
     ProjectError,
-    SCRATCH,
     when,
     type ProjectInfo,
     type ProjectRow,
@@ -163,8 +165,8 @@
   // The field over the table: the rows whose name, or a script's name, holds what is typed.
   let finding = $state("");
   const rows = $derived(filtered(recent, finding));
-  // A first visit: this browser has no project. The Scratch project stands in the table all
-  // the same, not yet made: opening its row makes it.
+  // This browser has no project: the screen says so in place of the table, and the examples
+  // stand under the words.
   const first = $derived(read && recent.length === 0);
 
   async function create(event: SubmitEvent): Promise<void> {
@@ -184,7 +186,7 @@
   /** What the screen last did with a project, said where a reader of the screen hears it. */
   let said = $state("");
 
-  // A project being renamed, duplicated, deleted or (the Scratch project) reset: asked in its
+  // A project being renamed, duplicated or deleted: asked in its
   // own row of the list (open decision #208; the owner's answers to questions 1 and 4).
   // svelte-ignore state_referenced_locally
   let asking = $state<Asking | null>(ask);
@@ -198,28 +200,22 @@
     const now = asking;
     refusal = "";
     files = null;
-    if (now !== null && (now.kind === "delete" || now.kind === "reset")) {
+    if (now !== null && now.kind === "delete") {
       void projects.count(now.folder).then((count) => {
         if (asking === now) files = count;
       });
     }
   });
 
-  /** What can be done with a project, from its row: the Scratch project has its own. */
+  /** What can be done with a project, from its row. */
   function actionsOf(project: ProjectInfo) {
     const ask = (kind: Asking["kind"]) => () => (asking = { kind, folder: project.folder });
-    return project.folder === SCRATCH
-      ? [
-          { name: "Duplicate", run: ask("duplicate") },
-          { name: "Export project", run: () => void exportOne(project) },
-          { name: "Reset", run: ask("reset") },
-        ]
-      : [
-          { name: "Rename", run: ask("rename") },
-          { name: "Duplicate", run: ask("duplicate") },
-          { name: "Export project", run: () => void exportOne(project) },
-          { name: "Delete", run: ask("delete") },
-        ];
+    return [
+      { name: "Rename", run: ask("rename") },
+      { name: "Duplicate", run: ask("duplicate") },
+      { name: "Export project", run: () => void exportOne(project) },
+      { name: "Delete", run: ask("delete") },
+    ];
   }
 
   /** The name a field first shows, all of it selected, ready to be typed over. */
@@ -250,13 +246,8 @@
 
   async function removed(project: ProjectInfo): Promise<void> {
     try {
-      if (project.folder === SCRATCH) {
-        await projects.resetScratch();
-        said = "The Scratch project is as a first visit has it";
-      } else {
-        await projects.remove(project.folder);
-        said = `${project.name} deleted`;
-      }
+      await projects.remove(project.folder);
+      said = `${project.name} deleted`;
       asking = null;
       await refresh();
     } catch (error) {
@@ -333,12 +324,6 @@
           ? error.message
           : `The zip could not be opened: ${error instanceof Error ? error.message : String(error)}`;
     }
-  }
-
-  async function scratch(): Promise<void> {
-    const made = await projects.scratch();
-    onmade();
-    onopen(made.folder);
   }
 
   function focus(node: HTMLInputElement): void {
@@ -442,8 +427,7 @@
     try {
       for (const folder of going) {
         const name = nameOf(folder);
-        if (folder === SCRATCH) await projects.removeScratch();
-        else await projects.remove(folder);
+        await projects.remove(folder);
         names.push(name);
       }
       settingsWent = settingsBack;
@@ -463,13 +447,15 @@
   // **How to keep work apart ›**: the page of Help "On a shared computer" (release 0.4, step 27).
   const APART = addressOf({ kind: "using", page: "on-a-shared-computer" });
 
-  // The three cards under the table: into the Scratch project, and into Help, which opens
-  // with no project open (release 0.4.1, step 20b).
+  // The three links under the examples (release 0.4.1, step 20c, after the mockup of 0.5):
+  // into Help, which opens with no project open (step 20b). The first is the engine's own
+  // page of the language on projects.
+  const WHAT = addressOf({ kind: "language", name: "Projects, scripts and seeds" });
   const COMING = addressOf({ kind: "coming" });
-  const REG = addressOf({ kind: "name", name: "reg" });
+  const KEYS = addressOf({ kind: "using", page: "keyboard-shortcuts" });
 </script>
 
-<!-- What is asked of a project, under its row: a new name, or whether to delete or reset it. -->
+<!-- What is asked of a project, under its row: a new name, or whether to delete it. -->
 {#snippet question(project: ProjectRow, now: Asking)}
   {#if now.kind === "rename" || now.kind === "duplicate"}
     <form class="row" onsubmit={(event) => void answered(event, project)}>
@@ -494,33 +480,20 @@
       <button type="button" data-kind="form" onclick={() => (asking = null)}>Cancel</button>
     </form>
   {:else}
-    <div
-      class="confirm"
-      role="group"
-      aria-label={now.kind === "reset" ? "Reset the Scratch project?" : `Delete ${project.name}?`}
-    >
+    <div class="confirm" role="group" aria-label={`Delete ${project.name}?`}>
       <p>
-        {#if now.kind === "reset"}
-          Reset the Scratch project? What it holds{files === null
-            ? ""
-            : files === 1
-              ? ", one file,"
-              : `, ${files} files,`} is deleted, and its examples are put back as a first visit has them.
-          It cannot be brought back.
-        {:else}
-          Delete {project.name}{files === null || files === 0
-            ? ""
-            : files === 1
-              ? " and the file in it"
-              : ` and the ${files} files in it`}? It cannot be brought back.
-        {/if}
+        Delete {project.name}{files === null || files === 0
+          ? ""
+          : files === 1
+            ? " and the file in it"
+            : ` and the ${files} files in it`}? It cannot be brought back.
       </p>
       <div class="row">
         <button data-kind="form" onkeydown={leave} onclick={() => void exportOne(project)}
           >Export project first</button
         >
         <button data-kind="form" data-danger onkeydown={leave} onclick={() => void removed(project)}
-          >{now.kind === "reset" ? "Reset" : "Delete"}</button
+          >Delete</button
         >
         <button data-kind="form" use:keep onkeydown={leave} onclick={() => (asking = null)}
           >Keep</button
@@ -642,10 +615,6 @@
   <main class="body">
     <section class="side" aria-label="Start">
       <h2 class="over">Start</h2>
-      <button class="act primary" data-kind="row" onclick={scratch}>
-        <span class="what">Scratch project</span>
-        <span class="about">Two worked examples, ready to run</span>
-      </button>
       {#if naming}
         <form class="naming" onsubmit={create}>
           <label for="project-name">The name of the new project</label>
@@ -779,7 +748,8 @@
                 {#if !read}
                   &nbsp;
                 {:else if first}
-                  None yet. Start with the Scratch project: press its row to open it.
+                  None yet. Make a new one, or download one of the examples below and change it as
+                  you like.
                 {:else if recent.length === 1}
                   1 project. Press its row to open it.
                 {:else}
@@ -787,58 +757,40 @@
                 {/if}
               </p>
             </div>
-            <input
-              class="find"
-              data-kind="field"
-              type="search"
-              bind:value={finding}
-              aria-label="Find a project"
-              placeholder="Find a project"
-              autocomplete="off"
-              spellcheck="false"
-            />
+            {#if read && !first}
+              <input
+                class="find"
+                data-kind="field"
+                type="search"
+                bind:value={finding}
+                aria-label="Find a project"
+                placeholder="Find a project"
+                autocomplete="off"
+                spellcheck="false"
+              />
+            {/if}
           </div>
           {#if finishing}
             {@render band()}
           {/if}
-          <table class="projects" class:finishing>
-            <thead>
-              <tr>
-                {#if finishing}<th scope="col" class="tick"><span class="hid">Ticked</span></th
-                  >{/if}
-                <th scope="col">Project</th>
-                <th scope="col" class="scripts">Scripts</th>
-                <th scope="col">Last run</th>
-                <th scope="col" class="num">Size</th>
-                <th scope="col">Opened</th>
-                <th scope="col">Exported</th>
-                <th scope="col"><span class="hid">What can be done</span></th>
-              </tr>
-            </thead>
-            <tbody>
-              {#if !read}
-                <!-- The list is being read: nothing yet. -->
-              {:else if first}
-                <tr class="project" data-testid="first-visit" onclick={() => void scratch()}>
-                  {#if finishing}<td class="tick"></td>{/if}
-                  <th scope="row">
-                    <button class="name" data-kind="row" onclick={() => void scratch()}>
-                      <b>Scratch</b>
-                      <small>Two worked examples, ready to run</small>
-                    </button>
-                  </th>
-                  <td class="scripts"></td>
-                  <td><span class="chip none">not run</span></td>
-                  <td class="num"></td>
-                  <td>{when(null, now)}</td>
-                  <td><span class="chip none">never</span></td>
-                  <td class="acts">
-                    <button data-kind="tool" onclick={() => void scratch()}
-                      >Open <span class="hid">Scratch</span></button
-                    >
-                  </td>
+          <!-- The table stands only where there is a project to list: with none, the words
+               above say so and the examples follow. -->
+          {#if read && !first}
+            <table class="projects" class:finishing>
+              <thead>
+                <tr>
+                  {#if finishing}<th scope="col" class="tick"><span class="hid">Ticked</span></th
+                    >{/if}
+                  <th scope="col">Project</th>
+                  <th scope="col" class="scripts">Scripts</th>
+                  <th scope="col">Last run</th>
+                  <th scope="col" class="num">Size</th>
+                  <th scope="col">Opened</th>
+                  <th scope="col">Exported</th>
+                  <th scope="col"><span class="hid">What can be done</span></th>
                 </tr>
-              {:else}
+              </thead>
+              <tbody>
                 {#each rows as project (project.folder)}
                   {@const ran = lastRun(project.ran)}
                   <!-- The keyboard opens a project by its name or by Open; the row answers the pointer. -->
@@ -901,9 +853,9 @@
                     >
                   </tr>
                 {/if}
-              {/if}
-            </tbody>
-          </table>
+              </tbody>
+            </table>
+          {/if}
           <p class="said" role="status"><Named text={said} /></p>
         </section>
 
@@ -924,29 +876,12 @@
           </p>
         </section>
 
-        <div class="learn" role="group" aria-label="Where to begin">
-          <button class="card" data-kind="row" onclick={() => void scratch()}>
-            <span class="k">Learn</span>
-            <b>Your first analysis</b>
-            <span
-              >Five steps in the Scratch project: a sample, a summary, three models, a table, a
-              figure.</span
-            >
-          </button>
-          <a class="card" data-kind="row" href={COMING}>
-            <span class="k">Help</span>
-            <b>Coming from R or Stata</b>
-            <span
-              >Every function beside what you write in R and in Stata. Search Help by the name you
-              know: <span class="mono">lm</span> finds <span class="mono">reg</span>.</span
-            >
-          </a>
-          <a class="card" data-kind="row" href={REG}>
-            <span class="k">Reference</span>
-            <b><span class="mono">reg</span>, the workhorse</b>
-            <span>Least squares with fixed effects and clustered errors.</span>
-          </a>
-        </div>
+        <!-- Three links into Help, which opens with no project (after the mockup of 0.5). -->
+        <nav class="learn" aria-label="Where to begin">
+          <p><a data-kind="link" href={WHAT}>What a project is</a></p>
+          <p><a data-kind="link" href={COMING}>Coming from R or Stata</a></p>
+          <p><a data-kind="link" href={KEYS}>Keyboard shortcuts</a></p>
+        </nav>
       {/if}
     </div>
   </main>
@@ -1399,39 +1334,13 @@
   .back {
     margin: -6px 0 12px -8px;
   }
-  /* Three cards under the examples: where to begin. */
+  /* Three links under the examples: where to begin. */
   .learn {
-    display: grid;
-    gap: 14px;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
     margin-top: 30px;
+    max-width: 640px;
   }
-  /* Each is a row of the sheet of the controls, with no box round it: one hairline above. */
-  .card {
-    align-items: flex-start;
-    border-top: 1px solid var(--line);
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-start;
-    padding: 14px 16px;
-    text-align: left;
-  }
-  .card b {
-    display: block;
-    font-size: calc(14.5px * var(--ui-scale, 1));
-    margin-bottom: 2px;
-  }
-  .card > span {
-    color: var(--ink-2);
-    display: block;
-    font-size: calc(13px * var(--ui-scale, 1));
-    line-height: 1.45;
-  }
-  .card .k {
-    color: var(--ink-2);
-    font-size: calc(12.5px * var(--ui-scale, 1));
-    font-weight: 600;
-    margin-bottom: 6px;
+  .learn p {
+    margin: 0 0 10px 12px;
   }
   /* Said to a screen reader and not drawn: whose Open and whose Export a button is. */
   .hid {
