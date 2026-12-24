@@ -6143,3 +6143,22 @@ After the step's commit (`018e5be`), while GitHub was still checking it, the ses
 **One known figure the notes of 0.4.1 leave out.** In Chromium, ⌘↵ on one statement waited about 3.5 s before the run began at both addresses (3,496 and 3,563 ms in all, a second press 94 ms), and took 40 and 55 ms in WebKit. This is the wait of Chromium's first session on a machine GitHub has just prepared, in the known issues of every release since 0.2.4 and looked into there. It was seen in 13 of the 15 deployments read back to 3 December, before 0.4 was released, so it is not this release's. The notes of 0.5 say it again.
 
 **The tag and the GitHub release** were made after the address answered: `v0.4.1` on `ee6f8e4`, and the release marked a pre-release as those before it were.
+
+## 24 December 2026: after release 0.4.1, the clock of a reader's project (noted for 0.5)
+
+**Found.** The owner, the day 0.4.1 was released: "now() throwing error[Z9001]". Run in the worker here as a new project runs it, `print(now())` stops with "error[Z9001]: internal error: this is a bug in Zeff, not in your script (`now` was called in a run that has no clock)". `print(today())` and `let x = timer(1 + 1)` stop the same way, each naming itself.
+
+**The cause is Zemp Lite's, not the engine's.** The engine never reads a clock: its file system has `now()`, which answers nothing unless the program around the engine gives it one (the engine's `fs.rs`; the command line wraps the machine's files with the machine's local time). The worker's store for a reader's project (`worker/src/written.rs` over the engine's store in memory) passes that question on and is never given a clock. Only the session of Help's examples is given one, the fixed clock of the engine's own examples (1 November 2026, 09:30; release 0.3, step 8). So a page's example of `now()` runs, and the same line in a project does not.
+
+**How old.** As old as Zemp Lite: no commit has ever given a reader's project a clock. No test, sample, study or page of Using Zemp Lite calls one of the three in a project, so nothing caught it. It is not a fault of 0.4.1's own work.
+
+**The owner's ruling: "Wait for 0.5".** Asked whether the mend should travel now as a release 0.4.2 or wait, he chose to wait. The version in the repository is 0.4.1 exactly, so nothing but records is pushed until the plan of 0.5 sets a version ending in `-dev`. The known issues of the notes of 0.4.1 gain the fault, in the repository's copy.
+
+**Noted for 0.5: a step of its own in that plan,** tagged [engine], since what a script prints depends on it. What it is to do, for the plan to settle:
+
+1. **The clock is the browser's local wall-clock time with no zone,** in microseconds since 1970-01-01 00:00:00, as the Language Reference defines `now()` (section 3.8) and as the command line gives it. It is read afresh at each asking, since `timer` reads it before and after its expression.
+2. **Help's examples keep their fixed clock,** so that a page prints what it says.
+3. **Section 3.8 in full is read against the app at that step:** each use noted (W0703), the value recorded at first use, and a statement that depends on the clock never served from a kept result. The run record's day and time, which the engine also takes from this clock, are read too.
+4. **Tests:** native in the worker for the three calls with a clock that is set, under Node through the worker's messages, and one browser test that `now()` prints the day the browser has.
+
+**Reason for recording the mend's shape now.** The cause was read to its end while it was fresh, and the plan of 0.5 is written from the Zeff 0.11.0 rows by a session that will not have seen this one.

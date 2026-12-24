@@ -190,6 +190,8 @@ The owner's word for the whole release: "go and continue till end with fable 5.2
 
 **For the owner to decide** (in the notes): the names and defaults of a paper's settings; the four choices of step 20c; the three extra pages and the pictures' example of step 21; whether Firefox joins the routine's browsers.
 
-**Next.** Zemp Lite 0.5, on Zeff 0.11.0, when that engine is released: its plan is written on the owner's word "Start release 0.5". Passed to that plan: whether the editor's library has changed how an overtaken answer is taken; the view's changes made while a project is being read; Firefox.
+**Next.** Zemp Lite 0.5, on Zeff 0.11.0, when that engine is released: its plan is written on the owner's word "Start release 0.5". Passed to that plan: whether the editor's library has changed how an overtaken answer is taken; the view's changes made while a project is being read; Firefox; the clock of a reader's project (below).
 
 **Done, the same day.** GitHub's check of the release commit (`ee6f8e4`) passed, with 1,845 browser tests passed and 9 skipped by design. The build went to the trial address and on to `https://lite.zeff-lang.dev`, with the 20 checks passed at each, and the address answers with 0.4.1. The tag `v0.4.1` is on that commit and the GitHub release carries the notes. The plan of 0.5 begins by setting a version that ends in `-dev`, so that nothing of it reaches the address before its own release.
+
+**Found by the owner after the release, and noted for 0.5.** `now()` stopped with Z9001 in his project, and `today()` and `timer()` do the same: Zemp Lite gives the engine no clock in a reader's project, and never has. He ruled "Wait for 0.5" (`docs/decisions.md`, 24 December, "the clock of a reader's project"). The plan of 0.5 must hold it as a step of its own; nothing is changed in the app now.
