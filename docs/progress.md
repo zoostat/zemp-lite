@@ -179,3 +179,16 @@ The owner's word for the whole release: "go and continue till end with fable 5.2
 **For the owner to decide** (listed in the notes): the names and defaults of a paper's settings; the four choices of step 20c; the three extra pages and the pictures' example of step 21; whether Firefox joins the routine's browsers, for the plan of 0.5.
 
 **Next.** The release itself, on the owner's word "Release 0.4.1": the version `0.4.1` in the places that name it, the pictures that show it, the routine, the commit, GitHub's check, the trial address and then `lite.zeff-lang.dev`, the tag and the GitHub release — model 1 · high.
+
+**Step 22 at GitHub.** The check of its last commit (`27577e8`) passed, with 1,845 browser tests passed and 9 skipped by design, and the 20 checks passed at the trial address.
+
+## 24 December 2026: release 0.4.1
+
+**Released, on the owner's word ("Release 0.4.1").** The version is 0.4.1 in the seven places that name it. Help's pictures are made again for the version they show. The notes are `docs/releases/0.4.1-notes.md`. The commit is "Release 0.4.1", tagged `v0.4.1` once GitHub has checked it and `https://lite.zeff-lang.dev` answers with it.
+
+**Green.** The routine on the release's tree: 1,680 unit tests and 1,854 browser tests, 1,845 passed and 9 skipped by design; the 11 samples and the 7 studies identical. The checks of the address on the built app: 18 pass, and the two size checks of WebKit fail on a local copy as they always do.
+
+**For the owner to decide** (in the notes): the names and defaults of a paper's settings; the four choices of step 20c; the three extra pages and the pictures' example of step 21; whether Firefox joins the routine's browsers.
+
+**Next.** Zemp Lite 0.5, on Zeff 0.11.0, when that engine is released: its plan is written on the owner's word "Start release 0.5". Passed to that plan: whether the editor's library has changed how an overtaken answer is taken; the view's changes made while a project is being read; Firefox.
+

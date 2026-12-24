@@ -6115,3 +6115,26 @@ After the step's commit (`018e5be`), while GitHub was still checking it, the ses
 **7. The routine, run twice.** The first run failed 13 browser tests, all in Chromium, in four files (the example projects, the foot, a first visit, a visit with no network), each showing "No network" where none was expected. The Mac had lost its network for a moment, and Chromium tells a page so. The network back, the four files passed 34 of 34, and the whole routine was run again: green, with 1,680 unit tests and 1,854 browser tests, 1,845 passed and 9 skipped by design, the 11 samples and the 7 studies identical. The address checks against the built app: 18 of 20, as always here. The interface's own files are 415.4 kB.
 
 **8. The specification is not touched.**
+
+## 24 December 2026: release 0.4.1
+
+**Released, on the owner's word ("Release 0.4.1"), typed in this session.** The coordinating session had passed on his "time to finish 0.4.1" a little earlier. A teammate's word is not the owner's approval for a publication that cannot be taken back, so the release waited until he wrote it here. The version is 0.4.1 in the seven places that name it; the commit is "Release 0.4.1", tagged `v0.4.1` as every release here is (a tag on the commit, with no message of its own), and the GitHub release has the notes and is marked a pre-release, as every release of the preview is.
+
+**At the release.** The tree was clean and `v0.4.0` tagged. GitHub's check of step 22's last commit (`27577e8`) was green, and that commit had passed all 20 checks at the trial address. On the release's own tree the whole routine is green on the owner's Mac in both browsers: 1,680 unit tests; 1,854 browser tests, 1,845 passed and 9 skipped by design; the eleven samples and the seven studies identical; the address checks against the built app 18 of 20, the two of an address's packing in WebKit as before. The measures of the release's own build: the engine with its script 3,402.5 kB of 5,000, a cold start under Node of 65 ms, the Paper module with its fonts and pictures 7,599.9 kB of 8,500, the interface's own files 415.5 kB. They differ from step 22's by a few kilobytes, the version's own text being packed in.
+
+**The first build to go on from the trial address by its version.** From step 1 of this release a build goes to `lite.zeff-lang.dev` only when its version is a release's own (`tools/goes-public.mjs`). This commit's is the first such since 0.4: GitHub checks it, sends it to the trial address, makes the 20 checks there, sends it to the address and makes them again.
+
+**The tag is made once the address answers with the release** (the choice of 0.4, kept). The commit is pushed, GitHub's check and the deployment are read, the address is asked for its version, and only then is the commit tagged and the release published. A tag is never deleted here.
+
+**The pictures.** Made again after the version was set: sixteen of the twenty-one changed, for the version they show or a time of day. Two were looked at.
+
+**The notes** say the release in their first line, the figures of the 19 deployments before the release's own, and the address in place of the trial address. Their figures of "the last deployment" are of step 22's last commit; the release's own deployment is read after the commit and is in the entry that follows this one if it differs in kind.
+
+**The functions' catalogue** (`docs/spec/zeff_functions.csv`) has no status to update: the release has no function of its own, and the file here is a copy of the Zeff repository's.
+
+**The specification's copy** stands at the Zeff repository's commit ef0f0fde, which has the row of 0.4.1 (brought forward within step 22).
+
+**The registers** are reviewed in the notes ("For the coordinating session: the registers"). No decision is open with its deadline at this release: every one that names 0.4.1 is decided and built. R4 is within every limit; R10, R12 and R13 as the notes say.
+
+**The GitHub release's title** is "Zemp Lite 0.4.1 — A new look, a files window, Find in project, mathematics and tables in Paper, and seven example studies", after the notes' first paragraph, as the titles before it were made.
+
