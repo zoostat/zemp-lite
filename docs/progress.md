@@ -168,11 +168,13 @@ The owner's word for the whole release: "go and continue till end with fable 5.2
 
 **Done.** The routine of the testing handbook's section 2.4, as far as it exists here. The test that failed now and then in WebKit on GitHub's machines is explained and its cause mended: a dot typed while the engine was still answering about the name before it left the list of methods shut. A test makes it happen at will. The measures against R4 are taken, all within their limits. The trial address was walked. Dragging was tried in Firefox by machine. `docs/releases/0.4.1-built.md` is complete for the Zeff session (Part 3), and the notes are written (`docs/releases/0.4.1-notes.md`). `docs/decisions.md` has the twelve points.
 
-**Green.** The routine: 1,680 unit tests and 1,850 browser tests, 1,841 passed and 9 skipped by design; the 11 samples and the 7 studies identical. The checks of the address on the built app: 18 pass, and the two size checks of WebKit fail on a local copy as they always do. The interface's own files are 415.4 kB, 34.2 kB more than 0.4's.
+**Green.** The routine: 1,680 unit tests and 1,854 browser tests, 1,845 passed and 9 skipped by design; the 11 samples and the 7 studies identical. The checks of the address on the built app: 18 pass, and the two size checks of WebKit fail on a local copy as they always do. The interface's own files are 415.4 kB, 34.2 kB more than 0.4's.
 
 **Not done, and said in the notes.** The reader test (#230). The checks by hand, among them ⌘O and ⇧⌘F in a real Firefox window. The specification's sections 2, 4, 5 and 8 wait in Part 3 of the list.
 
 **The specification's copy brought forward, later the same day.** The Zeff session wrote the rows of 0.4.1 (its commit `ef0f0fde`), so `docs/spec/` is brought to that commit within the step: thirteen files, five changed.
+
+**A second fault found by GitHub's check, and mended.** The check of that commit, of documents alone, failed one test in WebKit: Notes closed, the page loaded again, Notes open. The engine can be ready before the project is read, and a pane pressed in that moment was put back, or forgotten where the page was left at once. Both ways were made to happen at will in both engines and are mended, with a test of each (`src/app/workspace-state.svelte.ts`, `tests/browser/kept.spec.ts`).
 
 **For the owner to decide** (listed in the notes): the names and defaults of a paper's settings; the four choices of step 20c; the three extra pages and the pictures' example of step 21; whether Firefox joins the routine's browsers, for the plan of 0.5.
 

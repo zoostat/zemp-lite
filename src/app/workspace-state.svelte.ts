@@ -528,6 +528,14 @@ export class Workspace {
   #keeping: ReturnType<typeof setTimeout> | null = null;
   /** Whether the project's kept view has been read and is the view shown. */
   #viewRead = false;
+  /**
+   * The panes the reader opened or closed before the project's kept view was read, in the
+   * order of the presses (release 0.4.1, step 22). The engine may be ready, and the bars there
+   * to press, while the project is still being read. A pane pressed then showed the press, and
+   * was put back as the project kept it a moment later, the press undone. Each is pressed
+   * again on the view once it is read, so that it stands and is kept.
+   */
+  #early: (() => void)[] = [];
 
   /** The engine's language server, in a worker of its own; `null` where the window has none. */
   readonly language: Language | null;
@@ -979,6 +987,7 @@ export class Workspace {
     // reader back to the Script place.
     this.views = startedAt(views, this.views.active);
     this.#viewRead = true;
+    for (const press of this.#early.splice(0)) press();
     await this.refresh();
     for (const tab of tabs) {
       const path = tabPath(tab);
@@ -1160,6 +1169,7 @@ export class Workspace {
   /** Open or close a pane of a place (#203); kept with the project. */
   setPane<P extends PlaceName>(place: P, pane: PaneName<P>, open: boolean): void {
     this.views.panes[place] = { ...this.views.panes[place], [pane]: open };
+    if (!this.#viewRead) this.#early.push(() => this.setPane(place, pane, open));
     this.#keep();
   }
 
@@ -1603,11 +1613,13 @@ export class Workspace {
 
   /**
    * The page is being left: the view state is noted in the browser's own record, which is
-   * written at once, and what waits to be written is begun. A project still being opened has
-   * no view state of its own yet, and notes nothing.
+   * written at once, and what waits to be written is begun. A project whose kept view is not
+   * yet read has no view state of its own, and notes nothing. One whose view is read notes it,
+   * though its scripts are still being read (release 0.4.1, step 22): until then a pane pressed
+   * in that moment, and the page left at once, was forgotten.
    */
   leave(): void {
-    if (this.ready && this.#record !== null) {
+    if (this.#viewRead && this.#record !== null) {
       noteLeft(this.#record, this.project.info.folder, writeViews($state.snapshot(this.views)));
     }
     void this.settle();

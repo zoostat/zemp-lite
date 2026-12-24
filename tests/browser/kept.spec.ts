@@ -25,6 +25,7 @@ import {
   heldIn,
   holdScratch,
 } from "./support";
+import type { Locator, Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { readZip } from "../../src/project/zip";
 
@@ -719,6 +720,9 @@ test("a change of the view made as the page is left is kept: the page loaded aga
   await page.getByLabel("The name of the new project").fill("Left at once");
   await press(page.getByRole("button", { name: "Create" }));
   await expect(page.getByRole("status")).toHaveText(READY);
+  // The project is opened, which the engine being ready does not say: this test is of a page
+  // left, and the two after it are of a pane pressed while the project is still being read.
+  await expect(page.getByRole("button", { name: "Check", exact: true })).toBeEnabled();
   const bar = page.getByRole("toolbar", { name: "Script: its panes and its controls" });
   const notes = bar.getByRole("button", { name: "Notes", exact: true });
   const project = bar.getByRole("button", { name: "Outline", exact: true });
@@ -757,6 +761,101 @@ test("a change of the view made as the page is left is kept: the page loaded aga
       }),
     )
     .toBe("true true");
+});
+
+// The engine may be ready, and the bars there to press, while the project is still being read
+// (release 0.4.1, step 22). On a slow machine a pane pressed in that moment showed the press and
+// was then put back as the project kept it, or was forgotten where the page was left at once:
+// seen as the test above failing once in WebKit on GitHub's machine (24 December 2026). These
+// two make the moment last: the page keeps back one reading of the project's files, the one
+// named in the browser's record of the tab, until the test lets it go.
+interface Held {
+  asked: string[];
+  waiting: (() => void)[];
+}
+
+/** Keep back the reading of the file named `zemp-test-hold`, from its second asking on. */
+async function holdReads(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const real = FileSystemDirectoryHandle.prototype.getFileHandle;
+    const held = window as unknown as Held;
+    held.asked = [];
+    held.waiting = [];
+    FileSystemDirectoryHandle.prototype.getFileHandle = async function (name, options) {
+      held.asked.push(name);
+      const second = held.asked.filter((one) => one === name).length > 1;
+      if (name === sessionStorage.getItem("zemp-test-hold") && options?.create !== true && second) {
+        await new Promise<void>((go) => held.waiting.push(go));
+      }
+      return real.call(this, name, options);
+    };
+  });
+}
+
+/** A project made and opened, then the page loaded again with the reading of `file` kept back. */
+async function reopenedHeld(
+  page: Page,
+  press: (target: Locator) => Promise<void>,
+  name: string,
+  file: string,
+): Promise<Locator> {
+  await holdReads(page);
+  await page.goto("/");
+  await press(page.getByRole("button", { name: "New project" }));
+  await page.getByLabel("The name of the new project").fill(name);
+  await press(page.getByRole("button", { name: "Create" }));
+  await expect(page.getByRole("status")).toHaveText(READY);
+  await expect(page.getByRole("button", { name: "Check", exact: true })).toBeEnabled();
+  const notes = page
+    .getByRole("toolbar", { name: "Script: its panes and its controls" })
+    .getByRole("button", { name: "Notes", exact: true });
+  await expect(notes).toHaveAttribute("aria-pressed", "true");
+  await page.evaluate((held) => sessionStorage.setItem("zemp-test-hold", held), file);
+  await page.reload();
+  // The engine is ready and the bar is there, and the project is not yet opened.
+  await expect(page.getByRole("status")).toHaveText(READY);
+  await expect.poll(() => page.evaluate(() => (window as unknown as Held).waiting.length)).toBe(1);
+  await expect(page.getByRole("button", { name: "Check", exact: true })).toBeDisabled();
+  await expect(notes).toHaveAttribute("aria-pressed", "true");
+  return notes;
+}
+
+test("a pane closed before the project's kept view is read stays closed, and is kept so", async ({
+  page,
+  press,
+}) => {
+  // The project's own file is asked for a second time as its view is about to be read.
+  const notes = await reopenedHeld(page, press, "Pressed early", "zeff.toml");
+  await press(notes);
+  await expect(notes).toHaveAttribute("aria-pressed", "false");
+  await page.evaluate(() => {
+    sessionStorage.removeItem("zemp-test-hold");
+    for (const go of (window as unknown as Held).waiting.splice(0)) go();
+  });
+  // The view is read, and the project opened: the pane is as the reader set it.
+  await expect(page.getByRole("button", { name: "Check", exact: true })).toBeEnabled();
+  await expect(notes).toHaveAttribute("aria-pressed", "false");
+  await expect(page.getByText("saving")).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole("status")).toHaveText(READY);
+  await expect(page.getByRole("button", { name: "Check", exact: true })).toBeEnabled();
+  await expect(notes).toHaveAttribute("aria-pressed", "false");
+});
+
+test("a pane closed while the project's script is still being read, and the page left at once, is kept", async ({
+  page,
+  press,
+}) => {
+  // The script is asked for a second time once the view is read, to be shown.
+  const notes = await reopenedHeld(page, press, "Left early", "main.zeff");
+  await press(notes);
+  await expect(notes).toHaveAttribute("aria-pressed", "false");
+  // The reading is never let go: the page is left with the project still being opened.
+  await page.evaluate(() => sessionStorage.removeItem("zemp-test-hold"));
+  await page.reload();
+  await expect(page.getByRole("status")).toHaveText(READY);
+  await expect(page.getByRole("button", { name: "Check", exact: true })).toBeEnabled();
+  await expect(notes).toHaveAttribute("aria-pressed", "false");
 });
 
 test("a start opens on the Script place, and Help then on Home with Topics closed; within a visit Help is as it was left", async ({

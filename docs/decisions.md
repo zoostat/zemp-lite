@@ -6092,3 +6092,26 @@ After the step's commit (`018e5be`), while GitHub was still checking it, the ses
 
 **6. Checked.** The unit tests, of which three files read the copy (1,680 pass); the browser test of the specification's sample, in both engines; the check of names; the check of formats. The whole routine was green on the tree before this change, and this change is of documents and the copy alone.
 
+## 24 December 2026: release 0.4.1, step 22, a pane pressed while the project is still being read
+
+**What was seen.** GitHub's check of the commit that brought the specification's copy forward (`c5e4e4d`, documents alone) failed one browser test of 1,850, in WebKit: "a change of the view made as the page is left is kept" (`tests/browser/kept.spec.ts`). The test makes a project, closes **Notes**, loads the page again in the same breath, and found Notes open. Nothing was deployed from that commit. The commit before it (`018e5be`, the app as it is) had passed the same check an hour earlier and is at the trial address with its 20 checks passed. The failure is not of the documents, so it was read to its cause before anything was run again.
+
+**1. Not met on this Mac as it stands.** The test with a probe of what the app notes as the page is left ran 40 times of 40 in WebKit: the pane closed, the note written with the pane closed, the pane closed after the reload.
+
+**2. The cause, read in the code.** The line that says the engine is ready is written when the engine answers. The project is read beside that: its file, the view it keeps, its scripts. On a slow machine the engine is ready first, and the bars are there to press with the usual view. Two faults follow, both of the app.
+
+(a) A pane opened or closed before the kept view is read shows the press. When the view is read it replaces the whole view but the place shown (the mend of release 0.4, step 28, which met the same moment for the places). The press is undone before the reader's eyes.
+
+(b) Once the view is read the scripts are read, and until they are, a page being left noted nothing (`Workspace.leave` asked for the project to be wholly opened). A pane pressed in that moment and the page left at once was forgotten, since the writing a fifth of a second later dies with the page.
+
+**3. Both made to happen at will, in both engines.** A test page keeps back one reading of the project's files until it is let go: the project's own file, asked for as the view is about to be read, for (a); the script, asked for once the view is read, for (b). With the engine ready and the reading kept back, Notes is closed. Before the mend (a) ended with Notes open, and (b) with Notes open after the page was loaded again: GitHub's words exactly. GitHub's record of the page cannot say which of the two it met, or a third (point 6).
+
+**4. The choice.** (a) A pane's press made before the kept view is read is remembered and pressed again on the view once it is read (`#early`, in `setPane`), so it stands and is written to the project. Every caller of `setPane` is a reader's own act (a bar's button, a line of ⌘K, **Show in page**, Help's search opening its topics), so nothing the app does by itself is replayed over a kept view. (b) A page being left notes its view once the kept view is read (`#viewRead`), not only once the scripts are. The view is whole from that moment: the files open, the panes, the widths.
+
+**5. The tests** (`tests/browser/kept.spec.ts`, where the browser keeps its projects). Two new ones, of (a) and (b), each in both engines; (a) also loads the page again to see the pane is kept closed. The older test now waits until the project is opened before it presses (the **Check** button answering), since what it tests is the leaving. No test is weakened: the older one still closes the pane and leaves in the same breath. The three repeated twelve times in each engine: 72 of 72. The whole file: 42 of 42.
+
+**6. Left, and said in the notes.** A pane pressed and the page left, both before the kept view is read: nothing can be noted, the rest of the view not being known yet, and the press is forgotten. Other changes of the view made in the same moment (a pane's width dragged, a section of Help's topics folded) are put back as the project keeps them, as before. Both want the view's changes gathered in one place, which is more than a pre-release routine should change. Passed to the plan of 0.5.
+
+**7. The routine, run twice.** The first run failed 13 browser tests, all in Chromium, in four files (the example projects, the foot, a first visit, a visit with no network), each showing "No network" where none was expected. The Mac had lost its network for a moment, and Chromium tells a page so. The network back, the four files passed 34 of 34, and the whole routine was run again: green, with 1,680 unit tests and 1,854 browser tests, 1,845 passed and 9 skipped by design, the 11 samples and the 7 studies identical. The address checks against the built app: 18 of 20, as always here. The interface's own files are 415.4 kB.
+
+**8. The specification is not touched.**
