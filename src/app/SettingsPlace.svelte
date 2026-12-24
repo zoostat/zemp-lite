@@ -470,9 +470,10 @@
               <h4 id="set-paper-spelling">Check a paper's spelling</h4>
               <p>
                 In a paper's source, a misspelt word of the text is underlined: never code, a label,
-                a file's name or an equation. The language is the one the paper names in
-                <code>#set text(lang: "en", region: "us")</code>, and British English where it names
-                none. Zemp Lite has word lists for British and American English.
+                a file's name or an equation. The language is the one the paper names, as
+                <code>lang: en-US</code> in its settings or
+                <code>#set text(lang: "en", region: "us")</code> in its writing, and British English where
+                it names none. Zemp Lite has word lists for British and American English.
               </p>
               <p class="also">Also <b>Spelling</b>, in <b>View ▾</b> over a paper's source.</p>
             </div>

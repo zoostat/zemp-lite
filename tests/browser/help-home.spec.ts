@@ -106,8 +106,8 @@ test("Home is a landing page: Zeff and Zemp Lite with their versions, and a pane
   await expect(panel(page, "Errors and warnings 154")).toContainText(
     "Every message Zeff gives has a code, such as Z0103. Its page gives the meaning, the usual causes, an example and the fix.",
   );
-  await expect(opener(page, "Using Zemp Lite 17")).toHaveText(/^Using Zemp Lite\s*17\s*$/);
-  await expect(panel(page, "Using Zemp Lite 17")).toContainText(
+  await expect(opener(page, "Using Zemp Lite 21")).toHaveText(/^Using Zemp Lite\s*21\s*$/);
+  await expect(panel(page, "Using Zemp Lite 21")).toContainText(
     "How to work in this app: projects and scripts, running a script and reading its notes, the Data and Plots places, shortcuts, and where the work is kept.",
   );
   // The packages' names as small links inside their panel, in the engine's order.
@@ -133,9 +133,12 @@ test("Home is a landing page: Zeff and Zemp Lite with their versions, and a pane
   // The pane at the right lists the panels, each going to its place.
   const parts = onThisPage(page).getByRole("list").getByRole("button");
   await expect(parts).toHaveText(PANELS);
+  // As it is read on the screen, not only as it is written: the app's name after its space.
+  // (Until release 0.4.1, step 21, the pane read "UsingZemp Lite".)
+  expect((await parts.allInnerTexts()).map((text) => text.trim())).toEqual(PANELS);
   await page.setViewportSize({ width: 1280, height: 420 });
   await press(parts.nth(6));
-  await expect(opener(page, "Using Zemp Lite 17")).toBeInViewport();
+  await expect(opener(page, "Using Zemp Lite 21")).toBeInViewport();
   // The last panel cannot reach the top of the page: it is marked all the same, as the one
   // gone to, until the page is moved.
   await expect(parts.nth(6)).toHaveAttribute("aria-current", "location");
@@ -177,9 +180,9 @@ test("each topic's panel opens its page, and a package's link its package", asyn
   await expect(home(page).getByRole("heading", { level: 4 })).toHaveCount(12);
   await press(back(page));
   // Using Zemp Lite: the list of the app's own pages.
-  await press(opener(page, "Using Zemp Lite 17"));
+  await press(opener(page, "Using Zemp Lite 21"));
   await expect(title(page)).toHaveText("Using Zemp Lite");
-  await expect(home(page).getByRole("row")).toHaveCount(17);
+  await expect(home(page).getByRole("row")).toHaveCount(21);
   await press(back(page));
   // A package's own link, inside the panel, opens that package and not the list.
   await press(panel(page, "Packages 14").getByRole("button", { name: "regress", exact: true }));
@@ -332,7 +335,7 @@ for (const theme of ["light", "dark"] as const) {
     await fits();
     await page.setViewportSize({ width: 1200, height: 800 });
     // The pointer on a panel: its edge is the accent's, and its words are as readable.
-    await panel(page, "Using Zemp Lite 17").hover();
+    await panel(page, "Using Zemp Lite 21").hover();
     expect(await faintText(home(page))).toEqual([]);
     // From the keyboard alone: a panel's button, then the links inside it, then the next panel.
     const tab = browserName === "webkit" ? "Alt+Tab" : "Tab";
@@ -411,6 +414,6 @@ test("Home is in the plain look: each part on the page's own ground with no box 
   // The name is drawn in Zemp Lite's card and in the topic that names it.
   await expect(home(page).locator(".zl")).toHaveCount(2);
   // A card is still opened by its button, whose name is the topic and its count alone.
-  await press(opener(page, "Using Zemp Lite 17"));
+  await press(opener(page, "Using Zemp Lite 21"));
   await expect(title(page)).toHaveText("Using Zemp Lite");
 });

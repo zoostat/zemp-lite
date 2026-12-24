@@ -8,7 +8,7 @@ A note names what its statement made, in the engine's words: the name it bound, 
 
 A note too long for its place is cut short: rest the pointer on it, or reach it with the Tab key, to read it whole.
 
-![The Script place after a run with every output folded: beside each statement a note with a name, a type and a size, and nothing between the lines of the script.](the-notes)
+![The Script place after a run with every output folded: beside each statement a note with a name, a type and a size, and nothing between the lines of the script. The line with a warning is tinted amber, with Show warning in the place of its note.](the-notes)
 
 ## Folding and unfolding
 

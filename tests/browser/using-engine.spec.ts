@@ -7,7 +7,7 @@
 // show fails the build.
 import type { Locator, Page } from "@playwright/test";
 import { HELD, type Scene } from "../../src/using/held";
-import { cursorTo, editor, expect, test, write, openFiles, ownProject } from "./support";
+import { cursorTo, editor, expect, test, write, openFiles, ownPaper, ownProject } from "./support";
 
 // The Outline button is off as Zemp Lite starts (release 0.4.1, step 15; open decision #403,
 // point 8). These tests press it, as a reader who has switched it on in Settings → Bars.
@@ -175,6 +175,20 @@ const SCENES: Record<
     await run(page, press);
     await page.keyboard.press("ControlOrMeta+k");
     return (quoted) => listed(page, quoted);
+  },
+  // The commands of a paper, listed while one is open.
+  "the commands, with a paper open": async (page, press) => {
+    await page.goto("/");
+    await ownProject(page, press, true);
+    await expect(page.getByRole("status")).toHaveText(READY);
+    await ownPaper(page, press);
+    await page.keyboard.press("ControlOrMeta+k");
+    // (A command of a paper may end with the name of the file it is of.)
+    return async (quoted) => {
+      await page.getByRole("combobox", { name: "Type a command" }).fill(quoted);
+      const first = page.getByRole("dialog", { name: "Commands" }).getByRole("option").first();
+      await expect(first.locator("span").first()).toContainText(quoted);
+    };
   },
   // A condition as the page writes it: the engine keeps the rows it holds for, and says how many.
   "the Data place, kept to a condition": async (page, press) => {

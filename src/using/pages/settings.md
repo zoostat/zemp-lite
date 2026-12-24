@@ -4,9 +4,9 @@ How the window looks and how the script answers as you type, kept in this browse
 
 ## Opening Settings
 
-Settings is a place of its own, opened by the gear at the foot of the icons down the left, by <kbd>⌘,</kbd>, or from the list of commands. There `Settings` opens the place and each setting is found by its name. At the left a list of its groups goes to each: **Appearance**, **Editing**, **Bars**, **Keys**, **This browser** and **About**. Nothing in Settings changes a script or a result.
+Settings is a place of its own, opened by the gear at the foot of the icons down the left, by <kbd>⌘,</kbd>, or from the list of commands. There `Settings` opens the place and each setting is found by its name. With no project open, **Settings**, at the top of the screen of projects, opens it too. At the left a list of its groups goes to each: **Appearance**, **Editing**, **Bars**, **Keys**, **This browser** and **About**. Nothing in Settings changes a script or a result.
 
-![The Settings place. At the left is the list of its groups, Appearance, Editing, Keys, This browser and About. At the right is Appearance, with the theme, the code's size and the interface's text size, each with its choices, and a sample of code under them.](the-settings-place)
+![The Settings place. At the left is the list of its groups, Appearance, Editing, Bars, Keys, This browser and About. At the right is Appearance, with the theme, the code's size and the interface's text size, each with its choices, and a sample of code under them.](the-settings-place)
 
 ## Appearance
 
@@ -38,7 +38,7 @@ As Zemp Lite starts every button is on but **Outline**, in both bars. The Outlin
 
 **This browser** says how many projects this browser keeps, how much room they take, whether the browser has agreed to keep them, and whether it keeps Zemp Lite itself, so that it opens with no network. **Export all projects** saves every project, each as a zip of its own.
 
-**About** gives the version of Zemp Lite and of the engine it carries, the licence, the word lists used to check a paper's spelling, and what is counted. **Report a problem** is there too.
+**About** gives the version of Zemp Lite and of the engine it carries, the licence, the word lists used to check a paper's spelling, and what is counted. **Report a problem** is there too, once a project is open.
 
 ## Where the settings are kept
 

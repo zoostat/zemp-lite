@@ -4,7 +4,7 @@ A project is a folder of scripts and data kept in this browser: make one, fill i
 
 ## Projects
 
-The screen of projects lists the projects this browser keeps, as a table, the one opened last first. Each row has the project's scripts, how its last run went here (clean, with warnings, stopped by an error, or not run), its size, and when it was opened and exported. Press a row to open its project. **Find a project**, over the table, keeps the rows whose name, or a script's name, holds what you type. In the column on the left, **New project** asks for a name and makes a project with a first script. Under the table stand the example projects, each downloaded from its row, for trying things. From inside a project, **All projects**, at the foot of the icons down the left, goes back to the list. **Projects ▾**, at the top left, opens a list for the project. It has the project's files, what is made in it, and the project as a whole: back to all projects, export it, rename it, report a problem.
+The screen of projects lists the projects this browser keeps, as a table, the one opened last first. Each row has the project's scripts, how its last run went here (clean, with warnings, stopped by an error, or not run), its size, and when it was opened and exported. Press a row to open its project. **Find a project**, over the table, keeps the rows whose name, or a script's name, holds what you type. In the column on the left, **New project** asks for a name and makes a project with a first script. Under the table stand five example projects, each downloaded from its row: see [The example projects](the-example-projects). From inside a project, **All projects**, at the foot of the icons down the left, goes back to the list. **Projects ▾**, at the top left, opens a list for the project. It has the project's files, what is made in it, and the project as a whole: back to all projects, export it, rename it, report a problem.
 
 Each project in the table has **Open** and **Export** at the end of its row, and beside them a menu: **Rename**, **Duplicate**, **Export project** and **Delete**. A Scratch project that this browser keeps from an earlier version of Zemp Lite is now a project like any other, renamed, exported and deleted as they are.
 
@@ -12,7 +12,7 @@ Each project in the table has **Open** and **Export** at the end of its row, and
 
 Press the project's name, in the bar at the top, to open the window of all its files. <kbd>⌘O</kbd> opens it too, from any place. Press a file to open it.
 
-![The window of all the files of the Scratch project, over the script: the files in their folders, each with its size and when it changed, and a menu button at the right of each row.](the-files-window)
+![The window of all the files of an example project, over the script. The files stand in their folders, each with its size, when it changed and a menu button at the right. At the foot are New script, New paper, New text file, New folder and Add files.](the-files-window)
 
 The window lists the files in two ways. **Tree** shows them in their folders. **Latest first** shows every file in one list, the one changed last at the top, with its folder beside it. Each file has its size and when it last changed.
 

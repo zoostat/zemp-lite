@@ -10,7 +10,7 @@ Zemp Lite runs the Zeff engine inside this browser. Nothing is installed, there 
 2. Press **Run**, at the right end of the row over the script, or <kbd>⌘⇧↵</kbd> (<kbd>Ctrl ⇧ ↵</kbd> on Windows and Linux). The script runs from its first statement to its last, and the foot of the window says how the run went.
 3. Read the note beside each statement: it says what the statement made. A note with more to show is a button. Press it to unfold what the statement printed.
 
-![The Script place after a run. The script has its line numbers, and a note beside each statement says what it made. Under the tenth line is the table it printed, with a warning above it. Over the script is the row with Check and Run at its right end, and at the foot of the window the run's sentence.](the-script-after-a-run)
+![The Script place after a run. The script has its line numbers, and a note beside each statement says what it made. The tenth line is tinted amber, with Show warning in the place of its note, and the table it printed is under it. Over the script is the row with Check and Run at its right end, and at the foot of the window the run's sentence.](the-script-after-a-run)
 
 ## The places
 
@@ -26,7 +26,7 @@ The icons down the left of the window are the places of the app. Point at one, o
 
 ## Change something
 
-Change a number in the script. The statement you changed is marked `edited · not run`, and the results under it `stale`, until the script is run again. The foot of the window turns amber and says that the results are out of date, with **Run** beside the words. **Smaller code text** and **Larger code text**, the two letters A in the row over the script, set the size of the script and of its output. Nothing you do in an example project can be lost for good: **Fresh copy**, in its row of the screen of projects, adds the study again as it was published.
+Change a number in the script. The statement you changed is marked `edited · not run`, and the results under it `stale`, until the script is run again. The foot of the window turns amber and says that the results are out of date, with **Run** beside the words. **Smaller code text** and **Larger code text**, the two letters A in the row over the script, set the size of the script and of its output. Nothing you do in an example project can be lost for good: **Fresh copy**, in its row among the example projects, adds the study again as it was published.
 
 ## Writing a statement
 
@@ -34,4 +34,4 @@ As you type a name, a list of the names that fit opens under it: <kbd>Tab</kbd> 
 
 ## Where to go next
 
-[Running a script](running-a-script) has the other ways to run, and [Finding help](finding-help) shows how to look a function up. The engine's own page of a function, such as [reg](help:reg), says what it does, with examples to copy.
+[The example projects](the-example-projects) says what each study is about. [Running a script](running-a-script) has the other ways to run, and [Finding help](finding-help) shows how to look a function up. The engine's own page of a function, such as [reg](help:reg), says what it does, with examples to copy.

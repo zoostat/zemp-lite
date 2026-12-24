@@ -8,7 +8,7 @@ A plot is drawn under the statement that made it, in the script. Open Plots, the
 
 The strip keeps the latest run of every script of the project, not only the last run. Each script's plots are a group of their own, headed by the script's name and the time it ran, in the order of the project's files. A run replaces its own script's group and no other, once it has ended. A statement run alone replaces its own plot in its script's group. The menu at the strip's left shows every script, or one script alone. It lists each script with its count of plots and the time of its run, or says that it has not been run. Where the scripts shown drew no plot, the place says so, and names the scripts of the project that draw one, each with a button that opens it.
 
-![The Plots place. Across the top are the menu Every script, the group of main.zeff headed by its name and the time it ran, its plots as small pictures, and the sizes a plot is drawn at. The chosen plot is drawn large under it, and at the right a panel has its statement, its script and run, the format, the theme and Save.](the-plots-place)
+![The Plots place. Across the top are the menu Every script, the group of one script headed by its name and the time it ran, its plots as small pictures, and the sizes a plot is drawn at. The chosen plot is drawn large under it, and at the right a panel has its statement, its script and run, the format, the theme and Save.](the-plots-place)
 
 The panel at the right gives the plot's script and its line, which open the script at the statement, the run that drew it, and under them the format, **Save** and the statement that saves the figure. **The plot**, at the end of the row, hides the panel and shows it again, so that the plot can have the place's whole width.
 

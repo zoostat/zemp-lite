@@ -268,7 +268,10 @@
             <button
               data-kind="row"
               aria-current={section.line === inView ? "location" : undefined}
-              onclick={() => goTo(section.line)}><Named text={section.title} /></button
+              onclick={() => goTo(section.line)}
+              ><!-- (One piece in the row: its words, and the space before the app's name, stay together.) --><span
+                ><Named text={section.title} /></span
+              ></button
             >
           </li>
         {/each}

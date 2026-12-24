@@ -100,6 +100,12 @@ const SCREENS: Record<
     await expect(page.getByRole("status")).toHaveText(READY);
     await see();
   },
+  // The screen of projects, the page of all the studies with one downloaded, and that one open.
+  "the-example-projects": async (page, press, see) => {
+    await see();
+    await studyProject(page, press, see);
+    await see();
+  },
   "projects-scripts-and-files": async (page, press, see) => {
     // A project of the reader's own, so that the list has a row with its menu.
     await press(page.getByRole("button", { name: "New project" }));
@@ -333,6 +339,7 @@ const SCREENS: Record<
     await see();
   },
   settings: async (page, press, see) => {
+    await see();
     // A project open, and Settings by its gear; every group is on the one page.
     await scratch(page, press);
     await press(page.getByRole("button", { name: "Settings", exact: true }));
@@ -446,7 +453,47 @@ const SCREENS: Record<
     await expect(page.getByRole("button", { name: "Use mincer1974", exact: true })).toHaveCount(2);
     await see();
   },
+  // A new paper with an equation, the cursor in it: its bar, and the symbols it opens.
+  "equations-in-a-paper": async (page, press, see) => {
+    await written(page, press, "= The model\n\n$ y = a + b x $\n");
+    await page.keyboard.press("ArrowUp");
+    await page.keyboard.press("End");
+    await page.keyboard.press("ArrowLeft");
+    await page.keyboard.press("ArrowLeft");
+    const equation = page.getByTestId("equation-bar");
+    await expect(equation).toBeVisible();
+    await press(equation.getByRole("button", { name: "Symbols", exact: true }));
+    await expect(page.getByTestId("symbols")).toBeVisible();
+    await see();
+  },
+  // A new paper with a table, the cursor in a cell of it: its bar, and each of its menus open.
+  "tables-in-a-paper": async (page, press, see) => {
+    await written(
+      page,
+      press,
+      "= The groups\n\n#figure(\n  table(\n    columns: 2,\n    stroke: none,\n    [Group], [Mean],\n    [Treated], [1.2],\n  ),\n  caption: [Two groups.],\n) <tbl-1>",
+    );
+    for (let line = 0; line < 3; line += 1) await page.keyboard.press("ArrowUp");
+    await page.keyboard.press("End");
+    await page.keyboard.press("ArrowLeft");
+    await page.keyboard.press("ArrowLeft");
+    const table = page.getByTestId("table-bar");
+    await expect(table).toBeVisible();
+    await see();
+    for (const name of ["Merge", "Row", "Column", "Lines"]) {
+      await press(table.getByRole("button", { name: `${name} ▾` }));
+      await expect(page.getByRole("menu", { name, exact: true })).toBeVisible();
+      await see();
+      await page.keyboard.press("Escape");
+    }
+  },
+  "the-settings-of-a-paper": async (page, press, see) => {
+    await written(page, press, "= The model\n");
+    await see();
+    await menus(page, press, see);
+  },
   "finding-help": async (page, press, see) => {
+    await see();
     await scratch(page, press);
     await run(page, press);
     await see();
@@ -479,6 +526,18 @@ const SCREENS: Record<
     await see();
   },
 };
+
+/** A new paper with this writing in it, the cursor at its end. */
+async function written(page: Page, press: Press, text: string): Promise<void> {
+  await scratch(page, press);
+  await press(places(page).getByRole("button", { name: "Paper" }));
+  await beginPaper(page, press);
+  await page.getByRole("textbox", { name: "The new paper's name" }).press("Enter");
+  await expect(page.getByTestId("paper-pages")).toHaveText("1 page", { timeout: 60_000 });
+  await page.getByRole("textbox", { name: "The paper's source" }).focus();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.insertText(text);
+}
 
 /** The two menus over a paper, each read open. */
 async function menus(page: Page, press: Press, see: () => Promise<void>): Promise<void> {

@@ -11,6 +11,7 @@ import { describe, expect, it } from "vitest";
 import type { CodeFamily, HelpIndex } from "../engine/messages";
 import { HOME_WORDS, countsOf, topicPanels } from "../help/home";
 import { entriesOf, search } from "../help/search";
+import { found } from "../paper/math/find";
 import { HELD } from "./held";
 import { readUsing, type Piece } from "./read";
 
@@ -61,7 +62,7 @@ describe("the pages of Using Zemp Lite, held to the engine the app carries", () 
   it("is the engine of this release", () => {
     expect(built.engineVersion()).toBe(index.engine);
     expect(functions.size).toBeGreaterThan(200);
-    expect(pages()).toHaveLength(17);
+    expect(pages()).toHaveLength(21);
   });
 
   it("has, under the name the page gives it, every function, package and code a page links to", () => {
@@ -131,6 +132,60 @@ describe("the pages of Using Zemp Lite, held to the engine the app carries", () 
   });
 });
 
+// The settings of a paper and the notation of equations are the app's own (release 0.4.1, step
+// 21): what the pages say of them is read from the lists the app itself works from.
+describe("the pages of Using Zemp Lite, held to the paper's settings and its notation", () => {
+  const settings = (
+    JSON.parse(readFileSync(at("paper/templates/article.json"), "utf8")) as {
+      settings: { name: string; kind: string; values?: string[]; holds?: string[] }[];
+    }
+  ).settings;
+  /** The settings a page gives, each with its value where the page writes a line of the file. */
+  const given = (slug: string) =>
+    Object.entries(HELD[slug] ?? {})
+      .filter(([, held]) => held.by === "setting")
+      .map(([line]) => {
+        const [name = "", ...value] = line.split(": ");
+        return { name, value: value.join(": ") };
+      });
+
+  it("names only settings the template reads, with values it takes", () => {
+    const authors = settings.find((one) => one.name === "author")?.holds ?? [];
+    for (const slug of Object.keys(HELD)) {
+      for (const { name, value } of given(slug)) {
+        const one = settings.find((setting) => setting.name === name);
+        expect(one !== undefined || authors.includes(name), `${slug}: ${name}`).toBe(true);
+        if (value !== "" && one?.values !== undefined) expect(one.values, name).toContain(value);
+      }
+    }
+  });
+
+  it("names every setting there is on the page of a paper's settings", () => {
+    const named = new Set(given("the-settings-of-a-paper").map((one) => one.name));
+    const author = settings.find((one) => one.name === "author")?.holds ?? [];
+    expect(settings).toHaveLength(29);
+    expect(author).toHaveLength(5);
+    expect([...settings.map((one) => one.name), ...author].filter((n) => !named.has(n))).toEqual(
+      [],
+    );
+  });
+
+  it("finds the notation a page says is found", () => {
+    let claims = 0;
+    for (const [slug, listed] of Object.entries(HELD)) {
+      for (const [typed, held] of Object.entries(listed)) {
+        if (held.by !== "notation") continue;
+        expect(
+          found(typed, 7).map((one) => one.name),
+          `${slug}: ${typed}`,
+        ).toContain(held.finds);
+        claims += 1;
+      }
+    }
+    expect(claims).toBe(4);
+  });
+});
+
 // Home of Help is a page Zemp keeps too (step 9f; open decision #211, items 12 and 14): its
 // words are Zemp's, and what they say of the engine is read from the engine here.
 describe("Home of Help, held to the engine the app carries", () => {
@@ -164,7 +219,7 @@ describe("Home of Help, held to the engine the app carries", () => {
 
   it("counts what this engine has, and what the app has pages for", () => {
     expect(countsOf(index, families)).toBe("282 functions · 14 packages · 154 codes");
-    expect(topicPanels(index, families).map((panel) => panel.count)).toEqual([14, 154, 17]);
+    expect(topicPanels(index, families).map((panel) => panel.count)).toEqual([14, 154, 21]);
     // "A package's page lists its functions, each with one line": every function has its line.
     for (const one of index.packages) {
       for (const each of one.functions) expect(each.summary, each.name).not.toBe("");

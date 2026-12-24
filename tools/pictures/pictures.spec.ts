@@ -4,17 +4,20 @@
 // `src/using/pictures/<name>.webp`, under the name the page gives the picture. A page of
 // `src/using/pages/` names its picture as `![words](name)`; a unit test holds the pages and
 // the pictures to each other.
-import { mkdirSync, writeFileSync } from "node:fs";
+//
+// From release 0.4.1, step 21, the scenes are of an example project, the return to schooling,
+// which a reader can download and open to see on their own screen what a picture shows.
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { Locator, Page } from "@playwright/test";
-import { readFileSync } from "node:fs";
 import {
-  OWN,
+  beginPaper,
   cursorTo,
   expect,
   openFiles,
-  ownPaper,
-  ownProject,
+  paperChoose,
+  paperShown,
+  projectButton,
   test,
   write,
 } from "../../tests/browser/support";
@@ -28,16 +31,44 @@ const folder = fileURLToPath(new URL("../../src/using/pictures/", import.meta.ur
 const READY = "engine Zeff 0.10.0 ready";
 type Press = (target: Locator) => Promise<void>;
 
-/**
- * A project open, for the scenes: the tests' own, with the sample paper's files in it. Until
- * release 0.4.1, step 20c, the scenes opened the Scratch project, which Zemp Lite no longer
- * has. Step 21 of that release makes every picture again, and takes its scenes from an
- * example project, which is what a reader is now sent to.
- */
-async function scratch(page: Page, press: Press): Promise<void> {
+/** The example project of the scenes. */
+const STUDY = { name: "return-to-schooling", title: "The return to schooling" };
+/** A project of the reader's own, for the scenes of the screen of projects. */
+const MINE = "Wages in 2019";
+
+/** The study downloaded, on the page of all the examples. */
+async function downloaded(page: Page, press: Press): Promise<Locator> {
+  await press(page.getByRole("button", { name: "More", exact: true }));
+  const row = page.locator(`tbody tr.study[data-study="${STUDY.name}"]`);
+  await press(row.getByRole("button", { name: /^Download / }));
+  const open = row.getByRole("button", { name: /^Open / });
+  await expect(open).toBeVisible({ timeout: 30_000 });
+  return open;
+}
+
+/** The study open on its first script, as a reader opens it. */
+async function study(page: Page, press: Press): Promise<void> {
   await page.goto("/");
-  await ownProject(page, press, true);
+  await press(await downloaded(page, press));
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(STUDY.title);
   await expect(page.getByRole("status")).toHaveText(READY);
+}
+
+/** The same, its script run. */
+async function ran(page: Page, press: Press): Promise<void> {
+  await study(page, press);
+  await press(page.getByRole("button", { name: "Run", exact: true }));
+  await expect(page.getByRole("status")).toHaveText("done");
+}
+
+/** A project of the reader's own made, and back on the screen of projects. */
+async function mine(page: Page, press: Press): Promise<void> {
+  await press(page.getByRole("button", { name: /^New project/ }));
+  await page.getByLabel("The name of the new project").fill(MINE);
+  await press(page.getByRole("button", { name: "Create" }));
+  await expect(page.getByRole("status")).toHaveText(READY);
+  await press(places(page).getByRole("button", { name: "All projects" }));
+  await expect(projectButton(page, MINE)).toBeVisible();
 }
 
 /** A script that fails, as the tests of the report have it: a file that is not there. */
@@ -47,25 +78,107 @@ const FAILING = readFileSync(
 );
 
 const places = (page: Page) => page.getByRole("navigation", { name: "Places" });
-const bar = (page: Page, place: string) =>
-  page.getByRole("toolbar", { name: `${place}: its panes and its controls` });
+const source = (page: Page) => page.getByRole("region", { name: "The paper's source" });
+
+/** The first page on the screen, drawn. */
+async function drawn(page: Page): Promise<void> {
+  await expect(page.getByTestId("paper-pages")).toHaveText(/^\d+ pages?$/, { timeout: 60_000 });
+  const picture = page.getByTestId("paper-page").first().locator("img");
+  await expect
+    .poll(() => picture.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0))
+    .toBe(true);
+}
+
+/** The study's paper open in Paper, its page set. */
+async function paper(page: Page, press: Press): Promise<void> {
+  await study(page, press);
+  await press(places(page).getByRole("button", { name: "Paper" }));
+  await press(
+    page
+      .getByRole("region", { name: "No paper is open" })
+      .getByRole("button", { name: "paper/paper.typ", exact: true }),
+  );
+  await drawn(page);
+}
+
+/** A new paper of the study, with this writing in it. */
+async function newPaper(page: Page, press: Press, name: string, text: string): Promise<void> {
+  await study(page, press);
+  await press(places(page).getByRole("button", { name: "Paper" }));
+  await beginPaper(page, press);
+  await page.getByRole("textbox", { name: "The new paper's name" }).fill(name);
+  await page.keyboard.press("Enter");
+  await drawn(page);
+  await paperShown(page, "Writing").focus();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.insertText(text);
+}
+
+/** Press a line of the paper's source that begins so, then go `right` letters along it. */
+async function at(page: Page, begins: string, right: number): Promise<void> {
+  await source(page)
+    .locator(".cm-content .cm-line")
+    .filter({ hasText: begins })
+    .first()
+    .click({ position: { x: 1, y: 4 } });
+  await page.keyboard.press("Home");
+  for (let count = 0; count < right; count += 1) await page.keyboard.press("ArrowRight");
+}
+
+/** A paper with a model in it, for the bar of an equation. */
+const MODEL = `= The model
+
+The wage of worker $i$ depends on schooling and on experience.
+
+$ ln(w_i) = alpha + beta s_i + gamma_1 x_i + gamma_2 x_i^2 + epsilon_i $
+
+The share by which a year of schooling raises the wage is $e^beta - 1$.
+`;
+
+/** A paper with a table typed in it, for the bar of a table. */
+const TYPED = `= The groups
+
+The two groups are of much the same age.
+
+#figure(
+  table(
+    columns: 4,
+    align: (left, right, right, right),
+    stroke: none,
+    table.hline(stroke: 0.8pt),
+    table.header([Group], [People], [Mean age], [SD]),
+    table.hline(stroke: 0.5pt),
+    [Treated], [120], [41.2], [9.8],
+    [Control], [118], [40.7], [10.1],
+    table.hline(stroke: 0.8pt),
+  ),
+  caption: [The two groups before the course.],
+) <tbl-1>
+`;
+
+/** The scenes whose picture is of what the pointer is at: it is left there, and in every other put out of the way. */
+const POINTING = ["the-bar-over-a-paper"];
 
 /** The scenes: the name of each picture, and how the app is brought to it. */
 const SCENES: Record<string, (page: Page, press: Press) => Promise<void>> = {
-  // Getting started: the example run, a note beside each statement.
-  "the-script-after-a-run": async (page, press) => {
-    await scratch(page, press);
-    await press(page.getByRole("button", { name: "Run", exact: true }));
-    await expect(page.getByRole("status")).toHaveText("done");
+  // Getting started: the first script of the example run, a note beside each statement.
+  "the-script-after-a-run": ran,
+  // The example projects: the page of all seven, one of them downloaded.
+  "the-example-projects": async (page, press) => {
+    await page.goto("/");
+    await downloaded(page, press);
   },
-  // Projects, scripts and files: the window of all the files of the Scratch project, as a tree.
+  // Projects, scripts and files: the window of all the files of the project, as a tree.
   "the-files-window": async (page, press) => {
-    await scratch(page, press);
-    await openFiles(page, press, "Tree");
+    await study(page, press);
+    const window = await openFiles(page, press, "Tree");
+    // (Its longest folder folded, so that the paper and the scripts are in the picture too.)
+    await press(window.locator('[data-row="output"] button.row'));
+    await expect(window.locator('[data-row="scripts"]')).toBeVisible();
   },
   // Running a script: the commands that run, in the list of commands.
   "the-ways-to-run": async (page, press) => {
-    await scratch(page, press);
+    await study(page, press);
     await cursorTo(page, 10);
     await page.keyboard.press("ControlOrMeta+k");
     await page.getByRole("combobox", { name: "Type a command" }).fill("run");
@@ -73,33 +186,27 @@ const SCENES: Record<string, (page: Page, press: Press) => Promise<void>> = {
   },
   // The notes: a run, and every output folded, so that the notes alone are beside the script.
   "the-notes": async (page, press) => {
-    await scratch(page, press);
-    await press(page.getByRole("button", { name: "Run", exact: true }));
-    await expect(page.getByRole("status")).toHaveText("done");
+    await ran(page, press);
     await press(page.getByRole("button", { name: "Fold all", exact: true }));
   },
-  // Sections and the outline: the Outline pane, listing the sections of the example.
+  // Sections and the outline: the Outline pane, listing the sections of the script.
   "the-outline": async (page, press) => {
-    await scratch(page, press);
-    await press(page.getByRole("button", { name: "Run", exact: true }));
-    await expect(page.getByRole("status")).toHaveText("done");
+    await ran(page, press);
     await press(page.getByRole("button", { name: "Fold all", exact: true }));
-    await press(bar(page, "Script").getByRole("button", { name: "Outline", exact: true }));
+    await page.keyboard.press("ControlOrMeta+k");
+    await page.getByRole("combobox", { name: "Type a command" }).fill("Script: show Outline");
+    await page.keyboard.press("Enter");
     await expect(page.getByRole("region", { name: "Outline" })).toBeVisible();
   },
   // The Data place: the frames of the run, and a frame as a table.
   "the-data-place": async (page, press) => {
-    await scratch(page, press);
-    await press(page.getByRole("button", { name: "Run", exact: true }));
-    await expect(page.getByRole("status")).toHaveText("done");
+    await ran(page, press);
     await press(places(page).getByRole("button", { name: "Data" }));
     await expect(page.getByRole("grid")).toBeVisible();
   },
   // The Plots place: the strip of the run's plots, one drawn large, and its facts.
   "the-plots-place": async (page, press) => {
-    await scratch(page, press);
-    await press(page.getByRole("button", { name: "Run", exact: true }));
-    await expect(page.getByRole("status")).toHaveText("done");
+    await ran(page, press);
     await press(places(page).getByRole("button", { name: "Plots" }));
     await expect(
       page.getByRole("list", { name: "Plots of each script's latest run" }),
@@ -107,15 +214,13 @@ const SCENES: Record<string, (page: Page, press: Press) => Promise<void>> = {
   },
   // Commands: the list of commands, before anything is typed.
   "the-commands": async (page, press) => {
-    await scratch(page, press);
+    await study(page, press);
     await page.keyboard.press("ControlOrMeta+k");
     await expect(page.getByRole("dialog", { name: "Commands" })).toBeVisible();
   },
   // Keyboard shortcuts: the console line, a statement typed and run in it.
   "the-console-line": async (page, press) => {
-    await scratch(page, press);
-    await press(page.getByRole("button", { name: "Run", exact: true }));
-    await expect(page.getByRole("status")).toHaveText("done");
+    await ran(page, press);
     await press(page.getByRole("button", { name: "Fold all", exact: true }));
     await page.keyboard.press("Control+Backquote");
     await page.keyboard.type("print(6 * 7)");
@@ -127,40 +232,44 @@ const SCENES: Record<string, (page: Page, press: Press) => Promise<void>> = {
   // Exporting and opening a project: the menu of a project's row on the screen of projects.
   "the-menu-of-a-project": async (page, press) => {
     await page.goto("/");
-    await press(page.getByRole("button", { name: "New project" }));
-    await page.getByLabel("The name of the new project").fill("Returns to schooling");
-    await press(page.getByRole("button", { name: "Create" }));
-    await expect(page.getByRole("status")).toHaveText(READY);
-    await press(places(page).getByRole("button", { name: "All projects" }));
-    await press(page.getByRole("button", { name: "Actions for Returns to schooling" }));
+    await mine(page, press);
+    await press(page.getByRole("button", { name: `Actions for ${MINE}` }));
     await expect(page.getByRole("menuitem", { name: "Export project" })).toBeVisible();
   },
-  // Where the work is kept: the screen of projects on a first visit, with its note on where
-  // they are kept at the foot of the column on the left.
-  "the-screen-of-projects": async (page) => {
+  // Where the work is kept: the screen of projects, with a project of the reader's own and an
+  // example downloaded, and the note on where they are kept at the foot of the column on the
+  // left. (The five examples under them are drawn at random as the page is loaded: here the
+  // draw's numbers only rise, which shows the first five, so that the picture is the same
+  // each time it is made.)
+  "the-screen-of-projects": async (page, press) => {
+    await page.addInitScript(() => {
+      let last = 0;
+      Math.random = () => (last += 1e-9);
+    });
     await page.goto("/");
-    await expect(page.getByRole("button", { name: /^New project/ })).toBeVisible();
-    await expect(page.getByTestId("project-count")).toHaveText(/^None yet\./);
+    await downloaded(page, press);
+    await press(page.getByRole("button", { name: "‹ All projects", exact: true }));
+    await mine(page, press);
+    await expect(projectButton(page, STUDY.title)).toBeVisible();
   },
   // Settings: the place, at its first group, opened by the gear.
   "the-settings-place": async (page, press) => {
-    await scratch(page, press);
+    await study(page, press);
     await press(page.getByRole("button", { name: "Settings", exact: true }));
     await expect(page.getByRole("heading", { name: "Settings", level: 2 })).toBeVisible();
   },
   // On a shared computer: the band above the table, a project ticked.
   "finishing-on-a-shared-computer": async (page, press) => {
-    // A project made, so that the table has a row to tick.
-    await scratch(page, press);
-    await press(places(page).getByRole("button", { name: "All projects" }));
+    await page.goto("/");
+    await mine(page, press);
     await press(page.getByRole("button", { name: "Finish on a shared computer" }));
     await expect(page.getByRole("heading", { name: "Finish on a shared computer" })).toBeVisible();
-    await press(page.getByRole("checkbox", { name: `Tick ${OWN}`, exact: true }));
+    await press(page.getByRole("checkbox", { name: `Tick ${MINE}`, exact: true }));
     await expect(page.getByRole("button", { name: /^Save / })).toBeVisible();
   },
   // Reporting a problem: the report of a script that fails, shown whole.
   "the-report": async (page, press) => {
-    await scratch(page, press);
+    await study(page, press);
     await write(page, FAILING);
     await press(page.getByRole("button", { name: "Run", exact: true }));
     await expect(page.getByRole("status")).toHaveText(/^ended with exit code \d$/);
@@ -171,44 +280,55 @@ const SCENES: Record<string, (page: Page, press: Press) => Promise<void>> = {
       page.getByRole("dialog", { name: "Report a problem" }).getByTestId("report-text"),
     ).toBeVisible();
   },
-  // Papers and PDFs: the sample paper open in Paper, its page set by Typst from the table
-  // and the figure its script exports.
-  "the-paper-place": async (page, press) => {
-    await scratch(page, press);
-    await ownPaper(page, press);
-    await expect(page.getByTestId("paper-path")).toContainText("paper/paper.typ");
-    await expect(page.getByTestId("paper-pages")).toHaveText("2 pages", { timeout: 60_000 });
-    const picture = page.getByTestId("paper-page").first().locator("img");
-    await expect
-      .poll(() => picture.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0))
-      .toBe(true);
+  // Papers and PDFs: the example's paper open in Paper, its page set by Typst from the tables
+  // and the figures its scripts export.
+  "the-paper-place": paper,
+  // A paper's settings: a new paper's settings file, every setting in it, beside the page.
+  "the-settings-of-a-paper": async (page, press) => {
+    await newPaper(page, press, "wages", MODEL);
+    await paperChoose(page, press, "Paper", "Settings");
+    await expect(paperShown(page, "Settings")).toBeVisible();
   },
-  // Writing a paper: the bar over the sample paper's source, Insert open at the tables a
-  // script exports, each with the script and the line that writes it.
+  // Writing a paper: the bar over the paper's source, Insert open at Table, and a size of the
+  // grid pointed at, which is tried on the page.
   "the-bar-over-a-paper": async (page, press) => {
-    await scratch(page, press);
-    await ownPaper(page, press);
-    await expect(page.getByTestId("paper-pages")).toHaveText("2 pages", { timeout: 60_000 });
-    const picture = page.getByTestId("paper-page").first().locator("img");
-    await expect
-      .poll(() => picture.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0))
-      .toBe(true);
-    await page
-      .getByRole("region", { name: "The paper's source" })
-      .locator(".cm-content .cm-line")
-      .nth(7)
-      .click({ position: { x: 1, y: 4 } });
+    await newPaper(
+      page,
+      press,
+      "groups",
+      "= The groups\n\nThe two groups are of much the same age.\n",
+    );
+    await at(page, "The two groups", 0);
     await press(page.getByRole("button", { name: "Insert ▾" }));
     const menu = page.getByRole("menu", { name: "Insert", exact: true });
     await press(menu.getByRole("menuitem", { name: /^Table/ }));
-    await expect(menu.getByRole("menu", { name: "Table" })).toBeVisible();
+    const sizes = menu.getByRole("menu", { name: "Table" });
+    await expect(sizes).toBeVisible();
+    await sizes.getByRole("menuitem", { name: /^3 rows by 4 columns/ }).hover();
+    await expect(page.getByTestId("paper-tried")).toHaveText(/^Tried on page/);
+  },
+  // Equations in a paper: the cursor in an equation, its bar over the text and the symbols
+  // under it.
+  "the-bar-of-an-equation": async (page, press) => {
+    await newPaper(page, press, "wages", MODEL);
+    await at(page, "$ ln(w_i)", 12);
+    await expect(page.getByTestId("equation-bar")).toBeVisible();
+    await press(page.getByTestId("equation-bar").getByRole("button", { name: "Symbols" }));
+    await expect(page.getByTestId("symbols")).toBeVisible();
+    await expect(page.getByTestId("paper-typst")).toHaveText(/set in/);
+  },
+  // Tables in a paper: the cursor in a cell of a typed table, its bar over the text, and the
+  // edges of its cells on the page.
+  "the-bar-of-a-table": async (page, press) => {
+    await newPaper(page, press, "groups", TYPED);
+    await at(page, "    [Treated], [120]", 16);
+    await expect(page.getByTestId("table-name")).toHaveText("Table 1 · row 1, column 2");
+    await expect(page.getByTestId("paper-cells")).toHaveCount(1);
   },
   // Finding help: a name of R typed in the search field of Help.
   "search-in-help": async (page, press) => {
-    await scratch(page, press);
-    await press(
-      page.getByRole("navigation", { name: "Places" }).getByRole("button", { name: "Help" }),
-    );
+    await study(page, press);
+    await press(places(page).getByRole("button", { name: "Help" }));
     await expect(page.getByTestId("help-counts")).toBeVisible();
     await page.getByRole("combobox", { name: /^Search Help/ }).pressSequentially("lm");
     await expect(page.getByRole("listbox", { name: "What was found" })).toBeVisible();
@@ -241,7 +361,7 @@ for (const [name, scene] of Object.entries(SCENES)) {
     await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
     await scene(page, press);
     // The pointer out of the way, and the page given a moment to finish drawing.
-    await page.mouse.move(0, 0);
+    if (!POINTING.includes(name)) await page.mouse.move(0, 0);
     await page.waitForTimeout(400);
     const picture = await compressed(page, await page.screenshot({ type: "png" }));
     expect(picture.length).toBeGreaterThan(4_000);

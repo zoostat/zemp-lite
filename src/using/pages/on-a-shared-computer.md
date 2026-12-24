@@ -14,7 +14,7 @@ The projects are kept in this browser, on this computer, and anyone who uses thi
 2. **Remove** takes the projects ticked off this browser. It can be pressed only once every project ticked has been saved: nothing is removed that was not saved first. Tick **Also put the settings back to the usual ones** to take your settings off too.
 3. The band then says that nothing of yours is left in this browser, and you can close the tab.
 
-![The screen of projects while finishing on a shared computer. A band above the table has its three steps, Save your projects, Take them off this browser and Done. In the table is a box at the left of each row, the Scratch project ticked.](finishing-on-a-shared-computer)
+![The screen of projects while finishing on a shared computer. A band above the table has its three steps, Save your projects, Take them off this browser and Done. In the table is a box at the left of each row, and the one project there is ticked.](finishing-on-a-shared-computer)
 
 **Close** puts the band away and changes nothing. Next time, open your zip with **Open project**, here or on any computer: see [Exporting and opening a project](exporting-and-opening-a-project).
 

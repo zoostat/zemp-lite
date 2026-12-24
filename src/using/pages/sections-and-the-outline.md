@@ -10,7 +10,7 @@ A comment line written `// # Describe` begins a section called Describe, which r
 
 `Script: show Outline`, in the list of commands, opens the pane. A button for it, **Outline**, stands in the row over the script once it is switched on in Settings, under Bars. The pane lists the sections of the script with their lines, a subsection under its section, and follows the script as you type.
 
-![The Script place with the Outline pane open at the left, listing the four sections of the example, Sample, Describe, Models and Figure, each with the line it begins on.](the-outline)
+![The Script place with the Outline pane open at the left, listing the six sections of the script, from Sample to For the paper, each with the line it begins on.](the-outline)
 
 Press a section to bring its heading to the top of the script.
 

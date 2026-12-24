@@ -48,6 +48,7 @@ const reads = async (page: Page) =>
 /** The pages there are, in the order they are read. */
 const PAGES = [
   "Getting started",
+  "The example projects",
   "Projects, scripts and files",
   "Running a script",
   "The notes beside each statement",
@@ -56,6 +57,9 @@ const PAGES = [
   "The Plots place",
   "Papers and PDFs",
   "Writing a paper",
+  "Equations in a paper",
+  "Tables in a paper",
+  "The settings of a paper",
   "Finding help",
   "Commands with ⌘K",
   "Keyboard shortcuts",
@@ -353,7 +357,7 @@ for (const theme of ["light", "dark"] as const) {
       if ((await topics(page).getByRole("button", { name: "All topics" }).count()) > 0) {
         await press(topics(page).getByRole("button", { name: "All topics" }));
       }
-      await press(using(page).getByRole("button", { name }));
+      await press(using(page).getByRole("button", { name, exact: true }));
       await expect(title(page)).toHaveText(name);
       expect(await smallestText(page)).toBeGreaterThanOrEqual(12.5);
       expect(await faintText(shown(page))).toEqual([]);

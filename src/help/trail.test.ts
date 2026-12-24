@@ -208,7 +208,7 @@ describe("Home, the landing page", () => {
       { kind: "using", page: null },
     ]);
     // The pages of the app there are, counted.
-    expect(panels[2]?.count).toBe(17);
+    expect(panels[2]?.count).toBe(21);
   });
 
   it("opens with the methods and the language where the engine gives them, each with its counts", () => {

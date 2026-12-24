@@ -8,9 +8,9 @@ A project lives in the private storage this browser gives the app. Nothing of it
 
 What you type is saved as you type it. The line at the top of a project says `saved` beside the file's name when it is.
 
-![The screen of projects on a first visit. At the left is a column with Scratch project, New project, Open project and Open folder. At its foot is the note that says where projects are kept, with Export all projects under it and the note on a shared computer under that. At the right is the table of projects, with the Scratch project alone in it, and three cards under the table.](the-screen-of-projects)
+![The screen of projects. At the left is a column with New project, Open project and Open folder. At its foot is the note that says where projects are kept, with Export all projects under it and the note on a shared computer under that. At the right is the table of projects with two in it, and under the table the example projects, each with Download.](the-screen-of-projects)
 
-The settings (the theme, the code's size, the interface's text size, how the script answers as you type) are kept in this browser too, for every project, and are not part of any project. Another browser, or another computer, starts with the usual settings. Settings, the gear at the foot of the icons down the left, says so at its foot.
+The settings (the theme, the code's size, the interface's text size, how the script answers as you type) are kept in this browser too, for every project, and are not part of any project. Another browser, or another computer, starts with the usual settings. Settings, the gear at the foot of the icons down the left, says so too.
 
 ## What can remove it
 

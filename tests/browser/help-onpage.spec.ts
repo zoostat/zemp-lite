@@ -166,10 +166,11 @@ test("in a place too narrow for it the list stands once under the page's title",
   await bar(page).getByRole("button", { name: "Topics", exact: true }).click();
   await page.goto("/#/help");
   await expect(page.getByTestId("help-counts")).toBeVisible();
-  expect((await placed(page)).insideText).toBe(true);
+  // (Waited for, as above: the page takes its new width a moment after Topics is opened.)
+  await expect.poll(async () => (await placed(page)).insideText).toBe(true);
   await page.goto("/#/help/using/finding-help");
   await expect(title(page)).toHaveText("Finding help");
-  expect((await placed(page)).insideText).toBe(true);
+  await expect.poll(async () => (await placed(page)).insideText).toBe(true);
 });
 
 const also = (page: Page) => page.getByRole("navigation", { name: "See also" });

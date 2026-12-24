@@ -2,7 +2,7 @@
 
 Search by a name you know, browse the functions by package, or press F1 on a name in the script.
 
-Every page of Help but these few on the app is the engine's own, in the words `zeff help` prints.
+Every page of Help but these few on the app is the engine's own, in the words `zeff help` prints. **Help**, at the top of the screen of projects, opens it with no project open.
 
 ## Search
 
@@ -15,11 +15,11 @@ Type in the field at the top of the **Topics** pane, at the left of Help. <kbd>/
 
 <kbd>↓</kbd> and <kbd>↑</kbd> move through the list, <kbd>↵</kbd> opens the match marked, and <kbd>Esc</kbd> closes the list. With no match marked, <kbd>↵</kbd> opens the page of what you typed where that is a name of Zeff's, and otherwise the first match of the list: `lm` and <kbd>↵</kbd> opens `reg`.
 
-![The Help place with lm typed in its search field: under the field a list of three functions, reg, anova and posthoc, each saying it matched R's lm().](search-in-help)
+![The Help place with lm typed in its search field: under the field a list of four functions, reg, summary, anova and posthoc, each saying it matched R's lm().](search-in-help)
 
 ## Browse
 
-**Home** is where Help starts: what Zeff and Zemp Lite are, and a card for each kind of page, the packages, the errors and warnings, and these pages on the app. A package's page lists its functions, each with its one line. The **Topics** pane at the left is the index of Help. Under the search field, the words Start here stand over Home, the two pages to read first, and Coming from R or Stata. That page sets every function of Zeff beside what one writes for it in R and in Stata, each opening its page. Then a section for each of the three, and **Functions**, which lists every function by its name with its package. Press a section's name to unfold it. Beside a page the pane lists the pages around it, and **All topics** brings the index back. At the right of a page its sections are listed, under the words On this page. Press one to go to it. Under them, the words See also stand over the functions the page names as related. Press one to open its page.
+**Home** is where Help starts: what Zeff and Zemp Lite are, and a panel for each kind of page. These are the methods, the language, the packages, the errors and warnings, and these pages on the app. A package's page lists its functions, each with its one line. The **Topics** pane at the left is the index of Help. Under the search field, the words Start here stand over the way to Home, the three pages to read first, and Coming from R or Stata. That last page sets every function of Zeff beside what one writes for it in R and in Stata, each opening its page. Then comes a section for each kind of page, and **Functions**, which lists every function by its name with its package. Press a section's name to unfold it. Beside a page the pane lists the pages around it, and **All topics** brings the index back. At the right of a page its sections are listed, under the words On this page. Press one to go to it. Under them, the words See also stand over the functions the page names as related. Press one to open its page.
 
 ## From the script
 

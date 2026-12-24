@@ -4,11 +4,22 @@ Insert a heading, a table, a figure, a citation or a cross-reference from the ba
 
 ## Insert
 
-The bar over the source holds two menus, **Paper ▾** for the paper and its files and **View ▾** for how the source and the page are shown, then **Insert ▾**, **Find** and **Show in page**. Settings, under Bars, has a switch for each of these buttons, and for an **Outline** button that is off as Zemp Lite starts. **Insert ▾** writes where the cursor is. It writes a heading, or a table or a figure that a script of the project exports, each listed with the script and the line that writes it. It also writes an equation, a footnote, a citation of a work in the file of references, or a cross-reference to a table or a figure by its label.
+The bar over the source holds two menus, **Paper ▾** for the paper and its files and **View ▾** for how the source and the page are shown, then **Insert ▾**, **Find** and **Show in page**. Settings, under Bars, has a switch for each of these buttons, and for an **Outline** button that is off as Zemp Lite starts. **Insert ▾** writes where the cursor is:
 
-![The bar over the sample paper's source, with Insert open: its seven items, and beside them the table a script exports, named with the script and the line that writes it.](the-bar-over-a-paper)
+- a heading or a footnote
+- a table or a figure that a script of the project exports, each listed with the script and the line that writes it
+- a table to type in, of a size you point at: see [Tables in a paper](tables-in-a-paper)
+- an equation, with its number or without, or a symbol: see [Equations in a paper](equations-in-a-paper)
+- a citation of a work in the file of references
+- a cross-reference to a table, a figure or a numbered equation, by its label.
 
-A table or a figure is put in a figure of its own, with a label made from its file's name, as `<tbl-returns>`, and the cursor waits in its caption. What is written is shaded for a moment, and <kbd>⌘Z</kbd> takes it back. Insert is the one control of Zemp Lite that writes for you, and it writes only a paper's text.
+![The bar over a paper's source, with Insert open at Table. Beside its items is a grid of sizes, three rows by four columns marked. Under the grid are the tables the scripts export, each named with the script and the line that writes it. Over the page are the words Tried on page 1, not yet written.](the-bar-over-a-paper)
+
+A table or a figure is put in a figure of its own, with a label made from its file's name, as `<tbl-returns>`, and the cursor waits in its caption. What is written is shaded for a moment, and <kbd>⌘Z</kbd> takes it back.
+
+## Tried on the page first
+
+Point at a choice of **Insert ▾**, or move to it with the arrow keys, and the page shows the paper as it would be, with a blue line round the change. The words over the page say so, as Tried on page 3, not yet written. Nothing is written until you press the choice. Move away, or press <kbd>Esc</kbd>, and the page is as it was. The bars of an equation and of a table try most of their changes in the same way. A citation and a cross-reference are not tried.
 
 ## The length and the problems
 
@@ -28,4 +39,4 @@ While all is well the bar says nothing of problems. Where Typst cannot set the p
 
 **Spelling**, in **View ▾**, underlines the misspelt words of the text in red, and stops when chosen again. Only the text is read: never code, a label, a reference, a file's name or an equation. A word in capitals, as OLS, and a name with its capital, as Hausman, are let be, and a word is not marked while you are still typing it.
 
-The language is the one the paper names, as `#set text(lang: "en", region: "us")` for American English, and British English where it names none. In British English both organise and organize are right. Zemp Lite carries word lists for British and American English, with the words of statistics added to each. In a paper that names another language nothing is underlined, and resting on **Spelling** says so. The word list is fetched the first time Spelling wants it. The choice is kept, and is also among the settings, under Editing.
+The language is the one the paper names: `lang: en-US` in its settings for American English, or `#set text(lang: "en", region: "us")` in its writing, which has the last word. It is British English where the paper names none. In British English both organise and organize are right. Zemp Lite carries word lists for British and American English, with the words of statistics added to each. In a paper that names another language nothing is underlined, and resting on **Spelling** says so. The word list is fetched the first time Spelling wants it. The choice is kept, and is also among the settings, under Editing.

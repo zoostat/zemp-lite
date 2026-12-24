@@ -23,6 +23,11 @@ export const USING: UsingPage[] = [
     line: "Open an example project, run a script, and read what each statement made.",
   },
   {
+    slug: "the-example-projects",
+    title: "The example projects",
+    line: "Seven complete studies to download, run and change: the data, the scripts, the figures and tables they write, and a paper.",
+  },
+  {
     slug: "projects-scripts-and-files",
     title: "Projects, scripts and files",
     line: "A project is a folder of scripts and data kept in this browser: make one, fill it, and take it out as a zip.",
@@ -61,6 +66,21 @@ export const USING: UsingPage[] = [
     slug: "writing-a-paper",
     title: "Writing a paper",
     line: "Insert a heading, a table, a figure, a citation or a cross-reference from the bar over a paper's source. See its length and what Typst says of it, find a line on the page, find and replace in the source, and have its spelling checked.",
+  },
+  {
+    slug: "equations-in-a-paper",
+    title: "Equations in a paper",
+    line: "Write an equation with its key, find a symbol by what it means, give an equation its number, and see each change on the page before it is written.",
+  },
+  {
+    slug: "tables-in-a-paper",
+    title: "Tables in a paper",
+    line: "Type a small table in the paper itself, then merge its cells, add rows and columns and choose its lines from the bar over it.",
+  },
+  {
+    slug: "the-settings-of-a-paper",
+    title: "The settings of a paper",
+    line: "A paper's title, its page, its fonts and its references are lines of a file beside it, and the page follows each line as you type.",
   },
   {
     slug: "finding-help",

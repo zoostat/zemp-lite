@@ -14,6 +14,10 @@ export type Held =
   | { by: "search"; finds: string }
   /** A command of ⌘K, by its name, or by the words its name begins with. */
   | { by: "command" }
+  /** A setting of a paper, by its name or as a line with its value: the Article template reads it. */
+  | { by: "setting" }
+  /** Looked for among the notation of equations: it finds this piece. */
+  | { by: "notation"; finds: string }
   /** Quoted from the screen: in this scene of the app it is there to be read (the browser's test). */
   | { by: "screen"; scene: Scene }
   /** A word of the command line or of a project's files, which the app has no screen to show. */
@@ -33,10 +37,12 @@ export type Scene =
   | "the commands, with run typed"
   | "the commands, while a run goes"
   | "the commands, after a run"
+  | "the commands, with a paper open"
   | "the Data place, kept to a condition"
   | "the Data place, kept to the missing";
 
 const command: Held = { by: "command" };
+const setting: Held = { by: "setting" };
 const screen = (scene: Scene): Held => ({ by: "screen", scene });
 
 /** Each page's pieces of code that are not names of the engine's, and how each is held. */
@@ -53,6 +59,10 @@ export const HELD: Record<string, Record<string, Held>> = {
       "Place: Data",
       "Open file:",
       "Help: home",
+      "Keyboard shortcuts",
+      "Find in project",
+      "Settings",
+      "Settings: Bars",
       "Script: show Outline",
       "Project: all files",
       "Project: new script",
@@ -70,6 +80,10 @@ export const HELD: Record<string, Record<string, Held>> = {
     ["Stop the run", screen("the commands, while a run goes")],
     ["Run: what the run said", screen("the commands, after a run")],
     ["Run: the run's facts", screen("the commands, after a run")],
+    // And those listed while a paper is open.
+    ["Paper: export PDF", screen("the commands, with a paper open")],
+    ["Paper: find in the source", screen("the commands, with a paper open")],
+    ["Paper: show in page", screen("the commands, with a paper open")],
   ]),
   "exporting-and-opening-a-project": {
     "Project: export": command,
@@ -95,14 +109,7 @@ export const HELD: Record<string, Record<string, Held>> = {
       by: "word",
       why: "the ending of a paper's settings file, which New paper makes beside the paper",
     },
-    "paper: us-letter": {
-      by: "word",
-      why: "a line of a paper's settings file, which the Article template reads (its unit test sets a paper on US Letter by it)",
-    },
-    "bibliography: ../refs.bib": {
-      by: "word",
-      why: "a line of a paper's settings file, which names its file of references (the browser test of a citation types it)",
-    },
+    "bibliography: ../refs.bib": setting,
     "refs.bib": {
       by: "word",
       why: "the file of references that line names, at the top of the project",
@@ -111,10 +118,7 @@ export const HELD: Record<string, Record<string, Held>> = {
       by: "word",
       why: "a citation as a paper writes it, by the key of an entry (the browser test of a citation types it)",
     },
-    "citation-style: apa": {
-      by: "word",
-      why: "a line of a paper's settings file, which the Article template reads (its test with Typst sets the references in that style)",
-    },
+    "citation-style: apa": setting,
     "<tbl-main>": {
       by: "word",
       why: "a label as a paper writes it after a table, which Typst reads",
@@ -124,7 +128,96 @@ export const HELD: Record<string, Record<string, Held>> = {
       why: "a reference to that label as a paper writes it (the test with Typst sets it as Table 1)",
     },
   },
+  "the-example-projects": {
+    output: {
+      by: "word",
+      why: "the folder of a study its scripts write to (the check of the studies runs each and reads it)",
+    },
+    "README.md": {
+      by: "word",
+      why: "the first page of each study, among its files (the unit test of the studies' zips lists it)",
+    },
+  },
+  "equations-in-a-paper": {
+    $x$: {
+      by: "word",
+      why: "what Equation of Insert writes in a sentence (the browser test of mathematics in Paper reads it)",
+    },
+    "x_i^2": {
+      by: "word",
+      why: "what Index and power writes (the browser test of mathematics in Paper reads it on the button)",
+    },
+    beta: { by: "notation", finds: "beta" },
+    variance: { by: "notation", finds: "Variance" },
+    hat: { by: "notation", finds: "Hat" },
+    "\\frac": { by: "notation", finds: "Fraction" },
+    "<eq-1>": {
+      by: "word",
+      why: "the label Numbered writes (the browser test of Numbered reads it)",
+    },
+    "@eq-1": {
+      by: "word",
+      why: "a reference to that label (the browser test of Numbered lists it in Cross-reference)",
+    },
+  },
+  "tables-in-a-paper": {
+    "<tbl-1>": {
+      by: "word",
+      why: "the label Table of Insert writes (the browser test of a typed table reads it)",
+    },
+    "@tbl-1": {
+      by: "word",
+      why: "a reference to that label (the browser test of a typed table writes it by Cross-reference)",
+    },
+  },
+  "the-settings-of-a-paper": {
+    ".yml": {
+      by: "word",
+      why: "the ending of a paper's settings file, which New paper makes beside the paper",
+    },
+    ...Object.fromEntries(
+      [
+        "title",
+        "subtitle",
+        "running-head",
+        "author",
+        "name",
+        "affiliation",
+        "email",
+        "orcid",
+        "corresponding",
+        "date",
+        "abstract",
+        "keywords",
+        "lang",
+        "lang: en-US",
+        "template",
+        "paper: us-letter",
+        "margin",
+        "columns: 2",
+        "line-spacing",
+        "indent",
+        "page-numbers",
+        "title-page",
+        "line-numbers",
+        "anonymous",
+        "font",
+        "heading-font",
+        "math-font",
+        "code-font",
+        "font-size",
+        "font-files",
+        "bibliography",
+        "citation-style",
+        "citation-style: apa",
+        "doi-links",
+        "pdf-standard: a-2b",
+        "tagged-pdf",
+      ].map((line): [string, Held] => [line, setting]),
+    ),
+  },
   "writing-a-paper": {
+    "lang: en-US": setting,
     "<tbl-returns>": {
       by: "word",
       why: "the label Insert gives a table of output/returns.typ (the browser test of the bar inserts it)",

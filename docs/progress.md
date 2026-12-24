@@ -128,51 +128,15 @@ The owner's word for the whole release: "go and continue till end with fable 5.2
 
 **At GitHub.** Steps 17b and 18a are green and at the trial address.
 
-## 24 December 2026: release 0.4.1, step 19, the projects screen and the page Example projects
+## 24 December 2026: release 0.4.1, steps 19 to 20b (shortened)
 
-**Done.** Under **Your projects** the projects screen shows **Example projects**: five of the seven studies, drawn at random when the page is loaded and the same five until it is loaded again, each with its question, study, data, licence and size (#433, as amended, points 1 and 2). **Download** fetches, checks and keeps a study and makes the reader's project of it; the row then offers **Open** and **Fresh copy**. **More** opens the page **Example projects**, with all seven and a way back. With no network a study that is not here says why it cannot be downloaded, and one that did not come says why in its row. A study opens on its first script. After the mockup of 0.5.
+**Step 19, the projects screen and the page Example projects.** Five of the seven studies, drawn at random, stand under the reader's own projects, and **More** opens a page of all seven. **Download** makes a project of the reader's own, and the row then has **Open** and **Fresh copy**. A project with no main script opens on its first script. 1,666 unit tests, 1,801 browser tests passed.
 
-**Decided at the step** (`docs/decisions.md`, 16 points). Download makes the project and does not open it. The reader's own project of a study is known by its folder and the moment it was made, so it is found when renamed and not confused with another when deleted. A fresh copy takes the next free name by the app's one rule ("… 2"). A study is asked of the server itself, so a file that once came wrong is not handed back. No reader is told to load the page again but where a newer release has replaced this window's, and a private window is then told to export first. A project with no main script opens on its first script.
+**Step 20a, the tests on a project of their own.** The browser tests bring their project as a zip and no longer press the Scratch project's button. The counts are those of step 19.
 
-**Found.** (1) Until this step a project with no `scripts/main.zeff` opened with no script shown, and a window whose shown script was deleted was given a tab for a `main.zeff` that was not there: both now go to the first script. (2) A sentence of "Where the work is kept" said that nothing the app does needs the network: corrected.
+**Step 20b, Help and Settings with no project open.** Each opens from the screen of projects and at an address of its own, and neither makes a project. The step was split from the end of the Scratch project (20c). 1,669 unit tests, 1,829 browser tests passed.
 
-**For the owner to say on seeing.** Size as the size of the download. "Title 2" for a fresh copy, where the mockup has "(2)". Download making the project without opening it. "No network" beside a greyed Download.
-
-**The measures against R4.** The interface's own files, by 0.4's count: 428.6 kB, 4.1 kB more than at step 18b, for the list, its words and the note of which project is the reader's. No study is part of that, or of what a visit fetches: each is fetched when Download is pressed, 53 to 475 kB.
-
-**Shown to the owner.** `~/dev/handbook/zemp-lite-0.4.1-shown/step-19/index.html`: the projects screen with the five; the page of all seven; a study on its way, and here; no network; a study that did not come; a fresh copy; a study opened on its first script. In both themes, and at 1,024 × 768.
-
-**Green.** The routine: 1,666 unit tests, 46 of them new; 1,810 browser tests, 1,801 passed and 9 skipped by design, 42 of them new (the ten of `tests/browser/examples.spec.ts` in each engine, the example projects in each of the five rounds at 1,024 × 768, and the page's two screens in the audits of the controls, the words and the names); the 11 samples and the 7 studies identical. The checks of the address, run here against the built app: 18 of the 20 pass, and the two that do not are WebKit's two of sizes, which a preview on this Mac cannot meet because it does not pack files as the host does.
-
-**Step 18b at GitHub.** Its check was still in its browser tests after 86 minutes, where 50 to 76 are usual, when this step was committed: the Mac was on its battery, at 32%, and the step was committed and pushed so that the work was at GitHub. The check and its deployment are read at the start of step 20a, before anything of that step is committed.
-
-**Next.** Step 20a `[function]`, the tests on a project of their own (finding 9.5) — model 2 · high.
-
-## 24 December 2026: release 0.4.1, step 20a, the tests on a project of their own
-
-**Done.** The browser tests no longer reach their project by the **Scratch project** button (finding 9.5), which leaves at step 20b. They open a project of their own, named "Sandbox": the files the Scratch project is made with, packed as **Export project** packs a project and given to **Open project**'s own field, with the sample paper's files in it where a test asks for the sample. Of the 159 presses of the button, 144 became the helper's, in 109 files of `tests/browser`. Fifteen are left, in twelve files, each of what is the Scratch project's alone (its first visit, that it is not renamed or deleted, its reset, its sample paper given once, an address of Help). Nothing of the app changed. Nine points in `docs/decisions.md`.
-
-**Found on the way, for step 20b.** An address of Help given while a project other than the Scratch project is open opens the Scratch project on Script, with no page of Help. Tried on the built app. Step 20b takes the mechanism away (Help opens with no project), and its row in the checklist now names the test.
-
-**Green.** The routine: 1,666 unit tests and 1,810 browser tests, 1,801 passed and 9 skipped by design, the counts of step 19; the 11 samples and the 7 studies identical.
-
-**Steps 18b and 19 at GitHub.** Both checks succeeded, and both deployments to the trial address. Step 19's check was read green before this step was committed.
-
-**Next.** Step 20b `[engine]`, the Scratch project leaves Zemp Lite (#433, amended, points 3 to 5) — model 1 · high. It guards a reader's kept files (a Scratch project a browser already holds must stay whole). It is done by one session with the usual checks: the owner's rule of the same day stopped the many-agent mode.
-
-## 24 December 2026: release 0.4.1, step 20b, Help and Settings with no project open
-
-**Split.** The step was too large for one commit, so the checklist has two: 20b, Help and Settings with no project open (#433, amended, point 3), and 20c, the Scratch project leaves (points 3 to 5). Each can be released alone.
-
-**Done.** Help and Settings open with no project open, from two links in the top bar of the screen of projects and at addresses of their own (`#/help` and a page after it, `#/settings`). The window then has a side menu of Help, Settings and All projects, **Projects ▾** with New project, Example projects and All projects, and a foot that says "No project open". The two places are the ones a project shows, on a project of no files kept in memory alone, so nothing is made in the browser. A Help address no longer opens or makes the Scratch project. Given while a project is open, a Help or Settings address opens the place in that project, which mends the fault found at step 20a. The reasons are in `docs/decisions.md` (13 points).
-
-**Green.** The routine: 1,669 unit tests (3 new) and 1,838 browser tests, 1,829 passed and 9 skipped by design (28 new: the window with no project, the addresses, and the two screens in the audits); the 11 samples and the 7 studies identical. The checks of the address on the built app: 18 pass, and the two size checks of WebKit fail on a local copy as they always do. The interface's own files are 429.4 kB, 0.8 kB more than at step 19.
-
-**Step 20a at GitHub.** Its check failed twice, neither time by its own change: the first run lost its machine, and the run made again failed one WebKit test of 1,810, the list of names that does not open now and then on GitHub's machines (recorded on 17 December; seen on 16 and 22 December too, never here). It was not deployed alone. This step's push carries both, and step 22 now has a line to look into that test.
-
-**For the owner to say on seeing** (page `step-20b` of the handbook's folder of what was shown): where the two links stand; that Settings greys **Report a problem** with no project; that the top bar shows no title for Help or Settings.
-
-**Next.** Step 20c `[engine]`, the Scratch project leaves Zemp Lite — model 1 · high.
+**At GitHub.** Steps 18b to 20b are green and at the trial address. Step 20a's check failed twice, neither time by its own change: a lost machine, then the intermittent WebKit test of the completion list that step 22 looks into.
 
 ## 24 December 2026: release 0.4.1, step 20c, the Scratch project leaves Zemp Lite
 
@@ -187,3 +151,15 @@ The owner's word for the whole release: "go and continue till end with fable 5.2
 **For the owner to say on seeing** (page `step-20c` of the handbook's folder of what was shown): that the table's headings and the Find field are not drawn with no project; where the three links stand; the sentence of Using Zemp Lite about a Scratch project kept from an earlier version; that a Scratch project of an older engine is now asked about before it is moved.
 
 **Next.** Step 21 `[function]`, Using Zemp Lite and its pictures — model 2 · high. The owner sets the model before it is begun (his rule of 24 December).
+
+## 24 December 2026: release 0.4.1, step 21, Using Zemp Lite and its pictures
+
+**Done.** Using Zemp Lite says what the release built. It has four new pages, 21 in all: The example projects, Equations in a paper, Tables in a paper and The settings of a paper. Fourteen of the other pages are corrected. Every picture is made again from this build, 21 of them, on the example project The return to schooling, and each was looked at. The settings and the notation the pages name are now read from the app's own lists by the tests. A picture showed a fault of the app, mended here: Help's list On this page read "UsingZemp Lite". A sentence of Settings on a paper's language is brought up to date. The decisions are in `docs/decisions.md` (9 points).
+
+**Green.** The routine: 1,679 unit tests (7 more) and 1,848 browser tests (10 more), 1,839 passed and 9 skipped by design; the 11 samples and the 7 studies identical. The checks of the address on the built app: 18 pass, and the two size checks of WebKit fail on a local copy as they always do. The interface's own files are 415.2 kB, 5.8 kB more than at step 20c, for the new pages.
+
+**Step 20c at GitHub.** The check of commit `e3cf3f9` succeeded, and it was deployed to the trial address, where the 20 checks passed with no try failed. It was read before this step was committed.
+
+**For the owner to say on seeing** (page `step-21` of the handbook's folder of what was shown): the three pages made beyond the one the plan asked for, and the example project the pictures show.
+
+**Next.** Step 22 `[engine]`, the pre-release routine — model 1 · high. The owner sets the model before it is begun.
