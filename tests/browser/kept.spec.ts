@@ -182,7 +182,9 @@ test("a browser that holds the Scratch project of Zemp Lite 0.4 finds it an ordi
     page.waitForEvent("download"),
     press(recent.getByRole("button", { name: "Export My first analyses", exact: true })),
   ]);
-  expect(download.suggestedFilename()).toBe("My first analyses.zip");
+  // (WebKit on Linux hands the name on with each space as an underscore, which is that
+  // browser's doing: an underscore is read as the space it stands for.)
+  expect(download.suggestedFilename().replace(/_/g, " ")).toBe("My first analyses.zip");
   const zip = await readZip(new Uint8Array(readFileSync(await download.path())), {
     whole: 50_000_000,
     entries: 1_000,

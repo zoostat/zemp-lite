@@ -182,6 +182,8 @@ The owner's word for the whole release: "go and continue till end with fable 5.2
 
 **Step 20b at GitHub.** Its check succeeded at the first run, and it was deployed to the trial address, where the 20 checks passed with no try failed. It was read before this step was committed.
 
+**The first push failed at GitHub, by a test and not by the app** (commit `8fb27ef`). The new test of a kept Scratch project compared the exported zip's name letter for letter, and WebKit on Linux writes an underscore for each space. Nothing was deployed. Mended in the next commit, with a second fault found on the way: the Paper check of the address passed or failed by the moment, since downloading the study leaves time for Typst to be fetched ahead. Its browser now says it is saving data, so the first opening is measured whole at every try. A third, from step 19: a test looked for the O-rings row among the five examples drawn at random and failed when the draw left it out (2 times in 7); it now looks on the page of all seven (decisions, points 13 to 15).
+
 **For the owner to say on seeing** (page `step-20c` of the handbook's folder of what was shown): that the table's headings and the Find field are not drawn with no project; where the three links stand; the sentence of Using Zemp Lite about a Scratch project kept from an earlier version; that a Scratch project of an older engine is now asked about before it is moved.
 
 **Next.** Step 21 `[function]`, Using Zemp Lite and its pictures — model 2 · high. The owner sets the model before it is begun (his rule of 24 December).

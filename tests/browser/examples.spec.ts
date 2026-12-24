@@ -488,7 +488,11 @@ test("Finish on a shared computer, pressed on the page of examples, leads back t
   );
   // No note of the project is left. The study as it was published is not the reader's work:
   // it stays, and the next reader opens it as published, with nothing asked of the network.
+  // (Read on the page of all seven: the projects screen shows five at random, and the study
+  // is not always among them. Until release 0.4.1, step 20c, this was read there, and the
+  // test failed whenever the draw left the study out.)
   await expect.poll(() => noted(page)).toBeNull();
+  await toExamples(page, press);
   await expect(open(row(page, "orings"))).toBeVisible();
   await expect(download(row(page, "orings"))).toHaveCount(0);
 });
