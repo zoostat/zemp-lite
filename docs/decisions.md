@@ -6076,3 +6076,19 @@ On the owner's word ("Continue", after he set the model), on model 1 at high eff
 
 **12. The specification is not touched.**
 
+## 24 December 2026: release 0.4.1, step 22, the specification's copy brought forward
+
+After the step's commit (`018e5be`), while GitHub was still checking it, the session at work in the Zeff repository sent word that the rows were written. A teammate's word is not taken for the fact: the commit was read in the Zeff folder, with nothing written there.
+
+**1. What the Zeff session wrote** (its commit ef0f0fde, on `origin/main`; logged in its `docs/spec_changes.md` under 24 December). Section 15 of the Zemp Specification has the rows of 0.4, 0.4.1, 0.5 to 0.9 and 1.0, in place of "0.4 | 0.9.0, then 0.10.0", "0.5 desktop beta" and the old row of 1.0. Each of #386, #392, #394, #399, #401, #402, #403 and #425 is amended to name 0.4.1.
+
+**2. Where it departs from the draft of Part 1,** each by the register of that day. The rows of 0.8, 0.9 and 1.0 are web releases: the desktop beta and the signed installers are Zemp Desktop's, and Zemp Lite has no desktop app of its own (#443, as amended). The row of 0.6 names the table of #352 the descriptive table, **Descriptive** in the menus. Section 9's line on security names Zemp Desktop with Zeff 0.14.0. The specification is the authority, so the draft in `docs/releases/0.4.1-built.md` is left as drafted, with a note above it.
+
+**3. Part 3 waits.** What sections 2, 4, 5 and 8 and the design guide are to say is not written into the specification: #442 has no normative text change now, under the freeze (#40). It stays in the list for the session that writes it.
+
+**4. The choice: the copy is brought forward now, within step 22.** The checklist's step 22 says "the copy of the specification here brought forward if the rows have been written", and the step is not complete until GitHub's check and the trial address are read. Point 9 of the entry above was true when written and is overtaken by this one. The other course, to leave it for the release's commit, would have put a change of five files into the commit that sets the version.
+
+**5. How.** As at step 1: each of the thirteen files of `docs/spec/` is read out of the commit ef0f0fde and compared with it by Git's own digest of the file. Five changed: the Zemp Specification, the register of decisions, the Language Reference, the help examples and the function catalogue (two rows reworded, `running` and `anova`). The sample script is unchanged, so the tests that run it are untouched. The copy describes the engine under development; the app is built on Zeff 0.10.0 alone, and nothing of the build reads the copy.
+
+**6. Checked.** The unit tests, of which three files read the copy (1,680 pass); the browser test of the specification's sample, in both engines; the check of names; the check of formats. The whole routine was green on the tree before this change, and this change is of documents and the copy alone.
+

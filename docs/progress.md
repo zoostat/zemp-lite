@@ -170,7 +170,9 @@ The owner's word for the whole release: "go and continue till end with fable 5.2
 
 **Green.** The routine: 1,680 unit tests and 1,850 browser tests, 1,841 passed and 9 skipped by design; the 11 samples and the 7 studies identical. The checks of the address on the built app: 18 pass, and the two size checks of WebKit fail on a local copy as they always do. The interface's own files are 415.4 kB, 34.2 kB more than 0.4's.
 
-**Not done, and said in the notes.** The reader test (#230). The checks by hand, among them ⌘O and ⇧⌘F in a real Firefox window. The copy of the specification is not brought forward: the Zeff session has not yet written the rows.
+**Not done, and said in the notes.** The reader test (#230). The checks by hand, among them ⌘O and ⇧⌘F in a real Firefox window. The specification's sections 2, 4, 5 and 8 wait in Part 3 of the list.
+
+**The specification's copy brought forward, later the same day.** The Zeff session wrote the rows of 0.4.1 (its commit `ef0f0fde`), so `docs/spec/` is brought to that commit within the step: thirteen files, five changed.
 
 **For the owner to decide** (listed in the notes): the names and defaults of a paper's settings; the four choices of step 20c; the three extra pages and the pictures' example of step 21; whether Firefox joins the routine's browsers, for the plan of 0.5.
 

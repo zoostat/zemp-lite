@@ -382,11 +382,11 @@ SEE ALSO
 
 EXAMPLES
     > dist.normal().cdf(1.96)
-    0.975002
+    0.9750021
     > dist.normal().quantile(0.975)
-    1.95996
+    1.959964
     > dist.normal().cdf(30, upper: true)
-    4.90671e-198
+    4.906714e-198
     > dist.normal(mean: 100, sd: 15).draw(5, seed: 42)
     Column<Float>: 5 values
     107.4
@@ -489,8 +489,8 @@ ARGUMENTS
     type:       minimal | all = minimal. Minimal sets only, or every valid set.
 
 VALUE
-    A `List<Vars>`, possibly empty, printed one set per line with `{}` for "adjust for nothing"; a note
-    explains an empty list.
+    A `List<Vars>`, possibly empty, printed in brackets with each set in braces, `{}` for "adjust for nothing";
+    a note explains an empty list.
 
 DETAILS
     Computed on the moral ancestor graph with d-separation tests. Sets are listed in increasing size, then in
@@ -526,7 +526,7 @@ EXAMPLES
     note: no adjustment set among observed variables: ability is latent and confounds training -> productivity
       = help: consider an instrument for training, or a front-door variable
     > g.adjustment_sets(exposure: tenure, outcome: productivity)
-    { training }
+    [{ training }]
 ```
 
 ## `zeff help tabulate`
