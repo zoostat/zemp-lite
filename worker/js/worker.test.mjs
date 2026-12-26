@@ -204,8 +204,44 @@ test("a run that wants a file of the build that has not come says so, and goes o
   assert.equal(without.exit_code, 1);
   assert.match(without.stderr, /^error\[Z0721\]: the sample dataset `wages` has not arrived yet\n/);
   assert.equal(without.readers, undefined);
+  // Its outcome says that the datasets are what it stopped for (release 0.5, step 4), which is
+  // how the interface knows to fetch them and to make the run again; and an example of Help
+  // says the same.
+  assert.equal(without.data, true);
+  assert.equal(without.help, undefined);
+  const example = async (text) => {
+    worker.postMessage({ type: "example", text, width: 0, limit: 20_000, cancel: null });
+    return next("exampleDone");
+  };
+  const exampleWithout = await example(wages);
+  assert.equal(exampleWithout.exit_code, 1);
+  assert.equal(exampleWithout.data, true);
   await given(one, ["data"]);
-  assert.equal((await ran(wages)).stdout, "18412\n");
+  const withData = await ran(wages);
+  assert.equal(withData.stdout, "18412\n");
+  assert.equal(withData.data, undefined);
+  const exampleWith = await example(wages);
+  assert.equal(exampleWith.stdout, "18412\n");
+  assert.equal(exampleWith.data, undefined);
+  // A help page printed by a script before the help file: the page comes without the rest of
+  // it, under the engine's own heading, and the outcome says that the help file is wanted.
+  const short = await ran("help(reg)\n");
+  assert.equal(short.exit_code, 0);
+  assert.match(
+    short.stdout,
+    /^THE REST OF THIS PAGE\n {4}The rest of this page is in the help file/m,
+  );
+  assert.doesNotMatch(short.stdout, /^IN BRIEF$/m);
+  assert.equal(short.help, true);
+  assert.equal(short.data, undefined);
+  // A script that prints that heading itself is taken for one only while the file is wanted.
+  assert.equal((await ran('print("THE REST OF THIS PAGE")\n')).help, true);
+  await given(one, ["help"]);
+  const whole = await ran("help(reg)\n");
+  assert.match(whole.stdout, /^IN BRIEF$/m);
+  assert.doesNotMatch(whole.stdout, /^THE REST OF THIS PAGE$/m);
+  assert.equal(whole.help, undefined);
+  assert.equal((await ran('print("THE REST OF THIS PAGE")\n')).help, undefined);
   // A Parquet file before the readers' file: the run stops at it, and its outcome says that
   // the readers are what it stopped for, which is how the interface knows to fetch them and
   // to make the run again.
@@ -228,6 +264,8 @@ test("a run that wants a file of the build that has not come says so, and goes o
   const failed = await ran("print(nosuch)\n");
   assert.equal(failed.exit_code, 1);
   assert.equal(failed.readers, undefined);
+  assert.equal(failed.data, undefined);
+  assert.equal(failed.help, undefined);
 });
 
 test("a Parquet file or a workbook put into the project wants the readers, and a Stata file is read without them", async (t) => {

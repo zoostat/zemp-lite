@@ -7,6 +7,8 @@ import { editing } from "../theme/editing.svelte";
 import { beginners, drawers } from "../plots/drawers";
 import { EXAMPLE_LIMIT, type Engine } from "../engine/engine";
 import { Examples } from "../engine/examples";
+import { calledOf, fetchingWords, notFetched } from "../engine/files";
+import type { EngineFile } from "../engine/messages";
 import type { Drawn, ExampleRuns } from "../help/runs.svelte";
 import type { Papers } from "../paper/lazy";
 import { offersOf, type Offer } from "../paper/bar";
@@ -283,6 +285,20 @@ export interface ComingShown {
   fetched: boolean;
 }
 
+/**
+ * How long a function's page asked for before the engine has its help file waits for the
+ * file before it is shown without the rest of it (release 0.5, step 4): a moment, in which
+ * the file most often comes.
+ */
+const HELP_GRACE = 2000;
+
+/**
+ * Whether a help page is a function's without the rest of it: it holds the section the engine
+ * closes such a page with while it is without its help file.
+ */
+const withoutRest = (page: string | null): boolean =>
+  page !== null && /^THE REST OF THIS PAGE$/m.test(page);
+
 export class Workspace {
   readonly project: Project;
   readonly engine: Engine;
@@ -415,6 +431,20 @@ export class Workspace {
     page: "",
     stop: null,
   });
+  /**
+   * The page shown is a function's without the rest of it, the engine being without its help
+   * file (release 0.5, step 4; open decision #384, point 2): the file is on its way, and the
+   * page opens whole when it comes; or it did not come, with the sentence that says why.
+   * `null` where the page shown is whole.
+   */
+  helpRest = $state<{ state: "coming" } | { state: "failed"; words: string } | null>(null);
+  /**
+   * What the run that is going waits for, in one line: the files of the engine's build that
+   * are being fetched for it, and why. `""` where it waits for none.
+   */
+  fetching = $state("");
+  /** The sentence for files a run wanted and that did not come, until the run's end says it. */
+  #notFetched: string | null = null;
   /**
    * The pages of Help this reader opened, and the one shown (#211, part 3; `help/history.ts`):
    * what **Back** and **Forward** go through. It lasts as long as the window.
@@ -669,6 +699,30 @@ export class Workspace {
         this.diagnostics = { ...this.diagnostics, [path]: found };
       };
     }
+    // The files of the engine's build that come after the start (release 0.5, step 4): the
+    // worker that gives Help its pages says when it has them, and the one that runs says
+    // what a run waits for.
+    const came = (which: EngineFile) => {
+      if (which === "help") void this.#helpCame();
+    };
+    engine.onfile = this.language === null ? came : () => {};
+    if (this.language !== null) this.language.onfile = came;
+    engine.onfetching = (files, state, why, whom) => {
+      const travels = (which: EngineFile) => engine.travels(which);
+      if (whom === "file") {
+        // A file put into the project that the readers read: nothing waits, and the bar
+        // says what is being fetched for it, then that it is here or why it is not.
+        this.status =
+          state === "coming"
+            ? fetchingWords(files, travels, "file")
+            : state === "came"
+              ? `${calledOf(files, false)} are here`
+              : notFetched(calledOf(files), why);
+        return;
+      }
+      this.fetching = state === "coming" ? fetchingWords(files, travels) : "";
+      this.#notFetched = state === "failed" ? notFetched(calledOf(files), why) : null;
+    };
     void this.#begin();
   }
 
@@ -1992,17 +2046,26 @@ export class Workspace {
         this.#keep();
       }
       if (shown) this.#bringRun(run);
-      this.status = outcome.stopped
-        ? "stopped"
-        : outcome.exitCode === 0
-          ? "done"
-          : `ended with exit code ${outcome.exitCode}`;
+      this.status = this.#ended(outcome);
     } catch (error) {
       this.status = (error as Error).message;
     } finally {
       this.running = false;
       this.#readying = false;
     }
+  }
+
+  /**
+   * How a run ended, as the bar says it. Where it stopped for want of a file of the engine's
+   * build that then did not come, the sentence that says so, which the engine's own message
+   * (to run the script again when the file is here) does not.
+   */
+  #ended(outcome: { stopped: boolean; exitCode: number | null }): string {
+    const failed = this.#notFetched;
+    this.#notFetched = null;
+    if (outcome.stopped) return "stopped";
+    if (outcome.exitCode === 0) return "done";
+    return failed ?? `ended with exit code ${outcome.exitCode}`;
   }
 
   /**
@@ -2266,11 +2329,7 @@ export class Workspace {
         ...openable(this.lastRun).filter((line) => asked.includes(line)),
       ]);
       this.#bringRun(this.runsBy[script] ?? this.lastRun);
-      this.status = outcome.stopped
-        ? "stopped"
-        : outcome.exitCode === 0
-          ? "done"
-          : `ended with exit code ${outcome.exitCode}`;
+      this.status = this.#ended(outcome);
     } catch (error) {
       this.status = (error as Error).message;
     } finally {
@@ -2601,13 +2660,32 @@ export class Workspace {
       page: "",
       stop,
     };
+    // Whether the page is a function's without the rest of it, and the fetching of the rest.
+    let short = false;
+    let bringing: Promise<boolean> | null = null;
     if (stop.kind === "home") {
       shown = { title: "", page: "", stop };
     } else if (stop.kind === "name") {
       // One function of a name that has two is asked for by what it is called on, as
       // `zeff help summary of a frame` is (Zeff 0.10.0); the bare name, by the name.
-      const found = await this.helpPage(askedOf(index, stop.name, stop.form));
+      const name = askedOf(index, stop.name, stop.form);
+      let found = await this.helpPage(name);
+      const from = this.#helpFrom();
+      if (withoutRest(found.page)) {
+        // The engine is without its help file (release 0.5, step 4): it is asked for now,
+        // and waited for a moment, so that a page opened as the app starts is shown whole
+        // and not first without the rest of it.
+        if (from.without("help")) {
+          bringing = from.bring("help");
+          await Promise.race([
+            bringing.catch(() => false),
+            new Promise((done) => setTimeout(done, HELP_GRACE)),
+          ]);
+        }
+        if (!from.without("help")) found = await this.helpPage(name);
+      }
       shown = { title: stop.name, page: found.page ?? found.message, stop };
+      short = withoutRest(found.page) && from.without("help");
     } else if (stop.kind === "code") {
       const page = await this.explain(stop.code).catch((error: Error) => error.message);
       shown = { title: stop.code, page, stop };
@@ -2645,7 +2723,54 @@ export class Workspace {
       );
       shown = { title: called(stop), page: "", stop, coming };
     }
-    if (asked === this.#helpAsked) this.help = shown;
+    if (asked === this.#helpAsked) {
+      this.help = shown;
+      // A page without the rest of it says that the rest is on its way, or why it is not.
+      if (short) this.#restOf(bringing ?? this.#helpFrom().bring("help"));
+      else this.helpRest = null;
+    }
+  }
+
+  /** What gives Help its pages: the language worker where there is one. */
+  #helpFrom(): Pick<Engine, "without" | "bring"> {
+    return this.language ?? this.engine;
+  }
+
+  /**
+   * The page shown is without the rest of it, and the help file is being fetched: the page
+   * says that it is on its way, and opens whole when it has come (`#helpCame`); where it does
+   * not come, the page says why.
+   */
+  #restOf(bringing: Promise<boolean>): void {
+    this.helpRest = { state: "coming" };
+    const failed = (why: unknown) => {
+      if (this.helpRest !== null) {
+        this.helpRest = { state: "failed", words: notFetched("The rest of this page", why) };
+      }
+    };
+    bringing.then((came) => {
+      if (!came) failed(undefined);
+    }, failed);
+  }
+
+  /** **Try again**, under a page whose rest did not come. */
+  bringHelp(): void {
+    this.#restOf(this.#helpFrom().bring("help"));
+  }
+
+  /**
+   * The engine has its help file: the index is asked for again, since it names more of R and
+   * Stata with the pages than without; and a page shown without the rest of it is read again.
+   */
+  async #helpCame(): Promise<void> {
+    this.#indexed = once(() =>
+      this.language !== null ? this.language.helpIndex() : this.engine.helpIndex(),
+    );
+    await this.indexHelp();
+    // The page the history stands on, not the one drawn: a reader who has gone on to another
+    // page meanwhile is not brought back to the one that was short.
+    const stop = here(this.helpHistory);
+    if (this.helpRest !== null && stop !== null) await this.#showStop(stop);
   }
 
   /** Show the Help place, on the page it last showed; on Home where none was opened yet. */
@@ -2707,7 +2832,7 @@ export class Workspace {
   }
   readonly #methods = once(() => this.#pagesEngine().methodsIndex());
   readonly #language = once(() => this.#pagesEngine().languageIndex());
-  readonly #indexed = once(() =>
+  #indexed = once(() =>
     this.language !== null ? this.language.helpIndex() : this.engine.helpIndex(),
   );
   readonly #coded = once(() =>
@@ -4089,7 +4214,14 @@ export class Workspace {
       } else if (name === "help" && argument === "") {
         tell(CONSOLE_HELP, "");
       } else if (name === "help") {
-        const found = await this.helpPage(argument);
+        let found = await this.helpPage(argument);
+        // A page without the rest of it: the help file is waited for, and the page read again.
+        if (withoutRest(found.page) && this.#helpFrom().without("help")) {
+          await this.#helpFrom()
+            .bring("help")
+            .catch(() => false);
+          found = await this.helpPage(argument);
+        }
         tell(found.page ?? "", found.page === null ? `error: ${found.message}` : "");
       } else if (name === "vars") {
         const script = this.scriptPath;

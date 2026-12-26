@@ -6,46 +6,54 @@
 // build, which the build puts among its files under the names the engine asks for them by.
 // Each is fetched here as the Paper module's files are (`paper/fetching.ts`): asked for again
 // where the host says "not yet", and held to the digest the build wrote, so that what the
-// engine is given is the file of this release.
+// engine is given is the file of this release. The window holds the first two once they
+// have come (`files.ts`).
 import files from "virtual:zemp-engine-files";
 import workerUrl from "../../worker/js/worker.js?worker&url";
 import { askingOfApp } from "../app/offline.svelte";
-import { fetchAll, FetchError } from "../paper/fetching";
-import { Engine, type WorkerLike } from "./engine";
+import { Engine } from "./engine";
+import { HELD, WindowFiles } from "./files";
+import type { WorkerLike } from "./engine";
 
 let started = 0;
 
-/** The files being fetched, by their names: two engines of a window ask for the same ones. */
-const coming = new Map<string, Promise<Uint8Array>>();
+/** Whether a keeper answers this page: what the page fetches then passes through it. */
+const answered = (): boolean =>
+  "serviceWorker" in navigator && navigator.serviceWorker.controller !== null;
+
+/** The addresses fetched while a keeper answered: it has kept those as they passed. */
+const passed = new Set<string>();
+
+/** The files of the engine's build, as this window has them. */
+export const engineFiles = new WindowFiles(
+  files,
+  (url) => {
+    if (answered()) passed.add(url);
+    return fetch(url);
+  },
+  askingOfApp,
+);
 
 /**
- * A file of the engine's build, by the name the engine asks for it by. Whoever asks is given
- * bytes of their own, since they are passed on to a worker.
+ * Ask for the files the window holds once more, through the browser's keeper, where one
+ * answers this page: a file fetched before the keeper answered did not pass through it, and
+ * is kept only when it does. The browser has the file from the first asking, so nothing
+ * travels twice. Nothing is asked where no keeper answers, and a failure says nothing.
  */
-export async function engineFile(name: string): Promise<Uint8Array> {
-  let one = coming.get(name);
-  if (one === undefined) {
-    const carried = Object.values(files ?? {}).find((file) => file.name === name);
-    one = (async () => {
-      if (carried === undefined) {
-        throw new FetchError(`${name}: this build carries no such file of the engine`, "wrong");
+export async function keepEngineFiles(): Promise<void> {
+  if (!answered()) return;
+  await Promise.all(
+    HELD.map(async (which) => {
+      const carried = engineFiles.carried(which);
+      if (carried === null || !engineFiles.has(which) || passed.has(carried.url)) return;
+      passed.add(carried.url);
+      try {
+        await (await fetch(carried.url)).arrayBuffer();
+      } catch {
+        // Not kept this time: the next visit fetches it through the keeper.
       }
-      const [bytes] = await fetchAll(
-        [carried],
-        (url) => fetch(url),
-        undefined,
-        undefined,
-        askingOfApp(),
-      );
-      return bytes as Uint8Array;
-    })();
-    coming.set(name, one);
-    const gone = () => {
-      if (coming.get(name) === one) coming.delete(name);
-    };
-    one.then(gone, gone);
-  }
-  return (await one).slice();
+    }),
+  );
 }
 
 /** An engine for this window, its worker not yet started. */
@@ -59,5 +67,5 @@ export function browserEngine(): Engine {
     started += 1;
     const address = `${workerUrl}?worker=${Date.now().toString(36)}-${started}`;
     return new Worker(address, { type: "module", name: "zeff-engine" }) as unknown as WorkerLike;
-  }, engineFile);
+  }, engineFiles);
 }

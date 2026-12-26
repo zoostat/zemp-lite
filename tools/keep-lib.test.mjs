@@ -142,9 +142,11 @@ test("the Paper module, a paper's fonts and the word lists are kept when asked f
     ],
   );
   assert.equal(spelt.files.find((file) => file.path === "/assets/other-1.zip").start, true);
-  // And of the three files of the engine's build (release 0.5, step 3; #384, point 2), the
-  // readers alone, fetched when a file or a run first wants them: the help pages and the
-  // sample datasets are given to the engine at its start, and are kept with the release.
+  // And the three files of the engine's build (release 0.5, steps 3 and 4; #384, point 2):
+  // the readers, fetched when a file or a run first wants them; and the help pages and the
+  // sample datasets, which the page fetches after its start, or when a page of Help or a
+  // script first wants them, and never ahead where the browser is saving data. Each is kept
+  // as it passes.
   const engine = releaseOf(
     files({
       "/assets/zeff-help-0.11.0-0123456789abcdef.txt": "the help pages",
@@ -157,15 +159,19 @@ test("the Paper module, a paper's fonts and the word lists are kept when asked f
     engine.files.filter((file) => !file.start).map((file) => file.path),
     [
       "/assets/paper-Serif-1.otf",
+      "/assets/zeff-data-0.11.0-0123456789abcdef.bin",
+      "/assets/zeff-help-0.11.0-0123456789abcdef.txt",
       "/assets/zeff-readers-0.11.0-0123456789abcdef.wasm",
       "/assets/zemp_paper_bg-1.wasm",
     ],
   );
-  for (const kept of [
-    "zeff-help-0.11.0-0123456789abcdef.txt",
-    "zeff-data-0.11.0-0123456789abcdef.bin",
-  ]) {
-    assert.equal(engine.files.find((file) => file.path === `/assets/${kept}`).start, true, kept);
+  // A text or a binary file of another name is the app's own, and is kept with the release.
+  const other = releaseOf(
+    files({ "/assets/notes-1.txt": "notes", "/assets/table-1.bin": "table" }),
+    "1.2.3",
+  ).release;
+  for (const kept of ["/assets/notes-1.txt", "/assets/table-1.bin"]) {
+    assert.equal(other.files.find((file) => file.path === kept).start, true, kept);
   }
 });
 

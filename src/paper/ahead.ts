@@ -15,6 +15,14 @@ export interface Line {
   type?: string;
 }
 
+/**
+ * Whether the browser says that its user is saving data, or that the connection is metered:
+ * nothing is fetched ahead then, and a file is fetched when it is first wanted.
+ */
+export function sparing(line: Line | undefined): boolean {
+  return line?.saveData === true || line?.type === "cellular";
+}
+
 /** Whether to fetch ahead now, later, or not in this window. */
 export type Ahead = "fetch" | "wait" | "never";
 
@@ -24,7 +32,7 @@ export type Ahead = "fetch" | "wait" | "never";
  * (its first visit fetches the engine first, then the app's own files); then, yes.
  */
 export function aheadOf(started: boolean, kept: Kept, line: Line | undefined): Ahead {
-  if (line?.saveData === true || line?.type === "cellular") return "never";
+  if (sparing(line)) return "never";
   if (!started || kept === "keeping") return "wait";
   return "fetch";
 }

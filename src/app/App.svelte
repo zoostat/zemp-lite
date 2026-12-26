@@ -2,8 +2,9 @@
   // One window, one project (Zemp Specification, section 4). With no project open the window
   // shows the welcome screen; the project it has open is named in its address, after `#/p/`,
   // so that a reload comes back to the same project and a second tab can hold another.
-  import { browserEngine } from "../engine/browser";
-  import { aheadOf, answeredByKeeper, lineOf, whenIdle } from "../paper/ahead";
+  import { browserEngine, engineFiles, keepEngineFiles } from "../engine/browser";
+  import { HELD } from "../engine/files";
+  import { aheadOf, answeredByKeeper, lineOf, sparing, whenIdle } from "../paper/ahead";
   import { Papers } from "../paper/lazy";
   import { MemoryFolder, OpfsFolder } from "../project/folder";
   import { keepingOf, type Keeping } from "../project/keeping";
@@ -94,6 +95,44 @@
   // is then still fetching the engine, which the keeping would fetch beside it.
   $effect(() => {
     if (started) keepApp();
+  });
+
+  // The engine's help pages and its sample datasets come after the start (release 0.5, step
+  // 4; open decision #384, point 2): once the app has started and the page is at rest they
+  // are fetched quietly, held to the build's digests, and given to the window's two engines
+  // (an engine whose worker starts later is given what the window holds). Nothing is fetched
+  // ahead where the browser is saving data: a page of Help or a script that wants one has it
+  // fetched then. Where they did not come (no network), they are asked for again when the
+  // browser says the network is back.
+  let files: "not-yet" | "coming" | "here" = "not-yet";
+  async function filesAhead(): Promise<void> {
+    if (files !== "not-yet") return;
+    files = "coming";
+    try {
+      await engineFiles.ahead();
+      files = "here";
+    } catch {
+      files = "not-yet";
+      return;
+    }
+    for (const one of [engine, language]) {
+      for (const which of HELD) void one.bring(which).catch(() => undefined);
+    }
+    void keepEngineFiles();
+  }
+  $effect(() => {
+    if (!started || sparing(lineOf(navigator))) return;
+    void whenIdle().then(filesAhead);
+    const again = () => void filesAhead();
+    window.addEventListener("online", again);
+    return () => window.removeEventListener("online", again);
+  });
+  // A file fetched before the browser's keeper answered this page is asked for once more
+  // through it, so that it is kept for work with no network; nothing travels twice.
+  $effect(() => {
+    const kept = offline.kept;
+    if (kept !== "kept") return;
+    void answeredByKeeper(kept).then(keepEngineFiles);
   });
 
   // And once the browser has done keeping it, the Paper module's files are fetched ahead, when

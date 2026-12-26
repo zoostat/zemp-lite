@@ -44,7 +44,34 @@ export interface WorkerLike {
  * name the engine asks for it by, as its bytes, which are passed on to the worker. The
  * browser's fetches it from the build and holds it to the build's digest (`browser.ts`).
  */
-export type EngineFiles = (name: string) => Promise<Uint8Array>;
+export interface EngineFiles {
+  /** The file, fetched; whoever asks while it comes waits for the same fetching. */
+  fetch(name: string): Promise<Uint8Array>;
+  /**
+   * The file where this window has it already (it was fetched here earlier): bytes of the
+   * asker's own. `null` where it has not come, and for a file the window does not hold on to.
+   */
+  held(name: string): Uint8Array | null;
+  /** The size one of the three travels at, in bytes, where the build says it. */
+  travels?(which: EngineFile): number | null;
+}
+
+/** The three, in the order they are asked about. */
+const ENGINE_FILES = ["help", "data", "readers"] as const;
+
+/**
+ * The files of the engine's build a script's text says it wants (release 0.5, step 4): the
+ * sample datasets where it calls `dataset`, the help pages where it calls `help`. Read from
+ * the text alone, so that a run is made once and not stopped, fetched for and made again:
+ * a name in a comment asks for a file that was coming anyway, and a script that reaches one
+ * by a module of the project is caught when the engine stops for it.
+ */
+export function wantedBy(text: string): EngineFile[] {
+  const wanted: EngineFile[] = [];
+  if (/(^|[^\w.])dataset\s*\(/.test(text)) wanted.push("data");
+  if (/(^|[^\w.])help\s*\(/.test(text)) wanted.push("help");
+  return wanted;
+}
 
 /** The engine could not do what it was asked: the worker's own words, or how the worker failed. */
 export class EngineError extends Error {
@@ -74,11 +101,25 @@ export class Engine {
   readonly #spawn: () => WorkerLike;
   readonly #files: EngineFiles | null;
   /**
-   * The readers' file of the engine's build, while the worker's engine is without it: its
-   * name, and the fetching of it once a file or a run has wanted it (`true` when the engine
-   * took it). `null` where the engine waits for none.
+   * The files of the engine's build the worker's engine is still without (release 0.5, step
+   * 4): each by its name, with the fetching of it once something has wanted it (`true` when
+   * the engine took it). A file the engine has is not here.
    */
-  #readers: { name: string; coming: Promise<boolean> | null } | null = null;
+  #later = new Map<EngineFile, { name: string; coming: Promise<boolean> | null }>();
+  /** The engine has taken a file of its build: its pages, its datasets or its readers are there. */
+  onfile: (which: EngineFile) => void = () => {};
+  /**
+   * Files of the engine's build are being fetched (`coming`), have come (`came`), or did not
+   * come (`failed`, with why): for a run, which waits for them and goes on, or ends as it
+   * stopped; or for a file put into the project that the readers read (`for: "file"`), which
+   * waits for nothing.
+   */
+  onfetching: (
+    files: EngineFile[],
+    state: "coming" | "came" | "failed",
+    why?: unknown,
+    whom?: "run" | "file",
+  ) => void = () => {};
   #worker: WorkerLike | null = null;
   #ready: Promise<string> | null = null;
   #version: string | null = null;
@@ -105,9 +146,13 @@ export class Engine {
 
   /**
    * `spawn` starts a worker; the browser's is in `browser.ts`. `files` has the three files of
-   * the engine's build: with it, a start gives the worker its help pages and its sample
-   * datasets before it is ready, and the readers are fetched when a file or a run first wants
-   * them. Without it the engine is used as its worker has it.
+   * the engine's build. A start fetches none of them (release 0.5, step 4; open decision
+   * #384, point 2): the engine is ready as it travels, with its messages, one lines, usages
+   * and names. Its help pages and its sample datasets are given when they have come
+   * (`bring`: the window asks once it is at rest, a page of Help when it is opened, a run
+   * when it stops for a dataset), and its readers when a file or a run first wants them. A
+   * worker started in a window that holds the first two already is given them before it is
+   * ready. Without `files` the engine is used as its worker has it.
    */
   constructor(spawn: () => WorkerLike, files?: EngineFiles) {
     this.#spawn = spawn;
@@ -148,7 +193,7 @@ export class Engine {
     // A new worker holds no filter, and no frames.
     this.#filter = null;
     this.#framesOf = null;
-    this.#readers = null;
+    this.#later = new Map();
     const awake = new Promise<string>((resolve, reject) => {
       worker.onerror = (event) => {
         const error = new EngineError(
@@ -167,13 +212,13 @@ export class Engine {
         this.#hear(said);
       };
     });
-    // The engine is ready once it has the files of its build that a start gives it.
+    // The engine is ready once it is known which files of its build it is without, and has
+    // those of them this window already holds.
     const ready = awake.then(async (version) => {
-      await this.#supply(worker);
+      await this.#learn(worker);
       return version;
     });
-    // A file that did not come, or that the engine refused: the worker is ended, so that the
-    // next start begins afresh and asks for the file again.
+    // A file the engine refused: the worker is ended, so that the next start begins afresh.
     ready.catch((error: unknown) => {
       if (this.#worker === worker)
         this.#end(error instanceof Error ? error : new Error(String(error)));
@@ -183,19 +228,19 @@ export class Engine {
   }
 
   /**
-   * Give a worker that has just started the files of the engine's build it is without and a
-   * start gives it: its help pages and its sample datasets, fetched together and given one
-   * after the other. The readers' file is left for when it is first wanted, and its name kept.
+   * Ask a worker that has just started which files of the engine's build it is without, and
+   * give it those this window holds already: its help pages and its sample datasets, where
+   * they were fetched here earlier. Nothing is fetched.
    */
-  async #supply(worker: WorkerLike): Promise<void> {
+  async #learn(worker: WorkerLike): Promise<void> {
     const files = this.#files;
     if (files === null) return;
     const asked = expect(await this.#ask({ type: "engineFiles" }), "engineFiles");
-    this.#readers = asked.readers.waiting ? { name: asked.readers.name, coming: null } : null;
-    const wanted = (["help", "data"] as const).filter((which) => asked[which].waiting);
-    const fetched = await Promise.all(wanted.map((which) => files(asked[which].name)));
-    for (const [at, which] of wanted.entries()) {
-      await this.#give(worker, which, fetched[at] as Uint8Array);
+    for (const which of ENGINE_FILES) {
+      if (!asked[which].waiting) continue;
+      const held = which === "readers" ? null : files.held(asked[which].name);
+      if (held === null) this.#later.set(which, { name: asked[which].name, coming: null });
+      else await this.#give(worker, which, held);
     }
   }
 
@@ -205,29 +250,52 @@ export class Engine {
     expect(await this.#ask({ type: "supply", which, bytes }, [bytes.buffer]), "supplied");
   }
 
+  /** The size a file of the engine's build travels at, in bytes, where the build says it. */
+  travels(which: EngineFile): number | null {
+    return this.#files?.travels?.(which) ?? null;
+  }
+
   /**
-   * Fetch the readers' file and give it to the worker, once: whoever wants it while it comes
-   * waits for the same fetching. `true` when the engine has taken it, `false` where there is
-   * none to fetch (the engine has its readers, or this engine was given no way to its files).
-   * A fetching that failed is begun again by the next file or run that wants the readers.
+   * Whether the worker's engine is still without a file of its build. `false` before the
+   * worker has started, and where this engine was given no way to its files.
    */
-  #fetchReaders(): Promise<boolean> {
-    const readers = this.#readers;
+  without(which: EngineFile): boolean {
+    return this.#later.has(which);
+  }
+
+  /**
+   * Have the engine given a file of its build it is without: fetched and given to the
+   * worker, once, and whoever wants it while it comes waits for the same fetching. `true`
+   * when the engine has it (it took it now, or had it already); `false` where there is no
+   * way to it (no worker is started, or this engine was given no way to its files). Rejects
+   * where the file did not come or the engine refused it: the next asking begins again.
+   */
+  async bring(which: EngineFile): Promise<boolean> {
     const files = this.#files;
     const worker = this.#worker;
-    if (readers === null || files === null || worker === null) return Promise.resolve(false);
-    if (readers.coming === null) {
+    if (files === null || worker === null || this.#ready === null) return false;
+    // What the engine is without is known once its worker is ready.
+    try {
+      await this.#ready;
+    } catch {
+      return false;
+    }
+    if (this.#worker !== worker) return false;
+    const one = this.#later.get(which);
+    if (one === undefined) return true;
+    if (one.coming === null) {
       const coming = (async () => {
-        await this.#give(worker, "readers", await files(readers.name));
-        if (this.#readers === readers) this.#readers = null;
+        await this.#give(worker, which, await files.fetch(one.name));
+        if (this.#later.get(which) === one) this.#later.delete(which);
+        this.onfile(which);
         return true;
       })();
-      readers.coming = coming;
+      one.coming = coming;
       coming.catch(() => {
-        if (readers.coming === coming) readers.coming = null;
+        if (one.coming === coming) one.coming = null;
       });
     }
-    return readers.coming;
+    return one.coming;
   }
 
   /** Open a project called `name` in the worker; the one that was open there is gone. */
@@ -252,8 +320,19 @@ export class Engine {
     const filed = expect(await this.#ask({ type: "file", path, bytes }, [bytes.buffer]), "filed");
     // A file the readers' file reads (Parquet, a workbook), while the engine is without its
     // readers: they are fetched now, so that they are there when a script asks for the file.
-    // A fetching that fails says nothing here: the run that wants the readers asks again.
-    if (filed.readers === true) void this.#fetchReaders().catch(() => undefined);
+    // The run that wants the readers asks again where the fetching failed.
+    if (filed.readers === true && this.without("readers")) {
+      // Said once: by the file that begins the fetching, not by those put in while they come.
+      const begins = this.#later.get("readers")?.coming === null;
+      const tell = (state: "coming" | "came" | "failed", why?: unknown) => {
+        if (begins) this.onfetching(["readers"], state, why, "file");
+      };
+      tell("coming");
+      this.bring("readers").then(
+        (came) => tell(came ? "came" : "failed"),
+        (error: unknown) => tell("failed", error),
+      );
+    }
   }
 
   /**
@@ -326,7 +405,26 @@ export class Engine {
         over();
         reject(error);
       };
-      const ask = (again: boolean): void => {
+      // The files of the engine's build this run has had fetched: each once at most.
+      const brought = new Set<EngineFile>();
+      // Have files fetched and given to the engine for this run, which waits and says so.
+      // Whether all came; one that did not is not asked for again by this run.
+      const fetched = (wanted: EngineFile[]): Promise<boolean> => {
+        for (const which of wanted) brought.add(which);
+        this.onfetching(wanted, "coming");
+        return Promise.all(wanted.map((which) => this.bring(which))).then(
+          (given) => {
+            const came = !given.includes(false);
+            this.onfetching(wanted, came ? "came" : "failed");
+            return came;
+          },
+          (error: unknown) => {
+            this.onfetching(wanted, "failed", error);
+            return false;
+          },
+        );
+      };
+      const ask = (): void => {
         this.#ask(asked).then((reply) => {
           let done: Extract<Reply, { type: "done" }>;
           try {
@@ -347,41 +445,43 @@ export class Engine {
               stopped: false,
             });
           };
-          if (done.readers !== true || again) {
+          const wanted = ENGINE_FILES.filter(
+            (which) => done[which] === true && !brought.has(which) && this.without(which),
+          );
+          if (wanted.length === 0) {
             finish();
             return;
           }
-          // The run stopped for want of the readers' file, which the engine is without: the
-          // file is fetched and the run made again from its first statement, once, and heard
-          // again from its first event. Where the file does not come, the run ends as it
-          // stopped, with the engine's own words: to run the script again.
-          this.#fetchReaders().then(
-            (given) => {
-              if (!mine()) return;
-              if (!given) {
-                finish();
-                return;
-              }
-              running.stdout = "";
-              running.stderr = "";
-              this.#runs += 1;
-              ask(true);
-            },
-            () => {
-              if (mine()) finish();
-            },
-          );
+          // The run stopped for want of a file of the engine's build, which the engine is
+          // without (its readers, its sample datasets), or printed a help page short, and
+          // nothing in its text had said so beforehand: the file is fetched and the run made
+          // again from its first statement, once for each file, and heard again from its
+          // first event. Where the file does not come, the run ends as it stopped, with the
+          // engine's own words: to run the script again.
+          void fetched(wanted).then((came) => {
+            if (!mine()) return;
+            if (!came) {
+              finish();
+              return;
+            }
+            running.stdout = "";
+            running.stderr = "";
+            this.#runs += 1;
+            ask();
+          });
         }, failed);
       };
-      // Readers that are on their way (a file that wants them was put in) are waited for,
-      // so that the run is made once; whether they came is the run's own to find.
-      const coming = this.#readers?.coming ?? null;
-      if (coming === null) ask(false);
+      // What the run is known to want before it is made, so that it is made once: the sample
+      // datasets where its text names one, the help pages where it prints one, and readers
+      // that are on their way (a file that wants them was put in). Whether they came is the
+      // run's own to find. A run that names neither goes at once.
+      const first = wantedBy(text).filter((which) => this.without(which));
+      if ((this.#later.get("readers")?.coming ?? null) !== null) first.push("readers");
+      if (first.length === 0) ask();
       else {
-        const go = () => {
-          if (mine()) ask(false);
-        };
-        coming.then(go, go);
+        void fetched(first).then(() => {
+          if (mine()) ask();
+        });
       }
     });
   }
@@ -413,24 +513,49 @@ export class Engine {
     const going = { listener: listener ?? null, flag };
     this.#example = going;
     try {
-      const done = expect(
-        await this.#ask({
-          type: "example",
-          text,
-          width,
-          limit,
-          cancel: flag === null ? null : (flag.buffer as SharedArrayBuffer),
-        }),
-        "exampleDone",
-      );
-      return {
-        exitCode: done.exit_code,
-        stdout: done.stdout,
-        stderr: done.stderr,
-        statements: done.statements,
-        plots: done.plots,
-        stopped: done.stopped,
-      };
+      // As a run is: what its text names is fetched before it is run, and an example that
+      // stopped for want of a file of the engine's build all the same is run again once the
+      // file has come, once for each file.
+      const brought = new Set<EngineFile>();
+      const first = wantedBy(text).filter((which) => this.without(which));
+      if (first.length > 0) {
+        for (const which of first) brought.add(which);
+        await Promise.all(first.map((which) => this.bring(which))).catch(() => undefined);
+      }
+      for (;;) {
+        const done = expect(
+          await this.#ask({
+            type: "example",
+            text,
+            width,
+            limit,
+            cancel: flag === null ? null : (flag.buffer as SharedArrayBuffer),
+          }),
+          "exampleDone",
+        );
+        const wanted = ENGINE_FILES.filter(
+          (which) =>
+            done.stopped === null &&
+            done[which] === true &&
+            !brought.has(which) &&
+            this.without(which),
+        );
+        if (wanted.length > 0) {
+          for (const which of wanted) brought.add(which);
+          const given = await Promise.all(wanted.map((which) => this.bring(which))).catch(() => [
+            false,
+          ]);
+          if (!given.includes(false) && this.#example === going) continue;
+        }
+        return {
+          exitCode: done.exit_code,
+          stdout: done.stdout,
+          stderr: done.stderr,
+          statements: done.statements,
+          plots: done.plots,
+          stopped: done.stopped,
+        };
+      }
     } finally {
       if (this.#example === going) this.#example = null;
     }
@@ -779,7 +904,7 @@ export class Engine {
     this.#worker?.terminate();
     this.#worker = null;
     this.#framesOf = null;
-    this.#readers = null;
+    this.#later = new Map();
     this.#ready = null;
     this.#project = null;
     this.#flag = null;

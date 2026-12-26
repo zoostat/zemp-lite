@@ -276,11 +276,19 @@ test.describe("in a browser saving data", () => {
       await field(page).pressSequentially(word);
       await expect(list(page)).toBeVisible();
     }
+    // Typing asked nothing of any server: what is found is found in the page.
+    expect(asked).toEqual([]);
     await page.keyboard.press("ArrowDown");
     await page.keyboard.press("Enter");
     // The first found is one of the two functions `summary` names: its own page.
     await expect(title(page)).toHaveText("of a frame");
-    expect(asked).toEqual([]);
+    // Opening it asks for nothing but the engine's own two files of this address, which a
+    // browser saving data fetches when they are first wanted (release 0.5, step 4): the help
+    // pages for the rest of a function's page, the sample datasets for the page's examples,
+    // each once at most.
+    const ofTheEngine = /\/assets\/zeff-(help|data)-0\.11\.0-[0-9a-f]{16}\.(txt|bin)$/;
+    expect(asked.filter((url) => !ofTheEngine.test(url))).toEqual([]);
+    expect(new Set(asked).size).toBe(asked.length);
   });
 });
 

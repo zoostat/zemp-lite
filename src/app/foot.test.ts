@@ -138,6 +138,21 @@ describe("the run's sentence, in each of the four states", () => {
     });
   });
 
+  it("running, and waiting for a file of the engine's build: what is fetched and why, in the statement's place", () => {
+    const fetching = "fetching the sample datasets, which this script uses (0.3 MB, once)";
+    const run = begin("scripts/main.zeff", TEXT, 0, "23:40");
+    hear(run, { type: "ranges", statements: RANGES }, 0);
+    hear(run, { type: "started", statement: 1, of: 4, line: 2 }, 1);
+    expect(footRun(at({ run, running: true, fetching }))).toEqual({
+      state: "running",
+      head: "Running",
+      rest: fetching,
+    });
+    // Nothing is said of a fetching once nothing runs, nor while there is none.
+    expect(footRun(at({ fetching })).state).toBe("in sync");
+    expect(footRun(at({ run, running: true, fetching: "" })).rest).toBe("statement 1 of 4");
+  });
+
   it("stopped at an error: the line it stopped at", () => {
     const run = saying({ 5: "error[Z0001]: no variable `wagez` in the frame (line 5)\n" }, 5);
     expect(footRun(at({ run }))).toEqual({
@@ -191,6 +206,15 @@ describe("whether there is something for Run to run (release 0.4.1, step 2; open
     expect(footRun(footedOf(workspace)).state).toBe("in sync");
     expect(footRun(footedOf({ ...workspace, edited: true })).state).toBe("edited");
     expect(footRun(footedOf({ ...workspace, lastRun: null })).state).toBe("not run");
+    // A run that waits for a file before its first statement, over the results of the run
+    // before: the bar says the wait, not the earlier run.
+    const fetching = "fetching the sample datasets, which this script uses (0.3 MB, once)";
+    expect(footRun(footedOf({ ...workspace, running: true, fetching }))).toEqual({
+      state: "running",
+      head: "Running",
+      rest: fetching,
+    });
+    expect(footRun(footedOf({ ...workspace, running: true })).state).toBe("in sync");
   });
 });
 

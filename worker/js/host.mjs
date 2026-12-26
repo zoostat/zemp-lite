@@ -93,8 +93,11 @@
 //                                       statement with what it printed, said and made, and
 //                                       the frames its bindings hold: [{ name, rows, variables }];
 //                                       with `readers: true` where it stopped for want of
-//                                       the readers' file (Z0723), which the engine is still
-//                                       without
+//                                       the readers' file (Z0723), `data: true` where for
+//                                       want of the sample datasets (Z0721), and `help:
+//                                       true` where it printed a help page without the rest
+//                                       of it, each while the engine is still without that
+//                                       file: the interface fetches it and runs again
 //   { type: "statements", statements }  the answer to `statements`: [{ line, end, kind }]
 //   { type: "checked", exit_code, said, found, summary, findings }   the answer to `check`
 //   { type: "language", messages }      the answer to `language`: the bodies of the server's
@@ -134,7 +137,8 @@
 //                                       example's: "ranges", "started", "finished", "pass",
 //                                       "output"
 //   { type: "exampleDone", exit_code, stdout, stderr, statements, plots, stopped }   its
-//                                       outcome, as `done` has it; `stopped` is "slow" where
+//                                       outcome, as `done` has it, with `readers`, `data`
+//                                       and `help` as there; `stopped` is "slow" where
 //                                       it ran beyond its limit, "asked" where the interface
 //                                       stopped it, and null where it ran to its end
 //   { type: "plot", line, ran, held, theme, dark, themed, svg, message, of_size }   the
@@ -164,8 +168,23 @@ export function serve(engine, port, deviceBytes) {
   let going = null;
   // The way to the readers' file, once the engine has been given it.
   const readers = readersOf(engine);
-  // Whether the engine is still without its readers' file.
-  const withoutReaders = () => JSON.parse(engine.readers_file()).waiting === true;
+  // Whether the engine is still without a file of its build. (The help file's `waiting` is
+  // how many pages the engine is without; the others' is yes or no.)
+  const without = (which) => {
+    const { waiting } = JSON.parse(engine[`${which}_file`]());
+    return waiting === true || waiting > 0;
+  };
+  // What a run wanted of a file the engine is still without (release 0.5, step 4): it stopped
+  // for the readers (Z0723) or for the sample datasets (Z0721), or it printed a help page
+  // short, under the heading the engine ends such a page with. The interface fetches the
+  // file and makes the run again.
+  const wanting = (done) => {
+    const wants = {};
+    if (/^error\[Z0723\]/m.test(done.stderr) && without("readers")) wants.readers = true;
+    if (/^error\[Z0721\]/m.test(done.stderr) && without("data")) wants.data = true;
+    if (/^THE REST OF THIS PAGE$/m.test(done.stdout) && without("help")) wants.help = true;
+    return wants;
+  };
   // What the engine calls while it runs.
   globalThis.zeffHost = {
     readers: (question, file) => readers.ask(question, file),
@@ -281,6 +300,7 @@ export function serve(engine, port, deviceBytes) {
           statements: done.statements,
           plots: done.plots,
           stopped: going.stopped,
+          ...wanting(done),
         });
       } finally {
         going = null;
@@ -367,10 +387,7 @@ export function serve(engine, port, deviceBytes) {
           const done = JSON.parse(
             project.run(said.script, said.text, deviceBytes ?? 0, width, only, said.aside === true),
           );
-          // A run that stopped for want of the readers' file: the interface fetches it and
-          // makes the run again.
-          if (/^error\[Z0723\]/m.test(done.stderr) && withoutReaders()) done.readers = true;
-          answer(done);
+          answer({ ...done, ...wanting(done) });
         }
         break;
       }

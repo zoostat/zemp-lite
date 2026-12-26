@@ -519,6 +519,10 @@ export type Reply =
       written: string[];
       /** The run stopped for want of the readers' file (Z0723), which the engine is without. */
       readers?: boolean;
+      /** It stopped for want of the sample datasets (Z0721), which the engine is without. */
+      data?: boolean;
+      /** It printed a help page without the rest of it, the engine being without its help file. */
+      help?: boolean;
     }
   | {
       type: "exampleDone";
@@ -528,6 +532,10 @@ export type Reply =
       statements: StatementInfo[];
       plots: PlotInfo[];
       stopped: "slow" | "asked" | null;
+      /** As `done` has them: what the example wanted of a file the engine is without. */
+      readers?: boolean;
+      data?: boolean;
+      help?: boolean;
     }
   | { type: "statements"; statements: Ranged[]; sections: Sectioned[] }
   | {

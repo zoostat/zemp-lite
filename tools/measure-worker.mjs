@@ -8,10 +8,12 @@
 // page loads first, and its help pages, its sample datasets and its readers, each a file of
 // its own. The three are measured as the host sends them (the packed file the worker's build
 // put beside each). The readers' file is held to the limit the Zeff repository holds it to,
-// 2.5 MB, half the engine's; and what a first visit fetches before **Start** (the engine, and
-// at release 0.5, step 3, the help pages and the sample datasets with it) is held to the 5 MB
-// of R4. The cold start is the start a window makes: the engine loaded, given those two
-// files, a project opened and a one-line script run.
+// 2.5 MB, half the engine's. From release 0.5, step 4, a first visit fetches the engine alone
+// before **Start**, and the help pages and the sample datasets quietly after it; the three
+// together, which is what a visit fetches without being asked, are held to the 5 MB of R4 as
+// the engine alone is. The cold start is the start a window makes: the engine loaded, a
+// project opened and a one-line script run. The two files are given after it, and the time
+// that takes is told beside it.
 //
 // Usage: node tools/measure-worker.mjs            measure, print, and fail over a limit
 //        node tools/measure-worker.mjs --once     (used by the tool itself) one cold start
@@ -28,18 +30,16 @@ const LIMIT_BYTES = 5_000_000;
 const LIMIT_READERS_BYTES = 2_500_000;
 const LIMIT_MS = 1000;
 const RUNS = 5;
-/** The files of the engine's build that a window is given before it is ready. */
-const AT_START = ["help", "data"];
+/** The files of the engine's build that a window fetches quietly after its start. */
+const AFTER_START = ["help", "data"];
 
 if (process.argv.includes("--once")) {
-  // One cold start, in a process of its own: the engine loaded and given the files a start
-  // gives it, then a project opened and a one-line script run, which is the first thing a
-  // window does.
+  // One cold start, in a process of its own: the engine loaded, then a project opened and a
+  // one-line script run, which is the first thing a window does; and then the two files that
+  // come after the start, given as the window gives them.
   const before = performance.now();
   const engine = bareEngine();
   const loaded = performance.now();
-  give(engine, AT_START);
-  const given = performance.now();
   const project = new engine.Project("measure");
   const done = JSON.parse(project.run("scripts/main.zeff", "print(1 + 1)\n", 0));
   const ran = performance.now();
@@ -47,11 +47,13 @@ if (process.argv.includes("--once")) {
     console.error("the one-line script did not print 2");
     process.exit(1);
   }
+  give(engine, AFTER_START);
+  const given = performance.now();
   console.log(
     JSON.stringify({
       load_ms: loaded - before,
-      files_ms: given - loaded,
-      first_call_ms: ran - given,
+      first_call_ms: ran - loaded,
+      files_ms: given - ran,
     }),
   );
   process.exit(0);
@@ -96,15 +98,16 @@ for (let run = 0; run < RUNS; run++) {
   }
   runs.push(JSON.parse(once.stdout));
 }
-const cold = median(runs.map((run) => run.load_ms + run.files_ms + run.first_call_ms));
+const cold = median(runs.map((run) => run.load_ms + run.first_call_ms));
 
 // The three files of the engine's build, as the worker's build says them: each with its
 // size, and its size as the host sends it.
 const said = engineFiles();
 const three = ["help", "data", "readers"].map((which) => ({ which, ...said[which] }));
-const atStart =
-  total("brotli") +
-  three.filter((one) => AT_START.includes(one.which)).reduce((sum, one) => sum + one.travels, 0);
+const afterStart = three
+  .filter((one) => AFTER_START.includes(one.which))
+  .reduce((sum, one) => sum + one.travels, 0);
+const unasked = total("brotli") + afterStart;
 
 const problems = [];
 if (total("brotli") > LIMIT_BYTES) {
@@ -112,9 +115,9 @@ if (total("brotli") > LIMIT_BYTES) {
     `the compressed worker is ${total("brotli")} bytes, over the limit of ${LIMIT_BYTES}`,
   );
 }
-if (atStart > LIMIT_BYTES) {
+if (unasked > LIMIT_BYTES) {
   problems.push(
-    `what a first visit fetches before Start is ${atStart} bytes, over the limit of ${LIMIT_BYTES}`,
+    `what a first visit fetches without being asked is ${unasked} bytes, over the limit of ${LIMIT_BYTES}`,
   );
 }
 if (said.readers.travels > LIMIT_READERS_BYTES) {
@@ -143,20 +146,20 @@ const table = [
   "| --- | --- | ---: | ---: | --- |",
   ...three.map(
     (one) =>
-      `| ${one.name} | ${{ help: "the help pages", data: "the sample datasets", readers: "the large readers" }[one.which]} | ${kilobytes(one.bytes)} | **${kilobytes(one.travels)}** | ${AT_START.includes(one.which) ? "before Start" : "when a file or a run first wants it"} |`,
+      `| ${one.name} | ${{ help: "the help pages", data: "the sample datasets", readers: "the large readers" }[one.which]} | ${kilobytes(one.bytes)} | **${kilobytes(one.travels)}** | ${AFTER_START.includes(one.which) ? "after the start, when the page is at rest" : "when a file or a run first wants it"} |`,
   ),
   "",
-  `What a first visit fetches before Start, the engine and the files given at its start: **${kilobytes(atStart)}** (${((100 * atStart) / LIMIT_BYTES).toFixed(0)} per cent of the limit).`,
+  `What a first visit fetches before Start is the engine alone: **${kilobytes(total("brotli"))}**. After the start it fetches the help pages and the sample datasets, ${kilobytes(afterStart)}: **${kilobytes(unasked)}** without being asked (${((100 * unasked) / LIMIT_BYTES).toFixed(0)} per cent of the limit).`,
   "",
   `Cold start under Node ${process.version}: **${cold.toFixed(1)} ms** (the median of ${RUNS} fresh processes: load ${median(
     runs.map((run) => run.load_ms),
-  ).toFixed(1)} ms, the files of a start given ${median(runs.map((run) => run.files_ms)).toFixed(
-    1,
-  )} ms, a project opened and a one-line script run ${median(
+  ).toFixed(1)} ms, a project opened and a one-line script run ${median(
     runs.map((run) => run.first_call_ms),
-  ).toFixed(1)} ms).`,
+  ).toFixed(1)} ms). The two files of after the start are then given in ${median(
+    runs.map((run) => run.files_ms),
+  ).toFixed(1)} ms.`,
   "",
-  `Limits: ${kilobytes(LIMIT_BYTES)} compressed for the engine and for what is fetched before Start, ${kilobytes(LIMIT_READERS_BYTES)} for the readers' file, and ${LIMIT_MS} ms (risk R4). ` +
+  `Limits: ${kilobytes(LIMIT_BYTES)} compressed for the engine and for what is fetched without being asked, ${kilobytes(LIMIT_READERS_BYTES)} for the readers' file, and ${LIMIT_MS} ms (risk R4). ` +
     (problems.length ? `**Exceeded:** ${problems.join("; ")}.` : "All hold."),
   "",
 ].join("\n");

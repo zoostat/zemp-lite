@@ -1,10 +1,10 @@
 // The three files of the engine's build (release 0.5, step 3; open decision #384, point 2).
 // From Zeff 0.11.0 the engine a browser is sent is without its full help pages, its sample
 // datasets and its large readers (Parquet, a workbook, Arrow packed with zstd): three files of
-// the same build. At this step the first two are fetched and given to the engine before it is
-// ready, and the readers when a file or a run first wants them: a run that stops for them is
-// made again once they are there, and its reader sees one run. A Stata file is read and
-// written by the engine itself, and asks for nothing.
+// the same build. The first two come after the start (step 4; `engine-files-later.spec.ts`),
+// and the readers when a file or a run first wants them: a run that stops for a file of the
+// three is made again once it is there, and its reader sees one run. A Stata file is read
+// and written by the engine itself, and asks for nothing.
 //
 // The files added and compared here are those the released command line of 0.11.0 wrote for
 // `tests/scripts/readers/scripts/main.zeff`, kept beside it with what it printed.
@@ -87,23 +87,26 @@ async function ran(page: Page, press: Press, text: string): Promise<void> {
   await wholeScript(page);
 }
 
-test("the help pages and the sample datasets are with the engine when it is ready, and the readers are not asked for", async ({
+test("a first run that uses a sample dataset and prints a help page is one run with both whole, and the readers are not asked for", async ({
   page,
   press,
 }) => {
   const asked = await opened(page, press);
-  expect(asked(HELP)).toBeGreaterThan(0);
-  expect(asked(DATA)).toBeGreaterThan(0);
-  expect(asked(READERS)).toBe(0);
-  // A sample dataset is there for the first run, and a help page is whole.
+  // The two files come after the start (step 4): where they are not here yet the run has them
+  // fetched and is made again, and its reader sees one run, each print once.
   await ran(page, press, "print(dataset(wages).n_rows())\nhelp(reg)\n");
   const all = await printed(page);
   expect(all.startsWith("18412\nreg: Linear regression by least squares, with fixed effects")).toBe(
     true,
   );
+  expect(all.match(/^18412$/gm)).toHaveLength(1);
   for (const section of ["\nUSAGE\n", "\nDESCRIPTION\n", "\nEXAMPLES\n"]) {
     expect(all, section).toContain(section);
   }
+  expect(all).not.toContain("THE REST OF THIS PAGE");
+  await expect(page.getByText("has not arrived yet")).toHaveCount(0);
+  expect(asked(HELP)).toBeGreaterThan(0);
+  expect(asked(DATA)).toBeGreaterThan(0);
   // Nothing of that wanted the readers.
   expect(asked(READERS)).toBe(0);
 });

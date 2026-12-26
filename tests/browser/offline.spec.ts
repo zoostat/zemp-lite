@@ -67,6 +67,13 @@ const study = (file: { path: string }): boolean => /^\/assets\/study-[^/]+\.zip$
 const readers = (file: { path: string }): boolean =>
   /^\/assets\/zeff-readers-[^/]+\.wasm$/.test(file.path);
 /**
+ * The engine's help pages and its sample datasets (release 0.5, step 4; #384, point 2): two
+ * files. Not of the start: fetched once the app has started and the page is at rest, and
+ * kept as they pass.
+ */
+const afterStart = (file: { path: string }): boolean =>
+  /^\/assets\/zeff-(help|data)-[^/]+\.(txt|bin)$/.test(file.path);
+/**
  * What the app fetches of itself, at the start and ahead: neither a word list, nor a study,
  * nor the engine's readers.
  */
@@ -181,6 +188,26 @@ function keptFiles(
   }, `zemp-lite-kept-${id}`);
 }
 
+/**
+ * Wait until the engine's help pages and its sample datasets are kept, which come a moment
+ * after the start (release 0.5, step 4): until then a script that uses a sample dataset does
+ * not run with the network cut, and says so.
+ */
+async function engineFilesKept(page: Page, served: Served): Promise<void> {
+  const release = served.release!;
+  const two = release.files.filter(afterStart).map((file) => file.path);
+  expect(two.length).toBe(2);
+  await expect
+    .poll(
+      async () => {
+        const kept = new Set(Object.keys(await keptFiles(page, release.id)));
+        return two.filter((path) => !kept.has(path));
+      },
+      { timeout: 30_000 },
+    )
+    .toEqual([]);
+}
+
 /** A first visit: the Start screen, the engine fetched, and on to the projects. */
 async function start(page: Page, press: Press, address: string): Promise<void> {
   await page.goto(address);
@@ -259,8 +286,9 @@ test("a first visit: the release is kept whole, each file with the digest the bu
   // of Spelling's word lists (step 23) are neither: each is kept when Spelling first wants it.
   // Nor are the seven studies of the example projects (release 0.4.1, step 18b): none is
   // asked of the host before its reader asks for it. Nor the readers of the engine's build
-  // (release 0.5, step 3), one file, fetched when a file or a run first wants it; the
-  // engine's help pages and its sample datasets are of the start, given to it there.
+  // (release 0.5, step 3), one file, fetched when a file or a run first wants it. The
+  // engine's help pages and its sample datasets are not of the start either (step 4): they
+  // are fetched once the app has started and is at rest, and kept as they pass, with Paper's.
   expect(Object.keys(kept.kept)).toEqual([release.id]);
   const starting = release.files.filter((file) => file.start);
   const lists = release.files.filter(wordList);
@@ -269,12 +297,10 @@ test("a first visit: the release is kept whole, each file with the digest the bu
   expect(lists.map((file) => file.start)).toEqual([false, false, false, false]);
   expect(studies.map((file) => file.start)).toEqual(Array.from({ length: 7 }, () => false));
   expect(wanted.map((file) => file.start)).toEqual([false]);
-  expect(
-    starting.filter((file) => /^\/assets\/zeff-(help|data)-[^/]+\.(txt|bin)$/.test(file.path))
-      .length,
-  ).toBe(2);
+  const after = release.files.filter(afterStart);
+  expect(after.map((file) => file.start)).toEqual([false, false]);
   expect(starting.length).toBe(
-    release.files.length - 11 - lists.length - studies.length - wanted.length,
+    release.files.length - 11 - after.length - lists.length - studies.length - wanted.length,
   );
   for (const file of starting) expect(kept.kept[release.id], file.path).toContain(file.path);
   const unasked = release.files.filter(ofItself);
@@ -481,7 +507,8 @@ test("the update from 0.3.2's files: a browser that holds a release from before 
     expect(now032[file.path]?.sha256, file.path).toBe(file.sha256);
   }
   expect(at.times(font)).toBeGreaterThan(asked);
-  // And with the network cut it opens and runs.
+  // And with the network cut it opens and runs, the sample datasets its script uses kept.
+  await engineFilesKept(page, served);
   at.cut();
   await context.setOffline(true);
   await page.goto(at.address);
@@ -566,11 +593,13 @@ test("a paper's files are kept as they are first fetched, each by its digest, an
   };
   // The first paper: Typst, its fonts and the pictures of the notation are asked of the host,
   // through the keeper. Not the word lists of Spelling (step 23), which a paper does not ask
-  // for until it is to be spelt.
+  // for until it is to be spelt. With them, fetched of itself after the start, the engine's
+  // help pages and its sample datasets (release 0.5, step 4).
   const later = release.files.filter((file) => !file.start && ofItself(file));
   const lists = release.files.filter(wordList);
   const studies = release.files.filter(study);
-  expect(later.length).toBe(11);
+  expect(later.filter(afterStart).length).toBe(2);
+  expect(later.length).toBe(13);
   expect(lists.length).toBe(4);
   expect(studies.length).toBe(7);
   await paper("first");
@@ -792,8 +821,13 @@ test("with the network cut and the readers never fetched, a run that wants them 
   await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
   // The run stops where it wants the readers, and they cannot be had: it ends as the engine
-  // ended it, with the engine's sentence and its advice, and nothing is written.
-  await runParquet(page, press, "ended with exit code 1");
+  // ended it, with the engine's sentence and its advice, and nothing is written. The bar
+  // says why they did not come (release 0.5, step 4).
+  await runParquet(
+    page,
+    press,
+    "The readers of Parquet, Excel and OpenDocument files could not be fetched, because nothing answered. Check the network, then try again",
+  );
   expect(await printed(page)).toBe("");
   const said = await saidOnPage(page, press);
   expect(said).toContain("error[Z0723]: the writer of Parquet files has not arrived yet");
@@ -851,6 +885,7 @@ test("the host's own counting line, set in a page as it is sent, does not stop t
     return settingsSay(page, press);
   };
   await expect(await said()).toHaveAttribute("data-kept", "kept");
+  await engineFilesKept(page, served);
   // The network cut: the app opens from what is kept, isolated, and the page still holds the
   // host's line, whose script simply does not arrive.
   at.cut();

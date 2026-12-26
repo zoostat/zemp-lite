@@ -695,7 +695,9 @@ test("with the network cut the address opens from what the browser keeps: the ap
   test.slow();
   // A first visit, with the network: the app starts, and the browser keeps the release
   // (release 0.4, step 18; open decision #247, K2). The keeper answers for the site with the
-  // release the page is of, and nothing more of it is arriving.
+  // release the page is of, and nothing more of it is arriving. The engine's help pages and
+  // its sample datasets come a moment after the start and are kept as they pass (release
+  // 0.5, step 4): the script and the pages below want both, so they are waited for too.
   const from = Date.now();
   await page.goto("/");
   await page.getByRole("button", { name: "Start", exact: true }).click({ timeout: 60_000 });
@@ -707,13 +709,22 @@ test("with the network cut the address opens from what the browser keeps: the ap
         document.querySelector('meta[name="zemp-release"]')?.getAttribute("content") ?? "";
       const arriving = (registration?.installing ?? registration?.waiting ?? null) !== null;
       const kept = (await caches.keys()).includes(`zemp-lite-kept-${mine}`);
+      // (A store is opened only where the browser holds it: opened under a name it does not
+      // hold, the browser would make one.)
+      const two = !kept
+        ? 0
+        : (await (await caches.open(`zemp-lite-kept-${mine}`)).keys()).filter((request) =>
+            /^\/assets\/zeff-(help|data)-[^/]+\.(txt|bin)$/.test(new URL(request.url).pathname),
+          ).length;
       return `${registration?.active?.state ?? "no keeper"}, ${arriving ? "arriving" : "at rest"}, ${
         navigator.serviceWorker.controller === null ? "not answered by it" : "answered by it"
-      }, ${kept && mine !== "" ? "this release kept" : "this release not kept"}`;
+      }, ${kept && mine !== "" ? "this release kept" : "this release not kept"}, ${two} of the engine's two files kept`;
     });
   await expect
     .poll(standing, { timeout: 90_000 })
-    .toBe("activated, at rest, answered by it, this release kept");
+    .toBe(
+      "activated, at rest, answered by it, this release kept, 2 of the engine's two files kept",
+    );
   const kept = Date.now() - from;
   test.info().annotations.push({
     type: "kept",

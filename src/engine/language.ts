@@ -11,6 +11,7 @@ import type { Engine } from "./engine";
 import type {
   Checked,
   CodeFamily,
+  EngineFile,
   HelpIndex,
   LanguageIndex,
   LanguagePage,
@@ -174,6 +175,22 @@ export class Language {
   async check(path: string, text: string): Promise<Checked> {
     await this.start();
     return this.#session.check(path, text);
+  }
+
+  /** Whether the language worker's engine is still without a file of its build. */
+  without(which: EngineFile): boolean {
+    return this.#engine.without(which);
+  }
+
+  /** Have the language worker's engine given a file of its build (`Engine.bring`). */
+  async bring(which: EngineFile): Promise<boolean> {
+    await this.start();
+    return this.#engine.bring(which);
+  }
+
+  /** The language worker's engine has taken a file of its build. */
+  set onfile(heard: (which: EngineFile) => void) {
+    this.#engine.onfile = heard;
   }
 
   /** The help page of a function, from the language worker, which a run never holds up. */

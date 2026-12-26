@@ -42,11 +42,15 @@ export const KINDS = [
  * projects, one zip each (release 0.4.1, step 18b; open decision #433): none is fetched
  * before its reader asks for it, whatever its size. And the readers' file of the engine's
  * build (release 0.5, step 3; open decision #384, point 2), which is fetched when a file or a
- * run first wants it. The engine's help pages and its sample datasets (`.txt`, `.bin`) are
- * kept with the release, since the engine is given them at its start.
+ * run first wants it. And the engine's help pages and its sample datasets (release 0.5, step
+ * 4): the page fetches them once it has started and is at rest, or when a page of Help or a
+ * script first wants them, and never ahead where the browser is saving data; they are kept as
+ * they pass, as the others here are.
  */
 const LATER = [
   /^\/assets\/zeff-readers-[^/]+\.wasm$/,
+  /^\/assets\/zeff-help-[^/]+\.txt$/,
+  /^\/assets\/zeff-data-[^/]+\.bin$/,
   /^\/assets\/zemp_paper_bg-[^/]+\.wasm$/,
   /^\/assets\/paper-[^/]+\.(otf|ttf)$/,
   /^\/assets\/paper-words-[^/]+\.js$/,

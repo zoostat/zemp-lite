@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Engine, EngineError, type WorkerLike } from "./engine";
+import { Engine, EngineError, wantedBy, type EngineFiles, type WorkerLike } from "./engine";
 import type { RunEvent } from "./messages";
 
 /**
@@ -755,16 +755,28 @@ describe("rows of a frame", () => {
  */
 function files(fail: Record<string, Error> = {}): {
   asked: string[];
-  fetch: (name: string) => Promise<Uint8Array>;
+  /** The way to the files an engine is given. */
+  way: EngineFiles;
+  /** Have the window hold a file already, as one fetched in it earlier. */
+  hold: (name: string) => void;
+  /** Mend or break the fetching of a file from here on. */
+  fail: Record<string, Error>;
 } {
   const asked: string[] = [];
+  const holding = new Set<string>();
+  const bytesOf = (name: string) => new TextEncoder().encode(name);
   return {
     asked,
-    fetch: (name) => {
-      asked.push(name);
-      const failure = fail[name];
-      if (failure !== undefined) return Promise.reject(failure);
-      return Promise.resolve(new TextEncoder().encode(name));
+    fail,
+    hold: (name) => holding.add(name),
+    way: {
+      fetch: (name) => {
+        asked.push(name);
+        const failure = fail[name];
+        if (failure !== undefined) return Promise.reject(failure);
+        return Promise.resolve(bytesOf(name));
+      },
+      held: (name) => (holding.has(name) ? bytesOf(name) : null),
     },
   };
 }
@@ -781,7 +793,10 @@ const awaited = (help: boolean, data: boolean, readers: boolean) => ({
 const taken = (worker: Stand) =>
   worker.answer({ type: "supplied", which: worker.last["which"], name: "taken" });
 
-/** An engine with the files of its build to fetch, started: the worker has its first two. */
+/**
+ * An engine with the files of its build to fetch, started with a project open: its worker is
+ * without the three, as an engine is when it has just been sent.
+ */
 async function supplied(fail: Record<string, Error> = {}) {
   const build = files(fail);
   const workers: Stand[] = [];
@@ -789,16 +804,12 @@ async function supplied(fail: Record<string, Error> = {}) {
     const worker = new Stand();
     workers.push(worker);
     return worker;
-  }, build.fetch);
+  }, build.way);
   const start = made.start();
   const worker = workers[0]!;
   worker.say({ type: "ready", version: "0.11.0" });
   await settle();
   worker.answer(awaited(true, true, true));
-  await settle();
-  taken(worker);
-  await settle();
-  taken(worker);
   await start;
   const open = made.open("demo");
   await settle();
@@ -819,14 +830,17 @@ const done = (more: Record<string, unknown> = {}) => ({
 });
 
 describe("the three files of the engine's build", () => {
-  it("gives a worker its help pages and its sample datasets before it is ready", async () => {
+  it("is ready without its help pages and its sample datasets, and fetches nothing", async () => {
     const build = files();
     const workers: Stand[] = [];
     const made = new Engine(() => {
       const worker = new Stand();
       workers.push(worker);
       return worker;
-    }, build.fetch);
+    }, build.way);
+    // Before its worker has started it is without nothing that is known of, and brings nothing.
+    expect(made.without("help")).toBe(false);
+    expect(await made.bring("help")).toBe(false);
     let ready = false;
     const start = made.start().then((version) => {
       ready = true;
@@ -835,24 +849,18 @@ describe("the three files of the engine's build", () => {
     const worker = workers[0]!;
     worker.say({ type: "ready", version: "0.11.0" });
     await settle();
-    // The engine is asked which files it is without, and is not ready yet.
+    // The engine is asked which files it is without, and is not ready until it has said.
     expect(worker.last).toMatchObject({ type: "engineFiles" });
     expect(ready).toBe(false);
     worker.answer(awaited(true, true, true));
-    await settle();
-    // The two are fetched together, by the names the engine gave, and the readers are not.
-    expect(build.asked).toEqual(["zeff-help.txt", "zeff-data.bin"]);
-    // Each is given as its bytes, passed to the worker and not copied, one after the other.
-    expect(worker.last).toMatchObject({ type: "supply", which: "help" });
-    expect(new TextDecoder().decode(worker.last["bytes"] as Uint8Array)).toBe("zeff-help.txt");
-    expect(worker.transfers.at(-1)).toEqual([(worker.last["bytes"] as Uint8Array).buffer]);
-    taken(worker);
-    await settle();
-    expect(worker.last).toMatchObject({ type: "supply", which: "data" });
-    expect(ready).toBe(false);
-    taken(worker);
     expect(await start).toBe("0.11.0");
-    expect(build.asked).toHaveLength(2);
+    expect(build.asked).toEqual([]);
+    expect(worker.sent.map((one) => one["type"])).toEqual(["engineFiles"]);
+    expect((["help", "data", "readers"] as const).map((which) => made.without(which))).toEqual([
+      true,
+      true,
+      true,
+    ]);
   });
 
   it("fetches nothing for an engine that waits for nothing", async () => {
@@ -862,7 +870,7 @@ describe("the three files of the engine's build", () => {
       const worker = new Stand();
       workers.push(worker);
       return worker;
-    }, build.fetch);
+    }, build.way);
     const start = made.start();
     workers[0]!.say({ type: "ready", version: "0.11.0" });
     await settle();
@@ -870,42 +878,138 @@ describe("the three files of the engine's build", () => {
     await start;
     expect(build.asked).toEqual([]);
     expect(workers[0]!.sent.map((one) => one["type"])).toEqual(["engineFiles"]);
+    expect(made.without("help")).toBe(false);
+    // What the engine has is brought without a word to the worker.
+    expect(await made.bring("help")).toBe(true);
+    expect(workers[0]!.sent).toHaveLength(1);
   });
 
-  it("ends the worker where a file does not come, and starts afresh when asked again", async () => {
-    const lost = new Error("zeff-data.bin: nothing answered");
-    const build = files({ "zeff-data.bin": lost });
-    const workers: Stand[] = [];
-    const made = new Engine(() => {
-      const worker = new Stand();
-      workers.push(worker);
-      return worker;
-    }, build.fetch);
-    const start = made.start();
-    workers[0]!.say({ type: "ready", version: "0.11.0" });
+  it("brings a file once: asked for before, while it comes and after it came", async () => {
+    const { engine: made, worker, build } = await supplied();
+    const came: string[] = [];
+    made.onfile = (which) => came.push(which);
+    // Before: a page asked for is the engine's as it stands, and nothing is fetched for it.
+    const before = made.help("reg");
     await settle();
-    workers[0]!.answer(awaited(true, true, true));
-    // The failure is the fetching's own, so that the screen can say why in plain words.
-    await expect(start).rejects.toBe(lost);
-    expect(workers[0]!.ended).toBe(true);
-    expect(workers[0]!.sent.map((one) => one["type"])).toEqual(["engineFiles"]);
-    // **Try again**: a new worker, asked afresh.
-    const again = made.start();
-    expect(workers).toHaveLength(2);
-    workers[1]!.say({ type: "ready", version: "0.11.0" });
+    expect(worker.last).toMatchObject({ type: "help", name: "reg" });
+    worker.answer({ type: "help", page: "reg: short\n", message: "" });
+    expect((await before).page).toBe("reg: short\n");
+    expect(build.asked).toEqual([]);
+    // While it comes: two askings wait for the one fetching, and the file is given once.
+    const first = made.bring("help");
+    const second = made.bring("help");
     await settle();
-    workers[1]!.answer(awaited(false, false, true));
-    expect(await again).toBe("0.11.0");
+    expect(build.asked).toEqual(["zeff-help.txt"]);
+    expect(worker.last).toMatchObject({ type: "supply", which: "help" });
+    expect(new TextDecoder().decode(worker.last["bytes"] as Uint8Array)).toBe("zeff-help.txt");
+    // Its bytes are passed to the worker, not copied.
+    expect(worker.transfers.at(-1)).toEqual([(worker.last["bytes"] as Uint8Array).buffer]);
+    expect(made.without("help")).toBe(true);
+    expect(came).toEqual([]);
+    taken(worker);
+    expect(await first).toBe(true);
+    expect(await second).toBe(true);
+    expect(came).toEqual(["help"]);
+    expect(made.without("help")).toBe(false);
+    // After: nothing more is fetched or given.
+    const sent = worker.sent.length;
+    expect(await made.bring("help")).toBe(true);
+    expect(build.asked).toEqual(["zeff-help.txt"]);
+    expect(worker.sent).toHaveLength(sent);
+    expect(came).toEqual(["help"]);
+    // The datasets are another file, fetched for themselves.
+    const data = made.bring("data");
+    await settle();
+    expect(build.asked).toEqual(["zeff-help.txt", "zeff-data.bin"]);
+    taken(worker);
+    expect(await data).toBe(true);
+    expect(came).toEqual(["help", "data"]);
   });
 
-  it("ends the worker where the engine refuses a file, in the engine's words", async () => {
+  it("waits for a worker that is starting before it brings a file", async () => {
     const build = files();
     const workers: Stand[] = [];
     const made = new Engine(() => {
       const worker = new Stand();
       workers.push(worker);
       return worker;
-    }, build.fetch);
+    }, build.way);
+    const start = made.start();
+    const brought = made.bring("data");
+    await settle();
+    expect(build.asked).toEqual([]);
+    workers[0]!.say({ type: "ready", version: "0.11.0" });
+    await settle();
+    workers[0]!.answer(awaited(true, true, true));
+    await start;
+    await settle();
+    expect(build.asked).toEqual(["zeff-data.bin"]);
+    expect(workers[0]!.last).toMatchObject({ type: "supply", which: "data" });
+    taken(workers[0]!);
+    expect(await brought).toBe(true);
+  });
+
+  it("leaves the worker as it is where a file does not come, and fetches again when asked again", async () => {
+    const lost = new Error("zeff-help.txt: nothing answered");
+    const { engine: made, worker, build } = await supplied({ "zeff-help.txt": lost });
+    // The failure is the fetching's own, so that the page can say why in plain words.
+    await expect(made.bring("help")).rejects.toBe(lost);
+    expect(worker.ended).toBe(false);
+    expect(made.without("help")).toBe(true);
+    expect(worker.sent.filter((one) => one["type"] === "supply")).toHaveLength(0);
+    // The network is back: the next asking fetches again.
+    delete build.fail["zeff-help.txt"];
+    const again = made.bring("help");
+    await settle();
+    expect(build.asked).toEqual(["zeff-help.txt", "zeff-help.txt"]);
+    taken(worker);
+    expect(await again).toBe(true);
+  });
+
+  it("gives a worker what the window holds already before it is ready, fetching nothing", async () => {
+    const build = files();
+    build.hold("zeff-help.txt");
+    build.hold("zeff-data.bin");
+    // The readers are never taken from what a window holds.
+    build.hold("zeff-readers.wasm");
+    const workers: Stand[] = [];
+    const made = new Engine(() => {
+      const worker = new Stand();
+      workers.push(worker);
+      return worker;
+    }, build.way);
+    let ready = false;
+    const start = made.start().then(() => (ready = true));
+    const worker = workers[0]!;
+    worker.say({ type: "ready", version: "0.11.0" });
+    await settle();
+    worker.answer(awaited(true, true, true));
+    await settle();
+    expect(worker.last).toMatchObject({ type: "supply", which: "help" });
+    taken(worker);
+    await settle();
+    expect(worker.last).toMatchObject({ type: "supply", which: "data" });
+    expect(ready).toBe(false);
+    taken(worker);
+    await start;
+    expect(build.asked).toEqual([]);
+    expect(worker.sent.map((one) => one["type"])).toEqual(["engineFiles", "supply", "supply"]);
+    expect((["help", "data", "readers"] as const).map((which) => made.without(which))).toEqual([
+      false,
+      false,
+      true,
+    ]);
+  });
+
+  it("ends the worker where the engine refuses a file the window holds, in the engine's words", async () => {
+    const build = files();
+    build.hold("zeff-help.txt");
+    const workers: Stand[] = [];
+    const made = new Engine(() => {
+      const worker = new Stand();
+      workers.push(worker);
+      return worker;
+    }, build.way);
     const start = made.start();
     workers[0]!.say({ type: "ready", version: "0.11.0" });
     await settle();
@@ -916,14 +1020,176 @@ describe("the three files of the engine's build", () => {
     expect(workers[0]!.ended).toBe(true);
   });
 
+  it("reads from a script's text which files it wants", () => {
+    expect(wantedBy("print(1 + 1)\n")).toEqual([]);
+    expect(wantedBy("let d = dataset(wages)\n")).toEqual(["data"]);
+    expect(wantedBy("print(dataset (wages).n_rows())\nhelp(reg)\n")).toEqual(["data", "help"]);
+    expect(wantedBy("help(reg)")).toEqual(["help"]);
+    // Another name that ends so, and a method of that name, ask for nothing.
+    expect(wantedBy("my_dataset(1)\nmyhelp(2)\nd.help(3)\nd.dataset(4)\n")).toEqual([]);
+    expect(wantedBy("let dataset = 1\nlet help = 2\n")).toEqual([]);
+  });
+
+  it("fetches what a script's text names before the run, which is made once", async () => {
+    const { engine: made, worker, build } = await supplied();
+    const told: [string[], string][] = [];
+    made.onfetching = (wanted, state) => told.push([wanted, state]);
+    const ran = made.run("scripts/main.zeff", "print(dataset(wages).n_rows())\nhelp(reg)\n");
+    await settle();
+    // Both are fetched, and the run is not asked of the worker until the engine has them.
+    expect(build.asked).toEqual(["zeff-data.bin", "zeff-help.txt"]);
+    expect(told).toEqual([[["data", "help"], "coming"]]);
+    expect(made.running).toBe(true);
+    // The two are given side by side: each is answered by its own number.
+    const supplies = worker.sent.filter((one) => one["type"] === "supply");
+    expect(supplies.map((one) => one["which"])).toEqual(["data", "help"]);
+    for (const one of supplies) {
+      worker.say({ type: "supplied", which: one["which"], name: "taken", id: one["id"] });
+    }
+    await settle();
+    expect(told).toEqual([
+      [["data", "help"], "coming"],
+      [["data", "help"], "came"],
+    ]);
+    expect(worker.last).toMatchObject({ type: "run" });
+    worker.answer(done());
+    expect((await ran).exitCode).toBe(0);
+    expect(worker.sent.filter((one) => one["type"] === "run")).toHaveLength(1);
+    // The next such run finds them there, and waits for nothing.
+    const next = made.run("scripts/main.zeff", "print(dataset(wages).n_rows())\n");
+    await settle();
+    expect(worker.last).toMatchObject({ type: "run" });
+    worker.answer(done());
+    await next;
+    expect(build.asked).toHaveLength(2);
+    expect(told).toHaveLength(2);
+  });
+
+  it("makes a run again, once, when it stopped for want of a file its text did not name", async () => {
+    const { engine: made, worker, build } = await supplied();
+    const told: [string[], string][] = [];
+    made.onfetching = (wanted, state) => told.push([wanted, state]);
+    const heard: RunEvent[] = [];
+    // A function of the project's own that uses a sample dataset.
+    const text = "use functions::wages\nmine()\n";
+    const ran = made.run("scripts/main.zeff", text, (event) => heard.push(event));
+    await settle();
+    const first = worker.last;
+    // The run is asked for at once: it does not wait for a file it may not want.
+    expect(first).toMatchObject({ type: "run" });
+    expect(build.asked).toEqual([]);
+    worker.say({ type: "ranges", statements: [{ line: 1, end: 1, kind: "statement" }] });
+    worker.say({ type: "output", stdout: "", stderr: "error[Z0721]: not yet\n" });
+    worker.answer(
+      done({ exit_code: 1, stdout: "", stderr: "error[Z0721]: not yet\n", data: true }),
+    );
+    await settle();
+    expect(build.asked).toEqual(["zeff-data.bin"]);
+    expect(worker.last).toMatchObject({ type: "supply", which: "data" });
+    expect(made.running).toBe(true);
+    expect(told).toEqual([[["data"], "coming"]]);
+    taken(worker);
+    await settle();
+    expect(told).toEqual([
+      [["data"], "coming"],
+      [["data"], "came"],
+    ]);
+    expect(worker.last).toMatchObject({ type: "run", script: first["script"], text });
+    worker.say({ type: "ranges", statements: [{ line: 1, end: 1, kind: "statement" }] });
+    worker.say({ type: "output", stdout: "one\n", stderr: "" });
+    // The same run then prints a help page short: the help file is fetched, and it is made
+    // a third time; a file it has had fetched once is not fetched for it again.
+    worker.answer(done({ help: true, data: true }));
+    await settle();
+    expect(build.asked).toEqual(["zeff-data.bin", "zeff-help.txt"]);
+    taken(worker);
+    await settle();
+    expect(worker.last).toMatchObject({ type: "run" });
+    worker.answer(done({ help: true }));
+    const outcome = await ran;
+    expect(outcome.exitCode).toBe(0);
+    expect(outcome.stdout).toBe("one\n");
+    expect(heard.map((event) => event.type)).toEqual(["ranges", "output", "ranges", "output"]);
+    expect(worker.sent.filter((one) => one["type"] === "run")).toHaveLength(3);
+    expect(made.running).toBe(false);
+  });
+
+  it("makes the run all the same where the datasets do not come, lets it end as the engine stops it, and says why", async () => {
+    const lost = new Error("zeff-data.bin: nothing answered");
+    const { engine: made, worker, build } = await supplied({ "zeff-data.bin": lost });
+    const told: [string[], string, unknown][] = [];
+    made.onfetching = (wanted, state, why) => told.push([wanted, state, why]);
+    const ran = made.run("scripts/main.zeff", "dataset(wages)\n");
+    await settle();
+    expect(worker.last).toMatchObject({ type: "run" });
+    worker.answer(done({ exit_code: 1, stderr: "error[Z0721]: not yet\n", data: true }));
+    const outcome = await ran;
+    expect(outcome.exitCode).toBe(1);
+    expect(outcome.stderr).toBe("error[Z0721]: not yet\n");
+    // Fetched for once in the run, which is made once.
+    expect(worker.sent.filter((one) => one["type"] === "run")).toHaveLength(1);
+    expect(build.asked).toEqual(["zeff-data.bin"]);
+    expect(told).toEqual([
+      [["data"], "coming", undefined],
+      [["data"], "failed", lost],
+    ]);
+    // The next run asks again.
+    delete build.fail["zeff-data.bin"];
+    const next = made.run("scripts/main.zeff", "dataset(wages)\n");
+    await settle();
+    expect(build.asked).toEqual(["zeff-data.bin", "zeff-data.bin"]);
+    taken(worker);
+    await settle();
+    worker.answer(done());
+    expect((await next).exitCode).toBe(0);
+  });
+
+  it("fetches what an example of Help names before it is run, and runs it again once where it stopped for a file all the same", async () => {
+    const { engine: made, worker, build } = await supplied();
+    const named = made.example("print(dataset(wages).n_rows())\n");
+    await settle();
+    expect(build.asked).toEqual(["zeff-data.bin"]);
+    expect(worker.last).toMatchObject({ type: "supply", which: "data" });
+    taken(worker);
+    await settle();
+    expect(worker.last).toMatchObject({ type: "example" });
+    const ended = {
+      type: "exampleDone",
+      exit_code: 0,
+      stdout: "18412\n",
+      stderr: "",
+      statements: [],
+      plots: [],
+      stopped: null,
+    };
+    worker.answer(ended);
+    expect((await named).stdout).toBe("18412\n");
+    expect(worker.sent.filter((one) => one["type"] === "example")).toHaveLength(1);
+    // One that prints a page short, which its text did not say: fetched for, and run again.
+    const short = made.example("show()\n");
+    await settle();
+    expect(worker.last).toMatchObject({ type: "example" });
+    worker.answer({ ...ended, help: true });
+    await settle();
+    expect(build.asked).toEqual(["zeff-data.bin", "zeff-help.txt"]);
+    taken(worker);
+    await settle();
+    expect(worker.last).toMatchObject({ type: "example" });
+    worker.answer(ended);
+    await short;
+    expect(worker.sent.filter((one) => one["type"] === "example")).toHaveLength(3);
+  });
+
   it("fetches the readers when a file put into the project wants them, once", async () => {
     const { engine: made, worker, build } = await supplied();
+    const told: unknown[][] = [];
+    made.onfetching = (...said) => told.push(said);
     const put = made.put("data/firms.parquet", new Uint8Array([1]));
     await settle();
     worker.answer({ type: "filed", path: "data/firms.parquet", readers: true });
     await put;
     await settle();
-    expect(build.asked).toEqual(["zeff-help.txt", "zeff-data.bin", "zeff-readers.wasm"]);
+    expect(build.asked).toEqual(["zeff-readers.wasm"]);
     expect(worker.last).toMatchObject({ type: "supply", which: "readers" });
     const supply = worker.last;
     // A second such file while the readers come asks for nothing more.
@@ -932,13 +1198,23 @@ describe("the three files of the engine's build", () => {
     worker.answer({ type: "filed", path: "data/more.parquet", readers: true });
     await more;
     await settle();
-    expect(build.asked).toHaveLength(3);
+    expect(build.asked).toHaveLength(1);
     // A run asked for meanwhile waits for the readers, so that it is made once.
     const ran = made.run("scripts/main.zeff", "print(1)\n");
     await settle();
     expect(worker.sent.filter((one) => one["type"] === "run")).toHaveLength(0);
+    // The run says that it waits for them; the file that began the fetching has said so
+    // once, for itself, and the second file said nothing.
+    expect(told).toEqual([
+      [["readers"], "coming", undefined, "file"],
+      [["readers"], "coming"],
+    ]);
     worker.say({ type: "supplied", which: "readers", name: "taken", id: supply["id"] });
     await settle();
+    expect(told.slice(2)).toEqual([
+      [["readers"], "came", undefined, "file"],
+      [["readers"], "came"],
+    ]);
     expect(worker.last).toMatchObject({ type: "run" });
     worker.answer(done());
     expect((await ran).exitCode).toBe(0);
@@ -947,7 +1223,7 @@ describe("the three files of the engine's build", () => {
     await settle();
     worker.answer({ type: "filed", path: "data/pay.csv" });
     await plain;
-    expect(build.asked).toHaveLength(3);
+    expect(build.asked).toHaveLength(1);
   });
 
   it("makes a run again, once, when it stopped for want of the readers", async () => {
@@ -989,7 +1265,7 @@ describe("the three files of the engine's build", () => {
     await settle();
     worker.answer(done({ exit_code: 1, readers: true }));
     expect((await next).exitCode).toBe(1);
-    expect(worker.sent.filter((one) => one["type"] === "supply")).toHaveLength(3);
+    expect(worker.sent.filter((one) => one["type"] === "supply")).toHaveLength(1);
   });
 
   it("ends the run as it stopped where the readers do not come, and asks again at the next", async () => {
@@ -1026,10 +1302,13 @@ describe("the three files of the engine's build", () => {
         workers.push(worker);
         return worker;
       },
-      (name) =>
-        name === "zeff-readers.wasm"
-          ? new Promise<Uint8Array>((resolve) => (arrive = resolve))
-          : Promise.resolve(new Uint8Array([1])),
+      {
+        fetch: (name) =>
+          name === "zeff-readers.wasm"
+            ? new Promise<Uint8Array>((resolve) => (arrive = resolve))
+            : Promise.resolve(new Uint8Array([1])),
+        held: () => null,
+      },
     );
     const start = made.start();
     const worker = workers[0]!;

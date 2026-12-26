@@ -41,6 +41,11 @@ export interface Footed {
   refusal: Run | null;
   /** What the last Check said, while the script is as it was checked. */
   checked: string | null;
+  /**
+   * What the run waits for, in one line (release 0.5, step 4): the files of the engine's
+   * build being fetched for it, and why. `""`, or left out, where it waits for none.
+   */
+  fetching?: string;
 }
 
 /** The run's part of the bar. */
@@ -88,6 +93,9 @@ export function footRun(input: Footed): FootRun {
   const { run } = input;
   if (input.running) {
     if (input.checking) return { state: "checking", head: "Checking", rest: "" };
+    if (input.fetching !== undefined && input.fetching !== "") {
+      return { state: "running", head: "Running", rest: input.fetching };
+    }
     const of = run?.of ?? null;
     const at = run?.statements.length ?? 0;
     return {
@@ -147,6 +155,7 @@ export interface Standings {
   refusedErrors: number;
   refusedRun: Run | null;
   checkedSummary: string | null;
+  fetching?: string;
 }
 
 /** What the bar is made from, as a workspace has it now. */
@@ -157,11 +166,13 @@ export function footedOf(workspace: Standings): Footed {
       workspace.running &&
       (workspace.status === "checking" ||
         workspace.status === "running" ||
-        workspace.lastRun?.state === "running"),
+        workspace.lastRun?.state === "running" ||
+        (workspace.fetching ?? "") !== ""),
     checking: workspace.status === "checking",
     edited: workspace.edited,
     refusal: workspace.refusedErrors > 0 ? workspace.refusedRun : null,
     checked: workspace.checkedSummary,
+    fetching: workspace.fetching ?? "",
   };
 }
 

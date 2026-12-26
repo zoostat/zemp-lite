@@ -161,6 +161,18 @@ export const test = base.extend<Each, Shared>({
           }
         });
       }
+      // A slow line for the engine's help pages and its sample datasets, which come after the
+      // start (release 0.5, step 4), where a run of the tests asks for one: `ZEMP_SLOW_FILES`,
+      // in milliseconds. It is how a test that reads a help page before the page is whole is
+      // found on a fast machine: run so, such a test fails every time, not once in many runs
+      // on a slower one. No run of the routine sets it.
+      const slow = Number(process.env["ZEMP_SLOW_FILES"] ?? 0);
+      if (slow > 0) {
+        await context.route(/\/assets\/zeff-(help|data)-[^/]+\.(txt|bin)$/, async (route) => {
+          await new Promise((done) => setTimeout(done, slow));
+          await route.continue();
+        });
+      }
       // A browser saving data, as a person may set theirs.
       if (saveData) {
         await context.addInitScript(() => {

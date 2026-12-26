@@ -100,3 +100,18 @@ Opened on the owner's word, planned (`docs/releases/0.4.1.md`, 22 steps, 27 with
 **For the owner to know.** The plan said a Stata file waits for the readers: it does not, the engine reads Stata itself. Three tests were found that had kept passing while proving nothing, and are mended (point 18 of the decisions). The pictures of Using Zemp Lite show the old headings until step 42 makes them again.
 
 **Next.** Step 4 `[engine]`, the help pages and the sample datasets after the start — model 1 · high. It must ask for the index of Help again once the help file has come, and give the files to both of a window's engines.
+
+
+## 27 December 2026: release 0.5, step 4, the help pages and the sample datasets after the start
+
+**Done.** On the owner's "continue to 4,5,6,7 steps". GitHub's check of the records commit `d7c78ae` (documents alone) was still at its browser tests when this step was committed; its result is read with this step's own. The engine is ready as it travels: before **Start** a first visit fetches the engine alone, and its help pages and sample datasets are fetched once the app has started and the page is at rest, checked against the build's digests, given to both engines of the window and kept for work with no network as they pass. In a browser saving data neither is fetched until a page or a script wants it. A function's page opened before the pages have come waits up to two seconds, then shows the engine's short page under the line "The rest of this page is on its way: it opens here when it has come."; with no network it says why and offers **Try again**. A script that names a sample dataset or a help page has the file fetched before it runs, and the foot says so in one line ("fetching the sample datasets, which this script uses (0.3 MB, once)"); the readers of step 3 now say the same. The decisions are in `docs/decisions.md` (15 points).
+
+**Green.** The routine: 1,717 unit tests and 1,884 browser tests, 1,875 passed and 9 skipped by design; the 12 samples and the 7 studies identical. Before **Start** 3,408.9 kB (4,037.2 at step 3); without being asked 4,037.2 kB of the 5,000 allowed; a cold start under Node 56.5 ms. The address checks on the built app: 18 pass and the two size checks of WebKit fail on a local copy, as always; the first start there took 364 ms and 384 ms.
+
+**Found by slowing the two files in the tests, and mended before the commit.** A script that used a dataset was run twice inside the engine, and a reader who had gone on to another page was brought back when the file came. The switch that slows the files stays in the tests for later steps.
+
+**For the owner to know.** Settings says "Kept in this browser" when the files of the start are kept; the two files follow a moment later, as Paper's do. A network cut in that moment leaves a script that uses a sample dataset saying plainly that the datasets could not be fetched. In a browser saving data they are kept only once a page or a script has wanted them.
+
+**For the owner to decide.** The two questions of step 3 stand: the raised dots of the app's own lines, and the place of **Space used** (step 6).
+
+**Next.** Step 5 `[engine]`, the clock of a reader's project — model 1 · high.

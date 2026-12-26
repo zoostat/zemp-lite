@@ -391,6 +391,18 @@
               >{raisedBy}
             </p>
           {/if}
+          {#if workspace.helpRest !== null}
+            <!-- A function's page without the rest of it (release 0.5, step 4): the help
+                 file comes a moment after the start, and the page opens whole when it has. -->
+            <p class="raised" role="note" aria-live="polite" data-testid="help-rest">
+              {#if workspace.helpRest.state === "coming"}
+                The rest of this page is on its way: it opens here when it has come.
+              {:else}
+                {workspace.helpRest.words}.
+                <button data-kind="tool" onclick={() => workspace.bringHelp()}>Try again</button>
+              {/if}
+            </p>
+          {/if}
           {#if list !== null}
             <ListPage {list} onopen={(to) => void workspace.showHelpStop(to)} />
           {:else if own !== null}
