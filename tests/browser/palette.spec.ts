@@ -239,9 +239,9 @@ test("the last line says how the output stands to the script, and names the engi
   // 13); the bar has Run beside it.
   await expect(page.getByTestId("foot-count")).toHaveText("1 warning ›");
   await expect(page.getByTestId("foot-rerun")).toBeVisible();
-  await expect(
-    page.getByRole("contentinfo").getByText("Zeff 0.11.0 · in this browser", { exact: true }),
-  ).toBeVisible();
+  await expect(page.getByRole("contentinfo").getByTestId("foot-engine")).toHaveText(
+    /^Zemp Lite \S+ alpha · engine Zeff 0\.11\.0 · in this browser$/,
+  );
 });
 
 test("every control of the window can be reached from the keyboard", async ({ page, press }) => {

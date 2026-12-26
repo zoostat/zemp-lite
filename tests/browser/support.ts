@@ -1003,6 +1003,40 @@ export const SCRATCH_OF_04: Record<string, string> = {
 };
 
 /**
+ * A file an earlier release gave its Scratch project, as the repository had it at the tag of
+ * the release that first gave it in that form (`tests/scratch-of-old/`).
+ */
+const givenBy = (release: string, path: string): string =>
+  readFileSync(new URL(`../scratch-of-old/${release}/${path}`, import.meta.url), "utf8");
+
+/**
+ * The Scratch project as Zemp Lite 0.4 left it in a browser that first met the app then, to
+ * the byte and with nothing of its reader's in it (release 0.5, step 6; open decision #456,
+ * point 3): its manifest on the engine of 0.4, its three scripts, and the sample paper with
+ * its settings, its references, its script and the two files the script writes.
+ */
+export const SCRATCH_AS_04_GAVE: Record<string, string> = {
+  "zeff.toml": manifestFor("Scratch", "0.10.0"),
+  "scripts/main.zeff": givenBy("0.2.1", "scripts/main.zeff"),
+  "scripts/instruments.zeff": givenBy("0.2.0", "scripts/instruments.zeff"),
+  "scripts/plots.zeff": givenBy("0.2.1", "scripts/plots.zeff"),
+  "scripts/paper.zeff": givenBy("0.3.2", "scripts/paper.zeff"),
+  "paper/paper.typ": givenBy("0.4.0", "paper/paper.typ"),
+  "paper/paper.yml": givenBy("0.4.0", "paper/paper.yml"),
+  "refs.bib": givenBy("0.4.0", "refs.bib"),
+  "output/returns.typ": scratchFile("output/returns.typ"),
+  "output/schooling.svg": scratchFile("output/schooling.svg"),
+};
+
+/** The same of Zemp Lite 0.2, which gave three scripts and no paper, on the engine of 0.2. */
+export const SCRATCH_AS_02_GAVE: Record<string, string> = {
+  "zeff.toml": manifestFor("Scratch", "0.8.0"),
+  "scripts/main.zeff": givenBy("0.2.0", "scripts/main.zeff"),
+  "scripts/instruments.zeff": givenBy("0.2.0", "scripts/instruments.zeff"),
+  "scripts/plots.zeff": givenBy("0.2.0", "scripts/plots.zeff"),
+};
+
+/**
  * Put the Scratch project of 0.4 into this browser as 0.4 left it, before the app is loaded:
  * its files (`files`, by path) in the private file system, under `projects/scratch`, with
  * its empty `data` folder, and the notes 0.4 kept of it in the browser. For a browser that

@@ -61,7 +61,10 @@ test("the welcome screen opens, names the release and says where projects are ke
   ).toBeVisible();
   // A first visit: no project yet.
   await expect(page.getByTestId("project-count")).toHaveText(/^None yet\./);
-  await expect(page.getByText("engine Zeff 0.11.0 · in this browser")).toBeVisible();
+  // The foot names Zemp Lite's version beside the engine's (open decision #456, point 1).
+  await expect(page.getByTestId("foot-engine")).toHaveText(
+    `Zemp Lite ${SHOWN} alpha · engine Zeff 0.11.0 · in this browser`,
+  );
   // The shipped fonts are the ones drawn: no outside server is asked for one.
   await page.evaluate(() => document.fonts.ready);
   expect(await page.evaluate(() => document.fonts.check('16px "Atkinson Hyperlegible Next"'))).toBe(

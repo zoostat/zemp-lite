@@ -128,3 +128,18 @@ Opened on the owner's word, planned (`docs/releases/0.4.1.md`, 22 steps, 27 with
 **For the owner to decide.** The two questions of step 3 stand.
 
 **Next.** Step 6 `[engine]`, keeping up to date (#456) — model 1 · high.
+
+
+## 27 December 2026: release 0.5, step 6, keeping up to date (#456)
+
+**Done.** The foot of every screen names Zemp Lite's version before the engine's ("Zemp Lite 0.5 alpha · engine Zeff 0.11.0 · in this browser"). Settings, under About, has **Load the newest version**: it asks the host, waits until the browser keeps the release, and loads the page again; with nothing newer it says "This is the newest version: Zemp Lite … alpha"; where the host does not answer it says so; where the kept copy cannot be brought up to date it removes the app's own copies and loads afresh, and a project, a setting and a note are the same to the byte before and after. A Scratch project of a release before 0.4.1 with nothing of its reader's in it is removed at the first start, with one line saying so once (on the Start screen, or on the projects screen where no Start screen was shown); one with anything of the reader's stays, and its row says "From an earlier version of Zemp Lite. It may be deleted." The decisions are points 1 to 17 of the step's section in `docs/decisions.md`; what the specification should say is in `0.5-built.md`.
+
+**Green.** The routine: 1,744 unit tests (27 new), 36 tests of the worker under Node, 58 native tests of the worker and 1,902 browser tests, 1,893 passed and 9 skipped by design; the 12 samples and the 7 studies identical. The address checks on the built app: 18 pass and the two size checks of WebKit fail on a local copy, as always.
+
+**GitHub.** The check of step 4 (`2f790ec`) failed there in one test of the keeper, in WebKit: a matter of the test's timing that step 4 made possible, mended with this step (point 17), together with a second test of the same kind seen here. Because that check failed, step 4 has not been deployed to the trial address, so its first-start figures there are still to be read. The check of step 5 (`6e29cb1`) was still running.
+
+**For the owner to know.** (1) Inside a project the foot has both versions wherever there is room; at 1,024 pixels, with the long sentence of a script edited since its run, it names the engine alone, and the top bar has Zemp Lite's version at every width. (2) "alpha" now stands twice on a screen, each time after the version (#425 says it follows the version; a test had read that as "once"). (3) "Untouched" is judged strictly: every file as some earlier release gave it, to the byte, with nothing added but what the sample's own runs wrote. A Scratch project exported untouched from 0.4 and opened again is removed like the other. (4) The link's words and the two Scratch lines are in the pictures shown with this step; any of them can be reworded.
+
+**For the owner to decide.** The two questions of step 3 stand: the raised dots of the app's own lines, and the place of **Space used**.
+
+**Next.** Step 7 `[engine]`, the seams for Zemp Desktop — model 1 · high.

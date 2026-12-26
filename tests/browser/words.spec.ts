@@ -190,18 +190,25 @@ test("the theme is the word Dark, a view that is on when the dark theme is; the 
   await press(front);
 });
 
-test("alpha is said once, after the version; the name is Zemp Lite in words, with no badge", async ({
+test("alpha is said after the version and nowhere else; the name is Zemp Lite in words, with no badge", async ({
   page,
 }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Your projects" })).toBeVisible();
   const version = page.getByTestId("version");
   await expect(version).toHaveText(/^\d+\.\d+(\.\d+)?(-dev)? alpha$/);
-  // Once: no strip under the bar says it again.
-  const said = await page.evaluate(
-    () => (document.body.innerText.match(/\balpha\b/gi) ?? []).length,
-  );
-  expect(said).toBe(1);
+  // It follows the version wherever the version is written (#425, point 4): beside the name in
+  // the top bar, and at the foot, which names the version from release 0.5 (#456, point 1). No
+  // strip under the bar says it, and nothing says it without the version before it.
+  const said = await page.evaluate(() => {
+    const words = document.body.innerText;
+    return {
+      all: (words.match(/\balpha\b/gi) ?? []).length,
+      afterTheVersion: (words.match(/\d+\.\d+(\.\d+)?(-dev)? alpha\b/g) ?? []).length,
+    };
+  });
+  expect(said).toEqual({ all: 2, afterTheVersion: 2 });
+  await expect(page.getByTestId("foot-engine")).toContainText(/^Zemp Lite \S+ alpha · /);
   // The name: two plain words in the bar's heading, in the heading's own face and colour.
   const name = page.getByRole("banner").locator("[data-name]");
   await expect(name).toHaveText("Zemp Lite");

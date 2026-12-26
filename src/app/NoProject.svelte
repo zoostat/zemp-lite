@@ -24,6 +24,7 @@
   import { drawnStatus } from "./foot";
   import HelpPlace from "./HelpPlace.svelte";
   import NetworkNote from "./NetworkNote.svelte";
+  import Versions from "./Versions.svelte";
   import { offline } from "./offline.svelte";
   import Palette from "./Palette.svelte";
   import { paneCommand } from "./panes";
@@ -240,10 +241,8 @@
     <span class="part net"><NetworkNote /></span>
   {/if}
   <a class="part counted" data-kind="link" href="/counted.html">What is counted</a>
-  <span class="part engine"
-    ><span>Zeff {workspace.engineVersion ?? "…"}</span><span class="where"
-      >&#32;· in this browser</span
-    ></span
+  <span class="part engine" data-testid="foot-engine"
+    ><Versions engine={workspace.engineVersion} /></span
   >
 </footer>
 {#if palette}
@@ -308,9 +307,6 @@
   .engine {
     color: var(--ink-2);
     padding-right: 10px;
-  }
-  .where {
-    white-space: pre;
   }
   @media (pointer: coarse) {
     .bottom {

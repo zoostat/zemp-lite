@@ -20,11 +20,25 @@ import {
   useExample,
   write,
   ownProject,
+  SCRATCH_AS_02_GAVE,
+  SCRATCH_AS_04_GAVE,
   SCRATCH_OF_04,
   asHeld,
   heldIn,
   holdScratch,
 } from "./support";
+import {
+  anotherBuild,
+  built,
+  Host,
+  keptIs,
+  NEWER,
+  now,
+  releaseFrom,
+  releasesKept,
+  SHOWN,
+  type Served,
+} from "./release-host";
 import type { Locator, Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { readZip } from "../../src/project/zip";
@@ -37,6 +51,10 @@ test.use({ keptProfile: true });
 test.describe.configure({ mode: "serial" });
 
 const READY = "engine Zeff 0.11.0 ready";
+/** What is said of an earlier release's Scratch project (release 0.5, step 6; #456, point 3). */
+const REMOVED =
+  "The Scratch project of an earlier version of Zemp Lite had nothing of yours in it, and has been removed.";
+const EARLIER = "From an earlier version of Zemp Lite. It may be deleted.";
 
 test("the projects screen says that projects are kept in this browser", async ({ page }) => {
   await page.goto("/");
@@ -115,6 +133,12 @@ test("a browser that holds the Scratch project of Zemp Lite 0.4 finds it an ordi
   );
   await expect(projectButton(page, "Scratch")).toHaveText(
     /^\s*Scratch\s*instruments\.zeff, main\.zeff, my second look\.zeff and 2 more\s*$/,
+  );
+  // Its row says in one line where it comes from (release 0.5, step 6; #456, point 3), and
+  // nothing on the screen says that a project was removed.
+  await expect(page.getByTestId("row-earlier")).toHaveText(EARLIER);
+  await expect(page.getByRole("region", { name: "Your projects" }).getByRole("status")).toHaveText(
+    "",
   );
   // Opened three days ago, as the browser's note of it says: a day of the month, not today.
   await expect(projectCells(page, "Scratch").nth(3)).toHaveText(/^\d{1,2} [A-Z][a-z]+( \d{4})?$/);
@@ -218,6 +242,315 @@ test("a browser that holds the Scratch project of Zemp Lite 0.4 finds it an ordi
   await press(page.getByRole("button", { name: "Create" }));
   await expect(page).toHaveURL(/#\/p\/scratch$/);
   await expect.poll(() => scriptText(page)).toBe("// Scratch\n");
+});
+
+test("a Scratch project of an earlier release with nothing of its reader's in it is removed at the first start, which says so once; one put there later stays", async ({
+  page,
+  press,
+}) => {
+  // Open decision #456, point 3. The browser as 0.4 left it, the project opened and run but
+  // nothing of its reader's in it: the interface's own notes, a table one of its scripts
+  // exports, a figure the interface drew. Beside it, a project of the reader's own.
+  const held: Record<string, string> = {
+    ...SCRATCH_AS_04_GAVE,
+    ".zemp/views.json": '{"tabs":["file:scripts/main.zeff"]}',
+    "output/table_iv.tex": "\\begin{tabular}{lr}\n\\end{tabular}\n",
+    "output/zemp-figure-1.svg": "<svg/>\n",
+  };
+  await page.goto("/");
+  await ownProject(page, press);
+  await expect(page.getByRole("status")).toHaveText(READY);
+  await write(page, 'print("mine, beside the Scratch project")\n');
+  await expect(page.locator("header.top")).toContainText("· saved");
+  await press(page.getByRole("button", { name: "All projects" }));
+  const mine = await heldIn(page, "sandbox");
+  expect(Object.keys(mine)).toContain("scripts/main.zeff");
+  // (The app has looked for a Scratch project once by now; the note of that is taken away,
+  // so that the load below is the first start of this release in a browser that holds one.)
+  await holdScratch(page, held);
+  await page.evaluate(() => localStorage.removeItem("zemp-scratch-looked"));
+  expect(Object.keys(await heldIn(page, "scratch")).sort()).toEqual(
+    [...Object.keys(held).filter((path) => !path.startsWith(".zemp/")), "data/"].sort(),
+  );
+
+  await page.goto("/");
+  const recent = page.getByRole("region", { name: "Your projects" });
+  // It is gone, with every file of it, and one line says so; the other project is as it was.
+  await expect(page.getByTestId("project-count")).toHaveText(
+    "1 project. Press its row to open it.",
+  );
+  await expect(recent.getByRole("status")).toHaveText(REMOVED);
+  await expect(projectButton(page, "Scratch")).toHaveCount(0);
+  expect(await heldIn(page, "scratch")).toEqual({ "(no such project)": "" });
+  expect(await heldIn(page, "sandbox")).toEqual(mine);
+  expect(
+    await page.evaluate(() => [
+      localStorage.getItem("zemp-opened")?.includes('"scratch"'),
+      localStorage.getItem("zemp-made")?.includes('"scratch"'),
+    ]),
+  ).toEqual([false, false]);
+  // Said once: a page loaded again says nothing of it.
+  await page.reload();
+  await expect(page.getByTestId("project-count")).toHaveText(
+    "1 project. Press its row to open it.",
+  );
+  await expect(recent.getByRole("status")).toHaveText("");
+
+  // The same project put into the browser after that first start (as a zip of it opened
+  // later would be) is its reader's: it stays, to the byte, and its row says where it comes from.
+  await holdScratch(page, held);
+  const before = await heldIn(page, "scratch");
+  await page.goto("/");
+  await expect(page.getByTestId("project-count")).toHaveText(/^2 projects, /);
+  await expect(page.getByTestId("row-earlier")).toHaveText(EARLIER);
+  await expect(recent.getByRole("status")).toHaveText("");
+  expect(await heldIn(page, "scratch")).toEqual(before);
+  expect(await heldIn(page, "sandbox")).toEqual(mine);
+});
+
+test.describe("at the first start of a release, on the Start screen", () => {
+  test.use({ firstVisit: true });
+
+  test("an untouched Scratch project of Zemp Lite 0.2 is removed, and the Start screen says so once", async ({
+    page,
+    press,
+  }) => {
+    await holdScratch(page, SCRATCH_AS_02_GAVE);
+    await page.goto("/");
+    await expect(page.getByTestId("start-note")).toHaveText(REMOVED);
+    expect(await heldIn(page, "scratch")).toEqual({ "(no such project)": "" });
+    // The line does not move the button it stands under.
+    const start = page.getByRole("button", { name: "Start", exact: true });
+    const button = (await start.boundingBox())!;
+    const note = (await page.getByTestId("start-note").boundingBox())!;
+    expect(note.y).toBeGreaterThan(button.y + button.height);
+    await press(start);
+    // The screen of projects has no project, and does not say the line again.
+    await expect(page.getByTestId("project-count")).toHaveText(/^None yet\./);
+    await expect(page.getByText(REMOVED)).toHaveCount(0);
+    await page.reload();
+    await expect(page.getByTestId("project-count")).toHaveText(/^None yet\./);
+    await expect(page.getByText(REMOVED)).toHaveCount(0);
+  });
+
+  test("a Scratch project with one character of its reader's in it stays, to the byte: the Start screen says nothing, and its row says where it comes from", async ({
+    page,
+    press,
+  }) => {
+    const held = {
+      ...SCRATCH_AS_04_GAVE,
+      "scripts/main.zeff": `${SCRATCH_AS_04_GAVE["scripts/main.zeff"] ?? ""} `,
+    };
+    await holdScratch(page, held);
+    await page.goto("/");
+    const start = page.getByRole("button", { name: "Start", exact: true });
+    await expect(start).toBeEnabled();
+    await expect(page.getByTestId("start-note")).toHaveCount(0);
+    await press(start);
+    await expect(page.getByTestId("project-count")).toHaveText(
+      "1 project. Press its row to open it.",
+    );
+    await expect(page.getByTestId("row-earlier")).toHaveText(EARLIER);
+    expect(await heldIn(page, "scratch")).toEqual(asHeld(held));
+    // Export project and Delete are in its menu, as for any project.
+    const recent = page.getByRole("region", { name: "Your projects" });
+    await press(recent.getByRole("button", { name: "Actions for Scratch", exact: true }));
+    await expect(
+      page.getByRole("menu", { name: "Actions for Scratch" }).getByRole("menuitem"),
+    ).toHaveText(["Rename", "Duplicate", "Export project", "Delete"]);
+  });
+});
+
+// **Load the newest version** (release 0.5, step 6; open decision #456, point 2), at a host
+// of the tests' own, which serves this build and then a newer one. Each test holds a project
+// of the reader's, with a setting and a note of theirs, and finds every byte of them after.
+test.describe("Load the newest version, in Settings", () => {
+  let host: Host | null = null;
+  test.afterEach(async ({ page }) => {
+    // What this test kept at its host's address is taken out of the browser with it.
+    if (host !== null) {
+      await page
+        .evaluate(async () => {
+          const root = await navigator.storage.getDirectory();
+          const names: string[] = [];
+          for await (const name of (root as unknown as { keys(): AsyncIterable<string> }).keys()) {
+            names.push(name);
+          }
+          for (const name of names) await root.removeEntry(name, { recursive: true });
+          for (const keeper of await navigator.serviceWorker.getRegistrations()) {
+            await keeper.unregister();
+          }
+          for (const name of await caches.keys()) await caches.delete(name);
+          localStorage.clear();
+        })
+        .catch(() => {});
+    }
+    await host?.close();
+    host = null;
+  });
+
+  const link = (page: Page) => page.getByTestId("load-newest");
+  /** The release the page is of; "loading" while the page is being loaded again. */
+  const mineOf = (page: Page): Promise<string> =>
+    now(page).then(
+      (at) => at.mine,
+      () => "loading",
+    );
+  const said = (page: Page) => page.getByTestId("newest-said");
+  type Press = (target: Locator) => Promise<void>;
+
+  /** What is the reader's in this browser: the project's files, and the settings and notes. */
+  async function theirs(page: Page): Promise<{ files: Record<string, string>; notes: string }> {
+    return {
+      files: await heldIn(page, "sandbox"),
+      // (The note that this release's Start screen was passed is the app's own, and is
+      // written again as each release is first started.)
+      notes: await page.evaluate(() =>
+        JSON.stringify(
+          Object.entries(localStorage)
+            .filter(([key]) => key !== "zemp-started")
+            .sort(),
+        ),
+      ),
+    };
+  }
+
+  /**
+   * A browser that keeps this build, at a host that serves it: a project of the reader's
+   * with a line of theirs, the dark theme chosen, and Settings open.
+   */
+  async function kept(page: Page, press: Press): Promise<{ at: Host; older: Served }> {
+    const older = releaseFrom(built());
+    const at = await Host.start(older);
+    host = at;
+    await page.goto(at.address);
+    await ownProject(page, press);
+    await expect(page.getByRole("status")).toHaveText(READY);
+    await write(page, 'print("mine, before the newest version was loaded")\n');
+    await expect(page.locator("header.top")).toContainText("· saved");
+    await press(page.getByRole("switch", { name: "Dark" }));
+    await press(page.getByRole("button", { name: "All projects" }));
+    await expect(page.getByTestId("project-count")).toHaveText(
+      "1 project. Press its row to open it.",
+    );
+    await keptIs(page, older);
+    await page.evaluate(() => (window.location.hash = "#/settings"));
+    await expect(link(page)).toBeEnabled();
+    await expect(said(page)).toHaveText("");
+    return { at, older };
+  }
+
+  /** After the page was loaded again: on from the Start screen of a newer release to the projects. */
+  async function onwards(page: Page, press: Press): Promise<void> {
+    const start = page.getByRole("button", { name: "Start", exact: true });
+    await expect(start).toBeEnabled({ timeout: 30_000 });
+    await press(start);
+    await page.evaluate(() => (window.location.hash = ""));
+    await expect(page.getByTestId("project-count")).toHaveText(
+      "1 project. Press its row to open it.",
+    );
+  }
+
+  test("with something newer at the host: the browser keeps it, the page loads again as the newer version, and the project, the setting and the notes are as they were", async ({
+    page,
+    press,
+  }) => {
+    const { at, older } = await kept(page, press);
+    const before = await theirs(page);
+    expect(before.files["scripts/main.zeff"]).toBe(
+      Buffer.from('print("mine, before the newest version was loaded")\n').toString("base64"),
+    );
+    expect(before.notes).toContain('["zeff-theme","dark"]');
+    const newer = releaseFrom(anotherBuild(built(), NEWER), NEWER);
+    at.served = newer;
+    const asked = at.times("/sw.js");
+
+    await press(link(page));
+    // The page loads again, and is the newer release, which the browser keeps.
+    await expect.poll(() => mineOf(page), { timeout: 60_000 }).toBe(newer.release!.id);
+    expect(at.times("/sw.js")).toBeGreaterThan(asked);
+    await keptIs(page, newer);
+    expect(await releasesKept(page)).toContain(newer.release!.id);
+    // Every file of the project, the setting and the notes: as they were, to the byte.
+    expect(await theirs(page)).toEqual(before);
+    await onwards(page, press);
+    expect(await theirs(page)).toEqual(before);
+    // The newer version says its own version, and that it is the newest.
+    await page.evaluate(() => (window.location.hash = "#/settings"));
+    await expect(page.getByTestId("settings-version")).toHaveText(
+      NEWER.replace(/^(\d+\.\d+)\.0(?=$|[-+])/, "$1"),
+    );
+    await press(link(page));
+    await expect(said(page)).toHaveAttribute("data-state", "newest");
+    expect((await now(page)).mine).toBe(newer.release!.id);
+    expect(older.release!.id).not.toBe(newer.release!.id);
+  });
+
+  test("with nothing newer: it says so with the version, and nothing is loaded or changed; with no answer from the host it says that, and changes nothing", async ({
+    page,
+    press,
+  }) => {
+    const { at, older } = await kept(page, press);
+    const before = await theirs(page);
+    // (Which releases are kept: the files of one go on arriving, as Paper's are fetched ahead.)
+    const keptBefore = Object.keys((await now(page)).kept);
+    await page.evaluate(() => ((window as unknown as { stayed: boolean }).stayed = true));
+
+    await press(link(page));
+    await expect(said(page)).toHaveText(`This is the newest version: Zemp Lite ${SHOWN} alpha`);
+    await expect(said(page)).toHaveAttribute("data-state", "newest");
+    await expect(link(page)).toBeEnabled();
+    // The host is cut off: the newest version is not known, and nothing is removed.
+    at.cut();
+    await press(link(page));
+    await expect(said(page)).toHaveText(
+      "The host did not answer, so the newest version is not known. Check the network, then try again",
+    );
+    await expect(link(page)).toBeEnabled();
+    at.mend();
+    // The page was not loaded again, and holds what it held: the release, the kept copy,
+    // the project, the setting and the notes.
+    expect(
+      await page.evaluate(() => (window as unknown as { stayed?: boolean }).stayed === true),
+    ).toBe(true);
+    const after = await now(page);
+    expect(after.mine).toBe(older.release!.id);
+    expect(Object.keys(after.kept)).toEqual(keptBefore);
+    expect(keptBefore).toEqual([older.release!.id]);
+    expect(after.active).toBe("activated");
+    expect(await theirs(page)).toEqual(before);
+  });
+
+  test("with a kept copy that will not move: the app's own copies are removed, the app loads afresh from the host, and the project, the setting and the notes are as they were", async ({
+    page,
+    press,
+  }) => {
+    const { at } = await kept(page, press);
+    const before = await theirs(page);
+    // A newer release whose keeper the browser will not take: the keeper's file names the
+    // release, and then is no script a browser can run. The kept copy stays where it is.
+    const newer = releaseFrom(anotherBuild(built(), NEWER), NEWER);
+    at.served = { ...newer, keeper: `${newer.keeper ?? ""}\n}{ this is not a script\n` };
+
+    await press(link(page));
+    // The page loads again from the host, as the newer release, with no kept copy of the
+    // older one left and no keeper of it answering.
+    await expect.poll(() => mineOf(page), { timeout: 60_000 }).toBe(newer.release!.id);
+    expect((await now(page)).controlled).toBe(false);
+    await expect.poll(() => releasesKept(page)).toEqual([]);
+    // Every file of the project, the setting and the notes: as they were, to the byte.
+    expect(await theirs(page)).toEqual(before);
+    await onwards(page, press);
+    expect(await theirs(page)).toEqual(before);
+    // The project opens and runs in the version loaded afresh.
+    await press(projectButton(page, "Sandbox"));
+    await expect(page.getByRole("status")).toHaveText(READY);
+    await expect
+      .poll(() => scriptText(page))
+      .toBe('print("mine, before the newest version was loaded")\n');
+    await press(page.getByRole("button", { name: "Run", exact: true }));
+    await expect(page.getByRole("status")).toHaveText("done");
+  });
 });
 
 test("the file shown, a folder folded in the files' window and the way the window lists the files are kept with the project, and come back after a reload", async ({

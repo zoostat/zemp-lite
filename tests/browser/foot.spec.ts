@@ -6,6 +6,7 @@
 // at an error), and the light that repeated it in a colour left at release 0.4.1, step 4.
 // The word "done" has left it, and nothing is said twice.
 import type { Locator, Page } from "@playwright/test";
+import { SHOWN } from "./release-host";
 import { expect, faintText, smallestText, test, useExample, write, ownProject } from "./support";
 
 const READY = "engine Zeff 0.11.0 ready";
@@ -23,11 +24,39 @@ const ran = (page: Page) => page.getByTestId("foot-run");
 const count = (page: Page) => page.getByTestId("foot-count");
 const rerun = (page: Page) => page.getByTestId("foot-rerun");
 const engine = (page: Page) => page.getByTestId("foot-engine");
+/** The versions at the foot, in a window wide enough for all the words. */
+const VERSIONS = `Zemp Lite ${SHOWN} alpha · engine Zeff 0.11.0 · in this browser`;
 const places = (page: Page) => page.getByRole("navigation", { name: "Places" });
 const row = (page: Page, place: string) =>
   page.getByRole("toolbar", { name: `${place}: its panes and its controls` });
 const active = (page: Page) => page.locator(".cm-lineNumbers .cm-activeLineGutter");
 const run = (page: Page) => row(page, "Script").getByRole("button", { name: "Run", exact: true });
+
+/**
+ * Which of the two versions are drawn at the foot: Zemp Lite's gives way whole where the bar
+ * is short of room, to a second row that is out of sight, and the engine's stays.
+ */
+async function versionsDrawn(page: Page): Promise<{ app: boolean; engine: boolean }> {
+  return engine(page).evaluate((part) => {
+    const row = part.getBoundingClientRect();
+    const inRow = (one: Element | null): boolean => {
+      if (one === null) return false;
+      const box = one.getBoundingClientRect();
+      const within = part.querySelector(".versions")?.getBoundingClientRect() ?? row;
+      return (
+        box.width > 2 &&
+        box.top >= within.top - 1 &&
+        box.bottom <= within.bottom + 1 &&
+        box.left >= row.left - 1 &&
+        box.right <= row.right + 1
+      );
+    };
+    return {
+      app: inRow(part.querySelector(".app .words")),
+      engine: inRow(part.querySelector(".of-engine")),
+    };
+  });
+}
 
 /** A colour of the theme, as the browser writes a colour. */
 async function token(page: Page, name: string): Promise<string> {
@@ -120,9 +149,19 @@ test("the foot is one bar of parts set off by hairlines: the console, the run, i
     ).toBeGreaterThanOrEqual(180);
     const last = (await engine(page).boundingBox())!;
     expect(last.x + last.width).toBeLessThanOrEqual(size.width);
-    // The engine is named once; under 1,100 pixels its name alone.
-    await expect(engine(page)).toHaveText("Zeff 0.11.0 · in this browser");
+    // Zemp Lite's version stands beside the engine's (release 0.5, step 6; open decision
+    // #456, point 1); under 1,100 pixels the two versions and no more.
+    await expect(engine(page)).toHaveText(VERSIONS);
     expect(await engine(page).locator(".where").isVisible()).toBe(size.width >= 1100);
+    expect(await engine(page).locator(".word").isVisible()).toBe(size.width >= 1100);
+    expect(((await engine(page).innerText()) ?? "").replace(/\s+/g, " ").trim()).toBe(
+      size.width >= 1100 ? VERSIONS : `Zemp Lite ${SHOWN} alpha · Zeff 0.11.0`,
+    );
+    // The engine's version is drawn at each of these sizes, after a run with a warning, and
+    // Zemp Lite's beside it wherever the bar has room: from 1,280 pixels it always has.
+    const versions = await versionsDrawn(page);
+    expect(versions.engine, `${size.width}`).toBe(true);
+    if (size.width >= 1280) expect(versions.app, `${size.width}`).toBe(true);
   }
   // The console's key is in its tooltip, not on the bar; the export says what stands of the project.
   expect((await parts(page))[0]?.words).toBe("›");
@@ -291,7 +330,7 @@ test("the bar is the same in every place, and nothing on a screen is said twice"
     "warned: 1 warning ›",
     "space: ",
     "kept: Not exported Export project",
-    "engine: Zeff 0.11.0 · in this browser",
+    `engine: ${VERSIONS}`,
   ]);
   for (const place of ["Script", "Data", "Plots", "Paper", "Help"]) {
     await press(places(page).getByRole("button", { name: place }));
@@ -357,6 +396,8 @@ test("at 1,024 by 768 the bar is inside the window, no smaller than 12.5 pixels 
     expect(await page.evaluate(() => document.documentElement.scrollWidth), state).toBe(1024);
     expect(await smallestText(page), state).toBeGreaterThanOrEqual(12.5);
     expect(await faintText(page.getByRole("contentinfo")), state).toEqual([]);
+    // The engine's version is drawn in every state; Zemp Lite's where the bar has room for it.
+    expect((await versionsDrawn(page)).engine, state).toBe(true);
   };
   for (const theme of ["light", "dark"]) {
     if (theme === "dark") await press(page.getByRole("switch", { name: "Dark" }));
@@ -378,6 +419,61 @@ test("at 1,024 by 768 the bar is inside the window, no smaller than 12.5 pixels 
     await expect(count(page)).toBeVisible();
     await held(`${theme}, stopped at an error`);
   }
+});
+
+test("where the bar is short of room Zemp Lite's version gives way whole, and the engine's, the export and the words of the status keep theirs", async ({
+  page,
+  press,
+}) => {
+  // Release 0.5, step 6 (open decision #456, point 1). The bar is given less room than its
+  // parts need with both versions, by 60 pixels, whatever the fonts of the machine make
+  // those parts: the console is at its least width, and Zemp Lite's version has left.
+  await page.setViewportSize({ width: 1600, height: 800 });
+  await scratch(page, press);
+  await press(run(page));
+  await expect(ran(page)).toHaveAttribute("data-state", "in sync");
+  expect(await versionsDrawn(page)).toEqual({ app: true, engine: true });
+  const short = await foot(page).evaluate((line) => {
+    const widths = [...line.children].map((part) => ({
+      name: part.className.split(/\s+/)[1] ?? "",
+      width: part.getBoundingClientRect().width,
+    }));
+    const fixed = widths
+      .filter((part) => part.name !== "console" && part.name !== "space")
+      .reduce((sum, part) => sum + part.width, 0);
+    // The console's least width, the space's own edges, and every other part as it is drawn.
+    const needed = 210 + 24 + fixed;
+    (line as HTMLElement).style.width = `${needed - 60}px`;
+    return needed - 60;
+  });
+  expect(await versionsDrawn(page)).toEqual({ app: false, engine: true });
+  const drawn = await parts(page);
+  expect(drawn.map((part) => part.name)).toEqual([
+    "console",
+    "run",
+    "warned",
+    "space",
+    "kept",
+    "engine",
+  ]);
+  // Every part is inside the room the bar has, the engine's last, and the console has its
+  // least width and no less.
+  const last = (await engine(page).boundingBox())!;
+  expect(last.x + last.width).toBeLessThanOrEqual(short + 1);
+  expect(Math.round((await page.locator("footer .console").first().boundingBox())!.width)).toBe(
+    210,
+  );
+  await expect(page.getByTestId("exported")).toBeVisible();
+  // A status that is drawn keeps its words.
+  await page.keyboard.press("ControlOrMeta+k");
+  await page.getByRole("combobox", { name: "Type a command" }).fill("format the script");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("status")).toHaveText(/^(formatted|nothing to format)$/);
+  expect((await page.getByRole("status").boundingBox())!.width).toBeGreaterThan(20);
+  expect((await versionsDrawn(page)).engine).toBe(true);
+  // Given its room back, the bar names both versions again.
+  await foot(page).evaluate((line) => ((line as HTMLElement).style.width = ""));
+  expect(await versionsDrawn(page)).toEqual({ app: true, engine: true });
 });
 
 test("in every place, at 1,024 by 768 and at a laptop's size, the window never scrolls and the bar stays at its foot", async ({

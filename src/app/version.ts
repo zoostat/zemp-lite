@@ -20,7 +20,11 @@ export function shown(version: string): string {
   return patch === "0" ? `${major}.${minor}${rest}` : `${major}.${minor}.${patch}${rest}`;
 }
 
-/** How far along Zemp Lite is: said once, after the version (open decision #425, point 4). */
+/**
+ * How far along Zemp Lite is: said after the version, wherever the version is written, and
+ * nowhere else (open decision #425, point 4; the foot writes the version too from release
+ * 0.5, #456, point 1).
+ */
 export const STAGE = "alpha";
 
 /** A version with the stage after it, as the bars and the pages write it: `0.4.1 alpha`. */

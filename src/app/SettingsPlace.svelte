@@ -29,6 +29,8 @@
   import { keptBytes, lookForNewer, offline } from "./offline.svelte";
   import { sizeOf, usedOf } from "./projects-list";
   import { ENGINE, VERSION, shown } from "./version";
+  import { newestBusy, newestWords } from "./newest";
+  import { loadTheNewest, newest } from "./newest.svelte";
   import type { Workspace } from "./workspace-state.svelte";
 
   let {
@@ -174,6 +176,8 @@
 
   // Zemp Lite itself: whether the browser keeps it, so that it opens with no network.
   const app = $derived(appWords(offline.kept, offline.newer));
+  // Load the newest version: what is said beside the link, once it has been pressed.
+  const newestSaid = $derived(newestWords(newest.now, VERSION));
 
   const keptWords = $derived.by(() => {
     if (kept === null) return "";
@@ -657,7 +661,24 @@
           <dl class="facts">
             <div>
               <dt>Zemp Lite</dt>
-              <dd data-testid="settings-version">{shown(VERSION)}</dd>
+              <dd>
+                <span data-testid="settings-version">{shown(VERSION)}</span>
+                <!-- Open decision #456, point 2: the host is asked at once, the browser keeps
+                     what is newer, and the page loads again. -->
+                <button
+                  data-kind="form"
+                  data-testid="load-newest"
+                  disabled={newestBusy(newest.now)}
+                  title="Ask the host for the newest version of Zemp Lite and load it. No project, file or setting is touched"
+                  onclick={() => void loadTheNewest()}>Load the newest version</button
+                >
+                <span
+                  class="newest"
+                  role="status"
+                  data-testid="newest-said"
+                  data-state={newest.now.state}>{newestSaid.words}</span
+                >
+              </dd>
             </div>
             <div>
               <dt>Engine</dt>
@@ -1021,6 +1042,18 @@
     color: var(--ink-2);
     margin: 0;
     min-width: 0;
+  }
+  /* What the loading of the newest version says: a line of its own under the link, so that
+     the link does not move as the words change. */
+  .newest {
+    display: block;
+    margin-top: 4px;
+  }
+  .newest:empty {
+    display: none;
+  }
+  [data-testid="load-newest"] {
+    margin-left: 10px;
   }
   .notice {
     background: var(--softer);

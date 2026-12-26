@@ -18,8 +18,62 @@ export function release(): string | null {
   return told === null || told === undefined || told === "" ? null : told;
 }
 
+/** The name every release is kept under begins with this (`tools/keeper.js`, `PREFIX`). */
+const KEPT = "zemp-lite-kept-";
+/** Noted for the page loaded next, in this tab alone: the app's own copies are being removed. */
+const AFRESH = "zemp-loading-afresh";
+
+/** Remove every release the browser keeps of the app. */
+async function removeKept(): Promise<void> {
+  for (const name of await caches.keys()) {
+    if (name.startsWith(KEPT)) await caches.delete(name);
+  }
+}
+
+/**
+ * Remove the app's own copies (release 0.5, step 6; open decision #456, point 2): the keeper,
+ * and every release it holds. A project is in the browser's private file system, and a
+ * setting or a note in its record of the site: neither is a store of these names, and
+ * neither is touched. The keeper answers for this page until the page is left, and makes a
+ * release's store again as it is asked for a file, so the removal is finished by the page
+ * loaded next (`finishRemoval`), which no keeper answers for.
+ */
+export async function removeCopies(): Promise<void> {
+  try {
+    sessionStorage.setItem(AFRESH, "1");
+  } catch {
+    // A browser that keeps no such note: what is removed now is all that is removed.
+  }
+  for (const registration of await navigator.serviceWorker.getRegistrations()) {
+    await registration.unregister();
+  }
+  await removeKept();
+}
+
+let finishing: Promise<void> | null = null;
+
+/**
+ * In the page loaded after the app's own copies were removed: remove what the keeper that
+ * was leaving made again meanwhile. Done once, before a keeper is asked for, and only where
+ * no keeper answers for this page.
+ */
+export function finishRemoval(): Promise<void> {
+  finishing ??= (async () => {
+    try {
+      if (sessionStorage.getItem(AFRESH) === null) return;
+      sessionStorage.removeItem(AFRESH);
+      if (!("serviceWorker" in navigator) || navigator.serviceWorker.controller !== null) return;
+      await removeKept();
+    } catch {
+      // Nothing to finish, or nothing that can be removed: the keeper tidies at its next start.
+    }
+  })();
+  return finishing;
+}
+
 /** Follow the browser's word on the network. */
 export function startNetwork(): void {
+  void finishRemoval();
   offline.network = navigator.onLine;
   window.addEventListener("online", () => (offline.network = true));
   window.addEventListener("offline", () => (offline.network = false));
@@ -151,6 +205,7 @@ export function keepApp(): void {
   const again = () => void look(mine).catch(() => {});
   const begin = async () => {
     try {
+      await finishRemoval();
       const keepers = navigator.serviceWorker;
       keepers.addEventListener("controllerchange", again);
       const registration = await keepers.register("/sw.js", { scope: "/" });

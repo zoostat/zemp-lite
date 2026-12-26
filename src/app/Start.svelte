@@ -37,7 +37,16 @@
   } from "./start";
   import { ENGINE, ENGINE_BYTES, ENGINE_SHA256, VERSION, staged } from "./version";
 
-  let { engine, onopen }: { engine: Engine; onopen: () => void } = $props();
+  let {
+    engine,
+    onopen,
+    note = null,
+  }: {
+    engine: Engine;
+    onopen: () => void;
+    /** A line the screen says once, under the button; `null` where there is none. */
+    note?: string | null;
+  } = $props();
 
   let fetching = $state<State>("waiting");
   let checking = $state<State>("waiting");
@@ -280,6 +289,11 @@
           : "The engine is still starting"}
       onclick={onopen}>Start</button
     >
+    <!-- What the first start of this release did with an earlier release's Scratch project
+         (open decision #456, point 3): said once, under the button, which it does not move. -->
+    {#if note !== null}
+      <p class="note" role="status" data-testid="start-note">{note}</p>
+    {/if}
   </main>
 
   <footer class="bottom">
@@ -418,6 +432,12 @@
     font-weight: 600;
     height: 30px;
     padding: 0 20px;
+  }
+  .note {
+    color: var(--ink-2);
+    font-size: calc(13.5px * var(--ui-scale, 1));
+    line-height: 1.45;
+    margin: 18px 0 0;
   }
   .bottom {
     align-items: center;

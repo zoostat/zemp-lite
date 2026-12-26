@@ -16,3 +16,5 @@ paper/hypher/
 # A sample's settings file is laid out as a reader would write it, and as a new paper's is.
 examples/**/*.yml
 tests/sandbox/**/*.yml
+# The Scratch project's files as earlier releases gave them, held byte for byte.
+tests/scratch-of-old/

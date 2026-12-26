@@ -10,6 +10,13 @@
 // nothing here knows its folder, so it is listed, opened, renamed, duplicated, exported and
 // deleted as any other, and no file of it is ever written but by its reader.
 import { ENGINE } from "../app/version";
+import {
+  SCRATCH,
+  SCRATCH_NAME,
+  judgeScratch,
+  type ScratchFiles,
+  type ScratchJudged,
+} from "./scratch-old";
 import type { Kept } from "../theme/theme";
 import { ProjectError } from "./error";
 import * as files from "./files";
@@ -53,6 +60,12 @@ export interface ProjectRow extends ProjectInfo {
   size: number;
   /** How its last run went, or `null` where none is remembered. */
   ran: Ran | null;
+  /**
+   * Whether it is the Scratch project of a release before 0.4.1, which stays where it has
+   * something of its reader's in it (release 0.5, step 6; open decision #456, point 3): its
+   * row says where it comes from.
+   */
+  earlier: boolean;
 }
 
 /** A file or a folder of a project, with what a folder holds. */
@@ -77,6 +90,11 @@ const RAN = "zemp-ran";
  * it had been given, and that it had been given its sample paper. Nothing reads them now.
  */
 const OLD_NOTES = ["zemp-scratch-examples", "zemp-scratch-paper"];
+/**
+ * That the Scratch project of earlier releases has been looked for, with the version that
+ * looked (release 0.5, step 6): it is looked for once in a browser, at the first start.
+ */
+const LOOKED = "zemp-scratch-looked";
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -308,7 +326,8 @@ export class Projects {
         }
       };
       await within(`${ROOT}/${info.folder}`, "");
-      rows.push({ ...info, scripts: scripts.sort(), size, ran: ran[info.folder] ?? null });
+      const earlier = info.folder === SCRATCH && (await this.judgeScratch()).standing !== "none";
+      rows.push({ ...info, scripts: scripts.sort(), size, ran: ran[info.folder] ?? null, earlier });
     }
     return rows;
   }
@@ -357,6 +376,55 @@ export class Projects {
         // A browser that keeps no note has none to forget.
       }
     }
+  }
+
+  /**
+   * How the project in the folder `scratch` stands (`scratch-old.ts`): none of an earlier
+   * release's, one with nothing of its reader's in it, or one with something of theirs.
+   */
+  async judgeScratch(): Promise<ScratchJudged> {
+    const base = `${ROOT}/${SCRATCH}`;
+    if ((await this.#root.kind(base)) !== "folder") return { standing: "none", readers: [] };
+    const root = this.#root;
+    const files: ScratchFiles = {
+      async paths() {
+        const found: string[] = [];
+        const within = async (path: string, from: string): Promise<void> => {
+          for (const entry of await root.list(path)) {
+            const inside = from === "" ? entry.name : `${from}/${entry.name}`;
+            if (entry.kind === "folder") await within(`${path}/${entry.name}`, inside);
+            else found.push(inside);
+          }
+        };
+        await within(base, "");
+        return found;
+      },
+      read: (path) => root.read(`${base}/${path}`),
+    };
+    // The manifest a release gave it: a new project's, called Scratch, whatever engine it
+    // names, since each release moved its own Scratch project to its engine.
+    return judgeScratch(files, (toml) => movedTo(toml, ENGINE) === manifest(SCRATCH_NAME));
+  }
+
+  /**
+   * At the first start of a release from 0.5 in this browser: remove the Scratch project of
+   * a release before 0.4.1 where nothing in it is its reader's (open decision #456, point
+   * 3), with what the browser noted of it. Whether one was removed. It is looked for once,
+   * and only where the browser keeps the note of that: a project a reader opens from a zip
+   * later, though it be an export of such a Scratch project, is theirs and is never removed.
+   */
+  async removeUnchangedScratch(version: string): Promise<boolean> {
+    try {
+      if (this.#kept.getItem(LOOKED) !== null) return false;
+      this.#kept.setItem(LOOKED, version);
+      if (this.#kept.getItem(LOOKED) !== version) return false;
+    } catch {
+      // A browser that keeps no note would look again at every start: nothing is removed.
+      return false;
+    }
+    if ((await this.judgeScratch()).standing !== "unchanged") return false;
+    await this.remove(SCRATCH);
+    return true;
   }
 
   async #fill(folder: string, name: string, script: string): Promise<void> {

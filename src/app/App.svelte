@@ -9,6 +9,7 @@
   import { MemoryFolder, OpfsFolder } from "../project/folder";
   import { keepingOf, type Keeping } from "../project/keeping";
   import { Projects, type Project } from "../project/projects";
+  import { SCRATCH_REMOVED } from "../project/scratch-old";
   import { Mine } from "../studies/mine";
   import { Studies } from "../studies/studies";
   import { browserStorage } from "../theme/theme.svelte";
@@ -81,6 +82,10 @@
     }
   }
   let started = $state(startedBefore());
+  /** Whether this load opened on the Start screen. */
+  const startShown = !startedBefore();
+  /** Whether this load removed an earlier release's Scratch project, which held nothing of its reader's. */
+  let scratchRemoved = $state(false);
   function onstarted(): void {
     try {
       localStorage.setItem(STARTED, opened);
@@ -174,6 +179,15 @@
       lasting = kept !== null;
       const folder = kept ?? new MemoryFolder();
       projects = new Projects(folder, browserStorage());
+      // The Scratch project of a release before 0.4.1 with nothing of its reader's in it is
+      // removed, at the first start of this release in this browser, and one line says so
+      // once (release 0.5, step 6; open decision #456, point 3): on the Start screen, or on
+      // the screen of projects where this load showed no Start screen.
+      try {
+        scratchRemoved = await projects.removeUnchangedScratch(VERSION);
+      } catch {
+        // What could not be read is not removed.
+      }
       // The notes of the Scratch project of earlier releases are read by nothing now.
       projects.forgetOldNotes();
       // A study is asked of the server itself, not of the browser's own store of what it has
@@ -250,7 +264,7 @@
   <ComputerNotice {width} ongo={onwards} />
 {/if}
 {#if !started}
-  <Start {engine} onopen={onstarted} />
+  <Start {engine} onopen={onstarted} note={scratchRemoved ? SCRATCH_REMOVED : null} />
 {:else if !ready || projects === null || studies === null || mine === null}
   <p class="waiting" role="status">Opening…</p>
 {:else if project === null && apart !== null}
@@ -275,6 +289,7 @@
       {naming}
       ask={asked}
       finishing={finishAsked}
+      opening={scratchRemoved && !startShown ? SCRATCH_REMOVED : ""}
       onopen={open}
       onmade={() => void made()}
     />

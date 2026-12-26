@@ -47,6 +47,8 @@
   import RowMenu from "./RowMenu.svelte";
   import { exportedWords, exportedZip, exportedZips } from "./export-all";
   import { ENGINE } from "./version";
+  import { SCRATCH_STAYS } from "../project/scratch-old";
+  import Versions from "./Versions.svelte";
   import NetworkNote from "./NetworkNote.svelte";
   import { keptBytes } from "./offline.svelte";
   import { withoutTheApp } from "./offline";
@@ -70,6 +72,7 @@
     onmade,
     ask = null,
     finishing: finishAsked = false,
+    opening = "",
   }: {
     projects: Projects;
     /** The studies of the example projects, as this browser keeps them. */
@@ -87,6 +90,8 @@
     onopen: (folder: string) => void;
     /** A project was made here: the browser is then asked to keep the storage. */
     onmade: () => void;
+    /** A line the screen says as it opens, where the Start screen was not there to say it. */
+    opening?: string;
     /** A question about a project the screen opens with: asked from ⌘K in that project. */
     ask?: Asking | null;
     /** Whether the screen opens with the band of a shared computer: asked from ⌘K. */
@@ -184,7 +189,7 @@
   }
 
   /** What the screen last did with a project, said where a reader of the screen hears it. */
-  let said = $state("");
+  let said = $state(untrack(() => opening));
 
   // A project being renamed, duplicated or deleted: asked in its
   // own row of the list (open decision #208; the owner's answers to questions 1 and 4).
@@ -818,6 +823,11 @@
                         <b>{project.name}</b>
                         <small>{scriptsLine(project.scripts)}</small>
                       </button>
+                      {#if project.earlier}
+                        <!-- A Scratch project of a release before 0.4.1 that is still here
+                             (open decision #456, point 3). -->
+                        <small class="earlier" data-testid="row-earlier">{SCRATCH_STAYS}</small>
+                      {/if}
                     </th>
                     <td class="scripts num">{project.scripts.length}</td>
                     <td><span class="chip {ran.tone}">{ran.words}</span></td>
@@ -891,7 +901,7 @@
     <span class="gap"></span>
     <NetworkNote />
     <a class="counted" data-kind="link" href="/counted.html">What is counted</a>
-    <span class="engine">engine Zeff {ENGINE} · in this browser</span>
+    <span class="engine" data-testid="foot-engine"><Versions engine={ENGINE} /></span>
   </footer>
 </div>
 
@@ -1262,6 +1272,13 @@
   .name small {
     color: var(--ink-3);
     font-size: calc(12.5px * var(--ui-scale, 1));
+  }
+  .earlier {
+    color: var(--ink-2);
+    display: block;
+    font-size: calc(12.5px * var(--ui-scale, 1));
+    font-weight: 400;
+    padding: 0 6px 6px;
   }
   /* A state of a project is said in plain words, not in a chip: grey, and a warning or an
      error in its own colour (release 0.4.1, step 4; open decision #386, point 2). */

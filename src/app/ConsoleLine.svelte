@@ -18,6 +18,7 @@
   import { narrowed, onOneLine } from "./ranlist";
   import { typedIn } from "./pairs";
   import NetworkNote from "./NetworkNote.svelte";
+  import Versions from "./Versions.svelte";
   import { offline } from "./offline.svelte";
   import type { Workspace } from "./workspace-state.svelte";
 
@@ -385,9 +386,7 @@
       <span class="part net"><NetworkNote before={() => workspace.settle()} /></span>
     {/if}
     <span class="part engine" data-testid="foot-engine"
-      ><span>Zeff {workspace.engineVersion ?? "…"}</span><span class="where"
-        >&#32;· in this browser</span
-      ></span
+      ><Versions engine={workspace.engineVersion} gives /></span
     >
   </div>
 </footer>
@@ -479,8 +478,15 @@
   }
   /* The console: about a quarter of the bar, and never less than a statement needs. It
      gives way before the words of a paper do. */
+  /* What gives way where the bar is short of room, in turn: the console down to its least
+     width, then Zemp Lite's version (`.engine`, which then names the engine alone), and only
+     then the words of the status. The turns are weights, each a million times the next: a
+     part is asked for a share of what is wanting, and the words of a version leave whole as
+     soon as their part loses anything a browser can measure, so the share asked of that part
+     while the console still has width to give must be less than that (a sixty-fourth of a
+     pixel). */
   .console {
-    flex: 0 1000 320px;
+    flex: 0 1000000000 320px;
     gap: 7px;
     min-width: 210px;
     padding-left: 10px;
@@ -533,7 +539,7 @@
   /* Space, which takes what room there is; what was last done is said in it, quietly, and
      cut short where it is long, its whole in its title. */
   .space {
-    flex: 1 1 0;
+    flex: 1 1 auto;
     justify-content: flex-end;
     min-width: 0;
   }
@@ -560,6 +566,7 @@
   }
   .engine {
     color: var(--ink-2);
+    flex: 0 1000 auto;
     gap: 0;
     padding-right: 10px;
   }
@@ -581,12 +588,6 @@
   /* Where the tables come from is said in a wide window alone; the length's title has it. */
   @media (max-width: 1399px) {
     .part.paper.from {
-      display: none;
-    }
-  }
-  /* Under 1,100 pixels the engine is named and no more, so that the bar fits 1,024 (#243). */
-  @media (max-width: 1099px) {
-    .engine .where {
       display: none;
     }
   }

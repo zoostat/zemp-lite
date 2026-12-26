@@ -36,8 +36,11 @@ import {
   built,
   COUNTING_LINE,
   Host,
+  keptIs,
   NEWER,
+  now,
   releaseFrom,
+  releasesKept,
   VERSION,
   type Served,
 } from "./release-host";
@@ -90,80 +93,6 @@ test.afterEach(async () => {
   await host?.close();
   host = null;
 });
-
-/** What the browser keeps of the app, as a page of it sees. */
-interface Now {
-  /** The release the page is of. */
-  mine: string;
-  /** Whether a keeper answers for the site, and whether this page is answered by it. */
-  active: string | null;
-  controlled: boolean;
-  /** Whether a keeper is still at work. */
-  arriving: boolean;
-  /** The release the keeper answers a new page with; `null` where no keeper answers. */
-  release: string | null;
-  /** Every release kept, by its id, with the addresses kept of it. */
-  kept: Record<string, string[]>;
-}
-
-function now(page: Page): Promise<Now> {
-  return page.evaluate(async () => {
-    const registration = await navigator.serviceWorker.getRegistration("/");
-    const active = registration?.active ?? null;
-    const arriving = (registration?.installing ?? registration?.waiting ?? null) !== null;
-    // As the page does, the keeper is asked nothing while a newer one is arriving.
-    const said =
-      active === null || arriving
-        ? null
-        : await new Promise<{ release?: string } | null>((done) => {
-            const channel = new MessageChannel();
-            channel.port1.onmessage = (event) => done(event.data as { release?: string });
-            setTimeout(() => done(null), 3000);
-            active.postMessage({ zemp: "state" }, [channel.port2]);
-          });
-    const kept: Record<string, string[]> = {};
-    for (const name of await caches.keys()) {
-      const addresses = (await (await caches.open(name)).keys()).map(
-        (request) => new URL(request.url).pathname,
-      );
-      kept[name.replace("zemp-lite-kept-", "")] = addresses.sort();
-    }
-    return {
-      mine: document.querySelector('meta[name="zemp-release"]')?.getAttribute("content") ?? "",
-      active: active?.state ?? null,
-      controlled: navigator.serviceWorker.controller !== null,
-      arriving,
-      release: said?.release ?? null,
-      kept,
-    };
-  });
-}
-
-/**
- * The releases the browser keeps, by their ids, and nothing opened: the browser makes a store
- * that is opened under a name it does not hold, so `now`, read at the moment the keeper removes
- * a release, would itself leave that release behind, empty (met at release 0.4, step 28).
- */
-function releasesKept(page: Page): Promise<string[]> {
-  return page.evaluate(async () =>
-    (await caches.keys()).map((name) => name.replace("zemp-lite-kept-", "")),
-  );
-}
-
-/** Wait until the keeper answers for the site with this release, and for this page. */
-async function keptIs(page: Page, served: Served): Promise<Now> {
-  const id = served.release?.id ?? "no release";
-  await expect
-    .poll(
-      async () => {
-        const at = await now(page);
-        return at.active === "activated" && at.controlled && !at.arriving ? at.release : "not yet";
-      },
-      { timeout: 30_000 },
-    )
-    .toBe(id);
-  return now(page);
-}
 
 /** The digest and the type of every file kept of a release, by its address. */
 function keptFiles(
@@ -404,12 +333,19 @@ test("a newer build replaces the old whole: a window that is open keeps its own 
   expect((await now(second)).mine).toBe(older.release!.id);
   const both = await keptIs(second, newer);
   expect(Object.keys(both.kept).sort()).toEqual([older.release!.id, newer.release!.id].sort());
-  expect(both.kept[newer.release!.id]).toEqual(
-    newer
-      .release!.files.filter((file) => file.start)
-      .map((file) => file.path)
-      .sort(),
-  );
+  // The newer release's store has every file of the start. It may have more by now: what a
+  // window fetches once it has started (the engine's help pages and its sample datasets,
+  // step 4) is kept as it passes, by the keeper that answers, and on a slow computer that is
+  // already the newer one (seen on GitHub in WebKit, 26 December 2026). Nothing in the store
+  // is other than a file of the release.
+  const starting = newer
+    .release!.files.filter((file) => file.start)
+    .map((file) => file.path)
+    .sort();
+  const inNewer = both.kept[newer.release!.id] ?? [];
+  expect(inNewer.filter((path) => starting.includes(path))).toEqual(starting);
+  const itsOwn = new Set(newer.release!.files.map((file) => file.path));
+  expect(inNewer.filter((path) => !itsOwn.has(path))).toEqual([]);
   // Both windows go on with their own release, and each says a newer one is ready.
   for (const window of [page, second]) {
     expect((await now(window)).mine).toBe(older.release!.id);
@@ -886,6 +822,12 @@ test("the host's own counting line, set in a page as it is sent, does not stop t
   };
   await expect(await said()).toHaveAttribute("data-kept", "kept");
   await engineFilesKept(page, served);
+  // Everything the app fetches of itself is kept, Paper's files among it, which come last
+  // (after the engine's two from step 4): the host is asked for nothing below, and a font
+  // still on its way when the network was cut would be asked for again (seen in WebKit).
+  await expect
+    .poll(async () => (await now(page)).kept[release.id]?.length, { timeout: 30_000 })
+    .toBe(release.files.filter(ofItself).length);
   // The network cut: the app opens from what is kept, isolated, and the page still holds the
   // host's line, whose script simply does not arrive.
   at.cut();

@@ -9,6 +9,7 @@ import { readFileSync } from "node:fs";
 import http from "node:http";
 import type { AddressInfo, Socket } from "node:net";
 import { fileURLToPath } from "node:url";
+import { expect, type Page } from "@playwright/test";
 import { filesOf, keeperOf, releaseOf, type Release } from "../../tools/keep-lib.mjs";
 
 const root = (path: string) => fileURLToPath(new URL(`../../${path}`, import.meta.url));
@@ -307,4 +308,78 @@ export class Host {
       send(200, { "Content-Type": TYPES["html"] as string }, files.get("/") as Buffer);
     }
   }
+}
+
+/** What the browser keeps of the app, as a page of it sees. */
+export interface Now {
+  /** The release the page is of. */
+  mine: string;
+  /** Whether a keeper answers for the site, and whether this page is answered by it. */
+  active: string | null;
+  controlled: boolean;
+  /** Whether a keeper is still at work. */
+  arriving: boolean;
+  /** The release the keeper answers a new page with; `null` where no keeper answers. */
+  release: string | null;
+  /** Every release kept, by its id, with the addresses kept of it. */
+  kept: Record<string, string[]>;
+}
+
+export function now(page: Page): Promise<Now> {
+  return page.evaluate(async () => {
+    const registration = await navigator.serviceWorker.getRegistration("/");
+    const active = registration?.active ?? null;
+    const arriving = (registration?.installing ?? registration?.waiting ?? null) !== null;
+    // As the page does, the keeper is asked nothing while a newer one is arriving.
+    const said =
+      active === null || arriving
+        ? null
+        : await new Promise<{ release?: string } | null>((done) => {
+            const channel = new MessageChannel();
+            channel.port1.onmessage = (event) => done(event.data as { release?: string });
+            setTimeout(() => done(null), 3000);
+            active.postMessage({ zemp: "state" }, [channel.port2]);
+          });
+    const kept: Record<string, string[]> = {};
+    for (const name of await caches.keys()) {
+      const addresses = (await (await caches.open(name)).keys()).map(
+        (request) => new URL(request.url).pathname,
+      );
+      kept[name.replace("zemp-lite-kept-", "")] = addresses.sort();
+    }
+    return {
+      mine: document.querySelector('meta[name="zemp-release"]')?.getAttribute("content") ?? "",
+      active: active?.state ?? null,
+      controlled: navigator.serviceWorker.controller !== null,
+      arriving,
+      release: said?.release ?? null,
+      kept,
+    };
+  });
+}
+
+/**
+ * The releases the browser keeps, by their ids, and nothing opened: the browser makes a store
+ * that is opened under a name it does not hold, so `now`, read at the moment the keeper removes
+ * a release, would itself leave that release behind, empty (met at release 0.4, step 28).
+ */
+export function releasesKept(page: Page): Promise<string[]> {
+  return page.evaluate(async () =>
+    (await caches.keys()).map((name) => name.replace("zemp-lite-kept-", "")),
+  );
+}
+
+/** Wait until the keeper answers for the site with this release, and for this page. */
+export async function keptIs(page: Page, served: Served): Promise<Now> {
+  const id = served.release?.id ?? "no release";
+  await expect
+    .poll(
+      async () => {
+        const at = await now(page);
+        return at.active === "activated" && at.controlled && !at.arriving ? at.release : "not yet";
+      },
+      { timeout: 30_000 },
+    )
+    .toBe(id);
+  return now(page);
 }
