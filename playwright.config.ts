@@ -14,8 +14,12 @@ export default defineConfig({
   reporter: "list",
   // A kept text is the same in every browser and on every machine.
   snapshotPathTemplate: "{testDir}/snapshots/{arg}{ext}",
+  // A test that fails leaves a picture of the page, which GitHub's check keeps beside what
+  // the page held (release 0.5, step 3: a failure seen there once, of a press that showed
+  // nothing, left too little to be read); a test that passes leaves nothing and is not slowed.
   use: {
     baseURL: `http://127.0.0.1:${port}`,
+    screenshot: "only-on-failure",
   },
   projects: [
     { name: "chromium", use: { ...devices["Desktop Chrome"] } },

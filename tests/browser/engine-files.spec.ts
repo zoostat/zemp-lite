@@ -53,13 +53,37 @@ async function opened(page: Page, press: Press): Promise<(file: RegExp) => numbe
   return asked;
 }
 
+/**
+ * The number of the window's last run, as the foot says it: 0 before the first. A script
+ * edited since is said as "Edited since run 2", one not edited as "Run 2".
+ */
+async function runs(page: Page): Promise<number> {
+  const said = (await page.getByTestId("foot-run").textContent()) ?? "";
+  return Number(/^\s*(?:Run|Edited since run) (\d+)\b/.exec(said)?.[1] ?? 0);
+}
+
+/**
+ * Run pressed, and the run it began at its end. The status says "done" from the end of one
+ * run until the end of the next, so the word alone does not say that this run is over: on a
+ * slower machine a second run was read while it was still going (GitHub's WebKit, 26
+ * December 2026). The foot names a run by its number once it has ended, and says "Running"
+ * until then.
+ */
+async function runToEnd(page: Page, press: Press): Promise<void> {
+  const before = await runs(page);
+  await press(run(page));
+  await expect(page.getByTestId("foot-run")).toHaveText(new RegExp(`^\\s*Run ${before + 1}\\b`), {
+    timeout: 60_000,
+  });
+  await expect(page.getByRole("status")).toHaveText("done");
+}
+
 /** The script made `text` and run to its end. */
 async function ran(page: Page, press: Press, text: string): Promise<void> {
   await write(page, text);
   await expect.poll(() => scriptText(page)).toBe(text);
   await expect(page.getByText("saving")).toHaveCount(0);
-  await press(run(page));
-  await expect(page.getByRole("status")).toHaveText("done", { timeout: 60_000 });
+  await runToEnd(page, press);
   await wholeScript(page);
 }
 
@@ -119,12 +143,11 @@ test("a run that writes a Parquet file waits for the readers once and is made ag
   // Run again, the readers are there: the run prints the same. The window's other engine,
   // which reads the project's files for the editor, takes the readers too once a Parquet file
   // is among them: each of the two asks for the file once at most.
-  await press(run(page));
-  await expect(page.getByRole("status")).toHaveText("done", { timeout: 60_000 });
+  await runToEnd(page, press);
   await wholeScript(page);
   expect(await printed(page)).toBe(PRINTED);
-  await press(run(page));
-  await expect(page.getByRole("status")).toHaveText("done", { timeout: 60_000 });
+  await runToEnd(page, press);
+  expect(await printed(page)).toBe(PRINTED);
   expect(asked(READERS)).toBeLessThanOrEqual(2);
 });
 
