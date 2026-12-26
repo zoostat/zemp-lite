@@ -6334,3 +6334,16 @@ The engine's own file is no smaller than at 0.10.0, though three parts left it: 
 **20c. Not changed in the app, and put to the owner.** The row's late arrival is the app's: on a slow computer a reader's press on **Export all projects**, just under it, could be lost in the same way. Whether the row keeps its place from the first drawing is a small matter of the screen's design, asked with step 6, which works in that part of Settings.
 
 **20d. A failed browser test leaves a picture of its page** (`playwright.config.ts`, as the checks of the address have since release 0.4, step 28). GitHub's check already kept such pictures and none was made; the failure of 20b left too little to be read. A test that passes leaves nothing and is not slowed. With 20a and this, the whole of the browser tests again: 1,857 passed, 9 skipped by design.
+
+**21. GitHub's check of the mended commit, and the trial address.** The check of `d72fbd2` passed, its browser tests in 56 minutes, and the deployment tried the build at the trial address: 20 of 20 checks, none needing a second try. It was not sent on to `lite.zeff-lang.dev`, the version being a `-dev` one. Read from the deployment's log, beside the two deployments of step 2 made the same day on Zeff 0.10.0:
+
+| At the trial address, on GitHub's machine | This step | Step 2, twice | Over the 17 deployments of 0.4.1 |
+| --- | ---: | ---: | ---: |
+| First start, Chromium | 1,470 ms | 738 and 1,074 ms | a median of 818 ms, 560 to 1,529 |
+| First start, WebKit | 2,300 ms | 1,557 and 1,660 ms | a median of 1,694 ms, 1,089 to 3,068 |
+| The engine as it travels, the two browsers | 3,388,230 and 3,392,082 bytes | 3,385,769 and 3,389,603 bytes | |
+| The first paper, Chromium and WebKit | 3,182 and 4,039 ms | 2,127 and 2,715; 2,733 and 2,893 ms | a median of 2.6 s |
+| Kept for a visit with no network, after the first request | 3,975 and 3,577 ms | 2,335 and 3,399; 2,467 and 3,468 ms | |
+| Typst as it travels | 7,603,469 bytes | | the limit, 8,500,000 |
+
+The log does not say which browser a first start is; the smaller is taken as Chromium's, as it is wherever the log tells them apart. **The first start is slower at this step, by about half a second in each browser, and in WebKit it is over the goal of 2,000 ms** (as it was in 5 of the 17 deployments of 0.4.1). That is what the plan foresaw for the one step in which the help pages and the datasets are fetched and given before **Start**; step 4 takes them out of the start, and its deployment is to be read against these figures. It is one reading: the other two rows that grew (the first paper, and Chromium's keeping) are of parts this step did not change, so some of the half second is the machine's. The pre-release routine reads the medians over the release's deployments, as at 0.4.1. The known wait of Chromium's first session on GitHub's machine was there again (⌘↵ on one statement 3,818 ms, pressed again 63 ms; 59 ms in WebKit).
