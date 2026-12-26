@@ -20,20 +20,20 @@
   R²                                0.085 (within)   0.086 (within)
 
 * p < 0.05, ** p < 0.01, *** p < 0.001
-frame · 2 rows × 3 variables
+frame: 2 rows × 3 variables
 
-      small   pupils      took
-  1   false     8575    32.828
-  2   true      3024   35.6481
-frame · 6 rows × 4 variables
+      small   pupils       took
+  1   false     8575   32.82799
+  2   true      3024   35.64815
+frame: 6 rows × 4 variables
 
-      black   small   pupils      took
-  1   false   false     5293   37.7291
-  2   false   true      1992   38.4036
-  3   true    false     3184   25.5339
-  4   true    true       996   31.2249
-  5   NA      false       98   5.10204
-  6   NA      true        36   5.55556
+      black   small   pupils       took
+  1   false   false     5293   37.72908
+  2   false   true      1992   38.40361
+  3   true    false     3184   25.53392
+  4   true    true       996    31.2249
+  5   NA      false       98   5.102041
+  6   NA      true        36   5.555556
                                             (1)                    (2)
   Drew a small class                     1.487                 -0.095
                                         (1.208)                (1.380)
@@ -49,11 +49,11 @@ frame · 6 rows × 4 variables
 
 * p < 0.05, ** p < 0.01, *** p < 0.001
 (2) note: 11,465 rows, against 11,599 in (1): 134 rows have NA in black, which only (2) holds
-plot · shares · took against group
+plot: shares, took against group
 
-  axis   title                              scale      limits                breaks
-  x                                         category   0.4 to 2.6            All other pupils, Black pupils
-  y      Took a college entrance test (%)   linear     -1.92018 to 40.3238   0, 10, 20, 30, 40
+  axis   title                              scale      limits                 breaks
+  x                                         category   0.4 to 2.6             All other pupils, Black pupils
+  y      Took a college entrance test (%)   linear     -1.920181 to 40.3238   0, 10, 20, 30, 40
 
   aesthetic   title                    scale      values           shown as
   fill        Class drawn on arrival   category   Regular, Small   orange, sky blue

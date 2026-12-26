@@ -482,12 +482,32 @@ export type Request =
   /** The statements of a text as the engine reads them, without running it. */
   | { type: "statements"; script: string; text: string }
   | { type: "frame"; name: string }
-  | { type: "read"; path: string };
+  | { type: "read"; path: string }
+  /** The three files of the engine's build, each by its name and whether the engine waits for it. */
+  | { type: "engineFiles" }
+  /** One of the three, as its bytes: the engine takes it whole or refuses it. */
+  | { type: "supply"; which: EngineFile; bytes: Uint8Array };
+
+/**
+ * A file of the engine's build that the engine a browser is sent is without (Zeff 0.11.0;
+ * open decision #384, point 2): its full help pages, its sample datasets, and its large
+ * readers and writers (Parquet, Excel and OpenDocument workbooks, Arrow packed with zstd).
+ */
+export type EngineFile = "help" | "data" | "readers";
+
+/** Such a file as the engine asks for it: by its name, and whether the engine is still without it. */
+export interface Awaited {
+  name: string;
+  waiting: boolean;
+}
 
 /** The worker's answer to a request. */
 export type Reply =
   | { type: "opened"; name: string }
-  | { type: "filed"; path: string }
+  /** `readers`: the file is of a format the readers' file reads, and the engine is without it. */
+  | { type: "filed"; path: string; readers?: boolean }
+  | { type: "engineFiles"; help: Awaited; data: Awaited; readers: Awaited }
+  | { type: "supplied"; which: EngineFile; name: string }
   | { type: "removed"; path: string; was: boolean }
   | {
       type: "done";
@@ -497,6 +517,8 @@ export type Reply =
       statements: StatementInfo[];
       frames: FrameInfo[];
       written: string[];
+      /** The run stopped for want of the readers' file (Z0723), which the engine is without. */
+      readers?: boolean;
     }
   | {
       type: "exampleDone";

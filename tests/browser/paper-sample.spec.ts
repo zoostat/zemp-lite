@@ -23,7 +23,7 @@ import {
 // point 8). These tests press it, as a reader who has switched it on in Settings → Bars.
 test.use({ outlineButtons: true });
 
-const READY = "engine Zeff 0.10.0 ready";
+const READY = "engine Zeff 0.11.0 ready";
 const SET = /^Typst 0\.15\.1 · set in \d+ ms$/;
 
 test.use({ samplePaper: true });
@@ -230,7 +230,7 @@ test("no paper is handed out: Paper in a new project has none until its reader m
 });
 
 /** The sample paper's PDF with no time in it, by its SHA-256, as the module's own tests hold it. */
-const PDF = "cb1adc5b9d6034b54fa7df1a083f72eca2d1e75989e1c59477213bd8b92bcb91";
+const PDF = "a2e5b6c5164776d33d0d30c495c610d9c9ab4ae5a3540db167b33d291eada422";
 
 test("Export PDF saves the sample paper as Typst sets it: the kept bytes, in every browser, and the same when saved again", async ({
   page,

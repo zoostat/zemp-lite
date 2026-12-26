@@ -11,7 +11,6 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
-import { createRequire } from "node:module";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
@@ -30,12 +29,10 @@ import {
   travels,
   zipOf,
 } from "./studies-lib.mjs";
+import { wholeEngine } from "./engine-lib.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const built = path.join(root, "worker", "pkg", "node", "zemp_worker.js");
-assert.ok(fs.existsSync(built), "the worker is not built: run `npm run build:worker` first");
-globalThis.zeffHost = { event() {}, cancelled: () => false };
-const engine = createRequire(import.meta.url)(built);
+const engine = wholeEngine();
 
 /** The smallest of the studies, copied to a folder of the test's own and changed there. */
 const STUDY = "orings";
@@ -178,7 +175,7 @@ test("a comment changed in a script changes nothing that is kept", () => {
 
 test("a study that names another engine than the one carried is said", () => {
   const said = copy((folder) =>
-    edit(folder, "zeff.toml", (text) => text.replace('zeff = "0.10.0"', 'zeff = "0.9.0" ')),
+    edit(folder, "zeff.toml", (text) => text.replace('zeff = "0.11.0"', 'zeff = "0.9.0" ')),
   );
   assert.ok(
     said.includes(`zeff.toml names Zeff 0.9.0, and the engine is ${engine.engineVersion()}`),

@@ -16,7 +16,7 @@ import { asWritten, beginPaper, expect, paperChoose, paperMenu, test, ownProject
 // point 8). These tests press it, as a reader who has switched it on in Settings → Bars.
 test.use({ outlineButtons: true });
 
-const READY = "engine Zeff 0.10.0 ready";
+const READY = "engine Zeff 0.11.0 ready";
 const SET = /^Typst 0\.15\.1 · set in \d+ ms$/;
 const MAIN = "paper/paper.typ";
 const TABLE = "paper/table.typ";

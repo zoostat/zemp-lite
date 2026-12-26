@@ -34,7 +34,7 @@ import {
 } from "./support";
 import { built, Host, releaseFrom } from "./release-host";
 
-const READY = "engine Zeff 0.10.0 ready";
+const READY = "engine Zeff 0.11.0 ready";
 const repository = fileURLToPath(new URL("../../", import.meta.url));
 /** A file of a study, as the repository keeps it. */
 const kept = (study: string, file: string) =>

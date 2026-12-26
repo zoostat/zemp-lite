@@ -9,27 +9,27 @@
     {
       "key": "lengths",
       "statement": "zemp_lengths.summary([zemp_n_chars])",
-      "printed": "summary · zemp_lengths\n\n  variable        N   missing     mean       sd     min       max\n  zemp_n_chars   39         1   44.487   34.971   0.000   200.000\n"
+      "printed": "summary: zemp_lengths\n\n  variable        N   missing     mean       sd   min   max\n  zemp_n_chars   39         1   44.487   34.971     0   200\n"
     },
     {
       "key": "lengthRange",
       "statement": "zemp_lengths.quantile(zemp_n_chars, p: [0, 0.5, 1])",
-      "printed": "0\n47\n200\n"
+      "printed": "[0, 47, 200]\n"
     },
     {
       "key": "empty",
       "statement": "reviews.add(zemp_empty = review == \"\").tabulate(zemp_empty)",
-      "printed": "tabulate · the frame · zemp_empty\n\n  zemp_empty    N       %\n  false        38    95.0\n  true          1     2.5\n  NA            1     2.5\n  ───────────────────────\n  Total        40   100.0\n"
+      "printed": "tabulate: the frame, zemp_empty\n\n  zemp_empty    N       %\n  false        38    95.0\n  true          1     2.5\n  NA            1     2.5\n  ───────────────────────\n  Total        40   100.0\n"
     },
     {
       "key": "first",
       "statement": "reviews.head(5).select([review])",
-      "printed": "frame · 5 rows × 1 variable\n\n      review\n  1   Good value, arrived on time. (1)\n  2   Works as described; the manual is thin. (2)\n  3   Too small for me; returned it after a week of trying. (3)\n  4\n  5   Fine. (5)\n"
+      "printed": "frame: 5 rows × 1 variable\n\n      review\n  1   Good value, arrived on time. (1)\n  2   Works as described; the manual is thin. (2)\n  3   Too small for me; returned it after a week of trying. (3)\n  4\n  5   Fine. (5)\n"
     },
     {
       "key": "repeats",
       "statement": "reviews.duplicates([review])",
-      "printed": "duplicates · review\n\n  review          copies\n  As described.        3\n  No comment.          2\n"
+      "printed": "duplicates: review\n\n  review          copies\n  As described.        3\n  No comment.          2\n"
     },
     {
       "key": "distinct",
@@ -39,7 +39,7 @@
     {
       "key": "missing",
       "statement": "reviews.add(zemp_missing = is_missing(review)).tabulate(zemp_missing)",
-      "printed": "tabulate · the frame · zemp_missing\n\n  zemp_missing    N       %\n  false          39    97.5\n  true            1     2.5\n  ─────────────────────────\n  Total          40   100.0\n"
+      "printed": "tabulate: the frame, zemp_missing\n\n  zemp_missing    N       %\n  false          39    97.5\n  true            1     2.5\n  ─────────────────────────\n  Total          40   100.0\n"
     }
   ]
 }

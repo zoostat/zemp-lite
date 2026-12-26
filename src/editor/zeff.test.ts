@@ -102,6 +102,14 @@ describe("the reader of Zeff's words", () => {
       ["type", "option"],
       ["model", "option"],
     ]);
+    // The two words reserved from Zeff 0.11.0 (release 0.5, step 3) are coloured as the others
+    // are, and name an option before a colon as the others do; in backticks one is a variable.
+    expect(read("let each = 1")[1]).toEqual(["each", "keyword"]);
+    expect(read("diagram")[0]).toEqual(["diagram", "keyword"]);
+    expect(read("f(each: 1)").filter(([, kind]) => kind === "option")).toEqual([
+      ["each", "option"],
+    ]);
+    expect(KEYWORDS.size + VALUES.size).toBe(28);
     // An argument on a line of its own, and a field of a record.
     expect(read("    by: [year, female],")[0]).toEqual(["by", "option"]);
     expect(

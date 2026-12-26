@@ -4,14 +4,14 @@
 // The engine is the worker as it is built for the browser (`npm run build:worker`), under
 // Node; the reading of a page, the script and the reading of its output are the page's own
 // (`examples.ts`), so what is held here is what a reader sees under an example.
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { createRequire } from "node:module";
+import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import type { ExampleOutcome, HelpIndex } from "../engine/messages";
 import { apartFrom, asPages, composed, examplesOf, givenBy, type PageExample } from "./examples";
 import { askedFor, formsOf, severalOf } from "./forms";
 import { readPage } from "./read";
+import { wholeEngine } from "../../tools/engine-lib.mjs";
 
 const at = (path: string) => fileURLToPath(new URL(`../../${path}`, import.meta.url));
 
@@ -28,10 +28,7 @@ interface Built {
 
 /** The engine, as the worker is built for Node beside the browser's. */
 function engine(): Built {
-  const built = at("worker/pkg/node/zemp_worker.js");
-  if (!existsSync(built)) throw new Error("the worker is not built: run `npm run build:worker`");
-  (globalThis as Record<string, unknown>)["zeffHost"] = { event() {}, cancelled: () => false };
-  return createRequire(import.meta.url)(built) as Built;
+  return wholeEngine<Built>();
 }
 
 const built = engine();
@@ -160,8 +157,8 @@ describe("every example of every page of the engine, run as its page runs it", (
     }
     expect(differ, differ.join("\n")).toEqual([]);
     expect(slow, slow.join("\n")).toEqual([]);
-    // The engine's count at Zeff 0.10.0: every function and every dataset has a page with
-    // examples (282 functions and 5 datasets).
+    // The engine's count at Zeff 0.11.0: every function and every dataset has a page with
+    // examples (286 functions and 5 datasets; 287 pages of 1,499 examples at 0.10.0).
     expect({ pages, examples }).toEqual({ pages: PAGES, examples: EXAMPLES });
     expect(slowest).toBeLessThan(MOST);
   }, 600_000);
@@ -197,5 +194,5 @@ describe("every example of every page of the engine, run as its page runs it", (
 /** Which explained codes' examples print what their page says, a line for each code. */
 const KEPT = "tests/scripts/code-examples.txt";
 /** The pages with examples and their examples, at the engine this app carries. */
-const PAGES = 287;
-const EXAMPLES = 1499;
+const PAGES = 291;
+const EXAMPLES = 1547;

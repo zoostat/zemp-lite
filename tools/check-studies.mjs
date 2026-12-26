@@ -8,20 +8,20 @@
 //
 // Usage: node tools/check-studies.mjs        (after `npm run build:worker`)
 import fs from "node:fs";
-import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { wholeEngine } from "./engine-lib.mjs";
 import { held, studies } from "./studies-lib.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const built = path.join(root, "worker", "pkg", "node", "zemp_worker.js");
-if (!fs.existsSync(built)) {
-  console.error("the worker is not built: run `npm run build:worker` first");
+// The engine with the three files of its build, as a reader has it (`engine-lib.mjs`).
+let engine;
+try {
+  engine = wholeEngine();
+} catch (problem) {
+  console.error(problem.message);
   process.exit(1);
 }
-
-globalThis.zeffHost = { event() {}, cancelled: () => false };
-const engine = createRequire(import.meta.url)(built);
 const version = engine.engineVersion();
 
 const rows = [];

@@ -7,7 +7,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test, frameShown, ownProject } from "./support";
 
-const READY = "engine Zeff 0.10.0 ready";
+const READY = "engine Zeff 0.11.0 ready";
 type Press = (target: Locator) => Promise<void>;
 
 /** Each place's colour, light and dark, as the audit's working copy has them. */

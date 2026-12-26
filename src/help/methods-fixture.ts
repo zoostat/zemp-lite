@@ -3,7 +3,7 @@
 import type { LanguageIndex, MethodsIndex } from "../engine/messages";
 
 export const METHODS_INDEX: MethodsIndex = {
-  version: "0.10.0",
+  version: "0.11.0",
   topics: [
     {
       name: "Linear regression",
@@ -29,7 +29,7 @@ export const METHODS_INDEX: MethodsIndex = {
 };
 
 export const LANGUAGE_INDEX: LanguageIndex = {
-  version: "0.10.0",
+  version: "0.11.0",
   pages: [
     { name: "Missing values", slug: "missing-values", summary: "One value, `NA`.", words: ["NA"] },
     { name: "`for` loops", slug: "for-loops", summary: "One loop.", words: ["for", "in"] },

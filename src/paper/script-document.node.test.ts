@@ -15,6 +15,7 @@ import type { Outcome, Ranged, RunEvent } from "../engine/messages";
 import { begin, end, hear, type Run } from "../output/run";
 import { plotsOf } from "../plots/figures";
 import { quotedIn, scriptDocument } from "./script-document";
+import { wholeEngine } from "../../tools/engine-lib.mjs";
 
 const root = new URL("../../", import.meta.url);
 const at = (path: string) => fileURLToPath(new URL(path, root));
@@ -41,13 +42,10 @@ interface Paper {
 let heard: (event: RunEvent) => void = () => {};
 
 function engine(): Engine {
-  const built = at("worker/pkg/node/zemp_worker.js");
-  expect(existsSync(built), "the worker is not built: run `npm run build:worker` first").toBe(true);
-  (globalThis as { zeffHost?: unknown }).zeffHost = {
+  return wholeEngine<Engine>({
     event: (json: string) => heard(JSON.parse(json) as RunEvent),
     cancelled: () => false,
-  };
-  return createRequire(import.meta.url)(built) as Engine;
+  });
 }
 
 function typst(): { Paper: new (main: string) => Paper } {
@@ -208,6 +206,6 @@ describe("the example the browser tests are written on, with its output", () => 
       createHash("sha256")
         .update(pdf as Uint8Array)
         .digest("hex"),
-    ).toBe("1c8f85d1ac0d2e7efd900e23383eeeac7a9c6191287cdd4a02cb415fe566e57b");
+    ).toBe("7b9f0ee97d3eac3f8e894a60e2887f1d17e2ab0d350c83de677028b6dadd96a4");
   });
 });

@@ -15,6 +15,13 @@ assert.ok(
   fs.existsSync(path.join(pkg, "zemp_worker.js")),
   "the worker is not built: run `npm run build:worker` first",
 );
+// The three files of the engine's build, as the build says them and as their bytes (open
+// decision #384, point 2; Zeff 0.11.0): the engine in the worker is without them until it is
+// given them, as the app gives it the first two before Start and the third when a run first
+// wants it.
+const files = JSON.parse(fs.readFileSync(path.resolve(here, "..", "pkg", "files.json"), "utf8"));
+const fileOf = (which) =>
+  new Uint8Array(fs.readFileSync(path.resolve(here, "..", "pkg", "files", files[which].name)));
 
 // A worker, what it has said since it was last asked, and a way to wait for a message.
 // The worker ends with its test, whether the test passes or fails: one left running would
@@ -41,10 +48,31 @@ function started(t, deviceBytes) {
   return { worker, said, next };
 }
 
+// Give a worker files of the engine's build, as the app does: its help pages and its sample
+// datasets, unless others are named.
+async function given({ worker, next }, which = ["help", "data"]) {
+  for (const one of which) {
+    worker.postMessage({ type: "supply", which: one, bytes: fileOf(one) });
+    assert.deepEqual(await next("supplied"), {
+      type: "supplied",
+      which: one,
+      name: files[one].name,
+    });
+  }
+}
+
+// A worker started and given its help pages and its sample datasets, as a window's is before
+// its reader can do anything in it (or the files named, where a test says which).
+async function begun(t, deviceBytes, which) {
+  const one = started(t, deviceBytes);
+  const ready = await one.next("ready");
+  await given(one, which);
+  return { ...one, ready };
+}
+
 // A worker with a project open.
-async function opened(t, deviceBytes) {
-  const { worker, said, next } = started(t, deviceBytes);
-  const ready = await next("ready");
+async function opened(t, deviceBytes, which) {
+  const { worker, said, next, ready } = await begun(t, deviceBytes, which);
   const cancel = new SharedArrayBuffer(4);
   worker.postMessage({ type: "open", name: "demo", cancel });
   await next("opened");
@@ -54,9 +82,235 @@ async function opened(t, deviceBytes) {
 const bytes = (text) => new TextEncoder().encode(text);
 const text = (some) => new TextDecoder().decode(some);
 
-test("the engine in the worker is the released Zeff 0.10.0", async (t) => {
+test("the engine in the worker is the released Zeff 0.11.0", async (t) => {
   const { next } = started(t, 0);
-  assert.deepEqual(await next("ready"), { type: "ready", version: "0.10.0" });
+  assert.deepEqual(await next("ready"), { type: "ready", version: "0.11.0" });
+});
+
+test("the engine is without three files of its build, asks for each by its name, and takes each", async (t) => {
+  const one = await begun(t, 0, []);
+  const { worker, next } = one;
+  const asked = async () => {
+    worker.postMessage({ type: "engineFiles", id: 3 });
+    return next("engineFiles");
+  };
+  // The names are those the build wrote the files under: the version, and a digest of what
+  // each holds, so that a file of another build has another name.
+  assert.deepEqual(await asked(), {
+    type: "engineFiles",
+    id: 3,
+    help: { name: files.help.name, waiting: true },
+    data: { name: files.data.name, waiting: true },
+    readers: { name: files.readers.name, waiting: true },
+  });
+  assert.match(files.help.name, /^zeff-help-0\.11\.0-[0-9a-f]{16}\.txt$/);
+  assert.match(files.data.name, /^zeff-data-0\.11\.0-[0-9a-f]{16}\.bin$/);
+  assert.match(files.readers.name, /^zeff-readers-0\.11\.0-[0-9a-f]{16}\.wasm$/);
+  // The build says of each file what the host is to serve: its bytes and their digest.
+  for (const which of ["help", "data", "readers"]) {
+    const bytes = fileOf(which);
+    assert.equal(files[which].bytes, bytes.length);
+    assert.equal(files[which].sha256, createHash("sha256").update(bytes).digest("hex"));
+    assert.ok(files[which].travels > 0 && files[which].travels < bytes.length);
+  }
+  // Each is taken by itself, in any order, and the engine then waits for it no longer.
+  await given(one, ["data"]);
+  assert.deepEqual(
+    Object.entries(await asked())
+      .filter(([, value]) => value?.waiting === true)
+      .map(([which]) => which),
+    ["help", "readers"],
+  );
+  await given(one, ["readers", "help"]);
+  const after = await asked();
+  assert.deepEqual(
+    [after.help.waiting, after.data.waiting, after.readers.waiting],
+    [false, false, false],
+  );
+  // Given again, a file changes nothing.
+  await given(one, ["help", "data", "readers"]);
+});
+
+test("a file that is not the build's is refused in the engine's words, and changes nothing", async (t) => {
+  const { worker, next } = await begun(t, 0, []);
+  const refused = async (which, bytes, words) => {
+    worker.postMessage({ type: "supply", id: 4, which, bytes });
+    const said = await next("error");
+    assert.equal(said.id, 4);
+    assert.match(said.message, words, `${which}: ${said.message}`);
+  };
+  // One byte changed: the file's digest is no longer the build's.
+  const changed = (bytes) => {
+    const other = new Uint8Array(bytes);
+    other[other.length >> 1] ^= 1;
+    return other;
+  };
+  const half = (bytes) => bytes.slice(0, bytes.length >> 1);
+  const [help, data, readers] = [fileOf("help"), fileOf("data"), fileOf("readers")];
+  await refused("help", changed(help), /^the help file is of another build of Zeff: its page of `/);
+  await refused("help", half(help), /^the help file is cut short in its page \d+$/);
+  await refused("help", data, /^this is not a help file of Zeff$/);
+  await refused(
+    "data",
+    changed(data),
+    /^the sample data file is of another build of Zeff: its `[^`]+` is not the file of this engine$/,
+  );
+  await refused("data", half(data), /^the sample data file is cut short in its file \d+$/);
+  await refused("data", help, /^this is not a sample data file of Zeff$/);
+  await refused(
+    "readers",
+    changed(readers),
+    /^the readers' file is damaged: its bytes are not those the build wrote$/,
+  );
+  await refused("readers", half(readers), /^the readers' file is cut short$/);
+  await refused("readers", help, /^this is not a readers' file of Zeff$/);
+  // The readers of another build of the same version, as the engine's own tool writes one.
+  const another = new Uint8Array(
+    fs.readFileSync(
+      path.resolve(here, "..", "pkg", "refused", "zeff-readers-of-another-build.wasm"),
+    ),
+  );
+  await refused(
+    "readers",
+    another,
+    /^the readers' file is of another build of Zeff: its readers are not those of this engine$/,
+  );
+  await refused("pages", help, /^no such file of the engine: pages$/);
+  worker.postMessage({ type: "engineFiles" });
+  const still = await next("engineFiles");
+  assert.deepEqual(
+    [still.help.waiting, still.data.waiting, still.readers.waiting],
+    [true, true, true],
+  );
+});
+
+// A frame saved in the three formats a reader brings from elsewhere, and read back.
+const SAVED =
+  'let pay = frame(id = [1, 2, 3], region = ["north", "south", "north"], wage = [23.5, 19.0, 31.25])\n' +
+  'pay.save("output/pay.parquet")\npay.save("output/pay.xlsx")\npay.save("output/pay.dta")\n';
+
+test("a run that wants a file of the build that has not come says so, and goes once the file is there", async (t) => {
+  const one = await opened(t, 0, []);
+  const { worker, next } = one;
+  const ran = async (text) => {
+    worker.postMessage({ type: "run", script: "scripts/main.zeff", text });
+    return next("done");
+  };
+  // Nothing of the three is needed by a script that asks for none of them.
+  assert.equal((await ran("print(1 + 1)\n")).stdout, "2\n");
+  // A sample dataset before the data file: the engine's own refusal.
+  const wages = "print(dataset(wages).n_rows())\n";
+  const without = await ran(wages);
+  assert.equal(without.exit_code, 1);
+  assert.match(without.stderr, /^error\[Z0721\]: the sample dataset `wages` has not arrived yet\n/);
+  assert.equal(without.readers, undefined);
+  await given(one, ["data"]);
+  assert.equal((await ran(wages)).stdout, "18412\n");
+  // A Parquet file before the readers' file: the run stops at it, and its outcome says that
+  // the readers are what it stopped for, which is how the interface knows to fetch them and
+  // to make the run again.
+  const stopped = await ran(SAVED);
+  assert.equal(stopped.exit_code, 1);
+  assert.match(
+    stopped.stderr,
+    /^error\[Z0723\]: the writer of Parquet files has not arrived yet\n/,
+  );
+  assert.match(stopped.stderr, /Run the script again when they are here/);
+  assert.equal(stopped.readers, true);
+  await given(one, ["readers"]);
+  const went = await ran(`${SAVED}print(import("output/pay.parquet").mean(wage))\n`);
+  assert.equal(went.exit_code, 0, went.stderr);
+  assert.equal(went.stdout, "24.58333\n");
+  assert.equal(went.readers, undefined);
+  worker.postMessage({ type: "read", path: "output/pay.parquet" });
+  assert.equal(text((await next("read")).bytes.slice(0, 4)), "PAR1");
+  // Another failure of a run is not taken for the want of the readers.
+  const failed = await ran("print(nosuch)\n");
+  assert.equal(failed.exit_code, 1);
+  assert.equal(failed.readers, undefined);
+});
+
+test("a Parquet file or a workbook put into the project wants the readers, and a Stata file is read without them", async (t) => {
+  // The three files, written by an engine that has its readers.
+  const maker = await opened(t, 0, ["help", "data", "readers"]);
+  maker.worker.postMessage({ type: "run", script: "scripts/main.zeff", text: SAVED });
+  assert.equal((await maker.next("done")).exit_code, 0);
+  const made = {};
+  const kept = (file) => fs.readFileSync(path.resolve(here, "../../tests/scripts/readers", file));
+  for (const name of ["pay.parquet", "pay.xlsx", "pay.dta"]) {
+    maker.worker.postMessage({ type: "read", path: `output/${name}` });
+    made[name] = new Uint8Array((await maker.next("read")).bytes);
+    assert.ok(made[name].length > 0, name);
+    // Byte for byte the file the released command line of this engine wrote for the same
+    // three statements (`tests/scripts/readers`): the readers apart write what the engine
+    // built whole writes.
+    assert.ok(Buffer.from(made[name]).equals(kept(`output/${name}`)), name);
+  }
+  // And that project's own script, which reads the three back, prints and says through the
+  // worker what the command line printed and said.
+  const whole = kept("scripts/main.zeff").toString("utf8");
+  assert.ok(
+    whole.endsWith(
+      SAVED +
+        'print(import("output/pay.parquet").mean(wage))\n' +
+        'print(import("output/pay.xlsx").mean(wage))\nprint(import("output/pay.dta").mean(wage))\n',
+    ),
+  );
+  maker.worker.postMessage({ type: "run", script: "scripts/main.zeff", text: whole });
+  const back = await maker.next("done");
+  assert.equal(back.exit_code, 0, back.stderr);
+  assert.equal(back.stdout, kept("expected/main.stdout").toString("utf8"));
+  assert.equal(back.stderr, kept("expected/main.stderr").toString("utf8"));
+
+  // A window whose engine is without its readers, as every window is until a run or a file
+  // first wants them.
+  const one = await opened(t, 0);
+  const { worker, next } = one;
+  const put = async (name, some) => {
+    worker.postMessage({ type: "file", id: 5, path: `data/${name}`, bytes: some });
+    return next("filed");
+  };
+  const ran = async (script) => {
+    worker.postMessage({ type: "run", script: "scripts/main.zeff", text: script });
+    return next("done");
+  };
+  assert.deepEqual(await put("pay.parquet", made["pay.parquet"]), {
+    type: "filed",
+    id: 5,
+    path: "data/pay.parquet",
+    readers: true,
+  });
+  assert.equal((await put("pay.xlsx", made["pay.xlsx"])).readers, true);
+  // A Stata file is read by the engine itself, and a text file too.
+  assert.deepEqual(await put("pay.dta", made["pay.dta"]), {
+    type: "filed",
+    id: 5,
+    path: "data/pay.dta",
+  });
+  assert.equal((await put("pay.csv", bytes("id,wage\n1,23.5\n"))).readers, undefined);
+  const stata = await ran('print(import("data/pay.dta").mean(wage))\n');
+  assert.equal(stata.exit_code, 0, stata.stderr);
+  assert.equal(stata.stdout, "24.58333\n");
+  assert.match(
+    stata.stderr,
+    /^note: data\/pay\.dta read as Stata, version 118: 3 rows × 3 variables\./,
+  );
+  // The Parquet file and the workbook wait for the readers.
+  const reads =
+    'print(import("data/pay.parquet").mean(wage))\nprint(import("data/pay.xlsx").mean(wage))\n';
+  const waiting = await ran(reads);
+  assert.equal(waiting.exit_code, 1);
+  assert.match(
+    waiting.stderr,
+    /^error\[Z0723\]: the reader of Parquet files has not arrived yet\n/,
+  );
+  assert.equal(waiting.readers, true);
+  await given(one, ["readers"]);
+  const read = await ran(reads);
+  assert.equal(read.exit_code, 0, read.stderr);
+  assert.equal(read.stdout, "24.58333\n24.58333\n");
+  // Once the readers are there, a file put in wants nothing more.
+  assert.equal((await put("more.parquet", made["pay.parquet"])).readers, undefined);
 });
 
 test("a run tells its steps and what it prints, then its outcome", async (t) => {
@@ -107,7 +361,7 @@ test("a run tells its steps and what it prints, then its outcome", async (t) => 
   assert.equal(pieces.map((piece) => piece.stderr).join(""), done.stderr);
 });
 
-test("the example prints, in the worker, what `zeff run` 0.10.0 prints, byte for byte", async (t) => {
+test("the example prints, in the worker, what `zeff run` 0.11.0 prints, byte for byte", async (t) => {
   const example = path.resolve(here, "..", "..", "tests", "scripts", "example");
   const read = (file) => fs.readFileSync(path.join(example, file), "utf8");
   const { worker, said, next } = await opened(t, 0);
@@ -147,8 +401,7 @@ test("a run prints at the width asked, as `zeff run --width` does", async (t) =>
 });
 
 test("the statements of a text, and its sections, are given without a project and without a run", async (t) => {
-  const { worker, next } = started(t, 0);
-  await next("ready");
+  const { worker, next } = await begun(t, 0);
   worker.postMessage({
     type: "statements",
     id: 7,
@@ -228,8 +481,7 @@ test("what each statement needs, and a run of the statements one needs alone", a
 
 test("a code's explained page is given without a project, as `zeff explain` prints it", async (t) => {
   const root = path.resolve(here, "..", "..");
-  const { worker, next } = started(t, 0);
-  await next("ready");
+  const { worker, next } = await begun(t, 0);
   worker.postMessage({ type: "explain", id: 4, code: "W0201" });
   const explained = await next("explained");
   assert.equal(explained.id, 4);
@@ -243,12 +495,11 @@ test("a code's explained page is given without a project, as `zeff explain` prin
 
 test("the index of the help is given without a project: the packages, their functions, the datasets", async (t) => {
   const root = path.resolve(here, "..", "..");
-  const { worker, next } = started(t, 0);
-  await next("ready");
+  const { worker, next } = await begun(t, 0);
   worker.postMessage({ type: "helpIndex", id: 6 });
   const index = await next("helpIndex");
   assert.equal(index.id, 6);
-  assert.equal(index.engine, "0.10.0");
+  assert.equal(index.engine, "0.11.0");
   assert.deepEqual(
     index.packages.map((one) => one.name),
     [
@@ -285,16 +536,25 @@ test("the index of the help is given without a project: the packages, their func
     .functions.find((one) => one.name === "reg");
   assert.ok(reg.summary.length > 0);
   // Its page has the table of Coming from R or Stata from Zeff 0.10.0: the page's names, in
-  // its order, then the one of the catalogue's it does not give.
+  // its order (from Zeff 0.11.0 the page gives every one of them).
   assert.deepEqual(reg.names, [
     { of: "R", name: "lm", shown: "lm()", from: "page" },
     { of: "Stata", name: "regress", shown: "regress", from: "page" },
     { of: "R", name: "vcovHC", shown: "sandwich::vcovHC()", from: "page" },
     { of: "Stata", name: "vce", shown: "vce()", from: "page" },
     { of: "R", name: "feols", shown: "fixest::feols()", from: "page" },
-    { of: "Stata", name: "areg", shown: "areg", from: "page" },
+    { of: "Stata", name: "reghdfe", shown: "reghdfe", from: "page" },
     { of: "Stata", name: "absorb", shown: "absorb()", from: "page" },
-    { of: "Stata", name: "reghdfe", shown: "reghdfe", from: "catalogue" },
+    { of: "Stata", name: "areg", shown: "areg", from: "page" },
+  ]);
+  // Then the catalogue's names that a page does not give.
+  const map = index.packages
+    .find((one) => one.name === "core")
+    .functions.find((one) => one.name === "map");
+  assert.deepEqual(map.names, [
+    { of: "R", name: "lapply", shown: "lapply()", from: "page" },
+    { of: "Stata", name: "foreach", shown: "foreach", from: "page" },
+    { of: "R", name: "map", shown: "purrr::map()", from: "catalogue" },
   ]);
   // What a function is called on, in the engine's words (Zeff 0.10.0), which tell two
   // functions of one name apart.
@@ -313,8 +573,7 @@ test("the index of the help is given without a project: the packages, their func
 });
 
 test("the codes with an explained page are given by family, without a project", async (t) => {
-  const { worker, next } = started(t, 0);
-  await next("ready");
+  const { worker, next } = await begun(t, 0);
   worker.postMessage({ type: "codes", id: 7 });
   const codes = await next("codes");
   assert.equal(codes.id, 7);
@@ -328,13 +587,12 @@ test("the codes with an explained page are given by family, without a project", 
   });
   assert.equal(
     codes.families.reduce((sum, one) => sum + one.codes.length, 0),
-    154,
+    175,
   );
 });
 
 test("the methods and the language are given, each index and a page of each, without a project", async (t) => {
-  const { worker, next } = started(t, 0);
-  await next("ready");
+  const { worker, next } = await begun(t, 0);
   worker.postMessage({ type: "methodsIndex", id: 8 });
   const methods = await next("methodsIndex");
   assert.equal(methods.id, 8);
@@ -516,8 +774,7 @@ test("a plot of the last run is laid out at a size, as export writes it, and not
 });
 
 test("the prints are not asked for before a project is opened", async (t) => {
-  const { worker, next } = started(t, 0);
-  await next("ready");
+  const { worker, next } = await begun(t, 0);
   worker.postMessage({ type: "printedAt", id: 1, script: "s.zeff", text: "", width: 80 });
   assert.equal(
     (await next("error")).message,
@@ -569,7 +826,7 @@ test("a function's help page is given as `zeff help` prints it, or the engine's 
     one.page,
     fs.readFileSync(path.join(root, "tests/scripts/help-summary-of-a-frame.txt"), "utf8"),
   );
-  assert.match(one.page, /^summary · of a frame — Table of N, missing, mean, SD, min and max {2,}/);
+  assert.match(one.page, /^summary of a frame: Table of N, missing, mean, SD, min and max {2,}/);
   worker.postMessage({ type: "help", id: 9, name: "nosuch" });
   const none = await next("help");
   assert.equal(none.page, null);
@@ -864,8 +1121,7 @@ test("a frame of the last run is passed to the interface as an Arrow stream", as
 });
 
 test("a message the worker cannot act on is answered, not passed over", async (t) => {
-  const { worker, said, next } = started(t, 0);
-  await next("ready");
+  const { worker, said, next } = await begun(t, 0);
   worker.postMessage({ type: "run", script: "scripts/main.zeff", text: "print(1)\n" });
   worker.postMessage({ type: "file", path: "data/x.csv", bytes: new Uint8Array() });
   worker.postMessage({ type: "read", path: "data/x.csv" });
@@ -886,8 +1142,7 @@ test("a message the worker cannot act on is answered, not passed over", async (t
 });
 
 test("an example of Help runs in a session of its own, with no project open, and tells its steps marked as an example's", async (t) => {
-  const { worker, said, next } = started(t, 0);
-  await next("ready");
+  const { worker, said, next } = await begun(t, 0);
   worker.postMessage({
     type: "example",
     id: 1,
@@ -897,13 +1152,13 @@ test("an example of Help runs in a session of its own, with no project open, and
   const done = await next("exampleDone");
   assert.equal(done.id, 1);
   assert.equal(done.exit_code, 0);
-  assert.equal(done.stdout, "24.5333\n2026-11-01\n");
+  assert.equal(done.stdout, "24.53333\n2026-11-01\n");
   assert.equal(done.stopped, null);
   assert.deepEqual(
     done.statements.map((one) => [one.line, one.stdout]),
     [
       [1, ""],
-      [2, "24.5333\n"],
+      [2, "24.53333\n"],
       [3, "2026-11-01\n"],
     ],
   );
@@ -916,7 +1171,7 @@ test("an example of Help runs in a session of its own, with no project open, and
     events
       .filter((message) => message.type === "output" && message.stdout !== "")
       .map((message) => message.stdout),
-    ["24.5333\n", "2026-11-01\n"],
+    ["24.53333\n", "2026-11-01\n"],
   );
   assert.ok(events.some((message) => message.type === "started"));
   assert.ok(events.some((message) => message.type === "finished"));
@@ -969,12 +1224,12 @@ test("an example sees nothing of the reader's project and leaves the reader's ru
   // is none here, a file written, and a plot.
   ask(60, {
     type: "example",
-    text: 'let pay = import("data/wages.csv")\nprint(pay.mean(wage))\npay.save("data/made.csv")\npay.scatter(hours, wage)\n',
+    text: 'let pay = import("data/wages.csv")\nprint(pay.mean(wage))\npay.save("output/made.csv")\npay.scatter(hours, wage)\n',
     limit: 10_000,
   });
   const done = await next("exampleDone");
   assert.equal(done.exit_code, 0);
-  assert.match(done.stdout, /^24\.5333\n/);
+  assert.match(done.stdout, /^24\.53333\n/);
   assert.deepEqual(
     done.plots.map((one) => one.line),
     [4],
@@ -1003,7 +1258,7 @@ test("an example sees nothing of the reader's project and leaves the reader's ru
 
   // The reader's project has no file of the example's, and its run is as it was: its
   // prints, its plot, its frame and its file.
-  ask(63, { type: "read", path: "data/made.csv" });
+  ask(63, { type: "read", path: "output/made.csv" });
   assert.equal((await next("read")).bytes, null);
   assert.deepEqual(await kept(), before);
 });
@@ -1041,8 +1296,7 @@ test("an example that runs beyond its time is stopped before its next step, and 
 });
 
 test("a plot of an example is not asked for before an example is run", async (t) => {
-  const { worker, next } = started(t, 0);
-  await next("ready");
+  const { worker, next } = await begun(t, 0);
   worker.postMessage({ type: "examplePlot", id: 4, line: 1, width: 100, height: 80 });
   assert.deepEqual(await next("error"), {
     type: "error",

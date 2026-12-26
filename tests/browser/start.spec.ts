@@ -114,7 +114,7 @@ test("the page: the mark, the name, the two lines, the bar with its line, Start,
   // The foot: the versions with alpha, the licence and what is counted, centred.
   const foot = page.getByRole("contentinfo");
   await expect(page.getByTestId("start-versions")).toHaveText(
-    `Zemp Lite ${SHOWN} alpha · engine Zeff 0.10.0`,
+    `Zemp Lite ${SHOWN} alpha · engine Zeff 0.11.0`,
   );
   await expect(foot).toContainText("Apache 2.0 licence");
   await expect(foot.getByRole("link", { name: "What is counted" })).toHaveAttribute(
@@ -185,7 +185,7 @@ test("the three steps are said one at a time under the bar, and then that the en
   release();
   await expect(open(page)).toBeEnabled({ timeout: 30_000 });
   // Ready: the last line, and the bar full.
-  await expect(said(page)).toHaveText("Zeff 0.10.0 is ready");
+  await expect(said(page)).toHaveText("Zeff 0.11.0 is ready");
   await expect(bar(page)).toHaveAttribute("aria-valuenow", "100");
   await expect(start(page).locator("[data-engine]")).toHaveAttribute("data-engine", "done");
   // In turn, one at a time, and none said twice.
@@ -195,7 +195,7 @@ test("the three steps are said one at a time under the bar, and then that the en
     "Fetching the engine",
     "Checking that it is the engine of this release",
     "Starting the engine in this browser",
-    "Zeff 0.10.0 is ready",
+    "Zeff 0.11.0 is ready",
   ]);
 });
 
@@ -435,7 +435,7 @@ test("a fetching that fails says so where the line stood, and Try again starts i
   await expect(problem).toHaveCount(0);
   await expect(details).toHaveCount(0);
   await expect(page.getByTestId("step-fetch")).toHaveClass(/done/);
-  await expect(said(page)).toHaveText("Zeff 0.10.0 is ready");
+  await expect(said(page)).toHaveText("Zeff 0.11.0 is ready");
 });
 
 test("an engine that the host says is not there yet is asked for again: the screen says so meanwhile, the engine starts, and no failure is shown", async ({

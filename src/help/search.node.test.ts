@@ -3,14 +3,10 @@
 // build:worker`), searched as a reader would type. What is found for the names a reader of R
 // or of Stata knows; that every function is found by its own name; and that every keystroke
 // is answered in a time no one notices.
-import { existsSync } from "node:fs";
-import { createRequire } from "node:module";
-import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import type { CodeFamily, HelpIndex } from "../engine/messages";
 import { MOST, entriesOf, search } from "./search";
-
-const at = (path: string) => fileURLToPath(new URL(`../../${path}`, import.meta.url));
+import { wholeEngine } from "../../tools/engine-lib.mjs";
 
 interface Built {
   helpIndex(): string;
@@ -19,13 +15,10 @@ interface Built {
 
 /** The engine, as the worker is built for Node beside the browser's. */
 function engine(): Built {
-  const built = at("worker/pkg/node/zemp_worker.js");
-  if (!existsSync(built)) throw new Error("the worker is not built: run `npm run build:worker`");
-  (globalThis as Record<string, unknown>)["zeffHost"] = { event() {}, cancelled: () => false };
-  return createRequire(import.meta.url)(built) as Built;
+  return wholeEngine<Built>();
 }
 
-describe("the search, on the whole index of Zeff 0.10.0", () => {
+describe("the search, on the whole index of Zeff 0.11.0", () => {
   const built = engine();
   const index = JSON.parse(built.helpIndex()) as HelpIndex;
   const families = (JSON.parse(built.codesExplained()) as { families: CodeFamily[] }).families;
@@ -35,16 +28,17 @@ describe("the search, on the whole index of Zeff 0.10.0", () => {
 
   it("looks through every function, package, dataset and code the engine has", () => {
     const count = (kind: string) => entries.filter((one) => one.kind === kind).length;
-    expect(index.engine).toBe("0.10.0");
-    // Every function the engine registers: 272 names, nine of which name two functions (#215),
-    // and one of those, `plot`, three.
-    expect(count("function")).toBe(282);
+    expect(index.engine).toBe("0.11.0");
+    // Every function the engine registers: 276 names, nine of which name two functions (#215),
+    // and one of those, `plot`, three. (282 functions of 272 names at Zeff 0.10.0; `version`,
+    // `help`, `suggest_kinds` and `with_outcome` are new at 0.11.0.)
+    expect(count("function")).toBe(286);
     expect(
       new Set(entries.filter((one) => one.kind === "function").map((one) => one.name)).size,
-    ).toBe(272);
+    ).toBe(276);
     expect(count("package")).toBe(14);
     expect(count("dataset")).toBe(5);
-    expect(count("code")).toBe(154);
+    expect(count("code")).toBe(175);
     // The two of a name are apart, each saying which it is and opening its own page.
     const formed = entries.filter((one) => one.of !== undefined);
     expect([...new Set(formed.map((one) => one.name))].sort()).toEqual([

@@ -9,7 +9,7 @@ import { readFileSync } from "node:fs";
 import type { Locator, Page } from "@playwright/test";
 import { cursorTo, editor, expect, test, wholeScript, write, ownProject } from "./support";
 
-const READY = "engine Zeff 0.10.0 ready";
+const READY = "engine Zeff 0.11.0 ready";
 const SCRIPT = readFileSync(new URL("../scripts/binary.zeff", import.meta.url), "utf8");
 type Press = (target: Locator) => Promise<void>;
 
@@ -70,7 +70,7 @@ test("a binary model runs as any other: each statement with its note and its pri
   const error = failed.getByTestId("error-message");
   await expect(error).toContainText("error[Z0803]");
   await expect(error).toContainText("dose perfectly predicts cured (separation)");
-  await expect(error).toContainText("estimates diverge; maximum likelihood does not exist");
+  await expect(error).toContainText("estimates diverge. Maximum likelihood does not exist");
   await expect(failed.getByTestId("error-help")).toContainText("drop or combine the predictor");
   await expect(block(page, 11)).toHaveCount(0);
   await expect(note(page, 11)).toContainText("not run");
@@ -191,5 +191,5 @@ test("Help holds the package glm and the pages of the new functions, found by th
   );
   await expect(title(page)).toHaveText("glm");
   await expect(shown(page).getByRole("row")).toHaveCount(4);
-  await expect(shown(page)).toContainText("4 functions in Zeff 0.10.0");
+  await expect(shown(page)).toContainText("4 functions in Zeff 0.11.0");
 });

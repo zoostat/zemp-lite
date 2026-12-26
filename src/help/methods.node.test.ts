@@ -4,9 +4,6 @@
 // page of the language opened, set from its parts with the sections its print has, in the
 // print's order and with the print's example; the example of each run as its page runs it,
 // printing what the page says, line for line; and the search finding them by their words.
-import { existsSync } from "node:fs";
-import { createRequire } from "node:module";
-import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import type {
   CodeFamily,
@@ -21,8 +18,7 @@ import { composed, examplesOf, givenBy } from "./examples";
 import { languageDoc, languageList, methodDoc, methodsIn, methodsList } from "./methods";
 import type { HelpDoc } from "./read";
 import { entriesOf, search } from "./search";
-
-const at = (path: string) => fileURLToPath(new URL(`../../${path}`, import.meta.url));
+import { wholeEngine } from "../../tools/engine-lib.mjs";
 
 interface Built {
   Example: new () => {
@@ -39,10 +35,7 @@ interface Built {
 
 /** The engine, as the worker is built for Node beside the browser's. */
 function engine(): Built {
-  const built = at("worker/pkg/node/zemp_worker.js");
-  if (!existsSync(built)) throw new Error("the worker is not built: run `npm run build:worker`");
-  (globalThis as Record<string, unknown>)["zeffHost"] = { event() {}, cancelled: () => false };
-  return createRequire(import.meta.url)(built) as Built;
+  return wholeEngine<Built>();
 }
 
 const built = engine();
@@ -116,7 +109,7 @@ function ranAsPage(doc: HelpDoc): { kept: string[]; shown: string[] } {
 
 describe("the methods and the language, from the engine", () => {
   it("reads the index of the methods: 98 methods in 17 topics, in the engine's order", () => {
-    expect(methods.version).toBe("0.10.0");
+    expect(methods.version).toBe("0.11.0");
     expect(methods.topics.length).toBe(17);
     expect(methodsIn(methods)).toBe(98);
     expect(methods.topics.map((one) => one.name).slice(0, 4)).toEqual([
@@ -126,7 +119,7 @@ describe("the methods and the language, from the engine", () => {
       "Causal graphs",
     ]);
     const list = methodsList(methods);
-    expect(list?.facts).toEqual(["98 methods in 17 topics", "Zeff 0.10.0"]);
+    expect(list?.facts).toEqual(["98 methods in 17 topics", "Zeff 0.11.0"]);
     expect(list?.groups.map((group) => group.heading?.words)).toEqual(
       methods.topics.map((one) => one.name),
     );
@@ -148,7 +141,7 @@ describe("the methods and the language, from the engine", () => {
       "Missing values",
     ]);
     expect(language.pages[1]?.words).toEqual(["NA", "Inf"]);
-    expect(languageList(language)?.facts).toEqual(["18 pages", "Zeff 0.10.0"]);
+    expect(languageList(language)?.facts).toEqual(["18 pages", "Zeff 0.11.0"]);
   });
 
   it("opens every method, with the sections and the example of its print", () => {

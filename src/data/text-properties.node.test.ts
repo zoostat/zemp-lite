@@ -6,8 +6,7 @@
 // asks. The statements are run here on a kept frame of reviews (`tests/scripts/
 // properties-text.json`), each print is held to the one kept, and each figure is read out of
 // it. With `ZEMP_KEEP_TEXT_PROPERTIES=1` the kept prints are written afresh from the engine.
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { createRequire } from "node:module";
+import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import type { Variable } from "../engine/messages";
@@ -23,6 +22,7 @@ import {
   summaryCells,
   type Key,
 } from "./properties";
+import { wholeEngine } from "../../tools/engine-lib.mjs";
 
 const root = new URL("../../", import.meta.url);
 const at = (path: string) => fileURLToPath(new URL(path, root));
@@ -48,17 +48,14 @@ interface Project {
 }
 
 function engine(): { Project: new (name: string) => Project } {
-  const built = at("worker/pkg/node/zemp_worker.js");
-  expect(existsSync(built), "the worker is not built: run `npm run build:worker` first").toBe(true);
-  (globalThis as { zeffHost?: unknown }).zeffHost = { event() {}, cancelled: () => false };
-  return createRequire(import.meta.url)(built) as { Project: new (name: string) => Project };
+  return wholeEngine<{ Project: new (name: string) => Project }>();
 }
 
 const kept = JSON.parse(readFileSync(at(KEPT), "utf8")) as { setup: string; cases: Case[] };
 const project = new (engine().Project)("reviews");
 project.add_file(
   "zeff.toml",
-  new TextEncoder().encode('[project]\nname = "reviews"\nzeff = "0.10.0"\nedition = "preview"\n'),
+  new TextEncoder().encode('[project]\nname = "reviews"\nzeff = "0.11.0"\nedition = "preview"\n'),
 );
 
 /** The variable as the engine describes it in the frame's header. */
@@ -179,11 +176,11 @@ describe("the readers of the engine's prints", () => {
   it("read a frame of one column whatever its values hold, and nothing from another print", () => {
     expect(
       firstValues(
-        "frame · 3 rows × 1 variable\n\n      review\n  1   One  with two spaces.\n  2\n  3   NA\n",
+        "frame: 3 rows × 1 variable\n\n      review\n  1   One  with two spaces.\n  2\n  3   NA\n",
       ),
     ).toEqual(["One  with two spaces.", "", "NA"]);
-    expect(firstValues("frame · 0 rows × 1 variable\n\n     review\n")).toEqual([]);
-    expect(firstValues("summary · reviews\n")).toBeNull();
+    expect(firstValues("frame: 0 rows × 1 variable\n\n     review\n")).toEqual([]);
+    expect(firstValues("summary: reviews\n")).toBeNull();
   });
 
   it("read no repeated value where the engine prints its heads alone", () => {
@@ -191,15 +188,15 @@ describe("the readers of the engine's prints", () => {
     expect(
       repeated("duplicates · review\n\n  review        copies\n  No comment.        2\n"),
     ).toEqual([{ value: "No comment.", copies: "2" }]);
-    expect(repeated("frame · 1 row × 1 variable\n")).toBeNull();
+    expect(repeated("frame: 1 row × 1 variable\n")).toBeNull();
   });
 
   it("read the empty rows where there are none, and none from another table", () => {
     expect(
       emptyCells(
-        "tabulate · the frame · zemp_empty\n\n  zemp_empty   N       %\n  false        3   100.0\n  ──────────────────────\n  Total        3   100.0\n",
+        "tabulate: the frame, zemp_empty\n\n  zemp_empty   N       %\n  false        3   100.0\n  ──────────────────────\n  Total        3   100.0\n",
       ),
     ).toEqual({ text: "3", empty: "0", missing: "0" });
-    expect(emptyCells("summary · reviews\n")).toBeNull();
+    expect(emptyCells("summary: reviews\n")).toBeNull();
   });
 });

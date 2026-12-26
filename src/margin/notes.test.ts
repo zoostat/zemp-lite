@@ -108,7 +108,7 @@ describe("a note", () => {
     end(
       run,
       outcome([
-        info(1, { type: "RegFit", stdout: "reg · log(wage) ~ educ\n\n  term  estimate\n" }),
+        info(1, { type: "RegFit", stdout: "reg: log(wage) ~ educ\n\n  term  estimate\n" }),
         info(2, { type: "Float", stdout: "2.5\n" }),
         // A statement that gives nothing has no type: the engine names the type of a result.
         info(3, { type: null }),

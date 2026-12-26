@@ -107,7 +107,7 @@ describe("the examples of a page", () => {
 
   it("are those of a page as the engine prints it, the wrong call of a common mistake among them", () => {
     const page = [
-      "mean — The mean of a variable                                  stats · tier 1",
+      "mean: The mean of a variable                                  stats, tier 1",
       "",
       "A COMMON MISTAKE",
       "    Giving an expression where the variable goes.",

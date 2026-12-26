@@ -15,7 +15,7 @@ import {
   ownProject,
 } from "./support";
 
-const READY = "engine Zeff 0.10.0 ready";
+const READY = "engine Zeff 0.11.0 ready";
 const FEW_TEXT = "Text of few values: category() would make it a category.";
 const IDENTIFIER = "Every value is different: this looks like an identifier.";
 
@@ -55,7 +55,7 @@ async function ran(page: Page, press: Press): Promise<void> {
 /** Choose a variable of a frame, and wait until the engine has answered. */
 async function chosen(page: Page, press: Press, frame: string, name: string): Promise<Locator> {
   await chooseFrame(page, press, frame);
-  await expect(page.getByTestId("frame-header")).toContainText(`${frame} ·`);
+  await expect(page.getByTestId("frame-header")).toContainText(`${frame}:`);
   return chooseVariable(page, press, name);
 }
 

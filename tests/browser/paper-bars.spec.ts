@@ -30,7 +30,7 @@ test.use({ outlineButtons: true });
 // The tests' own project is brought with the sample paper in it, with its settings and its references.
 test.use({ samplePaper: true });
 
-const READY = "engine Zeff 0.10.0 ready";
+const READY = "engine Zeff 0.11.0 ready";
 const SET = /^Typst 0\.15\.1 · set in \d+ ms$/;
 const LAST =
   "The page shows the paper as it last set. This bar goes when the problem is put right.";

@@ -4,8 +4,7 @@
 // index; and every piece of code in every page is held in some way (`held.ts`), so that no
 // page can say of the engine what no test has read. The engine is the worker as it is built
 // for the browser (`npm run build:worker`).
-import { existsSync, readFileSync, readdirSync } from "node:fs";
-import { createRequire } from "node:module";
+import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import type { CodeFamily, HelpIndex } from "../engine/messages";
@@ -14,6 +13,7 @@ import { entriesOf, search } from "../help/search";
 import { found } from "../paper/math/find";
 import { HELD } from "./held";
 import { readUsing, type Piece } from "./read";
+import { wholeEngine } from "../../tools/engine-lib.mjs";
 
 const at = (path: string) => fileURLToPath(new URL(`../../${path}`, import.meta.url));
 
@@ -25,10 +25,7 @@ interface Built {
 }
 
 function engine(): Built {
-  const built = at("worker/pkg/node/zemp_worker.js");
-  if (!existsSync(built)) throw new Error("the worker is not built: run `npm run build:worker`");
-  (globalThis as Record<string, unknown>)["zeffHost"] = { event() {}, cancelled: () => false };
-  return createRequire(import.meta.url)(built) as Built;
+  return wholeEngine<Built>();
 }
 
 /** The pages, each with the pieces of its lines. */
@@ -218,8 +215,9 @@ describe("Home of Help, held to the engine the app carries", () => {
   });
 
   it("counts what this engine has, and what the app has pages for", () => {
-    expect(countsOf(index, families)).toBe("282 functions · 14 packages · 154 codes");
-    expect(topicPanels(index, families).map((panel) => panel.count)).toEqual([14, 154, 21]);
+    // At Zeff 0.11.0 (282 functions and 154 codes at 0.10.0).
+    expect(countsOf(index, families)).toBe("286 functions · 14 packages · 175 codes");
+    expect(topicPanels(index, families).map((panel) => panel.count)).toEqual([14, 175, 21]);
     // "A package's page lists its functions, each with one line": every function has its line.
     for (const one of index.packages) {
       for (const each of one.functions) expect(each.summary, each.name).not.toBe("");

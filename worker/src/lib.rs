@@ -1378,6 +1378,7 @@ impl Host {
                     line,
                     own,
                     kept,
+                    ..
                 } if *line == statement.line && Some(bound) == name.as_ref() => {
                     Some(format!("{{\"own\": {own}, \"kept\": {kept}}}"))
                 }

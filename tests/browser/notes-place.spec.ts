@@ -5,7 +5,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test, useExample, write, ownProject } from "./support";
 
-const READY = "engine Zeff 0.10.0 ready";
+const READY = "engine Zeff 0.11.0 ready";
 
 type Press = (target: Locator) => Promise<void>;
 
@@ -41,13 +41,13 @@ test("a frame's note opens that frame in Data, by a press and by the keyboard", 
   // The second frame, not the first of the run: Data opens on the frame of the note pressed.
   await press(w2010);
   await expect(shown(page, "Data")).toBeVisible();
-  await expect(shown(page, "Data")).toContainText(/^.*w2010 · [\d,]+ rows × 11 variables/);
+  await expect(shown(page, "Data")).toContainText(/^.*w2010: [\d,]+ rows × 11 variables/);
   // Back in Script, the other by the keyboard: Enter on the note.
   await page.keyboard.press("ControlOrMeta+1");
   await wages.focus();
   await page.keyboard.press("Enter");
   await expect(shown(page, "Data")).toBeVisible();
-  await expect(shown(page, "Data")).toContainText("wages · 18,412 rows × 11 variables");
+  await expect(shown(page, "Data")).toContainText("wages: 18,412 rows × 11 variables");
 });
 
 test("a plot's note folds and unfolds its figure, and the arrow at its end opens that plot in Plots", async ({

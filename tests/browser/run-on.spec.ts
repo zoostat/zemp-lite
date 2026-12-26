@@ -10,7 +10,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { editor, expect, scriptText, test, write, ownProject } from "./support";
 
-const READY = "engine Zeff 0.10.0 ready";
+const READY = "engine Zeff 0.11.0 ready";
 type Press = (target: Locator) => Promise<void>;
 
 /** The owner's script of 29 November 2026, with a comment and blank lines among its statements. */
@@ -100,10 +100,10 @@ test("the keys pressed again and again run a script one statement at a time, pas
   await expect(block(page, 2).getByTestId("printed")).toHaveText("Frame");
   await expect(active(page)).toHaveText("5");
   await runHere(page);
-  await expect(block(page, 5).getByTestId("printed")).toHaveText("4.66667");
+  await expect(block(page, 5).getByTestId("printed")).toHaveText("4.666667");
   await expect(active(page)).toHaveText("6");
   await runHere(page);
-  await expect(block(page, 6).getByTestId("printed")).toHaveText("2.51661");
+  await expect(block(page, 6).getByTestId("printed")).toHaveText("2.516611");
   await expect(active(page)).toHaveText("7");
   await runHere(page);
   await expect(active(page)).toHaveText("8");
@@ -236,11 +236,11 @@ test("a click on the run key moves the cursor on as the keys do, and Run the sta
     await expect(page.getByTestId("foot-run")).not.toHaveAttribute("data-state", "running");
   };
   await command("Run the statement at the cursor");
-  await expect(block(page, 5).getByTestId("printed")).toHaveText("4.66667");
+  await expect(block(page, 5).getByTestId("printed")).toHaveText("4.666667");
   await expect(active(page)).toHaveText("6");
   // Run the statement and stay: it runs, and the cursor is where it was.
   await command("Run the statement and stay");
-  await expect(block(page, 6).getByTestId("printed")).toHaveText("2.51661");
+  await expect(block(page, 6).getByTestId("printed")).toHaveText("2.516611");
   await expect(active(page)).toHaveText("6");
 });
 

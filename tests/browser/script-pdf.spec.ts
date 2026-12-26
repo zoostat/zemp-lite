@@ -15,12 +15,12 @@ import {
   ownProject,
 } from "./support";
 
-const READY = "engine Zeff 0.10.0 ready";
+const READY = "engine Zeff 0.11.0 ready";
 /**
  * The example's script with its output, as a PDF, by its SHA-256: the digest the engine and
  * Typst give for the same script under Node (`src/paper/script-document.node.test.ts`).
  */
-const PDF = "1c8f85d1ac0d2e7efd900e23383eeeac7a9c6191287cdd4a02cb415fe566e57b";
+const PDF = "7b9f0ee97d3eac3f8e894a60e2887f1d17e2ab0d350c83de677028b6dadd96a4";
 
 type Press = (target: Locator) => Promise<void>;
 

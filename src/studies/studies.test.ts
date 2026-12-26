@@ -24,7 +24,7 @@ const manifestOf = (name: string) =>
   "[project]\n" +
   `name = ${JSON.stringify(name)}`.padEnd(26) +
   "# the project's name\n" +
-  'zeff = "0.10.0"           # the engine this project runs on, exactly\n' +
+  'zeff = "0.11.0"           # the engine this project runs on, exactly\n' +
   'edition = "preview"       # "2027" from Zeff 1.0.0\n';
 
 /**
@@ -35,7 +35,7 @@ const manifestOf = (name: string) =>
 const titled = (title: string) =>
   "[project]\n" +
   `name = ${JSON.stringify(title)} # the project's name\n` +
-  'zeff = "0.10.0"           # the engine this project runs on, exactly\n' +
+  'zeff = "0.11.0"           # the engine this project runs on, exactly\n' +
   'edition = "preview"       # "2027" from Zeff 1.0.0\n';
 
 /** A small study: its files, its zip, and its row of the list. */

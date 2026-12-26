@@ -18,7 +18,7 @@ import {
 // point 8). These tests press it, as a reader who has switched it on in Settings → Bars.
 test.use({ outlineButtons: true });
 
-const READY = "engine Zeff 0.10.0 ready";
+const READY = "engine Zeff 0.11.0 ready";
 
 async function scratch(page: Page, press: (target: ReturnType<Page["locator"]>) => Promise<void>) {
   await page.emulateMedia({ colorScheme: "light" });
@@ -240,7 +240,7 @@ test("the last line says how the output stands to the script, and names the engi
   await expect(page.getByTestId("foot-count")).toHaveText("1 warning ›");
   await expect(page.getByTestId("foot-rerun")).toBeVisible();
   await expect(
-    page.getByRole("contentinfo").getByText("Zeff 0.10.0 · in this browser", { exact: true }),
+    page.getByRole("contentinfo").getByText("Zeff 0.11.0 · in this browser", { exact: true }),
   ).toBeVisible();
 });
 
@@ -526,7 +526,7 @@ test("what release 0.2.3 added is reached from the keyboard: every control of th
     "Home",
     "Search Help",
     "Packages 14",
-    "Errors and warnings 154",
+    "Errors and warnings 175",
     "Using Zemp Lite 21",
     "regress",
     "Close Topics",

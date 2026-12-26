@@ -13,7 +13,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, faintText, smallestText, test, useExample, ownProject } from "./support";
 
-const READY = "engine Zeff 0.10.0 ready";
+const READY = "engine Zeff 0.11.0 ready";
 
 async function scratch(page: Page, press: (target: Locator) => Promise<void>, unfolded = true) {
   await page.goto("/");
@@ -62,10 +62,10 @@ async function ask(page: Page, name: string) {
 }
 
 const PACKAGES = [
-  ["core", 72],
+  ["core", 75],
   ["time", 16],
   ["text", 14],
-  ["data", 57],
+  ["data", 58],
   ["dist", 22],
   ["results", 23],
   ["stats", 15],
@@ -89,8 +89,8 @@ test("Topics holds sections that fold, each with its count, by the mouse and by 
     /^▸\s*Methods\s*98$/,
     /^▸\s*The language\s*18$/,
     /^▸\s*Packages\s*14$/,
-    /^▸\s*Functions\s*282$/,
-    /^▸\s*Errors and warnings\s*154$/,
+    /^▸\s*Functions\s*286$/,
+    /^▸\s*Errors and warnings\s*175$/,
     /^▸\s*Using Zemp Lite\s*\d+$/,
   ]);
   // Start here folds nothing: its three pages are the only list.
@@ -104,8 +104,8 @@ test("Topics holds sections that fold, each with its count, by the mouse and by 
     /^▸\s*Methods\s*98$/,
     /^▸\s*The language\s*18$/,
     /^▾\s*Packages\s*14$/,
-    /^▸\s*Functions\s*282$/,
-    /^▾\s*Errors and warnings\s*154$/,
+    /^▸\s*Functions\s*286$/,
+    /^▾\s*Errors and warnings\s*175$/,
     /^▾\s*Using Zemp Lite\s*\d+$/,
   ]);
   await expect(listOf(page, "Packages").getByRole("button")).toHaveText(
@@ -123,7 +123,7 @@ test("Topics holds sections that fold, each with its count, by the mouse and by 
   const counts = await families.evaluateAll((all) =>
     all.map((one) => Number(one.querySelector(".count")?.textContent)),
   );
-  expect(counts.reduce((sum, count) => sum + count, 0)).toBe(154);
+  expect(counts.reduce((sum, count) => sum + count, 0)).toBe(175);
 
   // By the mouse: a section folds to its head and unfolds.
   await expect(head(page, "Packages")).toHaveAttribute("aria-expanded", "true");
@@ -255,7 +255,7 @@ test("every package and every code of Topics opens its page", async ({ page, pre
     expect(wrong.wrong).toEqual([]);
     pressed += wrong.count;
   }
-  expect(pressed).toBe(154);
+  expect(pressed).toBe(175);
 });
 
 test("beside a function's page Topics holds its package, the open function marked; the page's sections are at the right", async ({
@@ -330,8 +330,8 @@ test("beside a function's page Topics holds its package, the open function marke
     /^▸\s*Methods\s*98$/,
     /^▸\s*The language\s*18$/,
     /^▾\s*Packages\s*14$/,
-    /^▸\s*Functions\s*282$/,
-    /^▾\s*Errors and warnings\s*154$/,
+    /^▸\s*Functions\s*286$/,
+    /^▾\s*Errors and warnings\s*175$/,
     /^▾\s*Using Zemp Lite\s*\d+$/,
   ]);
   await expect(allTopics(page)).toHaveCount(0);
@@ -368,7 +368,7 @@ test("a name of two packages has both beside it, a dataset its package, and a co
     topics(page)
       .getByRole("region", { name: /^Beside this page/ })
       .getByRole("heading", { level: 3 }),
-  ).toHaveText([/^data\s*57$/, /^results\s*23$/]);
+  ).toHaveText([/^data\s*58$/, /^results\s*23$/]);
   for (const [name, which] of [
     ["data", "of a frame"],
     ["results", "of a result"],
@@ -410,10 +410,10 @@ test("a name of two packages has both beside it, a dataset its package, and a co
   await ask(page, "W0201");
   const holder = topics(page).getByRole("region", { name: "Beside this page: W0xxx" });
   await expect(holder.getByRole("heading", { level: 3 })).toHaveText(
-    /^W0xxx\s+Warnings, numbered by the same areas\s*30$/,
+    /^W0xxx\s+Warnings, numbered by the same areas\s*42$/,
   );
   const codes = listOf(page, "The codes of W0xxx");
-  await expect(codes.getByRole("button")).toHaveCount(30);
+  await expect(codes.getByRole("button")).toHaveCount(42);
   await expect(codes.locator('[aria-current="page"]')).toHaveText(
     /^W0201\s*missing values skipped by a statistic$/,
   );
@@ -580,12 +580,12 @@ for (const theme of ["light", "dark"] as const) {
     // Release 0.3.1, step 11a (open decision #245).
     await scratch(page, press, false);
     if (theme === "dark") await press(page.getByRole("switch", { name: "Dark" }));
-    // Folded until it is asked for: 282 rows are a long way to the codes under them.
+    // Folded until it is asked for: 286 rows are a long way to the codes under them.
     await expect(head(page, "Functions")).toHaveAttribute("aria-expanded", "false");
     await expect(listOf(page, "Functions")).toHaveCount(0);
     await press(head(page, "Functions"));
     const rows = listOf(page, "Functions").getByRole("button");
-    await expect(rows).toHaveCount(282);
+    await expect(rows).toHaveCount(286);
     // In the order of the names, each with its package.
     const names = await rows.evaluateAll((all) =>
       all.map((one) => one.querySelector(".mono")!.textContent!),
@@ -622,6 +622,6 @@ for (const theme of ["light", "dark"] as const) {
     await head(page, "Functions").focus();
     await page.keyboard.press("Enter");
     await expect(listOf(page, "Functions")).toHaveCount(0);
-    await expect(head(page, "Functions")).toHaveText(/^▸\s*Functions\s*282$/);
+    await expect(head(page, "Functions")).toHaveText(/^▸\s*Functions\s*286$/);
   });
 }

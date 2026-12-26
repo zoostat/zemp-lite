@@ -15,7 +15,7 @@ import {
   write,
 } from "./support";
 
-export const READY = "engine Zeff 0.10.0 ready";
+export const READY = "engine Zeff 0.11.0 ready";
 export const SIZE = { width: 1200, height: 750 };
 export type Press = (target: Locator) => Promise<void>;
 

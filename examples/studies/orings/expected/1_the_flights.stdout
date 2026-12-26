@@ -1,4 +1,4 @@
-frame · 23 rows × 6 variables
+frame: 23 rows × 6 variables
 
        flight   temperature   pressure   joints   damaged   any_damage
    1       14            53        200        6         2   true
@@ -12,7 +12,7 @@ frame · 23 rows × 6 variables
    9        4            68         50        6         0   false
   10        3            69         50        6         0   false
   … and 13 more rows
-reg · damaged ~ temperature
+reg: damaged ~ temperature
 N = 7
 standard errors: classical
 
@@ -20,8 +20,8 @@ standard errors: classical
   (intercept)     1.1946      1.7155      0.70     0.517   [-3.2153, 5.6044]
   temperature     0.0014      0.0267      0.05     0.959   [-0.0673, 0.0702]
 
-R² 0.001 · adjusted R² -0.199
-plot · looked_at · damaged against temperature
+R² 0.001, adjusted R² -0.199
+plot: looked_at, damaged against temperature
 
   axis   title                            scale    limits      breaks
   x      Temperature of the joints (°F)   linear   50 to 85    50, 55, 60, 65, 70, 75, 80, 85
@@ -29,7 +29,7 @@ plot · looked_at · damaged against temperature
 
   layer   mark     data        marks   settings
       1   points   looked_at       7   size 4, alpha 0.6
-plot · flights · damaged against temperature
+plot: flights, damaged against temperature
 
   axis   title                            scale    limits      breaks
   x      Temperature of the joints (°F)   linear   50 to 85    50, 55, 60, 65, 70, 75, 80, 85
@@ -37,12 +37,12 @@ plot · flights · damaged against temperature
 
   layer   mark     data      marks   settings
       1   points   flights      23   size 4, alpha 0.6
-frame · 2 rows × 4 variables
+frame: 2 rows × 4 variables
 
       cold    flights   with_damage   coldest
   1   false        19             3        66
   2   true          4             4        53
-fisher_test · exact · cold × any_damage
+fisher_test: exact, cold × any_damage
   H0: cold and any_damage are independent in the population      OR = 1
   H1: cold and any_damage are associated in the population       OR ≠ 1
 

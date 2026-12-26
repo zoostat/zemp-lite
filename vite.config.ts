@@ -51,13 +51,46 @@ function hostHeaders(text: string, block: string): Record<string, string> {
   return headers;
 }
 
+/**
+ * The built files the build packs beforehand, by their endings, with the type each is sent
+ * as: those of the host's function (`tools/host-worker.js`, `TYPES`).
+ */
+const PACKED_TYPES = {
+  wasm: "application/wasm",
+  otf: "font/otf",
+  ttf: "font/ttf",
+  txt: "text/plain; charset=utf-8",
+  bin: "application/octet-stream",
+} as const;
+
+/** The three files of the engine's build, as the worker's build says them (`worker/build.mjs`). */
+interface EngineFileSaid {
+  name: string;
+  bytes: number;
+  sha256: string;
+  travels: number;
+}
+const ENGINE_FILES = ["help", "data", "readers"] as const;
+const engineFilesFolder = fileURLToPath(new URL("./worker/pkg/files/", import.meta.url));
+
+/** What the worker's build wrote of the three files, or `null` where the worker is not built. */
+function engineFilesSaid(): Record<(typeof ENGINE_FILES)[number], EngineFileSaid> | null {
+  const said = new URL("./worker/pkg/files.json", import.meta.url);
+  if (!existsSync(said)) return null;
+  return JSON.parse(readFileSync(said, "utf8")) as Record<
+    (typeof ENGINE_FILES)[number],
+    EngineFileSaid
+  >;
+}
+
 /** Whether a browser that asks says it takes brotli. */
 const takesBrotli = (said: string | string[] | undefined): boolean =>
   /(^|,)\s*br\s*(,|$)/i.test(Array.isArray(said) ? said.join(",") : (said ?? ""));
 
 /**
  * The preview of the build answers as the host does. A built file is sent with the host's
- * headers for built files; the engine, the Paper module and its fonts are sent packed tight
+ * headers for built files; the engine, the three files of its build (release 0.5, step 3),
+ * the Paper module and its fonts are sent packed tight
  * to a browser that takes brotli (release 0.2.5, step 4; open decision #224), as the host's
  * function sends them (`tools/host-worker.js`): the packed file the build put beside each,
  * marked as brotli, and each marked for the browser alone to keep, packed or whole;
@@ -91,7 +124,8 @@ const asAtTheHost: Plugin = {
         return;
       }
       const packed = path.join(out, `${asked}.br`);
-      const kind = /^\/assets\/[^/]+\.(wasm|otf|ttf)$/.exec(asked)?.[1];
+      const kind = /^\/assets\/[^/]+\.(wasm|otf|ttf|txt|bin)$/.exec(asked)?.[1] as
+        keyof typeof PACKED_TYPES | undefined;
       // What the build packs beforehand is kept by the browser alone, packed or whole.
       if (kind !== undefined) {
         const own = String(response.getHeader("Cache-Control") ?? "max-age=31536000, immutable");
@@ -105,7 +139,7 @@ const asAtTheHost: Plugin = {
       ) {
         const bytes = readFileSync(packed);
         for (const [name, value] of Object.entries(isolation)) response.setHeader(name, value);
-        response.setHeader("Content-Type", kind === "wasm" ? "application/wasm" : `font/${kind}`);
+        response.setHeader("Content-Type", PACKED_TYPES[kind]);
         response.setHeader("Content-Encoding", "br");
         response.setHeader("Vary", "Accept-Encoding");
         response.setHeader("Content-Length", bytes.length);
@@ -119,7 +153,8 @@ const asAtTheHost: Plugin = {
 
 /**
  * What the host sends packed tight, as it is (release 0.2.5, step 4; open decision #224): the
- * engine; and from release 0.3, step 11b, the Paper module and the fonts a paper is set in.
+ * engine; from release 0.3, step 11b, the Paper module and the fonts a paper is set in; and
+ * from release 0.5, step 3, the three files of the engine's build.
  * Once the build is written: the packed file each WebAssembly's own build made is put beside
  * it under its built name, and each font is packed beside itself; `_routes.json` names the
  * built files (`/assets/*`) as what the host's function answers, and nothing else passes
@@ -146,6 +181,34 @@ function enginePacked(): Plugin {
         [/^zemp_worker_bg-.*\.wasm$/, "./worker/pkg/web/zemp_worker_bg.wasm.br", "worker"],
         [/^zemp_paper_bg-.*\.wasm$/, "./paper/pkg/web/zemp_paper_bg.wasm.br", "paper"],
       ];
+      // The three files of the engine's build (release 0.5, step 3): the readers' file is a
+      // WebAssembly file too, and each of the three has the packed file the worker's build
+      // made beside it, under the engine's own name for it.
+      const ofEngine = engineFilesSaid();
+      if (ofEngine === null) {
+        throw new Error("the worker is not built: run `npm run build:worker` first");
+      }
+      for (const which of ENGINE_FILES) {
+        const { name } = ofEngine[which];
+        if (!built.includes(name)) {
+          throw new Error(`the build is without the engine's file ${name}`);
+        }
+        if (name.endsWith(".wasm")) {
+          sources.push([
+            new RegExp(`^${name.replace(/[.]/g, "\\.")}$`),
+            `./worker/pkg/files/${name}.br`,
+            "worker",
+          ]);
+          continue;
+        }
+        const packed = readFileSync(path.join(engineFilesFolder, `${name}.br`));
+        if (!brotliDecompressSync(packed).equals(readFileSync(path.join(assets, name)))) {
+          throw new Error(
+            `the packed ${name} is not the file of this build: run \`npm run build:worker\` again`,
+          );
+        }
+        writeFileSync(path.join(assets, `${name}.br`), packed);
+      }
       const wasm = built.filter((name) => name.endsWith(".wasm"));
       for (const [named, beside, what] of sources) {
         const found = wasm.filter((name) => named.test(name));
@@ -271,6 +334,73 @@ function comingPage(building: boolean): Plugin {
 }
 
 /**
+ * The three files of the engine's build (release 0.5, step 3; open decision #384, point 2):
+ * its full help pages, its sample datasets and its large readers, which the engine a browser
+ * is sent is without. The worker's build wrote them, each under the name the engine asks for
+ * it by, which holds the engine's version and a digest of the file. The build puts each among
+ * the built files under that name; the list of them, each with its address, its size and its
+ * SHA-256, is a module of the app, so that what is fetched is held to the digest
+ * (`src/engine/browser.ts`); and the development server answers the same addresses from the
+ * worker's build. The build stops where the worker is not built; the development server and
+ * the unit tests go on without the files, and an engine started there says so.
+ */
+function engineFilesServed(building: boolean): Plugin {
+  const id = "virtual:zemp-engine-files";
+  const resolved = `\0${id}`;
+  const addressOf = (name: string) => `/assets/${name}`;
+  return {
+    name: "zemp-engine-files",
+    resolveId: (asked) => (asked === id ? resolved : null),
+    load(asked) {
+      if (asked !== resolved) return null;
+      const said = engineFilesSaid();
+      if (said === null) {
+        if (building) throw new Error("the worker is not built: run `npm run build:worker` first");
+        return "export default null;";
+      }
+      const carried = Object.fromEntries(
+        ENGINE_FILES.map((which) => [which, { ...said[which], url: addressOf(said[which].name) }]),
+      );
+      return `export default ${JSON.stringify(carried)};`;
+    },
+    buildStart() {
+      if (!building) return;
+      const said = engineFilesSaid();
+      if (said === null) {
+        throw new Error("the worker is not built: run `npm run build:worker` first");
+      }
+      for (const which of ENGINE_FILES) {
+        const { name, sha256 } = said[which];
+        const source = readFileSync(path.join(engineFilesFolder, name));
+        if (createHash("sha256").update(source).digest("hex") !== sha256) {
+          throw new Error(
+            `${name} is not the file the worker's build wrote: run \`npm run build:worker\` again`,
+          );
+        }
+        this.emitFile({ type: "asset", fileName: addressOf(name).slice(1), source });
+      }
+    },
+    configureServer(server) {
+      server.middlewares.use((request, response, next) => {
+        const asked = (request.url ?? "").split("?")[0] ?? "";
+        const asks = request.method === "GET" || request.method === "HEAD";
+        const said = asks && asked.startsWith("/assets/zeff-") ? engineFilesSaid() : null;
+        const which = ENGINE_FILES.find(
+          (one) => said !== null && addressOf(said[one].name) === asked,
+        );
+        if (said === null || which === undefined) return next();
+        const { name } = said[which];
+        const bytes = readFileSync(path.join(engineFilesFolder, name));
+        const kind = name.slice(name.lastIndexOf(".") + 1) as keyof typeof PACKED_TYPES;
+        response.setHeader("Content-Type", PACKED_TYPES[kind]);
+        response.setHeader("Content-Length", bytes.length);
+        response.end(request.method === "HEAD" ? undefined : bytes);
+      });
+    },
+  };
+}
+
+/**
  * The studies of the example projects (release 0.4.1, step 18b; open decision #433, as
  * amended; `tools/studies-lib.mjs`). The build makes one zip of each study kept in
  * `examples/studies/` and writes it among the built files, at an address that holds the head
@@ -319,7 +449,14 @@ function studiesServed(building: boolean): Plugin {
 export default defineConfig(({ command }) => {
   const building = command === "build";
   return {
-    plugins: [svelte(), asAtTheHost, enginePacked(), comingPage(building), studiesServed(building)],
+    plugins: [
+      svelte(),
+      asAtTheHost,
+      enginePacked(),
+      engineFilesServed(building),
+      comingPage(building),
+      studiesServed(building),
+    ],
     server: { headers: isolation },
     preview: { headers: isolation },
     // The engine's worker is a module worker, which waits for the engine to load before it

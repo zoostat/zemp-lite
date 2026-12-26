@@ -2,33 +2,28 @@
 // `npm run build:worker`): one note for each statement on its first line, and every word and
 // number of every note found in what the engine returned (the design's acceptance test: "No
 // number in a note is formatted by the interface").
-import { existsSync, readFileSync } from "node:fs";
-import { createRequire } from "node:module";
-import { fileURLToPath } from "node:url";
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { Outcome, RunEvent, StatementInfo } from "../engine/messages";
 import { begin, end, hear } from "../output/run";
 import { notesOf } from "./notes";
+import { wholeEngine } from "../../tools/engine-lib.mjs";
 
 const root = new URL("../../", import.meta.url);
-const built = fileURLToPath(new URL("worker/pkg/node/zemp_worker.js", root));
-
 interface Project {
   run(script: string, text: string, deviceBytes: number, width: number): string;
 }
 
 /** The example run through the engine, its events heard into a run as the interface hears them. */
 function exampleRun() {
-  expect(existsSync(built), "the worker is not built: run `npm run build:worker` first").toBe(true);
   const heard: RunEvent[] = [];
-  (globalThis as { zeffHost?: unknown }).zeffHost = {
-    event: (json: string) => heard.push(JSON.parse(json) as RunEvent),
-    cancelled: () => false,
-  };
-  const engine = createRequire(import.meta.url)(built) as {
+  const engine = wholeEngine<{
     Project: new (name: string) => Project;
     statements: (script: string, text: string) => string;
-  };
+  }>({
+    event: (json: string) => heard.push(JSON.parse(json) as RunEvent),
+    cancelled: () => false,
+  });
   const text = readFileSync(new URL("tests/scripts/example/scripts/main.zeff", root), "utf8");
   const done = JSON.parse(new engine.Project("scratch").run("scripts/main.zeff", text, 0, 0)) as {
     exit_code: number;

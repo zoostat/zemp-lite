@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import type { Locator, Page } from "@playwright/test";
 import { expect, test, useExample, ownProject } from "./support";
 
-const READY = "engine Zeff 0.10.0 ready";
+const READY = "engine Zeff 0.11.0 ready";
 const kept = (name: string) => readFileSync(new URL(`../scripts/figures/${name}`, import.meta.url));
 /** The SHA-256 of a file the released command line wrote in the theme `screen`, by its name. */
 const digestOf = (name: string) =>
@@ -59,7 +59,7 @@ test("the viewer shows a plot drawn to fit, and the strip holds every plot of th
   // most, so that the figure drawn to fit fills it.
   const plots = await viewer(page, press, 1280);
   await expect(plots.locator(".stage").getByRole("heading", { level: 2 })).toHaveText(
-    /line 17\s+w2010 · log\(wage\) against educ/,
+    /line 17\s+w2010, log\(wage\) against educ/,
   );
   const stage = (await plots.locator(".stage").boundingBox())!;
   const main = await sizes(plots.locator(".stage img"));
@@ -71,14 +71,14 @@ test("the viewer shows a plot drawn to fit, and the strip holds every plot of th
   const strip = plots.getByRole("list", { name: "Plots of each script's latest run" });
   const thumbs = strip.getByRole("listitem");
   await expect(thumbs).toHaveCount(2);
-  await expect(thumbs.nth(0)).toContainText("w2010 · log(wage) against educ");
-  await expect(thumbs.nth(1)).toContainText("w2010 · log(wage)");
+  await expect(thumbs.nth(0)).toContainText("w2010, log(wage) against educ");
+  await expect(thumbs.nth(1)).toContainText("w2010, log(wage)");
   await expect(thumbs.nth(0).locator("img")).toBeVisible();
   await expect(thumbs.nth(1).locator("img")).toBeVisible();
   // A click on a thumbnail shows its plot.
-  await press(strip.getByRole("button", { name: "Show the plot w2010 · log(wage)", exact: true }));
+  await press(strip.getByRole("button", { name: "Show the plot w2010, log(wage)", exact: true }));
   await expect(plots.locator(".stage").getByRole("heading", { level: 2 })).toHaveText(
-    /line 21\s+w2010 · log\(wage\)$/,
+    /line 21\s+w2010, log\(wage\)$/,
   );
   await expect(thumbs.nth(1)).toHaveClass(/on/);
   const second = await sizes(plots.locator(".stage img"));
@@ -94,16 +94,16 @@ test("the thumbnails are reordered with the keyboard, and by dragging one to ano
   const plots = await viewer(page, press);
   const strip = plots.getByRole("list", { name: "Plots of each script's latest run" });
   const names = () => strip.locator(".name").allTextContents();
-  expect(await names()).toEqual(["w2010 · log(wage) against educ", "w2010 · log(wage)"]);
-  await strip.getByRole("button", { name: "Show the plot w2010 · log(wage) against educ" }).focus();
+  expect(await names()).toEqual(["w2010, log(wage) against educ", "w2010, log(wage)"]);
+  await strip.getByRole("button", { name: "Show the plot w2010, log(wage) against educ" }).focus();
   await page.keyboard.press("Alt+ArrowRight");
-  await expect.poll(names).toEqual(["w2010 · log(wage)", "w2010 · log(wage) against educ"]);
+  await expect.poll(names).toEqual(["w2010, log(wage)", "w2010, log(wage) against educ"]);
   await page.keyboard.press("Alt+ArrowLeft");
-  await expect.poll(names).toEqual(["w2010 · log(wage) against educ", "w2010 · log(wage)"]);
+  await expect.poll(names).toEqual(["w2010, log(wage) against educ", "w2010, log(wage)"]);
   // Dragging with the mouse, where the test browser carries a drag out as a person's does.
   if (mouseWorks && browserName === "chromium") {
     await strip.getByRole("listitem").nth(0).dragTo(strip.getByRole("listitem").nth(1));
-    await expect.poll(names).toEqual(["w2010 · log(wage)", "w2010 · log(wage) against educ"]);
+    await expect.poll(names).toEqual(["w2010, log(wage)", "w2010, log(wage) against educ"]);
   }
 });
 
@@ -162,7 +162,7 @@ test("a plot is previewed at the sizes of a journal column, a page's width and a
 });
 
 for (const format of ["svg", "pdf", "png"] as const) {
-  test(`a plot saved as ${format.toUpperCase()} at one-column size is the file \`zeff run\` 0.10.0 writes, byte for byte`, async ({
+  test(`a plot saved as ${format.toUpperCase()} at one-column size is the file \`zeff run\` 0.11.0 writes, byte for byte`, async ({
     page,
     press,
   }) => {
@@ -227,9 +227,9 @@ test("a plot pops out into a window of its own, which redraws it to fit when res
   const opening = page.waitForEvent("popup");
   await press(plots.getByRole("button", { name: "Pop out" }));
   const popup = await opening;
-  await expect(popup).toHaveTitle("Plot: w2010 · log(wage) against educ");
+  await expect(popup).toHaveTitle("Plot: w2010, log(wage) against educ");
   await expect(popup.getByRole("heading", { level: 1 })).toHaveText(
-    /line 17\s+w2010 · log\(wage\) against educ/,
+    /line 17\s+w2010, log\(wage\) against educ/,
   );
   const image = popup.locator("img");
   await popup.setViewportSize({ width: 900, height: 640 });
@@ -347,7 +347,7 @@ test("the Plots place: the plots of the run as a strip of its row, the plot in t
   const list = page.getByRole("list", { name: "Plots of each script's latest run" });
   await expect(list).toBeVisible();
   // Each plot by its name, its line and its kind, as the engine's table of what it drew names it.
-  await expect(list).toContainText("w2010 · log(wage) against educ");
+  await expect(list).toContainText("w2010, log(wage) against educ");
   await expect(list).toContainText("line 17 · fit band, points, fit line");
   await expect(list).toContainText("line 21 · histogram");
   // The plot's own pane: its statement as the script has it, its line, its kind and the size

@@ -19,7 +19,7 @@ import {
   ownProject,
 } from "./support";
 
-const READY = "engine Zeff 0.10.0 ready";
+const READY = "engine Zeff 0.11.0 ready";
 type Press = (target: Locator) => Promise<void>;
 
 /** The script of the mockup: a frame, a part of it, and one result. */
@@ -147,11 +147,11 @@ test("a row is the name, the letters typed in the accent, and one word for its k
       .evaluate((word) => getComputedStyle(word).fontFamily),
   ).toContain("Atkinson");
 
-  // After `s`: ten of them, the letter typed in the accent.
+  // After `s`: eleven of them (ten, until Zeff 0.11.0), the letter typed in the accent.
   await page.keyboard.type("s");
-  await expect(names(page)).toHaveCount(10);
+  await expect(names(page)).toHaveCount(11);
   await expect(foot(page).locator(".foot-count")).toHaveText(
-    `10 match "s" · ${all} methods in all`,
+    `11 match "s" · ${all} methods in all`,
   );
   const typed = rows(page).first().locator(".cm-completionMatchedText");
   await expect(typed).toHaveText("s");
@@ -228,7 +228,7 @@ test("the panel beside the list says of the row that is marked what it is, for e
   expect(await said(page)).toEqual({
     kind: "method",
     head: "data.sample(n: Int, frac: Float, with_replacement: Bool = false, seed: Int)",
-    says: "Random sample of rows; the seed is recorded",
+    says: "Random sample of rows. The seed is recorded",
     facts: [],
     code: "",
   });
@@ -553,7 +553,7 @@ test("at 1,024 by 768 the list, its panel and the usage are inside the window, n
     await emptyLine(page);
     // The list with a letter typed, and its second row marked: every colour of a row is there.
     await page.keyboard.type("recent.s");
-    await expect(names(page)).toHaveCount(10);
+    await expect(names(page)).toHaveCount(11);
     await down(page);
     // (Which name is second differs in the second round: a name taken once comes first.)
     await expect(rows(page).nth(1)).toHaveAttribute("aria-selected", "true");

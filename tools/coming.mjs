@@ -6,25 +6,22 @@
 // and exits with 1, and the build stops (#211, item 12).
 //
 // Usage: node tools/coming.mjs        (after `npm run build:worker`)
-import fs from "node:fs";
-import { createRequire } from "node:module";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { comingFrom, namesOf, unknownIn, unknownWords } from "../src/help/coming.ts";
 import { readPage } from "../src/help/read.ts";
-
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const built = path.join(root, "worker", "pkg", "node", "zemp_worker.js");
+import { wholeEngine } from "./engine-lib.mjs";
 
 /** Why the page could not be made: the build says it and stops. */
 class ComingError extends Error {}
 
 try {
-  if (!fs.existsSync(built)) {
-    throw new ComingError("the worker is not built: run `npm run build:worker` first");
+  // The engine with the files of its build, as a reader has it: the rows are read from the
+  // whole pages, which are in its help file (Zeff 0.11.0).
+  let engine;
+  try {
+    engine = wholeEngine();
+  } catch (problem) {
+    throw new ComingError(problem.message);
   }
-  globalThis.zeffHost = { event() {}, cancelled: () => false };
-  const engine = createRequire(import.meta.url)(built);
   const index = JSON.parse(engine.helpIndex());
   const language = JSON.parse(engine.languageIndex());
   if (index.packages.length === 0) throw new ComingError("the engine's index of the help is empty");

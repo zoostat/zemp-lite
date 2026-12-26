@@ -20,7 +20,7 @@ import {
   ownProject,
 } from "./support";
 
-const READY = "engine Zeff 0.10.0 ready";
+const READY = "engine Zeff 0.11.0 ready";
 type Press = (target: Locator) => Promise<void>;
 
 /** A time of day as a run's head writes it: "9:05", "15:42". */
@@ -495,7 +495,7 @@ test("a script renamed keeps its plots under its new name, the page's frames lef
   await press(
     page.getByRole("navigation", { name: "Places" }).getByRole("button", { name: "Data" }),
   );
-  await expect(page.getByTestId("frame-header")).toHaveText(/^wages · 15,571 rows × 13 variables/);
+  await expect(page.getByTestId("frame-header")).toHaveText(/^wages: 15,571 rows × 13 variables/);
   await expect(page.getByRole("grid").getByRole("row").nth(1)).toBeVisible();
   expect(await asked("run")).toBe(3);
   // Deleted, the script takes its plots with it: the other script's stay.

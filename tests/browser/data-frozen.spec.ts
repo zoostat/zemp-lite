@@ -6,7 +6,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, frameShown, test, write, ownProject } from "./support";
 
-const READY = "engine Zeff 0.10.0 ready";
+const READY = "engine Zeff 0.11.0 ready";
 type Press = (target: Locator) => Promise<void>;
 
 // A panel (`wages`, worker × year) and a frame that is none (`staff`).

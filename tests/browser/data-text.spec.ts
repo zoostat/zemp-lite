@@ -15,7 +15,7 @@ import {
   ownProject,
 } from "./support";
 
-const READY = "engine Zeff 0.10.0 ready";
+const READY = "engine Zeff 0.11.0 ready";
 
 type Press = (target: Locator) => Promise<void>;
 
@@ -71,7 +71,7 @@ test("a column of reviews is shown by its lengths, its empty and missing rows, i
   ]);
   expect(printed("empty")).toMatch(/false\s+38\b/);
   expect(printed("empty")).toMatch(/true\s+1\b/);
-  expect(printed("lengthRange")).toBe("0\n47\n200\n");
+  expect(printed("lengthRange")).toBe("[0, 47, 200]\n");
   expect(printed("distinct")).toBe("37\n");
   // The chart is of the lengths, drawn from the engine's own bins, with the shortest and the
   // longest at its ends; a text has no chart of its values.

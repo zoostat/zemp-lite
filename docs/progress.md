@@ -86,3 +86,15 @@ Opened on the owner's word, planned (`docs/releases/0.4.1.md`, 22 steps, 27 with
 
 **Next.** Step 3 `[engine]`, carry Zeff 0.11.0 — model 1 · xhigh.
 
+
+## 26 December 2026: release 0.5, step 3, Zeff 0.11.0 carried
+
+**Done.** On the owner's "continue". GitHub's checks of steps 1 and 2 were green and both were tried at the trial address. The worker is pinned to Zeff 0.11.0 at the commit of its tag, and the engine now travels as four files of one build (#384, point 2): the engine, its help pages, its sample datasets and its large readers. The first two are given before **Start** at this step; the readers are fetched when a Parquet file or a workbook is first given to the engine or a run first wants them, and such a run is made again once. Every kept print, figure and PDF, the tests' project and the seven studies were made again with the released command line, each kind of change named by its cause; no number changed other than by more digits. The app learnt the new headings (`name: fact, fact`), the new first line of a help page, lists in brackets, and the engine's reworded sentences. A project pinned to 0.10.0 is moved by the one press. The decisions are in `docs/decisions.md` (19 points), and the list for the Zeff session has two findings (`docs/releases/0.5-built.md`).
+
+**Green.** The routine on Zeff 0.11.0: 1,700 unit tests and 1,866 browser tests, 1,857 passed and 9 skipped by design; the 12 samples and the 7 studies identical. Before **Start** a first visit fetches 4,037.2 kB of the 5,000 allowed (81 per cent); the readers are 1,560.9 kB of 2,500; Paper 7,596.5 kB of 8,500; a cold start under Node 79.0 ms. The checks of the address on the built app: 18 pass, and the two size checks of WebKit fail on a local copy as they always do; the first start there took 503 ms and 365 ms in the two browsers.
+
+**For the owner to decide.** Whether the app's own lines that join facts with a raised dot (a note's `Frame · 18,412 × 11`, a menu's `wages · 18,412 × 11 · line 4`, Help's `summary · of a frame`) are to follow the engine's new headings to a colon and commas (#386). Nothing changed there at this step; the steps that redraw those screens (9 to 13) would carry it. *Recommended: yes, each at the step that draws its screen.*
+
+**For the owner to know.** The plan said a Stata file waits for the readers: it does not, the engine reads Stata itself. Three tests were found that had kept passing while proving nothing, and are mended (point 18 of the decisions). The pictures of Using Zemp Lite show the old headings until step 42 makes them again.
+
+**Next.** Step 4 `[engine]`, the help pages and the sample datasets after the start — model 1 · high. It must ask for the index of Help again once the help file has come, and give the files to both of a window's engines.

@@ -1,0 +1,17 @@
+# The readers' file of the build (open decision #384, point 2; Zeff 0.11.0) is the engine's
+# crate `zeff-readers`, compiled to WebAssembly as a file of its own. This package names that
+# crate, so that cargo builds it from the pinned source with the worker's lock file, patches,
+# profile and flags (`cargo build -p zeff-readers`, from this folder, in `../build.mjs`). It
+# holds no code, and the worker does not depend on it: nothing of the readers is in the
+# worker's own file.
+[package]
+name = "zemp-readers"
+description = "Names the crate of the Zeff engine that is the readers' file of the worker's build; holds no code."
+# No version of its own: it is never released, and the release's version is not kept here.
+version = "0.0.0"
+edition = "2024"
+license = "Apache-2.0"
+publish = false
+
+[dependencies]
+zeff-readers = { git = "https://github.com/zoostat/zeff", rev = "d0f1e9af3d96ef0fcd3009ebd9fe6c5652df7903" }

@@ -21,7 +21,7 @@ import {
   ownProject,
 } from "./support";
 
-const READY = "engine Zeff 0.10.0 ready";
+const READY = "engine Zeff 0.11.0 ready";
 
 /** The folder of the engine's sample projects. */
 function samples(): string {
@@ -45,7 +45,7 @@ function samples(): string {
 // `causal_graph` is the sample of Zeff 0.10.0: a causal graph written as a `dag { }` block,
 // what it implies, a model held against it, the graph drawn, and the reliability of a scale.
 for (const name of ["regression", "simulation", "plots", "binary", "causal_graph"]) {
-  test(`the sample project "${name}" of Zeff 0.10.0 reads in the prototype as \`zeff run\` prints it`, async ({
+  test(`the sample project "${name}" of Zeff 0.11.0 reads in the prototype as \`zeff run\` prints it`, async ({
     page,
     press,
   }) => {
@@ -82,7 +82,7 @@ for (const name of ["regression", "simulation", "plots", "binary", "causal_graph
   });
 }
 
-test("the specification's sample script, written for Zeff 1.0, is refused as `zeff run` 0.10.0 refuses it", async ({
+test("the specification's sample script, written for Zeff 1.0, is refused as `zeff run` 0.11.0 refuses it", async ({
   page,
   press,
 }) => {

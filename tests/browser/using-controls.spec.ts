@@ -20,7 +20,7 @@ import {
   studyProject,
 } from "./support";
 
-const READY = "engine Zeff 0.10.0 ready";
+const READY = "engine Zeff 0.11.0 ready";
 const folder = new URL("../../src/using/pages/", import.meta.url);
 type Press = (target: Locator) => Promise<void>;
 

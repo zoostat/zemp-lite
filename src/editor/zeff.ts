@@ -19,7 +19,10 @@ export interface Token {
   kind: Kind;
 }
 
-/** The 18 reserved words in use and the 8 reserved for later, less the four that are values. */
+/**
+ * The 18 reserved words in use and the ten reserved for later, less the four that are values
+ * (Language Reference, section 3.1). `each` and `diagram` are reserved from Zeff 0.11.0.
+ */
 export const KEYWORDS = new Set([
   "let",
   "fn",
@@ -43,6 +46,8 @@ export const KEYWORDS = new Set([
   "loop",
   "trait",
   "impl",
+  "each",
+  "diagram",
 ]);
 
 /** The reserved words that are values, coloured as the numbers are. */

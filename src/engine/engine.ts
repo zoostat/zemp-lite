@@ -4,6 +4,7 @@
 // project closes the worker is ended, which returns its memory to the browser (Engine and
 // Project Specification, section 8.3, point 7), and the next project starts a new one.
 import type {
+  EngineFile,
   Report,
   Rows,
   Filtered,
@@ -38,6 +39,13 @@ export interface WorkerLike {
   terminate(): void;
 }
 
+/**
+ * How a file of the engine's build is had (Zeff 0.11.0; open decision #384, point 2): by the
+ * name the engine asks for it by, as its bytes, which are passed on to the worker. The
+ * browser's fetches it from the build and holds it to the build's digest (`browser.ts`).
+ */
+export type EngineFiles = (name: string) => Promise<Uint8Array>;
+
 /** The engine could not do what it was asked: the worker's own words, or how the worker failed. */
 export class EngineError extends Error {
   override name = "EngineError";
@@ -64,6 +72,13 @@ export const EXAMPLE_LIMIT = 10_000;
 
 export class Engine {
   readonly #spawn: () => WorkerLike;
+  readonly #files: EngineFiles | null;
+  /**
+   * The readers' file of the engine's build, while the worker's engine is without it: its
+   * name, and the fetching of it once a file or a run has wanted it (`true` when the engine
+   * took it). `null` where the engine waits for none.
+   */
+  #readers: { name: string; coming: Promise<boolean> | null } | null = null;
   #worker: WorkerLike | null = null;
   #ready: Promise<string> | null = null;
   #version: string | null = null;
@@ -88,9 +103,15 @@ export class Engine {
   /** The example of Help that is running: who hears it, and the flag that stops it. */
   #example: { listener: ((event: RunEvent) => void) | null; flag: Int32Array | null } | null = null;
 
-  /** `spawn` starts a worker; the browser's is in `browser.ts`. */
-  constructor(spawn: () => WorkerLike) {
+  /**
+   * `spawn` starts a worker; the browser's is in `browser.ts`. `files` has the three files of
+   * the engine's build: with it, a start gives the worker its help pages and its sample
+   * datasets before it is ready, and the readers are fetched when a file or a run first wants
+   * them. Without it the engine is used as its worker has it.
+   */
+  constructor(spawn: () => WorkerLike, files?: EngineFiles) {
     this.#spawn = spawn;
+    this.#files = files ?? null;
   }
 
   /** The version of the Zeff engine in the worker, once it has started. */
@@ -127,7 +148,8 @@ export class Engine {
     // A new worker holds no filter, and no frames.
     this.#filter = null;
     this.#framesOf = null;
-    this.#ready = new Promise<string>((resolve, reject) => {
+    this.#readers = null;
+    const awake = new Promise<string>((resolve, reject) => {
       worker.onerror = (event) => {
         const error = new EngineError(
           `the engine's worker failed: ${event.message ?? "no reason given"}`,
@@ -145,7 +167,67 @@ export class Engine {
         this.#hear(said);
       };
     });
-    return this.#ready;
+    // The engine is ready once it has the files of its build that a start gives it.
+    const ready = awake.then(async (version) => {
+      await this.#supply(worker);
+      return version;
+    });
+    // A file that did not come, or that the engine refused: the worker is ended, so that the
+    // next start begins afresh and asks for the file again.
+    ready.catch((error: unknown) => {
+      if (this.#worker === worker)
+        this.#end(error instanceof Error ? error : new Error(String(error)));
+    });
+    this.#ready = ready;
+    return ready;
+  }
+
+  /**
+   * Give a worker that has just started the files of the engine's build it is without and a
+   * start gives it: its help pages and its sample datasets, fetched together and given one
+   * after the other. The readers' file is left for when it is first wanted, and its name kept.
+   */
+  async #supply(worker: WorkerLike): Promise<void> {
+    const files = this.#files;
+    if (files === null) return;
+    const asked = expect(await this.#ask({ type: "engineFiles" }), "engineFiles");
+    this.#readers = asked.readers.waiting ? { name: asked.readers.name, coming: null } : null;
+    const wanted = (["help", "data"] as const).filter((which) => asked[which].waiting);
+    const fetched = await Promise.all(wanted.map((which) => files(asked[which].name)));
+    for (const [at, which] of wanted.entries()) {
+      await this.#give(worker, which, fetched[at] as Uint8Array);
+    }
+  }
+
+  /** Give a worker one file of the engine's build: the engine takes it, or its refusal is thrown. */
+  async #give(worker: WorkerLike, which: EngineFile, bytes: Uint8Array): Promise<void> {
+    if (this.#worker !== worker) throw new EngineError("the engine's worker was ended");
+    expect(await this.#ask({ type: "supply", which, bytes }, [bytes.buffer]), "supplied");
+  }
+
+  /**
+   * Fetch the readers' file and give it to the worker, once: whoever wants it while it comes
+   * waits for the same fetching. `true` when the engine has taken it, `false` where there is
+   * none to fetch (the engine has its readers, or this engine was given no way to its files).
+   * A fetching that failed is begun again by the next file or run that wants the readers.
+   */
+  #fetchReaders(): Promise<boolean> {
+    const readers = this.#readers;
+    const files = this.#files;
+    const worker = this.#worker;
+    if (readers === null || files === null || worker === null) return Promise.resolve(false);
+    if (readers.coming === null) {
+      const coming = (async () => {
+        await this.#give(worker, "readers", await files(readers.name));
+        if (this.#readers === readers) this.#readers = null;
+        return true;
+      })();
+      readers.coming = coming;
+      coming.catch(() => {
+        if (readers.coming === coming) readers.coming = null;
+      });
+    }
+    return readers.coming;
   }
 
   /** Open a project called `name` in the worker; the one that was open there is gone. */
@@ -167,7 +249,11 @@ export class Engine {
    * is replaced. The bytes are passed to the worker and are no longer the caller's.
    */
   async put(path: string, bytes: Uint8Array): Promise<void> {
-    expect(await this.#ask({ type: "file", path, bytes }, [bytes.buffer]), "filed");
+    const filed = expect(await this.#ask({ type: "file", path, bytes }, [bytes.buffer]), "filed");
+    // A file the readers' file reads (Parquet, a workbook), while the engine is without its
+    // readers: they are fetched now, so that they are there when a script asks for the file.
+    // A fetching that fails says nothing here: the run that wants the readers asks again.
+    if (filed.readers === true) void this.#fetchReaders().catch(() => undefined);
   }
 
   /**
@@ -232,11 +318,25 @@ export class Engine {
       const asked: Request = { type: "run", script, text, width };
       if (only !== undefined) asked.only = only;
       if (aside) asked.aside = true;
-      this.#ask(asked).then(
-        (reply) => {
-          over();
+      const worker = this.#worker;
+      // Whether this run is still the one going in the worker it was asked of: not so once
+      // the worker was ended under it, which has given the run its outcome already (`stop`).
+      const mine = () => this.#running === running && this.#worker === worker;
+      const failed = (error: Error) => {
+        over();
+        reject(error);
+      };
+      const ask = (again: boolean): void => {
+        this.#ask(asked).then((reply) => {
+          let done: Extract<Reply, { type: "done" }>;
           try {
-            const done = expect(reply, "done");
+            done = expect(reply, "done");
+          } catch (error) {
+            failed(error as Error);
+            return;
+          }
+          const finish = () => {
+            over();
             resolve({
               exitCode: done.exit_code,
               stdout: done.stdout,
@@ -246,15 +346,43 @@ export class Engine {
               written: done.written,
               stopped: false,
             });
-          } catch (error) {
-            reject(error as Error);
+          };
+          if (done.readers !== true || again) {
+            finish();
+            return;
           }
-        },
-        (error: Error) => {
-          over();
-          reject(error);
-        },
-      );
+          // The run stopped for want of the readers' file, which the engine is without: the
+          // file is fetched and the run made again from its first statement, once, and heard
+          // again from its first event. Where the file does not come, the run ends as it
+          // stopped, with the engine's own words: to run the script again.
+          this.#fetchReaders().then(
+            (given) => {
+              if (!mine()) return;
+              if (!given) {
+                finish();
+                return;
+              }
+              running.stdout = "";
+              running.stderr = "";
+              this.#runs += 1;
+              ask(true);
+            },
+            () => {
+              if (mine()) finish();
+            },
+          );
+        }, failed);
+      };
+      // Readers that are on their way (a file that wants them was put in) are waited for,
+      // so that the run is made once; whether they came is the run's own to find.
+      const coming = this.#readers?.coming ?? null;
+      if (coming === null) ask(false);
+      else {
+        const go = () => {
+          if (mine()) ask(false);
+        };
+        coming.then(go, go);
+      }
     });
   }
 
@@ -651,6 +779,7 @@ export class Engine {
     this.#worker?.terminate();
     this.#worker = null;
     this.#framesOf = null;
+    this.#readers = null;
     this.#ready = null;
     this.#project = null;
     this.#flag = null;

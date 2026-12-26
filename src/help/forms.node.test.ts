@@ -3,17 +3,13 @@
 // as the engine prints it alone (Zeff 0.10.0; release 0.4, step 2), and the hover of a script,
 // which says which is meant. The engine is the worker as it is built for the browser
 // (`npm run build:worker`).
-import { existsSync } from "node:fs";
-import { createRequire } from "node:module";
-import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import type { HelpIndex } from "../engine/messages";
 import { askedFor, askedOf, formIn, formsOf, severalOf, shownOf, type Form } from "./forms";
 import { calledOn } from "./index-fixture";
 import { chooserPage } from "./pages";
 import { outlineOf, readPage } from "./read";
-
-const at = (path: string) => fileURLToPath(new URL(`../../${path}`, import.meta.url));
+import { wholeEngine } from "../../tools/engine-lib.mjs";
 
 interface Built {
   Project: new (name: string) => { help(name: string): string; language(body: string): string };
@@ -21,13 +17,10 @@ interface Built {
 }
 
 function engine(): Built {
-  const built = at("worker/pkg/node/zemp_worker.js");
-  if (!existsSync(built)) throw new Error("the worker is not built: run `npm run build:worker`");
-  (globalThis as Record<string, unknown>)["zeffHost"] = { event() {}, cancelled: () => false };
-  return createRequire(import.meta.url)(built) as Built;
+  return wholeEngine<Built>();
 }
 
-describe("the names with two functions, on the whole index of Zeff 0.10.0", () => {
+describe("the names with two functions, on the whole index of Zeff 0.11.0", () => {
   const built = engine();
   const index = JSON.parse(built.helpIndex()) as HelpIndex;
   const project = new built.Project("forms");
@@ -76,7 +69,7 @@ describe("the names with two functions, on the whole index of Zeff 0.10.0", () =
         held += 1;
       }
     }
-    expect(held).toBe(282);
+    expect(held).toBe(286);
   });
 
   it("each have a page of their own, which the engine prints alone, with its own sections", () => {
@@ -133,7 +126,7 @@ describe("the names with two functions, on the whole index of Zeff 0.10.0", () =
         });
         // The engine's own chooser gives the function the same words and the same one line.
         expect(bare, `${name} ${one.words}`).toContain(
-          `\n${name} · ${one.function.called} — ${one.function.summary}\n`,
+          `\n${name} ${one.function.called}: ${one.function.summary}\n`,
         );
         // On this page: this function's sections, each once, and no function named over them.
         const outline = outlineOf(shown.doc);
@@ -154,7 +147,7 @@ describe("the names with two functions, on the whole index of Zeff 0.10.0", () =
         // The function's own page under its name alone, as the engine's hover gives it, and
         // as `zeff help` prints it, with what it is called on.
         const page = print(askedFor(one));
-        const hover = page.replace(`${name} · ${one.function.called} — `, `${name} — `);
+        const hover = page.replace(`${name} ${one.function.called}: `, `${name}: `);
         expect(hover).not.toBe(page);
         expect(formIn(hover, forms)?.form, `${name} ${one.words}`).toEqual(one.form);
         expect(formIn(page, forms)?.form, `${name} ${one.words}`).toEqual(one.form);
@@ -216,13 +209,13 @@ describe("the names with two functions, on the whole index of Zeff 0.10.0", () =
     for (const [line, name, form] of meant) {
       const hover = hoverOn(line, name);
       // The hover is a page under the name alone.
-      expect(hover.startsWith(`${name} — `), `${lines[line]}: ${hover.slice(0, 60)}`).toBe(true);
+      expect(hover.startsWith(`${name}: `), `${lines[line]}: ${hover.slice(0, 60)}`).toBe(true);
       expect(formIn(hover, formsOf(index, name))?.form, lines[line]).toEqual(form);
     }
   });
 
   it("leave every other name one page, as the engine prints it", () => {
-    expect(index.packages.reduce((sum, one) => sum + one.functions.length, 0)).toBe(282);
+    expect(index.packages.reduce((sum, one) => sum + one.functions.length, 0)).toBe(286);
     for (const name of ["reg", "t_test", "mean", "text", "datasets", "dag"]) {
       expect(formsOf(index, name), name).toHaveLength(1);
       const doc = readPage(print(name));

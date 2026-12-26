@@ -53,6 +53,8 @@ const TYPES = {
   svg: "image/svg+xml",
   json: "application/json; charset=utf-8",
   zip: "application/zip",
+  txt: "text/plain; charset=utf-8",
+  bin: "application/octet-stream",
 };
 
 const FILES = new Map(RELEASE.files.map((file) => [file.path, file]));

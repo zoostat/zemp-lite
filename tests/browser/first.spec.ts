@@ -20,7 +20,7 @@ import {
   studyProject,
 } from "./support";
 
-const READY = "engine Zeff 0.10.0 ready";
+const READY = "engine Zeff 0.11.0 ready";
 const scratch = (file: string) =>
   readFileSync(new URL(`../../tests/sandbox/${file}`, import.meta.url), "utf8");
 
@@ -101,7 +101,7 @@ test("the showcase of plots prints what `zeff run` prints, and its 21 plots are 
   // 80 columns of `expected/plots.stdout`, which the native test holds the whole text to; what
   // does not depend on the width is held here: the head of each plot, in order, and every
   // message as the engine words it.
-  const heads = (text: string) => text.split("\n").filter((line) => line.startsWith("plot · "));
+  const heads = (text: string) => text.split("\n").filter((line) => line.startsWith("plot: "));
   await expect
     .poll(async () => heads(await printed(page)))
     .toEqual(heads(scratch("expected/plots.stdout")));
@@ -209,7 +209,7 @@ test.describe("a first visit, in a browser that has never opened Zemp Lite", () 
     await expect(start).toContainText("Reproducible Statistical Analysis");
     await expect(start).toContainText("On your Browser");
     await expect(page.getByTestId("start-versions")).toHaveText(
-      `Zemp Lite ${SHOWN} alpha · engine Zeff 0.10.0`,
+      `Zemp Lite ${SHOWN} alpha · engine Zeff 0.11.0`,
     );
     await expect(page.getByTestId("alpha")).toHaveCount(0);
     // The three steps, each done in turn, under one bar; the last says the engine is ready.
@@ -218,7 +218,7 @@ test.describe("a first visit, in a browser that has never opened Zemp Lite", () 
     await expect(start.getByTestId("step-fetch-how")).toHaveText(/^[\d.]+ MB, once$/);
     await expect(start.getByTestId("step-check")).toHaveClass(/done/);
     await expect(start.getByTestId("step-start")).toHaveClass(/done/);
-    await expect(start.getByTestId("step-start")).toHaveText("Zeff 0.10.0 is ready");
+    await expect(start.getByTestId("step-start")).toHaveText("Zeff 0.11.0 is ready");
     await expect(page.getByRole("progressbar", { name: "Starting the engine" })).toHaveAttribute(
       "aria-valuenow",
       "100",

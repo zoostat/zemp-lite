@@ -21,7 +21,7 @@ import { readPage } from "./read";
 /** A page as the engine prints it, with a section _Coming from R or Stata_ of these lines. */
 const printed = (title: string, coming: string[]) =>
   [
-    `${title}                                   core · tier 0 · since 0.2.0 · 1.0 · closed form`,
+    `${title}                                   core, tier 0, since 0.2.0, 1.0, closed form`,
     "",
     "USAGE",
     "    sqrt(x)",
@@ -33,7 +33,7 @@ const printed = (title: string, coming: string[]) =>
     "    abs, exp",
   ].join("\n");
 
-const SQRT = printed("sqrt — Square root", [
+const SQRT = printed("sqrt: Square root", [
   "    Equivalents: Same name in R and Stata.",
   "",
   "    Zeff      R         Stata",
@@ -42,7 +42,7 @@ const SQRT = printed("sqrt — Square root", [
   "    For a negative number R returns `NaN` with a warning.",
 ]);
 
-const MEAN = printed("mean — Arithmetic mean", [
+const MEAN = printed("mean: Arithmetic mean", [
   "    Equivalents: R mean().",
   "",
   "    Zeff                     R                                            Stata",
@@ -62,7 +62,7 @@ const fn = (name: string, called = "of values", type: string | null = null): Ind
 });
 
 const INDEX: HelpIndex = {
-  engine: "0.10.0",
+  engine: "0.11.0",
   packages: [
     { name: "core", tier: 0, functions: [fn("sqrt"), fn("min", "of values", "Float"), fn("PI")] },
     {
@@ -79,15 +79,15 @@ const INDEX: HelpIndex = {
 const PAGES: Record<string, string> = {
   "core sqrt": SQRT,
   "data mean": MEAN,
-  "core min": printed("min · of values — Smallest of two or more values, row by row", [
+  "core min": printed("min of values: Smallest of two or more values, row by row", [
     "    Zeff        R              Stata",
     "    min(a, b)   pmin(a, b)     min(a, b)",
   ]),
-  "data min": printed("min · of a frame — Smallest non-missing value", [
+  "data min": printed("min of a frame: Smallest non-missing value", [
     "    Zeff         R                            Stata",
     "    d.min(x)     min(d$x, na.rm = TRUE)       summarize x, then r(min)",
   ]),
-  "core PI": printed("PI — The constant π", ["    Equivalents: R pi.", "", "    R calls it `pi`."]),
+  "core PI": printed("PI: The constant π", ["    Equivalents: R pi.", "", "    R calls it `pi`."]),
 };
 
 const asked: string[] = [];
@@ -110,7 +110,9 @@ describe("the tables, built from the pages as Help reads them", () => {
     ]);
     // A section with no table, or a page with no such section, gives none.
     expect(rowsOf(readPage(PAGES["core PI"] ?? ""))).toEqual([]);
-    expect(rowsOf(readPage("sqrt — Square root\n\nUSAGE\n    sqrt(x)"))).toEqual([]);
+    expect(rowsOf(readPage("sqrt: Square root        core, tier 0\n\nUSAGE\n    sqrt(x)"))).toEqual(
+      [],
+    );
   });
 
   it("asks for each function's page, the one of a name that has two by what it is called on", () => {
@@ -126,7 +128,7 @@ describe("the tables, built from the pages as Help reads them", () => {
 
   it("is one table for each package, in the index's order, each function with its rows in its page's order", () => {
     expect(COMING).toEqual({
-      engine: "0.10.0",
+      engine: "0.11.0",
       packages: [
         {
           name: "core",
@@ -174,7 +176,7 @@ describe("the tables, built from the pages as Help reads them", () => {
   });
 
   it("counts its rows, functions and packages", () => {
-    expect(factsOf(COMING)).toEqual(["Zeff 0.10.0", "5 rows", "4 functions", "2 packages"]);
+    expect(factsOf(COMING)).toEqual(["Zeff 0.11.0", "5 rows", "4 functions", "2 packages"]);
   });
 });
 
@@ -194,7 +196,7 @@ describe("the names a row calls, each one the engine must have", () => {
 
   it("knows the engine's functions and the words of its language", () => {
     const language: LanguageIndex = {
-      version: "0.10.0",
+      version: "0.11.0",
       pages: [{ name: "Functions", slug: "functions", summary: "", words: ["fn", "return"] }],
     };
     const names = namesOf(INDEX, language);
@@ -206,7 +208,7 @@ describe("the names a row calls, each one the engine must have", () => {
     const names = new Set(["mean", "min", "sqrt", "dist.normal", "cdf"]);
     expect(unknownIn(COMING, names)).toEqual([]);
     const called: ComingFrom = {
-      engine: "0.10.0",
+      engine: "0.11.0",
       packages: [
         {
           name: "dist",
@@ -226,7 +228,7 @@ describe("the names a row calls, each one the engine must have", () => {
 
   it("finds a call to a name the engine does not have, and the build's sentence names each, with its row", () => {
     const renamed: ComingFrom = {
-      engine: "0.10.0",
+      engine: "0.11.0",
       packages: [
         {
           name: "glm",
@@ -260,13 +262,13 @@ describe("the names a row calls, each one the engine must have", () => {
       { name: "d.logistic", cell: "d.logistic(y ~ x)", pkg: "glm", function: "glm" },
       { name: "squared", cell: "sqrt(squared(x))", pkg: "core", function: "sqrt" },
     ]);
-    expect(unknownWords(unknown, "0.10.0")).toBe(
-      "the page Coming from R or Stata calls 2 names that Zeff 0.10.0 does not have: " +
+    expect(unknownWords(unknown, "0.11.0")).toBe(
+      "the page Coming from R or Stata calls 2 names that Zeff 0.11.0 does not have: " +
         "`d.logistic` in `d.logistic(y ~ x)`, on the page of `glm` (glm); " +
         "`squared` in `sqrt(squared(x))`, on the page of `sqrt` (core)",
     );
-    expect(unknownWords(unknown.slice(0, 1), "0.10.0")).toMatch(
-      /^the page Coming from R or Stata calls a name that Zeff 0\.10\.0 does not have: `d\.logistic`/,
+    expect(unknownWords(unknown.slice(0, 1), "0.11.0")).toMatch(
+      /^the page Coming from R or Stata calls a name that Zeff 0\.11\.0 does not have: `d\.logistic`/,
     );
   });
 });

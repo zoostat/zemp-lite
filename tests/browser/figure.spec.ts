@@ -16,7 +16,7 @@ import {
   ownProject,
 } from "./support";
 
-const READY = "engine Zeff 0.10.0 ready";
+const READY = "engine Zeff 0.11.0 ready";
 const file = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
 
 test.use({ viewport: { width: 1280, height: 3200 } });
@@ -102,7 +102,7 @@ test("each plot of the example is drawn under the statement that made it, by the
   await expect(page.getByTestId("drawing")).toHaveCount(0);
   await expect(page.locator('[data-testid="figure"][data-line="17"] img')).toHaveAttribute(
     "alt",
-    "Plot: w2010 · log(wage) against educ",
+    "Plot: w2010, log(wage) against educ",
   );
   // The two are different figures.
   expect((await figure(page, 17)).svg).not.toBe((await figure(page, 21)).svg);
@@ -156,7 +156,7 @@ test("a plot is under its statement in the script and in the Plots place, laid o
   );
   const plots = page.getByTestId("plots");
   await expect(plots.locator(".stage").getByRole("heading", { level: 2 })).toHaveText(
-    /line 17\s+w2010 · log\(wage\) against educ/,
+    /line 17\s+w2010, log\(wage\) against educ/,
   );
   // The plot's panel closed, so that the plot has the place's whole width. (Until release
   // 0.3.1 the plots of the run were a pane too; they are a strip of the row, always there.)
@@ -406,7 +406,7 @@ test("a causal graph drawn is a figure under its statement, the engine's own dra
   await press(page.getByRole("button", { name: "Run", exact: true }));
   await expect(page.getByRole("status")).toHaveText("done");
   await press(page.getByRole("button", { name: "Unfold all", exact: true }));
-  expect(await printed(page)).toMatch(/^plot · causal graph · 3 nodes, 3 edges\n/);
+  expect(await printed(page)).toMatch(/^plot: causal graph, 3 nodes, 3 edges\n/);
   expect(await saidAsWritten(page)).toBe("");
   const drawn = await figure(page, 7);
   // The engine's drawing: each arrow is a part of it by the names of its two ends, and each

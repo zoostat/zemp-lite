@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 import type { Locator, Page } from "@playwright/test";
 import { editor, expect, scriptText, test, write, ownProject } from "./support";
 
-const READY = "engine Zeff 0.10.0 ready";
+const READY = "engine Zeff 0.11.0 ready";
 type Press = (target: Locator) => Promise<void>;
 
 /** The step's script, kept with the figures the released command line saves of it. */
@@ -100,7 +100,7 @@ test("a causal graph typed is coloured as a block of its own and runs: the check
 });
 
 for (const format of ["svg", "pdf", "png"] as const) {
-  test(`a causal graph is a plot of Plots, saved as ${format.toUpperCase()} at one-column size as \`zeff run\` 0.10.0 writes it, byte for byte`, async ({
+  test(`a causal graph is a plot of Plots, saved as ${format.toUpperCase()} at one-column size as \`zeff run\` 0.11.0 writes it, byte for byte`, async ({
     page,
     press,
   }) => {
@@ -230,7 +230,7 @@ test("a page of identify, reached from its package, runs its example in the page
   );
   // What this engine gave is what the page says: the check, and its warning at its line.
   const output = first.getByTestId("example-output");
-  await expect(output).toContainText("check · m · the effect of training on productivity");
+  await expect(output).toContainText("check: m, the effect of training on productivity");
   await expect(output).toContainText(
     "warning[W0510]: tenure lies on the path training → tenure → productivity (line 10)",
   );

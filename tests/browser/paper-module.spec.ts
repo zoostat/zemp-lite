@@ -7,7 +7,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import type { Request } from "@playwright/test";
 import { expect, test, useExample, ownProject } from "./support";
 
-const READY = "engine Zeff 0.10.0 ready";
+const READY = "engine Zeff 0.11.0 ready";
 const assets = new URL("../../dist/assets/", import.meta.url);
 /** The built files, read when a test runs: the build is made before the first of them. */
 const built = () => readdirSync(assets);
@@ -52,8 +52,14 @@ test("the build carries the module and its fonts, each with its packed file besi
     "LibertinusSerif-Regular.otf",
   ]);
   for (const font of fonts) expect(built()).toContain(`${font}.br`);
-  // The engine is the build's other WebAssembly file, and there is no third.
-  expect(built().filter((name) => name.endsWith(".wasm"))).toHaveLength(2);
+  // The build's other WebAssembly files are the engine and, from Zeff 0.11.0, the readers
+  // the engine takes as a file apart (release 0.5, step 3); there is no fourth.
+  const others = built().filter((name) => name.endsWith(".wasm") && !/^zemp_paper_bg/.test(name));
+  expect(others.map((name) => name.replace(/-[\w-]+\.wasm$/, "")).sort()).toEqual([
+    "zeff-readers-0.11.0",
+    "zemp_worker_bg",
+  ]);
+  expect(built().filter((name) => name.endsWith(".wasm"))).toHaveLength(3);
 });
 
 test.describe("a first visit", () => {

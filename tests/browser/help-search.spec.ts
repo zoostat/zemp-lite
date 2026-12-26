@@ -8,7 +8,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, faintText, smallestText, test, useExample, ownProject } from "./support";
 
-const READY = "engine Zeff 0.10.0 ready";
+const READY = "engine Zeff 0.11.0 ready";
 
 async function scratch(page: Page, press: (target: Locator) => Promise<void>) {
   await page.goto("/");
@@ -401,7 +401,7 @@ test("a name the engine suggests in its sentence is a link to that name's page",
   // Release 0.2.4, step 13: the sentence said "did you mean" a name, and the name was not a link.
   await page.goto("/#/help/name/lm");
   await expect(shown(page)).toContainText("no function or package is called");
-  await expect(shown(page)).toContainText("did you mean");
+  await expect(shown(page)).toContainText("Did you mean");
   const meant = shown(page).getByRole("button", { name: "lp", exact: true });
   await expect(meant).toHaveAttribute("title", "Open the page of lp");
   // The name that was not found is said, not offered.

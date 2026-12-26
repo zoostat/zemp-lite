@@ -7,7 +7,7 @@ import type { Locator, Page } from "@playwright/test";
 import { SHOWN } from "./release-host";
 import { cursorTo, editor, expect, scriptText, test, write, ownProject } from "./support";
 
-const READY = "engine Zeff 0.10.0 ready";
+const READY = "engine Zeff 0.11.0 ready";
 type Press = (target: Locator) => Promise<void>;
 
 const place = (page: Page) => page.getByRole("region", { name: "Settings", exact: true });
@@ -273,7 +273,7 @@ test("Keys, This browser and About say what is true of this build, and Export al
     /The browser has agreed to keep them|The browser has not agreed|Not kept: this browser gives/,
   );
   await expect(place(page).getByTestId("settings-version")).toHaveText(SHOWN);
-  await expect(place(page)).toContainText("Zeff 0.10.0, which this release runs");
+  await expect(place(page)).toContainText("Zeff 0.11.0, which this release runs");
   await expect(place(page)).toContainText("Apache 2.0");
   await expect(
     place(page).getByRole("link", { name: "What is counted, and what never is ›" }),

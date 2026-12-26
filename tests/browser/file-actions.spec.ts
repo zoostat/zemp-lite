@@ -7,7 +7,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { closeFiles, expect, filesWindow, openFiles, test, ownProject, OWN } from "./support";
 
-const READY = "engine Zeff 0.10.0 ready";
+const READY = "engine Zeff 0.11.0 ready";
 type Press = (target: Locator) => Promise<void>;
 
 const top = (page: Page) => page.getByRole("banner");

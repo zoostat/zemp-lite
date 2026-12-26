@@ -23,7 +23,7 @@ import {
 // output of a run, so they are given a window tall enough to hold the script with them all.
 test.use({ viewport: { width: 1100, height: 3600 } });
 
-const READY = "engine Zeff 0.10.0 ready";
+const READY = "engine Zeff 0.11.0 ready";
 const file = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
 
 async function scratch(page: Page, press: (target: ReturnType<Page["locator"]>) => Promise<void>) {
@@ -66,12 +66,12 @@ test("each result of the example sits under the line that made it, with its time
     page.locator('[data-testid="block"][data-line="12"]').getByTestId("said"),
   ).toHaveText(/note\s+33 of the 3,911 clusters hold one observation/);
   const block = (line: number) => page.locator(`[data-testid="block"][data-line="${line}"]`);
-  await expect(block(8).getByTestId("printed")).toContainText("summary · by female");
+  await expect(block(8).getByTestId("printed")).toContainText("summary: by female");
   await expect(block(13).getByTestId("printed")).toContainText(
-    "reg · log(wage) ~ educ + exper + female + union",
+    "reg: log(wage) ~ educ + exper + female + union",
   );
   await expect(block(17).getByTestId("printed")).toContainText(
-    "plot · w2010 · log(wage) against educ",
+    "plot: w2010, log(wage) against educ",
   );
   for (const line of [8, 13, 17, 21]) {
     await expect(block(line).getByTestId("time")).toHaveText(/^\d+ ms$|^\d+\.\d\d s$/);
@@ -107,7 +107,7 @@ test("the outputs' text for the example is the text kept for it", async ({ page,
 // `binary` is the release's methods (Zeff 0.9.0): a logit, its odds ratios, a marginal effect,
 // the classification table, the ROC curve, and a fit the engine refuses for separation.
 for (const name of ["plain", "warning", "error", "refused", "binary"]) {
-  test(`the script "${name}" is shown as \`zeff run\` 0.10.0 prints it`, async ({
+  test(`the script "${name}" is shown as \`zeff run\` 0.11.0 prints it`, async ({
     page,
     press,
   }) => {

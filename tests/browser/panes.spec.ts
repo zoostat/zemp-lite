@@ -8,7 +8,7 @@ import { editor, expect, scriptText, test, openFiles, ownProject } from "./suppo
 // point 8). These tests press it, as a reader who has switched it on in Settings → Bars.
 test.use({ outlineButtons: true });
 
-const READY = "engine Zeff 0.10.0 ready";
+const READY = "engine Zeff 0.11.0 ready";
 
 async function scratch(page: Page, press: (target: ReturnType<Page["locator"]>) => Promise<void>) {
   await page.goto("/");

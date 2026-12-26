@@ -1,4 +1,4 @@
-tabulate · the frame · drew_small × small · row %
+tabulate: the frame, drew_small × small, row %
 
   drew_small   false    true    Total
   false        9,273   1,070   10,343
@@ -9,12 +9,12 @@ tabulate · the frame · drew_small × small · row %
   Total        9,607   4,732   14,339
                 67.0    33.0    100.0
 []
-instruments · 1 for the effect of class_size on score
+instruments: 1 for the effect of class_size on score
 
   instrument   given
   lot          school
 
-an instrument with variables under `given` is valid only with those held fixed in the model
+an instrument with variables under `given` is valid only with those kept fixed in the model
 latent, so no instrument and in no set: home
                                   (1)               (2)               (3)               (4)
   Pupils in the class         -0.607***         -0.831***         -0.606***         -0.561***
@@ -55,7 +55,7 @@ latent, so no instrument and in no set: home
 (2) note: fitted on another frame than (1): 6,447 rows, against 5,855 in (1)
 (3) note: fitted on another frame than (2): 5,829 rows, against 6,447 in (2)
 (4) note: fitted on another frame than (3): 5,928 rows, against 5,829 in (3)
-first stage · class_size ~ white + girl + free + drew_small · fe: school
+first stage: class_size ~ white + girl + free + drew_small, fe: school
 
   term         estimate   std.error   t value   p value   95% CI
   white         -0.1129      0.0552     -2.05     0.042   [-0.2215, -0.0043]
@@ -67,6 +67,6 @@ partial R² 0.8864
 F of the excluded instruments 2440.17 on 1 and 324 degrees of freedom (clustered by teacher)
 
 standard errors: clustered by teacher (325 clusters, CR1)
-weak instruments: Kleibergen–Paap F 2440.17 · effective F 2440.17 (critical value 23.11)
+weak instruments: Kleibergen–Paap F 2440.17, effective F 2440.17 (critical value 23.11)
 over-identification: exactly identified, no over-identification test
 endogeneity: Durbin–Wu–Hausman F(1, 324) = 4.66   p = 0.032 (clustered by teacher)

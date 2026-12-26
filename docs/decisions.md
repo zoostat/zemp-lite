@@ -6221,3 +6221,106 @@ After the step's commit (`018e5be`), while GitHub was still checking it, the ses
 **5. The tests** (`src/output/printed-head.node.test.ts`, 8 tests; it reads the kept prints from the disk, so it carries the name of a test under Node, which the type check asks for). Headings written out for a frame, a panel, a summary, a fit, a table of counts and a test; lines that are no heading left whole; and every heading in the prints the repository keeps from the released command line of 0.10.0 (the kept scripts, the tests' project and the seven studies, over a hundred headings) taken apart and put together again to the letter. A last test reads the app's own files and fails if any but the reader, and Help's as said, cuts a line at the sign again.
 
 **6. The routine** is green on Zeff 0.10.0 at the third run (the first stopped at the type check for the test's name, the second at point 3): 1,688 unit tests; 1,854 browser tests, 1,845 passed and 9 skipped by design; the 11 samples and the 7 studies identical. The checks of the address were not run again: no sample and no first screen changed.
+
+## 26 December 2026: release 0.5, step 3, Zeff 0.11.0 carried
+
+**1. The pin.** The worker names the released Zeff 0.11.0 by the commit of its tag `v0.11.0`, d0f1e9af3d96ef0fcd3009ebd9fe6c5652df7903, in its nine crates of the engine, in the three crates the Zeff workspace puts in the place of those of crates.io, and in the readers' package (point 3); the compiler is the engine's own, 1.99.1. The app's own line of the engine (`src/app/version.ts`) is `0.11.0`. Nothing was written in the Zeff folder: its files were read out of the tag.
+
+**2. The crates.** Two of the worker's own pins rise with the engine, each to the version the engine's own lock file holds, since a second copy of either would be linked: `wasm-bindgen` 0.2.129 to 0.2.130 (MIT or Apache-2.0), and `serde_json` 1.0.154 to 1.0.157 (MIT or Apache-2.0), which only the native tests use. The lock file goes from 128 packages to 158. Every package in it but the worker's own two stands at exactly the version of the engine's lock file at the tag, compared name by name; 44 changed version (26 of them the engine's crates) and none left. The 30 that are new, each with its licence, all permissive:
+
+| Crate | Licence | Crate | Licence |
+| --- | --- | --- | --- |
+| alloc-no-stdlib 3.0.0 | BSD-3-Clause | lz4_flex 0.14.2 | MIT |
+| alloc-stdlib 0.3.0 | BSD-3-Clause | memmap2 0.9.12 | MIT or Apache-2.0 |
+| atoi_simd 0.18.1 | MIT or Apache-2.0 | parquet 60.0.0 | Apache-2.0 |
+| base64 0.23.1 | MIT or Apache-2.0 | quick-xml 0.42.0 | MIT |
+| brotli 9.1.5 | BSD-3-Clause and MIT | ruzstd 0.9.1 | MIT |
+| brotli-decompressor 6.4.2 | BSD-3-Clause or MIT | seq-macro 0.3.6 | MIT or Apache-2.0 |
+| byteorder 1.5.1 | Unlicense or MIT (taken as MIT) | simd-adler32 0.3.10 | MIT |
+| calamine 0.40.0 | MIT | snap 1.1.2 | BSD-3-Clause |
+| cfb 0.17.0 | MIT | twox-hash 2.1.5 | MIT |
+| codepage 0.1.3 | Apache-2.0 or MIT | uuid 1.29.3 | Apache-2.0 or MIT |
+| crc32fast 1.5.5 | MIT or Apache-2.0 | web-time 1.99.0 | Apache-2.0, the engine's own |
+| debug_unsafe 0.1.4 | MIT or Apache-2.0 | zip 9.9.0 | Apache-2.0, the engine's own |
+| fast-float2 0.2.4 | MIT or Apache-2.0 | zstd 0.14.5 | Apache-2.0, the engine's own |
+| flate2 1.1.11 | MIT or Apache-2.0 | zeff-readers 0.11.0 | Apache-2.0, the engine's |
+| fnv 1.0.7 | Apache-2.0 or MIT | zemp-readers 0.0.0 | Apache-2.0, this repository's |
+
+All but the last five come with the engine's readers and are linked into the readers' file alone, not into the engine a page loads first. `web-time`, `zip` and `zstd` are the engine's own crates under those names (its zstd and zip in pure Rust, and the time types without the browser's clock): the Zeff workspace patches them in, and a package outside that workspace must repeat the patch, which `worker/Cargo.toml` does at the same commit. The Paper module keeps `wasm-bindgen` 0.2.129 and is untouched: GitHub's check installs both binding tools, the worker's on the path and Paper's in a folder of its own where `tools/bindgen-lib.mjs` finds it.
+
+**3. The engine in four files (#384, point 2).** The worker is built with the feature `apart`, which leaves the engine's full help pages, its sample datasets and its large readers out of the file a page loads first. The three are files of the same build, each named by the engine with its version and a digest of what it holds:
+
+| File | Holds | Whole | As it travels |
+| --- | --- | --- | --- |
+| `zemp_worker_bg.wasm` | the engine | 16,122,455 bytes | 3,385,820 |
+| `zeff-help-0.11.0-cf9a6c363593e0fc.txt` | every help page, whole | 1,504,038 | 295,803 |
+| `zeff-data-0.11.0-77f811959b3b1250.bin` | the five sample datasets | 2,859,170 | 332,477 |
+| `zeff-readers-0.11.0-5203c7592c66abb0.wasm` | Parquet, Excel and OpenDocument workbooks, Arrow packed with zstd | 8,730,538 | 1,560,898 |
+
+`worker/examples/files.rs` writes the first two out of a native build of the same engine with everything inside, as the Zeff repository's own tool does, and finishes the readers' module; `worker/readers/` is a package that names the engine's crate `zeff-readers` and holds no code, so that cargo builds that crate with the worker's lock file, patches and profile; `worker/build.mjs` makes all of it and writes `worker/pkg/files.json`. The engine refuses a file whose digest is not its build's, and the native test `worker/tests/files.rs` (in the routine as `test:files`, and in GitHub's check) gives it the three files, and one of another build to be refused.
+
+**4. The plan's "Stata file read once the readers are there" was wrong, and is corrected here.** The engine reads and writes Stata files itself. The readers' file is for Parquet, workbooks and Arrow packed with zstd. So the tests of the readers use a Parquet file and a workbook, and a Stata file is tested as needing nothing. The step's text in the plan is left as written; its tick refers to this point.
+
+**5. How the app gives the files.** The worker says which files its engine waits for (`engineFiles`) and takes each (`supply`). The app's engine fetches the help pages and the sample datasets and gives them before it says it is ready, as the step asks: step 4 moves them to after the start. The readers are fetched when the engine first says it wants them, which is when it is given a Parquet file or a workbook of the project, or when a run stops for them (the engine's error Z0723). A run that stopped for them is made again once, from its first statement, and its reader sees one run. Where the file cannot be had (no network, and never fetched), the run ends with the engine's own words, "has not arrived yet … Run the script again when they are here", and runs when the network is back. A fetch that failed is begun again by the next asking. Each of a window's two engines (the one that runs, and the one that reads the project for the editor) is given the files, and asks for the readers once at most. The fetcher is Paper's (`fetchAll`): a file is checked against the build's digest before it is used.
+
+**6. The host and the keeper.** The three files are built files under `/assets/`, each with its packed file beside it, sent by the host's function as the engine and the fonts are: packed to a browser that takes brotli, whole otherwise, each as its own type, kept by the browser alone, and never the app's page in a file's place (`tools/host-worker.js`, with a test of the three). The keeper keeps the help pages and the datasets with the release, since the engine is given them at its start, and the readers when they are first fetched, like a study or a word list (`tools/keep-lib.mjs`). Two browser tests hold that: fetched once, kept by their digest, used with the network cut; and never fetched, the engine's own words.
+
+**7. The index of Help reads whole pages.** The table Coming from R or Stata of a page is in the whole page, which the engine built for a browser has only once the help file is given. The worker's index reads it from there (`home.whole()`), so R's and Stata's names are found once the help file has come: at this step that is before the engine is ready. Step 4 must ask for the index again when the file comes.
+
+**8. The lines mended in the worker.** The engine's store now removes one file, so the worker's own list of files forgotten is gone and it asks the engine (`worker/src/written.rs`, 48 lines fewer). Nothing else failed to compile.
+
+**9. What the engine changed in what it prints, by kind.** Every kept print and output was made again with the released command line of 0.11.0, after the way of making each had been shown to give the kept files of 0.10.0 byte for byte with the command line of 0.10.0. The kinds, each by its cause:
+
+- (a) A heading is `name: fact, fact` (#386): `summary: by female`, `reg: y ~ x`, `plot: w2010, log(wage) against educ`, `wages: 18,412 rows × 11 variables, panel worker × year`. Inside a result, facts on one line are joined by commas (`R² 0.210, adjusted R² 0.210`).
+- (b) A decimal number is printed at seven significant digits where six stood (`24.58333`).
+- (c) The least and the greatest of a whole number are whole in `summary` (#307): `8` and `20` for `8.000` and `20.000`.
+- (d) A standard error is never printed as zero: two significant digits (`(0.000065)` for `(0.000)`), and the table's columns and rules are wider for it.
+- (e) A list is printed in brackets, on one line where it fits (`[17.56, 24.35, 33.73]`), text in quotes.
+- (f) Messages are whole sentences: a full stop where a semicolon stood, "kept fixed" for "held fixed", "release 0.13.0" for "release 1.1", W0213 reworded.
+- (g) Every `import` says what it read, as notes.
+- (h) W0101 is given at the call and no longer at the binding.
+- (i) The command line ends what it says with `run recorded: .zeff/runs/<id>`, different at every run. It is the command line's own line, not the engine's, and is left out of every kept file.
+- (j) A causal graph's caption joins its facts with commas, so the three kept figures of a graph changed in that line. No other figure changed by a byte.
+- (k) A help page's first line is `reg: Linear regression…` with the page's facts at its right, and a name of two functions is `summary of a frame: …`.
+
+No number changed other than by more digits. In `tests/scripts` and `tests/sandbox`, 48 kept files changed beside the two manifests, and two reports changed name with the engine's version; the new fixture of point 13 was added.
+
+**10. The seven studies.** Each is pinned to 0.11.0 and its expected prints and outputs made again with the released command line: 57 files changed, none added or removed, and all seven run through the worker to the same bytes (`check:studies`). Of the 924 lines that changed, all are of the kinds of point 9; the notes of `import` rose from 116 to 168; the four tables of `return-to-schooling` are wider by (d); three causal graphs changed by (j). The twelve sample projects of the engine, `replication` the new one, run through the worker byte for byte (`check:samples`).
+
+**11. What the app had to learn.**
+
+- The reader of a heading (`src/output/printed-head.ts`, step 2) takes a one-word name begun with a small letter or an underscore, followed by a colon and a space. A printed text with a colon in it (`effect of the course: 4.603103`, `Mean: 3.2`) is no heading.
+- Help's reader of a page's first line (`src/help/read.ts`) takes a name, which may hold a dot (`dist.beta`: 18 pages were unread without it) or begin with a capital (`PI`), then ` of …` for a name of several functions, then a colon; it is a first line only when the page's facts stand at its right or the name is a code. A package's list (`data: tier 1, 58 of 58 functions in this release`) is not taken for a function's page.
+- The Variables pane reads a list in brackets (`printedValues` in `src/data/properties.ts`): quartiles and the lengths of a text came on three lines and now come as `[0, 47, 200]`.
+- The link on a name the engine suggests reads the new sentence (`Did you mean \`lp\`?`, a sentence of its own). It was found by a browser test, not a unit test: the unit test held the old sentence, written by hand. It now holds the released command line's.
+- The console's three answers that are the engine's console's (`:save` on a file that exists, `:save` into a folder that does not, and an unknown command) are worded as `zeff repl` of 0.11.0 words them, with a full stop where a semicolon stood; the app's own answer for its own folder follows them.
+- The editor colours `each` and `diagram`, reserved from 0.11.0 (28 reserved words).
+
+**12. The engine's fifteen breaking changes, read against the app's own files, the tests' project, the studies and Help's examples (finding 6).** The app's own generated statements write only into `output/` and read neither `.zeff/` nor `.zemp/`. No new warning of 0.11.0 appears in any kept print. The studies and `tests/scripts/example` are already in the new formatter's layout. The scripts of the tests' project (`tests/sandbox`) are left as written, though `zeff fmt` of 0.11.0 would lay them out otherwise: a reader's project is not reformatted unless they press **Format**, and these stand for one. All 291 help pages' 1,547 examples print what their pages say, run as Help runs them. One explained code's illustration no longer does (W0805, where the page shows six digits); it is listed for the Zeff session.
+
+**13. A fixture for the readers** (`tests/scripts/readers/`): a project of one script that writes three workers' pay as a Parquet file, a workbook and a Stata file and reads each back, with the three files and the prints of the released command line (the same bytes at two makings a minute apart). The worker's build writes those bytes and prints those lines, natively, under Node and in both browsers.
+
+**14. The PDFs.** The script with its output: 7b9f0ee97d3eac3f8e894a60e2887f1d17e2ab0d350c83de677028b6dadd96a4. The sample paper, set by the desktop Typst 0.15.1: 2680cdaba570140989b5b3eef4fa0ebd678e0e4a0b47136e07cb90d5f31feae5 with the day in it, and a2e5b6c5164776d33d0d30c495c610d9c9ab4ae5a3540db167b33d291eada422 without. Each changed because the tables and prints it sets changed by point 9; the way of making was first shown to give the digests of 0.10.0 from the last commit's files.
+
+**15. A project of Zemp Lite 0.4, pinned to Zeff 0.10.0,** keeps its engine's line until its reader moves it: a run is refused in the engine's words (Z0710, exit code 4), and the one press of the engine's line writes `zeff = "0.11.0"` and nothing else. Held by a unit test of the manifest and a browser test in both engines.
+
+**16. The app's own raised dots stay.** Where the app joins facts of its own with a raised dot (a note's `Frame · 18,412 × 11`, the menu's `wages · 18,412 × 11 · line 4`, Help's `summary · of a frame` and `286 functions · 14 packages · 175 codes`), nothing changes at this step: point 4 of step 2 left that to the steps that draw those screens. It is put to the owner as a question. The pictures in Using Zemp Lite show the headings of 0.10.0 until step 42 makes every picture again.
+
+**17. The size the Start screen gives** is still the engine's own file, 3.4 MB. At this step the help pages and the datasets (0.6 MB together as they travel) are fetched with it before **Start** and are not in that figure. Step 4 takes them out of the start, so the figure is left as it is for the one step; only the trial address shows this build.
+
+**18. Tests that passed while proving nothing, found and mended.** Three were met while carrying the engine, and none had failed by itself. The unit test of the suggested name held a sentence written by hand (point 11). `first.spec.ts` compared the plot headings of the page with those of the kept print by filtering both for lines begun `plot · `: with the new headings both were empty and equal; it filters for `plot: ` and finds the 21 again. `help.spec.ts` looked for the Examples section of a help page at a line number that had long been the section before it; it now finds the line in the kept page. Every other pattern in the app that reads the engine's words was run against the new engine by the tests that hold it.
+
+**19. The routine and the measures (risk R4).** The routine is green on Zeff 0.11.0: 1,700 unit tests in 147 files; the worker natively (9 and 52 tests, and the three files given and a wrong one refused) and under Node (33); 1,866 browser tests in both engines, 1,857 passed and 9 skipped by design, the same nine as before; the 12 samples and the 7 studies identical. Beside the mended tests, new ones hold the three files in both engines (fetched at the start or when wanted, the run made again once, the bytes written those of the released command line), the readers with and without the network, and a project of 0.10.0 moved.
+
+| Measure | Now | Limit or goal | At 0.4.1, on Zeff 0.10.0 |
+| --- | ---: | ---: | ---: |
+| The engine and its script, by the measuring tool's packing (the host sends the engine's file as 3,385.8 kB) | 3,408.9 kB | 5,000 kB | 3,404.8 kB |
+| What a first visit fetches before **Start**: the engine, its script, the help pages and the datasets | 4,037.2 kB | 5,000 kB (81 per cent) | 3,404.8 kB |
+| The help pages | 295.8 kB | | inside the engine |
+| The sample datasets | 332.5 kB | | inside the engine |
+| The readers, when first wanted | 1,560.9 kB | 2,500 kB | not carried |
+| Cold start under Node | 79.0 ms | 1,000 ms | 64.6 ms |
+| First start, a local address, the two browsers | 503 ms and 365 ms | 2,000 ms | |
+| The Paper module, its fonts and pictures | 7,596.5 kB | 8,500 kB | 7,596.5 kB |
+
+The engine's own file is no smaller than at 0.10.0, though three parts left it: the engine of 0.11.0 is larger by about what left. A first visit fetches 0.6 MB more before **Start** than at 0.4.1 until step 4 moves the two files after it; it then fetches about what it did. The checks of the address on the built app: 18 of 20, the two that fail being the sizes only a real address sends packed, in WebKit, as always. The first start at the trial address is read from GitHub's check after the push and written in `docs/progress.md`.

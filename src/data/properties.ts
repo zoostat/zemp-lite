@@ -174,9 +174,39 @@ export function summaryCells(printed: string): Record<string, string> | null {
   return Object.fromEntries(heads.slice(1).map((name, at) => [name, values[at + 1] ?? ""]));
 }
 
-/** The lines of a print of single values, one to a line (`quantile`, `n_distinct`, `min`, `max`). */
+/**
+ * The values of a print of values alone: one value (`n_distinct`, `min`, `max`), or a list
+ * (`quantile` at several points). From Zeff 0.11.0 the engine prints a list in brackets, on
+ * one line where it fits (`[17.56, 24.35, 33.73]`) and otherwise with a bracket to a line and
+ * the items between them, a comma after the last; until then it printed a value to a line.
+ * Each value comes as the engine wrote it. A comma inside a quoted text divides nothing.
+ */
 export function printedValues(printed: string): string[] {
-  return written(printed).map((line) => line.trim());
+  const whole = printed.trim();
+  if (!whole.startsWith("[") || !whole.endsWith("]")) {
+    return written(printed).map((line) => line.trim());
+  }
+  const values: string[] = [];
+  let value = "";
+  let quoted = false;
+  const inside = whole.slice(1, -1);
+  for (let at = 0; at < inside.length; at += 1) {
+    const sign = inside[at] ?? "";
+    if (quoted && sign === "\\") {
+      value += sign + (inside[at + 1] ?? "");
+      at += 1;
+    } else if (sign === '"') {
+      quoted = !quoted;
+      value += sign;
+    } else if (sign === "," && !quoted) {
+      values.push(value.trim());
+      value = "";
+    } else {
+      value += sign;
+    }
+  }
+  values.push(value.trim());
+  return values.filter((one) => one !== "");
 }
 
 export interface Counted {

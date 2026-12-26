@@ -21,7 +21,7 @@ import {
 // The tests' own project is brought with the sample paper in it, whose script exports a table and a figure.
 test.use({ samplePaper: true });
 
-const READY = "engine Zeff 0.10.0 ready";
+const READY = "engine Zeff 0.11.0 ready";
 const SET = /^Typst 0\.15\.1 · set in \d+ ms$/;
 
 type Press = (target: Locator) => Promise<void>;

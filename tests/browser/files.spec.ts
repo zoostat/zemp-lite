@@ -18,7 +18,7 @@ import {
   ownProject,
 } from "./support";
 
-const READY = "engine Zeff 0.10.0 ready";
+const READY = "engine Zeff 0.11.0 ready";
 const LIMITS = { whole: 50_000_000, entries: 1_000 };
 
 type Press = (target: Locator) => Promise<void>;
@@ -314,7 +314,7 @@ test("by the keyboard alone a folder is made and files are added into it, which 
   await write(page, 'print(import("survey/pay.csv").mean(wage))\n');
   await press(page.getByRole("button", { name: "Run", exact: true }));
   await expect(page.getByRole("status")).toHaveText("done");
-  await expect(page.getByTestId("printed")).toHaveText("24.5833\n");
+  await expect(page.getByTestId("printed")).toHaveText("24.58333\n");
   // The language engine has the file too: a variable it does not hold is underlined when
   // typing pauses, and one it holds is not.
   await write(page, 'let pay = import("survey/pay.csv")\nprint(pay.mean(wge))\n');
@@ -522,7 +522,7 @@ test("a data file is moved to another folder: the line of a script that names it
   await write(page, script);
   await press(page.getByRole("button", { name: "Run", exact: true }));
   await expect(page.getByRole("status")).toHaveText("done");
-  await expect(page.getByTestId("printed")).toHaveText("24.5833\n");
+  await expect(page.getByTestId("printed")).toHaveText("24.58333\n");
   await show(page, press);
   await press(foot(page, "New folder"));
   const folder = tree(page).getByRole("textbox", { name: "The name of the new folder" });
@@ -559,7 +559,7 @@ test("a data file is moved to another folder: the line of a script that names it
   await write(page, script.replace("data/pay.csv", "survey/pay.csv"));
   await press(page.getByRole("button", { name: "Run", exact: true }));
   await expect(page.getByRole("status")).toHaveText("done");
-  await expect(page.getByTestId("printed")).toHaveText("24.5833\n");
+  await expect(page.getByTestId("printed")).toHaveText("24.58333\n");
   await write(page, script.replace("data/pay.csv", "survey/pay.csv").replace("wage)", "wge)"));
   await expect(page.locator(".cm-zemp-error-span")).toHaveText(["wge"]);
   await show(page, press);

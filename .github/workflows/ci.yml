@@ -102,16 +102,31 @@ jobs:
             worker/target
           key: worker-${{ runner.os }}-${{ hashFiles('worker/Cargo.lock', 'worker/rust-toolchain.toml', 'worker/.cargo/config.toml') }}
 
-      - name: Keep the WebAssembly binding tool between runs
+      # The binding tool, at the version each build pins: the worker's, which follows the
+      # engine's (0.2.130 from Zeff 0.11.0), on the path; the Paper module's, which did not
+      # move with it, in a folder of its own, where its build looks for it
+      # (tools/bindgen-lib.mjs).
+      - name: Keep the worker's WebAssembly binding tool between runs
         id: tool
         uses: actions/cache@v6
         with:
           path: ~/.cargo/bin/wasm-bindgen
-          key: wasm-bindgen-0.2.129-${{ runner.os }}
+          key: wasm-bindgen-0.2.130-${{ runner.os }}
 
-      - name: Install the WebAssembly binding tool at the pinned version
+      - name: Install the worker's WebAssembly binding tool at the pinned version
         if: steps.tool.outputs.cache-hit != 'true'
-        run: cargo install wasm-bindgen-cli --version '=0.2.129' --locked
+        run: cargo install wasm-bindgen-cli --version '=0.2.130' --locked
+
+      - name: Keep the Paper module's WebAssembly binding tool between runs
+        id: paper-tool
+        uses: actions/cache@v6
+        with:
+          path: ~/.cargo/tools/wasm-bindgen-0.2.129
+          key: wasm-bindgen-own-0.2.129-${{ runner.os }}
+
+      - name: Install the Paper module's WebAssembly binding tool at the pinned version
+        if: steps.paper-tool.outputs.cache-hit != 'true'
+        run: cargo install wasm-bindgen-cli --version '=0.2.129' --locked --root "$HOME/.cargo/tools/wasm-bindgen-0.2.129"
 
       # The Paper module: Typst, built from the released program's own lock file. Its build is
       # kept apart from the engine's, since each changes without the other.
@@ -132,6 +147,11 @@ jobs:
 
       - name: Build the worker to WebAssembly
         run: npm run build:worker
+
+      # The three files of the engine's build (help pages, sample datasets, readers), as the
+      # build above wrote them: given to the engine natively, and any other file refused.
+      - name: The engine's three files, given natively and a wrong one refused
+        run: npm run test:files
 
       - name: The worker's messages, under a worker thread of Node
         run: npm run test:worker

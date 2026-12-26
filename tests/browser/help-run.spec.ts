@@ -9,7 +9,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { countAsked, expect, printed, test, useExample, ownProject } from "./support";
 
-const READY = "engine Zeff 0.10.0 ready";
+const READY = "engine Zeff 0.11.0 ready";
 const shown = (page: Page) => page.getByTestId("help-page");
 const title = (page: Page) => page.getByTestId("help-title");
 const places = (page: Page) => page.getByRole("navigation", { name: "Places" });
@@ -47,7 +47,7 @@ test("a page opens and its examples are run, each showing what this engine gave,
   const first = listed(page).first();
   expect(await code(first).textContent()).toBe("> let wages = dataset(wages)\n> wages.mean(wage)");
   await expect(output(first)).toHaveText(
-    "27.3695\nwarning[W0201]: 211 rows with NA in wage were skipped (line 2)",
+    "27.36954\nwarning[W0201]: 211 rows with NA in wage were skipped (line 2)",
   );
   // The wrong call of "A common mistake" is run too, after the page's examples, as the engine
   // runs it: the engine's words, without the excerpt of a script the page does not show.
@@ -129,8 +129,9 @@ test("a plot of an example is drawn by the engine in the page, in `screen` light
   await expect(title(page)).toHaveText("scatter");
   await allRan(page);
   const figures = shown(page).getByTestId("example-figure");
-  // Four examples of the page end in a plot (two, until Zeff 0.10.0): each has its figure.
-  await expect(figures).toHaveCount(4);
+  // Five examples of the page end in a plot (two until Zeff 0.10.0, four until 0.11.0, which
+  // added the see-through points): each has its figure.
+  await expect(figures).toHaveCount(5);
   const sizes = async (figure: Locator) =>
     figure.locator("img").evaluate((node) => {
       const img = node as HTMLImageElement;

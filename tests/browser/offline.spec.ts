@@ -27,6 +27,7 @@ import {
   test,
   useExample,
   wholeScript,
+  write,
   ownProject,
 } from "./support";
 import {
@@ -44,7 +45,7 @@ import {
 // A first visitor's browser, which opens on the Start screen and holds nothing of the app.
 test.use({ firstVisit: true });
 
-const READY = "engine Zeff 0.10.0 ready";
+const READY = "engine Zeff 0.11.0 ready";
 
 /**
  * A file of Spelling's word lists (release 0.4, step 23): the two lists, the words of
@@ -58,8 +59,19 @@ const wordList = (file: { path: string }): boolean =>
  * start, nor with Paper's files, nor at all until its reader asks for it.
  */
 const study = (file: { path: string }): boolean => /^\/assets\/study-[^/]+\.zip$/.test(file.path);
-/** What the app fetches of itself, at the start and ahead: neither a word list nor a study. */
-const ofItself = (file: { path: string }): boolean => !wordList(file) && !study(file);
+/**
+ * The readers of the engine's build (release 0.5, step 3; open decision #384, point 2): one
+ * file of WebAssembly. Not fetched at the start, nor with Paper's files, but when a file or
+ * a run first wants it.
+ */
+const readers = (file: { path: string }): boolean =>
+  /^\/assets\/zeff-readers-[^/]+\.wasm$/.test(file.path);
+/**
+ * What the app fetches of itself, at the start and ahead: neither a word list, nor a study,
+ * nor the engine's readers.
+ */
+const ofItself = (file: { path: string }): boolean =>
+  !wordList(file) && !study(file) && !readers(file);
 type Press = (target: Locator) => Promise<void>;
 
 let host: Host | null = null;
@@ -183,7 +195,7 @@ async function runsOwn(page: Page, press: Press): Promise<void> {
   await useExample(page);
   await press(page.getByRole("button", { name: "Run", exact: true }));
   await expect(page.getByRole("status")).toHaveText("done");
-  await expect(page.locator(".cm-zemp-output").first()).toContainText("summary · by female");
+  await expect(page.locator(".cm-zemp-output").first()).toContainText("summary: by female");
   expect((await printed(page)).length).toBeGreaterThan(200);
 }
 
@@ -246,14 +258,24 @@ test("a first visit: the release is kept whole, each file with the digest the bu
   // nine fonts and, from release 0.4.1, step 16b, the pictures of the notation. The four files
   // of Spelling's word lists (step 23) are neither: each is kept when Spelling first wants it.
   // Nor are the seven studies of the example projects (release 0.4.1, step 18b): none is
-  // asked of the host before its reader asks for it.
+  // asked of the host before its reader asks for it. Nor the readers of the engine's build
+  // (release 0.5, step 3), one file, fetched when a file or a run first wants it; the
+  // engine's help pages and its sample datasets are of the start, given to it there.
   expect(Object.keys(kept.kept)).toEqual([release.id]);
   const starting = release.files.filter((file) => file.start);
   const lists = release.files.filter(wordList);
   const studies = release.files.filter(study);
+  const wanted = release.files.filter(readers);
   expect(lists.map((file) => file.start)).toEqual([false, false, false, false]);
   expect(studies.map((file) => file.start)).toEqual(Array.from({ length: 7 }, () => false));
-  expect(starting.length).toBe(release.files.length - 11 - lists.length - studies.length);
+  expect(wanted.map((file) => file.start)).toEqual([false]);
+  expect(
+    starting.filter((file) => /^\/assets\/zeff-(help|data)-[^/]+\.(txt|bin)$/.test(file.path))
+      .length,
+  ).toBe(2);
+  expect(starting.length).toBe(
+    release.files.length - 11 - lists.length - studies.length - wanted.length,
+  );
   for (const file of starting) expect(kept.kept[release.id], file.path).toContain(file.path);
   const unasked = release.files.filter(ofItself);
   await expect
@@ -264,7 +286,8 @@ test("a first visit: the release is kept whole, each file with the digest the bu
   for (const file of unasked) {
     expect(files[file.path]?.sha256, file.path).toBe(file.sha256);
   }
-  for (const file of [...lists, ...studies]) expect(at.times(file.path), file.path).toBe(0);
+  for (const file of [...lists, ...studies, ...wanted])
+    expect(at.times(file.path), file.path).toBe(0);
   expect(files["/"]?.type).toBe("text/html; charset=utf-8");
   expect(files[starting.find((file) => file.path.endsWith(".wasm"))!.path]?.type).toBe(
     "application/wasm",
@@ -553,11 +576,11 @@ test("a paper's files are kept as they are first fetched, each by its digest, an
   await paper("first");
   for (const file of later) expect(at.times(file.path), file.path).toBeGreaterThan(0);
   for (const file of [...lists, ...studies]) expect(at.times(file.path), file.path).toBe(0);
-  // Each is kept as it arrives, with the list's digest: all of the release but those lists
-  // and the studies of the example projects.
+  // Each is kept as it arrives, with the list's digest: all of the release but those lists,
+  // the studies of the example projects and the engine's readers, which nothing here wants.
   await expect
     .poll(async () => Object.keys(await keptFiles(page, release.id)).length)
-    .toBe(release.files.length - lists.length - studies.length);
+    .toBe(release.files.filter(ofItself).length);
   const files = await keptFiles(page, release.id);
   for (const file of later) expect(files[file.path]?.sha256, file.path).toBe(file.sha256);
   // The network is cut and the address visited again: another paper is set all the same,
@@ -683,6 +706,106 @@ test("a study is not asked of the host until it is asked for: fetched, it is kep
   expect(await saidOnPage(page, press)).toBe(onPage(kept("expected/1_the_flights.stderr")));
   // Nothing was asked of the host for any of it.
   expect(at.asked.filter((one) => one !== "/sw.js")).toEqual([]);
+});
+
+/** A script that writes a Parquet file and reads it back: both want the engine's readers. */
+const PARQUET = [
+  "let pay = frame(id = [1, 2, 3], wage = [23.5, 19.0, 31.25])",
+  'pay.save("output/pay.parquet")',
+  'print(import("output/pay.parquet").mean(wage))',
+  "",
+].join("\n");
+
+/** The script shown made `PARQUET`, kept, and run to whatever end it has. */
+async function runParquet(page: Page, press: Press, ends: string): Promise<void> {
+  await write(page, PARQUET);
+  await expect.poll(() => scriptText(page)).toBe(PARQUET);
+  await expect(page.getByText("saving")).toHaveCount(0);
+  await press(page.getByRole("button", { name: "Run", exact: true }));
+  await expect(page.getByRole("status")).toHaveText(ends, { timeout: 60_000 });
+}
+
+test("the engine's readers are not asked of the host until a run wants them: fetched once, they are kept by their digest, and with the network cut the run is made again", async ({
+  page,
+  context,
+  press,
+}) => {
+  test.slow();
+  const served = releaseFrom(built());
+  const release = served.release!;
+  const at = await hosting(served);
+  await start(page, press, at.address);
+  await keptIs(page, served);
+  // Everything the app fetches of itself has come, and the readers are not among it: the one
+  // file of them was not asked of the host.
+  const [file, ...more] = release.files.filter(readers);
+  expect(more).toEqual([]);
+  await expect
+    .poll(async () => (await now(page)).kept[release.id]?.length, { timeout: 30_000 })
+    .toBe(release.files.filter(ofItself).length);
+  expect(at.times(file!.path)).toBe(0);
+  // A run that writes a Parquet file and reads it back stops for the readers: they are asked
+  // of the host, once, and the run is made again. Its reader sees one run.
+  await ownProject(page, press);
+  await expect(page.getByRole("status")).toHaveText(READY);
+  expect(at.times(file!.path)).toBe(0);
+  await runParquet(page, press, "done");
+  expect(await printed(page)).toBe("24.58333\n");
+  expect(at.times(file!.path)).toBe(1);
+  // They are kept as they pass, by the list's digest, as WebAssembly.
+  await expect
+    .poll(async () => (await keptFiles(page, release.id))[file!.path]?.sha256)
+    .toBe(file!.sha256);
+  expect((await keptFiles(page, release.id))[file!.path]?.type).toBe("application/wasm");
+  // The network is cut and the address visited again: the run is made from what is kept.
+  at.cut();
+  await context.setOffline(true);
+  at.asked.length = 0;
+  await page.goto(at.address);
+  await expect(page.getByTestId("no-network")).toHaveText("No network");
+  await ownProject(page, press);
+  await expect(page.getByRole("status")).toHaveText(READY);
+  await runParquet(page, press, "done");
+  expect(await printed(page)).toBe("24.58333\n");
+  expect(at.asked.filter((one) => one !== "/sw.js")).toEqual([]);
+});
+
+test("with the network cut and the readers never fetched, a run that wants them ends with the engine's own words, and is made when the network is back", async ({
+  page,
+  context,
+  press,
+}) => {
+  test.slow();
+  const served = releaseFrom(built());
+  const release = served.release!;
+  const at = await hosting(served);
+  await start(page, press, at.address);
+  await keptIs(page, served);
+  const [file] = release.files.filter(readers);
+  await expect
+    .poll(async () => (await now(page)).kept[release.id]?.length, { timeout: 30_000 })
+    .toBe(release.files.filter(ofItself).length);
+  at.cut();
+  await context.setOffline(true);
+  await page.goto(at.address);
+  await expect(page.getByTestId("no-network")).toHaveText("No network");
+  await ownProject(page, press);
+  await expect(page.getByRole("status")).toHaveText(READY);
+  // The run stops where it wants the readers, and they cannot be had: it ends as the engine
+  // ended it, with the engine's sentence and its advice, and nothing is written.
+  await runParquet(page, press, "ended with exit code 1");
+  expect(await printed(page)).toBe("");
+  const said = await saidOnPage(page, press);
+  expect(said).toContain("error[Z0723]: the writer of Parquet files has not arrived yet");
+  expect(said).toContain("Run the script again when they are here");
+  expect(Object.keys(await keptFiles(page, release.id))).not.toContain(file!.path);
+  // The network is back: the same run fetches them and is made.
+  at.mend();
+  await context.setOffline(false);
+  await press(page.getByRole("button", { name: "Run", exact: true }));
+  await expect(page.getByRole("status")).toHaveText("done", { timeout: 60_000 });
+  expect(await printed(page)).toBe("24.58333\n");
+  expect(at.times(file!.path)).toBeGreaterThan(0);
 });
 
 test("the host's own counting line, set in a page as it is sent, does not stop the release being kept: the page is kept as sent, and opens with the network cut", async ({

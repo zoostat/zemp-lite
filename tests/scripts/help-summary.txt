@@ -1,10 +1,10 @@
 summary is two functions. Choose one by what it is called on.
 
-summary · of a frame — Table of N, missing, mean, SD, min and max
+summary of a frame: Table of N, missing, mean, SD, min and max
     data.summary(vars: Vars, stats: List<n | missing | mean | sd | min | max>, by: Vars, weights: Var,
                  weight_type: frequency | analytic | sampling = sampling)
-    data package · its page: zeff help summary of a frame
+    data package, its page: zeff help summary of a frame
 
-summary · of a result — The printed summary of a result as a table
+summary of a result: The printed summary of a result as a table
     fit.summary(standardized: Bool = false, fit_measures: Bool = false, exponentiate: Bool = false)
-    results package · its page: zeff help summary of a result
+    results package, its page: zeff help summary of a result

@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 import type { Locator, Page } from "@playwright/test";
 import { expect, faintText, smallestText, test, useExample, ownProject } from "./support";
 
-const READY = "engine Zeff 0.10.0 ready";
+const READY = "engine Zeff 0.11.0 ready";
 // The version as the interface writes it (`shown` in `src/app/version.ts`): without a patch
 // of 0, so `0.3.0-dev` is 0.3-dev on the screen.
 const VERSION = (
@@ -37,10 +37,10 @@ const opener = (page: Page, name: string) =>
 const onThisPage = (page: Page) => page.getByRole("navigation", { name: "On this page" });
 
 const PACKAGES = [
-  ["core", 72],
+  ["core", 75],
   ["time", 16],
   ["text", 14],
-  ["data", 57],
+  ["data", 58],
   ["dist", 22],
   ["results", 23],
   ["stats", 15],
@@ -77,13 +77,13 @@ test("Home is a landing page: Zeff and Zemp Lite with their versions, and a pane
   await expect(home(page).getByRole("heading", { level: 3 })).toHaveText("Help");
   await expect(homeButton(page)).toHaveAttribute("aria-current", "page");
   // Zeff: its version and its counts are the engine's.
-  await expect(panel(page, "Zeff 0.10.0").getByRole("heading")).toHaveText(/^Zeff\s*0\.10\.0$/);
-  await expect(panel(page, "Zeff 0.10.0")).toContainText(
+  await expect(panel(page, "Zeff 0.11.0").getByRole("heading")).toHaveText(/^Zeff\s*0\.11\.0$/);
+  await expect(panel(page, "Zeff 0.11.0")).toContainText(
     "A language for statistics. You write a script. The engine reads the data, runs the tests, fits the models and prints tables and plots. The same script gives the same numbers on every computer, and every function is checked against R.",
   );
-  await expect(page.getByTestId("help-engine")).toHaveText("0.10.0");
+  await expect(page.getByTestId("help-engine")).toHaveText("0.11.0");
   await expect(page.getByTestId("help-counts")).toHaveText(
-    "282 functions · 14 packages · 154 codes",
+    "286 functions · 14 packages · 175 codes",
   );
   // Zemp Lite: its version is the app's own, and its stage.
   await expect(page.getByTestId("help-app")).toHaveText(VERSION);
@@ -100,10 +100,10 @@ test("Home is a landing page: Zeff and Zemp Lite with their versions, and a pane
   await expect(panel(page, "Packages 14")).toContainText(
     "Every function, grouped by what it does. A package's page lists its functions, each with one line.",
   );
-  await expect(opener(page, "Errors and warnings 154")).toHaveText(
-    /^Errors and warnings\s*154\s*$/,
+  await expect(opener(page, "Errors and warnings 175")).toHaveText(
+    /^Errors and warnings\s*175\s*$/,
   );
-  await expect(panel(page, "Errors and warnings 154")).toContainText(
+  await expect(panel(page, "Errors and warnings 175")).toContainText(
     "Every message Zeff gives has a code, such as Z0103. Its page gives the meaning, the usual causes, an example and the fix.",
   );
   await expect(opener(page, "Using Zemp Lite 21")).toHaveText(/^Using Zemp Lite\s*21\s*$/);
@@ -160,7 +160,7 @@ test("each topic's panel opens its page, and a package's link its package", asyn
   await expect(home(page).getByRole("heading", { level: 3 })).toHaveText("Packages");
   await expect(
     home(page).getByRole("list", { name: "Facts of Packages" }).getByRole("listitem"),
-  ).toHaveText(["14 packages", "282 functions in Zeff 0.10.0"]);
+  ).toHaveText(["14 packages", "286 functions in Zeff 0.11.0"]);
   await expect(home(page).getByRole("row")).toHaveText(
     // "1 function", of `measure`, where a package has one.
     PACKAGES.map(
@@ -175,7 +175,7 @@ test("each topic's panel opens its page, and a package's link its package", asyn
   await press(back(page));
   await expect(homeButton(page)).toHaveAttribute("aria-current", "page");
   // Errors and warnings: the codes by family.
-  await press(opener(page, "Errors and warnings 154"));
+  await press(opener(page, "Errors and warnings 175"));
   await expect(title(page)).toHaveText("Errors and warnings");
   await expect(home(page).getByRole("heading", { level: 4 })).toHaveCount(12);
   await press(back(page));
@@ -191,8 +191,8 @@ test("each topic's panel opens its page, and a package's link its package", asyn
   await press(back(page));
   await expect(home(page).getByRole("heading", { level: 3 })).toHaveText("Help");
   // The panel answers anywhere on it, not on its heading alone.
-  await panel(page, "Errors and warnings 154").scrollIntoViewIfNeeded();
-  const box = (await panel(page, "Errors and warnings 154").boundingBox())!;
+  await panel(page, "Errors and warnings 175").scrollIntoViewIfNeeded();
+  const box = (await panel(page, "Errors and warnings 175").boundingBox())!;
   await page.mouse.click(box.x + box.width / 2, box.y + box.height - 12);
   await expect(title(page)).toHaveText("Errors and warnings");
 });
@@ -268,7 +268,7 @@ test("there is no Index of functions: every function is reached from its package
     }
     return { packages: packages.length, functions, missing };
   });
-  expect(reached).toEqual({ packages: 14, functions: 282, missing: [] });
+  expect(reached).toEqual({ packages: 14, functions: 286, missing: [] });
 
   // From search, and from a link of a page.
   const field = page.getByRole("combobox", { name: /^Search Help/ });
@@ -346,7 +346,7 @@ for (const theme of ["light", "dark"] as const) {
     ).toBeFocused();
     // The other packages, then the next panel's own button.
     for (let at = 0; at < PACKAGES.length; at++) await page.keyboard.press(tab);
-    await expect(opener(page, "Errors and warnings 154")).toBeFocused();
+    await expect(opener(page, "Errors and warnings 175")).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(title(page)).toHaveText("Errors and warnings");
   });

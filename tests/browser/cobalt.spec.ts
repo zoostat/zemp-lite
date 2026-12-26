@@ -11,7 +11,7 @@ import type { Locator, Page } from "@playwright/test";
 import { OLD_COLOURS } from "../../src/theme/tokens";
 import { expect, test, useExample, ownProject } from "./support";
 
-const READY = "engine Zeff 0.10.0 ready";
+const READY = "engine Zeff 0.11.0 ready";
 const LIGHT = { accent: "rgb(36, 72, 168)", soft: "rgb(233, 238, 251)", ink: "rgb(255, 255, 255)" };
 const DARK = { accent: "rgb(157, 178, 255)", soft: "rgb(24, 30, 56)", ink: "rgb(13, 19, 48)" };
 

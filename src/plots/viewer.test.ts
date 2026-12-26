@@ -253,9 +253,9 @@ const runs = (): Record<string, Run> => ({
     PLOTS,
     "hist\nbox\nqq\n",
     [
-      [1, "plot · y2019 · lwage\n"],
-      [2, "plot · y2019 · lwage by industry\n"],
-      [3, "plot · y2019 · quantiles of lwage\n"],
+      [1, "plot: y2019, lwage\n"],
+      [2, "plot: y2019, lwage by industry\n"],
+      [3, "plot: y2019, quantiles of lwage\n"],
     ],
     3,
     "10:20",
@@ -264,9 +264,9 @@ const runs = (): Record<string, Run> => ({
     MAIN,
     "shape\nprint(1)\nschooling\n",
     [
-      [1, "plot · wages · lwage\n"],
+      [1, "plot: wages, lwage\n"],
       [2, "1\n"],
-      [3, "plot · y2019 · lwage against educ\n"],
+      [3, "plot: y2019, lwage against educ\n"],
     ],
     1,
     "10:12",
@@ -292,8 +292,8 @@ describe("the plots of every script's latest run (open decision #298)", () => {
 
   it("names every plot with its script, so that two scripts may both draw `shape`", () => {
     const both = {
-      [MAIN]: ranOf(MAIN, "shape\n", [[1, "plot · wages · lwage\n"]], 1, "10:12"),
-      [PLOTS]: ranOf(PLOTS, "shape\n", [[1, "plot · firms · size\n"]], 2, "10:20"),
+      [MAIN]: ranOf(MAIN, "shape\n", [[1, "plot: wages, lwage\n"]], 1, "10:12"),
+      [PLOTS]: ranOf(PLOTS, "shape\n", [[1, "plot: firms, size\n"]], 2, "10:20"),
     };
     const ids = grouped(scripts, both, []).flatMap((group) => group.plots.map((p) => p.id));
     expect(ids).toEqual([idOf(MAIN, "shape"), idOf(PLOTS, "shape")]);
@@ -311,7 +311,7 @@ describe("the plots of every script's latest run (open decision #298)", () => {
   it("replaces one script's group alone when that script runs again", () => {
     const kept = runs();
     const before = grouped(scripts, kept, []);
-    kept[MAIN] = ranOf(MAIN, "shape\n", [[1, "plot · wages · lwage\n"]], 4, "10:31");
+    kept[MAIN] = ranOf(MAIN, "shape\n", [[1, "plot: wages, lwage\n"]], 4, "10:31");
     const after = grouped(scripts, kept, []);
     expect(heads(after)).toEqual([
       ["main.zeff", "10:31", 4, ["shape"]],

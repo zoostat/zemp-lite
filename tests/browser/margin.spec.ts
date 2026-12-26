@@ -34,7 +34,7 @@ test.use({ outlineButtons: true });
 // a window tall enough to hold it.
 test.use({ viewport: { width: 1280, height: 3200 } });
 
-const READY = "engine Zeff 0.10.0 ready";
+const READY = "engine Zeff 0.11.0 ready";
 const file = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
 
 type Press = (target: ReturnType<Page["locator"]>) => Promise<void>;
@@ -764,7 +764,7 @@ test("a print is made again at another width by the engine, and the script is no
     // Wider than the place as it now stands, and the print the wide place showed.
     expect(Math.max(...copied.split("\n").map((line) => [...line].length))).toBeGreaterThan(narrow);
     expect(atWide).toContain(copied);
-    expect(copied.startsWith("wages · 18,412 rows × 11 variables")).toBe(true);
+    expect(copied.startsWith("wages: 18,412 rows × 11 variables")).toBe(true);
   }
   // Wide again, the pane closed: the prints are what they were at that width, to the character.
   await press(page.getByRole("button", { name: "Outline", exact: true }));
@@ -801,7 +801,7 @@ test("Copy as text gives what `zeff run` prints, at the engine's own width", asy
   await expect(page.getByTestId("copied")).toHaveText(/^copied line 13 as text: \d+ lines$/);
   if (browserName === "chromium") {
     const copied = await page.evaluate(() => navigator.clipboard.readText());
-    expect(copied.startsWith("reg · log(wage) ~ educ + exper + female + union")).toBe(true);
+    expect(copied.startsWith("reg: log(wage) ~ educ + exper + female + union")).toBe(true);
     // The place is narrower than 118 characters, yet the copy is the print at 118.
     expect(file("tests/scripts/example/expected/stdout.txt")).toContain(copied);
   }
@@ -999,7 +999,7 @@ test("the run's facts give the engine, the seed, and where the time and the memo
   await press(page.getByTestId("foot-run"));
   const record = page.getByTestId("run-record");
   await expect(record).toBeVisible();
-  await expect(record).toContainText(/engine Zeff 0\.10\.0 · run 1 · \d+:\d\d/);
+  await expect(record).toContainText(/engine Zeff 0\.11\.0 · run 1 · \d+:\d\d/);
   await expect(record.getByTestId("seeds")).toHaveText("No statement sets the seed.");
   // Every statement of the run by its time, and the two frames by the bytes the engine counts.
   await expect(record.getByTestId("times").locator("li")).toHaveCount(9);

@@ -9,7 +9,7 @@ import { editor, expect, scriptText, test, write, useExample, ownProject } from 
 
 const file = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
 
-const READY = "engine Zeff 0.10.0 ready";
+const READY = "engine Zeff 0.11.0 ready";
 
 async function scratch(page: Page, press: (target: ReturnType<Page["locator"]>) => Promise<void>) {
   await page.goto("/");
@@ -78,7 +78,7 @@ test(":help lists the commands, and a command the console does not have is named
   await line.fill(":undo");
   await line.press("Enter");
   await expect(entries.last().locator(".told")).toHaveText(
-    "unknown console command `:undo`; :help lists the commands",
+    "unknown console command `:undo`. :help lists the commands",
   );
   // :clear empties the console and forgets its statements.
   await line.fill("let kept = 1");

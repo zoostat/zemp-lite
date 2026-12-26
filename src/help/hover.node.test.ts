@@ -3,16 +3,12 @@
 // language server answers with is that function's own usage, as the engine's index gives it;
 // and what is not a function's page is shown as it is. The engine is the worker as it is built
 // for the browser (`npm run build:worker`).
-import { existsSync } from "node:fs";
-import { createRequire } from "node:module";
-import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import type { HelpIndex } from "../engine/messages";
 import { askedFor, formsOf, severalOf } from "./forms";
 import { cardIn, equivalentsIn, equivalentsOf, namesFor, shownFor, usageIn } from "./hover";
 import { readPage } from "./read";
-
-const at = (path: string) => fileURLToPath(new URL(`../../${path}`, import.meta.url));
+import { wholeEngine } from "../../tools/engine-lib.mjs";
 
 interface Built {
   Project: new (name: string) => { help(name: string): string };
@@ -20,16 +16,13 @@ interface Built {
 }
 
 function engine(): Built {
-  const built = at("worker/pkg/node/zemp_worker.js");
-  if (!existsSync(built)) throw new Error("the worker is not built: run `npm run build:worker`");
-  (globalThis as Record<string, unknown>)["zeffHost"] = { event() {}, cancelled: () => false };
-  return createRequire(import.meta.url)(built) as Built;
+  return wholeEngine<Built>();
 }
 
 /** A usage with its line breaks and its indents taken out, to set one beside another. */
 const flat = (usage: string) => usage.replace(/\s+/g, " ").trim();
 
-describe("the usage a hover shows, on the whole index of Zeff 0.10.0", () => {
+describe("the usage a hover shows, on the whole index of Zeff 0.11.0", () => {
   const built = engine();
   const index = JSON.parse(built.helpIndex()) as HelpIndex;
   const project = new built.Project("hover");
@@ -60,9 +53,11 @@ describe("the usage a hover shows, on the whole index of Zeff 0.10.0", () => {
     for (const name of [...several].sort()) {
       for (const one of formsOf(index, name)) {
         // The function's own page under its name alone, as the engine's hover gives it, and
-        // as `zeff help` prints it, with what it is called on (Zeff 0.10.0).
+        // as `zeff help` prints it, with what it is called on (Zeff 0.10.0; in the words of
+        // 0.11.0, a colon after the name).
         const page = print(askedFor(one));
-        const hover = page.replace(`${name} · ${one.function.called} — `, `${name} — `);
+        const hover = page.replace(`${name} ${one.function.called}: `, `${name}: `);
+        expect(hover, `${name} ${one.words}`).not.toBe(page);
         for (const said of [hover, page]) {
           expect(flat(usageIn(said) ?? ""), `${name} ${one.words}`).toBe(flat(one.function.usage));
           const card = cardIn(said, one.function.names);
@@ -149,8 +144,8 @@ describe("the usage a hover shows, on the whole index of Zeff 0.10.0", () => {
         named += 1;
       }
     }
-    // Every page of Zeff 0.10.0 names them (until then, the pages in the fuller form alone):
-    // the 263 functions that have their name to themselves.
-    expect(named).toBe(263);
+    // Every page names them from Zeff 0.10.0 (until then, the pages in the fuller form alone):
+    // the 267 functions that have their name to themselves (263 at 0.10.0).
+    expect(named).toBe(267);
   });
 });

@@ -16,7 +16,7 @@ import {
   ownProject,
 } from "./support";
 
-const READY = "engine Zeff 0.10.0 ready";
+const READY = "engine Zeff 0.11.0 ready";
 
 const notice = (page: Page) => page.getByTestId("computer-notice");
 const onwards = (page: Page) => page.getByRole("button", { name: "Go on anyway" });

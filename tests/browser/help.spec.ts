@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import { cursorTo, expect, test, write, useExample, ownProject } from "./support";
 
-const READY = "engine Zeff 0.10.0 ready";
+const READY = "engine Zeff 0.11.0 ready";
 const file = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
 
 async function scratch(page: Page, press: (target: ReturnType<Page["locator"]>) => Promise<void>) {
@@ -109,10 +109,10 @@ test("F1 on a function's name opens the Help place at its page, every word the e
   const shownPage = page.getByTestId("help-page");
   await expect(shownPage.getByRole("heading", { level: 3 })).toHaveText(/^summary\s*· of a frame$/);
   // The page is the engine's, word for word and in its order, however the place sets it:
-  // what the released `zeff help summary of a frame` prints (Zeff 0.10.0), whole, its first
+  // what the released `zeff help summary of a frame` prints (Zeff 0.11.0), whole, its first
   // line saying which of the two it is.
   const print = file("tests/scripts/help-summary-of-a-frame.txt");
-  expect(print.split("\n")[0]).toMatch(/^summary · of a frame — Table of N, missing, mean, /);
+  expect(print.split("\n")[0]).toMatch(/^summary of a frame: Table of N, missing, mean, /);
   await holdsPrint(page, print);
   await expect(shownPage.getByRole("heading", { level: 3 })).toHaveCount(1);
   await expect(shownPage.getByRole("heading", { level: 4, name: "Usage" })).toHaveCount(1);
@@ -153,7 +153,7 @@ test("the Help place has the page's outline at its left, each section gone to an
   );
   await expect(
     topics(page).getByRole("list", { name: "Packages" }).getByRole("button").first(),
-  ).toHaveText(/^core\s*72$/);
+  ).toHaveText(/^core\s*75$/);
   const field = page.getByRole("combobox", { name: /^Search Help/ });
   await field.fill("summary");
   await field.press("Enter");
@@ -182,16 +182,19 @@ test("the Help place has the page's outline at its left, each section gone to an
     "See also",
     "Examples",
   ]);
-  // A section gone to stands at the top of the page's own pane, and is the one marked.
+  // A section gone to stands at the top of the page's own pane, and is the one marked. (A
+  // part of the page is known by the line it begins at in the engine's print, counted from 0.)
   const examples = entries.nth(14);
   await press(examples);
   await expect(examples).toHaveAttribute("aria-current", "location");
+  const begins = file("tests/scripts/help-summary-of-a-frame.txt").split("\n").indexOf("EXAMPLES");
+  expect(begins).toBeGreaterThan(0);
   await expect
     .poll(async () => {
       const pane = (await page.getByTestId("help").locator(".page").boundingBox())!;
       const part = (await page
         .getByTestId("help-page")
-        .locator('[data-line="101"]')
+        .locator(`[data-line="${begins}"]`)
         .boundingBox())!;
       return Math.round(part.y - pane.y);
     })
@@ -514,7 +517,7 @@ test("a package's page is set from the engine's list, and a line the reader does
   const formatted = page.getByTestId("help-page");
   await expect(formatted.getByRole("heading", { level: 3 })).toHaveText("regress");
   await expect(formatted).toContainText("package · tier 2");
-  await expect(formatted).toContainText("11 functions in Zeff 0.10.0");
+  await expect(formatted).toContainText("11 functions in Zeff 0.11.0");
   await expect(formatted.getByRole("row").first()).toHaveText(
     /^reg\s*Linear regression by least squares, with fixed effects$/,
   );

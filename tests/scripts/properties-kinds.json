@@ -13,35 +13,35 @@
       "name": "code",
       "key": "lengths",
       "statement": "zemp_lengths.summary([zemp_n_chars])",
-      "printed": "summary · zemp_lengths\n\n  variable        N   missing    mean      sd     min     max\n  zemp_n_chars   40         0   4.000   0.000   4.000   4.000\n"
+      "printed": "summary: zemp_lengths\n\n  variable        N   missing    mean      sd   min   max\n  zemp_n_chars   40         0   4.000   0.000     4     4\n"
     },
     {
       "base": "people",
       "name": "code",
       "key": "lengthRange",
       "statement": "zemp_lengths.quantile(zemp_n_chars, p: [0, 0.5, 1])",
-      "printed": "4\n4\n4\n"
+      "printed": "[4, 4, 4]\n"
     },
     {
       "base": "people",
       "name": "code",
       "key": "empty",
       "statement": "people.add(zemp_empty = code == \"\").tabulate(zemp_empty)",
-      "printed": "tabulate · the frame · zemp_empty\n\n  zemp_empty    N       %\n  false        40   100.0\n  ───────────────────────\n  Total        40   100.0\n"
+      "printed": "tabulate: the frame, zemp_empty\n\n  zemp_empty    N       %\n  false        40   100.0\n  ───────────────────────\n  Total        40   100.0\n"
     },
     {
       "base": "people",
       "name": "code",
       "key": "first",
       "statement": "people.head(5).select([code])",
-      "printed": "frame · 5 rows × 1 variable\n\n      code\n  1   P001\n  2   P002\n  3   P003\n  4   P004\n  5   P005\n"
+      "printed": "frame: 5 rows × 1 variable\n\n      code\n  1   P001\n  2   P002\n  3   P003\n  4   P004\n  5   P005\n"
     },
     {
       "base": "people",
       "name": "code",
       "key": "repeats",
       "statement": "people.duplicates([code])",
-      "printed": "duplicates · code\n\n  code   copies\n"
+      "printed": "duplicates: code\n\n  code   copies\n"
     },
     {
       "base": "people",
@@ -55,21 +55,21 @@
       "name": "code",
       "key": "missing",
       "statement": "people.add(zemp_missing = is_missing(code)).tabulate(zemp_missing)",
-      "printed": "tabulate · the frame · zemp_missing\n\n  zemp_missing    N       %\n  false          40   100.0\n  ─────────────────────────\n  Total          40   100.0\n"
+      "printed": "tabulate: the frame, zemp_missing\n\n  zemp_missing    N       %\n  false          40   100.0\n  ─────────────────────────\n  Total          40   100.0\n"
     },
     {
       "base": "people",
       "name": "serial",
       "key": "summary",
       "statement": "people.summary([serial])",
-      "printed": "summary · people\n\n  variable    N   missing       mean       sd        min        max\n  serial     40         0   1020.500   11.690   1001.000   1040.000\n"
+      "printed": "summary: people\n\n  variable    N   missing       mean       sd    min    max\n  serial     40         0   1020.500   11.690   1001   1040\n"
     },
     {
       "base": "people",
       "name": "serial",
       "key": "quartiles",
       "statement": "people.quantile(serial, p: [0.25, 0.5, 0.75])",
-      "printed": "1010.75\n1020.5\n1030.25\n"
+      "printed": "[1010.75, 1020.5, 1030.25]\n"
     },
     {
       "base": "people",
@@ -97,28 +97,28 @@
       "name": "serial",
       "key": "missing",
       "statement": "people.add(zemp_missing = is_missing(serial)).tabulate(zemp_missing)",
-      "printed": "tabulate · the frame · zemp_missing\n\n  zemp_missing    N       %\n  false          40   100.0\n  ─────────────────────────\n  Total          40   100.0\n"
+      "printed": "tabulate: the frame, zemp_missing\n\n  zemp_missing    N       %\n  false          40   100.0\n  ─────────────────────────\n  Total          40   100.0\n"
     },
     {
       "base": "people",
       "name": "country",
       "key": "values",
       "statement": "people.tabulate(country)",
-      "printed": "tabulate · people · country\n\n  country    N       %\n  BR        10    25.0\n  DE        10    25.0\n  FR        10    25.0\n  IN        10    25.0\n  ────────────────────\n  Total     40   100.0\n"
+      "printed": "tabulate: people, country\n\n  country    N       %\n  BR        10    25.0\n  DE        10    25.0\n  FR        10    25.0\n  IN        10    25.0\n  ────────────────────\n  Total     40   100.0\n"
     },
     {
       "base": "people",
       "name": "country",
       "key": "firstRow",
       "statement": "people.head(1).select([country])",
-      "printed": "frame · 1 row × 1 variable\n\n      country\n  1   IN\n"
+      "printed": "frame: 1 row × 1 variable\n\n      country\n  1   IN\n"
     },
     {
       "base": "people",
       "name": "country",
       "key": "lastRow",
       "statement": "people.tail(1).select([country])",
-      "printed": "frame · 1 row × 1 variable\n\n      country\n  1   DE\n"
+      "printed": "frame: 1 row × 1 variable\n\n      country\n  1   DE\n"
     },
     {
       "base": "people",
@@ -132,14 +132,14 @@
       "name": "country",
       "key": "missing",
       "statement": "people.add(zemp_missing = is_missing(country)).tabulate(zemp_missing)",
-      "printed": "tabulate · the frame · zemp_missing\n\n  zemp_missing    N       %\n  false          40   100.0\n  ─────────────────────────\n  Total          40   100.0\n"
+      "printed": "tabulate: the frame, zemp_missing\n\n  zemp_missing    N       %\n  false          40   100.0\n  ─────────────────────────\n  Total          40   100.0\n"
     },
     {
       "base": "people",
       "name": "agree",
       "key": "values",
       "statement": "people.tabulate(agree)",
-      "printed": "tabulate · people · agree\n\n  agree       N       %\n  disagree   14    35.0\n  neutral    13    32.5\n  agree      13    32.5\n  ─────────────────────\n  Total      40   100.0\n"
+      "printed": "tabulate: people, agree\n\n  agree       N       %\n  disagree   14    35.0\n  neutral    13    32.5\n  agree      13    32.5\n  ─────────────────────\n  Total      40   100.0\n"
     },
     {
       "base": "people",
@@ -153,28 +153,28 @@
       "name": "agree",
       "key": "missing",
       "statement": "people.add(zemp_missing = is_missing(agree)).tabulate(zemp_missing)",
-      "printed": "tabulate · the frame · zemp_missing\n\n  zemp_missing    N       %\n  false          40   100.0\n  ─────────────────────────\n  Total          40   100.0\n"
+      "printed": "tabulate: the frame, zemp_missing\n\n  zemp_missing    N       %\n  false          40   100.0\n  ─────────────────────────\n  Total          40   100.0\n"
     },
     {
       "base": "few",
       "name": "id",
       "key": "values",
       "statement": "few.tabulate(id)",
-      "printed": "tabulate · few · id\n\n  id      N       %\n  a1      1    16.7\n  a2      1    16.7\n  a3      1    16.7\n  a4      1    16.7\n  a5      1    16.7\n  a6      1    16.7\n  ─────────────────\n  Total   6   100.0\n"
+      "printed": "tabulate: few, id\n\n  id      N       %\n  a1      1    16.7\n  a2      1    16.7\n  a3      1    16.7\n  a4      1    16.7\n  a5      1    16.7\n  a6      1    16.7\n  ─────────────────\n  Total   6   100.0\n"
     },
     {
       "base": "few",
       "name": "id",
       "key": "firstRow",
       "statement": "few.head(1).select([id])",
-      "printed": "frame · 1 row × 1 variable\n\n      id\n  1   a1\n"
+      "printed": "frame: 1 row × 1 variable\n\n      id\n  1   a1\n"
     },
     {
       "base": "few",
       "name": "id",
       "key": "lastRow",
       "statement": "few.tail(1).select([id])",
-      "printed": "frame · 1 row × 1 variable\n\n      id\n  1   a6\n"
+      "printed": "frame: 1 row × 1 variable\n\n      id\n  1   a6\n"
     },
     {
       "base": "few",
@@ -188,28 +188,28 @@
       "name": "id",
       "key": "missing",
       "statement": "few.add(zemp_missing = is_missing(id)).tabulate(zemp_missing)",
-      "printed": "tabulate · the frame · zemp_missing\n\n  zemp_missing   N       %\n  false          6   100.0\n  ────────────────────────\n  Total          6   100.0\n"
+      "printed": "tabulate: the frame, zemp_missing\n\n  zemp_missing   N       %\n  false          6   100.0\n  ────────────────────────\n  Total          6   100.0\n"
     },
     {
       "base": "few",
       "name": "group",
       "key": "values",
       "statement": "few.tabulate(group)",
-      "printed": "tabulate · few · group\n\n  group   N       %\n  x       2    33.3\n  y       3    50.0\n  z       1    16.7\n  ─────────────────\n  Total   6   100.0\n"
+      "printed": "tabulate: few, group\n\n  group   N       %\n  x       2    33.3\n  y       3    50.0\n  z       1    16.7\n  ─────────────────\n  Total   6   100.0\n"
     },
     {
       "base": "few",
       "name": "group",
       "key": "firstRow",
       "statement": "few.head(1).select([group])",
-      "printed": "frame · 1 row × 1 variable\n\n      group\n  1   x\n"
+      "printed": "frame: 1 row × 1 variable\n\n      group\n  1   x\n"
     },
     {
       "base": "few",
       "name": "group",
       "key": "lastRow",
       "statement": "few.tail(1).select([group])",
-      "printed": "frame · 1 row × 1 variable\n\n      group\n  1   z\n"
+      "printed": "frame: 1 row × 1 variable\n\n      group\n  1   z\n"
     },
     {
       "base": "few",
@@ -223,21 +223,21 @@
       "name": "group",
       "key": "missing",
       "statement": "few.add(zemp_missing = is_missing(group)).tabulate(zemp_missing)",
-      "printed": "tabulate · the frame · zemp_missing\n\n  zemp_missing   N       %\n  false          6   100.0\n  ────────────────────────\n  Total          6   100.0\n"
+      "printed": "tabulate: the frame, zemp_missing\n\n  zemp_missing   N       %\n  false          6   100.0\n  ────────────────────────\n  Total          6   100.0\n"
     },
     {
       "base": "wages",
       "name": "wage",
       "key": "summary",
       "statement": "wages.summary([wage])",
-      "printed": "summary · wages\n\n  variable        N   missing     mean       sd     min       max\n  wage       18,201       211   27.370   14.027   3.530   152.390\n"
+      "printed": "summary: wages\n\n  variable        N   missing     mean       sd     min       max\n  wage       18,201       211   27.370   14.027   3.530   152.390\n"
     },
     {
       "base": "wages",
       "name": "wage",
       "key": "quartiles",
       "statement": "wages.quantile(wage, p: [0.25, 0.5, 0.75])",
-      "printed": "17.56\n24.35\n33.73\n"
+      "printed": "[17.56, 24.35, 33.73]\n"
     },
     {
       "base": "wages",
@@ -251,7 +251,7 @@
       "name": "wage",
       "key": "missing",
       "statement": "wages.add(zemp_missing = is_missing(wage)).tabulate(zemp_missing)",
-      "printed": "tabulate · the frame · zemp_missing\n\n  zemp_missing        N       %\n  false          18,201    98.9\n  true              211     1.1\n  ─────────────────────────────\n  Total          18,412   100.0\n"
+      "printed": "tabulate: the frame, zemp_missing\n\n  zemp_missing        N       %\n  false          18,201    98.9\n  true              211     1.1\n  ─────────────────────────────\n  Total          18,412   100.0\n"
     }
   ]
 }

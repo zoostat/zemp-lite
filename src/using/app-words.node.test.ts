@@ -250,8 +250,8 @@ describe("the words the app shows, in the house style (#386, point 3; release 0.
     expect(rules("Run value · value · value statements")).toEqual([]);
     // What the console says as the engine's own console says it is left as the engine has it.
     expect(rules("error[Z0707]: cannot write `value`: it is outside the project")).toEqual([]);
-    expect(rules("error: `value` already exists; `:save` writes only a new file")).toEqual([]);
-    expect(rules("unknown console command `:value`; :help lists the commands")).toEqual([]);
+    expect(rules("error: `value` already exists. `:save` writes only a new file")).toEqual([]);
+    expect(rules("unknown console command `:value`. :help lists the commands")).toEqual([]);
     // Its other words are not let off.
     expect(rules("error: the files were mended")).toEqual(['the word "mended"']);
   });

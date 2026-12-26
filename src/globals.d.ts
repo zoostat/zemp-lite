@@ -51,6 +51,21 @@ declare module "virtual:zemp-coming-from" {
  * build from the studies kept in `examples/studies/` (`tools/studies-lib.mjs`): each study's
  * words, and its zip's address, size and SHA-256.
  */
+declare module "virtual:zemp-engine-files" {
+  /** A file of the engine's build as the build carries it: its name, address, size and SHA-256. */
+  interface Carried {
+    name: string;
+    url: string;
+    bytes: number;
+    sha256: string;
+    /** Its size packed tight, as the host sends it. */
+    travels: number;
+  }
+  /** The three files, or `null` where the worker is not built. */
+  const files: { help: Carried; data: Carried; readers: Carried } | null;
+  export default files;
+}
+
 declare module "virtual:zemp-studies" {
   const studies: import("./studies/list").Study[];
   export default studies;

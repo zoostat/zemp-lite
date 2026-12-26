@@ -185,6 +185,52 @@ test("the Paper module and a font of a paper are sent packed in the same way, ea
   assert.equal(absent.headers.get("cache-control"), "no-store");
 });
 
+test("the three files of the engine's build are sent packed in the same way, each as its own type, and kept by the browser alone", async () => {
+  // Release 0.5, step 3 (open decision #384, point 2): the engine's help pages (text), its
+  // sample datasets (bytes) and its readers (WebAssembly), each under its version and a digest.
+  const pages = Buffer.from("reg: Linear regression by least squares\n".repeat(3000));
+  const data = Buffer.from("the sample datasets, as the build made them ".repeat(3000));
+  const HELP = "/assets/zeff-help-0.11.0-cf9a6c363593e0fc.txt";
+  const DATA = "/assets/zeff-data-0.11.0-77f811959b3b1250.bin";
+  const READERS = "/assets/zeff-readers-0.11.0-5203c7592c66abb0.wasm";
+  const env = host({
+    [HELP]: { bytes: pages, type: "text/plain; charset=utf-8" },
+    [packedName(HELP)]: { bytes: pack(pages), type: "application/octet-stream" },
+    [DATA]: { bytes: data, type: "application/octet-stream" },
+    [packedName(DATA)]: { bytes: pack(data), type: "application/octet-stream" },
+    [READERS]: { bytes: engine, type: "application/wasm" },
+    [packedName(READERS)]: { bytes: packed, type: "application/octet-stream" },
+  });
+  for (const [address, type, whole] of [
+    [HELP, "text/plain; charset=utf-8", pages],
+    [DATA, "application/octet-stream", data],
+    [READERS, "application/wasm", engine],
+  ]) {
+    const answer = await worker.fetch(asking(address), env);
+    assert.equal(answer.status, 200, address);
+    assert.equal(answer.headers.get("content-encoding"), "br", address);
+    assert.equal(answer.headers.get("content-type"), type, address);
+    for (const [name, value] of Object.entries(OWN)) {
+      assert.equal(answer.headers.get(name), value, `${address} ${name}`);
+    }
+    assert.equal(unpacksTo(Buffer.from(await answer.arrayBuffer()), whole), true, address);
+    // To a browser that takes no brotli, the file whole, as the host has it, for the browser
+    // alone as the packed answer is.
+    const plain = await worker.fetch(asking(address, { takes: "gzip" }), env);
+    assert.equal(plain.headers.get("content-encoding"), null, address);
+    assert.equal(plain.headers.get("cache-control"), ALONE, address);
+    assert.equal(Buffer.from(await plain.arrayBuffer()).equals(whole), true, address);
+  }
+  // One that the host does not hold yet is "not yet", not to be kept, and never the page: an
+  // engine is never given the app's page as its help pages.
+  for (const address of [HELP, DATA, READERS]) {
+    const absent = await worker.fetch(asking(address), host({}));
+    assert.equal(absent.status, 503, address);
+    assert.equal(absent.headers.get("cache-control"), "no-store", address);
+    assert.doesNotMatch(await absent.text(), /<!doctype html>/i, address);
+  }
+});
+
 test("a browser that has the packed engine and asks whether it changed is told it has not, with the headers", async () => {
   const env = both();
   const first = await worker.fetch(asking(ENGINE), env);

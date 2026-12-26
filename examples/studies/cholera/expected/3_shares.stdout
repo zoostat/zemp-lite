@@ -1,16 +1,16 @@
-frame · 31 rows × 3 variables
+frame: 31 rows × 3 variables
 
-       sub_district            lambeth_share      rate
-   1   St. Olave                           0   200.873
-   2   St. John, Horselydown               0   133.803
-   3   St. Mary Magdalen                   0   177.264
-   4   Putney                              0   17.0455
-   5   Rotherhithe                         0   158.944
-   6   Clapham                     0.0194739   102.517
-   7   St. James                   0.0290371   191.545
-   8   Battersea                   0.0421245   161.932
-   9   St. Saviour                 0.0521033   191.791
-  10   Camberwell                  0.0653508     136.4
+       sub_district            lambeth_share       rate
+   1   St. Olave                           0   200.8734
+   2   St. John, Horselydown               0   133.8028
+   3   St. Mary Magdalen                   0   177.2642
+   4   Putney                              0   17.04545
+   5   Rotherhithe                         0   158.9441
+   6   Clapham                    0.01947391   102.5169
+   7   St. James                  0.02903712   191.5445
+   8   Battersea                  0.04212454   161.9318
+   9   St. Saviour                0.05210328   191.7906
+  10   Camberwell                 0.06535079   136.3995
   … and 21 more rows
                                  (1)           (2)
   (intercept)               144.766***    150.982***
@@ -24,19 +24,18 @@ frame · 31 rows × 3 variables
 
 * p < 0.05, ** p < 0.01, *** p < 0.001
 (1) warning[W1006]: 1 observation drives a coefficient: removing it moves an estimate by more than its standard error (row 25)
-150.982
-27.5548
-plot · places · rate against lambeth_share
+[150.9823, 27.55479]
+plot: places, rate against lambeth_share
 
-  axis   title                                                scale    limits                breaks
-  x      Share of the people supplied who had Lambeth water   linear   -0.05 to 1.05         0, 0.2, 0.4, 0.6, 0.8, 1
-  y      Deaths per 10,000 people, 1854                       linear   -10.0437 to 210.917   0, 50, 100, 150, 200
+  axis   title                                                scale    limits                 breaks
+  x      Share of the people supplied who had Lambeth water   linear   -0.05 to 1.05          0, 0.2, 0.4, 0.6, 0.8, 1
+  y      Deaths per 10,000 people, 1854                       linear   -10.04367 to 210.917   0, 50, 100, 150, 200
 
   layer   mark     data            marks   settings
       1   points   places             31   size 4.5, alpha 0.6
       2   lines    ends                2   width 1, 1 line
       3   text     its own frame       1   label sub_district, size 8, nudge 22, 0
-correlation · reckoned · pearson
+correlation: reckoned, pearson
 N = 31
 
           rate    snow

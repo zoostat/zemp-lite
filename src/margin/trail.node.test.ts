@@ -3,25 +3,21 @@
 // trail is read from the record of the error the outcome carries (release 0.3, step 6d; open
 // decision #175, C22). The trail of the kept script is the one the interface read from the
 // printed message until then, link for link.
-import { existsSync, readFileSync } from "node:fs";
-import { createRequire } from "node:module";
-import { fileURLToPath } from "node:url";
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { StatementInfo } from "../engine/messages";
 import { trailOf } from "./trail";
+import { wholeEngine } from "../../tools/engine-lib.mjs";
 
 const root = new URL("../../", import.meta.url);
-const built = fileURLToPath(new URL("worker/pkg/node/zemp_worker.js", root));
 
 /** A text run through the engine: the statement that stopped the run, and what the run said. */
 function stopped(text: string): { error: StatementInfo["error"]; said: string } {
-  expect(existsSync(built), "the worker is not built: run `npm run build:worker` first").toBe(true);
-  (globalThis as { zeffHost?: unknown }).zeffHost = { event: () => {}, cancelled: () => false };
-  const engine = createRequire(import.meta.url)(built) as {
+  const engine = wholeEngine<{
     Project: new (name: string) => {
       run(script: string, text: string, deviceBytes: number, width: number): string;
     };
-  };
+  }>();
   const done = JSON.parse(new engine.Project("demo").run("scripts/main.zeff", text, 0, 0)) as {
     stderr: string;
     statements: StatementInfo[];

@@ -39,11 +39,11 @@ export interface Entry {
   name: string;
   /**
    * What the function is called on, where its first line says so: `of a frame` in
-   * `summary · of a frame — …`, the page of one function of a name that has two (Zeff
+   * `summary of a frame: …`, the page of one function of a name that has two (Zeff
    * 0.10.0); `null` on every other page.
    */
   of: string | null;
-  /** What it does, as the first line says after the dash. */
+  /** What it does, as the first line says after the colon. */
   does: string;
   /** The facts at the right of the first line: package, tier, since, edition, accuracy. */
   facts: string[];
@@ -127,10 +127,31 @@ export interface ExampleLine {
 /** A heading of a page: a line of capitals begun at the first column. */
 const HEADING = /^[A-Z][A-Z ]*[A-Z]$/;
 /**
- * The first line of a function or a code: its name, a dash and what it does; and, after the
- * name, what the function is called on where its name has two (`summary · of a frame — …`).
+ * The first line of a function or a code, as the engine writes it from Zeff 0.11.0 (open
+ * decision #386): its name, a colon and what it does; after the name, what the function is
+ * called on where its name has two (`summary of a frame: …`); and for a function, set at the
+ * right of the line, its facts with commas between them (`data, tier 1, since 0.2.0, 1.0,
+ * exact`). Until 0.11.0 the name was followed by a dash and the facts were parted by raised
+ * dots. A name is one word, which may hold a dot (`dist.beta`) and begin with a capital (`PI`).
  */
-const ENTRY = /^(\S+)(?: · (of \S.*?))? — (.*)$/;
+const ENTRY = /^([A-Za-z_][A-Za-z0-9_.]*)(?: (of \S.*?))?: (.*)$/;
+/** What parts the facts of a first line. */
+const BETWEEN_FACTS = ", ";
+/** A code, whose first line has no facts: `W0201: missing values skipped by a statistic`. */
+const CODE = /^[WZ]\d{4}$/;
+
+/** A first line in its parts, or `null` for a line that is not one. */
+function headOf(line: string): { name: string; of: string | null; rest: string[] } | null {
+  const head = ENTRY.exec(line);
+  if (head === null) return null;
+  const name = head[1] ?? "";
+  const rest = (head[3] ?? "").split(/\s{2,}/);
+  // A colon alone does not make a first line: a package's list opens `data: tier 1, 58 of 58
+  // functions in this release`, and a sentence may hold one. A function's line has its facts
+  // at the right, and a code is known by its name.
+  if (rest.length < 2 && !CODE.test(name)) return null;
+  return { name, of: head[2] ?? null, rest };
+}
 /** The body of a section stands four characters in. */
 const INDENT = "    ";
 
@@ -145,7 +166,7 @@ export function readPage(page: string): HelpDoc {
   const lines = page.replace(/\n+$/, "").split("\n");
   const unknown: HelpDoc = { entries: [], notes: [], plain: page };
   const doc: HelpDoc = { entries: [], notes: [], plain: null };
-  if (!lines.some((line) => ENTRY.test(line))) {
+  if (!lines.some((line) => headOf(line) !== null)) {
     // No function and no code: lines the engine says, each one a sentence of its own, or a
     // page of another shape (a package's list), which is kept as printed.
     const said = lines.every(
@@ -168,21 +189,21 @@ export function readPage(page: string): HelpDoc {
     return true;
   };
   for (const [line, written] of lines.entries()) {
-    const head = ENTRY.exec(written);
+    const head = headOf(written);
     if (head !== null) {
       if (!close()) return unknown;
-      const [does = "", facts] = (head[3] ?? "").split(/\s{2,}/);
+      const [does = "", facts] = head.rest;
       entry = {
-        name: head[1] ?? "",
-        of: head[2] ?? null,
+        name: head.name,
+        of: head.of,
         does,
-        facts: facts === undefined ? [] : facts.split(" · "),
+        facts: facts === undefined ? [] : facts.split(BETWEEN_FACTS),
         line,
         sections: [],
         notes: [],
       };
       // A first line of more than a name, what it does and its facts is not one the reader knows.
-      if ((head[3] ?? "").split(/\s{2,}/).length > 2) return unknown;
+      if (head.rest.length > 2) return unknown;
       doc.entries.push(entry);
     } else if (entry === null) {
       if (written !== "") return unknown;
@@ -464,11 +485,11 @@ export function pieces(text: string, titles = false): Piece[] {
 
 /**
  * The name the engine suggests in a sentence that it has no such name ("no function or package
- * is called `lm`; did you mean `lp`?"): the name after "did you mean", or `null` where the
- * sentence suggests none.
+ * is called `lm`. Did you mean `lp`?", a sentence of its own from Zeff 0.11.0): the name after
+ * "Did you mean", or `null` where the sentence suggests none.
  */
 export function suggested(text: string): string | null {
-  return /\bdid you mean `([^`]+)`\?/.exec(text)?.[1] ?? null;
+  return /\b[Dd]id you mean `([^`]+)`\?/.exec(text)?.[1] ?? null;
 }
 
 /** Words outside code: the codes among them, and in a reference the titles. */
@@ -552,11 +573,9 @@ export function wordsOf(doc: HelpDoc): string[] {
       line: entry.line,
       say: () =>
         said.push(
-          entry.name,
-          ...(entry.of === null ? [] : ["·", entry.of]),
-          "—",
+          `${entry.name}${entry.of === null ? "" : ` ${entry.of}`}:`,
           entry.does,
-          entry.facts.join(" · "),
+          entry.facts.join(BETWEEN_FACTS),
         ),
     });
     for (const section of entry.sections) {

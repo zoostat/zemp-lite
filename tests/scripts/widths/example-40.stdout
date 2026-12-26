@@ -1,4 +1,4 @@
-summary · by female
+summary: by female
 
   female   variable     N   missing
   male     wage       274         3
@@ -13,13 +13,13 @@ summary · by female
     mean       sd      min      max
   23.616   12.282    6.090   97.980
   21.145   10.748    4.580   65.990
-  13.365    2.399    8.000   20.000
-  13.400    2.480    8.000   20.000
-  10.025    6.496    0.000   25.000
-   9.838    6.451    0.000   25.000
+  13.365    2.399    8       20
+  13.400    2.480    8       20
+  10.025    6.496    0       25
+   9.838    6.451    0       25
   38.794    8.922   15.500   66.200
   37.233    8.464    9.000   60.100
-reg · log(wage) ~ educ + exper + female + union
+reg: log(wage) ~ educ + exper + female + union
 N = 18,179 (233 rows dropped for NA in model variables)
 standard errors: clustered by worker (3,911 clusters, CR1)
 
@@ -37,8 +37,8 @@ standard errors: clustered by worker (3,911 clusters, CR1)
    -11.04    <0.001   [-0.1579, -0.1103]
      7.01    <0.001   [0.0645, 0.1147]
 
-R² 0.210 · adjusted R² 0.210
-plot · w2010 · log(wage) against educ
+R² 0.210, adjusted R² 0.210
+plot: w2010, log(wage) against educ
 
   axis   title                scale
   x      Years of schooling   linear
@@ -46,7 +46,7 @@ plot · w2010 · log(wage) against educ
 
   limits
   7.4 to 20.6
-  1.36855 to 4.73792
+  1.368546 to 4.737917
 
   breaks
   8, 10, 12, 14, 16, 18, 20
@@ -63,14 +63,14 @@ plot · w2010 · log(wage) against educ
   least squares of log(wage) on educ, width 1, 1 line
 
 caption: Band: 95% confidence interval of the fitted line
-plot · w2010 · log(wage)
+plot: w2010, log(wage)
 
   axis   title       scale
   x      log(wage)   linear
   y      count       linear
 
   limits
-  1.36855 to 4.73792
+  1.368546 to 4.737917
   -2.5 to 52.5
 
   breaks
@@ -81,4 +81,4 @@ plot · w2010 · log(wage)
       1   histogram   w2010      30
 
   settings
-  30 bins of 0.102102 from 1.5217
+  30 bins of 0.1021021 from 1.521699

@@ -14,7 +14,7 @@ import {
 
 // What the released engine 0.10.0 prints for these statements, run after the Scratch project's
 // `main.zeff` (its `wages` of 15,571 rows): taken from its worker under Node.
-const FEMALE = `tabulate · wages · female
+const FEMALE = `tabulate: wages, female
 
   female        N       %
   male      8,047    51.7
@@ -23,7 +23,7 @@ const FEMALE = `tabulate · wages · female
   Total    15,571   100.0
 `;
 /** `wages.add(d = female + 0)`: the same values, with no labels. */
-const ZERO_ONE = `tabulate · z · d
+const ZERO_ONE = `tabulate: z, d
 
   d            N       %
   0        8,047    51.7
@@ -31,7 +31,7 @@ const ZERO_ONE = `tabulate · z · d
   ──────────────────────
   Total   15,571   100.0
 `;
-const INDUSTRY = `tabulate · wages · industry
+const INDUSTRY = `tabulate: wages, industry
 
   industry                     N       %
   Agriculture                433     2.8
@@ -49,7 +49,7 @@ const INDUSTRY = `tabulate · wages · industry
   ──────────────────────────────────────
   Total                   15,571   100.0
 `;
-const WAGE_EXAMPLES = `frame · 6 rows × 1 variable
+const WAGE_EXAMPLES = `frame: 6 rows × 1 variable
 
       wage
   1   18.08
@@ -59,13 +59,13 @@ const WAGE_EXAMPLES = `frame · 6 rows × 1 variable
   5   26.39
   6   33.07
 `;
-const TWO_EXAMPLES = `frame · 2 rows × 1 variable
+const TWO_EXAMPLES = `frame: 2 rows × 1 variable
 
       d
   1   0
   2   1
 `;
-const SUMMARY = `summary · wages
+const SUMMARY = `summary: wages
 
   variable        N   missing     mean       sd     min       max
   wage       15,383       188   28.424   14.270   3.530   152.390
@@ -119,7 +119,7 @@ describe("the shares of a variable of two values or with value labels (open deci
   });
 
   it("count the missing values the engine counts, and say at most three values", () => {
-    const missing = `tabulate · wages · rank
+    const missing = `tabulate: wages, rank
 
   rank       N       %
   low      100    40.0
@@ -171,11 +171,11 @@ describe("the summaries of the dictionary", () => {
     expect(sortOf(zeroOne)).toBe("number");
     expect(sortOf({ type: "Category", codes: null })).toBe("category");
     expect(sortOf({ type: "Str", codes: null })).toBe("other");
-    expect(panelOf("wages · 15,571 rows × 13 variables · panel worker × year")).toEqual({
+    expect(panelOf("wages: 15,571 rows × 13 variables, panel worker × year")).toEqual({
       unit: "worker",
       time: "year",
     });
-    expect(panelOf("staff · 2,400 rows × 9 variables")).toBeNull();
+    expect(panelOf("staff: 2,400 rows × 9 variables")).toBeNull();
   });
 });
 

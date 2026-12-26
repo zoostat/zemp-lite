@@ -81,7 +81,7 @@ describe("each of the seven studies becomes a project of the reader's own", () =
       expect(changed.length).toBe(1);
       expect(changed[0]).toMatch(/^name = /);
       expect(changed[0]).toContain(JSON.stringify(study.title));
-      expect(now.join("\n")).toContain('zeff = "0.10.0"');
+      expect(now.join("\n")).toContain('zeff = "0.11.0"');
       // It opens on its first script, which is numbered 1.
       const first = firstScript([...here.keys()]);
       expect(first).toMatch(/^scripts\/1_[a-z_]+\.zeff$/);

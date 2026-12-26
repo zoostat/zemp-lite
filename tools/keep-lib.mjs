@@ -30,6 +30,8 @@ export const KINDS = [
   "svg",
   "json",
   "zip",
+  "txt",
+  "bin",
 ];
 
 /**
@@ -38,9 +40,13 @@ export const KINDS = [
  * pictures of the notation, which travel with the module (release 0.4.1, step 16b). Each is
  * kept, checked as the others are, when a paper asks for it. And the studies of the example
  * projects, one zip each (release 0.4.1, step 18b; open decision #433): none is fetched
- * before its reader asks for it, whatever its size.
+ * before its reader asks for it, whatever its size. And the readers' file of the engine's
+ * build (release 0.5, step 3; open decision #384, point 2), which is fetched when a file or a
+ * run first wants it. The engine's help pages and its sample datasets (`.txt`, `.bin`) are
+ * kept with the release, since the engine is given them at its start.
  */
 const LATER = [
+  /^\/assets\/zeff-readers-[^/]+\.wasm$/,
   /^\/assets\/zemp_paper_bg-[^/]+\.wasm$/,
   /^\/assets\/paper-[^/]+\.(otf|ttf)$/,
   /^\/assets\/paper-words-[^/]+\.js$/,

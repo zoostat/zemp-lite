@@ -1,12 +1,12 @@
 // The first line the engine prints for a result, read into its parts (release 0.5, step 2).
 //
-// The engine heads what it prints with a name and the facts of the result: `frame · 23 rows ×
-// 5 variables`, `plot · w1 · log(wage) against educ`, `reg · lwage ~ educ`. The app reads that
+// The engine heads what it prints with a name and the facts of the result: `frame: 23 rows ×
+// 5 variables`, `plot: w1, log(wage) against educ`, `reg: lwage ~ educ`. The app reads that
 // line in a few places: to know a print is a plot or a frame, to take a plot's title, a
-// frame's panel, and the facts that stand after a name. Until this step each place cut the line
-// at the raised dot for itself, six of them. They all read it here now, so that the day the
-// engine writes its headings otherwise (a colon and commas from Zeff 0.11.0, open decision
-// #386) one place changes and not six.
+// frame's panel, and the facts that stand after a name. Until step 2 each place cut the line
+// for itself, six of them, at the raised dot the engine then wrote. They all read it here, so
+// that when the engine came to write a colon after the name and commas between the facts
+// (Zeff 0.11.0, open decision #386; step 3) this one place changed and not six.
 //
 // Only the headings of results are read here. Where the app joins words of its own with a dot,
 // that is the app's own writing and stays where it is written. And the first line of a help
@@ -15,10 +15,17 @@
 // as data (release 0.5, step 11) and that reader reads no line at all.
 
 /** What the engine writes between a heading's name and its facts. */
-export const AFTER_NAME = " · ";
+export const AFTER_NAME = ": ";
 
 /** What the engine writes between one fact of a heading and the next. */
-export const BETWEEN_FACTS = " · ";
+export const BETWEEN_FACTS = ", ";
+
+/**
+ * A heading's name: a function's (`reg`, `t_test`) or a binding's (`staff`), one word begun
+ * with a small letter or an underscore. A colon is common in what a script prints for itself
+ * (`Mean: 3.2`, `effect of the course: 4.6`), and such a line is no heading.
+ */
+const NAME = /^[a-z_][A-Za-z0-9_]*$/;
 
 /** A text as a regular expression that matches it to the letter. */
 const literally = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -39,7 +46,8 @@ export interface Head {
  */
 export function headOf(line: string): Head | null {
   const at = line.indexOf(AFTER_NAME);
-  return at > 0 ? { name: line.slice(0, at), rest: line.slice(at + AFTER_NAME.length) } : null;
+  if (at <= 0 || !NAME.test(line.slice(0, at))) return null;
+  return { name: line.slice(0, at), rest: line.slice(at + AFTER_NAME.length) };
 }
 
 /**

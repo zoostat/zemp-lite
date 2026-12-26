@@ -39,7 +39,7 @@ const NOTES = "zemp-studies-mine";
 /** A browser that keeps one small study, with the reader's projects and the note of which is theirs. */
 async function browser(kept: Kept = storage(), now: () => number = Date.now) {
   const files: Record<string, string> = {
-    "zeff.toml": '[project]\nname = "orings"\nzeff = "0.10.0"\nedition = "preview"\n',
+    "zeff.toml": '[project]\nname = "orings"\nzeff = "0.11.0"\nedition = "preview"\n',
     "README.md": `# ${TITLE}\n`,
     "scripts/1_the_flights.zeff": 'print("as published")\n',
   };

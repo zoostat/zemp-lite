@@ -206,6 +206,42 @@ describe("a run, as the page shows it", () => {
     expect(blocks(run)[1]).toMatchObject({ state: "failed", ms: 33 });
   });
 
+  it("keeps nothing of a run's first going where the engine began it again", () => {
+    // A run that stopped for want of the engine's readers is made again once they have come
+    // (`engine.ts`), and told again from its first event: the statements of the text.
+    const ranges = [
+      { line: 1, end: 1, kind: "statement" as const },
+      { line: 2, end: 2, kind: "statement" as const },
+    ];
+    const stopped = "error[Z0723]: the reader of Parquet files has not arrived yet\n";
+    const run = begin("scripts/main.zeff", "x\ny\n", 0, "15:42");
+    hear(run, { type: "ranges", statements: ranges }, 1);
+    hear(run, { type: "started", statement: 1, of: 2, line: 1 }, 2);
+    hear(run, { type: "output", stdout: "one\n", stderr: "" }, 3);
+    hear(run, { type: "finished", statement: 1, of: 2, line: 1, failed: false }, 4);
+    hear(run, { type: "started", statement: 2, of: 2, line: 2 }, 5);
+    hear(run, { type: "output", stdout: "", stderr: stopped }, 6);
+    hear(run, { type: "finished", statement: 2, of: 2, line: 2, failed: true }, 7);
+    expect(blocks(run)).toHaveLength(2);
+    hear(run, { type: "ranges", statements: ranges }, 900);
+    expect(run.statements).toEqual([]);
+    expect(run.state).toBe("running");
+    hear(run, { type: "started", statement: 1, of: 2, line: 1 }, 901);
+    hear(run, { type: "output", stdout: "one\n", stderr: "" }, 902);
+    hear(run, { type: "finished", statement: 1, of: 2, line: 1, failed: false }, 903);
+    hear(run, { type: "started", statement: 2, of: 2, line: 2 }, 904);
+    hear(run, { type: "output", stdout: "two\n", stderr: "" }, 905);
+    hear(run, { type: "finished", statement: 2, of: 2, line: 2, failed: false }, 906);
+    end(run, done(0), 907);
+    expect(run.state).toBe("done");
+    expect(blocks(run)).toMatchObject([
+      { line: 1, state: "done", printed: "one\n" },
+      { line: 2, state: "done", printed: "two\n", said: [] },
+    ]);
+    // The run's time is the whole of it, from when it was asked for.
+    expect(run.ms).toBe(907);
+  });
+
   it("ends a run whose worker was ended under it as stopped, its statement not left running", () => {
     const run = begin("scripts/main.zeff", "x\n", 0, "15:42");
     hear(run, { type: "started", statement: 1, of: 1, line: 1 }, 5);

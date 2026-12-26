@@ -16,7 +16,7 @@ const fn = (name: string, summary = `what ${name} does`, on = "Frame") => ({
   names: [],
 });
 const index: HelpIndex = {
-  engine: "0.10.0",
+  engine: "0.11.0",
   packages: [
     { name: "data", tier: 1, functions: [fn("summary"), fn("mean")] },
     {

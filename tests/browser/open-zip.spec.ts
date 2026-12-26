@@ -20,7 +20,7 @@ import {
   ownProject,
 } from "./support";
 
-const READY = "engine Zeff 0.10.0 ready";
+const READY = "engine Zeff 0.11.0 ready";
 const folder = mkdtempSync(join(tmpdir(), "zemp-open-zip-"));
 test.afterAll(() => rmSync(folder, { recursive: true, force: true }));
 
@@ -65,7 +65,7 @@ test("a project exported and opened again from its zip is the same project, unde
   await expect(page.getByRole("status")).toHaveText("done");
   await wholeScript(page);
   const before = await printed(page);
-  expect(before).toBe("14.6667\n");
+  expect(before).toBe("14.66667\n");
   await page.keyboard.press("ControlOrMeta+k");
   await page.getByRole("combobox", { name: "Type a command" }).fill("Project: export");
   const [download] = await Promise.all([
@@ -102,7 +102,7 @@ test("a project exported and opened again from its zip is the same project, unde
   expect(readFileSync(await manifest.path(), "utf8")).toBe(
     "[project]\n" +
       'name = "Sandbox 2"        # the project\'s name\n' +
-      'zeff = "0.10.0"           # the engine this project runs on, exactly\n' +
+      'zeff = "0.11.0"           # the engine this project runs on, exactly\n' +
       'edition = "preview"       # "2027" from Zeff 1.0.0\n',
   );
   await closeFiles(page, press);
@@ -122,7 +122,7 @@ test("a project's folder zipped by another tool is opened: its one folder taken 
     "made.zip",
     "z = zipfile.ZipFile(path, 'w', zipfile.ZIP_DEFLATED)\n" +
       "z.writestr('returns/', b'')\nz.writestr('returns/data/', b'')\nz.writestr('returns/scripts/', b'')\n" +
-      'z.writestr(\'returns/zeff.toml\', b\'[project]\\nname = "Returns"\\nzeff = "0.10.0"\\nedition = "preview"\\n\')\n' +
+      'z.writestr(\'returns/zeff.toml\', b\'[project]\\nname = "Returns"\\nzeff = "0.11.0"\\nedition = "preview"\\n\')\n' +
       "z.writestr('returns/scripts/main.zeff', b'print(\"made on the computer\")\\n')\n" +
       "z.writestr('returns/.gitignore', b'data/\\n')\n" +
       "z.writestr('returns/.DS_Store', b'junk')\nz.writestr('__MACOSX/returns/._zeff.toml', b'junk')\n" +
@@ -186,7 +186,7 @@ test("a zip that cannot be opened is refused in a sentence, and no project is ma
   // A zip that opens takes the sentence away with it.
   const good = written(
     "good.zip",
-    "z = zipfile.ZipFile(path, 'w')\nz.writestr('zeff.toml', b'[project]\\nname = \"Good\"\\nzeff = \"0.10.0\"\\n')\n" +
+    "z = zipfile.ZipFile(path, 'w')\nz.writestr('zeff.toml', b'[project]\\nname = \"Good\"\\nzeff = \"0.11.0\"\\n')\n" +
       "z.writestr('scripts/main.zeff', b'print(1)\\n')\nz.close()",
   );
   await chooser(page).setInputFiles(good);

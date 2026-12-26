@@ -1,4 +1,4 @@
-by_patient · 11 rows × 5 variables
+by_patient: 11 rows × 5 variables
 
        patient   nothing   hyoscyamine   hyoscine   racemic
    1         1       0.6           1.3        2.5       2.1
@@ -12,14 +12,14 @@ by_patient · 11 rows × 5 variables
    9         9       1.1           1.1        5.7       5.8
   10        10       2.9           4.9        6.3       6.4
   … and 1 more row
-frame · 4 rows × 4 variables
+frame: 4 rows × 4 variables
 
-      drug               patients   nights     sleep
-  1   none                     10       84      3.25
-  2   L-hyoscyamine            11       49   4.20909
-  3   L-hyoscine               11       49   5.69091
-  4   racemic hyoscine         11       48   5.72727
-plot · ten · sleep against drug
+      drug               patients   nights      sleep
+  1   none                     10       84       3.25
+  2   L-hyoscyamine            11       49   4.209091
+  3   L-hyoscine               11       49   5.690909
+  4   racemic hyoscine         11       48   5.727273
+plot: ten, sleep against drug
 
   axis   title                 scale      limits           breaks
   x                            category   0.4 to 4.6       none, L-hyoscyamine, L-hyoscine, racemic hyoscine

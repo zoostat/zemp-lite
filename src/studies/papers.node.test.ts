@@ -122,7 +122,7 @@ describe("the seven studies of the example projects are here, each a whole proje
       const files = filesOf(`${STUDIES}/${name}`);
       const toml = readFileSync(at(`${STUDIES}/${name}/zeff.toml`), "utf8");
       expect(/^name = "([^"]*)"/m.exec(toml)?.[1]).toBe(name);
-      expect(/^zeff = "([^"]*)"/m.exec(toml)?.[1]).toBe("0.10.0");
+      expect(/^zeff = "([^"]*)"/m.exec(toml)?.[1]).toBe("0.11.0");
       for (const needed of ["README.md", "refs.bib", "zeff.toml", PAPER, SETTINGS]) {
         expect(files, needed).toContain(needed);
       }

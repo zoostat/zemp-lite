@@ -25,7 +25,7 @@ const fn = (
 });
 const frame = { name: "data", type: "Frame" };
 const index: HelpIndex = {
-  engine: "0.10.0",
+  engine: "0.11.0",
   packages: [
     {
       name: "core",
@@ -55,7 +55,7 @@ const index: HelpIndex = {
 
 /** The engine's page of one function of a name with two: its first line says which it is. */
 const WHOLE = [
-  "histogram · of a frame — A histogram of a variable of a frame           plot · tier 1 · since 0.7.0 · 1.0 · exact",
+  "histogram of a frame: A histogram of a variable of a frame           plot, tier 1, since 0.7.0, 1.0, exact",
   "",
   "USAGE",
   "    data.histogram(var)",
@@ -65,7 +65,7 @@ const WHOLE = [
   "",
 ].join("\n");
 const LAYER = [
-  "histogram · of a plot — A histogram layer                              plot · tier 1 · since 0.7.0 · 1.0 · closed form",
+  "histogram of a plot: A histogram layer                              plot, tier 1, since 0.7.0, 1.0, closed form",
   "",
   "USAGE",
   "    p.histogram(data: Frame)",
@@ -75,13 +75,13 @@ const LAYER = [
 const CHOOSER = [
   "histogram is two functions. Choose one by what it is called on.",
   "",
-  "histogram · of a plot — A histogram layer",
+  "histogram of a plot: A histogram layer",
   "    p.histogram(data: Frame)",
-  "    plot package · its page: zeff help histogram of a plot",
+  "    plot package, its page: zeff help histogram of a plot",
   "",
-  "histogram · of a frame — A histogram of a variable of a frame",
+  "histogram of a frame: A histogram of a variable of a frame",
   "    data.histogram(var)",
-  "    plot package · its page: zeff help histogram of a frame",
+  "    plot package, its page: zeff help histogram of a frame",
   "",
 ].join("\n");
 
@@ -90,7 +90,7 @@ describe("the words that tell two functions of a name apart", () => {
     // Whatever the type of the value: the app makes no words of its own.
     const graph = fn("plot", "A causal graph drawn as a figure", { name: "g", type: "Dag" });
     const said: HelpIndex = {
-      engine: "0.10.0",
+      engine: "0.11.0",
       packages: [
         { name: "plot", tier: 1, functions: [fn("plot", "Start a layered plot", frame)] },
         { name: "identify", tier: 2, functions: [graph] },
@@ -135,7 +135,7 @@ describe("the words that tell two functions of a name apart", () => {
 
   it("say the package too where the engine has the same words for two functions", () => {
     const alike: HelpIndex = {
-      engine: "0.10.0",
+      engine: "0.11.0",
       packages: [
         { name: "data", tier: 1, functions: [fn("rank", "Ranks", frame)] },
         { name: "stats", tier: 1, functions: [fn("rank", "Ranks, tested", frame)] },
@@ -197,7 +197,7 @@ describe("the engine's print of a name with two functions", () => {
       facts: ["plot", "tier 1", "since 0.7.0", "1.0", "exact"],
     });
     // A page of a name with one function says nothing of the kind.
-    const mean = readPage("mean — Mean        data · tier 1\n\nUSAGE\n    data.mean(var)\n");
+    const mean = readPage("mean: Mean        data, tier 1\n\nUSAGE\n    data.mean(var)\n");
     expect(mean.entries[0]?.of).toBeNull();
     // The engine's own chooser is of no shape the reader knows: it is kept as printed.
     expect(readPage(CHOOSER).plain).toBe(CHOOSER);
@@ -240,10 +240,12 @@ describe("the engine's print of a name with two functions", () => {
   });
 
   it("is the print as it came for a name of one function, and where the print is of another", () => {
-    const mean = readPage("mean — Mean        data · tier 1\n\nUSAGE\n    data.mean(var)\n");
+    const mean = readPage("mean: Mean        data, tier 1\n\nUSAGE\n    data.mean(var)\n");
     expect(shownOf(mean, index, "mean", undefined)).toEqual({ kind: "whole", doc: mean });
     // A function of the project's own of that name is printed in the engine's place.
-    const own = readPage("histogram — My own        project\n\nUSAGE\n    histogram(x)\n");
+    const own = readPage(
+      "histogram: My own        functions/mine.zeff, a function of this project\n\nUSAGE\n    histogram(x)\n",
+    );
     expect(shownOf(own, index, "histogram", undefined).kind).toBe("whole");
     expect(shownOf(own, index, "histogram", { package: "plot", on: "Frame" }).kind).toBe("whole");
     expect(shownOf(readPage(CHOOSER), null, "histogram", undefined).kind).toBe("whole");
@@ -253,8 +255,8 @@ describe("the engine's print of a name with two functions", () => {
 describe("the function a hover of the script speaks of", () => {
   // The engine's hover on a function's name is that function's page, under the name alone.
   const pages = [
-    LAYER.replace("histogram · of a plot — ", "histogram — "),
-    WHOLE.replace("histogram · of a frame — ", "histogram — "),
+    LAYER.replace("histogram of a plot: ", "histogram: "),
+    WHOLE.replace("histogram of a frame: ", "histogram: "),
   ];
 
   it("is the one whose page the hover is: its package and its one line", () => {
@@ -269,7 +271,7 @@ describe("the function a hover of the script speaks of", () => {
     expect(formIn(WHOLE, forms)?.words).toBe("of a frame");
     expect(formIn(LAYER, forms)?.words).toBe("of a plot");
     const mins = formsOf(index, "min");
-    const page = (does: string, home: string) => `min — ${does}        ${home} · tier 1\n`;
+    const page = (does: string, home: string) => `min: ${does}        ${home}, tier 1\n`;
     expect(formIn(page("Smallest non-missing value", "data"), mins)?.words).toBe("of a frame");
     expect(formIn(page("Smallest of two or more values", "core"), mins)?.words).toBe("of values");
   });
@@ -282,8 +284,10 @@ describe("the function a hover of the script speaks of", () => {
     expect(formIn(CHOOSER, forms)).toBeNull();
     expect(formIn(`${pages[0]!}\n${pages[1]!}`, forms)).toBeNull();
     // A function of the project's own of that name.
-    expect(formIn("histogram — My own        project\n", forms)).toBeNull();
-    expect(formIn("mean — Mean        data · tier 1\n", forms)).toBeNull();
+    expect(
+      formIn("histogram: My own        functions/mine.zeff, a function of this project\n", forms),
+    ).toBeNull();
+    expect(formIn("mean: Mean        data, tier 1\n", forms)).toBeNull();
   });
 });
 
@@ -368,7 +372,7 @@ describe("a name with two functions, in the history, the trail and the lists", (
 
   it("is listed twice on its package's page, each row saying which and opening its own page", () => {
     const page = packagePage(index, "plot")!;
-    expect(page.facts[1]).toBe("3 functions in Zeff 0.10.0");
+    expect(page.facts[1]).toBe("3 functions in Zeff 0.11.0");
     expect(page.groups[0]?.rows.map((row) => `${row.name} ${row.of ?? ""}`.trim())).toEqual([
       "histogram of a plot",
       "point",

@@ -12,7 +12,7 @@ import { expect, test, ownProject } from "./support";
 // point 8). These tests press it, as a reader who has switched it on in Settings → Bars.
 test.use({ outlineButtons: true });
 
-const READY = "engine Zeff 0.10.0 ready";
+const READY = "engine Zeff 0.11.0 ready";
 type Press = (target: Locator) => Promise<void>;
 
 const places = (page: Page) => page.getByRole("navigation", { name: "Places" });

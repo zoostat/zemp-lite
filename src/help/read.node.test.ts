@@ -6,8 +6,7 @@
 // A name with two functions has a page for each, which the engine prints one at a time, asked
 // for by what the function is called on (`summary of a frame`; Zeff 0.10.0); for the bare name
 // it prints a chooser of the two, which the reader keeps as printed.
-import { existsSync, readFileSync } from "node:fs";
-import { createRequire } from "node:module";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import type { HelpIndex } from "../engine/messages";
@@ -22,6 +21,7 @@ import {
   type Block,
   type HelpDoc,
 } from "./read";
+import { wholeEngine } from "../../tools/engine-lib.mjs";
 
 const at = (path: string) => fileURLToPath(new URL(`../../${path}`, import.meta.url));
 const kept = (name: string) => readFileSync(at(`tests/scripts/${name}`), "utf8");
@@ -34,10 +34,7 @@ interface Built {
 
 /** The engine, as the worker is built for Node beside the browser's. */
 function engine(): Built {
-  const built = at("worker/pkg/node/zemp_worker.js");
-  if (!existsSync(built)) throw new Error("the worker is not built: run `npm run build:worker`");
-  (globalThis as Record<string, unknown>)["zeffHost"] = { event() {}, cancelled: () => false };
-  return createRequire(import.meta.url)(built) as Built;
+  return wholeEngine<Built>();
 }
 
 /** Every name of the catalogue, once. */

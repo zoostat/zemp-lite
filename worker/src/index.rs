@@ -415,7 +415,10 @@ enum From {
 fn names_of(homes: &[&Registered]) -> Vec<(Name, From)> {
     let mut page = Vec::new();
     for home in homes {
-        for block in &home.doc.coming_from {
+        // The table is of the whole page: in the build a browser is sent, the page the help
+        // file gave, and until it has come nothing (the names are then the catalogue's).
+        let Some(doc) = home.whole() else { continue };
+        for block in &doc.coming_from {
             if let Block::Table(rows) = block {
                 for [_, r, stata] in rows {
                     for name in cell_names(Language::R, r) {

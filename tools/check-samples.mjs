@@ -3,19 +3,23 @@
 // (`samples/<name>/expected/`), byte for byte: the script tests of the testing handbook
 // (section 1), on the engine as the browser loads it. The samples are those of the engine's
 // own source at the pinned commit, which cargo has fetched to build the worker; nothing of
-// them is copied here.
+// them is copied here. The engine is given the three files of its build first, as the app
+// gives them (`tools/engine-lib.mjs`): the samples read the engine's datasets, and one reads
+// a Parquet file and a workbook, which the readers' file reads.
 //
 // Usage: node tools/check-samples.mjs        (after `npm run build:worker`)
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
-import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { wholeEngine } from "./engine-lib.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const built = path.join(root, "worker", "pkg", "node", "zemp_worker.js");
-if (!fs.existsSync(built)) {
-  console.error("the worker is not built: run `npm run build:worker` first");
+let engine;
+try {
+  engine = wholeEngine();
+} catch (problem) {
+  console.error(problem.message);
   process.exit(1);
 }
 
@@ -40,9 +44,6 @@ function files(folder, under = "") {
   });
 }
 
-globalThis.zeffHost = { event() {}, cancelled: () => false };
-const engine = createRequire(import.meta.url)(built);
-
 const rows = [];
 let failed = 0;
 for (const name of fs.readdirSync(samples).sort()) {
@@ -51,7 +52,7 @@ for (const name of fs.readdirSync(samples).sort()) {
   const project = new engine.Project(name);
   for (const file of files(folder)) {
     // The project's own files; what was expected of it, and what made its data, are not its.
-    if (file.startsWith("expected/") || file.endsWith(".py")) continue;
+    if (file.startsWith("expected/") || /\.(py|R)$/.test(file)) continue;
     project.add_file(file, fs.readFileSync(path.join(folder, file)));
   }
   const text = fs.readFileSync(path.join(folder, "scripts", "main.zeff"), "utf8");

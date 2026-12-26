@@ -7,7 +7,7 @@
 import type { Page } from "@playwright/test";
 import { OWN, expect, ownProject, test } from "./support";
 
-const READY = "engine Zeff 0.10.0 ready";
+const READY = "engine Zeff 0.11.0 ready";
 const places = (page: Page) => page.getByRole("navigation", { name: "Places" });
 const foot = (page: Page) => page.getByTestId("no-project-foot");
 const title = (page: Page) => page.getByTestId("help-title");
@@ -41,7 +41,7 @@ test("Help opens from the screen of projects with no project: its bar, its side 
   expect(await entries(page)).toEqual(["Help", "Settings", "All projects"]);
   await marked(page, "Help");
   await expect(foot(page)).toContainText("No project open");
-  await expect(foot(page)).toContainText("Zeff 0.10.0");
+  await expect(foot(page)).toContainText("Zeff 0.11.0");
   // The engine is started for the pages, and says so once.
   await expect(page.getByRole("status")).toHaveText(READY);
   // Projects ▾ has what is done with no project.

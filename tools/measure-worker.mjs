@@ -4,30 +4,42 @@
 // Specification, section 14). The measure is the Zeff repository's own (`tools/bundle/`), so
 // that the figures can be set beside those of its releases.
 //
+// From Zeff 0.11.0 the engine comes in four files (open decision #384, point 2): the engine a
+// page loads first, and its help pages, its sample datasets and its readers, each a file of
+// its own. The three are measured as the host sends them (the packed file the worker's build
+// put beside each). The readers' file is held to the limit the Zeff repository holds it to,
+// 2.5 MB, half the engine's; and what a first visit fetches before **Start** (the engine, and
+// at release 0.5, step 3, the help pages and the sample datasets with it) is held to the 5 MB
+// of R4. The cold start is the start a window makes: the engine loaded, given those two
+// files, a project opened and a one-line script run.
+//
 // Usage: node tools/measure-worker.mjs            measure, print, and fail over a limit
 //        node tools/measure-worker.mjs --once     (used by the tool itself) one cold start
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
-import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import zlib from "node:zlib";
+import { bareEngine, engineFiles, give, PKG } from "./engine-lib.mjs";
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const web = path.join(root, "worker", "pkg", "web");
-const node = path.join(root, "worker", "pkg", "node");
+const web = path.join(PKG, "web");
 
 const LIMIT_BYTES = 5_000_000;
+const LIMIT_READERS_BYTES = 2_500_000;
 const LIMIT_MS = 1000;
 const RUNS = 5;
+/** The files of the engine's build that a window is given before it is ready. */
+const AT_START = ["help", "data"];
 
 if (process.argv.includes("--once")) {
-  // One cold start, in a process of its own: the engine loaded, then a project opened and a
-  // one-line script run, which is the first thing a window does.
-  globalThis.zeffHost = { event() {}, cancelled: () => false };
+  // One cold start, in a process of its own: the engine loaded and given the files a start
+  // gives it, then a project opened and a one-line script run, which is the first thing a
+  // window does.
   const before = performance.now();
-  const engine = createRequire(import.meta.url)(path.join(node, "zemp_worker.js"));
+  const engine = bareEngine();
   const loaded = performance.now();
+  give(engine, AT_START);
+  const given = performance.now();
   const project = new engine.Project("measure");
   const done = JSON.parse(project.run("scripts/main.zeff", "print(1 + 1)\n", 0));
   const ran = performance.now();
@@ -35,7 +47,13 @@ if (process.argv.includes("--once")) {
     console.error("the one-line script did not print 2");
     process.exit(1);
   }
-  console.log(JSON.stringify({ load_ms: loaded - before, first_call_ms: ran - loaded }));
+  console.log(
+    JSON.stringify({
+      load_ms: loaded - before,
+      files_ms: given - loaded,
+      first_call_ms: ran - given,
+    }),
+  );
   process.exit(0);
 }
 
@@ -78,12 +96,30 @@ for (let run = 0; run < RUNS; run++) {
   }
   runs.push(JSON.parse(once.stdout));
 }
-const cold = median(runs.map((run) => run.load_ms + run.first_call_ms));
+const cold = median(runs.map((run) => run.load_ms + run.files_ms + run.first_call_ms));
+
+// The three files of the engine's build, as the worker's build says them: each with its
+// size, and its size as the host sends it.
+const said = engineFiles();
+const three = ["help", "data", "readers"].map((which) => ({ which, ...said[which] }));
+const atStart =
+  total("brotli") +
+  three.filter((one) => AT_START.includes(one.which)).reduce((sum, one) => sum + one.travels, 0);
 
 const problems = [];
 if (total("brotli") > LIMIT_BYTES) {
   problems.push(
     `the compressed worker is ${total("brotli")} bytes, over the limit of ${LIMIT_BYTES}`,
+  );
+}
+if (atStart > LIMIT_BYTES) {
+  problems.push(
+    `what a first visit fetches before Start is ${atStart} bytes, over the limit of ${LIMIT_BYTES}`,
+  );
+}
+if (said.readers.travels > LIMIT_READERS_BYTES) {
+  problems.push(
+    `the readers' file is ${said.readers.travels} bytes as the host sends it, over its limit of ${LIMIT_READERS_BYTES}`,
   );
 }
 if (cold > LIMIT_MS) {
@@ -101,14 +137,27 @@ const table = [
   ),
   `| **Total** | ${kilobytes(total("raw"))} | **${kilobytes(total("brotli"))}** | ${kilobytes(total("gzip"))} |`,
   "",
+  "The three files of the engine's build, each sent apart:",
+  "",
+  "| File | Holds | Raw | As the host sends it | When |",
+  "| --- | --- | ---: | ---: | --- |",
+  ...three.map(
+    (one) =>
+      `| ${one.name} | ${{ help: "the help pages", data: "the sample datasets", readers: "the large readers" }[one.which]} | ${kilobytes(one.bytes)} | **${kilobytes(one.travels)}** | ${AT_START.includes(one.which) ? "before Start" : "when a file or a run first wants it"} |`,
+  ),
+  "",
+  `What a first visit fetches before Start, the engine and the files given at its start: **${kilobytes(atStart)}** (${((100 * atStart) / LIMIT_BYTES).toFixed(0)} per cent of the limit).`,
+  "",
   `Cold start under Node ${process.version}: **${cold.toFixed(1)} ms** (the median of ${RUNS} fresh processes: load ${median(
     runs.map((run) => run.load_ms),
-  ).toFixed(1)} ms, a project opened and a one-line script run ${median(
+  ).toFixed(1)} ms, the files of a start given ${median(runs.map((run) => run.files_ms)).toFixed(
+    1,
+  )} ms, a project opened and a one-line script run ${median(
     runs.map((run) => run.first_call_ms),
   ).toFixed(1)} ms).`,
   "",
-  `Limits: ${kilobytes(LIMIT_BYTES)} compressed and ${LIMIT_MS} ms (risk R4). ` +
-    (problems.length ? `**Exceeded:** ${problems.join("; ")}.` : "Both hold."),
+  `Limits: ${kilobytes(LIMIT_BYTES)} compressed for the engine and for what is fetched before Start, ${kilobytes(LIMIT_READERS_BYTES)} for the readers' file, and ${LIMIT_MS} ms (risk R4). ` +
+    (problems.length ? `**Exceeded:** ${problems.join("; ")}.` : "All hold."),
   "",
 ].join("\n");
 console.log(table);

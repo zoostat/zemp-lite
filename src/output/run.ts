@@ -188,6 +188,16 @@ export function hear(run: Run, event: RunEvent, now: number): void {
   const going = current !== undefined && current.state === "running" ? current : null;
   switch (event.type) {
     case "ranges":
+      // The first event of a run. Where it comes again the run was begun again from its first
+      // statement (it had stopped for want of the engine's readers, which have since come:
+      // `engine.ts`), and nothing heard of its first going is kept.
+      if (run.ranges !== null) {
+        run.of = null;
+        run.statements = [];
+        run.beforeRaw = "";
+        run.afterPrinted = "";
+        run.afterRaw = "";
+      }
       run.ranges = event.statements;
       break;
     case "started":

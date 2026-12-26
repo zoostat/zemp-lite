@@ -1,4 +1,4 @@
-survey · 1,200 rows × 9 variables
+survey: 1,200 rows × 9 variables
 
   variable           type        non-missing   missing   example
   employee           Int               1,200         0   1
@@ -10,16 +10,16 @@ survey · 1,200 rows × 9 variables
   eng6               Int               1,153        47   4
   recommend_before   Int (lab)         1,200         0   yes
   recommend_after    Int (lab)         1,177        23   yes
-summary · by statement
+summary: by statement
 
-  statement   variable       N   missing    mean      sd     min     max
-  1           answer     1,162        38   3.024   1.013   1.000   5.000
-  2           answer     1,165        35   3.058   1.007   1.000   5.000
-  3           answer     1,160        40   3.051   1.011   1.000   5.000
-  4           answer     1,167        33   2.961   1.045   1.000   5.000
-  5           answer     1,151        49   3.026   0.975   1.000   5.000
-  6           answer     1,153        47   3.049   1.049   1.000   5.000
-plot · shares · people against answer
+  statement   variable       N   missing    mean      sd   min   max
+  1           answer     1,162        38   3.024   1.013     1     5
+  2           answer     1,165        35   3.058   1.007     1     5
+  3           answer     1,160        40   3.051   1.011     1     5
+  4           answer     1,167        33   2.961   1.045     1     5
+  5           answer     1,151        49   3.026   0.975     1     5
+  6           answer     1,153        47   3.049   1.049     1     5
+plot: shares, people against answer
 
   axis   title                                                      scale    limits             breaks
   x      Answer, from 1 (strongly disagree) to 5 (strongly agree)   linear   0.305 to 5.695     1, 2, 3, 4, 5
@@ -29,7 +29,7 @@ plot · shares · people against answer
       1   bars   shares      30   width 0.9, alpha 1
 
 panels: 6 by statement: statement = 1, statement = 2, statement = 3, statement = 4, statement = 5, statement = 6
-correlation · survey · pearson
+correlation: survey, pearson
 
            eng1     eng2     eng3     eng4     eng5     eng6
   eng1    1.000    0.572    0.546   -0.577    0.512    0.507
@@ -48,7 +48,7 @@ N per pair
   eng4   1,129   1,134   1,127   1,167   1,120   1,123
   eng5   1,114   1,116   1,116   1,120   1,151   1,108
   eng6   1,118   1,119   1,117   1,123   1,108   1,153
-plot · row against column
+plot: row against column
 
   axis   title   scale      limits       breaks
   x              category   0.4 to 6.6   eng1, eng2, eng3, eng4, eng5, eng6

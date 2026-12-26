@@ -23,10 +23,10 @@ import {
   ownProject,
 } from "./support";
 
-const READY = "engine Zeff 0.10.0 ready";
+const READY = "engine Zeff 0.11.0 ready";
 const SET = /^Typst 0\.15\.1 · set in \d+ ms$/;
 /** The sample paper's PDF with no time in it, as the module's own tests hold it. */
-const PDF = "cb1adc5b9d6034b54fa7df1a083f72eca2d1e75989e1c59477213bd8b92bcb91";
+const PDF = "a2e5b6c5164776d33d0d30c495c610d9c9ab4ae5a3540db167b33d291eada422";
 /** The height of a page over its width: A4, and US Letter. */
 const A4 = 841.89 / 595.28;
 const LETTER = 792 / 612;

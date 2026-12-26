@@ -19,7 +19,7 @@ import {
 // point 8). These tests press it, as a reader who has switched it on in Settings → Bars.
 test.use({ outlineButtons: true });
 
-const READY = "engine Zeff 0.10.0 ready";
+const READY = "engine Zeff 0.11.0 ready";
 
 type Press = (target: ReturnType<Page["locator"]>) => Promise<void>;
 
@@ -159,7 +159,7 @@ test("Output: clear, from ⌘K, takes the run's outputs and its notes off the pa
   await scratch(page, press);
   await press(page.getByRole("button", { name: "Run", exact: true }));
   await expect(page.getByRole("status")).toHaveText("done");
-  await expect(page.locator(".cm-zemp-output").first()).toContainText("summary · by female");
+  await expect(page.locator(".cm-zemp-output").first()).toContainText("summary: by female");
   await expect(page.getByTestId("note").first()).toBeVisible();
   await page.keyboard.press("ControlOrMeta+k");
   await page.getByRole("combobox", { name: "Type a command" }).fill("output clear");

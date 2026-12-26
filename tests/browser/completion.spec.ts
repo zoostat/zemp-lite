@@ -10,7 +10,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { editor, expect, scriptText, test, write, ownProject } from "./support";
 
-const READY = "engine Zeff 0.10.0 ready";
+const READY = "engine Zeff 0.11.0 ready";
 type Press = (target: Locator) => Promise<void>;
 
 async function scratch(page: Page, press: Press): Promise<void> {
@@ -178,6 +178,7 @@ test("after a frame's name and a dot only a frame's methods are offered, in the 
     "shapiro_test",
     "skewness",
     "sort",
+    "suggest_kinds",
     "sum",
   ]);
   // On the script's first line, above the statement that binds `wages`, where the engine
@@ -200,6 +201,7 @@ test("after a frame's name and a dot only a frame's methods are offered, in the 
       "shapiro_test",
       "skewness",
       "sort",
+      "suggest_kinds",
       "sum",
     ]),
   );
@@ -235,6 +237,7 @@ test("after a frame's name and a dot only a frame's methods are offered, in the 
     "shapiro_test",
     "skewness",
     "sort",
+    "suggest_kinds",
     "sum",
     "summary",
   ]);
@@ -328,7 +331,8 @@ test.describe("in a browser saving data", () => {
     await page.keyboard.press("Control+Space");
     await expect(names(page).first()).toHaveText("add");
     await page.keyboard.type("sk");
-    await expect(names(page)).toHaveText(["skewness"]);
+    // (`suggest_kinds`, a method from Zeff 0.11.0, is found by the first letters of its words.)
+    await expect(names(page)).toHaveText(["skewness", "suggest_kinds"]);
     await take(page);
     await expect.poll(() => lastLine(page)).toBe("wages.skewness()");
     await expect(list(page)).toHaveCount(0);

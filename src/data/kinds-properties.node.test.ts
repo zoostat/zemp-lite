@@ -7,8 +7,7 @@
 // prints for each statement the pane asks, on a kept frame holding each kind
 // (`tests/scripts/properties-kinds.json`). With `ZEMP_KEEP_KINDS_PROPERTIES=1` the kept
 // prints are written afresh from the engine.
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { createRequire } from "node:module";
+import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import type { Variable } from "../engine/messages";
@@ -26,6 +25,7 @@ import {
   tabulated,
   type Key,
 } from "./properties";
+import { wholeEngine } from "../../tools/engine-lib.mjs";
 
 const root = new URL("../../", import.meta.url);
 const at = (path: string) => fileURLToPath(new URL(path, root));
@@ -53,17 +53,14 @@ interface Project {
 }
 
 function engine(): { Project: new (name: string) => Project } {
-  const built = at("worker/pkg/node/zemp_worker.js");
-  expect(existsSync(built), "the worker is not built: run `npm run build:worker` first").toBe(true);
-  (globalThis as { zeffHost?: unknown }).zeffHost = { event() {}, cancelled: () => false };
-  return createRequire(import.meta.url)(built) as { Project: new (name: string) => Project };
+  return wholeEngine<{ Project: new (name: string) => Project }>();
 }
 
 const kept = JSON.parse(readFileSync(at(KEPT), "utf8")) as { setup: string; cases: Case[] };
 const project = new (engine().Project)("kinds");
 project.add_file(
   "zeff.toml",
-  new TextEncoder().encode('[project]\nname = "kinds"\nzeff = "0.10.0"\nedition = "preview"\n'),
+  new TextEncoder().encode('[project]\nname = "kinds"\nzeff = "0.11.0"\nedition = "preview"\n'),
 );
 
 function ran(statements: string[]): { printed: string[]; exit: number; stderr: string } {

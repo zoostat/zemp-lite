@@ -46,10 +46,12 @@ test("every built file that is there is still sent whole and kept as never chang
       headers: { "accept-encoding": "identity" },
     });
     expect(answer.status(), name).toBe(200);
-    // What the build packs beforehand (the engine, the Paper module, a paper's fonts) is for
-    // the browser alone to keep, so that the host's own cache never packs a copy itself.
+    // What the build packs beforehand (the engine, the Paper module, a paper's fonts and, from
+    // release 0.5, the three files of the engine's build: its readers, its help pages and its
+    // sample datasets) is for the browser alone to keep, so that the host's own cache never
+    // packs a copy itself.
     expect(answer.headers()["cache-control"], name).toBe(
-      `${/\.(wasm|otf|ttf)$/.test(name) ? "private" : "public"}, max-age=31536000, immutable`,
+      `${/\.(wasm|otf|ttf|txt|bin)$/.test(name) ? "private" : "public"}, max-age=31536000, immutable`,
     );
     expect(answer.headers()["content-type"] ?? "", name).not.toMatch(/^text\/html/);
     const bytes = readFileSync(path.join(dist, "assets", name));

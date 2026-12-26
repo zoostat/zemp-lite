@@ -874,7 +874,7 @@ const scratchFile = (path: string): string =>
  * `src/project/projects.ts`), each setting set in 26 columns before its comment. The engine
  * is the one every test names in the foot, where no other is asked for.
  */
-export const manifestFor = (name: string, engine = "0.10.0"): string =>
+export const manifestFor = (name: string, engine = "0.11.0"): string =>
   [
     ["[project]", ""],
     [`name = ${JSON.stringify(name)}`, "the project's name"],

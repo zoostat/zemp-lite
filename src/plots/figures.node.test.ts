@@ -6,14 +6,12 @@
 // (`tests/scripts/figures/`), byte for byte: the figure a pane shows is the figure `export`
 // writes at that size, and nothing of the interface's is in it.
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync } from "node:fs";
-import { createRequire } from "node:module";
-import { fileURLToPath } from "node:url";
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { wholeEngine } from "../../tools/engine-lib.mjs";
 
 const root = new URL("../../", import.meta.url);
 const read = (path: string) => readFileSync(new URL(path, root));
-const built = fileURLToPath(new URL("worker/pkg/node/zemp_worker.js", root));
 
 interface Project {
   run(script: string, text: string, deviceBytes: number): string;
@@ -30,13 +28,11 @@ interface Project {
 
 /** The engine's worker build, under Node, with nobody listening and nothing cancelled. */
 function engine(): { Project: new (name: string) => Project } {
-  expect(existsSync(built), "the worker is not built: run `npm run build:worker` first").toBe(true);
-  (globalThis as { zeffHost?: unknown }).zeffHost = { event() {}, cancelled: () => false };
-  return createRequire(import.meta.url)(built) as { Project: new (name: string) => Project };
+  return wholeEngine<{ Project: new (name: string) => Project }>();
 }
 
 describe("the figures the interface asks the engine for", () => {
-  it("are, byte for byte, the files `zeff run` 0.10.0 writes for the same text", () => {
+  it("are, byte for byte, the files `zeff run` 0.11.0 writes for the same text", () => {
     const project = new (engine().Project)("figures");
     const text = read("tests/scripts/figures/example-with-exports.zeff").toString("utf8");
     const done = JSON.parse(project.run("scripts/main.zeff", text, 0)) as {
@@ -62,7 +58,7 @@ describe("the figures the interface asks the engine for", () => {
     ).toMatch(/<svg [^>]*width="425\.2\d*pt" height="26[34]\.\d+pt"/);
   });
 
-  it("of the showcase of plots are, byte for byte, the 21 files `zeff run` 0.10.0 writes", () => {
+  it("of the showcase of plots are, byte for byte, the 21 files `zeff run` 0.11.0 writes", () => {
     const project = new (engine().Project)("scratch");
     const text = read("tests/scripts/figures/plots-with-exports.zeff").toString("utf8");
     const done = JSON.parse(project.run("scripts/plots.zeff", text, 0)) as {
@@ -88,7 +84,7 @@ describe("the figures the interface asks the engine for", () => {
     }
   });
 
-  it("as the viewer shows them, in `screen`, are the files `zeff run` 0.10.0 writes for `.theme(screen)`", () => {
+  it("as the viewer shows them, in `screen`, are the files `zeff run` 0.11.0 writes for `.theme(screen)`", () => {
     // Open decision #349, point 4 (release 0.4, step 5): the viewer shows a plot whose
     // script names no theme in the theme `screen`, light or dark as the app is, laid out by
     // the engine from the plot its run kept. In each form the figure is, byte for byte, the

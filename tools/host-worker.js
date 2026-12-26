@@ -34,10 +34,19 @@ const HEADERS = __HOST_HEADERS__;
 
 /**
  * The built files the build packs beforehand, by their endings, with the type each is sent
- * as: the engine and the Paper module (WebAssembly), and the fonts a paper is set in (release
- * 0.3, step 11b). Any other built file is the host's to pack as it sends it.
+ * as: the engine and the Paper module (WebAssembly), the fonts a paper is set in (release
+ * 0.3, step 11b), and the three files of the engine's build (release 0.5, step 3): its
+ * readers (WebAssembly), its help pages (text) and its sample datasets (bytes). No other
+ * built file has the ending of the last two. Any other built file is the host's to pack as
+ * it sends it.
  */
-const TYPES = { wasm: "application/wasm", otf: "font/otf", ttf: "font/ttf" };
+const TYPES = {
+  wasm: "application/wasm",
+  otf: "font/otf",
+  ttf: "font/ttf",
+  txt: "text/plain; charset=utf-8",
+  bin: "application/octet-stream",
+};
 
 /**
  * How long a file packed beforehand is kept, and by whom: as a built file is (`HEADERS`), but

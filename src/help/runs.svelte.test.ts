@@ -4,7 +4,7 @@ import { readPage } from "./read";
 import { PageRuns, exampleBlocks, examplesKey, type ExampleRuns, type Ran } from "./runs.svelte";
 
 const PAGE = [
-  "mean — The mean of a variable                                  stats · tier 1",
+  "mean: The mean of a variable                                  stats, tier 1",
   "",
   "A COMMON MISTAKE",
   "    Giving an expression where the variable goes.",

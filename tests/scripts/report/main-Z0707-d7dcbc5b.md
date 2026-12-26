@@ -11,17 +11,17 @@ text that could not be converted, the levels of a group): read those lines too.
 
 The script stopped with an error:
 
-    error[Z0707]: cannot write `nofolder/w.csv`: the folder `nofolder/` does not exist; `output/` is created as needed, another folder you create first
+    error[Z0707]: cannot write `nofolder/w.csv`: `nofolder/` is not a folder that scripts write into
      --> scripts/main.zeff:4:8
       |
     4 | w.save("nofolder/w.csv")
-      |        ^^^^^^^^^^^^^^^^ files are written only under the project folder
+      |        ^^^^^^^^^^^^^^^^ scripts write into `output/` and the folders declared writable
       |
-      = help: write under the project, as in `output/w.csv`
+      = help: write `output/w.csv`, or declare the folder in zeff.toml with `writable = ["nofolder"]` under [project]
 
 ## Zeff
 
-- version: 0.10.0
+- version: 0.11.0
 - edition: preview
 - platform: aarch64 macos
 

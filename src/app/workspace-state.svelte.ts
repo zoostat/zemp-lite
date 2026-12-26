@@ -4100,7 +4100,7 @@ export class Workspace {
       } else if (name === "save") {
         tell("", await this.#save(argument));
       } else {
-        tell("", `unknown console command \`:${name}\`; :help lists the commands`);
+        tell("", `unknown console command \`:${name}\`. :help lists the commands`);
       }
     })().catch((error: Error) => {
       Object.assign(entry, { state: "failed", told: error.message });
@@ -4135,15 +4135,15 @@ export class Workspace {
     }
     const target = segments.join("/");
     if (segments[0] === ".zemp") {
-      return `error: \`${path}\` is the window's own folder; \`:save scripts/<name>.zeff\` writes beside the other scripts`;
+      return `error: \`${path}\` is the window's own folder. \`:save scripts/<name>.zeff\` writes beside the other scripts`;
     }
     const kind = await this.project.kind(target);
     if (kind === "folder" || (kind === "file" && !this.#saved.includes(target))) {
-      return `error: \`${path}\` already exists; \`:save\` writes only a new file, or one it wrote in this session`;
+      return `error: \`${path}\` already exists. \`:save\` writes only a new file, or one it wrote in this session`;
     }
     const folder = segments.slice(0, -1).join("/");
     if (folder !== "" && (await this.project.kind(folder)) !== "folder") {
-      return `error: the folder of \`${path}\` does not exist; \`:save scripts/<name>.zeff\` writes beside the other scripts`;
+      return `error: the folder of \`${path}\` does not exist. \`:save scripts/<name>.zeff\` writes beside the other scripts`;
     }
     const n = this.#kept.length;
     await this.project.writeText(target, this.#kept.map((one) => `${one}\n`).join(""));

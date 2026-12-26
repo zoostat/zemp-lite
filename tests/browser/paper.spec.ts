@@ -22,7 +22,7 @@ import {
 // point 8). These tests press it, as a reader who has switched it on in Settings → Bars.
 test.use({ outlineButtons: true });
 
-const READY = "engine Zeff 0.10.0 ready";
+const READY = "engine Zeff 0.11.0 ready";
 /** What the page's pane says at its foot once Typst is here and has set the paper. */
 const SET = /^Typst 0\.15\.1 · set in \d+ ms$/;
 

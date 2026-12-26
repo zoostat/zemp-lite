@@ -1,4 +1,4 @@
-note: data/kalamazoo.csv read as CSV: 43 rows × 4 variables, types guessed; CSV carries no labels, value labels or categories (line 5)
+note: data/kalamazoo.csv read as CSV: 43 rows × 4 variables, types guessed. CSV carries no labels, value labels or categories (line 5)
 note: to_wide: 4 columns of `sleep` by `on`, 10 rows of `patient` (line 6)
 note: `hyoscyamine` replaced the variable of that name (line 24)
 note: `hyoscine` replaced the variable of that name (line 24)

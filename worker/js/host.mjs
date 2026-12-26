@@ -5,9 +5,21 @@
 // additions: a file of the project is given back (`read`), and a message that carries an
 // `id` is answered with the same `id`, so that the interface can tell its answers apart.
 //
+// From Zeff 0.11.0 the engine a browser is sent is without its full help pages, its sample
+// datasets and its large readers (open decision #384, point 2): three files of the same
+// build, which the interface fetches by the names the engine asks for them by and gives here
+// (`engineFiles`, `supply`). The engine checks each and takes it whole or refuses it. The
+// readers' file is a WebAssembly file, started here once the engine has taken it
+// (`readers.mjs`).
+//
 // Messages in:
 //   { type: "open", name, cancel }      a project called `name`; `cancel` is a
 //                                       SharedArrayBuffer of four bytes, the cancel flag
+//   { type: "engineFiles" }             the three files of the engine's build, each by its
+//                                       name and whether the engine is still without it
+//                                       (needs no project)
+//   { type: "supply", which, bytes }    one of the three, "help", "data" or "readers", as a
+//                                       Uint8Array (needs no project)
 //   { type: "file", path, bytes }       a file of the project, as a Uint8Array
 //   { type: "run", script, text, width } run the text of a script of the project, its tables
 //                                       printed at `width` characters (0 or none: 118)
@@ -65,14 +77,24 @@
 // Messages out:
 //   { type: "ready", version }          once, when the engine is loaded: the engine's version
 //   { type: "opened", name }
-//   { type: "filed", path }             the file was put into the project
+//   { type: "engineFiles", help, data, readers }   the answer to `engineFiles`: each
+//                                       { name, waiting }
+//   { type: "supplied", which, name }   the engine took the file; a file it refuses (of
+//                                       another build, damaged, cut short) is an `error`
+//                                       with the engine's own words
+//   { type: "filed", path }             the file was put into the project; with `readers:
+//                                       true` where it is of a format the readers' file
+//                                       reads and the engine is still without that file
 //   { type: "removed", path, was }      the file or folder was forgotten; `was` is whether
 //                                       there was one
 //   { type: "ranges", statements }      first in a run: [{ line, end, kind }]
 //   { type: "started" | "finished" | "pass" | "output", ... }   while a run goes
 //   { type: "done", exit_code, stdout, stderr, statements, frames, written }   its outcome: each
 //                                       statement with what it printed, said and made, and
-//                                       the frames its bindings hold: [{ name, rows, variables }]
+//                                       the frames its bindings hold: [{ name, rows, variables }];
+//                                       with `readers: true` where it stopped for want of
+//                                       the readers' file (Z0723), which the engine is still
+//                                       without
 //   { type: "statements", statements }  the answer to `statements`: [{ line, end, kind }]
 //   { type: "checked", exit_code, said, found, summary, findings }   the answer to `check`
 //   { type: "language", messages }      the answer to `language`: the bodies of the server's
@@ -125,6 +147,8 @@
 // reads no message, so the engine reads the flag before each step. The flag is the
 // interface's: it clears it before it asks for a run, and the worker never writes it.
 
+import { readersOf } from "./readers.mjs";
+
 // The script an example of Help is run as: the name the engine's own pages were made under.
 const EXAMPLES_SCRIPT = "examples.zeff";
 
@@ -138,8 +162,13 @@ export function serve(engine, port, deviceBytes) {
   // the time it must end by, and why it was stopped, where it was.
   let example = null;
   let going = null;
+  // The way to the readers' file, once the engine has been given it.
+  const readers = readersOf(engine);
+  // Whether the engine is still without its readers' file.
+  const withoutReaders = () => JSON.parse(engine.readers_file()).waiting === true;
   // What the engine calls while it runs.
   globalThis.zeffHost = {
+    readers: (question, file) => readers.ask(question, file),
     event(json) {
       port.postMessage(going === null ? JSON.parse(json) : { ...JSON.parse(json), example: true });
     },
@@ -161,6 +190,36 @@ export function serve(engine, port, deviceBytes) {
       project = new engine.Project(said.name);
       flag = said.cancel ? new Int32Array(said.cancel) : null;
       answer({ type: "opened", name: said.name });
+      return;
+    }
+    if (said.type === "engineFiles") {
+      const of = (line) => {
+        const { name, waiting } = JSON.parse(line);
+        // The help file's is how many pages the engine is without; the others' is yes or no.
+        return { name, waiting: waiting === true || waiting > 0 };
+      };
+      answer({
+        type: "engineFiles",
+        help: of(engine.help_file()),
+        data: of(engine.data_file()),
+        readers: of(engine.readers_file()),
+      });
+      return;
+    }
+    if (said.type === "supply") {
+      const bytes = new Uint8Array(said.bytes ?? []);
+      const give = {
+        help: () => JSON.parse(engine.supply_help(bytes)),
+        data: () => JSON.parse(engine.supply_data(bytes)),
+        readers: () => readers.take(bytes),
+      }[said.which];
+      if (give === undefined) {
+        refuse(`no such file of the engine: ${String(said.which)}`);
+        return;
+      }
+      const taken = give();
+      if (taken.type === "error") refuse(taken.message);
+      else answer({ type: "supplied", which: said.which, name: taken.name });
       return;
     }
     if (said.type === "explain") {
@@ -284,7 +343,14 @@ export function serve(engine, port, deviceBytes) {
     switch (said.type) {
       case "file":
         if (project.add_file(said.path, said.bytes)) {
-          answer({ type: "filed", path: said.path });
+          // A file of a format the readers' file reads, while the engine is without it: the
+          // interface is told, and fetches the readers before a script asks for the file.
+          const wanted = engine.readers_wanted(String(said.path), said.bytes);
+          answer(
+            wanted
+              ? { type: "filed", path: said.path, readers: true }
+              : { type: "filed", path: said.path },
+          );
         } else {
           refuse(`the path \`${String(said.path)}\` is not inside the project`);
         }
@@ -298,18 +364,13 @@ export function serve(engine, port, deviceBytes) {
           port.postMessage({ type: "ranges", statements: ranges.statements });
           const width = Number.isInteger(said.width) && said.width > 0 ? said.width : 0;
           const only = Array.isArray(said.only) ? new Uint32Array(said.only) : undefined;
-          answer(
-            JSON.parse(
-              project.run(
-                said.script,
-                said.text,
-                deviceBytes ?? 0,
-                width,
-                only,
-                said.aside === true,
-              ),
-            ),
+          const done = JSON.parse(
+            project.run(said.script, said.text, deviceBytes ?? 0, width, only, said.aside === true),
           );
+          // A run that stopped for want of the readers' file: the interface fetches it and
+          // makes the run again.
+          if (/^error\[Z0723\]/m.test(done.stderr) && withoutReaders()) done.readers = true;
+          answer(done);
         }
         break;
       }

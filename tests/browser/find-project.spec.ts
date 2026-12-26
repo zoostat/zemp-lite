@@ -9,7 +9,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { editor, expect, filesWindow, openFiles, test, ownProject } from "./support";
 
-const READY = "engine Zeff 0.10.0 ready";
+const READY = "engine Zeff 0.11.0 ready";
 type Press = (target: Locator) => Promise<void>;
 
 const find = (page: Page) => page.getByRole("dialog", { name: "Find in project", exact: true });

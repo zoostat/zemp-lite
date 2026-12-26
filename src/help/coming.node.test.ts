@@ -3,13 +3,12 @@
 // tool makes it from every function's page, every function and package is on it, and no row
 // calls a name the engine does not have.
 import { spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
-import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import type { HelpIndex, LanguageIndex } from "../engine/messages";
 import { comingFrom, namesOf, rowsOf, unknownIn, type ComingFrom } from "./coming";
 import { readPage } from "./read";
+import { wholeEngine } from "../../tools/engine-lib.mjs";
 
 const at = (path: string) => fileURLToPath(new URL(`../../${path}`, import.meta.url));
 
@@ -21,10 +20,7 @@ interface Built {
 
 /** The engine, as the worker is built for Node beside the browser's. */
 function engine(): Built {
-  const built = at("worker/pkg/node/zemp_worker.js");
-  if (!existsSync(built)) throw new Error("the worker is not built: run `npm run build:worker`");
-  (globalThis as Record<string, unknown>)["zeffHost"] = { event() {}, cancelled: () => false };
-  return createRequire(import.meta.url)(built) as Built;
+  return wholeEngine<Built>();
 }
 
 const built = engine();
@@ -36,8 +32,11 @@ const coming = comingFrom(index, (_pkg, one, several) =>
   pageOf(several ? `${one.name} ${one.called}` : one.name),
 );
 
-/** The rows of Zeff 0.10.0, whose every page has the section (its decisions, step 40 to 42). */
-const ROWS = 694;
+/**
+ * The rows of Zeff 0.11.0, whose every page has the section (694 at Zeff 0.10.0, of 282
+ * functions; 286 now).
+ */
+const ROWS = 714;
 
 describe("the page Coming from R or Stata, from the engine the release carries", () => {
   it("is the build's: the tool prints these tables, and says nothing else", () => {

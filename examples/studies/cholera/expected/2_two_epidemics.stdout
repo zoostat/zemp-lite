@@ -1,24 +1,24 @@
-frame · 3 rows × 4 variables
+frame: 3 rows × 4 variables
 
       water_supply                  places   deaths_1849   deaths_1854
   1   Both companies                    16          3905          2547
   2   Lambeth only                       4           162            37
   3   Southwark and Vauxhall only       12          2261          2458
 36
-frame · 2 rows × 3 variables
+frame: 2 rows × 3 variables
 
       sub_district            in_1855   in_1856
   1   St. John, Horsleydown     11360     11300
   2   Lambeth Church (2nd)      26748     26784
-{ epidemic, place }
-groups · 4 rows × 5 variables
+[{ epidemic, place }]
+groups: 4 rows × 5 variables
 
-      water_supply                  year   deaths   people      rate
-  1   Both companies                1849     3905   300149   130.102
-  2   Both companies                1854     2547   300149   84.8579
-  3   Southwark and Vauxhall only   1849     2261   167654   134.861
-  4   Southwark and Vauxhall only   1854     2458   167654   146.611
-plot · groups · rate against year
+      water_supply                  year   deaths   people       rate
+  1   Both companies                1849     3905   300149    130.102
+  2   Both companies                1854     2547   300149   84.85785
+  3   Southwark and Vauxhall only   1849     2261   167654   134.8611
+  4   Southwark and Vauxhall only   1854     2458   167654   146.6115
+plot: groups, rate against year
 
   axis   title                      scale    limits         breaks
   x      Epidemic                   linear   1848 to 1855   1849, 1854
@@ -49,11 +49,11 @@ legend: under the panel
 
 * p < 0.05, ** p < 0.01, *** p < 0.001
 (1) to (3) warning[W1002]: few clusters: 28 clusters give clustered errors little to rest on
-ci · 95%
+ci: 95%
 
   term               lower      upper
   lambeth:after   -86.0337   -20.4405
-ci · 95%
+ci: 95%
 
   term               lower      upper
   lambeth:after   -93.6503   -20.3388

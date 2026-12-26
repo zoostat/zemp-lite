@@ -15,7 +15,7 @@ import {
   ownProject,
 } from "./support";
 
-const READY = "engine Zeff 0.10.0 ready";
+const READY = "engine Zeff 0.11.0 ready";
 
 // Copying asks the browser for the clipboard; Chromium under test grants it only when told.
 test.beforeEach(async ({ browserName, context }) => {
@@ -75,7 +75,7 @@ test("the frames of the run are a menu of the row, each by the statement that ma
   await expect(framesButton(page)).toHaveText("wages ▾");
   await expect(framesButton(page)).toHaveAttribute("aria-haspopup", "menu");
   await expect(page.getByTestId("frame-header")).toHaveText(
-    "wages · 18,412 rows × 11 variables · panel worker × year",
+    "wages: 18,412 rows × 11 variables, panel worker × year",
   );
   await expect(page.getByTestId("frame-line")).toHaveText("· main.zeff, line 4");
   // What the place shows: the grid, and not the variables until they are asked for.
@@ -96,7 +96,7 @@ test("the frames of the run are a menu of the row, each by the statement that ma
   await expect(framesMenu(page)).toHaveCount(0);
   await expect(framesButton(page)).toHaveText("w2010 ▾");
   await expect(page.getByTestId("frame-header")).toHaveText(
-    /^w2010 · [\d,]+ rows × 11 variables( · panel worker × year)?$/,
+    /^w2010: [\d,]+ rows × 11 variables(, panel worker × year)?$/,
   );
   await expect(page.getByTestId("frame-line")).toHaveText("· main.zeff, line 5");
   await expect(page.getByRole("grid", { name: "The rows of w2010" })).toBeVisible();
@@ -808,7 +808,7 @@ test("a variable's properties are of the frame of the script that ran, not of an
   await press(
     page.getByRole("navigation", { name: "Places" }).getByRole("button", { name: "Data" }),
   );
-  await expect(page.getByTestId("frame-header")).toHaveText(/^wages · 18,201 rows × 12 variables/);
+  await expect(page.getByTestId("frame-header")).toHaveText(/^wages: 18,201 rows × 12 variables/);
   const pane = await chosen(page, press, "wage");
   // The showcase drops the rows without a wage: 18,201 rows, none missing.
   await expect(pane.getByTestId("variable-facts")).toHaveText(

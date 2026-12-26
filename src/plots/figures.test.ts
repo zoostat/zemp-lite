@@ -56,13 +56,13 @@ const exampleRun = () =>
   ran(example, [
     [4, ""],
     [5, ""],
-    [8, "summary · by female\n"],
+    [8, "summary: by female\n"],
     [12, ""],
-    [13, "reg · log(wage) ~ educ + exper + female + union\n"],
+    [13, "reg: log(wage) ~ educ + exper + female + union\n"],
     [16, ""],
-    [17, "plot · w2010 · log(wage) against educ\n\n  axis   title\n"],
+    [17, "plot: w2010, log(wage) against educ\n\n  axis   title\n"],
     [20, ""],
-    [21, "plot · w2010 · log(wage)\n\n  axis   title\n"],
+    [21, "plot: w2010, log(wage)\n\n  axis   title\n"],
   ]);
 
 describe("the plots of a run", () => {
@@ -75,7 +75,7 @@ describe("the plots of a run", () => {
         line: 17,
         last: 17,
         source: "schooling",
-        title: "w2010 · log(wage) against educ",
+        title: "w2010, log(wage) against educ",
         kind: "",
       },
       {
@@ -85,7 +85,7 @@ describe("the plots of a run", () => {
         line: 21,
         last: 21,
         source: "shape",
-        title: "w2010 · log(wage)",
+        title: "w2010, log(wage)",
         kind: "",
       },
     ]);
@@ -124,7 +124,7 @@ describe("the plots of a run", () => {
         [1, ""],
         [2, ""],
         [3, ""],
-        [4, "plot · d · b against a\n"],
+        [4, "plot: d, b against a\n"],
         [5, ""],
       ]);
       run.info = [bound(1, "p"), bound(2, "p"), bound(3, "q"), bound(5, "r")];
@@ -160,7 +160,7 @@ describe("the plots of a run", () => {
       'let w = dataset(wages)\nw.plot(x: log(wage))\n    .histogram(bins: 30) // the shape\n\n// after\nprint("x")\n';
     const run = ran(text, [
       [1, ""],
-      [2, "plot · w · log(wage)\n", 3],
+      [2, "plot: w, log(wage)\n", 3],
       [6, "x\n"],
     ]);
     expect(plotsOf(run)).toEqual([
@@ -171,7 +171,7 @@ describe("the plots of a run", () => {
         line: 2,
         last: 3,
         source: "w.plot(x: log(wage))\n    .histogram(bins: 30) // the shape",
-        title: "w · log(wage)",
+        title: "w, log(wage)",
         kind: "",
       },
     ]);
@@ -181,7 +181,7 @@ describe("the plots of a run", () => {
     expect(plotsOf(ran("print(1)\n", [[1, "1\n"]]))).toEqual([]);
     const run = begin("scripts/main.zeff", "p\n", 0, "15:42");
     hear(run, { type: "started", statement: 1, of: 1, line: 1 }, 1);
-    hear(run, { type: "output", stdout: "plot · half\n", stderr: "" }, 1);
+    hear(run, { type: "output", stdout: "plot: half\n", stderr: "" }, 1);
     hear(run, { type: "finished", statement: 1, of: 1, line: 1, failed: true }, 1);
     expect(plotsOf(run)).toEqual([]);
   });
@@ -292,7 +292,7 @@ describe("the text sent for the figures of a run", () => {
 describe("a plot's kind", () => {
   it("is the marks of its layers, as the engine's table of what it drew names them", () => {
     const printed = [
-      "plot · w2010 · log(wage) against educ",
+      "plot: w2010, log(wage) against educ",
       "",
       "  axis   title                scale    limits               breaks",
       "  x      Years of schooling   linear   7.4 to 20.6          8, 10, 12",
@@ -304,6 +304,6 @@ describe("a plot's kind", () => {
       "",
     ].join("\n");
     expect(kindOf(printed)).toBe("fit band, points, fit line");
-    expect(kindOf("plot · x\n")).toBe("");
+    expect(kindOf("plot: x\n")).toBe("");
   });
 });

@@ -1,0 +1,6 @@
+note: saved output/pay.parquet, 3 rows × 3 variables (line 5)
+note: saved output/pay.xlsx, 3 rows × 3 variables (line 6)
+note: saved output/pay.dta, 3 rows × 3 variables (line 7)
+note: output/pay.parquet read as Parquet: 3 rows × 3 variables, types as the file gives them. The file carries no labels, value labels or categories (line 8)
+note: output/pay.xlsx read as Excel: 3 rows × 3 variables from its one sheet `Sheet1`, cells A1:C4. A workbook carries no labels, value labels or categories (line 9)
+note: output/pay.dta read as Stata, version 118: 3 rows × 3 variables. The file carries no labels, value labels, missing codes or dates (line 10)

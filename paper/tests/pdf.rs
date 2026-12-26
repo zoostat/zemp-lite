@@ -16,7 +16,7 @@ use std::process::{Command, Stdio};
 use zemp_paper::Paper;
 
 /// The sample paper's PDF with no time written into it: what **Export PDF…** saves.
-const TIMELESS: &str = "cb1adc5b9d6034b54fa7df1a083f72eca2d1e75989e1c59477213bd8b92bcb91";
+const TIMELESS: &str = "a2e5b6c5164776d33d0d30c495c610d9c9ab4ae5a3540db167b33d291eada422";
 /// The time of the comparison with the desktop Typst: 1 December 2026, 12:00 UTC.
 const AT: i64 = 1_796_126_400;
 /// The file `typst compile` 0.15.1 writes for the sample at that time, from these fonts alone
@@ -28,10 +28,12 @@ const AT: i64 = 1_796_126_400;
 /// the published crate with its own lock file: on 27 November 2026, again on 3 December 2026
 /// for the sample's figure as release 0.3.2 draws it (see-through points and the fitted
 /// line), on 12 December 2026 for that figure in the fonts of Zeff 0.10.0 (release 0.4, step
-/// 2), on 14 December 2026 for the sample set by the Article template (step 20), and the same
+/// 2), on 14 December 2026 for the sample set by the Article template (step 20), the same
 /// day for the sample with its citations, its cross-references and its list of references
-/// from `refs.bib` (step 21).
-const DESKTOP: &str = "27c0f177d7f3e466f5ecac96eb34de4cab396e3c39e64b5f90bbf411c5254b28";
+/// from `refs.bib` (step 21), and on 26 December 2026 for its table as Zeff 0.11.0 writes it
+/// (release 0.5, step 3: a standard error that is not zero at two significant digits, and
+/// the cells of a column padded to one width).
+const DESKTOP: &str = "2680cdaba570140989b5b3eef4fa0ebd678e0e4a0b47136e07cb90d5f31feae5";
 
 /// The app's main file for the sample: the settings read, the template applied, the paper
 /// included.

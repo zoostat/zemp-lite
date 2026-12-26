@@ -14,6 +14,7 @@ import { exportsOf } from "./exports";
 import { entriesOf, labelsOf, named } from "./references";
 import { SAMPLE } from "./sample";
 import { ARTICLE, ARTICLE_TEXT, LIST, LIST_TEXT, MAIN, mainOf } from "./template";
+import { wholeEngine } from "../../tools/engine-lib.mjs";
 
 const root = new URL("../../", import.meta.url);
 const at = (path: string) => fileURLToPath(new URL(path, root));
@@ -35,10 +36,7 @@ interface Paper {
 }
 
 function engine(): { Project: new (name: string) => Project } {
-  const built = at("worker/pkg/node/zemp_worker.js");
-  expect(existsSync(built), "the worker is not built: run `npm run build:worker` first").toBe(true);
-  (globalThis as { zeffHost?: unknown }).zeffHost = { event() {}, cancelled: () => false };
-  return createRequire(import.meta.url)(built) as { Project: new (name: string) => Project };
+  return wholeEngine<{ Project: new (name: string) => Project }>();
 }
 
 function typst(): { Paper: new (main: string) => Paper } {

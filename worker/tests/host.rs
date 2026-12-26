@@ -31,7 +31,27 @@ fn run(host: &Host, text: &str) -> (Vec<String>, String) {
 
 #[test]
 fn the_engine_is_the_released_one() {
-    assert_eq!(engine_version(), "0.10.0");
+    assert_eq!(engine_version(), "0.11.0");
+}
+
+#[test]
+fn the_engine_built_whole_waits_for_no_file_of_its_build_and_takes_none() {
+    // Built as these tests build it, the engine has its help pages, its sample datasets and
+    // its readers inside (Zeff 0.11.0; open decision #384, point 2). The engine a browser is
+    // sent is without them, and is given them as three files: `tests/files.rs`.
+    let said = |line: String| -> Value { serde_json::from_str(&line).unwrap() };
+    assert_eq!(said(zeff_web::help_file())["waiting"], 0);
+    assert_eq!(said(zeff_web::data_file())["waiting"], false);
+    assert_eq!(said(zeff_web::readers_file())["waiting"], false);
+    for refused in [
+        zeff_web::supply_help(b""),
+        zeff_web::supply_data(b""),
+        zeff_web::supply_readers(b"", |_, _| zeff_columns::readers::Crossing::NoRoom),
+    ] {
+        let refused = said(refused);
+        assert_eq!(refused["type"], "error", "{refused}");
+    }
+    assert!(!zeff_web::readers_wanted("data/firms.parquet", b"PAR1"));
 }
 
 #[test]
@@ -72,7 +92,7 @@ fn a_file_put_into_the_project_is_read_by_a_run_and_given_back() {
         &host,
         "print(import(\"data/pay.csv\").mean(wage))\nprint(import(\"data/more.csv\").n_rows())\n",
     );
-    assert!(done.contains(r#""stdout": "24.5833\n1\n""#), "{done}");
+    assert!(done.contains(r#""stdout": "24.58333\n1\n""#), "{done}");
     assert_eq!(
         host.file("data/pay.csv").as_deref(),
         Some(&b"id,wage\n1,23.5\n2,19\n3,31.25\n"[..])
@@ -83,7 +103,7 @@ fn a_file_put_into_the_project_is_read_by_a_run_and_given_back() {
     );
     // The manifest the host wrote is a file of the project like any other.
     let manifest = String::from_utf8(host.file("zeff.toml").unwrap()).unwrap();
-    assert!(manifest.contains("zeff = \"0.10.0\""), "{manifest}");
+    assert!(manifest.contains("zeff = \"0.11.0\""), "{manifest}");
 }
 
 #[test]
@@ -166,7 +186,7 @@ fn a_file_or_a_folder_forgotten_is_gone_for_the_engine_and_the_last_runs_frames_
     assert!(host.add_file("data/old/deep/b.csv", b"id\n2\n"));
     let reads = "let pay = import(\"data/pay.csv\")\nprint(pay.mean(wage))\n";
     let (_, done) = run(&host, reads);
-    assert!(done.contains(r#""stdout": "24.5833\n""#), "{done}");
+    assert!(done.contains(r#""stdout": "24.58333\n""#), "{done}");
     // Forgotten, the file is not there: not to be read back, and not for a script that names it.
     assert!(host.remove("data/pay.csv"));
     assert_eq!(host.file("data/pay.csv"), None);
@@ -1155,8 +1175,8 @@ fn a_report_of_a_failure_is_what_zeff_report_bug_writes() {
     // tests/scripts/report/: the reports the released `zeff report-bug` wrote for two scripts
     // run as a project's `scripts/main.zeff`, on this machine (`aarch64 macos`).
     for (script, written) in [
-        ("error.zeff", "main-Z0715-120f5888.md"),
-        ("framed.zeff", "main-Z0707-83d5c1d2.md"),
+        ("error.zeff", "main-Z0715-17da385d.md"),
+        ("framed.zeff", "main-Z0707-d7dcbc5b.md"),
     ] {
         let host = Host::new("demo");
         let text = read(&format!("tests/scripts/report/{script}"));
@@ -1279,7 +1299,7 @@ fn name(name: &str, shown: &str, from: &str) -> (String, String, String) {
 fn the_index_of_the_help_lists_the_packages_shipped_in_the_tiers_order_and_the_datasets() {
     let index: Value = serde_json::from_str(&help_index()).unwrap();
     assert_eq!(index["type"], "helpIndex");
-    assert_eq!(index["engine"], "0.10.0");
+    assert_eq!(index["engine"], "0.11.0");
     let packages: Vec<(String, u64)> = indexed()
         .into_iter()
         .map(|(name, tier, _)| (name, tier))
@@ -1337,7 +1357,7 @@ fn each_package_s_functions_are_those_zeff_help_prints_for_it_in_its_order() {
         let printed = read(&format!("tests/scripts/packages/{package}.txt"));
         let mut lines = printed.lines();
         let head = lines.next().unwrap();
-        assert!(head.starts_with(&format!("{package} · tier ")), "{head}");
+        assert!(head.starts_with(&format!("{package}: tier ")), "{head}");
         let listed: Vec<(String, String)> = lines
             .filter(|line| line.starts_with("  "))
             .map(|line| {
@@ -1347,8 +1367,8 @@ fn each_package_s_functions_are_those_zeff_help_prints_for_it_in_its_order() {
             .collect();
         // The count the page gives is the count of its lines.
         let count: usize = head
-            .split(" · ")
-            .nth(2)
+            .split(", ")
+            .nth(1)
             .and_then(|words| words.split(' ').next())
             .and_then(|count| count.parse().ok())
             .unwrap();
@@ -1357,7 +1377,7 @@ fn each_package_s_functions_are_those_zeff_help_prints_for_it_in_its_order() {
             .into_iter()
             .find(|(name, _, _)| name == package)
             .unwrap();
-        assert!(head.contains(&format!("tier {tier} ")), "{head}");
+        assert!(head.contains(&format!("tier {tier}, ")), "{head}");
         let ours: Vec<(String, String)> = functions
             .iter()
             .map(|f| {
@@ -1424,15 +1444,16 @@ fn the_index_holds_every_function_this_engine_runs_and_none_of_a_later_release()
             ours.push((package.clone(), name));
         }
     }
-    // Every registered function is there: 282, of 278 names by package.
-    assert_eq!(apart.len(), 282);
+    // Every registered function is there: 286, of 282 names by package (Zeff 0.11.0 adds
+    // `version`, `help`, `suggest_kinds` and `with_outcome`).
+    assert_eq!(apart.len(), 286);
     assert_eq!(
         apart.len(),
         zeff_engine::registry::registry().unwrap().functions().len()
     );
     ours.sort();
     ours.dedup();
-    assert_eq!(ours.len(), 278);
+    assert_eq!(ours.len(), 282);
     // Every function the catalogue has as implemented is there, once.
     let mut theirs: Vec<(String, String)> = catalogue
         .rows()
@@ -1444,8 +1465,8 @@ fn the_index_holds_every_function_this_engine_runs_and_none_of_a_later_release()
     theirs.dedup();
     ours.sort();
     assert_eq!(ours, theirs);
-    // Functions of Zeff 0.11.0 and of the roadmap, which the catalogue lists, are not.
-    for later in ["version", "help", "het_test", "arima"] {
+    // Functions of the roadmap, which the catalogue lists, are not: two of 1.1 and two of 1.2.
+    for later in ["external", "fetch", "het_test", "arima"] {
         assert!(
             catalogue
                 .rows()
@@ -1599,7 +1620,7 @@ fn a_name_with_two_functions_is_listed_twice_each_with_what_it_is_called_on() {
         for (called, summary) in forms {
             let page = print(&format!("{name} {called}"));
             assert!(
-                page.starts_with(&format!("{name} · {called} — {summary}  ")),
+                page.starts_with(&format!("{name} {called}: {summary}  ")),
                 "{name} {called}: {}",
                 page.lines().next().unwrap_or("")
             );
@@ -1632,7 +1653,8 @@ fn a_function_s_r_and_stata_names_come_from_its_page_and_from_the_catalogue() {
     );
     // The pages of `regress` have the table from Zeff 0.10.0 (until then every name of `reg`
     // was the catalogue's): the page's names first, in its order, then the catalogue's it
-    // did not give.
+    // did not give. From Zeff 0.11.0 the page of `reg` gives `reghdfe` too, so every name of
+    // it is the page's; a name the catalogue alone gives is held on `error` below.
     let reg = indexed_function("regress", "reg");
     assert_eq!(
         names_of(&reg, "R"),
@@ -1647,9 +1669,9 @@ fn a_function_s_r_and_stata_names_come_from_its_page_and_from_the_catalogue() {
         [
             name("regress", "regress", "page"),
             name("vce", "vce()", "page"),
-            name("areg", "areg", "page"),
+            name("reghdfe", "reghdfe", "page"),
             name("absorb", "absorb()", "page"),
-            name("reghdfe", "reghdfe", "catalogue")
+            name("areg", "areg", "page")
         ]
     );
     // No page of this engine is without the table: a function that has a name in R or in
@@ -1729,7 +1751,7 @@ fn a_project_that_names_another_engine_is_refused_in_the_command_lines_words() {
     assert_eq!(report["ok"], false);
     assert_eq!(
         report["message"],
-        "error[Z0710]: this project needs Zeff 0.8.0, but this is Zeff 0.10.0"
+        "error[Z0710]: this project needs Zeff 0.8.0, but this is Zeff 0.11.0"
     );
     // The same project moved to this engine, by the one line of its manifest, runs.
     let moved = read("tests/scripts/pin/zeff.toml").replace("0.8.0", engine_version());
@@ -2396,7 +2418,7 @@ fn a_causal_graph_drawn_is_the_file_export_writes_byte_for_byte() {
         done["stdout"]
             .as_str()
             .unwrap()
-            .starts_with("plot · causal graph · 3 nodes, 3 edges\n"),
+            .starts_with("plot: causal graph, 3 nodes, 3 edges\n"),
         "{done}"
     );
     // One plot, of the statement itself (it is bound to no name), with no marks of a layer.
@@ -2532,7 +2554,7 @@ fn an_example_runs_in_a_session_of_its_own_which_holds_nothing_of_a_reader_s_pro
          print(dataset(wages).n_rows() > 1000)\nprint(today())\n",
     );
     assert_eq!(done["exit_code"], 0, "{done}");
-    assert_eq!(done["stdout"], "3\n24.5333\ntrue\n2026-11-01\n");
+    assert_eq!(done["stdout"], "3\n24.53333\ntrue\n2026-11-01\n");
     // It tells its steps as a run does.
     assert!(told.iter().any(|one| one.contains(r#""type": "started""#)));
     assert!(told.iter().any(|one| one.contains(r#""type": "output""#)));
@@ -2549,18 +2571,19 @@ fn an_example_runs_in_a_session_of_its_own_which_holds_nothing_of_a_reader_s_pro
     assert!(session.frame("pay").is_none());
 
     // What an example writes is written in its own session, and not into the reader's project.
+    // (From Zeff 0.11.0 a script writes into `output/` and nowhere else, an example too.)
     let (_, done) = example(
         &session,
-        "let pay = import(\"data/wages.csv\")\npay.save(\"data/made.csv\")\n\
+        "let pay = import(\"data/wages.csv\")\npay.save(\"output/made.csv\")\n\
          let p = pay.scatter(hours, wage)\n",
     );
     assert_eq!(done["exit_code"], 0, "{done}");
-    assert!(session.file("data/made.csv").is_some());
-    assert!(reader.file("data/made.csv").is_none());
+    assert!(session.file("output/made.csv").is_some());
+    assert!(reader.file("output/made.csv").is_none());
     // Its plot is laid out as a run's is.
     let drawn: Value = serde_json::from_str(&session.plot_svg(
         zemp_worker::EXAMPLES_SCRIPT,
-        "let pay = import(\"data/wages.csv\")\npay.save(\"data/made.csv\")\n\
+        "let pay = import(\"data/wages.csv\")\npay.save(\"output/made.csv\")\n\
          let p = pay.scatter(hours, wage)\n",
         3,
         120.0,

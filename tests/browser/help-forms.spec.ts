@@ -20,7 +20,7 @@ import {
   ownProject,
 } from "./support";
 
-const READY = "engine Zeff 0.10.0 ready";
+const READY = "engine Zeff 0.11.0 ready";
 
 async function scratch(page: Page, press: (target: Locator) => Promise<void>) {
   await page.goto("/");
@@ -241,7 +241,7 @@ test("search, Topics and a package's page list the two functions apart", async (
   // The package's page: 36 functions, the two apart, each opening its own page.
   await press(step(page, "plot"));
   await expect(shown(page).getByRole("list", { name: "Facts of plot" })).toContainText(
-    "36 functions in Zeff 0.10.0",
+    "36 functions in Zeff 0.11.0",
   );
   await expect(row(page, "histogram", "of a plot")).toBeVisible();
   await press(row(page, "histogram", "of a frame"));

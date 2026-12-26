@@ -142,6 +142,31 @@ test("the Paper module, a paper's fonts and the word lists are kept when asked f
     ],
   );
   assert.equal(spelt.files.find((file) => file.path === "/assets/other-1.zip").start, true);
+  // And of the three files of the engine's build (release 0.5, step 3; #384, point 2), the
+  // readers alone, fetched when a file or a run first wants them: the help pages and the
+  // sample datasets are given to the engine at its start, and are kept with the release.
+  const engine = releaseOf(
+    files({
+      "/assets/zeff-help-0.11.0-0123456789abcdef.txt": "the help pages",
+      "/assets/zeff-data-0.11.0-0123456789abcdef.bin": "the sample datasets",
+      "/assets/zeff-readers-0.11.0-0123456789abcdef.wasm": "the readers",
+    }),
+    "1.2.3",
+  ).release;
+  assert.deepEqual(
+    engine.files.filter((file) => !file.start).map((file) => file.path),
+    [
+      "/assets/paper-Serif-1.otf",
+      "/assets/zeff-readers-0.11.0-0123456789abcdef.wasm",
+      "/assets/zemp_paper_bg-1.wasm",
+    ],
+  );
+  for (const kept of [
+    "zeff-help-0.11.0-0123456789abcdef.txt",
+    "zeff-data-0.11.0-0123456789abcdef.bin",
+  ]) {
+    assert.equal(engine.files.find((file) => file.path === `/assets/${kept}`).start, true, kept);
+  }
 });
 
 test("two releases that differ in one byte, or one file, are two releases", () => {
@@ -170,7 +195,7 @@ test("a release made from another's files is told its own id", () => {
 
 test("a build is refused where a file is of an unknown kind, or the page has no place for the id", () => {
   assert.throws(
-    () => releaseOf(files({ "/assets/data.bin": "x" }), "1"),
+    () => releaseOf(files({ "/assets/data.dat": "x" }), "1"),
     /kind the keeper does not know/,
   );
   assert.throws(() => releaseOf(files({ "/": "<p>no place</p>" }), "1"), /no one place/);

@@ -9,7 +9,7 @@ import type { Locator, Page } from "@playwright/test";
 import { readZip } from "../../src/project/zip";
 import { cursorTo, editor, expect, scriptText, test, write, ownProject, OWN } from "./support";
 
-const READY = "engine Zeff 0.10.0 ready";
+const READY = "engine Zeff 0.11.0 ready";
 type Press = (target: Locator) => Promise<void>;
 
 /** A script of three statements, the second over two lines. */

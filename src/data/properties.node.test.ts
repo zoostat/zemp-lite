@@ -134,6 +134,31 @@ describe("the cells read out of the engine's prints", () => {
     expect(printedValues(printed("firms", "founded", "greatest"))).toEqual(["2009-11-26"]);
   });
 
+  it("are read out of a list as the engine prints one, in brackets", () => {
+    // Zeff 0.11.0 prints a list in brackets (release 0.5, step 3); each print below is one
+    // its released command line wrote. On one line where it fits:
+    expect(printed("wages", "wage", "quartiles")).toBe("[17.56, 24.35, 33.73]\n");
+    expect(printedValues("[2.0625, 3.125, 250003]\n")).toEqual(["2.0625", "3.125", "250003"]);
+    expect(printedValues("[1234568, 1.2345e-05, -3]\n")).toEqual(["1234568", "1.2345e-05", "-3"]);
+    expect(printedValues("[3.125]\n")).toEqual(["3.125"]);
+    expect(printedValues("[2026-01-02, 2026-03-04]\n")).toEqual(["2026-01-02", "2026-03-04"]);
+    // And where it does not, a bracket to a line and a comma after the last item:
+    const long =
+      "[\n" +
+      "    1.5225, 1.545, 1.5675, 1.59, 1.6125, 1.635, 1.6575, 1.68, 1.7025, 1.725, 1.7475, 1.77, 1.7925, 1.815, 1.8375,\n" +
+      "    1.86, 1.8825, 1.905,\n" +
+      "]\n";
+    expect(printedValues(long)).toHaveLength(18);
+    expect(printedValues(long).slice(0, 2)).toEqual(["1.5225", "1.545"]);
+    expect(printedValues(long).slice(-3)).toEqual(["1.86", "1.8825", "1.905"]);
+    // A comma inside a text divides nothing.
+    expect(printedValues('["a, b", "c"]\n')).toEqual(['"a, b"', '"c"']);
+    // One value alone is still one value, and nothing printed is no value.
+    expect(printedValues("3.125\n")).toEqual(["3.125"]);
+    expect(printedValues("")).toEqual([]);
+    expect(printedValues("[]\n")).toEqual([]);
+  });
+
   it("are each value's count and share, and the total under the rule", () => {
     const industry = tabulated(printed("wages", "industry", "values"));
     expect(industry?.rows).toHaveLength(12);

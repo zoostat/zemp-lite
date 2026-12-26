@@ -7,7 +7,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { cursorTo, expect, test, useExample, write, ownProject } from "./support";
 
-const READY = "engine Zeff 0.10.0 ready";
+const READY = "engine Zeff 0.11.0 ready";
 const shown = (page: Page) => page.getByTestId("help-page");
 const title = (page: Page) => page.getByTestId("help-title");
 const panel = (page: Page, name: string) => shown(page).getByRole("region", { name, exact: true });
@@ -64,7 +64,7 @@ test("Home opens its topics with the methods and the language, each with its cou
   await press(opener(page, "Methods 98"));
   await expect(title(page)).toHaveText("Methods");
   await expect(shown(page).getByRole("list", { name: "Facts of Methods" })).toHaveText(
-    /98 methods in 17 topics\s*Zeff 0\.10\.0/,
+    /98 methods in 17 topics\s*Zeff 0\.11\.0/,
   );
   const topics = shown(page).getByRole("heading", { level: 4 });
   await expect(topics).toHaveCount(17);
@@ -119,7 +119,7 @@ test("a method opens as the engine gives it, its example run in the page with th
   // The example ran as the page opened: on its graph, the set the engine found.
   const example = examples(page).first();
   await expect(status(example)).toHaveText(RAN, { timeout: 20_000 });
-  await expect(output(example)).toHaveText("{ age }");
+  await expect(output(example)).toHaveText("[{ age }]");
 
   // What it uses: each function opens its page; R's and Stata's forms in a table.
   const uses = shown(page).getByRole("region", { name: "What it uses" });

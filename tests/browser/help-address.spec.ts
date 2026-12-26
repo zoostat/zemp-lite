@@ -6,7 +6,7 @@
 import type { Page } from "@playwright/test";
 import { OWN, expect, ownProject, test } from "./support";
 
-const READY = "engine Zeff 0.10.0 ready";
+const READY = "engine Zeff 0.11.0 ready";
 const bar = (page: Page) => page.getByRole("toolbar", { name: "Help: its panes and its controls" });
 const title = (page: Page) => page.getByTestId("help-title");
 const shown = (page: Page) => page.getByTestId("help-page");

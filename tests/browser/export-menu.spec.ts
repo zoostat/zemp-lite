@@ -19,7 +19,7 @@ import {
   OWN,
 } from "./support";
 
-const READY = "engine Zeff 0.10.0 ready";
+const READY = "engine Zeff 0.11.0 ready";
 type Press = (target: Locator) => Promise<void>;
 
 const ITEMS = ["Script with output, as PDF", "Script with output, as HTML", "The script alone"];
@@ -171,7 +171,7 @@ test("the HTML page, opened, shows the script's lines, each result under its lin
   await reader.setContent(html.bytes.toString("utf8"), { waitUntil: "load" });
   await expect(reader.getByRole("heading", { level: 1 })).toHaveText("scripts/main.zeff");
   await expect(reader.locator(".about")).toHaveText(
-    `Project ${OWN} · Zeff 0.10.0 · 9 statements, each result of the script as it stands`,
+    `Project ${OWN} · Zeff 0.11.0 · 9 statements, each result of the script as it stands`,
   );
   // The script's lines, each once, with its number.
   const lines = EXAMPLE.split("\n").slice(0, -1);
@@ -188,11 +188,11 @@ test("the HTML page, opened, shows the script's lines, each result under its lin
     new URL("../scripts/example/expected/stdout.txt", import.meta.url),
     "utf8",
   );
-  const table = expected.slice(0, expected.indexOf("reg · ")).replace(/\n+$/, "");
+  const table = expected.slice(0, expected.indexOf("reg: ")).replace(/\n+$/, "");
   const prints = await reader.locator(".printed").allTextContents();
   expect(prints[0]).toBe(table);
   expect(
-    prints.some((one) => one.startsWith("reg · log(wage) ~ educ + exper + female + union")),
+    prints.some((one) => one.startsWith("reg: log(wage) ~ educ + exper + female + union")),
   ).toBe(true);
   // Each result stands under the line that made it: the table after line 8 and before line 9.
   const places = await reader.evaluate(() => {

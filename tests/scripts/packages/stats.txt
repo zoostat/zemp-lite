@@ -1,4 +1,4 @@
-stats · tier 1 · 15 of 15 functions in this release
+stats: tier 1, 15 of 15 functions in this release
 
   t_test            t-tests for one mean, two groups or paired measurements
   proportion_test   Test of one or two proportions
@@ -13,7 +13,7 @@ stats · tier 1 · 15 of 15 functions in this release
   anova             Analysis of variance: one-way across groups, or factorial from a formula
   p_adjust          Adjust p-values for multiple testing
   posthoc           Pairwise comparisons after an ANOVA
-  correlation       Correlation matrix, N per pair, optional p-values; Kendall is tau-b
+  correlation       Correlation matrix, N per pair, optional p-values. Kendall is tau-b
   covariance        Covariance matrix
 
-the rest arrive with later releases; `zeff help <name>` says when
+the rest arrive with later releases. `zeff help <name>` says when

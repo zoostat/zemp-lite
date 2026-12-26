@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 import type { Locator, Page } from "@playwright/test";
 import { cursorTo, expect, printed, scriptText, test, write, ownProject } from "./support";
 
-const READY = "engine Zeff 0.10.0 ready";
+const READY = "engine Zeff 0.11.0 ready";
 type Press = (target: Locator) => Promise<void>;
 const file = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
 
@@ -107,7 +107,7 @@ test("a run's warnings are amber on their lines and the error that stopped it re
     "warning[W0511] no sufficient adjustment set exists: ability is latent and confounds training and productivity",
   ]);
   await expect(warningBlock(page).getByTestId("error-help")).toHaveText([
-    "help: adjusting for a mediator removes part of the effect of training; drop tenure to estimate the total effect",
+    "help: adjusting for a mediator removes part of the effect of training. Drop tenure to estimate the total effect",
     "help: consider an instrument for training, or a front-door design",
   ]);
   await expect(warningBlock(page).getByRole("link")).toHaveText(["Page of W0510", "Page of W0511"]);

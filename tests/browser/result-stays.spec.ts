@@ -19,7 +19,7 @@ import {
   ownProject,
 } from "./support";
 
-const READY = "engine Zeff 0.10.0 ready";
+const READY = "engine Zeff 0.11.0 ready";
 type Press = (target: Locator) => Promise<void>;
 
 /** The owner's script of 29 November 2026. */
@@ -121,11 +121,11 @@ test("a result is headed by its name, its function or its statement, and never s
     "xs[2..5]",
     'f["x"][3]',
   ]);
-  // `f.mean(x)`: 4.66667 is under the heading, once, and not in it.
+  // `f.mean(x)`: 4.666667 is under the heading, once, and not in it.
   const mean = block(page, 3);
-  await expect(mean.getByTestId("printed")).toHaveText("4.66667");
+  await expect(mean.getByTestId("printed")).toHaveText("4.666667");
   await expect(mean.getByTestId("block-name")).toHaveText("mean");
-  expect(((await mean.innerText()).match(/4\.66667/g) ?? []).length).toBe(1);
+  expect(((await mean.innerText()).match(/4\.666667/g) ?? []).length).toBe(1);
   // No heading of the six is what its statement printed.
   for (const one of await blocks(page).all()) {
     const heading = (await one.getByTestId("block-name").innerText()).trim();
@@ -134,7 +134,7 @@ test("a result is headed by its name, its function or its statement, and never s
     expect(printed.split("\n")[0]).not.toBe(heading);
   }
   // The note beside the script keeps its form: the head of what was printed, and the type.
-  await expect(note(page, 3)).toContainText("4.66667");
+  await expect(note(page, 3)).toContainText("4.666667");
   await expect(note(page, 3)).toContainText("Float");
   // A statement that binds a name is headed by the name, as before.
   // (A fit, which notes its clusters: a statement that says only a warning has no block, its

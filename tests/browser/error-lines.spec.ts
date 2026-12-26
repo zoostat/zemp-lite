@@ -8,7 +8,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { cursorTo, editor, expect, scriptText, test, write, ownProject } from "./support";
 
-const READY = "engine Zeff 0.10.0 ready";
+const READY = "engine Zeff 0.11.0 ready";
 type Press = (target: Locator) => Promise<void>;
 
 /** The owner's example of #377: a method misspelt, on the second line. */

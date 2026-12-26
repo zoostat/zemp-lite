@@ -9,7 +9,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test, frameShown, ownProject } from "./support";
 
-const READY = "engine Zeff 0.10.0 ready";
+const READY = "engine Zeff 0.11.0 ready";
 type Press = (target: Locator) => Promise<void>;
 
 async function scratch(page: Page, press: Press): Promise<void> {

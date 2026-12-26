@@ -152,7 +152,7 @@ test.describe("a first visit", () => {
     }
     await open.click();
     await ownProject(page, (target) => target.click());
-    await expect(page.getByRole("status")).toHaveText("engine Zeff 0.10.0 ready", {
+    await expect(page.getByRole("status")).toHaveText("engine Zeff 0.11.0 ready", {
       timeout: 30_000,
     });
     await page.getByRole("button", { name: "Run", exact: true }).click();

@@ -1,0 +1,10 @@
+// Three workers and their pay, written as a Parquet file, a workbook and a Stata file, and
+// each read back. The browser's engine reads and writes the first two with the readers it
+// takes as a file apart, and the third by itself.
+let pay = frame(id = [1, 2, 3], region = ["north", "south", "north"], wage = [23.5, 19.0, 31.25])
+pay.save("output/pay.parquet")
+pay.save("output/pay.xlsx")
+pay.save("output/pay.dta")
+print(import("output/pay.parquet").mean(wage))
+print(import("output/pay.xlsx").mean(wage))
+print(import("output/pay.dta").mean(wage))

@@ -14,7 +14,7 @@ const fn = (name: string, type: string | null) => ({
   names: [],
 });
 const INDEX: HelpIndex = {
-  engine: "0.10.0",
+  engine: "0.11.0",
   packages: [
     { name: "core", tier: 0, functions: [fn("print", "Any"), fn("text", "Any")] },
     {

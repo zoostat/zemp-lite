@@ -36,7 +36,7 @@ test.use({ outlineButtons: true });
 test.use({ keptProfile: true });
 test.describe.configure({ mode: "serial" });
 
-const READY = "engine Zeff 0.10.0 ready";
+const READY = "engine Zeff 0.11.0 ready";
 
 test("the projects screen says that projects are kept in this browser", async ({ page }) => {
   await page.goto("/");
@@ -391,7 +391,7 @@ test("the order of the strip, the plots pinned and the page chosen are kept with
   );
   const plots = page.getByTestId("plots");
   const strip = plots.getByRole("list", { name: "Plots of each script's latest run" });
-  await strip.getByRole("button", { name: "Show the plot w2010 · log(wage) against educ" }).focus();
+  await strip.getByRole("button", { name: "Show the plot w2010, log(wage) against educ" }).focus();
   await page.keyboard.press("Alt+ArrowRight");
   await press(plots.getByRole("checkbox", { name: "Compare" }).nth(0));
   await press(plots.getByRole("checkbox", { name: "Compare" }).nth(1));
@@ -414,7 +414,7 @@ test("the order of the strip, the plots pinned and the page chosen are kept with
   );
   await expect
     .poll(() => strip.locator(".name").allTextContents())
-    .toEqual(["w2010 · log(wage)", "w2010 · log(wage) against educ"]);
+    .toEqual(["w2010, log(wage)", "w2010, log(wage) against educ"]);
   await expect(plots.getByTestId("comparing")).toHaveText("comparing 2");
   await expect(plots.getByRole("button", { name: "One column" })).toHaveAttribute(
     "aria-pressed",

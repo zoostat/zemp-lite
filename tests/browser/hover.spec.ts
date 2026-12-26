@@ -6,7 +6,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { editor, expect, test, write, ownProject } from "./support";
 
-const READY = "engine Zeff 0.10.0 ready";
+const READY = "engine Zeff 0.11.0 ready";
 const card = (page: Page) => page.getByTestId("hover");
 const shown = (page: Page) => page.getByTestId("help-page");
 

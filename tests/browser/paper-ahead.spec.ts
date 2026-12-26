@@ -8,7 +8,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { beginPaper, expect, test, ownProject } from "./support";
 
-const READY = "engine Zeff 0.10.0 ready";
+const READY = "engine Zeff 0.11.0 ready";
 /** What the page's pane says at its foot once Typst is here and has set the paper. */
 const SET = /^Typst 0\.15\.1 · set in \d+ ms$/;
 type Press = (target: Locator) => Promise<void>;

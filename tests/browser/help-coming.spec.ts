@@ -6,7 +6,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test, ownProject } from "./support";
 
-const READY = "engine Zeff 0.10.0 ready";
+const READY = "engine Zeff 0.11.0 ready";
 
 type Press = (target: Locator) => Promise<void>;
 
@@ -56,7 +56,7 @@ test("the page stands under Start here: a table for each package, its rows as th
   );
   await expect(
     shown(page).getByRole("list", { name: "Facts of Coming from R or Stata" }),
-  ).toHaveText(["Zeff 0.10.0", "694 rows", "282 functions", "14 packages"].join(""), {
+  ).toHaveText(["Zeff 0.11.0", "714 rows", "286 functions", "14 packages"].join(""), {
     useInnerText: false,
   });
   // A table for each package, in the order the engine lists them, each headed Zeff, R, Stata.
@@ -97,9 +97,9 @@ test("the page stands under Start here: a table for each package, its rows as th
       "regress y x, vce(cluster g)",
     ],
   ]);
-  // Every row is a function's: 694 in all, a call in Zeff that opens its page in each.
-  await expect(shown(page).locator("tbody tr")).toHaveCount(694);
-  await expect(shown(page).locator("tbody tr td:first-child button")).toHaveCount(694);
+  // Every row is a function's: 714 in all, a call in Zeff that opens its page in each.
+  await expect(shown(page).locator("tbody tr")).toHaveCount(714);
+  await expect(shown(page).locator("tbody tr td:first-child button")).toHaveCount(714);
   // Its file was fetched once, when it was opened; Start here marks it as the page open.
   expect(fetched).toEqual(["page"]);
   await expect(start(page).filter({ hasText: "Coming from R or Stata" })).toHaveAttribute(
