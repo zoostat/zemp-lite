@@ -115,3 +115,16 @@ Opened on the owner's word, planned (`docs/releases/0.4.1.md`, 22 steps, 27 with
 **For the owner to decide.** The two questions of step 3 stand: the raised dots of the app's own lines, and the place of **Space used** (step 6).
 
 **Next.** Step 5 `[engine]`, the clock of a reader's project — model 1 · high.
+
+
+## 27 December 2026: release 0.5, step 5, the clock of a reader's project
+
+**Done.** `now()`, `today()` and `timer(…)` run in a reader's project: they read the browser's local wall clock, with no zone, afresh at each asking, as section 3.8 of the Language Reference defines it. Each use of `now()` and `today()` is noted (W0703) with the value read. An example of Help keeps its fixed day, 1 November 2026. Section 3.8 was read in full against the app (point 5 of the decisions, 9 points in all). The known issue of 0.4.1 is not carried into the notes of 0.5.
+
+**Green.** The routine: 1,717 unit tests, 36 tests of the worker under Node (3 new), 58 native tests of the worker (3 new) and 1,888 browser tests, 1,879 passed and 9 skipped by design; the 12 samples and the 7 studies identical, made with no clock as before. GitHub's check of `d7c78ae` passed; that of step 4 was still running.
+
+**For the owner to know.** A time is printed to the millisecond with three noughts after it (`14:03:22.512000`), since a browser's clock counts no finer. The engine's advice under the note names `zeff run --replay`, which a reader of Zemp Lite does not have; it is put to the Zeff session. A filter of rows in Data still runs the script again, so rows that depend on the clock can show a later reading until step 28.
+
+**For the owner to decide.** The two questions of step 3 stand.
+
+**Next.** Step 6 `[engine]`, keeping up to date (#456) — model 1 · high.

@@ -21,6 +21,18 @@ extern "C" {
     /// two share.
     #[wasm_bindgen(js_namespace = zeffHost, js_name = cancelled)]
     fn host_cancelled() -> bool;
+
+    /// The worker script's `zeffHost.now`: the time by the device's clock, in microseconds
+    /// since 1970-01-01 00:00:00 of its local wall clock, with no zone (release 0.5, step 5).
+    #[wasm_bindgen(js_namespace = zeffHost, js_name = now, catch)]
+    fn host_now() -> Result<f64, wasm_bindgen::JsValue>;
+}
+
+/// The device's clock, as the engine's store asks it. A worker script that gives no time, or
+/// one that is no number, leaves a project with no clock, as it was until release 0.5.
+fn device_clock() -> Option<i64> {
+    let micros = host_now().ok()?;
+    micros.is_finite().then_some(micros as i64)
 }
 
 fn cancelled() -> bool {
@@ -37,9 +49,11 @@ pub struct Project {
 impl Project {
     #[wasm_bindgen(constructor)]
     pub fn new(name: &str) -> Project {
-        Project {
-            host: crate::Host::new(name),
-        }
+        let host = crate::Host::new(name);
+        // `today()`, `now()` and `timer(…)` of a reader's project read the device's clock,
+        // afresh at each asking. The session of Help's examples keeps its fixed clock.
+        host.read_clock_from(device_clock);
+        Project { host }
     }
 
     /// Put a file into the project, by its path from the project's folder; `false` for a

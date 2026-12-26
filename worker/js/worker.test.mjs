@@ -26,9 +26,10 @@ const fileOf = (which) =>
 // A worker, what it has said since it was last asked, and a way to wait for a message.
 // The worker ends with its test, whether the test passes or fails: one left running would
 // keep the whole run from ending.
-function started(t, deviceBytes) {
+function started(t, deviceBytes, clock) {
   const worker = new Worker(path.join(here, "worker.node.mjs"), {
-    workerData: { pkg, deviceBytes },
+    // `clock`, where a test sets the time: `{ from, step }`, in microseconds.
+    workerData: { pkg, deviceBytes, clock },
   });
   t.after(() => worker.terminate());
   const said = [];
@@ -63,16 +64,16 @@ async function given({ worker, next }, which = ["help", "data"]) {
 
 // A worker started and given its help pages and its sample datasets, as a window's is before
 // its reader can do anything in it (or the files named, where a test says which).
-async function begun(t, deviceBytes, which) {
-  const one = started(t, deviceBytes);
+async function begun(t, deviceBytes, which, clock) {
+  const one = started(t, deviceBytes, clock);
   const ready = await one.next("ready");
   await given(one, which);
   return { ...one, ready };
 }
 
 // A worker with a project open.
-async function opened(t, deviceBytes, which) {
-  const { worker, said, next, ready } = await begun(t, deviceBytes, which);
+async function opened(t, deviceBytes, which, clock) {
+  const { worker, said, next, ready } = await begun(t, deviceBytes, which, clock);
   const cancel = new SharedArrayBuffer(4);
   worker.postMessage({ type: "open", name: "demo", cancel });
   await next("opened");
@@ -1341,4 +1342,99 @@ test("a plot of an example is not asked for before an example is run", async (t)
     id: 4,
     message: "a plot of an example was asked for before an example was run",
   });
+});
+
+// The clock of a reader's project (release 0.5, step 5; Language Reference, section 3.8).
+
+const CLOCK = "print(now())\nprint(today())\nlet two = timer(1 + 1)\nprint(two)\nprint(now())\n";
+
+/** The wall clock's time of an instant here, with no zone, as the engine prints a time. */
+const wall = (at) => {
+  const two = (n) => String(n).padStart(2, "0");
+  const day = `${at.getFullYear()}-${two(at.getMonth() + 1)}-${two(at.getDate())}`;
+  return {
+    day,
+    time: `${day}T${two(at.getHours())}:${two(at.getMinutes())}:${two(at.getSeconds())}`,
+  };
+};
+
+test("a project's run reads the clock it is given, afresh at each asking, and each use is noted", async (t) => {
+  // 27 December 2026, 14:03:22 by the wall, and a second more at each asking.
+  const { worker, next } = await opened(t, 0, undefined, {
+    from: 1_798_380_202_000_000,
+    step: 1_000_000,
+  });
+  worker.postMessage({ type: "run", script: "scripts/main.zeff", text: CLOCK });
+  const done = await next("done");
+  assert.equal(done.exit_code, 0, done.stderr);
+  const printed = done.stdout.trimEnd().split("\n");
+  assert.equal(printed.length, 4);
+  assert.match(printed[0], /^2026-12-27T14:\d\d:\d\d$/);
+  assert.equal(printed[1], "2026-12-27");
+  assert.equal(printed[2], "2");
+  assert.match(printed[3], /^2026-12-27T14:\d\d:\d\d$/);
+  // Read afresh: the second reading is later than the first.
+  assert.ok(printed[3] > printed[0], `${printed[0]} then ${printed[3]}`);
+  const said = done.statements.map((one) => one.stderr);
+  assert.ok(said[0].startsWith(`note[W0703]: now() read the clock: ${printed[0]} (line 1)\n`));
+  assert.ok(said[1].startsWith("note[W0703]: today() read the clock: 2026-12-27 (line 2)\n"));
+  assert.equal(said[2], "note: elapsed time 1.000 s (line 3)\n");
+  assert.equal(said[3], "");
+  assert.ok(said[4].startsWith(`note[W0703]: now() read the clock: ${printed[3]} (line 5)\n`));
+  // A second run reads it again.
+  worker.postMessage({ type: "run", script: "scripts/main.zeff", text: CLOCK });
+  const again = await next("done");
+  assert.ok(again.stdout.split("\n")[0] > printed[3]);
+  // An example of Help, in the same worker, keeps the fixed clock of the engine's examples:
+  // its page prints what it says, whatever the day is.
+  worker.postMessage({
+    type: "example",
+    id: 7,
+    text: "print(today())\nprint(now())\n",
+    limit: 10_000,
+  });
+  const example = await next("exampleDone");
+  assert.equal(example.exit_code, 0, example.stderr);
+  assert.equal(example.stdout, "2026-11-01\n2026-11-01T09:30:00\n");
+  // And the project's own clock is not the examples' after it.
+  worker.postMessage({ type: "run", script: "scripts/main.zeff", text: "print(today())\n" });
+  assert.equal((await next("done")).stdout, "2026-12-27\n");
+});
+
+test("with no clock set, a project's run reads the device's local wall clock, with no zone", async (t) => {
+  const { worker, next } = await opened(t, 0);
+  const before = wall(new Date());
+  worker.postMessage({
+    type: "run",
+    script: "scripts/main.zeff",
+    text: "print(today())\nprint(now())\n",
+  });
+  const done = await next("done");
+  const after = wall(new Date());
+  assert.equal(done.exit_code, 0, done.stderr);
+  const [day, time] = done.stdout.trimEnd().split("\n");
+  // The day and the time are the wall's, between the moments before and after the run. (A
+  // time is printed without its fraction of a second where that is nought, and with six
+  // digits of it otherwise.)
+  assert.ok(day === before.day || day === after.day, `${day} is not ${before.day}`);
+  assert.match(time, /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d{6})?$/);
+  const whole = time.slice(0, 19);
+  assert.ok(
+    whole >= before.time && whole <= after.time,
+    `${before.time} ≤ ${whole} ≤ ${after.time}`,
+  );
+});
+
+test("the device's clock is the wall's: the instant's count less the zone's offset then, in microseconds", async () => {
+  const { deviceClock } = await import("./host.mjs");
+  const before = Date.now();
+  const read = deviceClock();
+  const after = Date.now();
+  assert.ok(Number.isInteger(read));
+  // Read back as if it were an instant, its parts in universal time are the wall's parts here.
+  const at = new Date(read / 1000);
+  const here = [new Date(before), new Date(after)].map((one) => wall(one).time);
+  const two = (n) => String(n).padStart(2, "0");
+  const shown = `${at.getUTCFullYear()}-${two(at.getUTCMonth() + 1)}-${two(at.getUTCDate())}T${two(at.getUTCHours())}:${two(at.getUTCMinutes())}:${two(at.getUTCSeconds())}`;
+  assert.ok(shown >= here[0] && shown <= here[1], `${here[0]} ≤ ${shown} ≤ ${here[1]}`);
 });

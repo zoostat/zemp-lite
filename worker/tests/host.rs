@@ -2616,3 +2616,118 @@ fn a_seeded_example_prints_the_same_twice_each_in_a_session_made_afresh() {
     assert_eq!(first["stdout"], second["stdout"]);
     assert_eq!(first["statements"], second["statements"]);
 }
+
+/// A clock for a test: 27 December 2026, 14:03:22, and a second more at each asking.
+fn ticking() -> Option<i64> {
+    use std::sync::atomic::{AtomicI64, Ordering};
+    static ASKED: AtomicI64 = AtomicI64::new(0);
+    Some(1_798_380_202_000_000 + ASKED.fetch_add(1, Ordering::SeqCst) * 1_000_000)
+}
+
+/// The script of the clock's tests: the three calls that read it, `now()` twice.
+const CLOCK: &str =
+    "print(now())\nprint(today())\nlet two = timer(1 + 1)\nprint(two)\nprint(now())\n";
+
+#[test]
+fn a_project_given_a_clock_reads_it_afresh_at_each_asking_and_each_use_is_noted() {
+    // Release 0.5, step 5; Language Reference, section 3.8, the row `today()` and `now()`.
+    let host = Host::new("demo");
+    host.read_clock_from(ticking);
+    let done: Value = serde_json::from_str(&run(&host, CLOCK).1).unwrap();
+    assert_eq!(done["exit_code"], 0, "{done}");
+    let printed: Vec<&str> = done["stdout"].as_str().unwrap().lines().collect();
+    assert_eq!(printed.len(), 4, "{done}");
+    // `now()` is the wall clock's time with no zone, and `today()` its day.
+    assert!(printed[0].starts_with("2026-12-27T14:"), "{}", printed[0]);
+    assert_eq!(printed[1], "2026-12-27");
+    assert_eq!(printed[2], "2");
+    // Read afresh: the second `now()` is later than the first. (Texts of one form and one
+    // day compare as their times do.)
+    assert!(printed[3].starts_with("2026-12-27T14:"), "{}", printed[3]);
+    assert!(
+        printed[3] > printed[0],
+        "{} then {}",
+        printed[0],
+        printed[3]
+    );
+    // Each use of `now()` and of `today()` is noted (W0703), with the value it read and the
+    // line; `timer` notes the time between its two readings, which here is one asking.
+    let each = done["statements"].as_array().unwrap();
+    let said = |at: usize| each[at]["stderr"].as_str().unwrap().to_string();
+    assert!(
+        said(0).starts_with(&format!(
+            "note[W0703]: now() read the clock: {} (line 1)\n",
+            printed[0]
+        )),
+        "{}",
+        said(0)
+    );
+    assert!(
+        said(1).starts_with("note[W0703]: today() read the clock: 2026-12-27 (line 2)\n"),
+        "{}",
+        said(1)
+    );
+    assert_eq!(said(2), "note: elapsed time 1.000 s (line 3)\n");
+    assert_eq!(said(3), "");
+    assert!(
+        said(4).starts_with(&format!(
+            "note[W0703]: now() read the clock: {} (line 5)\n",
+            printed[3]
+        )),
+        "{}",
+        said(4)
+    );
+    // A second run reads the clock again: nothing of the first is served in its place.
+    let again: Value = serde_json::from_str(&run(&host, CLOCK).1).unwrap();
+    let later = again["stdout"].as_str().unwrap().lines().next().unwrap();
+    assert!(later > printed[3], "{} then {later}", printed[3]);
+}
+
+#[test]
+fn a_project_with_a_fixed_clock_prints_that_instant_to_the_microsecond() {
+    let host = Host::new("demo");
+    // 27 December 2026, 14:03:22 and a half second.
+    host.set_clock(1_798_380_202_500_000);
+    let done: Value = serde_json::from_str(&run(&host, CLOCK).1).unwrap();
+    assert_eq!(done["exit_code"], 0, "{done}");
+    assert_eq!(
+        done["stdout"],
+        "2026-12-27T14:03:22.500000\n2026-12-27\n2\n2026-12-27T14:03:22.500000\n"
+    );
+    assert!(
+        done["stderr"]
+            .as_str()
+            .unwrap()
+            .contains("note: elapsed time 0.000 s (line 3)\n"),
+        "{done}"
+    );
+}
+
+#[test]
+fn a_project_never_given_a_clock_has_none_and_the_examples_of_help_keep_their_own() {
+    // A host that is given no clock is as Zemp Lite was from 0.1 to 0.4.1: each of the three
+    // calls ends the run as a fault of the engine, naming itself. The browser's build gives
+    // a reader's project the device's clock (`browser.rs`), so no reader meets this now.
+    let host = Host::new("demo");
+    for (text, name) in [
+        ("print(now())\n", "now"),
+        ("print(today())\n", "today"),
+        ("let two = timer(1 + 1)\n", "timer"),
+    ] {
+        let done: Value = serde_json::from_str(&run(&host, text).1).unwrap();
+        assert_eq!(done["exit_code"], 2, "{done}");
+        assert!(
+            done["stderr"].as_str().unwrap().starts_with(&format!(
+                "error[Z9001]: internal error: this is a bug in Zeff, not in your script (`{name}` was called in a run that has no clock)\n"
+            )),
+            "{done}"
+        );
+    }
+    // The session of Help's examples has the fixed clock of the engine's own examples, 1
+    // November 2026 at 09:30, whatever clock a reader's project reads: a page's example
+    // prints what its page says.
+    let session = Host::examples();
+    let (_, done) = example(&session, "print(today())\nprint(now())\n");
+    assert_eq!(done["exit_code"], 0, "{done}");
+    assert_eq!(done["stdout"], "2026-11-01\n2026-11-01T09:30:00\n");
+}

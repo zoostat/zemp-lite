@@ -64,6 +64,14 @@ impl Recording {
         self.inner.set_clock(micros);
     }
 
+    /// Read the time from `source` whenever it is asked for, in the same count: a clock that
+    /// runs, as the device's does. The store of a reader's project has the device's (release
+    /// 0.5, step 5); where the source has no answer, the fixed clock is read, if one is set.
+    /// The times of the files are never the source's (the engine's own store keeps them so).
+    pub fn read_clock_from(&self, source: fn() -> Option<i64>) {
+        self.inner.read_clock_from(source);
+    }
+
     /// A run begins: nothing is written yet.
     pub fn begin(&self) {
         if let Ok(mut written) = self.written.lock() {

@@ -159,7 +159,22 @@ const EXAMPLES_SCRIPT = "examples.zeff";
 /** The form of the theme `screen` a message asks for, or none: the engine refuses another word. */
 const screenOf = (screen) => (screen === undefined || screen === null ? undefined : String(screen));
 
-export function serve(engine, port, deviceBytes) {
+/**
+ * The time of the device as its local wall clock has it, with no zone, in microseconds since
+ * 1970-01-01 00:00:00: what `today()`, `now()` and `timer(…)` of a reader's project read
+ * (release 0.5, step 5; Language Reference, section 3.8), as the command line gives it. The
+ * clock on the wall, so the zone's offset at this instant is taken off the instant's count.
+ */
+export function deviceClock() {
+  const now = new Date();
+  return (now.getTime() - now.getTimezoneOffset() * 60000) * 1000;
+}
+
+/**
+ * Serve an engine over a port. `clock` is what the engine reads the time from, afresh at
+ * each asking: the device's, unless whoever starts the worker gives another (a test's).
+ */
+export function serve(engine, port, deviceBytes, clock = deviceClock) {
   let project = null;
   let flag = null;
   // The session of the last example of Help, and the example that is running: its own flag,
@@ -187,6 +202,7 @@ export function serve(engine, port, deviceBytes) {
   };
   // What the engine calls while it runs.
   globalThis.zeffHost = {
+    now: () => clock(),
     readers: (question, file) => readers.ask(question, file),
     event(json) {
       port.postMessage(going === null ? JSON.parse(json) : { ...JSON.parse(json), example: true });

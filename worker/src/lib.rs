@@ -437,6 +437,22 @@ impl Host {
         host
     }
 
+    /// Read the time from `source` whenever a run asks for it: microseconds since 1970-01-01
+    /// 00:00:00 of the local wall clock, with no zone, as section 3.8 of the Language
+    /// Reference defines what `today()` and `now()` read and as the command line gives it
+    /// (release 0.5, step 5). The engine never reads a clock itself, so a host never given
+    /// one has none, and `today()`, `now()` and `timer(…)` then end a run as a fault of the
+    /// engine (Z9001), which a reader's project did from Zemp Lite 0.1 to 0.4.1. The session
+    /// of Help's examples is given none: it keeps its fixed clock ([`Host::examples`]).
+    pub fn read_clock_from(&self, source: fn() -> Option<i64>) {
+        self.fs.read_clock_from(source);
+    }
+
+    /// Fix the time, in the same count: for a host with no clock of its own, as in a test.
+    pub fn set_clock(&self, micros: i64) {
+        self.fs.set_clock(micros);
+    }
+
     /// Put a file into the project, by its path from the project's folder; a file of that
     /// path is replaced. `false` for a path that would leave the project, which is not put.
     pub fn add_file(&self, path: &str, bytes: &[u8]) -> bool {

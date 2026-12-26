@@ -6381,3 +6381,34 @@ On the owner's "continue to 4,5,6,7 steps". The step is #384, point 2, as the pl
 **14. "Kept in this browser" is said of what the app starts with, as before; the two files follow, as Paper's do.** Settings says the app is kept when the browser's keeper holds the files of the start. The two files pass through the keeper a moment later (locally about a tenth of a second in Chromium, more in WebKit), as Paper's eleven files do after them. A network cut in that moment leaves a script that names a sample dataset saying plainly that the datasets could not be fetched. Six tests cut the network at the very instant the keeper answered and then ran such a script: four of `tests/browser/offline.spec.ts` and the address check "with the network cut". Each now waits until the two files are kept, as the tests of Paper already wait for Paper's; the address check's figure "kept for a visit with no network" is measured to that point. The test of the readers with no network reads the bar's new sentence (point 9) where it read "ended with exit code 1". The test that no request leaves the page while Help is searched, in a browser saving data, now says what is true there: typing asks nothing of any server, and opening a function's page asks for the engine's own two files and nothing else, each once.
 
 **15. Measures.** Before **Start** a first visit fetches 3,408.9 kB (the engine alone), against 4,037.2 kB at step 3; after the start 628.3 kB more without being asked, 4,037.2 kB in all, of the 5,000 allowed. A cold start under Node is 56.5 ms, and the two files are then given in 20.6 ms. On the built app served from this machine the first start took 364 ms and 384 ms in the two browsers (503 and 365 at step 3). The trial address's figures are read from GitHub's run of this commit and recorded in the progress record.
+
+## 27 December 2026: release 0.5, step 5, the clock of a reader's project
+
+The mend noted on 24 December, as the plan words it. The engineering choices:
+
+**1. Where the time comes from.** The worker's script gives the engine one more thing to call, `zeffHost.now`: the browser's `Date` at that instant, less the zone's offset at that instant, in microseconds since 1970-01-01 00:00:00. That is the time a clock on the wall shows where the browser is, with no zone, as section 3.8 of the Language Reference defines what `now()` reads and as the command line gives it. The store of a reader's project asks it whenever the engine asks for the time (`read_clock_from`, which the engine's store in memory has had since 0.11.0 and which its own host for a browser uses the same way), so each `now()`, each `today()` and both readings of a `timer(…)` read it afresh. Nothing in the app reads a clock for the engine: the engine still never reads one itself.
+
+**2. To the millisecond.** A browser's `Date` counts milliseconds, so a time is printed with three figures of its fraction that count and three noughts (`2026-12-27T14:03:22.512000`), where the command line's are six. The other clock a worker has counts finer but from the moment the worker started, and adding that to a wall time would make a time no wall ever showed after the clock was set. `timer` prints to the millisecond, so nothing of it is lost.
+
+**3. Help's examples keep their fixed clock.** The session an example runs in is never given the device's clock: it has the engine's own, 1 November 2026 at 09:30, and a page prints what it says. A native test, the test under Node and the browser test each hold it beside a project that reads another day.
+
+**4. A host given no clock has none, as before.** The tools that make and check the kept prints under Node (the samples, the studies, the measures) give the engine no clock, so nothing kept can come to depend on the day it was made. A worker script without `now` leaves the three calls ending as they did (Z9001), which one native test holds, since it is what Zemp Desktop meets until it takes this step.
+
+**5. Section 3.8, the row `today()` and `now()`, read against the app.**
+
+| The row says | In Zemp Lite |
+| --- | --- |
+| `now()` gives the machine's local wall-clock time and `today()` its date | The browser's, by point 1. Tested in a browser set fourteen hours ahead of universal time, where a clock read in universal time would show another day |
+| Each use is noted (W0703) | By the engine, at each use, with the value read and the line; shown under the statement as every note is |
+| Its value is recorded in the run record at first use | The note carries the value. The engine's run record is not written by the app until step 24; from then it is dated by this same clock, where it would have said `undated` |
+| `zeff run --replay` reuses the recorded values, `--deny-warnings` refuses them | The command line's. The app has neither, and the engine's help line under W0703 names `zeff run --replay` to a reader who has no command line (put to the Zeff session in `0.5-built.md`) |
+| A statement that depends on either is never served from the result cache | The app serves no kept result of a statement: every run runs each statement it is asked for. Step 27 brings the cache through the engine's own store, which refuses such a statement itself |
+
+**6. The run's own time of day** (the foot, and the Run panel: "run 3 · 14:03") is the hour and minute of the same wall clock, read by the interface when the run is asked for. The browser test holds the two together.
+
+**7. One place where a second reading can show, until step 28.** A filter of rows in Data, and a report, run the last run's script again (Desktop's point 15). A script whose rows depend on the clock can then show rows by a later reading than the run's, as one that draws at random with no seed shows another draw. Step 28 makes both work on the frames the run left; its text now names the clock.
+
+**8. The known issue.** "`now()`, `today()` and `timer()` stop with Z9001 in a project of the reader's own" stands in the notes of 0.4.1, which are that release's and are not rewritten. It is not carried into the notes of 0.5.
+
+**9. Found, not changed here.** The Run panel still says "Full run records, with the inputs and outputs of every run, come with Zeff 0.11.0", which was true until step 3 carried that engine. The records come at steps 24 and 25; the sentence goes at step 25, whose text now says so.
+
