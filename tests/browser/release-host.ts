@@ -28,6 +28,15 @@ export const NEWER = VERSION.replace(
   (_whole, head: string, patch: string) => `${head}${Number(patch) + 1}-dev`,
 );
 
+/**
+ * This build's version as the screens write it: the patch left out where it is 0, and what
+ * follows the three numbers kept, so `0.5-dev` for `0.5.0-dev`. It is the rule of `shown` in
+ * `src/app/version.ts`, said again here so that a test does not take the app's word for it.
+ * (Until release 0.5 opened, five tests named the release's own line outright, `0\.4`, and
+ * each failed the day the line moved.)
+ */
+export const SHOWN = VERSION.replace(/^(\d+\.\d+)\.0(?=$|[-+])/, "$1");
+
 /** The headers of one block of the host's headers file. */
 function hostHeaders(block: string): Record<string, string> {
   const headers: Record<string, string> = {};

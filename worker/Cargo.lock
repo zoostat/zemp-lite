@@ -1188,7 +1188,7 @@ dependencies = [
 
 [[package]]
 name = "zemp-worker"
-version = "0.4.1"
+version = "0.5.0-dev"
 dependencies = [
  "serde_json",
  "wasm-bindgen",

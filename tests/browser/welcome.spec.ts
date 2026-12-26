@@ -11,6 +11,7 @@
 // step 20c; open decision #433, as amended, point 3). Nothing is drawn behind (from release
 // 0.4.1).
 import type { Download, Page } from "@playwright/test";
+import { SHOWN } from "./release-host";
 import {
   expect,
   faintText,
@@ -64,7 +65,7 @@ test("the screen: the name in the bar, a column of what can be done, and the pro
   // The one heading of the first rank is the name, in the bar.
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Zemp Lite");
   await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
-  await expect(page.getByTestId("version")).toHaveText(/^0\.4[\w.-]* alpha$/);
+  await expect(page.getByTestId("version")).toHaveText(`${SHOWN} alpha`);
   await expect(page.getByTestId("alpha")).toHaveCount(0);
   await expect(
     page.getByText("Something wrong? In a project, press ⌘K and choose Report a problem"),

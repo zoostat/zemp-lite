@@ -10,6 +10,7 @@
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import type { Page, Route } from "@playwright/test";
+import { SHOWN } from "./release-host";
 import { expect, faintText, smallestText, test } from "./support";
 
 test.use({ firstVisit: true });
@@ -113,7 +114,7 @@ test("the page: the mark, the name, the two lines, the bar with its line, Start,
   // The foot: the versions with alpha, the licence and what is counted, centred.
   const foot = page.getByRole("contentinfo");
   await expect(page.getByTestId("start-versions")).toHaveText(
-    /^Zemp Lite 0\.4\S* alpha · engine Zeff 0\.10\.0$/,
+    `Zemp Lite ${SHOWN} alpha · engine Zeff 0.10.0`,
   );
   await expect(foot).toContainText("Apache 2.0 licence");
   await expect(foot.getByRole("link", { name: "What is counted" })).toHaveAttribute(

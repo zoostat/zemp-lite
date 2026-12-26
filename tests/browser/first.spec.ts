@@ -6,6 +6,7 @@
 // `tests/sandbox/expected/`.
 import { readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
+import { SHOWN } from "./release-host";
 import {
   expect,
   onPage,
@@ -208,7 +209,7 @@ test.describe("a first visit, in a browser that has never opened Zemp Lite", () 
     await expect(start).toContainText("Reproducible Statistical Analysis");
     await expect(start).toContainText("On your Browser");
     await expect(page.getByTestId("start-versions")).toHaveText(
-      /^Zemp Lite 0\.4\S* alpha · engine Zeff 0\.10\.0$/,
+      `Zemp Lite ${SHOWN} alpha · engine Zeff 0.10.0`,
     );
     await expect(page.getByTestId("alpha")).toHaveCount(0);
     // The three steps, each done in turn, under one bar; the last says the engine is ready.

@@ -6189,3 +6189,21 @@ After the step's commit (`018e5be`), while GitHub was still checking it, the ses
 **For the owner to know.** A line of the progress record quoted his words with a model's name in them (the entry of 23 December, steps 1 to 8). The fold of 0.4.1, made with this plan, takes it off the page; it is on neither list of forbidden words, and history is left as it is.
 
 **Nothing was run.** The commit holds documents alone.
+
+## 26 December 2026: release 0.5, step 1, the release opened
+
+**1. The owner's word.** Shown the plan and its four questions, he wrote "continue to step 1". That is taken as his "go", and the four recommendations are taken as written, under his standing instruction and his to overturn: the order of a help page's parts as #387 drew it (#223, needed first at step 11); Firefox outside the routine, with a short set at the pre-release routine; the 2-second goal of the first start a figure reported and not a stop; an example in Help shown from the page's data, its plot drawn by the reader's engine. He sets the model and the effort for each step (his rule of 24 December).
+
+**2. The version** is `0.5.0-dev` in the seven places that carry it: `package.json`, `package-lock.json` (twice), `worker/Cargo.toml` and its lock file, `paper/Cargo.toml` and its lock file, `paper/DEPENDENCIES.md`. The tag will be `v0.5.0`. The engine stays Zeff 0.10.0, untouched, until step 3. A build under way stops at the trial address (`tools/goes-public.mjs`, from 0.4.1), so `lite.zeff-lang.dev` keeps 0.4.1.
+
+**3. The specification's copy** (`docs/spec/`) is brought from the Zeff repository at ef0f0fde to its head, bb4544f5: thirteen files, each read out of that commit and compared with it by Git's own digest of the file. Five changed: the Engine and Project Specification (4 lines), the Language Reference (8), the help examples (9), the register (#452 to #479, and the entries they amend) and the risk register (its review at 0.11.0). The sample script, the catalogue and the Zemp Specification are as they were. Nothing was written in the Zeff folder.
+
+**4. Six tests named the release's own line of versions, and are mended; none is weakened.**
+(a) `src/app/version.test.ts` held the version to `0.4.x`. It holds it to `0.5.x`: the test's purpose is that the build names the release under way.
+(b) Five browser tests, in each engine, read the version off a screen against `0\.4` (the landing page's foot in `start.spec.ts` and `first.spec.ts`, the bar of the projects screen in `welcome.spec.ts` and `page.spec.ts`, Settings in `settings.spec.ts`). Each would fail again at every opening. They now compare with the build's own version exactly (`SHOWN` in `tests/browser/release-host.ts`, beside `VERSION` and `NEWER`): the foot is `Zemp Lite 0.5-dev alpha · engine Zeff 0.10.0` to the letter, where a pattern allowed anything after `0.4`. The rule that leaves a patch of 0 out is said again in the helper, so that a test does not take the app's own function for it; the unit test of that function stands.
+
+**5. The routine and the checks.** The first run stopped at (a), and the browser tests then at (b) and nowhere else: 1,835 passed and the ten of (b) failed. After the mending the whole is green: 1,680 unit tests; 1,854 browser tests in both engines, 1,845 passed and 9 skipped by design; the 11 samples and the 7 studies identical; the engine 3,404.8 kB and the Paper module 7,596.5 kB as they travel; a cold start under Node of 64.6 ms. The address checks against the built app here: 18 of 20, the two that fail being the sizes only a real address sends packed, in WebKit, as always.
+
+**6. The list for the Zeff session** is begun (`docs/releases/0.5-built.md`, Part 1): the rows of 0.5 and 0.6 of section 15 as #456, #457, #476 and #477 and the ruling on the clock leave them; the paragraph of Help (#387, #388); the foot, Settings and the list of projects (#456); the theme switch (#457); and drafts for #476 and #435, which amend at their steps and are confirmed there. It says that Part 3 of 0.4.1's list still waits, and that the row's "path diagrams" and "replication packages" are read narrowly at this release, with the decision that says so.
+
+**7. The battery.** The routine began at 56 per cent on battery and reached 28. The owner plugged the charger in when asked. No timed test failed for it.

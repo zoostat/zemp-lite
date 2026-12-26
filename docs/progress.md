@@ -65,3 +65,13 @@ Opened on the owner's word, planned (`docs/releases/0.4.1.md`, 22 steps, 27 with
 **For the owner to know.** A replication package is opened and verified at 0.5 and not made in the browser: no decision places the making. The eighth study travels as about 3 MB, six times the largest of the seven, and only on **Download**.
 
 **Next.** On the owner's "go": step 1 `[engine]`, the release opened — model 1 · high.
+
+## 26 December 2026: release 0.5, step 1, the release opened
+
+**Done.** On the owner's "continue to step 1", taken as his "go" with the four recommendations of the plan as written, his to overturn. The version is `0.5.0-dev` in the seven places that carry it, so a build stops at the trial address and `lite.zeff-lang.dev` keeps 0.4.1. `docs/spec/` is the Zeff repository's at bb4544f5 (five files changed). The list for the Zeff session is begun (`docs/releases/0.5-built.md`). Six tests that named the 0.4 line of versions now hold the build's own version, exactly. The engine is Zeff 0.10.0 still. The decisions are in `docs/decisions.md` (7 points).
+
+**Green.** The routine: 1,680 unit tests and 1,854 browser tests, 1,845 passed and 9 skipped by design; the 11 samples and the 7 studies identical; the engine 3,404.8 kB of 5,000 and Paper 7,596.5 kB of 8,500. The checks of the address on the built app: 18 pass, and the two size checks of WebKit fail on a local copy as they always do.
+
+**For the owner to decide.** Nothing new. The four recommendations stand until he says otherwise.
+
+**Next.** Step 2 `[engine]`, one reader of a heading's parts — model 1 · medium. The step after it, the carry of Zeff 0.11.0, is model 1 · xhigh.

@@ -4,6 +4,7 @@
 // a quick control and its setting together; and the theme's word, Dark, by the keyboard and
 // in a screen reader's words, in a project, on the projects screen and on the front page.
 import type { Locator, Page } from "@playwright/test";
+import { SHOWN } from "./release-host";
 import { cursorTo, editor, expect, scriptText, test, write, ownProject } from "./support";
 
 const READY = "engine Zeff 0.10.0 ready";
@@ -271,7 +272,7 @@ test("Keys, This browser and About say what is true of this build, and Export al
   await expect(place(page).getByTestId("settings-kept")).toContainText(
     /The browser has agreed to keep them|The browser has not agreed|Not kept: this browser gives/,
   );
-  await expect(place(page).getByTestId("settings-version")).toHaveText(/^0\.4/);
+  await expect(place(page).getByTestId("settings-version")).toHaveText(SHOWN);
   await expect(place(page)).toContainText("Zeff 0.10.0, which this release runs");
   await expect(place(page)).toContainText("Apache 2.0");
   await expect(
