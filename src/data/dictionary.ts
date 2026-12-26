@@ -159,10 +159,7 @@ export function dictionaryAsked(
 }
 
 /** The panel a frame is, from its header as the engine writes it: its unit and its time. */
-export function panelOf(header: string): { unit: string; time: string } | null {
-  const found = /· panel (\S+) × (\S+)/.exec(header);
-  return found === null ? null : { unit: found[1] ?? "", time: found[2] ?? "" };
-}
+export { panelOf } from "../output/printed-head";
 
 /** A statement of the script, by its first line and its text. */
 export interface Said {

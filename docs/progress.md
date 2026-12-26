@@ -75,3 +75,14 @@ Opened on the owner's word, planned (`docs/releases/0.4.1.md`, 22 steps, 27 with
 **For the owner to decide.** Nothing new. The four recommendations stand until he says otherwise.
 
 **Next.** Step 2 `[engine]`, one reader of a heading's parts — model 1 · medium. The step after it, the carry of Zeff 0.11.0, is model 1 · xhigh.
+
+## 26 December 2026: release 0.5, step 2, one reader of a heading's parts
+
+**Done.** The six places that cut an engine's heading at its raised dot (the plan had counted five) read it through one file, `src/output/printed-head.ts`, held by every heading in the prints kept from the released 0.10.0. Nothing a reader sees changes. Help's reader of a page's first line stays as it is until step 11: a tool of the build runs it alone. The decisions are in `docs/decisions.md` (6 points).
+
+**Green.** The routine on Zeff 0.10.0: 1,688 unit tests and 1,854 browser tests, 1,845 passed and 9 skipped by design; the 11 samples and the 7 studies identical.
+
+**For the owner to decide.** Nothing.
+
+**Next.** Step 3 `[engine]`, carry Zeff 0.11.0 — model 1 · xhigh.
+

@@ -3,6 +3,7 @@
 // number in a note is the engine's: the name a `let` binds, the type the engine names, a
 // frame's rows and variables, the head of what the statement printed, the codes of what it
 // said. The interface adds the state of the result (running, waiting, edited, failed) in words.
+import { headOf, isPlot } from "../output/printed-head";
 import { boundPlots, said, type Run } from "../output/run";
 import { headingOf } from "./heading";
 import type { Mark } from "./stale";
@@ -47,9 +48,6 @@ export function counted(n: number): string {
 
 /** The first line of a text, its end trimmed. */
 const firstLine = (text: string) => (text.split("\n")[0] ?? "").trimEnd();
-
-/** What the engine prints first for a statement that ends in a plot. */
-const PLOT = "plot · ";
 
 /**
  * The notes of a run, one for each statement of its text, in order. `marked` gives, by the
@@ -109,12 +107,10 @@ export function notesOf(run: Run, marked: ReadonlyMap<number, { mark: Mark }> = 
         .join(" · ");
     } else if (printed !== "") {
       const first = firstLine(printed);
-      const at = first.indexOf(" · ");
-      if (at > 0) {
-        main = first.slice(0, at);
-        sub = [type, first.slice(at + 3)]
-          .filter((part) => part !== null && part !== "")
-          .join(" · ");
+      const head = headOf(first);
+      if (head !== null) {
+        main = head.name;
+        sub = [type, head.rest].filter((part) => part !== null && part !== "").join(" · ");
       } else {
         main = first;
         sub = type ?? "";
@@ -165,7 +161,7 @@ export function notesOf(run: Run, marked: ReadonlyMap<number, { mark: Mark }> = 
       // A plot bound with `let` prints nothing, and opens to its figure.
       opens: printed !== "" || spoken !== "" || (event?.passes.length ?? 0) > 0 || bound,
       place:
-        printed.startsWith(PLOT) || bound
+        isPlot(printed) || bound
           ? "plots"
           : info?.name != null && info.frame !== null
             ? "data"

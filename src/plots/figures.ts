@@ -7,6 +7,7 @@
 // reads the file the engine wrote. The script the user sees is never changed
 // (docs/decisions.md, 15 November 2026).
 import { endOf, linesOf } from "../output/place";
+import { isPlot, plotTitle } from "../output/printed-head";
 import { boundPlots, type Run } from "../output/run";
 
 /**
@@ -65,9 +66,6 @@ export function kindOf(printed: string): string {
   return marks.join(", ");
 }
 
-/** The first words of what the engine prints for a statement that ends in a plot. */
-const HEAD = "plot · ";
-
 /**
  * What a plot is known by: its script, then its name within the script, on a line of its
  * own. A path holds no line break, so the two parts never run together.
@@ -82,7 +80,7 @@ export function plotsOf(run: Run): PlotStatement[] {
     .filter((statement) => statement.state === "done")
     .flatMap((statement) => {
       const last = Math.min(endOf(run.ranges, statement.line), Math.max(lines.length, 1));
-      if (statement.printed.startsWith(HEAD)) {
+      if (isPlot(statement.printed)) {
         return [
           {
             script: run.script,
@@ -91,7 +89,7 @@ export function plotsOf(run: Run): PlotStatement[] {
             line: statement.line,
             last,
             source: lines.slice(statement.line - 1, last).join("\n"),
-            title: (statement.printed.split("\n")[0] ?? "").slice(HEAD.length),
+            title: plotTitle(statement.printed) ?? "",
             kind: kindOf(statement.printed),
           },
         ];

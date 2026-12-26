@@ -57,6 +57,7 @@
   import type { Workspace } from "../app/workspace-state.svelte";
   import type { Bars, Rows, Variable } from "../engine/messages";
   import { counted } from "../margin/notes";
+  import { AFTER_NAME, afterName } from "../output/printed-head";
   import Place from "../app/Place.svelte";
   import RowMenu, { type RowAction } from "../app/RowMenu.svelte";
   import {
@@ -125,9 +126,8 @@
    */
   const facts = $derived.by(() => {
     const header = first?.header ?? chosen ?? "";
-    return chosen !== null && header.startsWith(`${chosen} · `)
-      ? { name: `${chosen} · `, rest: header.slice(chosen.length + 3) }
-      : { name: "", rest: header };
+    const rest = chosen === null ? null : afterName(header, chosen);
+    return rest !== null ? { name: `${chosen}${AFTER_NAME}`, rest } : { name: "", rest: header };
   });
 
   // The pages fetched of the frame shown, by their number; the frame's header and variables.

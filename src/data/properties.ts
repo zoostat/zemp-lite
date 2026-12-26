@@ -10,6 +10,7 @@
 // native tests run each through the engine.
 
 import type { Variable } from "../engine/messages";
+import { isFrame } from "../output/printed-head";
 import { named } from "./zeff";
 
 export type Key =
@@ -252,7 +253,7 @@ export function emptyCells(
  */
 export function firstValues(printed: string): string[] | null {
   const lines = printed.split("\n");
-  if (!/^frame · /.test(lines[0] ?? "")) return null;
+  if (!isFrame(lines[0] ?? "")) return null;
   const found: string[] = [];
   for (const line of lines.slice(1)) {
     const row = /^\s*\d[\d,]*(?: {3}(.*))?$/.exec(line);

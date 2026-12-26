@@ -4,6 +4,7 @@
 // outcome; this file turns them into blocks, one for each line that has something to show.
 // The words are the engine's: nothing here writes a message of its own.
 import type { Outcome, Ranged, RunEvent, StatementInfo } from "../engine/messages";
+import { isPlot } from "./printed-head";
 
 /** One thing the engine said: a warning, a note or an error. */
 export interface Said {
@@ -398,9 +399,6 @@ export function took(ms: number): string {
   return `${Math.floor(seconds / 60)} min ${String(seconds % 60).padStart(2, "0")} s`;
 }
 
-/** The first words the engine prints for a statement that ends in a plot. */
-const PLOT_HEAD = "plot · ";
-
 /**
  * Whether what the page shows of a run is one run of the engine's: not a run of some
  * statements alone, which keeps the other statements' results from the run before. The engine
@@ -442,8 +440,7 @@ export function boundPlots(run: Run): Map<number, string> {
     const later = (line: number) => line > info.line;
     if (!oneRun(run) && run.info.some((one) => later(one.line) && one.name === name)) continue;
     const printedLater = run.statements.some(
-      (other) =>
-        later(other.line) && other.printed.startsWith(PLOT_HEAD) && textOf(other.line) === name,
+      (other) => later(other.line) && isPlot(other.printed) && textOf(other.line) === name,
     );
     if (!printedLater) found.set(info.line, name);
   }
