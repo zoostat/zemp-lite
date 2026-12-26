@@ -6162,3 +6162,30 @@ After the step's commit (`018e5be`), while GitHub was still checking it, the ses
 4. **Tests:** native in the worker for the three calls with a clock that is set, under Node through the worker's messages, and one browser test that `now()` prints the day the browser has.
 
 **Reason for recording the mend's shape now.** The cause was read to its end while it was fresh, and the plan of 0.5 is written from the Zeff 0.11.0 rows by a session that will not have seen this one.
+
+## 26 December 2026: release 0.5 opened and planned
+
+**On the owner's word** ("start release zemp-lite 0.5"). `v0.4.1` is tagged on ee6f8e4, the tree was clean, `main` is what GitHub holds, and Zeff 0.11.0 was released the same day (`v0.11.0`, d0f1e9af). The plan is `docs/releases/0.5.md`: 43 steps, 28 at model 1 and 15 at model 2. No code is written before his "go".
+
+**What was read.** The row "0.5, web" of section 15 of the Zemp Specification and sections 4, 5, 7, 10 and 14, at the Zeff repository's head (bb4544f5), with nothing written there; in the register #117, #179, #193, #223, #247, #301, #305, #350, #376, #377, #384, #387, #388, #394, #400, #404, #424, #433, #435, #442, #454 to #457, #476, #477 and #479; the notes of Zeff 0.11.0; the testing handbook's sections 2.4 and 4; R4 and R13 of the risk register; part 2 of Zemp Desktop's record of its release 0.1; the draft in the handbook folder, as amended on 26 December; and this file, searched for every ruling "noted for" a release and every passage that passes something to 0.5.
+
+**The engineering choices of the plan,** each with its reason.
+
+1. **Fetching the engine's files moves into the opening.** The engine of 0.11.0 no longer holds the full help pages, the sample datasets or the large readers: they are files of the same build. Carrying the engine without them leaves Help, the shipped datasets and Stata files not there. So step 3 supplies them and step 4 makes the first two quiet and late; the draft had this after the Help place.
+2. **The carry is two steps.** Tests are green at every commit, so the engine cannot be moved in pieces. Step 2 first gathers the five places that read an engine heading by its raised dot into one reader, on Zeff 0.10.0, so that the carry changes one place. The reader stays; it is not built to be thrown away.
+3. **The carry is at xhigh effort,** as at 0.4: every kept output changes, and a wrong digit among several hundred changed lines is easy to miss.
+4. **Using Zemp Lite is model 2,** not model 3 as drafted: its pages are listed in code and its pictures are made by a test file (the finding of 0.4.1, kept).
+5. **Ten steps of the draft are split,** each too large for one sitting: the five points of #476; the Help place and its search; the viewer; the records kept apart from Past runs; the last output apart from the cache and from the view's changes; the package opened apart from Verify; the console; a delete undone apart from **Change these lines too**.
+6. **Saving from the viewer is at high effort,** not medium: the statement it shows must make the saved file to the byte, which a test under Node holds for every kind of figure.
+7. **The specification is amended by the Zeff session** from `docs/releases/0.5-built.md`, as at 0.4.1 and by the owner's confirmation of 23 December ("okay, don't write anything to zeff repository from here"). The draft's step 1 had this release amend the description of Help.
+8. **A package pinned to another engine is opened and not verified.** #117 has Verify load the engine a package pins; Zemp Lite carries one engine. The answer names the engine and sends the reader to `zeff verify`, which chooses it. Loading a second engine would double what R4 measures.
+9. **A replication package is not made in the browser at 0.5.** #117 decides opening and verifying; no decision places the making. Listed under what 0.5 leaves out, for the owner to know.
+10. **The fix link** (#377) is settled at step 13 by what the engine's diagnostics give: a link where there is one sure replacement as data, words where there is not.
+11. **What the browser stores has bounds.** Run records, what runs printed, deleted files and earlier versions are new stores. Each is bounded, shown in Settings and cleared there, and a project's own files are never what is let go (steps 24, 34 and 36).
+12. **Steps that put a reader's files at risk are [engine] and tested on the tests' own project first:** a delete undone (34), lines rewritten after a move (35), versions restored (36).
+
+**The questions put to the owner** are the four of the plan: the order of a help page's parts (#223), Firefox, the 2-second goal, and what an example in Help shows.
+
+**For the owner to know.** A line of the progress record quoted his words with a model's name in them (the entry of 23 December, steps 1 to 8). The fold of 0.4.1, made with this plan, takes it off the page; it is on neither list of forbidden words, and history is left as it is.
+
+**Nothing was run.** The commit holds documents alone.
