@@ -99,7 +99,8 @@
   import TypstLatexWindow from "./TypstLatexWindow.svelte";
   import { comesFrom, lackingWords } from "../paper/exports";
   import { share } from "../paper/fetching";
-  import { isBib, isYaml, languageOf } from "../paper/template";
+  import { isBib, languageOf } from "../paper/template";
+  import { coloursOf } from "../project/file-kinds";
   import { staleWords } from "../paper/written";
   import { PAPER_TRAVELS } from "../paper/lazy";
   import {
@@ -1536,7 +1537,7 @@
                 : source === settings
                   ? "The paper's settings"
                   : "The paper's references"}
-              language={source === path ? "typst" : isYaml(source) ? "yaml" : "plain"}
+              language={coloursOf(source, true)}
               wrap={editing.wrap}
               findable
               notation={source === path}

@@ -146,6 +146,8 @@ import {
 import { NOT_BEGUN, Session } from "../project/session";
 import { CONSOLE_HELP, History, composed, consoleRun, outcomeOf, type Entry } from "./console";
 import { ENGINE } from "./version";
+import { keepWritten, toKeep } from "./keeping";
+import { editable } from "../project/file-kinds";
 import { parts } from "../project/folder";
 import {
   DATA,
@@ -215,13 +217,9 @@ export interface Buffer {
   readOnly?: boolean;
 }
 
-/**
- * Whether the editor opens a file of this name: scripts and the plain text beside them, a
- * paper's settings file among it (release 0.4, step 20) and a file of references (step 21).
- */
-export function editable(path: string): boolean {
-  return /\.(zeff|toml|txt|md|ya?ml|bib)$/i.test(path);
-}
+// Whether the editor opens a file of a name to be edited: the rule lies in a small module of
+// its own (release 0.5, step 7), and is given on from here to those who took it from here.
+export { editable };
 
 /** What is made and named in a row of the window of all the files. */
 export type Making = "script" | "paper" | "text" | "folder";
@@ -1580,16 +1578,12 @@ export class Workspace {
    * to ask a variable's statistics) write nothing of the visitor's that the run before did not.
    */
   async #keepWritten(outcome: Outcome, script: string, text: string): Promise<void> {
-    // The interface's own folder is not the engine's to write into.
-    const paths = outcome.written.filter((path) => path !== ".zemp" && !path.startsWith(".zemp/"));
-    if (outcome.stopped || paths.length === 0) return;
+    // The interface's own folder is not the engine's to write into. The keeping is a call of
+    // its own, which an app around the engine may take over (`keeping.ts`).
+    const paths = toKeep(outcome);
+    if (paths.length === 0) return;
     try {
-      for (const path of paths) {
-        const bytes = await this.engine.read(path);
-        if (bytes === null) continue;
-        await this.project.write(path, bytes);
-        this.language?.changed(path);
-      }
+      await keepWritten(paths, this.engine, this.project, (path) => this.language?.changed(path));
     } catch (error) {
       this.problem = `What the run wrote could not be kept in the project: ${(error as Error).message}`;
     }

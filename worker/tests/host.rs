@@ -2731,3 +2731,73 @@ fn a_project_never_given_a_clock_has_none_and_the_examples_of_help_keep_their_ow
     assert_eq!(done["exit_code"], 0, "{done}");
     assert_eq!(done["stdout"], "2026-11-01\n2026-11-01T09:30:00\n");
 }
+
+#[test]
+fn a_budget_given_to_the_host_judges_a_run_a_filter_and_a_report_alike() {
+    // Zemp Lite 0.5, step 7 (Zemp Desktop's point 9): a program around the host gives it the
+    // memory a run may use, and a filter of rows and a report are judged against the same.
+    // This test is the second caller: a browser gives none.
+    let script = "let w = dataset(wages)\nprint(w.n_rows())\n";
+    let refused = "more than the budget of 2.0 MB";
+    let exit = |done: &str| {
+        serde_json::from_str::<Value>(done).unwrap()["exit_code"]
+            .as_i64()
+            .unwrap()
+    };
+    let host = Host::new("demo");
+    // Nothing given: the browser's default, in which the dataset is read.
+    let (_, done) = run(&host, script);
+    assert_eq!(exit(&done), 0, "{done}");
+    let filtered: Value = serde_json::from_str(&host.filter("w", "year >= 2010")).unwrap();
+    assert_eq!(filtered["ok"], true, "{filtered}");
+
+    // Two megabytes given: the run is refused in the engine's words, with the budget named.
+    host.give_budget(Some(2_000_000));
+    let (_, done) = run(&host, script);
+    assert_eq!(exit(&done), 1, "{done}");
+    let said: Value = serde_json::from_str(&done).unwrap();
+    assert!(
+        said["stderr"].as_str().unwrap().contains("error[Z0704]")
+            && said["stderr"].as_str().unwrap().contains(refused),
+        "{done}"
+    );
+    // The filter runs the text of the last run again, under the same budget, and is refused.
+    let filtered: Value = serde_json::from_str(&host.filter("w", "year >= 2010")).unwrap();
+    assert_eq!(filtered["ok"], false, "{filtered}");
+    assert!(
+        filtered["said"].as_str().unwrap().contains("Z0704"),
+        "{filtered}"
+    );
+    // And the report: what it reports is the refusal under that budget.
+    let report: Value =
+        serde_json::from_str(&host.report("scripts/main.zeff", script, "aarch64 macos")).unwrap();
+    assert_eq!(report["ok"], true, "{report}");
+    assert_eq!(report["code"], "Z0704", "{report}");
+    assert!(
+        report["text"].as_str().unwrap().contains(refused),
+        "{report}"
+    );
+
+    // The project's own `memory` comes first, as it does in a browser.
+    let manifest = format!(
+        "[project]\nname = \"demo\"\nzeff = \"{}\"\nedition = \"preview\"\nmemory = \"64MB\"\n",
+        engine_version()
+    );
+    assert!(host.add_file("zeff.toml", manifest.as_bytes()));
+    let (_, done) = run(&host, script);
+    assert_eq!(exit(&done), 0, "{done}");
+    let filtered: Value = serde_json::from_str(&host.filter("w", "year >= 2010")).unwrap();
+    assert_eq!(filtered["ok"], true, "{filtered}");
+
+    // Taken back, with no `memory` in the project: the browser's default again.
+    let plain = manifest.replace("memory = \"64MB\"\n", "");
+    assert!(host.add_file("zeff.toml", plain.as_bytes()));
+    let (_, done) = run(&host, script);
+    assert_eq!(exit(&done), 1, "{done}");
+    host.give_budget(None);
+    let (_, done) = run(&host, script);
+    assert_eq!(exit(&done), 0, "{done}");
+    let report: Value =
+        serde_json::from_str(&host.report("scripts/main.zeff", script, "aarch64 macos")).unwrap();
+    assert_eq!(report["ok"], false, "{report}");
+}

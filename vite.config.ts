@@ -5,6 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { brotliDecompressSync } from "node:zlib";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
+import { dictionaryAliases } from "./tools/dictionaries.mjs";
 import { KEEPER, writeKeeper } from "./tools/keep-lib.mjs";
 import { packedOf } from "./tools/paper-lib.mjs";
 import { listOf } from "./tools/studies-lib.mjs";
@@ -289,6 +290,22 @@ function engineFacts(building: boolean): unknown {
 }
 
 /**
+ * The version of the Zeff engine this build carries, as that engine answers it (release 0.5,
+ * step 7; `tools/engine-version.mjs`): the interface names its engine from here, not from a
+ * line of its source. The build stops where it cannot be had; the development server and the
+ * unit tests, before the worker is built, go on without it.
+ */
+function engineVersion(building: boolean): string | null {
+  const tool = fileURLToPath(new URL("./tools/engine-version.mjs", import.meta.url));
+  const ran = spawnSync(process.execPath, [tool], { encoding: "utf8" });
+  if (ran.status === 0) return ran.stdout.trim();
+  if (building) {
+    throw new Error(ran.stderr.trim() || "the engine's version could not be had");
+  }
+  return null;
+}
+
+/**
  * What the Paper module is as it travels (release 0.3, step 11b; `tools/paper-facts.mjs`): its
  * WebAssembly and each font, with the digest the page checks what it fetched against. The
  * build stops where it cannot be had; the development server and the unit tests, before the
@@ -459,6 +476,9 @@ export default defineConfig(({ command }) => {
     ],
     server: { headers: isolation },
     preview: { headers: isolation },
+    // The spelling dictionaries are named by their packages (release 0.5, step 7), which name
+    // no file but their own module: each name is led to its file (`tools/dictionaries.mjs`).
+    resolve: { alias: dictionaryAliases(import.meta.url) },
     // The engine's worker is a module worker, which waits for the engine to load before it
     // listens.
     worker: { format: "es" },
@@ -488,6 +508,7 @@ export default defineConfig(({ command }) => {
     },
     define: {
       __ZEMP_VERSION__: JSON.stringify(manifest.version),
+      __ENGINE_VERSION__: JSON.stringify(engineVersion(building)),
       __ENGINE_SHA256__: JSON.stringify(
         engineBytes === null ? null : createHash("sha256").update(engineBytes).digest("hex"),
       ),

@@ -56,6 +56,15 @@ impl Project {
         Project { host }
     }
 
+    /// Give the project the memory its runs, its filters and its reports may use, in bytes
+    /// (Zemp Lite 0.5, step 7): what the app around the engine gives in place of the
+    /// browser's own reckoning from the size of the device. A project's own `memory` comes
+    /// first. A number that is not above 0 takes it back.
+    #[wasm_bindgen(js_name = giveBudget)]
+    pub fn give_budget(&self, bytes: f64) {
+        self.host.give_budget((bytes > 0.0).then_some(bytes as u64));
+    }
+
     /// Put a file into the project, by its path from the project's folder; `false` for a
     /// path that would leave the project.
     pub fn add_file(&self, path: &str, bytes: &[u8]) -> bool {

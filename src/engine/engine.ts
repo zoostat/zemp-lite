@@ -97,9 +97,54 @@ interface Running {
  */
 export const EXAMPLE_LIMIT = 10_000;
 
+/**
+ * A cancel flag: how a run, or an example of Help, is asked to end before its next step
+ * (release 0.5, step 7; Zemp Desktop's point 18). A browser's is four bytes of memory the
+ * interface and the worker share, which only a cross-origin isolated page is given; an app
+ * around the engine whose asking crosses another way (as a message to a program of its own)
+ * gives a flag that needs no such memory.
+ */
+export interface CancelFlag {
+  /** Ask the run to end before its next step. */
+  raise(): void;
+  /** Take the asking back: done before each run is asked for. */
+  lower(): void;
+  /**
+   * The memory the flag lies in, where the worker reads it there: sent to the worker with the
+   * project it opens, or with the example. `null` where the flag crosses another way.
+   */
+  readonly shared: SharedArrayBuffer | null;
+}
+
+/**
+ * What the app around the engine may give it (release 0.5, step 7; Zemp Desktop's points 9,
+ * 17 and 18). Zemp Lite in a browser gives none: each has the browser's own in its place.
+ */
+export interface Given {
+  /**
+   * A cancel flag, asked for anew for each project opened and for each example of Help;
+   * `null` where there is none, and a run is then stopped only by ending the worker. Not
+   * given: four bytes shared with the worker, where the page has such memory.
+   */
+  flag?: () => CancelFlag | null;
+  /**
+   * The memory a run, a filter of rows and a report may use, in bytes: told to the worker
+   * with each project it opens, in place of its own reckoning from the size of the device. A
+   * project's own `memory` comes first, as it does in a browser.
+   */
+  budget?: number;
+  /**
+   * The keeping of the files a run wrote, by their paths in the project: where it is given
+   * the interface asks it, and reads none of the files out of the engine to write them
+   * itself (`src/app/keeping.ts`).
+   */
+  keep?: (paths: readonly string[]) => Promise<void>;
+}
+
 export class Engine {
   readonly #spawn: () => WorkerLike;
   readonly #files: EngineFiles | null;
+  readonly #given: Given;
   /**
    * The files of the engine's build the worker's engine is still without (release 0.5, step
    * 4): each by its name, with the fetching of it once something has wanted it (`true` when
@@ -136,13 +181,13 @@ export class Engine {
    */
   #framesOf: string | null = null;
   #nextId = 1;
-  #flag: Int32Array | null = null;
+  #flag: CancelFlag | null = null;
   #running: Running | null = null;
   #project: string | null = null;
   /** Resolves when the run that is going ends; resolved where none is. */
   #idle: Promise<void> = Promise.resolve();
   /** The example of Help that is running: who hears it, and the flag that stops it. */
-  #example: { listener: ((event: RunEvent) => void) | null; flag: Int32Array | null } | null = null;
+  #example: { listener: ((event: RunEvent) => void) | null; flag: CancelFlag | null } | null = null;
 
   /**
    * `spawn` starts a worker; the browser's is in `browser.ts`. `files` has the three files of
@@ -152,11 +197,26 @@ export class Engine {
    * (`bring`: the window asks once it is at rest, a page of Help when it is opened, a run
    * when it stops for a dataset), and its readers when a file or a run first wants them. A
    * worker started in a window that holds the first two already is given them before it is
-   * ready. Without `files` the engine is used as its worker has it.
+   * ready. Without `files` the engine is used as its worker has it. `given` is what the app
+   * around the engine gives in place of a browser's own ([`Given`]).
    */
-  constructor(spawn: () => WorkerLike, files?: EngineFiles) {
+  constructor(spawn: () => WorkerLike, files?: EngineFiles, given: Given = {}) {
     this.#spawn = spawn;
     this.#files = files ?? null;
+    this.#given = given;
+  }
+
+  /** A cancel flag: the one the app around gives, or the browser's shared memory. */
+  #newFlag(): CancelFlag | null {
+    return this.#given.flag === undefined ? sharedFlag() : this.#given.flag();
+  }
+
+  /**
+   * The keeping of a run's files, where the app around the engine has taken it over
+   * ([`Given`]); `null` in a browser, where the interface keeps them itself.
+   */
+  get keeps(): ((paths: readonly string[]) => Promise<void>) | null {
+    return this.#given.keep ?? null;
   }
 
   /** The version of the Zeff engine in the worker, once it has started. */
@@ -175,9 +235,10 @@ export class Engine {
   }
 
   /**
-   * Whether a run can be cancelled between two of its steps, through memory the two sides
-   * share. Where the page is not cross-origin isolated there is no such memory, and a run is
-   * stopped only by ending the worker ([`stop`]).
+   * Whether a run can be cancelled between two of its steps: through memory the two sides
+   * share, or through the flag the app around the engine gave. Where the page is not
+   * cross-origin isolated there is no such memory, and a run is stopped only by ending the
+   * worker ([`stop`]).
    */
   get cancellable(): boolean {
     return this.#flag !== null;
@@ -301,11 +362,13 @@ export class Engine {
   /** Open a project called `name` in the worker; the one that was open there is gone. */
   async open(name: string): Promise<void> {
     await this.start();
-    this.#flag = sharedFlag();
+    this.#flag = this.#newFlag();
     const reply = await this.#ask({
       type: "open",
       name,
-      cancel: this.#flag === null ? null : (this.#flag.buffer as SharedArrayBuffer),
+      cancel: this.#flag?.shared ?? null,
+      // The memory its runs may use, only where the app around gives it.
+      ...(this.#given.budget === undefined ? {} : { budget: this.#given.budget }),
     });
     expect(reply, "opened");
     this.#project = name;
@@ -368,9 +431,7 @@ export class Engine {
     this.#runs += 1;
     if (!aside) this.#framesOf = script;
     // The flag is the interface's: cleared before a run is asked for.
-    if (this.#flag !== null) {
-      Atomics.store(this.#flag, 0, 0);
-    }
+    this.#flag?.lower();
     // The reader's run goes before an example of Help: one that is running is stopped before
     // its next step, and whoever asked for it runs it again afterwards (`examples.ts`).
     this.stopExample();
@@ -509,7 +570,7 @@ export class Engine {
     if (this.#example !== null) {
       throw new EngineError("an example is already running in this window");
     }
-    const flag = sharedFlag();
+    const flag = this.#newFlag();
     const going = { listener: listener ?? null, flag };
     this.#example = going;
     try {
@@ -529,7 +590,7 @@ export class Engine {
             text,
             width,
             limit,
-            cancel: flag === null ? null : (flag.buffer as SharedArrayBuffer),
+            cancel: flag?.shared ?? null,
           }),
           "exampleDone",
         );
@@ -569,7 +630,7 @@ export class Engine {
   stopExample(): boolean {
     const flag = this.#example?.flag ?? null;
     if (flag === null) return false;
-    Atomics.store(flag, 0, 1);
+    flag.raise();
     return true;
   }
 
@@ -597,7 +658,7 @@ export class Engine {
     if (this.#running === null || this.#flag === null) {
       return false;
     }
-    Atomics.store(this.#flag, 0, 1);
+    this.#flag.raise();
     return true;
   }
 
@@ -943,13 +1004,19 @@ function expect<Kind extends Reply["type"]>(
 }
 
 /**
- * The cancel flag: four bytes the interface and the worker share. A browser gives shared
- * memory only to a page that is cross-origin isolated; elsewhere there is none.
+ * The browser's cancel flag: four bytes the interface and the worker share. A browser gives
+ * shared memory only to a page that is cross-origin isolated; elsewhere there is none.
  */
-function sharedFlag(): Int32Array | null {
+function sharedFlag(): CancelFlag | null {
   const isolated = (globalThis as { crossOriginIsolated?: boolean }).crossOriginIsolated;
   if (typeof SharedArrayBuffer === "undefined" || isolated === false) {
     return null;
   }
-  return new Int32Array(new SharedArrayBuffer(4));
+  const shared = new SharedArrayBuffer(4);
+  const flag = new Int32Array(shared);
+  return {
+    raise: () => void Atomics.store(flag, 0, 1),
+    lower: () => void Atomics.store(flag, 0, 0),
+    shared,
+  };
 }

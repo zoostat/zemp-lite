@@ -1138,6 +1138,46 @@ test("the window has a memory budget by default, and the project's own comes fir
   assert.equal(ran.stdout, "18412\n");
 });
 
+test("a budget the app around the engine gives is the project's, for a run and a filter alike; a project opened without one has the worker's own", async (t) => {
+  // Release 0.5, step 7 (Zemp Desktop's point 9). This test is the second caller: a
+  // browser's page names no budget, and the worker reckons from the device.
+  const script = 'let w = import("zeff:wages.csv")\nprint(w.n_rows())\n';
+  const { worker, next, ready } = await begun(t, 0);
+  const open = async (budget) => {
+    worker.postMessage({ type: "open", name: "demo", cancel: null, ...budget });
+    await next("opened");
+  };
+  const run = async () => {
+    worker.postMessage({ type: "run", script: "scripts/main.zeff", text: script });
+    return next("done");
+  };
+  // No device size and no budget: the browser's flat default, and the dataset is read.
+  await open({});
+  assert.equal((await run()).exit_code, 0);
+  // Two megabytes given with the project: the run is refused, with that budget named.
+  await open({ budget: 2_000_000 });
+  const refused = await run();
+  assert.equal(refused.exit_code, 1);
+  assert.match(
+    refused.stderr,
+    /error\[Z0704\]: this statement may need .* more than the budget of 2\.0 MB/,
+  );
+  // A filter of the rows runs that text again, and is judged against the same.
+  worker.postMessage({ type: "filter", name: "w", condition: "year >= 2010", id: 41 });
+  const filtered = await next("filter");
+  assert.equal(filtered.ok, false);
+  assert.match(filtered.said, /Z0704/);
+  // The project's own `memory` comes first.
+  const manifest = `[project]\nname = "demo"\nzeff = "${ready.version}"\nedition = "preview"\nmemory = "64MB"\n`;
+  worker.postMessage({ type: "file", path: "zeff.toml", bytes: bytes(manifest) });
+  assert.equal((await run()).exit_code, 0);
+  // Opened again with none given, and with what is no budget: the worker's own once more.
+  for (const none of [{}, { budget: 0 }, { budget: "2000000" }]) {
+    await open(none);
+    assert.equal((await run()).exit_code, 0, JSON.stringify(none));
+  }
+});
+
 test("a frame of the last run is passed to the interface as an Arrow stream", async (t) => {
   const { worker, next } = await opened(t, 0);
   worker.postMessage({

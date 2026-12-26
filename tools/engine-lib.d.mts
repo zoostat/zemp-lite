@@ -14,6 +14,9 @@ export type Which = "help" | "data" | "readers";
 /** Where the worker's build is. */
 export const PKG: string;
 
+/** The version of the engine a build carries, as that engine answers it; `pkg` is where the worker's build is. */
+export function engineVersion(pkg?: string): string;
+
 /** The three files of the engine's build as the build says them. */
 export function engineFiles(): Record<Which, EngineFile>;
 

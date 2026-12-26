@@ -4,6 +4,12 @@
 /** The version in `package.json`, put into the build by `vite.config.ts`. */
 declare const __ZEMP_VERSION__: string;
 
+/**
+ * The version of the Zeff engine this build carries, as that engine answers it
+ * (`tools/engine-version.mjs`); `null` before the worker is built, which a build refuses.
+ */
+declare const __ENGINE_VERSION__: string | null;
+
 /** The SHA-256 of the engine's WebAssembly this build was made with, in hex; `null` before the worker is built. */
 declare const __ENGINE_SHA256__: string | null;
 

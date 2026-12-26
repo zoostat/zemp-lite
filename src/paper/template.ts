@@ -12,6 +12,7 @@
 // what a new paper's settings hold, and where what Typst says of the settings is placed.
 import article from "../../paper/templates/article.typ?raw";
 import list from "../../paper/templates/article.json?raw";
+import { isYaml } from "../project/file-kinds";
 import type { Said } from "./messages";
 import { nearest } from "./references";
 
@@ -70,8 +71,9 @@ export const SECTIONS: readonly string[] = read.sections;
  */
 export const LATER: readonly string[] = read.later;
 
-/** Whether a path is a settings file by its name: YAML. */
-export const isYaml = (path: string): boolean => /\.ya?ml$/i.test(path);
+// Whether a path is a settings file by its name, YAML: the rule lies in a small module of its
+// own (release 0.5, step 7), and is given on from here to those who took it from here.
+export { isYaml };
 
 /** The settings file of a paper, by the paper's path: the same name beside it, in `.yml`. */
 export const settingsOf = (paper: string): string => paper.replace(/\.typ$/i, ".yml");

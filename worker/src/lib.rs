@@ -363,6 +363,9 @@ pub struct Host {
     runs: Cell<u64>,
     /// The budget of the plots kept, where a test sets one; the share of the run's otherwise.
     plots_budget: Cell<Option<u64>>,
+    /// The memory a run, a filter of rows and a report may use, where the program around the
+    /// host gives it (see [`Host::give_budget`]); a browser's own reckoning otherwise.
+    budget: Cell<Option<u64>>,
     /// The viewer's frame kept to the rows of a condition, until the next run.
     filtered: RefCell<Option<Filtered>>,
     /// The rows of the viewer's last view, by what made them, so that a scroll does not put
@@ -413,6 +416,7 @@ impl Host {
             plots: RefCell::default(),
             runs: Cell::new(0),
             plots_budget: Cell::new(None),
+            budget: Cell::new(None),
             filtered: RefCell::default(),
             kept: RefCell::default(),
             bars: RefCell::default(),
@@ -502,9 +506,28 @@ impl Host {
         zeff_columns::write_ipc(&frame.table).ok()
     }
 
+    /// Give the host the memory a run may use, in bytes (Zemp Lite 0.5, step 7; Zemp
+    /// Desktop's point 9): a run, a filter of rows and a report are then judged against it
+    /// alike, in place of the browser's default, which is reckoned from the size of the
+    /// device and never above what a browser's tab is given. A project's own `memory` still
+    /// comes first, as it does in a browser. `None` takes the budget back. A browser gives
+    /// none; a program that runs the host natively, on a machine whose memory it knows, does.
+    pub fn give_budget(&self, bytes: Option<u64>) {
+        self.budget.set(bytes);
+    }
+
+    /// The budget of a project that names no `memory` of its own: the one the host was given,
+    /// or the browser's default for a device of `device_bytes`.
+    fn budget(&self, device_bytes: Option<u64>) -> u64 {
+        self.budget
+            .get()
+            .unwrap_or_else(|| default_budget(device_bytes))
+    }
+
     /// Run the text of `script` (its path in the project). `tell` is given each event as a
     /// line of JSON while the run goes; `cancelled` is asked before each step. The budget is
-    /// the project's `memory`, or the browser's default for a device of `asked.device_bytes`.
+    /// the project's `memory`, or the one the host was given ([`Host::give_budget`]), or the
+    /// browser's default for a device of `asked.device_bytes`.
     /// Tables and frames are printed at `asked.width` characters, or at the engine's 118
     /// where it is 0. With `asked.only`, only the statements that begin on those lines run, in
     /// the order of the script, and the outcome lists them alone. What comes back is the outcome, as a line of
@@ -577,10 +600,11 @@ impl Host {
         }
         let defaults = RunOptions::default();
         let options = RunOptions {
-            // The project's own `memory` comes first; without one the browser has a default.
+            // The project's own `memory` comes first; without one the host has the budget it
+            // was given, or the browser's default.
             memory: match project.manifest.memory {
                 Some(_) => None,
-                None => Some(default_budget(device_bytes)),
+                None => Some(self.budget(device_bytes)),
             },
             width: if width == 0 { defaults.width } else { width },
             ..defaults
@@ -597,7 +621,7 @@ impl Host {
             Some(&listener),
         );
         let each = self.each(&project, script, text, &outcome.output);
-        self.keep_plots(script, text, showing.plots, default_budget(device_bytes));
+        self.keep_plots(script, text, showing.plots, self.budget(device_bytes));
         if !aside {
             *self.frames.borrow_mut() = showing.frames;
             *self.prints.borrow_mut() = outcome
@@ -627,8 +651,9 @@ impl Host {
     /// "what is let go first when it is reached, is the build's to decide and record").
     ///
     /// The budget is a quarter of the memory budget a browser gives a run by default on this
-    /// device (`memory`: the smaller of 3.5 GB and half the device's memory), whatever the
-    /// project's own `memory` says, by the measure of [`held_by`]. Where the plots
+    /// device (`memory`: the smaller of 3.5 GB and half the device's memory), or of the budget
+    /// the host was given ([`Host::give_budget`]), whatever the project's own `memory` says,
+    /// by the measure of [`held_by`]. Where the plots
     /// kept of all the scripts come to more, the plots of the script whose latest run is the
     /// oldest are let go first, then the next oldest, and so on until what is kept is within
     /// it; the plots of the run just made are never let go, whatever they come to. A script
@@ -1000,7 +1025,7 @@ impl Host {
         let options = RunOptions {
             memory: match project.manifest.memory {
                 Some(_) => None,
-                None => Some(default_budget(None)),
+                None => Some(self.budget(None)),
             },
             ..RunOptions::default()
         };
@@ -1075,7 +1100,7 @@ impl Host {
         let options = RunOptions {
             memory: match project.manifest.memory {
                 Some(_) => None,
-                None => Some(default_budget(None)),
+                None => Some(self.budget(None)),
             },
             panic_at_line: planted,
             ..RunOptions::default()

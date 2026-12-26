@@ -4,8 +4,12 @@
 /** The version of this build, as `package.json` has it: `0.2.1` or, between releases, `0.2.1-dev`. */
 export const VERSION: string = __ZEMP_VERSION__;
 
-/** The Zeff engine this release runs on. */
-export const ENGINE = "0.11.0";
+/**
+ * The Zeff engine this release runs on: its version as the engine the build carries answers
+ * it (release 0.5, step 7; `tools/engine-version.mjs`), so that no line here has to be kept
+ * in step with the engine. Before the worker is built there is no engine, and no build.
+ */
+export const ENGINE: string = __ENGINE_VERSION__ ?? "not built";
 
 /**
  * A version as the interface writes it: major and minor alone where the patch is 0, as the

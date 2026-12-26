@@ -71,6 +71,22 @@ export function give(engine, which = ["help", "data", "readers"]) {
 }
 
 /**
+ * The version of the engine a build carries, as that engine answers it (release 0.5, step 7;
+ * Zemp Desktop's point 4): the build is asked, not a line of the source. `pkg` is where the
+ * worker's build is, this repository's by default; a program built around the interface
+ * gives the folder of its own.
+ */
+export function engineVersion(pkg = PKG) {
+  const built = path.join(pkg, "node", "zemp_worker.js");
+  if (!fs.existsSync(built)) throw new Error(UNBUILT);
+  const version = createRequire(import.meta.url)(built).engineVersion();
+  if (typeof version !== "string" || !/^\d+\.\d+\.\d+/.test(version)) {
+    throw new Error(`the engine gave no version: ${String(version)}`);
+  }
+  return version;
+}
+
+/**
  * The engine of the worker's build for Node, as it is sent: without its three files. `host`
  * is what the engine calls while it runs (`zeffHost`): `event`, with each event of a run as a
  * line of JSON, and `cancelled`; an engine that is told nothing and never cancelled where

@@ -143,3 +143,19 @@ Opened on the owner's word, planned (`docs/releases/0.4.1.md`, 22 steps, 27 with
 **For the owner to decide.** The two questions of step 3 stand: the raised dots of the app's own lines, and the place of **Space used**.
 
 **Next.** Step 7 `[engine]`, the seams for Zemp Desktop — model 1 · high.
+
+
+## 27 December 2026: release 0.5, step 7, seams for Zemp Desktop
+
+**Done.** Eight places where the app around Zemp Lite's interface gives its own in place of a browser's, each with a second caller in its tests: the engine's version asked of the engine at the build (no line of the source names it any more); a property of the editor for an added extension, and a hook for a typed `?` to give it; the spelling dictionaries named by their packages; the two rules of the workspace and a file's colours in one small module; the zip reader told the app's name and what its limits are limits of; and, given by the app around, a run's memory budget (in the worker's Rust, for a run, a filter and a report alike), the keeping of a run's files, and the cancel flag. Nothing a reader of Zemp Lite sees changes. The decisions are points 1 to 9 of the step's section; `0.5-built.md` lists each seam for the Zemp Desktop session, with what to call and what Desktop can then drop.
+
+**Green.** The routine: 1,772 unit tests (28 new), 37 tests of the worker under Node (1 new), 59 native tests of the worker (1 new), 6 new tests of the tools, and 1,902 browser tests, 1,893 passed and 9 skipped by design; the 12 samples and the 7 studies identical. No test of 0.4.1 was changed: two test files gained one test each and seven are new. Before **Start** 3,409.4 kB; without being asked 4,037.7 kB of the 5,000 allowed. The address checks on the built app: 18 pass and the two size checks of WebKit fail on a local copy, as always.
+
+**GitHub.** The check of step 5 (`6e29cb1`) failed there in the same test of the keeper as step 4's, which step 6's commit mended; the check of step 6 (`f4ca366`) was running. Steps 4 to 6 have not been deployed to the trial address, since a deployment follows a check that passed: the first-start figures there are still to be read.
+
+**For the owner to know.** Nothing to see in the app. The worker's file is another than at step 6, since its Rust gained the budget, so a browser fetches the engine again at this release, as it would have for 0.5 in any case.
+
+**For the owner to decide.** The two questions of step 3 stand: the raised dots of the app's own lines, and the place of **Space used**.
+
+**Next.** Step 8 `[function]`, the theme switch of 0.4 again (#457) — model 2 · medium.
+

@@ -13,8 +13,10 @@
 // (`readers.mjs`).
 //
 // Messages in:
-//   { type: "open", name, cancel }      a project called `name`; `cancel` is a
-//                                       SharedArrayBuffer of four bytes, the cancel flag
+//   { type: "open", name, cancel, budget }   a project called `name`; `cancel` is a
+//                                       SharedArrayBuffer of four bytes, the cancel flag;
+//                                       `budget`, where the app around gives one, the bytes
+//                                       a run, a filter and a report of the project may use
 //   { type: "engineFiles" }             the three files of the engine's build, each by its
 //                                       name and whether the engine is still without it
 //                                       (needs no project)
@@ -223,6 +225,9 @@ export function serve(engine, port, deviceBytes, clock = deviceClock) {
     if (said.type === "open") {
       if (project !== null) project.free();
       project = new engine.Project(said.name);
+      // The memory its runs may use, where the app around the engine gives it (release 0.5,
+      // step 7): a browser's page gives none, and the engine reckons from the device.
+      if (typeof said.budget === "number" && said.budget > 0) project.giveBudget(said.budget);
       flag = said.cancel ? new Int32Array(said.cancel) : null;
       answer({ type: "opened", name: said.name });
       return;

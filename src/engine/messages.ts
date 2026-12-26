@@ -415,7 +415,12 @@ export interface ExampleOutcome {
 
 /** A message the interface sends. Each carries an `id`, which its answer carries back. */
 export type Request =
-  | { type: "open"; name: string; cancel: SharedArrayBuffer | null }
+  /**
+   * A project opened. `cancel`: its cancel flag, where it lies in memory shared with the
+   * worker. `budget`: the bytes its runs, its filters and its reports may use, where the app
+   * around the engine gives them (release 0.5, step 7); a browser's worker reckons its own.
+   */
+  | { type: "open"; name: string; cancel: SharedArrayBuffer | null; budget?: number }
   /**
    * An example of Help, run in a session of its own; needs no project. `limit`: the
    * milliseconds after which it is stopped; `cancel`: a flag of its own.

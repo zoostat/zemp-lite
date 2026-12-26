@@ -7,7 +7,13 @@
   import { bracketMatching, indentUnit } from "@codemirror/language";
   import { closeBrackets, closeBracketsKeymap, closeCompletion } from "@codemirror/autocomplete";
   import { setDiagnostics, type Diagnostic as Marked } from "@codemirror/lint";
-  import { Compartment, EditorState, StateEffect, StateField } from "@codemirror/state";
+  import {
+    Compartment,
+    EditorState,
+    StateEffect,
+    StateField,
+    type Extension,
+  } from "@codemirror/state";
   import {
     EditorView,
     drawSelection,
@@ -25,6 +31,7 @@
   import type { Place } from "../app/steady";
   import type { CompletionItem } from "../app/workspace-state.svelte";
   import type { Diagnostic } from "../engine/language";
+  import type { Colours } from "../project/file-kinds";
   import type { Shown } from "../help/hover";
   import { showUsage, usageOfCalls, type Usage } from "./signature";
   import { functionAt, wordAt } from "./at";
@@ -95,6 +102,7 @@
     notation = false,
     onselect,
     onequation,
+    added,
   }: {
     /** The text of the file. A change made elsewhere is taken into the editor. */
     text: string;
@@ -171,7 +179,7 @@
      * What the text is read and coloured as: a script of Zeff, the source of a paper, a
      * settings file (YAML), or nothing.
      */
-    language?: "zeff" | "typst" | "yaml" | "plain";
+    language?: Colours;
     /** Whether the text is shown to be read and cannot be changed here. */
     readOnly?: boolean;
     /** Whether a long line wraps where the editor scrolls itself (a paper's paragraphs do). */
@@ -194,6 +202,13 @@
     onselect?: (from: number, to: number) => void;
     /** ⌃= (Alt = off a Mac): an equation is asked for where the cursor is. */
     onequation?: () => void;
+    /**
+     * What the app around the editor adds to it (release 0.5, step 7): a key, a hook for a
+     * character typed (`typed.ts`), or any other extension. It comes before the editor's own,
+     * so that a key it takes is not the editor's. It is read once, when the editor is made;
+     * Zemp Lite gives none.
+     */
+    added?: Extension;
   } = $props();
 
   /** Open the search panel, with replace (the bar's **Find**). */
@@ -820,6 +835,7 @@
       state: EditorState.create({
         doc: text,
         extensions: [
+          added ?? [],
           lineNumbers(),
           highlightActiveLine(),
           highlightActiveLineGutter(),

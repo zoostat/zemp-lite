@@ -23,13 +23,28 @@ export interface ZipHeld {
   folders: string[];
 }
 
-/** The most an archive may unpack to. */
+/**
+ * The most an archive may unpack to, and how a refusal is worded (release 0.5, step 7; Zemp
+ * Desktop's point 7): the reader is told the name of the app that refuses, and what its
+ * limits are limits of. Both are Zemp Lite's where they are not given.
+ */
 export interface ZipLimits {
   /** The bytes of all its files together. */
   whole: number;
   /** How many files and folders. */
   entries: number;
+  /** The app's name, as a refusal says it: "Zemp Lite does not open it." */
+  app?: string;
+  /**
+   * What the two limits are limits of, as the words that end "more than the 65,534 …" and
+   * "the most …": for a browser, what a project here may hold.
+   */
+  limitOf?: string;
 }
+
+/** The app's name and what its limits are limits of, where a caller gives neither. */
+const APP = "Zemp Lite";
+const LIMIT_OF = "a project here may hold";
 
 /** An archive that is not written, or not opened, with the reason as a sentence for the reader. */
 export class ZipError extends Error {
@@ -223,6 +238,8 @@ function sizeOf(bytes: number): string {
  * cannot be opened safely is refused whole, with a `ZipError` whose message says why.
  */
 export async function readZip(archive: Uint8Array, limits: ZipLimits): Promise<ZipHeld> {
+  const app = limits.app ?? APP;
+  const limitOf = limits.limitOf ?? LIMIT_OF;
   const view = new DataView(archive.buffer, archive.byteOffset, archive.byteLength);
   // The directory's end: the last 22 bytes, or before a comment of up to 65,535.
   let end = -1;
@@ -247,13 +264,13 @@ export async function readZip(archive: Uint8Array, limits: ZipLimits): Promise<Z
     (end >= 20 && view.getUint32(end - 20, true) === END64);
   if (split || wide || view.getUint16(end + 8, true) !== count) {
     throw new ZipError(
-      "That zip is split over several files, or is of the kind made for more than 4 GB or 65,535 files. Zemp Lite does not open it.",
+      `That zip is split over several files, or is of the kind made for more than 4 GB or 65,535 files. ${app} does not open it.`,
     );
   }
   if (start + size > end) throw new ZipError(NOT_A_ZIP);
   if (count > limits.entries) {
     throw new ZipError(
-      `That zip holds ${count.toLocaleString("en-GB")} files and folders, more than the ${limits.entries.toLocaleString("en-GB")} a project here may hold.`,
+      `That zip holds ${count.toLocaleString("en-GB")} files and folders, more than the ${limits.entries.toLocaleString("en-GB")} ${limitOf}.`,
     );
   }
   const decoder = new TextDecoder("utf-8", { fatal: true });
@@ -293,7 +310,7 @@ export async function readZip(archive: Uint8Array, limits: ZipLimits): Promise<Z
       path = decoder.decode(archive.subarray(at + 46, at + 46 + nameLength));
     } catch {
       throw new ZipError(
-        "That zip holds a file whose name is not written in UTF-8. Zemp Lite does not open it.",
+        `That zip holds a file whose name is not written in UTF-8. ${app} does not open it.`,
       );
     }
     at = next;
@@ -305,11 +322,11 @@ export async function readZip(archive: Uint8Array, limits: ZipLimits): Promise<Z
       );
     }
     if (flags & 1) {
-      throw new ZipError("That zip is protected by a password. Zemp Lite does not open it.");
+      throw new ZipError(`That zip is protected by a password. ${app} does not open it.`);
     }
     if (packed === MOST_BYTES || length === MOST_BYTES || local === MOST_BYTES) {
       throw new ZipError(
-        "That zip is split over several files, or is of the kind made for more than 4 GB or 65,535 files. Zemp Lite does not open it.",
+        `That zip is split over several files, or is of the kind made for more than 4 GB or 65,535 files. ${app} does not open it.`,
       );
     }
     // The folders a path lies in are folders, whether or not the zip names them.
@@ -326,7 +343,7 @@ export async function readZip(archive: Uint8Array, limits: ZipLimits): Promise<Z
     meet(clean, "file", true);
     if (method !== 0 && method !== 8) {
       throw new ZipError(
-        `That zip holds \`${path}\` packed in a way Zemp Lite does not read. Make the zip again in the ordinary way.`,
+        `That zip holds \`${path}\` packed in a way ${app} does not read. Make the zip again in the ordinary way.`,
       );
     }
     if (local + 30 > start || view.getUint32(local, true) !== LOCAL) throw new ZipError(NOT_A_ZIP);
@@ -353,7 +370,7 @@ export async function readZip(archive: Uint8Array, limits: ZipLimits): Promise<Z
     }
     if (bytes === null) {
       throw new ZipError(
-        `That zip unpacks to more than ${sizeOf(limits.whole)}, the most a project here may hold. It is not opened.`,
+        `That zip unpacks to more than ${sizeOf(limits.whole)}, the most ${limitOf}. It is not opened.`,
       );
     }
     if (bytes.length !== length || crc32(bytes) !== crc) {
