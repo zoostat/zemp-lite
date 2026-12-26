@@ -551,6 +551,42 @@ test.describe("Load the newest version, in Settings", () => {
     await press(page.getByRole("button", { name: "Run", exact: true }));
     await expect(page.getByRole("status")).toHaveText("done");
   });
+
+  test("a file still arriving through the keeper when the copies are removed is not kept when it has come: no copy of the older release comes back", async ({
+    page,
+    press,
+  }) => {
+    // Seen on GitHub in WebKit, 27 December 2026: a large file was still on its way through
+    // the keeper when the link removed the copies; it came after the page had loaded afresh,
+    // the keeper kept it, and a store of the older release was there again. Here the file is
+    // a study of the example projects, which nothing has asked for, kept back by the host.
+    const { at, older } = await kept(page, press);
+    const study = older.release!.files.find((file) =>
+      /^\/assets\/study-[^/]+\.zip$/.test(file.path),
+    )!;
+    at.slow.add(study.path);
+    await page.evaluate((path) => {
+      void fetch(path).then(
+        (answer) => answer.arrayBuffer(),
+        () => undefined,
+      );
+    }, study.path);
+    await expect.poll(() => at.times(study.path)).toBe(1);
+    const newer = releaseFrom(anotherBuild(built(), NEWER), NEWER);
+    at.served = { ...newer, keeper: `${newer.keeper ?? ""}\n}{ this is not a script\n` };
+
+    await press(link(page));
+    await expect.poll(() => mineOf(page), { timeout: 60_000 }).toBe(newer.release!.id);
+    await expect.poll(() => releasesKept(page)).toEqual([]);
+    // The file's last bytes come now, to whoever still waits for them. Time is given for a
+    // keeper to keep it, and nothing is kept.
+    at.letGo();
+    await expect.poll(() => at.sentLate).toBeGreaterThan(0);
+    for (let look = 0; look < 6; look += 1) {
+      await page.waitForTimeout(500);
+      expect(await releasesKept(page), `look ${look}`).toEqual([]);
+    }
+  });
 });
 
 test("the file shown, a folder folded in the files' window and the way the window lists the files are kept with the project, and come back after a reload", async ({

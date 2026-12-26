@@ -625,6 +625,67 @@ test("a paper's file is passed on from the host the first time, kept if it is th
   assert.equal(keeper.asked.length, 1);
 });
 
+test("a keeper told to leave removes every release kept and keeps nothing more: a file still arriving is passed on and not kept, and no store is made again", async () => {
+  // Release 0.5, step 6 (#456, point 2): the app's own copies are removed where they cannot
+  // be brought up to date. Seen on GitHub in WebKit: a large file that was still arriving
+  // through the keeper came after the removal, and a store of the old release was there again.
+  const paper = "/assets/zemp_paper_bg-1.wasm";
+  const { release, answers } = made();
+  const keeper = keeperIn({ release, answers });
+  await keeper.send("install");
+  assert.equal(keeper.store.kept.has(keeper.name), true);
+  // The host sends the paper's file in two parts, the second when this test says.
+  let rest = () => {};
+  answers.set(
+    paper,
+    () =>
+      new Response(
+        new ReadableStream({
+          start(sent) {
+            sent.enqueue(new TextEncoder().encode("ty"));
+            rest = () => {
+              sent.enqueue(new TextEncoder().encode("pst"));
+              sent.close();
+            };
+          },
+        }),
+        { status: 200 },
+      ),
+  );
+  const arriving = keeper.send("fetch", keeper.asking(paper));
+  await new Promise((soon) => setTimeout(soon, 0));
+  // Told to leave: it says it has, and nothing of the app is kept.
+  assert.deepEqual(await keeper.ask("leave"), { left: true });
+  assert.deepEqual([...keeper.store.kept.keys()], []);
+  // The file comes: the page has it whole, and it is not kept.
+  rest();
+  assert.equal(await (await arriving).text(), "typst");
+  assert.deepEqual([...keeper.store.kept.keys()], []);
+  // Asked for files afterwards, of this release and of another: each is the host's, and no
+  // store is opened for it; nor by a page that asks what is kept, or asks for a tidying.
+  keeper.asked.length = 0;
+  assert.equal(await (await keeper.send("fetch", keeper.asking("/favicon.svg"))).text(), "<svg/>");
+  await keeper.send("fetch", keeper.asking("/assets/app-0.js"));
+  assert.deepEqual(keeper.asked, ["/favicon.svg passed on", "/assets/app-0.js passed on"]);
+  await keeper.ask("state");
+  await keeper.ask("tidy");
+  assert.deepEqual([...keeper.store.kept.keys()], []);
+});
+
+test("a keeper told to leave while it is arriving keeps nothing: its keeping fails, and nothing of its release is left", async () => {
+  const { release, answers } = made();
+  const store = storage();
+  // Another release is kept already, by the keeper before this one.
+  const before = made({ "/assets/app-1.js": "an older app" }, "1.2.2");
+  await keeperIn({ release: before.release, answers: before.answers, store }).send("install");
+  const keeper = keeperIn({ release, answers, store });
+  assert.deepEqual(await keeper.ask("leave"), { left: true });
+  assert.deepEqual([...store.kept.keys()], []);
+  await assert.rejects(keeper.send("install"), /told to leave/);
+  assert.equal(keeper.said.skipped, 0);
+  assert.deepEqual([...store.kept.keys()], []);
+});
+
 test("a study is not asked of the host when a release is kept: asked for, it is passed on, kept as a zip if it is the file, and answered from what is kept after", async () => {
   const study = "/assets/study-orings-0123456789.zip";
   const { release, answers } = made({ [study]: "a study, zipped" });

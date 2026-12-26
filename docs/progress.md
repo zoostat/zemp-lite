@@ -159,3 +159,15 @@ Opened on the owner's word, planned (`docs/releases/0.4.1.md`, 22 steps, 27 with
 
 **Next.** Step 8 `[function]`, the theme switch of 0.4 again (#457) — model 2 · medium.
 
+
+## 27 December 2026: release 0.5, step 6 mended twice after GitHub's check
+
+**Done.** Two faults of step 6 itself, both in the app and both a matter of slow computers. (1) GitHub's check of step 6 (`f4ca366`) failed in WebKit in one of the step's own tests: after **Load the newest version** had removed a kept copy that would not move, a copy of the older release was there again. A large file still arriving through the keeper when the copies were removed was kept when it came. The keeper is now told to leave first, and from then keeps nothing (point 18 of step 6's decisions). A new browser test reproduces the failure by keeping back a file's last bytes: it failed in both browsers before the mend and passes after it. (2) The routine on that mend then failed once in WebKit: a Scratch project of 0.4 exported and at once deleted was shown in the list again, because the list's reading begun after the export ended after the one that followed the deletion. Only the reading begun last is shown now (point 19).
+
+**Green.** The routine: 1,776 unit tests (4 new), 37 tests of the worker under Node, 59 native tests of the worker, 2 new tests of the keeper under Node, and 1,904 browser tests, 1,895 passed and 9 skipped by design; the 12 samples and the 7 studies identical.
+
+**GitHub.** The checks of steps 4, 5 and 6 each failed there in one test, in WebKit: the first two in a test of the keeper whose timing step 4 had changed (mended in step 6's commit; it passed in step 6's check in both browsers), the third as above. The checks of step 7 (`299abe3`) and of this mend are to be read. No step since step 3 has been deployed to the trial address, since a deployment follows a check that passed, so the first-start figures there are still to be read.
+
+**For the owner to know.** Nothing of this changes what is seen. Three checks in a row failed on GitHub and passed here: GitHub's computers are several times slower, and each failure was a real matter of order that only shows there.
+
+**Next.** Step 8 `[function]`, the theme switch of 0.4 again (#457) — model 2 · medium.

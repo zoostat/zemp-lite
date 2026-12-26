@@ -47,6 +47,7 @@
   import RowMenu from "./RowMenu.svelte";
   import { exportedWords, exportedZip, exportedZips } from "./export-all";
   import { ENGINE } from "./version";
+  import { lastBegun } from "./last-begun";
   import { SCRATCH_STAYS } from "../project/scratch-old";
   import Versions from "./Versions.svelte";
   import NetworkNote from "./NetworkNote.svelte";
@@ -109,9 +110,15 @@
   // the card of a first visit: a visitor with projects is never told there is none.
   let read = $state(false);
 
+  // The list is read after each thing done to a project, and only the reading begun last is
+  // shown: one begun before a project was deleted may end after the one that followed.
+  const readRows = lastBegun(
+    () => projects.rows(),
+    (rows) => (recent = rows),
+  );
   async function refresh(): Promise<void> {
     try {
-      recent = await projects.rows();
+      await readRows();
     } finally {
       read = true;
     }

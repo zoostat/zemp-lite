@@ -31,12 +31,36 @@ async function removeKept(): Promise<void> {
 }
 
 /**
+ * Tell a keeper to leave, and wait a while for it to say that it has: from then it keeps
+ * nothing and opens no store (`tools/keeper.js`, `leaving`). A keeper that does not answer
+ * (one that is failing, or one from before the message was known) is waited for no longer.
+ */
+function toldToLeave(keeper: ServiceWorker): Promise<void> {
+  return new Promise((done) => {
+    const channel = new MessageChannel();
+    const late = setTimeout(done, 3000);
+    channel.port1.onmessage = () => {
+      clearTimeout(late);
+      done();
+    };
+    try {
+      keeper.postMessage({ zemp: "leave" }, [channel.port2]);
+    } catch {
+      clearTimeout(late);
+      done();
+    }
+  });
+}
+
+/**
  * Remove the app's own copies (release 0.5, step 6; open decision #456, point 2): the keeper,
  * and every release it holds. A project is in the browser's private file system, and a
  * setting or a note in its record of the site: neither is a store of these names, and
- * neither is touched. The keeper answers for this page until the page is left, and makes a
- * release's store again as it is asked for a file, so the removal is finished by the page
- * loaded next (`finishRemoval`), which no keeper answers for.
+ * neither is touched. The keeper answers for this page until the page is left, and a file
+ * that is still arriving through it would be kept when it has come, in a store made again
+ * for it: so every keeper, the one that answers and any that is arriving, is first told to
+ * leave. The removal is still finished by the page loaded next (`finishRemoval`), which no
+ * keeper answers for, for a keeper that did not hear.
  */
 export async function removeCopies(): Promise<void> {
   try {
@@ -44,7 +68,19 @@ export async function removeCopies(): Promise<void> {
   } catch {
     // A browser that keeps no such note: what is removed now is all that is removed.
   }
-  for (const registration of await navigator.serviceWorker.getRegistrations()) {
+  const registrations = await navigator.serviceWorker.getRegistrations();
+  const keepers: ServiceWorker[] = [];
+  const add = (one: ServiceWorker | null): void => {
+    if (one !== null && !keepers.includes(one)) keepers.push(one);
+  };
+  for (const registration of registrations) {
+    add(registration.installing);
+    add(registration.waiting);
+    add(registration.active);
+  }
+  add(navigator.serviceWorker.controller);
+  await Promise.all(keepers.map(toldToLeave));
+  for (const registration of registrations) {
     await registration.unregister();
   }
   await removeKept();

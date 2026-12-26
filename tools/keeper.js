@@ -184,8 +184,27 @@ async function fromHost(file, how) {
   return (await isFile(file, bytes)) ? bytes : null;
 }
 
+/**
+ * Whether a page has told this keeper to leave (release 0.5, step 6; open decision #456,
+ * point 2): the app's own copies are being removed, because they could not be brought up to
+ * date. From then on the keeper keeps nothing and opens no store, since a store that is
+ * opened is made, and passes every asking on to the host. A file that was still arriving
+ * when it was told is not kept when it has come (seen on GitHub: a large file came after
+ * the page had loaded afresh, and a store of the old release was there again).
+ */
+let leaving = false;
+
+/** Leave: keep nothing more, and remove every release kept. */
+async function leave() {
+  for (const name of await caches.keys()) {
+    if (name.startsWith(PREFIX)) await caches.delete(name);
+  }
+  return { left: true };
+}
+
 /** Keep one file of this release, unless it is kept already. */
 async function keep(cache, file) {
+  if (leaving) throw new Error("the keeper was told to leave");
   const have = await cache.match(file.path);
   if (have !== undefined && have.headers.get(CHECKED) === file.sha256) return;
   const elsewhere = await keptElsewhere(file);
@@ -233,8 +252,12 @@ async function keepAll() {
     if (missing !== undefined) failed = new Error(`${missing.path} was fetched and is not kept`);
   }
   if (failed !== null) {
-    if (!before) await caches.delete(NAME);
+    if (!before || leaving) await caches.delete(NAME);
     throw failed;
+  }
+  if (leaving) {
+    await caches.delete(NAME);
+    throw new Error("the keeper was told to leave");
   }
 }
 
@@ -292,6 +315,8 @@ async function passedOn(file, request, event) {
       (async () => {
         const bytes = await copy.arrayBuffer();
         if (!(await isFile(file, bytes))) return;
+        // Told to leave while the file was arriving: it is not kept.
+        if (leaving) return;
         await (await caches.open(NAME)).put(file.path, answerOf(file, bytes));
       })().catch(() => {}),
     );
@@ -301,6 +326,7 @@ async function passedOn(file, request, event) {
 
 /** The answer for a file of this release: what is kept, or the host's. */
 async function ofThisRelease(file, request, event) {
+  if (leaving) return fetch(request);
   const kept = await (await caches.open(NAME)).match(file.path);
   if (kept !== undefined && kept.headers.get(CHECKED) === file.sha256) return kept;
   return passedOn(file, request, event);
@@ -308,6 +334,7 @@ async function ofThisRelease(file, request, event) {
 
 /** The answer for a built file of another release: a window still open on it asks. */
 async function ofAnotherRelease(pathname, request) {
+  if (leaving) return fetch(request);
   for (const name of await caches.keys()) {
     if (!name.startsWith(PREFIX) || name === NAME) continue;
     // Looked in by its name, and never opened (see `keptElsewhere`).
@@ -398,5 +425,9 @@ self.addEventListener("message", (event) => {
     event.waitUntil(
       inTurn(() => tidy().then(state)).then((said) => port && port.postMessage(said)),
     );
+  } else if (asked === "leave") {
+    // Nothing is kept from this moment, whatever is in hand; the removing takes its turn.
+    leaving = true;
+    event.waitUntil(inTurn(leave).then((said) => port && port.postMessage(said)));
   }
 });

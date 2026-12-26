@@ -197,6 +197,15 @@ export class Host {
   readonly notYet = new Map<string, number>();
   /** Whether the host sets its counting line in every page it sends, as the real one does. */
   counting = false;
+  /**
+   * Addresses whose last bytes the host keeps back until `letGo()`: a file still arriving, as
+   * a large one is on a slow line (release 0.5, step 6: the keeper that was told to leave
+   * must not keep it when it has come).
+   */
+  readonly slow = new Set<string>();
+  /** How many files kept back have since been sent to their end. */
+  sentLate = 0;
+  readonly #keptBack: (() => void)[] = [];
   /** Every address asked for, in order, whether or not it was answered. */
   readonly asked: string[] = [];
   #cut = false;
@@ -231,6 +240,12 @@ export class Host {
     return `http://127.0.0.1:${(this.#server.address() as AddressInfo).port}/`;
   }
 
+  /** Send the rest of every file kept back, and keep none back from here on. */
+  letGo(): void {
+    this.slow.clear();
+    for (const send of this.#keptBack.splice(0)) send();
+  }
+
   /** Cut the host off: nothing asked of it is answered, and what was being sent stops. */
   cut(): void {
     this.#cut = true;
@@ -261,6 +276,18 @@ export class Host {
         ...headers,
         "Content-Length": Buffer.byteLength(body),
       });
+      if (!head && status === 200 && this.slow.has(asked)) {
+        // All but the last bytes now; the rest when the test lets the file go.
+        const bytes = Buffer.from(body);
+        const first = Math.floor(bytes.length / 2);
+        response.write(bytes.subarray(0, first));
+        this.#keptBack.push(() =>
+          response.end(bytes.subarray(first), () => {
+            this.sentLate += 1;
+          }),
+        );
+        return;
+      }
       response.end(head ? undefined : body);
     };
     const { files, keeper } = this.served;
