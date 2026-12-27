@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { megabytes } from "./facts";
-import { filtered, lastRun, scriptNames, scriptsCount, sizeOf, usedOf } from "./projects-list";
+import {
+  filtered,
+  lastRun,
+  scriptNames,
+  scriptsCount,
+  sizeOf,
+  spaceWords,
+  usedOf,
+} from "./projects-list";
 
 describe("how a project's last run went, from its record", () => {
   it("is not run where this browser remembers none", () => {
@@ -112,5 +120,27 @@ describe("the space the browser says the site uses", () => {
     expect(usedOf({ quota: 5 })).toBeNull();
     expect(usedOf({ usage: Number.NaN })).toBeNull();
     expect(usedOf({ usage: -1 })).toBeNull();
+  });
+});
+
+describe("the row Space used of Settings, in words", () => {
+  it("says that it is being measured until the browser has answered", () => {
+    expect(spaceWords(undefined)).toBe("being measured");
+  });
+
+  it("says that the browser does not say where it gives no figure", () => {
+    expect(spaceWords(usedOf({ quota: 5 }))).toBe("this browser does not say");
+    expect(spaceWords(usedOf(undefined))).toBe("this browser does not say");
+  });
+
+  it("gives the figure, and its share of what the browser allows where that is said", () => {
+    expect(spaceWords(usedOf({ usage: 4_600_000 }))).toBe("4.6 MB");
+    expect(spaceWords(usedOf({ usage: 500, quota: 1000 }))).toBe(
+      "500 bytes, 50 per cent of what this browser allows the site",
+    );
+    // Never none of it: a share under one per cent is said as one.
+    expect(spaceWords(usedOf({ usage: 4_600_000, quota: 2_000_000_000 }))).toBe(
+      "4.6 MB, 1 per cent of what this browser allows the site",
+    );
   });
 });

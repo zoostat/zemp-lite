@@ -165,4 +165,13 @@ Opened on the owner's word, planned (`docs/releases/0.4.1.md`, 22 steps, 27 with
 
 **For the owner to decide.** A small fault older than this step: when the script is shown again from the side menu, its cursor goes to the line last asked for and not to where it was left (point 15). It needs a place in the checklist.
 
-**Next.** Step 14a `[function]`, Space used keeps its place in Settings — model 2 · medium.
+
+## 27 December 2026: release 0.5, step 14a, Space used keeps its place in Settings
+
+**Done.** The owner's ruling of the same day. The row **Space used** stands from the first drawing and says "being measured", then the figure, or "this browser does not say". Nothing under it moves. The two tests that had lost a press as the row arrived press once again. The decisions are points 1 to 5 of the step's section.
+
+**Green.** The whole routine: 1,969 unit tests; 2,005 browser tests in both browsers and 9 skipped by design; the 12 samples and the 7 studies identical. The address checks on the built app: 18 pass and the two size checks of WebKit fail on a local copy, as always.
+
+**For the owner to decide.** The place of the small fault of the script's cursor (step 14, point 15) in the checklist, and whether steps 37, 23 and 38 are done before step 15.
+
+**Next.** Step 15 `[engine]`, the values under the pointer (#350, points 1, 2 and 6) — model 1 · high.

@@ -293,3 +293,82 @@ test("Keys, This browser and About say what is true of this build, and Export al
   );
   await expect(page.getByRole("heading", { name: "Keyboard shortcuts", level: 3 })).toBeVisible();
 });
+
+// The row Space used keeps its place (release 0.5, step 14a; the owner's ruling of 27 December
+// 2026). It came a moment after the place was drawn, and moved everything under it down.
+
+/** Have the browser answer for its space as a test says: when told to, with nothing, or never. */
+async function spaceAnswered(page: Page, how: "when told" | "nothing" | "never"): Promise<void> {
+  await page.addInitScript((kind) => {
+    let tell: (answer: StorageEstimate) => void = () => {};
+    const told = new Promise<StorageEstimate>((done) => (tell = done));
+    (window as unknown as { tellSpace: typeof tell }).tellSpace = tell;
+    // On the class: set on `navigator.storage` itself, WebKit loses it now and then.
+    StorageManager.prototype.estimate = () => (kind === "nothing" ? Promise.resolve({}) : told);
+  }, how);
+}
+const space = (page: Page) => place(page).getByTestId("settings-space");
+/** Where every row, heading and button of This browser and About stands, and the foot. */
+const standing = (page: Page) =>
+  place(page).evaluate((node) =>
+    [
+      ...node.querySelectorAll(
+        ":is([data-setting='browser'], [data-setting='browser'] ~ .group) :is(h3, h4, dt, dd, button, a), [data-testid='settings-footer']",
+      ),
+    ].map((one) => {
+      const { top, height } = one.getBoundingClientRect();
+      return `${one.tagName} ${one.getAttribute("data-testid") ?? one.textContent?.trim().slice(0, 30)}: ${top}, ${height}`;
+    }),
+  );
+
+test("Space used stands from the first drawing, and nothing under it moves when the figure comes", async ({
+  page,
+}) => {
+  await spaceAnswered(page, "when told");
+  await page.goto("/#/settings");
+  await expect(space(page)).toHaveText("being measured");
+  await expect(place(page).getByTestId("settings-projects")).not.toHaveText("");
+  // The keeper's own row changes its words as the app is kept, which is no part of this: once
+  // it has come to rest, only the figure is still to come.
+  await expect(place(page).getByTestId("settings-app")).not.toHaveAttribute(
+    "data-kept",
+    "keeping",
+    {
+      timeout: 20_000,
+    },
+  );
+  const before = await standing(page);
+  expect(before.length).toBeGreaterThan(12);
+  await page.evaluate(() =>
+    (window as unknown as { tellSpace: (answer: StorageEstimate) => void }).tellSpace({
+      usage: 900_000_000,
+      quota: 2_000_000_000,
+    }),
+  );
+  await expect(space(page)).toHaveText(
+    /^\d+\.\d MB, \d+ per cent of what this browser allows the site$/,
+  );
+  expect(await standing(page)).toEqual(before);
+});
+
+test("where the browser gives no figure, or never answers, Space used says that it does not say", async ({
+  page,
+  context,
+}) => {
+  await spaceAnswered(page, "nothing");
+  await page.goto("/#/settings");
+  await expect(space(page)).toHaveText("this browser does not say");
+  // One that never answers: the row does not stay on the words it began with, and a figure
+  // that comes after all is given.
+  const other = await context.newPage();
+  await spaceAnswered(other, "never");
+  await other.goto("/#/settings");
+  await expect(space(other)).toHaveText("being measured");
+  await expect(space(other)).toHaveText("this browser does not say", { timeout: 15_000 });
+  await other.evaluate(() =>
+    (window as unknown as { tellSpace: (answer: StorageEstimate) => void }).tellSpace({
+      usage: 900_000_000,
+    }),
+  );
+  await expect(space(other)).toHaveText(/^\d+\.\d MB$/);
+});

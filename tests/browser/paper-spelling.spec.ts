@@ -288,15 +288,11 @@ test("Settings names the word lists under About, and shows the notice they carry
   await expect(show).toHaveAttribute("aria-expanded", "false");
   await expect(notice).toHaveCount(0);
   expect(asked).toEqual([]);
-  // Pressed until it has opened. The space the projects use is said a moment after Settings
-  // is drawn, once the keeper has answered, and its row moves everything under it down: a
-  // press made as the row arrives finds the button gone from under it, and is lost (GitHub's
-  // WebKit, 26 December 2026; made to happen in both engines). What is asked of the notice
-  // is unchanged.
-  await expect(async () => {
-    if ((await show.getAttribute("aria-expanded")) !== "true") await press(show);
-    await expect(show).toHaveAttribute("aria-expanded", "true", { timeout: 2_000 });
-  }).toPass({ timeout: 20_000 });
+  // Pressed once. Until release 0.5, step 14a, the row **Space used** came a moment after
+  // Settings was drawn and moved the button from under a press (GitHub's WebKit, 26 December
+  // 2026).
+  await press(show);
+  await expect(show).toHaveAttribute("aria-expanded", "true");
   // The dictionary's own notice, whole: its name, its licence, and the American list's lines.
   await expect(notice).toContainText("en_GB-ise Hunspell Dictionary");
   await expect(notice).toContainText("Copyright 2000-2018 by Kevin Atkinson");

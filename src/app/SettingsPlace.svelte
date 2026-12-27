@@ -27,7 +27,7 @@
   import { fetchNotice } from "../paper/words/lists";
   import { keptWords as appWords, withoutTheApp } from "./offline";
   import { keptBytes, lookForNewer, offline } from "./offline.svelte";
-  import { sizeOf, usedOf } from "./projects-list";
+  import { SPACE_WAIT, sizeOf, spaceWords, usedOf } from "./projects-list";
   import { ENGINE, VERSION, shown } from "./version";
   import { newestBusy, newestWords } from "./newest";
   import { loadTheNewest, newest } from "./newest.svelte";
@@ -155,23 +155,32 @@
 
   // This browser: the projects kept, the space they use, whether the browser agreed to keep them.
   let kept = $state<ProjectInfo[] | null>(null);
-  let used = $state<ReturnType<typeof usedOf>>(null);
+  // The space is `undefined` until the browser has answered, and `null` where it gives no figure.
+  let used = $state<ReturnType<typeof usedOf> | undefined>(undefined);
   let said = $state("");
   let exporting = $state(false);
-  async function measure(): Promise<void> {
+  async function list(): Promise<void> {
     try {
       kept = projects === null ? null : await projects.list();
     } catch {
       kept = null;
     }
+  }
+  async function measure(): Promise<void> {
+    // A browser may never answer: the row does not say for ever that it is being measured. A
+    // figure that comes later still takes the words' place.
+    const late = setTimeout(() => (used ??= null), SPACE_WAIT);
     try {
       // What the keeper holds of the app itself is said on a line of its own (step 18).
       const [estimate, app] = await Promise.all([navigator.storage?.estimate?.(), keptBytes()]);
       used = usedOf(withoutTheApp(estimate, app));
     } catch {
       used = null;
+    } finally {
+      clearTimeout(late);
     }
   }
+  void list();
   void measure();
 
   // Zemp Lite itself: whether the browser keeps it, so that it opens with no network.
@@ -601,16 +610,12 @@
               <dt>Projects</dt>
               <dd data-testid="settings-projects">{keptWords}</dd>
             </div>
-            {#if used !== null}
-              <div>
-                <dt>Space used</dt>
-                <dd data-testid="settings-space">
-                  {used.words.replace(/ used$/, "")}{used.share === null
-                    ? ""
-                    : `, ${Math.max(1, Math.round(used.share * 100))} per cent of what this browser allows the site`}
-                </dd>
-              </div>
-            {/if}
+            <!-- Here from the first drawing (release 0.5, step 14a; the owner's ruling of 27
+                 December 2026): only its words change when the figure comes. -->
+            <div>
+              <dt>Space used</dt>
+              <dd data-testid="settings-space">{spaceWords(used)}</dd>
+            </div>
             <div>
               <dt>Kept</dt>
               <dd data-testid="settings-kept">

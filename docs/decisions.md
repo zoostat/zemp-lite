@@ -6723,3 +6723,17 @@ After the chosen drawing: under the field a panel with a row of kinds and their 
 **14. A request WebKit tells of twice.** The test that typing sends nothing, and that opening a page asks for each of the engine's files once, failed now and then in WebKit. The keeper passes on what the page asks for, and WebKit then reports the one fetch twice. The commit before this step does the same (5 of 12 under load, against 4 of 12 here). The test now runs with no keeper, so it counts what the app itself asks, and as strictly as before: 15 of 15.
 
 **15. A test of the column beside the script, mended, and a fault of the app found by it.** `help-beside.spec.ts` failed once in a whole run, in Chromium: on a blank line the column showed **Names and let** and not **for loops**. The cause was made to happen in both browsers: when the script is shown again from the side menu, its cursor stands on the line last asked for (by **Back to the script**, for one) and not where the reader left it, and on a slow moment the column follows it there before the test moves on. The test now goes to the word first and asks what it asked. A second test of the file failed once in the same way on a loaded machine: it went to a name letter by letter over a `let`, which the column followed. It now goes there in one press. The fault is in how the editor is shown again (`Editor.svelte`, the line asked for is asked once more), is older than this step, and is left for the owner to place.
+
+## 27 December 2026: Space used keeps its place in Settings (release 0.5, step 14a)
+
+The owner's ruling of the same day: "Yes, keep it".
+
+**1. The row and its words.** **Space used** stands under **Projects** from the first drawing. It says "being measured" until the browser has answered, then the figure as before, or "this browser does not say" where the browser gives none. Only those words change, so nothing under the row moves.
+
+**2. A browser that never answers.** After six seconds the row says "this browser does not say". The keeper, which is asked first for what it holds of the app, is given four seconds, so six leaves a slow keeper its time. A figure that comes later still takes the words' place.
+
+**3. The figure no longer waits for the list of projects.** The two were asked for one after the other, so a slow list held the figure back. They are asked for side by side.
+
+**4. Two tests press once again.** A press lost as the row arrived failed `paper-spelling.spec.ts` on 26 December and `no-project.spec.ts` on 27 December, both on GitHub in WebKit, and each was then made to press until its page had opened. The cause is gone, so each presses once, as a reader does, and passed 16 of 16 in the two browsers together.
+
+**5. The projects screen is as it was.** It says the space used where the browser gives it, and leaves it out where not. The ruling is on Settings.

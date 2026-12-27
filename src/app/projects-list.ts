@@ -90,3 +90,22 @@ export function usedOf(
       : null;
   return { words: `${sizeOf(usage)} used`, share };
 }
+
+/**
+ * How long Settings waits for the space used before it says that the browser does not say: a
+ * little longer than the keeper is given to answer, which is asked first (`offline.svelte.ts`).
+ */
+export const SPACE_WAIT = 6000;
+
+/**
+ * The row **Space used** of Settings, in words (release 0.5, step 14a): while the browser is
+ * asked (`undefined`), where it gives no figure (`null`), and the figure. The row stands from
+ * the first drawing, so that nothing under it moves when the figure comes.
+ */
+export function spaceWords(used: ReturnType<typeof usedOf> | undefined): string {
+  if (used === undefined) return "being measured";
+  if (used === null) return "this browser does not say";
+  const size = used.words.replace(/ used$/, "");
+  if (used.share === null) return size;
+  return `${size}, ${Math.max(1, Math.round(used.share * 100))} per cent of what this browser allows the site`;
+}
