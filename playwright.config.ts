@@ -6,6 +6,12 @@ import { defineConfig, devices } from "@playwright/test";
 // The tests serve the build on a port of their own, so that a preview the owner keeps open on
 // Vite's usual port (4173, `npm run preview`) never stops the routine.
 const port = 4174;
+// Here, and wherever the routine is run whole, the tests build the app and then serve it.
+// On GitHub the app is built once and that build is handed to the four machines that each
+// run a part of these tests (release 0.5, step 13a): there `ZEMP_BUILT=1` says that `dist`
+// is already the build under test, and it is served as it is, not built again.
+const built = process.env["ZEMP_BUILT"] === "1";
+const serve = `npm run preview -- --host 127.0.0.1 --port ${port} --strictPort`;
 
 export default defineConfig({
   testDir: "tests/browser",
@@ -26,7 +32,7 @@ export default defineConfig({
     { name: "webkit", use: { ...devices["Desktop Safari"] } },
   ],
   webServer: {
-    command: `npm run build && npm run preview -- --host 127.0.0.1 --port ${port} --strictPort`,
+    command: built ? serve : `npm run build && ${serve}`,
     url: `http://127.0.0.1:${port}`,
     reuseExistingServer: false,
   },

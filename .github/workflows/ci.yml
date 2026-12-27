@@ -186,35 +186,170 @@ jobs:
       - name: Unit tests
         run: npm run test:unit
 
+      # The app is built once, here (release 0.5, step 13a; the owner's ruling of 27 December
+      # 2026). The four parts of the browser tests each serve these very files, and the
+      # deployment (deploy.yml) sends them to the host after a green run of the main branch:
+      # what is tested is what is deployed. A run that fails anywhere deploys nothing, so the
+      # build may be kept before its tests have run.
+      - name: Build the app, once, for the browser tests and for the deployment
+        run: npm run build
+
+      - name: Keep the build for the browser tests and for the deployment
+        uses: actions/upload-artifact@v7
+        with:
+          name: site
+          path: dist
+          if-no-files-found: error
+          retention-days: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && 30 || 3 }}
+
+      # What the browser tests read beside the app: the worker and the Paper module as they
+      # are built for Node, which some tests ask directly so as to compare the page with them.
+      - name: Keep the worker and the Paper module as built, for the browser tests
+        uses: actions/upload-artifact@v7
+        with:
+          name: browser-needs
+          path: |
+            worker/pkg
+            paper/pkg
+          if-no-files-found: error
+          retention-days: 1
+
+      # Every browser test there is, listed before the parts run, so that the parts can be
+      # held to the whole afterwards (tools/browser-parts.mjs). Listing starts no browser.
+      - name: List the browser tests as a whole
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_NAME: browser-whole.json
+        run: PLAYWRIGHT_BROWSERS_PATH=0 npx playwright test --list --reporter=json > /dev/null
+
+      - name: Keep the list of the whole
+        uses: actions/upload-artifact@v7
+        with:
+          name: browser-whole
+          path: browser-whole.json
+          if-no-files-found: error
+          retention-days: 3
+
+  # The browser tests, in four parts on four machines (release 0.5, step 13a): on one machine
+  # they took an hour, so a failure was known only after the next step had been pushed. Every
+  # test still runs, in the same two browsers, none skipped and none tried again. The test
+  # tool cuts the whole into the parts itself (`--shard`), a file whose tests run one after
+  # another being left whole in one part, as the file of kept projects must be. A part that
+  # fails does not stop the others, so that one check shows every failure, and it leaves the
+  # run red, so that nothing is deployed.
+  browser:
+    name: browser tests, part ${{ matrix.part }} of 4
+    needs: routine
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v7
+
+      - name: Install the pinned Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install the pinned tools from the lock file
+        run: npm ci
+
+      # The tests of the engine's own sample projects ask cargo where the engine's source is
+      # (`cargo metadata`), to read the samples from it. Nothing is compiled here: the engine's
+      # source is taken from what the first job kept, and fetched where that is not there.
+      - name: Install the pinned Rust toolchain
+        working-directory: worker
+        run: rustup toolchain install
+
+      - name: Take the engine's source as the first job kept it
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            worker/target
+          key: worker-${{ runner.os }}-${{ hashFiles('worker/Cargo.lock', 'worker/rust-toolchain.toml', 'worker/.cargo/config.toml') }}
+
+      - name: Take the build under test
+        uses: actions/download-artifact@v8
+        with:
+          name: site
+          path: dist
+
+      - name: Take the worker and the Paper module as built
+        uses: actions/download-artifact@v8
+        with:
+          name: browser-needs
+
       # The two browsers go into the project's own node_modules, as on a developer's machine;
       # --with-deps adds the system libraries a fresh runner lacks.
       - name: Install the test browsers (Chromium and WebKit)
         run: PLAYWRIGHT_BROWSERS_PATH=0 npx playwright install --with-deps chromium webkit
 
-      - name: Browser tests, in Chromium and WebKit
-        run: npm run test:browser
+      # `ZEMP_BUILT` says that `dist` is the build under test, to be served and not built
+      # again (playwright.config.ts). Beside the list the eye reads, the run is written as
+      # data, for the count of the parts against the whole.
+      - name: Browser tests, part ${{ matrix.part }} of 4, in Chromium and WebKit
+        env:
+          ZEMP_BUILT: "1"
+          PLAYWRIGHT_BROWSERS_PATH: "0"
+          PLAYWRIGHT_JSON_OUTPUT_NAME: browser-ran-${{ matrix.part }}.json
+        run: npx playwright test --shard=${{ matrix.part }}/4 --reporter=list,json
 
       # Where a browser test failed, what the page held at that moment is kept (Playwright
       # writes it under test-results/), so that the failure can be read and not guessed at.
       # Only that: the folder also holds the browsers' own profiles, hundreds of megabytes.
+      # Each part keeps its own, under its own name.
       - name: Keep what the page held where a browser test failed
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: browser-test-results
+          name: browser-test-results-${{ matrix.part }}
           path: |
             test-results/**/error-context.md
             test-results/**/*.png
           if-no-files-found: ignore
           retention-days: 14
 
-      # The build the browser tests ran on, kept for the deployment (deploy.yml), which sends
-      # these very files to the host after a green run of the main branch.
-      - name: Keep the tested build for the deployment
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+      - name: Keep what this part ran, as data
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
-          name: site
-          path: dist
+          name: browser-ran-${{ matrix.part }}
+          path: browser-ran-${{ matrix.part }}.json
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 3
+
+  # The four parts against the whole: every test of the list made before the parts ran is in
+  # the report of exactly one part. A test lost between the parts fails the run and is named.
+  # It runs also where a part failed, so that a failed run still says whether all was tried.
+  whole:
+    name: browser tests, the parts against the whole
+    needs: [routine, browser]
+    if: ${{ !cancelled() && needs.routine.result == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v7
+
+      - name: Install the pinned Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      - name: Take the list of the whole
+        uses: actions/download-artifact@v8
+        with:
+          name: browser-whole
+
+      - name: Take what each part ran
+        uses: actions/download-artifact@v8
+        with:
+          pattern: browser-ran-*
+          merge-multiple: true
+
+      - name: Every test of the whole ran in exactly one part
+        run: node tools/browser-parts.mjs browser-whole.json browser-ran-1.json browser-ran-2.json browser-ran-3.json browser-ran-4.json
