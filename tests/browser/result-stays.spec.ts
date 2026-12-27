@@ -186,13 +186,24 @@ test("Return at the end of a statement opens the new line under its result, the 
     .poll(async () => (await standing(page, "wages.summary("))?.lineAfter)
     .toBe("print(1)");
   expect((await standing(page, "wages.summary("))?.afterUnderResult).toBe(true);
-  // Undo takes the typing and the line away, and everything is where it was.
-  await page.keyboard.press("ControlOrMeta+z");
-  await page.keyboard.press("ControlOrMeta+z");
+  // Undo takes the typing and the line away, and everything is where it was. The editor
+  // makes one step of what is typed within half a second, so the presses it takes follow the
+  // machine: two here, the typing and then the line, and more where a letter came late. On
+  // GitHub's machine two presses once left the line (27 December 2026, release 0.5, step
+  // 13a). So undo is pressed until the script is as it was, eight letters and a line at most.
   // The editor draws only the lines near the window: the window is made as tall as the page
   // again before the script is read (a reading of part of it was seen in WebKit, step 13).
-  await wholeScript(page);
-  await expect.poll(() => scriptText(page)).toBe(before);
+  let undone = 0;
+  await expect(async () => {
+    await wholeScript(page);
+    if ((await scriptText(page)) !== before && undone < 9) {
+      undone += 1;
+      await page.keyboard.press("ControlOrMeta+z");
+      await wholeScript(page);
+    }
+    expect(await scriptText(page)).toBe(before);
+  }).toPass({ timeout: 15_000 });
+  expect(undone).toBeGreaterThanOrEqual(2);
   expect(await standing(page, "wages.summary(")).toMatchObject({
     resultNext: true,
     resultUnder: true,
