@@ -539,13 +539,15 @@ test("a paper's files are kept as they are first fetched, each by its digest, an
   expect(lists.length).toBe(4);
   expect(studies.length).toBe(7);
   await paper("first");
-  for (const file of later) expect(at.times(file.path), file.path).toBeGreaterThan(0);
-  for (const file of [...lists, ...studies]) expect(at.times(file.path), file.path).toBe(0);
   // Each is kept as it arrives, with the list's digest: all of the release but those lists,
   // the studies of the example projects and the engine's readers, which nothing here wants.
+  // (What the app fetches of itself begins once the page is at rest, and a paper may be set
+  // before it has: so all is waited for first, and what was asked of the host counted then.)
   await expect
-    .poll(async () => Object.keys(await keptFiles(page, release.id)).length)
+    .poll(async () => Object.keys(await keptFiles(page, release.id)).length, { timeout: 30_000 })
     .toBe(release.files.filter(ofItself).length);
+  for (const file of later) expect(at.times(file.path), file.path).toBeGreaterThan(0);
+  for (const file of [...lists, ...studies]) expect(at.times(file.path), file.path).toBe(0);
   const files = await keptFiles(page, release.id);
   for (const file of later) expect(files[file.path]?.sha256, file.path).toBe(file.sha256);
   // The network is cut and the address visited again: another paper is set all the same,

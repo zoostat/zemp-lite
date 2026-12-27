@@ -92,6 +92,7 @@ const READ = () => {
     );
   });
   const wrong: string[] = [];
+  let pills = 0;
   for (const element of onScreen) {
     const name = nameOf(element);
     const kind = element.dataset["kind"];
@@ -128,7 +129,11 @@ const READ = () => {
     ) {
       wrong.push(`corner of ${corner}px: "${name}" (${kind})`);
     }
-    if (corner > 3) wrong.push(`corner of ${corner}px: "${name}" (${kind})`);
+    // The one pill of Zemp Lite is the switch of the theme (release 0.5, step 8; open decision
+    // #457): known by its name, and one on a screen.
+    const pill = kind === "switch" && element.getAttribute("aria-label") === "Dark theme";
+    if (pill) pills += 1;
+    if (corner > 3 && !pill) wrong.push(`corner of ${corner}px: "${name}" (${kind})`);
     // One edge, never two, at rest.
     const own = edge(element);
     const around = rings(style.boxShadow);
@@ -179,6 +184,7 @@ const READ = () => {
     }
     element.blur();
   }
+  if (pills > 1) wrong.push(`${pills} pills on the screen`);
   return [...new Set(wrong)];
 };
 

@@ -1,5 +1,6 @@
 // Where the controls sit (release 0.3.2, step 8; open decision #263). The top bar is the same
-// in every place: the mark, Projects ▾, the project and its file, the field of commands, Dark.
+// in every place: the mark, Projects ▾, the project and its file, the field of commands, the
+// switch of the theme.
 // The size of code text, Check and Run are in the rows of the places that edit code: Script's
 // row ends with Fold all, Unfold all, a thin rule, the export, the size, Check and Run. Data,
 // Plots and Help have none of the three; ⌘⇧↵ runs the script from any place. Paper had the

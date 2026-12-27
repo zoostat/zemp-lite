@@ -170,7 +170,7 @@ test("Output: clear, from ⌘K, takes the run's outputs and its notes off the pa
   await expect(page.getByTestId("foot-run")).toHaveText("Not run yet");
 });
 
-test("the Dark switch of the top bar switches the theme", async ({ page, press }) => {
+test("the theme switch of the top bar switches the theme", async ({ page, press }) => {
   await page.emulateMedia({ colorScheme: "light" });
   await scratch(page, press);
   const dark = page.getByRole("switch", { name: "Dark" });

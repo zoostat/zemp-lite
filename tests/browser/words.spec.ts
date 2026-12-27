@@ -2,10 +2,10 @@
 // decisions #386, point 2, and #425, point 4). No pill label, no small capitals above a
 // heading, no coloured bar down a box's side, no badge, watermark or dots; a key sign only in
 // a menu or a tooltip, never inside a button or a field; a greyed control says why in its
-// tooltip; the theme is the word Dark; alpha is said once, after the version. The sentences
+// tooltip; alpha is said only after the version. (The one pill, the switch of the theme, is a
+// control with no words: `theme-switch.spec.ts`.) The sentences
 // themselves are held to the style by a unit test (`src/using/app-words.node.test.ts`); this
 // file holds what only a drawn screen can show.
-import type { Page } from "@playwright/test";
 import { SCREENS, SIZE, places, scratch } from "./screens";
 import { expect, test } from "./support";
 
@@ -145,50 +145,6 @@ for (const [name, bring] of Object.entries(SCREENS)) {
     expect(await page.evaluate(READ)).toEqual([]);
   });
 }
-
-const theme = (page: Page) => page.evaluate(() => document.documentElement.dataset["theme"]);
-
-test("the theme is the word Dark, a view that is on when the dark theme is; the keyboard turns it, and a screen reader is told a switch", async ({
-  page,
-  press,
-}) => {
-  await page.emulateMedia({ colorScheme: "light" });
-  await scratch(page, press);
-  const dark = page.getByRole("banner").getByRole("switch", { name: "Dark theme" });
-  // The word, as a view; no sun, no moon, no knob.
-  await expect(dark).toHaveText("Dark");
-  await expect(dark).toHaveAttribute("data-kind", "view");
-  await expect(dark.locator("svg, .knob")).toHaveCount(0);
-  // What a screen reader is told: a switch named for what it turns on, and that it is off.
-  await expect(dark).toHaveAccessibleName("Dark theme");
-  await expect(dark).toHaveAttribute("aria-checked", "false");
-  await expect(dark).toHaveAttribute("title", "The light theme is on. Press for the dark theme");
-  expect(await theme(page)).toBe("light");
-  const line = () => dark.evaluate((one) => getComputedStyle(one).boxShadow);
-  expect(await line()).toBe("none");
-  // By the keyboard: Space turns it on, and it says so; the line of a chosen view is under it.
-  await dark.focus();
-  await page.keyboard.press("Space");
-  await expect(dark).toHaveAttribute("aria-checked", "true");
-  expect(await theme(page)).toBe("dark");
-  await expect(dark).toHaveAttribute("title", "The dark theme is on. Press for the light theme");
-  await expect(dark).toBeFocused();
-  await page.mouse.move(0, 0);
-  await dark.blur();
-  expect(await line()).toMatch(/0px -2px 0px 0px inset$/);
-  // Return turns it off again.
-  await dark.focus();
-  await page.keyboard.press("Enter");
-  await expect(dark).toHaveAttribute("aria-checked", "false");
-  expect(await theme(page)).toBe("light");
-  // The same word on the projects screen.
-  await press(places(page).getByRole("button", { name: "All projects" }));
-  const front = page.getByRole("switch", { name: "Dark theme" });
-  await expect(front).toHaveText("Dark");
-  await press(front);
-  expect(await theme(page)).toBe("dark");
-  await press(front);
-});
 
 test("alpha is said after the version and nowhere else; the name is Zemp Lite in words, with no badge", async ({
   page,

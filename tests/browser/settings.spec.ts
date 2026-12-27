@@ -293,33 +293,3 @@ test("Keys, This browser and About say what is true of this build, and Export al
   );
   await expect(page.getByRole("heading", { name: "Keyboard shortcuts", level: 3 })).toBeVisible();
 });
-
-test("the word Dark stands on the projects screen and the front page too, and says the theme to a screen reader", async ({
-  page,
-}) => {
-  await page.emulateMedia({ colorScheme: "light" });
-  await page.goto("/");
-  await expect(page.getByRole("button", { name: /^New project/ })).toBeVisible();
-  const one = themeSwitch(page);
-  await expect(one).toHaveCount(1);
-  await expect(one).toHaveAttribute("aria-checked", "false");
-  await expect(one).toHaveText("Dark");
-  await one.focus();
-  await page.keyboard.press("Enter");
-  await expect(one).toHaveAttribute("aria-checked", "true");
-  await expect.poll(() => shownTheme(page)).toBe("dark");
-  await expect(one).toHaveAttribute("title", "The dark theme is on. Press for the light theme");
-});
-
-test.describe("at a first visit", () => {
-  test.use({ firstVisit: true });
-
-  test("the front page has the word Dark", async ({ page }) => {
-    await page.emulateMedia({ colorScheme: "light" });
-    await page.goto("/");
-    await expect(page.getByRole("button", { name: "Start", exact: true })).toBeVisible();
-    await expect(themeSwitch(page)).toHaveAttribute("aria-checked", "false");
-    await themeSwitch(page).click();
-    await expect.poll(() => shownTheme(page)).toBe("dark");
-  });
-});

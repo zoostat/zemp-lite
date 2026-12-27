@@ -48,7 +48,8 @@ test("the top bar holds Projects ▾, the project's name, the file with saved, t
       "Projects ▾",
       "Sandbox",
       "Search or run a command",
-      "Dark",
+      // (The switch of the theme, a sun and a moon with no words.)
+      "",
     ]);
     // No pane of the project's files, and no button for one, in any place.
     await expect(page.getByRole("region", { name: "Project", exact: true }), place).toHaveCount(0);

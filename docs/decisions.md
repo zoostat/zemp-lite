@@ -6488,3 +6488,19 @@ Eight places where the app around Zemp Lite's interface can give its own in plac
 
 **9. The worker's file changed, so the engine's digest and name changed.** The worker's Rust gained the budget, so the engine's WebAssembly is another file than at step 6 (16,123,105 bytes; 3,386,718 packed). The measures of the routine hold it to the same limits.
 
+
+## 27 December 2026: release 0.5, step 8, the theme switch of 0.4 again (#457)
+
+**1. The drawing is 0.4's, taken from its tag.** The size (50 by 26 px), the sun, the moon, the knob and the colours are those of `v0.4.0`. The words a screen reader hears and the tooltip are those of 0.4.1, "Press for", as the decision has them "as now".
+
+**2. The focus.** The ring that 0.4 drew 2 px outside the pill is gone. The pill says its kind, `switch`, and the one sheet of the controls draws its focus as it does for the switches of Settings: a 2 px line in ink on the pill's own edge.
+
+**3. For a finger the pill is 32 px high** (#243), and in 0.4 the sun, the moon and the knob then stood above its middle. They are now set from the middle, which changes nothing at 26 px.
+
+**4. The audit of controls allows this one pill,** a switch named "Dark theme", and not more than one of it on a screen. Any other control with a corner over 3 px still fails.
+
+**5. The tests of the word Dark are replaced.** Three tests, in `words.spec.ts` and `settings.spec.ts`, held the word and the line under it, which #457 takes away. `theme-switch.spec.ts` stands in their place: the three places, begun in each theme, by the pointer, by Space and by Return, with what is drawn, what is said and where the focus lies.
+
+**6. The pictures of Using Zemp Lite,** 21, are made again. Their tool still waited for the words "engine Zeff 0.10.0 ready" and stopped at every scene of a project; it is brought to 0.11.0. At the next engine it is to be looked at with the tests. Two sentences of the pages, on Settings and on Plots, name the switch by its sun and moon.
+
+**7. One more test of the keeper waits for what it needs.** The routine failed once in WebKit: a first paper was set before the app had begun to fetch the sample datasets, which it does once the page is at rest (step 4), and the test held at that moment that they had been asked of the host. The test now waits until everything the app fetches of itself is kept, and counts then. Not a change of the app.

@@ -171,3 +171,16 @@ Opened on the owner's word, planned (`docs/releases/0.4.1.md`, 22 steps, 27 with
 **For the owner to know.** Nothing of this changes what is seen. Three checks in a row failed on GitHub and passed here: GitHub's computers are several times slower, and each failure was a real matter of order that only shows there.
 
 **Next.** Step 8 `[function]`, the theme switch of 0.4 again (#457) — model 2 · medium.
+
+
+## 27 December 2026: release 0.5, step 8, the theme switch of 0.4 again
+
+**Done.** The switch of the theme is the pill with a sun and a moon again (#457), in a project's top bar, on the front page and on the projects screen, drawn as 0.4 drew it. Its focus is a line on its own edge, with no ring outside. A screen reader and the tooltip say what they said. The 21 pictures of Using Zemp Lite are made again, and two sentences of its pages name the switch by its sun and moon. The decisions are points 1 to 7 of the step's section.
+
+**Green.** Every check of the routine but one browser test at the first run: 1,776 unit tests; 1,910 browser tests, 1,900 passed, 9 skipped by design and 1 failed, in WebKit, a test of the keeper that counted a fetch before the app had begun it (point 7). That test was mended, the app not touched, and its file then passed twice over in both browsers (52 tests). The new tests of the switch passed six times over (72). The 12 samples and the 7 studies identical. The address checks on the built app: 18 pass and the two size checks of WebKit fail on a local copy, as always.
+
+**GitHub.** The check of the last commit (`41b0da1`) passed. This step's is to be read.
+
+**For the owner to decide.** The two questions of step 3 stand: the raised dots of the app's own lines, and the place of **Space used**.
+
+**Next.** Step 9 `[function]`, the projects screen, Script's bar and the top bar (#476, points 1 and 2) — model 2 · high.

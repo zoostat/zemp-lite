@@ -12,7 +12,8 @@
      row      a row or a cell of a list or a table that is pressed;
      item     a choice of a menu;
      field    a field that is typed in, or a list to choose from;
-     switch   a setting that is on or off.
+     switch   a setting that is on or off. The theme's, with a sun and a moon, is the one pill
+              of Zemp Lite (release 0.5, step 8; open decision #457).
 
    One of everything: a control in a row is 26 px high and a row of a list at least 30 px; a
    control, a field and a menu have one corner of 3 px, a pane and a result none; a control's
