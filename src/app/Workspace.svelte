@@ -394,6 +394,8 @@
     // before **Show in page**.
     paneCommand(workspace, "script", "outline"),
     paneCommand(workspace, "script", "notes"),
+    // The column of Help beside the script (release 0.5, step 13; open decision #387).
+    paneCommand(workspace, "script", "help"),
     ...workspace.scriptCommands,
     paneCommand(workspace, "data", "variables"),
     paneCommand(workspace, "plots", "about"),
@@ -402,7 +404,7 @@
     ...workspace.paperCommands,
     {
       name: "Place: Help",
-      hint: `F1 in the script opens the page of the name at the cursor (${keyOf("help", mac)})`,
+      hint: `⇧F1 in the script opens the page of the name at the cursor (${keyOf("help", mac)})`,
       run: () => workspace.openHelp(),
     },
     {

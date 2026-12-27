@@ -47,7 +47,7 @@ test("the top bar is the same in every place, and Check and Run stand only in Sc
   // (The project's name is a button from release 0.4.1, step 6: it opens all its files.)
   const bar = ["Projects ▾", OWN, "Commands", "Dark theme"];
   // Script (release 0.5, step 9; open decision #476, point 2): the project's scripts and
-  // Outline; then the export and the size; Fold all, Unfold all and Margin; Check and Run.
+  // Outline; then the export and the size; Fold all, Unfold all, Margin and Help; Check and Run.
   expect(await controls(top(page))).toEqual(bar);
   expect(await controls(row(page, "Script"))).toEqual([
     "Open script ▾",
@@ -58,6 +58,7 @@ test("the top bar is the same in every place, and Check and Run stand only in Sc
     "Fold all",
     "Unfold all",
     "Margin",
+    "Help",
     "Check",
     "Run",
   ]);
@@ -224,7 +225,7 @@ test("the Tab key goes through Script's row in the order it is read, and on into
   await row(page, "Script").getByRole("button", { name: "Open script ▾", exact: true }).focus();
   const met = [await focused()];
   // Unfold all is not a stop before a run (there is nothing to unfold), nor the size's ends.
-  for (let step = 0; step < 8; step += 1) {
+  for (let step = 0; step < 9; step += 1) {
     await page.keyboard.press(tab);
     met.push(await focused());
   }
@@ -236,6 +237,7 @@ test("the Tab key goes through Script's row in the order it is read, and on into
     "Larger code text",
     "Fold all",
     "Margin",
+    "Help",
     "Check",
     "Run",
   ]);

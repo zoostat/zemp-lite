@@ -7,6 +7,27 @@
 
 import { lineMap } from "../margin/follow";
 
+/**
+ * The one sure replacement the engine gives for a finding (release 0.5, step 13; open decision
+ * #377, the fix link): what to write, and the place it is written over, in the editor's units
+ * as an error's place is. The engine's record of a finding has a place for its fixes as data
+ * (`fixes`, each with its `edits`). One is offered as **Change to …** only where the record
+ * has exactly one fix of exactly one edit; where it has none, or a choice of several, the
+ * engine's help says the fix in words and nothing is offered to press.
+ */
+export interface Fix {
+  /** What is written: `helpers::mean`. */
+  replacement: string;
+  /** The line the place begins on, from 1, and where in it, from 0. */
+  line: number;
+  from: number;
+  /** The line it ends on, and where in it, the end not included. */
+  endLine: number;
+  to: number;
+  /** What stands there in the text the finding is of: the change is made only over this. */
+  was: string;
+}
+
 /** An error or a warning of the engine on a line of the script. */
 export interface LineError {
   /** Red or amber (open decision #377, rules 1 and 4). */
@@ -26,6 +47,8 @@ export interface LineError {
   label: string;
   /** The engine's advice, each line of it. */
   help: string[];
+  /** The one sure replacement, where the engine's record gives one; otherwise not there. */
+  fix?: Fix;
 }
 
 const record = (value: unknown): Record<string, unknown> | null =>
@@ -88,6 +111,7 @@ export function errorsOf(
     const primary =
       labels.map(record).find((label) => label !== null && label["primary"] === true) ?? null;
     const help = Array.isArray(finding["help"]) ? (finding["help"] as unknown[]) : [];
+    const fix = fixOf(finding["fixes"], lines);
     found.push({
       kind: severity,
       line,
@@ -98,9 +122,41 @@ export function errorsOf(
       message: typeof finding["message"] === "string" ? finding["message"] : "",
       label: typeof primary?.["text"] === "string" ? primary["text"] : "",
       help: help.filter((one): one is string => typeof one === "string"),
+      ...(fix === null ? {} : { fix }),
     });
   }
   return found.sort((a, b) => a.line - b.line || a.from - b.from);
+}
+
+/**
+ * The one sure replacement among a finding's fixes: the edit of the only fix, where that fix
+ * has one edit alone, with a place in the text and something to write. `null` otherwise.
+ */
+function fixOf(fixes: unknown, lines: readonly string[]): Fix | null {
+  if (!Array.isArray(fixes) || fixes.length !== 1) return null;
+  const edits = record(fixes[0])?.["edits"];
+  if (!Array.isArray(edits) || edits.length !== 1) return null;
+  const edit = record(edits[0]);
+  const replacement = edit?.["replacement"];
+  const line = whole(edit?.["line"]);
+  const column = whole(edit?.["column"]);
+  const endLine = whole(edit?.["end_line"]);
+  const endColumn = whole(edit?.["end_column"]);
+  if (edit === null || typeof replacement !== "string" || replacement === "") return null;
+  if (line === null || column === null || endLine === null || endColumn === null) return null;
+  if (endLine < line || endLine > lines.length) return null;
+  const from = unitsAt(lines[line - 1] as string, column);
+  const to = unitsAt(lines[endLine - 1] as string, endColumn);
+  if (endLine === line && to < from) return null;
+  const was =
+    endLine === line
+      ? (lines[line - 1] as string).slice(from, to)
+      : [
+          (lines[line - 1] as string).slice(from),
+          ...lines.slice(line, endLine - 1),
+          (lines[endLine - 1] as string).slice(0, to),
+        ].join("\n");
+  return { replacement, line, from, endLine, to, was };
 }
 
 /** The units of the first character of a text; 0 for an empty one. */
@@ -158,9 +214,42 @@ export function carried(errors: readonly LineError[], from: string, to: string):
     ) {
       return [];
     }
-    return [{ ...error, line, endLine }];
+    // Its fix moves with the lines it is written over, and goes where they were edited.
+    const fix = error.fix;
+    const fixLine = fix === undefined ? undefined : map.get(fix.line);
+    const fixEnd = fix === undefined ? undefined : map.get(fix.endLine);
+    const moved: LineError = { ...error, line, endLine };
+    if (
+      fix !== undefined &&
+      fixLine !== undefined &&
+      fixEnd !== undefined &&
+      fixEnd - fixLine === fix.endLine - fix.line
+    ) {
+      moved.fix = { ...fix, line: fixLine, endLine: fixEnd };
+    } else {
+      delete moved.fix;
+    }
+    return [moved];
   });
 }
+
+/**
+ * A text with a fix written into it; `null` where what the fix is to be written over no
+ * longer stands at its place, so that nothing is ever written over something else.
+ */
+export function fixed(text: string, fix: Fix): { text: string; from: number; to: number } | null {
+  const lines = text.split("\n");
+  if (fix.endLine > lines.length) return null;
+  const start = (line: number) =>
+    lines.slice(0, line - 1).reduce((sum, one) => sum + one.length + 1, 0);
+  const from = start(fix.line) + fix.from;
+  const to = start(fix.endLine) + fix.to;
+  if (text.slice(from, to) !== fix.was) return null;
+  return { text: text.slice(0, from) + fix.replacement + text.slice(to), from, to };
+}
+
+/** What a fix's link says: **Change to `helpers::mean`**. */
+export const FIX_WORDS = "Change to";
 
 /** The first line of an error as it is read out: the message, and the label after a colon. */
 export const sentenceOf = (error: Pick<LineError, "message" | "label">): string =>

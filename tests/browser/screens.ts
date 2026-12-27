@@ -6,6 +6,7 @@ import type { Locator, Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import {
   OWN,
+  ambiguousProject,
   cursorTo,
   expect,
   frameShown,
@@ -144,6 +145,34 @@ export const SCREENS: Record<string, (page: Page, press: Press) => Promise<void>
   },
   "Script, not run yet": scratch,
   "Script after a run": ran,
+  // Help beside the script (release 0.5, step 13): on a function, with the reader's call;
+  // on an error, with its meaning and its fix in words; and on an error for which the engine
+  // gives one sure replacement, with **Change to …** in the column and under the line.
+  "Script, Help beside it on a function": async (page, press) => {
+    await scratch(page, press);
+    await write(page, "let w = dataset(wages)\nlet m = w.reg(wage ~ educ, se: robust)\nw.mean()\n");
+    await cursorTo(page, 2);
+    for (let at = 0; at < 11; at++) await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("F1");
+    await expect(page.getByTestId("beside-name")).toHaveText("reg");
+    await expect(page.getByTestId("beside-example")).toBeVisible();
+  },
+  "Script, Help beside it on an error": async (page, press) => {
+    await scratch(page, press);
+    await write(page, "let w = dataset(wages)\nlet m = w.reg(wage ~ educ, se: robust)\nw.mean()\n");
+    await cursorTo(page, 3);
+    await page.keyboard.press("F1");
+    await expect(page.getByTestId("beside-name")).toHaveText("Z0406");
+    await expect(page.getByTestId("beside-meaning")).toBeVisible();
+  },
+  "Script, Help beside it on an error with a sure fix": async (page, press) => {
+    await ambiguousProject(page);
+    await press(page.getByText("Show error").first());
+    await expect(page.getByTestId("error-fix").first()).toBeVisible();
+    await cursorTo(page, 2);
+    await page.keyboard.press("F1");
+    await expect(page.getByTestId("beside-fix")).toBeVisible();
+  },
   // (Until 0.4.1 the files were a pane of Script; they are a window and a list of Projects ▾.)
   "the files' window, as a tree": async (page, press) => {
     await ran(page, press);

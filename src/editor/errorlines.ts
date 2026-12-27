@@ -32,7 +32,7 @@ import {
   type Rect,
 } from "@codemirror/view";
 import { textEnd } from "./apart";
-import { pieces, sentenceOf, type LineError } from "./errors";
+import { FIX_WORDS, fixed, pieces, sentenceOf, type LineError } from "./errors";
 
 /** What the editor is given to show the errors and warnings of a script. */
 export interface ErrorLines {
@@ -194,7 +194,7 @@ class BlockWidget extends WidgetType {
     return other.#shows === this.#shows && other.#onpage === this.#onpage;
   }
 
-  override toDOM(): HTMLElement {
+  override toDOM(view: EditorView): HTMLElement {
     // The space under the block is the outer element's padding, not a margin, so that the
     // editor measures it and the line numbers stay in step with the lines.
     const dom = document.createElement("div");
@@ -229,10 +229,42 @@ class BlockWidget extends WidgetType {
       }
       const code = error.code;
       const onpage = this.#onpage;
+      const fix = error.fix;
+      const links = document.createElement("p");
+      links.className = "cm-zemp-error-links";
+      if (fix !== undefined && !view.state.readOnly) {
+        // The engine's one sure replacement (#377, rule 2 and the fix link; release 0.5, step
+        // 13): a link, never a button, that writes it over the name it replaces, as typing
+        // would, so that undo takes it back. Nothing is written where the name is gone.
+        const change = document.createElement("a");
+        change.setAttribute("role", "link");
+        change.dataset["kind"] = "link";
+        change.tabIndex = 0;
+        change.dataset["testid"] = "error-fix";
+        const what = document.createElement("code");
+        what.textContent = fix.replacement;
+        change.append(`${FIX_WORDS} `, what);
+        const go = () => {
+          const done = fixed(view.state.doc.toString(), fix);
+          if (done === null) return;
+          view.dispatch({
+            changes: { from: done.from, to: done.to, insert: fix.replacement },
+            selection: { anchor: done.from + fix.replacement.length },
+            userEvent: "input.fix",
+          });
+          view.focus();
+        };
+        change.addEventListener("click", go);
+        change.addEventListener("keydown", (event) => {
+          if (event.key !== "Enter") return;
+          event.preventDefault();
+          go();
+        });
+        links.append(change);
+        one.append(links);
+      }
       if (code !== null && onpage !== undefined) {
         // A link, never a button (#377, rule 2): the code's page in Help.
-        const links = document.createElement("p");
-        links.className = "cm-zemp-error-links";
         const page = document.createElement("a");
         page.setAttribute("role", "link");
         page.dataset["kind"] = "link";
@@ -654,6 +686,11 @@ const look = EditorView.theme({
     fontSize: "0.96em",
     gap: "18px",
     marginTop: "5px",
+  },
+  // What a fix writes is code, set as code within its link.
+  ".cm-zemp-error-block .cm-zemp-error-links code": {
+    fontFamily: '"JetBrains Mono", ui-monospace, Menlo, monospace',
+    fontSize: "0.94em",
   },
 });
 

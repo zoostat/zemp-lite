@@ -1,6 +1,6 @@
 // Help (open decisions #74, #203 and #211; release 0.2.1, steps 8 and 10b; release 0.2.3): a
 // place of its own, with the engine's page in the middle, set in type, and at its right the
-// page's sections (**On this page**; at its left as **Outline**, until 0.2.3); opened by F1 on
+// page's sections (**On this page**; at its left as **Outline**, until 0.2.3); opened by ⇧F1 on
 // a name, by Explain in what a run said, by a name or a code in the page itself, and by its
 // own field; and `:help` in the console line. Every word of every page is the engine's: from
 // release 0.5, step 11, a page is set from its parts as the engine gives them, in the order
@@ -33,7 +33,7 @@ const onThisPage = (page: Page) => page.getByRole("navigation", { name: "On this
 /** The sections of the page open, in that pane (in the Outline pane at the left, until 0.2.3). */
 const outline = (page: Page) => onThisPage(page).getByRole("list");
 
-test("F1 on a function's name opens the Help place at its page, every word the engine's", async ({
+test("⇧F1 on a function's name opens the Help place at its page, every word the engine's", async ({
   page,
   press,
 }) => {
@@ -41,7 +41,7 @@ test("F1 on a function's name opens the Help place at its page, every word the e
   await write(page, "let w = dataset(wages)\nw.summary([wage])\n");
   await expect(page.getByTestId("help")).toHaveCount(0);
   await cursorAt(page, 2, 4);
-  await page.keyboard.press("F1");
+  await page.keyboard.press("Shift+F1");
   const help = page.getByTestId("help");
   await expect(help).toBeVisible();
   // Help is a place, the one shown now; the script's place is a press of the top bar away.

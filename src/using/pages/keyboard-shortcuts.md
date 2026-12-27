@@ -35,8 +35,8 @@ The same keys answer on a file or a folder of the list beside Files, in the menu
 - <kbd>⌘↵</kbd>: run the statement the cursor is in, with the statements it needs, and move the cursor to the next statement. After the last statement the cursor goes to a new empty line under it. Settings can have the cursor stay instead. Either way the list of commands has the other. The key stands at the right end of the cursor's line, and can be pressed there.
 - <kbd>⌘⇧↵</kbd>: run the whole script.
 - <kbd>⌥↵</kbd>: unfold, or fold, the output of the statement the cursor is in.
-- <kbd>F1</kbd>: open Help at the page of the function the cursor is on.
-- <kbd>⇧F1</kbd>: show the card of the function the cursor is on, as resting the pointer on its name does: what it does, its usage, and what it matches in R and Stata. <kbd>Esc</kbd> takes the card away.
+- <kbd>F1</kbd>: open Help in a column beside the script, or close it. The column follows the cursor. It says what the function the cursor is on does, with the options your call sets marked, and on a line with an error or a warning what was said of the line.
+- <kbd>⇧F1</kbd>: open the whole page in Help of what the cursor is on, a function or the error or warning of its line.
 - <kbd>⌃Space</kbd>: open the list of names that fit what is typed. It opens by itself after two letters of a name, and after the dot that follows a name. <kbd>↑</kbd> and <kbd>↓</kbd> choose, <kbd>Tab</kbd> or <kbd>↵</kbd> takes the name marked, and <kbd>Esc</kbd> closes the list.
 - <kbd>Tab</kbd> indents, where no list is open. To leave the script by the keyboard, press <kbd>Esc</kbd> and then <kbd>Tab</kbd>.
 - <kbd>↵</kbd>: a new line, indented as the line above asks. After a line that ends with an opening bracket, a comma, an operator or an equals sign, the new line starts one level in, four spaces deeper than its statement. Otherwise it keeps the indentation of the line above. A dot typed at the start of a line puts it one level in, as the next step of a chain, and a closing bracket typed there takes it back to the line that opened the bracket. Only the line being typed is indented: nothing else in the script is changed.

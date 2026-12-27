@@ -290,9 +290,9 @@ test("a page opened from the script keeps the line it came from, and Back to the
   press,
 }) => {
   await scratch(page, press);
-  // F1 on `reg`, in the third line.
+  // ⇧F1 on `reg`, in the third line.
   await cursorAt(page, 3, 16);
-  await page.keyboard.press("F1");
+  await page.keyboard.press("Shift+F1");
   await expect(title(page)).toHaveText("reg");
   await expect(came(page).locator(".from")).toHaveText(
     "Opened from main.zeff, line 3: let m = young.reg(log(wage) ~ educ + exper, se: robust)",
@@ -336,9 +336,9 @@ test("a page opened from the script keeps the line it came from, and Back to the
   );
   await expect(help(page)).toHaveCount(0);
   await expect(activeLine(page)).toHaveText("3");
-  // F1 on another name, on another line: that line.
+  // ⇧F1 on another name, on another line: that line.
   await cursorAt(page, 2, 20);
-  await page.keyboard.press("F1");
+  await page.keyboard.press("Shift+F1");
   await expect(title(page)).toHaveText("where");
   await expect(came(page).locator(".from")).toHaveText(
     "Opened from main.zeff, line 2: let young = wages.where(age < 30)",
@@ -432,7 +432,7 @@ test("the pages read lately are kept for each project, and a new project has non
   await write(page, "let w = dataset(wages)\n");
   await page.keyboard.press("Escape");
   await cursorAt(page, 1, 10);
-  await page.keyboard.press("F1");
+  await page.keyboard.press("Shift+F1");
   await expect(title(page)).toHaveText("dataset");
   await expect(came(page).locator(".from")).toHaveText(
     "Opened from your script, line 1: let w = dataset(wages)",
@@ -458,7 +458,7 @@ for (const [width, height] of [
     await page.setViewportSize({ width, height });
     await scratch(page, press);
     await cursorAt(page, 3, 16);
-    await page.keyboard.press("F1");
+    await page.keyboard.press("Shift+F1");
     await expect(title(page)).toHaveText("reg");
     await expect(came(page)).toBeVisible();
     const measure = () =>

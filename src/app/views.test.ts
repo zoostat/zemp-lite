@@ -14,6 +14,9 @@ import {
   writeViews,
   pageShare,
   pageSizeStep,
+  BESIDE_WIDTH,
+  besideShown,
+  besideWidth,
 } from "./views";
 
 describe("the view state of a project", () => {
@@ -24,12 +27,13 @@ describe("the view state of a project", () => {
       ran: { "scripts/main.zeff": 1_798_300_000_000 },
     };
     state.panes = {
-      script: { outline: true, notes: false },
+      script: { outline: true, notes: false, help: true },
       data: { variables: true },
       plots: { about: false },
       paper: { outline: true, page: false },
       help: {},
     };
+    state.beside = { width: 520 };
     state.paper = {
       open: "paper/returns.typ",
       share: 0.62,
@@ -149,7 +153,7 @@ describe("the view state of a project", () => {
 
   it("opens each place with the panes of open decision #203", () => {
     expect(usual().panes).toEqual({
-      script: { outline: false, notes: true },
+      script: { outline: false, notes: true, help: false },
       data: { variables: false },
       plots: { about: true },
       paper: { outline: false, page: true },
@@ -172,7 +176,7 @@ describe("the view state of a project", () => {
       }),
     );
     expect(read.panes).toEqual({
-      script: { outline: true, notes: true },
+      script: { outline: true, notes: true, help: false },
       data: { variables: false },
       plots: { about: false },
       paper: { outline: false, page: true },
@@ -190,7 +194,7 @@ describe("the view state of a project", () => {
         plots: { list: false },
       }),
     );
-    expect(read.panes.script).toEqual({ outline: false, notes: false });
+    expect(read.panes.script).toEqual({ outline: false, notes: false, help: false });
     // (Until 0.3.1 the list of frames was a pane, and a file of version 2 said whether it was
     // open; the frames are a menu now, open decision #245, and that word is passed over.)
     expect(read.panes.data).toEqual({ variables: false });
@@ -319,7 +323,7 @@ describe("the view state of a project", () => {
     expect(read).toMatchObject(rest);
     expect(read.help).toEqual({ lately: [] });
     expect(read.panes).toEqual({
-      script: { outline: true, notes: false },
+      script: { outline: true, notes: false, help: false },
       data: { variables: true },
       plots: { about: false },
       paper: { outline: false, page: false },
@@ -489,6 +493,54 @@ describe("the view state of a project", () => {
     const read = readViews(JSON.stringify({ left: { width: 5 }, right: { width: 7 } }));
     expect(read.left.width).toBe(180);
     expect(read.right.width).toBe(240);
+  });
+
+  it("keeps the column of Help beside the script: closed and 450 pixels wide until the project says otherwise", () => {
+    // Release 0.5, step 13 (open decision #387, point 3).
+    expect(usual().panes.script.help).toBe(false);
+    expect(usual().beside).toEqual({ width: 450 });
+    // A file of before this step says neither: the column is closed, at its usual width.
+    const before = readViews(
+      JSON.stringify({ version: 9, panes: { script: { outline: true, notes: false } } }),
+    );
+    expect(before.panes.script).toEqual({ outline: true, notes: false, help: false });
+    expect(before.beside).toEqual({ width: 450 });
+    // Open, and at the width it was dragged to, within its limits and to a whole pixel.
+    const kept = readViews(
+      JSON.stringify({ version: 9, panes: { script: { help: true } }, beside: { width: 512.4 } }),
+    );
+    expect(kept.panes.script.help).toBe(true);
+    expect(kept.beside).toEqual({ width: 512 });
+    expect(readViews(JSON.stringify({ beside: { width: 20 } })).beside.width).toBe(300);
+    expect(readViews(JSON.stringify({ beside: { width: 9000 } })).beside.width).toBe(640);
+    // What is no width is passed over, and nothing of it is kept as an unknown part.
+    for (const said of [{ width: "wide" }, { width: null }, "wide", null, 450]) {
+      const read = readViews(JSON.stringify({ beside: said }));
+      expect(read.beside, JSON.stringify(said)).toEqual({ width: 450 });
+      expect(read.others, JSON.stringify(said)).toEqual({});
+    }
+    const state = usual();
+    state.panes.script.help = true;
+    state.beside = { width: 380 };
+    expect(readViews(writeViews(state))).toEqual(state);
+  });
+
+  it("draws the column at the width it was given, and at no more than leaves the window 664 pixels", () => {
+    expect(BESIDE_WIDTH).toEqual({ least: 300, most: 640, usual: 450 });
+    expect(besideWidth(450.2)).toBe(450);
+    // 450 pixels in a window of 1,280 and of 1,180, and 360 in one of 1,024 (#387, point 3).
+    expect(besideShown(450, 1280)).toBe(450);
+    expect(besideShown(450, 1180)).toBe(450);
+    expect(besideShown(450, 1024)).toBe(360);
+    expect(besideShown(450, 1114)).toBe(450);
+    expect(besideShown(450, 1100)).toBe(436);
+    // A column dragged wider is held to the same room, and a narrower one stands as given.
+    expect(besideShown(640, 1280)).toBe(616);
+    expect(besideShown(640, 1440)).toBe(640);
+    expect(besideShown(320, 1024)).toBe(320);
+    // Never narrower than its least, however narrow the window.
+    expect(besideShown(450, 900)).toBe(300);
+    expect(besideShown(450, 0)).toBe(300);
   });
 
   it("reads the plot viewer's state, at most four plots pinned, an unknown page passed over", () => {

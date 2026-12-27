@@ -13,6 +13,10 @@
 // From release 0.5, step 9 (open decision #476, point 2) Script's bar has **Open script ▾** at
 // its left, and its buttons stand in another order; **Notes** is called **Margin**. It is kept
 // under the name it had, `notes`, so that a bar kept by 0.4.1 is read with nothing lost.
+//
+// From release 0.5, step 13 (open decision #387, point 3) Script's bar has **Help** after
+// **Margin**: it shows and hides the column of Help beside the script, as F1 does. A bar
+// kept before this step says nothing of it, and the button stands.
 import type { Kept } from "./theme";
 
 /** The buttons of each bar, in the order they stand, each with the words it shows. */
@@ -25,6 +29,7 @@ export const BAR_BUTTONS = {
     ["fold", "Fold all"],
     ["unfold", "Unfold all"],
     ["notes", "Margin"],
+    ["help", "Help"],
     ["check", "Check"],
     ["run", "Run"],
   ],
@@ -53,6 +58,7 @@ export const USUAL_BARS: Bars = {
     fold: true,
     unfold: true,
     notes: true,
+    help: true,
     check: true,
     run: true,
   },
@@ -131,7 +137,7 @@ export type Drawn = { words: string } | "rule" | "space";
 /**
  * A bar as it will look, in pieces, as the bars themselves are laid out. Script's: Open script
  * and Outline at the left, the room, and at the right end three groups: the export and the
- * code's size; what folds and what shows the margin; Check and Run. Paper's: the menus and Outline, a rule, and what writes and finds. A rule stands
+ * code's size; what folds, and what shows the margin and Help; Check and Run. Paper's: the menus and Outline, a rule, and what writes and finds. A rule stands
  * only between two groups that both have a button shown.
  */
 export function drawnBar(bars: Bars, bar: BarName): Drawn[] {
@@ -151,7 +157,7 @@ export function drawnBar(bars: Bars, bar: BarName): Drawn[] {
   }
   const right = [
     group("export", "size"),
-    group("fold", "unfold", "notes"),
+    group("fold", "unfold", "notes", "help"),
     group("check", "run"),
   ].filter((one) => one.length > 0);
   return [

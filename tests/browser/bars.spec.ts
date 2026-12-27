@@ -72,6 +72,7 @@ const SCRIPT: [string | RegExp, string[]][] = [
   ["Fold all", ["Fold all"]],
   ["Unfold all", ["Unfold all"]],
   ["Margin", ["Margin"]],
+  ["Help", ["Help"]],
   ["Check", ["Check"]],
   ["Run", ["Run"]],
 ];
@@ -91,6 +92,7 @@ const SCRIPT_STARTS = [
   "Fold all",
   "Unfold all",
   "Margin",
+  "Help",
   "Check",
   "Run",
 ];
@@ -118,7 +120,7 @@ test("as Zemp Lite starts neither bar has an Outline button; Bars stands between
   // Each bar as it will look, in words for a screen reader and as a drawing for the eye.
   await expect(drawn(page, "script")).toHaveAttribute(
     "aria-label",
-    "Script's bar as it will look: Open script ▾, Export ▾, A− 14 A+, Fold all, Unfold all, Margin, Check, Run",
+    "Script's bar as it will look: Open script ▾, Export ▾, A− 14 A+, Fold all, Unfold all, Margin, Help, Check, Run",
   );
   await expect(drawn(page, "paper")).toHaveAttribute(
     "aria-label",
@@ -131,6 +133,7 @@ test("as Zemp Lite starts neither bar has an Outline button; Bars stands between
     "Fold all",
     "Unfold all",
     "Margin",
+    "Help",
     "Check",
     "Run",
   ]);
@@ -152,6 +155,7 @@ test("as Zemp Lite starts neither bar has an Outline button; Bars stands between
     "Fold all: true",
     "Unfold all: true",
     "Margin: true",
+    "Help: true",
     "Check: true",
     "Run: true",
   ]);
@@ -272,9 +276,17 @@ test.describe("with the sample paper", () => {
   }) => {
     test.slow();
     await scratch(page, press);
-    // Script: Run, Check, Fold all, Unfold all, Margin and Open script off.
+    // Script: Run, Check, Fold all, Unfold all, Margin, Help and Open script off.
     await toBars(page, press);
-    for (const name of ["Run", "Check", "Fold all", "Unfold all", "Margin", "Open script ▾"]) {
+    for (const name of [
+      "Run",
+      "Check",
+      "Fold all",
+      "Unfold all",
+      "Margin",
+      "Help",
+      "Open script ▾",
+    ]) {
       await press(group(page, "Script").getByRole("switch", { name, exact: true }));
     }
     await toPlace(page, press, "Script");
@@ -305,6 +317,17 @@ test.describe("with the sample paper", () => {
     // The panes by their own lines: Margin hidden and shown, Outline shown.
     await command(page, "script hide margin", /^Script: hide Margin/);
     await command(page, "script show margin", /^Script: show Margin/);
+    // Help beside the script, by its line and by F1 (release 0.5, step 13).
+    const beside = page.getByTestId("help-beside");
+    await command(page, "script show help", /^Script: show Help/);
+    await expect(beside).toBeVisible();
+    await command(page, "script hide help", /^Script: hide Help/);
+    await expect(beside).toHaveCount(0);
+    await page.locator(".cm-content").first().focus();
+    await page.keyboard.press("F1");
+    await expect(beside).toBeVisible();
+    await page.keyboard.press("F1");
+    await expect(beside).toHaveCount(0);
     await command(page, "script show outline", /^Script: show Outline/);
     await expect(
       page
@@ -418,12 +441,13 @@ test("the switches are kept in this browser, and Put back the buttons Zemp Lite 
     "Fold all",
     "Unfold all",
     "Margin",
+    "Help",
     "Check",
   ]);
   await toBars(page, press);
   await expect(drawn(page, "script")).toHaveAttribute(
     "aria-label",
-    "Script's bar as it will look: Open script ▾, Outline, Export ▾, A− 14 A+, Fold all, Unfold all, Margin, Check",
+    "Script's bar as it will look: Open script ▾, Outline, Export ▾, A− 14 A+, Fold all, Unfold all, Margin, Help, Check",
   );
   await expect(drawn(page, "paper")).toHaveAttribute(
     "aria-label",

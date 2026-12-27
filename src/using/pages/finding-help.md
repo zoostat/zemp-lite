@@ -31,7 +31,9 @@ A package's page lists its functions, each with its one line. At the right of a 
 
 ## From the script
 
-Rest the pointer on a function's name in the script, and a card says what the function does, how it is called, and what it matches in R and Stata, with **Open its page** at its foot. With the cursor on the name, <kbd>⇧F1</kbd> shows the same card and <kbd>F1</kbd> opens Help at its page. The page begins with the line you came from, and **Back to the script** returns to that line. When a run gives a warning or an error, open what is said of it on its line, and follow the link to the page of its code. That page gives your line first, with what was said of it.
+<kbd>F1</kbd> in the script opens Help in a column beside it, and <kbd>F1</kbd> again closes it. **Help**, in the row over the script, does the same. The column follows the cursor. With the cursor on a function's name, or inside its call, it gives the function's one line, how it is called, its options and its first example. Under the words Your call, each option that your call sets is marked yours, with what you gave it. On a line with an error or a warning it gives what was said of the line, what the message means and how to fix it. Where the engine is sure of the one change that puts an error right, the column offers to write it into the line, and <kbd>⌘Z</kbd> takes it back. On a blank line the column keeps what it showed last. Drag its left edge to make it wider or narrower. Whether it is open, and how wide it is, is kept for each project.
+
+**Open the page**, at the top of the column, opens the whole page in Help, and <kbd>⇧F1</kbd> in the script does the same. The page begins with the line you came from, and **Back to the script** returns to that line. Rest the pointer on a function's name in the script, and a card says what the function does, how it is called, and what it matches in R and Stata, with **Open its page** at its foot. When a run gives a warning or an error, open what is said of it on its line, and follow the link to the page of its code. That page gives your line first, with what was said of it.
 
 ## As you type
 
@@ -43,13 +45,11 @@ An example on a function's page is a line on what it shows, its code, and what t
 
 The code is text, and it is not changed where it stands. Select it and copy it as you copy any text. Paste it into your script, or into the console line, to try it on your own data.
 
-An example runs in a session of its own. It sees the datasets that come with Zeff and nothing of your project, and it changes nothing there: your script, its results and your files stay as they are. An example is run together with those above it on its page, because a later one often uses what an earlier one made.
-
-On the page of an error or a warning the example is an illustration of the message. It is not run, and it may name a frame that the page does not make.
+An example runs in a session of its own. It sees the datasets that come with Zeff and nothing of your project, and it changes nothing there: your script, its results and your files stay as they are. An example is run together with those above it on its page, because a later one often uses what an earlier one made. On the page of an error or a warning the example is an illustration of the message. It is not run, and it may name a frame that the page does not make.
 
 ## A name with two functions
 
-A few names are two functions: `histogram` draws a variable of a frame in one call, and it is also a layer added to a plot. Each has a page of its own, and the title says which by what the function is called on, a frame or a plot. The search and a package's page list the two apart. The name alone, typed in the field or met as a link, opens a short page with both, each with its usage and its one line, to choose from. <kbd>F1</kbd> in the script opens the one your call runs.
+A few names are two functions: `histogram` draws a variable of a frame in one call, and it is also a layer added to a plot. Each has a page of its own, and the title says which by what the function is called on, a frame or a plot. The search and a package's page list the two apart. The name alone, typed in the field or met as a link, opens a short page with both, each with its usage and its one line, to choose from. <kbd>F1</kbd> in the script shows the one your call runs, and <kbd>⇧F1</kbd> opens its page.
 
 ## Moving about
 

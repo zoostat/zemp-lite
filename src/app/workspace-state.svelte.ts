@@ -83,6 +83,9 @@ import {
   type History as HelpHistory,
   type Stop,
 } from "../help/history";
+import { functionAt, wordAt } from "../editor/at";
+import { messageOn, ofFunction, ofOwn, type Beside } from "../help/beside";
+import { callsOf, type Call } from "../help/call";
 import { askedFor, askedOf, formOf, formsOf } from "../help/forms";
 import { pageIn, shownFor, wordIn, type Shown as Card } from "../help/hover";
 import { withoutRest, type HelpFound } from "../help/record";
@@ -162,6 +165,7 @@ import {
   firstScript,
   leftWidth,
   pageShare,
+  besideWidth,
   rightWidth,
   readViews,
   startedAt,
@@ -1284,6 +1288,12 @@ export class Workspace {
   /** The width of the right pane of the places, within its limits. */
   setRightWidth(width: number): void {
     this.views.right.width = rightWidth(width);
+    this.#keep();
+  }
+
+  /** The width of the column of Help beside the script, within its limits (release 0.5, step 13). */
+  setBesideWidth(width: number): void {
+    this.views.beside.width = besideWidth(width);
     this.#keep();
   }
 
@@ -2668,6 +2678,148 @@ export class Workspace {
       { kind: "code", code },
       { path, line, text, ...(said === null ? {} : { said }), run: run.startedAt },
     );
+  }
+
+  /**
+   * What the column of Help beside the script shows (release 0.5, step 13; open decision
+   * #387, point 3; `help/beside.ts`); `null` until the cursor has been on something it has a
+   * word for. It is what was shown last: the cursor on a blank line, or on a name with no
+   * page outside every call, leaves it as it is.
+   */
+  beside = $state<Beside | null>(null);
+  #besideAsked = 0;
+
+  /**
+   * What the column shows for a place of a script (a line and a column, both from 0), or
+   * `null` where it has nothing for that place: an error or a warning on the line first;
+   * otherwise the function the cursor is on, a word of the language or a dataset; otherwise
+   * the function whose call the cursor is in. A function's page is the one the call there
+   * would run, as the language server's hover says it (#215).
+   */
+  async besideAt(path: string, line: number, character: number): Promise<Beside | null> {
+    const text = this.buffers[path]?.text;
+    if (text === undefined || !path.endsWith(".zeff")) return null;
+    const lines = text.split("\n");
+    const written = lines[line];
+    if (written === undefined) return null;
+    const from = { path, line: line + 1, character };
+    const error = messageOn(this.lineProblems(path), line + 1);
+    if (error !== null) {
+      const found = error.code === null ? null : await this.helpPage(error.code).catch(() => null);
+      const page = found?.record?.kind === "code" ? found.record.page : null;
+      return { kind: "message", from, error, code: written.trim(), page };
+    }
+    const start = lines.slice(0, line).reduce((sum, one) => sum + one.length + 1, 0);
+    const calls = callsOf(text);
+    /** The function a place is on, as the column shows it, with the call it names. */
+    const functionOn = async (
+      at: { line: number; character: number },
+      call: Call | null,
+    ): Promise<Beside | null> => {
+      const found = await this.hoveredPage(path, at.line, at.character).catch(() => null);
+      const here = { path, line: at.line + 1, character: at.character };
+      if (found === null) return null;
+      return found.kind === "function"
+        ? ofFunction(found.page, call, here)
+        : ofOwn(found.page, call, here);
+    };
+    // The call the place is in, the innermost one, where it is in one.
+    const at = start + character;
+    const around = calls
+      .filter((one) => at > one.open && at < one.end + (one.whole ? 0 : 1))
+      .reduce<Call | null>(
+        (inner, one) => (inner === null || one.open > inner.open ? one : inner),
+        null,
+      );
+    const name = functionAt(written, character) ?? wordAt(written, character);
+    if (name !== null) {
+      const begins = Math.max(0, written.lastIndexOf(name, character));
+      const call = calls.find((one) => at >= one.from && at <= one.to) ?? null;
+      const shown = await functionOn({ line, character: begins }, call);
+      if (shown !== null) return shown;
+      const here = { ...from, character: begins };
+      // A word of the language that no function has.
+      const index = this.helpIndex ?? (await this.indexHelp().catch(() => null));
+      const word = this.helpLanguage?.pages.find((one) => one.words.includes(name));
+      const isFunction = index !== null && homesOf(index, name).length > 0;
+      if (word !== undefined && !isFunction) {
+        return {
+          kind: "word",
+          from: here,
+          name: word.name,
+          does: word.summary,
+          stop: { kind: "language", name: word.name },
+        };
+      }
+      // A dataset that comes with the engine, named where `dataset` is given its name.
+      const dataset = index?.datasets.find((one) => one.name === name);
+      if (dataset !== undefined && around?.name === "dataset" && around.plain[0] === name) {
+        return {
+          kind: "word",
+          from: here,
+          name: `\`${dataset.name}\``,
+          does: dataset.summary,
+          stop: { kind: "name", name: dataset.name },
+        };
+      }
+    }
+    // Inside a call, on nothing that has a page of its own: the function called.
+    if (around === null) return null;
+    const head = text.slice(0, around.from).split("\n");
+    return functionOn({ line: head.length - 1, character: (head.at(-1) ?? "").length }, around);
+  }
+
+  /**
+   * The column follows the cursor: what it shows is set for a place of a script, and left as
+   * it is where there is nothing to show for that place. An answer that a later asking has
+   * overtaken is dropped. What it showed of another script goes when the script changes.
+   */
+  async followBeside(path: string, line: number, character: number): Promise<void> {
+    const asked = ++this.#besideAsked;
+    if (this.beside !== null && this.beside.from.path !== path) this.beside = null;
+    const shown = await this.besideAt(path, line, character).catch(() => null);
+    if (asked !== this.#besideAsked || shown === null) return;
+    this.beside = shown;
+    // A function's page without the rest of it, the engine being without its help file
+    // (release 0.5, step 4): what there is of it is shown at once, the file is asked for,
+    // and the place is read again when it has come, for the page's example.
+    const from = this.#helpFrom();
+    if (shown.kind !== "function" || !from.without("help")) return;
+    const came = await from.bring("help").catch(() => false);
+    if (!came || asked !== this.#besideAsked) return;
+    const whole = await this.besideAt(path, line, character).catch(() => null);
+    if (asked === this.#besideAsked && whole !== null) this.beside = whole;
+  }
+
+  /**
+   * Open the whole page of what the column shows, in the Help place, with the way back to
+   * the line: **Open the page** in the column's head.
+   */
+  async openBeside(shown: Beside): Promise<void> {
+    const { path, line, character } = shown.from;
+    if (shown.kind === "message") {
+      if (shown.error.code !== null) await this.explainLine(path, shown.error.code, line);
+      return;
+    }
+    if (shown.kind === "word") {
+      const text = (this.buffers[path]?.text ?? "").split("\n")[line - 1]?.trim() ?? "";
+      await this.#openStop(shown.stop, { path, line, text });
+      return;
+    }
+    await this.showHelpAt(path, shown.name, line - 1, character);
+  }
+
+  /**
+   * ⇧F1 in a script (release 0.5, step 13): the whole page of what the column shows for the
+   * cursor's place, the message of the line first; where it has nothing for the place, the
+   * page of the name there, as F1 opened it until this step; on no name, what the column
+   * showed last.
+   */
+  async openHelpAt(path: string, name: string, line: number, character: number): Promise<void> {
+    const shown = await this.besideAt(path, line, character).catch(() => null);
+    if (shown !== null) return this.openBeside(shown);
+    if (name !== "") return this.showHelpAt(path, name, line, character);
+    if (this.beside !== null && this.beside.from.path === path) return this.openBeside(this.beside);
   }
 
   /** Back from a page of Help to the line of the script it was opened from. */

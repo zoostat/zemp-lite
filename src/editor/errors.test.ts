@@ -2,7 +2,7 @@
 // the underline, from the engine's own record of a finding. The findings below are what the
 // engine of Zeff 0.10.0 gives for these scripts, copied from its answers to `check`.
 import { describe, expect, it } from "vitest";
-import { carried, errorsOf, pieces, sentenceOf, unitsAt, type LineError } from "./errors";
+import { carried, errorsOf, fixed, pieces, sentenceOf, unitsAt, type LineError } from "./errors";
 
 const PATH = "scripts/main.zeff";
 
@@ -246,5 +246,79 @@ describe("errors carried to a later text of the script (release 0.4, step 13)", 
     // A place over two lines, with a line put between them, is no longer one place.
     expect(carried([at(2, 3)], before, "a\nb\nnew\nc\nd\n")).toEqual([]);
     expect(carried([at(2, 3)], before, "new\na\nb\nc\nd\n").map((one) => one.line)).toEqual([3]);
+  });
+});
+
+describe("the one sure replacement of a finding (release 0.5, step 13; #377, the fix link)", () => {
+  const text = "use functions::helpers\nlet a = mean(2.0)\nlet ñ = “x”.mean()\n";
+  const finding = (fixes: unknown) => ({
+    code: "Z0109",
+    severity: "error",
+    message: "`mean` is both a built-in function and a function of this project",
+    file: "scripts/main.zeff",
+    span: { line: 2, column: 9, end_line: 2, end_column: 13 },
+    labels: [],
+    help: [],
+    fixes,
+  });
+  const edit = { line: 2, column: 9, end_line: 2, end_column: 13, replacement: "helpers::mean" };
+  const read = (fixes: unknown) =>
+    errorsOf([finding(fixes)], "scripts/main.zeff", text)[0]?.fix ?? null;
+
+  it("is the edit of the only fix, with the place it is written over and what stands there", () => {
+    expect(read([{ description: "write `helpers::mean`", edits: [edit] }])).toEqual({
+      replacement: "helpers::mean",
+      line: 2,
+      from: 8,
+      endLine: 2,
+      to: 12,
+      was: "mean",
+    });
+  });
+
+  it("counts its place in characters, as an error's place is counted", () => {
+    const far = { line: 3, column: 13, end_line: 3, end_column: 17, replacement: "helpers::mean" };
+    expect(read([{ description: "", edits: [far] }])).toMatchObject({
+      from: 12,
+      to: 16,
+      was: "mean",
+    });
+  });
+
+  it("is none where the record has no fix, several fixes, or a fix of several edits", () => {
+    expect(read([])).toBeNull();
+    expect(read(undefined)).toBeNull();
+    expect(read([{ edits: [edit] }, { edits: [edit] }])).toBeNull();
+    expect(read([{ edits: [edit, edit] }])).toBeNull();
+    expect(read([{ edits: [] }])).toBeNull();
+  });
+
+  it("is none where the edit has no place in the text or nothing to write", () => {
+    expect(read([{ edits: [{ ...edit, replacement: "" }] }])).toBeNull();
+    expect(read([{ edits: [{ ...edit, line: 9, end_line: 9 }] }])).toBeNull();
+    expect(read([{ edits: [{ ...edit, column: "9" }] }])).toBeNull();
+    expect(read([{ edits: [{ replacement: "helpers::mean" }] }])).toBeNull();
+  });
+
+  it("is written into the text where what it replaces still stands, and nowhere else", () => {
+    const fix = read([{ edits: [edit] }])!;
+    expect(fixed(text, fix)).toEqual({
+      text: "use functions::helpers\nlet a = helpers::mean(2.0)\nlet ñ = “x”.mean()\n",
+      from: 31,
+      to: 35,
+    });
+    expect(fixed(text.replace("mean(2.0)", "mode(2.0)"), fix)).toBeNull();
+    expect(fixed("let a = 1\n", fix)).toBeNull();
+  });
+
+  it("moves with its line when lines are added above, and goes when its line is edited", () => {
+    const [error] = errorsOf([finding([{ edits: [edit] }])], "scripts/main.zeff", text);
+    const below = `// a note\n${text}`;
+    const [moved] = carried([error!], text, below);
+    expect(moved).toMatchObject({ line: 3, fix: { line: 3, endLine: 3, from: 8, was: "mean" } });
+    expect(fixed(below, moved!.fix!)?.text).toBe(
+      below.replace("= mean(2.0)", "= helpers::mean(2.0)"),
+    );
+    expect(carried([error!], text, text.replace("let a = mean", "let b = mean"))).toEqual([]);
   });
 });

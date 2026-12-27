@@ -28,7 +28,10 @@
 // of 0.4 opens with nothing lost. From 0.5 (version 9; open decision #387) Help has no pane:
 // the index at its left is gone, and its front is a search field and plain lists. The file
 // no longer says whether Topics is open nor which of its sections are folded; it says the
-// pages of Help read lately. What a file of 0.4.1 says of Topics is passed over.
+// pages of Help read lately. What a file of 0.4.1 says of Topics is passed over. Beside the
+// script stands a column of Help (release 0.5, step 13; open decision #387, point 3): whether
+// it is open is a pane of Script, `help`, and its width is `beside.width`. A file that says
+// neither opens with the column closed, at its usual width.
 
 import type { View } from "../engine/messages";
 import { keptLately, latelyOf } from "../help/lately";
@@ -48,7 +51,7 @@ export const VIEWS_VERSION = 9;
  * the page from 0.2.4: #220, item 7); beside a paper, Outline closed and the page open.
  */
 export const PANES = {
-  script: { outline: false, notes: true },
+  script: { outline: false, notes: true, help: false },
   data: { variables: false },
   plots: { about: true },
   paper: { outline: false, page: true },
@@ -64,6 +67,8 @@ export interface ViewState {
   panes: PaneState;
   /** The right pane of a place: its width, in pixels. */
   right: { width: number };
+  /** The column of Help beside the script: the width it is given, in pixels. */
+  beside: { width: number };
   /** The margin editor's view of the scripts. */
   script: {
     /** For each script, by its path, the lines of the statements whose output is unfolded. */
@@ -159,6 +164,14 @@ export const LEFT_WIDTH = { least: 180, most: 520, usual: 268 } as const;
 /** The narrowest and the widest the right pane of a place goes. */
 export const RIGHT_WIDTH = { least: 240, most: 560, usual: 310 } as const;
 
+/**
+ * The narrowest and the widest the column of Help beside the script goes, and its width in a
+ * project that has not set one (open decision #387, point 3: 450 pixels).
+ */
+export const BESIDE_WIDTH = { least: 300, most: 640, usual: 450 } as const;
+/** What the column leaves the rest of the window, whatever width it was given. */
+export const BESIDE_LEAVES = 664;
+
 /** The least, the most and the usual share of the Paper place its page takes. */
 export const PAGE_SHARE = { least: 0.25, most: 0.75, usual: 0.5 } as const;
 
@@ -241,6 +254,7 @@ export function usual(): ViewState {
       help: { ...PANES.help },
     },
     right: { width: RIGHT_WIDTH.usual },
+    beside: { width: BESIDE_WIDTH.usual },
     script: { unfolded: {}, ran: {} },
     data: { frame: null, variable: null, hidden: {}, frozen: {}, shown: {}, putOff: {} },
     help: { lately: [] },
@@ -265,6 +279,18 @@ export const leftWidth = (width: number) =>
 /** The width the right pane is given when `width` is asked for. */
 export const rightWidth = (width: number) =>
   Math.round(within(width, RIGHT_WIDTH.least, RIGHT_WIDTH.most));
+
+/** The width the column of Help beside the script is given when `width` is asked for. */
+export const besideWidth = (width: number) =>
+  Math.round(within(width, BESIDE_WIDTH.least, BESIDE_WIDTH.most));
+
+/**
+ * The width the column is drawn at in a window `window` pixels wide: the width it was given,
+ * and no more than leaves the rest of the window 664 pixels, so that a column of 450 pixels
+ * is 360 in a window of 1,024 (open decision #387, point 3). Never narrower than its least.
+ */
+export const besideShown = (given: number, window: number) =>
+  Math.max(BESIDE_WIDTH.least, Math.min(besideWidth(given), Math.round(window) - BESIDE_LEAVES));
 
 /** The share of the Paper place the page is given when `share` is asked for, to a hundredth. */
 export const pageShare = (share: number) =>
@@ -316,6 +342,12 @@ export function readViews(text: string | null): ViewState {
   if (typeof right === "object" && right !== null) {
     if (typeof right["width"] === "number" && Number.isFinite(right["width"])) {
       state.right.width = rightWidth(right["width"]);
+    }
+  }
+  const beside = from["beside"] as Record<string, unknown> | undefined;
+  if (typeof beside === "object" && beside !== null) {
+    if (typeof beside["width"] === "number" && Number.isFinite(beside["width"])) {
+      state.beside.width = besideWidth(beside["width"]);
     }
   }
   // A file of version 1 or 2 said three of them where the viewers then kept them.

@@ -2,7 +2,7 @@
 // 24 November 2026): each function has a page of its own, its title saying what it is called
 // on ("histogram · of a frame", "histogram · of a plot"); the bare name, from the field's
 // Enter or a link that does not say which, opens a short chooser of the two; search
-// and a package's page list the two apart; F1 from the script opens the one the call would
+// and a package's page list the two apart; ⇧F1 from the script opens the one the call would
 // run; and On this page lists one page's sections only.
 //
 // From Zeff 0.10.0 (release 0.4, step 2) the engine does the same: what a function is called
@@ -236,7 +236,7 @@ test("search and a package's page list the two functions apart", async ({ page, 
   await expect(shown(page).getByRole("list", { name: "Facts of min" })).toContainText("core");
 });
 
-test("F1 in the script opens the function the call would run, not the chooser", async ({
+test("⇧F1 in the script opens the function the call would run, not the chooser", async ({
   page,
   press,
 }) => {
@@ -248,7 +248,7 @@ test("F1 in the script opens the function the call would run, not the chooser", 
   const from = async (line: number, column: number, which: string, says: string) => {
     await press(places(page).getByRole("button", { name: "Script" }));
     await cursorAt(page, line, column);
-    await page.keyboard.press("F1");
+    await page.keyboard.press("Shift+F1");
     await expect(title(page)).toHaveText(which);
     await expect(shown(page).getByRole("heading", { level: 3 })).toHaveCount(1);
     await expect(shown(page)).toContainText(says);

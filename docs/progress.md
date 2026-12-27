@@ -153,3 +153,20 @@ Opened on the owner's word, planned (`docs/releases/0.4.1.md`, 22 steps, 27 with
 **For the owner to know.** (1) Two things of the drawing are not built: a message's page has no line of facts and no **Near it**, since the engine's record of a page names no neighbours. (2) The front's line on F1 says that F1 opens the page, which is what F1 does until step 13 gives it the column. (3) The battery: a run of the browser tests on a nearly empty battery cannot be trusted, and has now cost two runs. With the charger in from the start a step ends some twenty minutes sooner.
 
 **Next.** Step 13 `[engine]`, the column beside the script (#387, point 3) — model 1 · high.
+
+
+## 27 December 2026: release 0.5, step 13, Help beside the script
+
+**Done.** Point 3 of #387 and the fix link of #377, after the chosen drawing. F1 in the script opens Help in a column at the right of the editor and closes it, and **Help** in Script's row does the same. The column is 450 pixels wide (360 in a window of 1,024), its edge is dragged, and its state and width are kept for each project. It follows the cursor: an error or a warning on the cursor's line first, with what the engine said, its meaning and its fix. Otherwise the function under the cursor or the one whose call the cursor is in, with its usage, its options, those the reader's call sets marked "yours" with their values, and its first example. Otherwise a word of the language or a dataset. On a blank line, what it showed last. ⇧F1 and **Open the page** open the whole page in Help, with the way back to the line. Where the engine gives one sure replacement (Z0109 at Zeff 0.11.0), **Change to** writes it into the line, as a button in the column and as a link under the line, and undo takes it back. The details are the 14 points of this step in `docs/decisions.md`.
+
+**Green.** The routine: 1,952 unit tests (133 new: the calls and options of every sample script whole and cut short, what the column shows, the fix read from the real engine, the kept width); the worker, the Paper module, the 12 samples and the 7 studies as before; 2,000 browser tests in both browsers, 1,991 passed and 9 skipped by design. The address checks on the built app: 18 pass and the two size checks of WebKit fail on a local copy, as always. The 21 pictures of Using Zemp Lite are made again.
+
+**How the browser run went.** On mains power, 16 minutes. Eight tests failed, which were four in each browser that list the buttons of Script's row and did not know **Help**. They were brought up to date and their files run again with the whole file of kept projects: 86 passed.
+
+**GitHub.** The check of step 11 (`1358576`) failed in one test of step 6, in Chromium: "Load the newest version" waits 60 seconds for the newer version, the test's own limit ended it at 30, and the page said rightly that the version was still being fetched. The test now has the time its wait asks for (point 14). The 22 tests after it did not run there. The check of step 12 (`f32a7e0`) was still running when this was written.
+
+**The owner's ruling, noted.** In the planning session the owner agreed that GitHub's browser tests be split over four machines, so that a check ends sooner ("Yes, split them"). It is step 13a of the checklist, unticked, placed before step 14.
+
+**For the owner to know.** (1) F1 no longer opens the page, and ⇧F1 no longer shows the card at the cursor: F1 is the column and ⇧F1 the page, as the drawing has it. The pointer's card is unchanged. (2) With Margin and Help both open the code has about 25 characters to a line in a window of 1,024 pixels and about 45 at 1,280. Switching Margin off gives the room back. Whether the margin should give way by itself is the owner's to say. (3) While a call is still open the check refuses the line, so the column shows that error until the bracket is closed, and the options then. (4) The three links the drawing has under the example are not built, since **Open the page** leads to all three.
+
+**Next.** Step 13a `[engine]`, GitHub's browser tests over four machines — model 1 · high. Then step 14 `[function]`, Help's search (#387, point 2) — model 2 · high.

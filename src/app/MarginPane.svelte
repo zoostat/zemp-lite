@@ -26,9 +26,11 @@
   import { paneOf } from "./panes";
   import Place from "./Place.svelte";
   import { held } from "./steady";
+  import HelpBeside from "./HelpBeside.svelte";
   import HelpPlace from "./HelpPlace.svelte";
   import PaperPlace from "./PaperPlace.svelte";
-  import { DATA, HELP, PAPER, PLOTS } from "./views";
+  import Splitter from "./Splitter.svelte";
+  import { BESIDE_WIDTH, DATA, HELP, PAPER, PLOTS, besideShown } from "./views";
   import DataViewer from "../data/DataViewer.svelte";
   import { readOnlyWords } from "../project/text";
   import type { Workspace } from "./workspace-state.svelte";
@@ -127,9 +129,15 @@
    */
   // The notes beside the statements: their button, **Margin**, stands among the controls.
   const notesPane = $derived(paneOf(workspace, "script", "notes", null));
+  // The column of Help beside the script (release 0.5, step 13; open decision #387, point
+  // 3): F1 in the script, and **Help** in the row, open and close it. A file shown to be
+  // read, which is no script, has none.
+  const besidePane = $derived(paneOf(workspace, "script", "help", null));
   // Which groups of the bar's right end show a button, so that a rule stands between two.
   const exports = $derived(bars.script.export && path.endsWith(".zeff"));
-  const folding = $derived(bars.script.fold || bars.script.unfold || bars.script.notes);
+  const folding = $derived(
+    bars.script.fold || bars.script.unfold || bars.script.notes || bars.script.help,
+  );
 
   // **Open script ▾**: the project's scripts, each with when it last ran, and a new one.
   const listed = $derived<RowAction[]>([
@@ -375,6 +383,29 @@
   let pane = $state<HTMLElement | null>(null);
   let sheet = $state<HTMLElement | null>(null);
   let editor = $state<ReturnType<typeof Editor> | null>(null);
+
+  // The column of Help beside the script. It stands beside a script alone, at the width the
+  // project keeps for it, and at no more than leaves the rest of the window its room (360
+  // pixels in a window of 1,024: `besideShown`).
+  let whole = $state<HTMLElement | null>(null);
+  let windowWidth = $state(typeof window === "undefined" ? 1280 : window.innerWidth);
+  const scripted = $derived(path.endsWith(".zeff") && buffer?.readOnly !== true);
+  const besideOpen = $derived(besidePane.open && scripted && buffer?.loaded === true);
+  const besideDrawn = $derived(besideShown(workspace.views.beside.width, windowWidth));
+  /** Where the cursor is in the script shown, as the editor tells it. */
+  let place = $state<{ path: string; line: number; character: number } | null>(null);
+  // The column follows the cursor: asked a moment after the cursor or the script last moved,
+  // and again when the check or a run says something new of the script's lines.
+  $effect(() => {
+    if (!besideOpen) return;
+    const at = place?.path === path ? place : { path, line: 0, character: 0 };
+    // What the column is of: the text, and what was said of its lines.
+    void buffer?.text;
+    void workspace.lineErrors[path];
+    void workspace.ranOf(path);
+    const timer = setTimeout(() => void workspace.followBeside(at.path, at.line, at.character), 80);
+    return () => clearTimeout(timer);
+  });
   let release: (() => void) | null = null;
   // Just before a run takes the old results off the page: hold its height, and note the
   // reader's place in the script, which is the statement, with its output, at the top of
@@ -465,6 +496,8 @@
   });
 </script>
 
+<svelte:window bind:innerWidth={windowWidth} />
+
 {#if workspace.views.active === PLOTS}
   <!-- The Plots place, on its own frame of panes; or a picture file of the project, opened. -->
   {#if workspace.picture !== null}
@@ -554,6 +587,15 @@
         onclick={() => notesPane.set(!notesPane.open)}>{notesPane.label}</button
       >
     {/if}
+    {#if bars.script.help && scripted}
+      <button
+        class="view"
+        data-kind="view"
+        aria-pressed={besidePane.open}
+        title="{besidePane.title}: F1 in the script"
+        onclick={() => besidePane.set(!besidePane.open)}>{besidePane.label}</button
+      >
+    {/if}
     {#if (exports || bars.script.size || folding) && (bars.script.check || bars.script.run)}
       <span class="rule" aria-hidden="true"></span>
     {/if}
@@ -590,7 +632,7 @@
         {readOnlyWords(path, workspace.writerOf(path))}
       </p>
     {/if}
-    <div class="place">
+    <div class="place" bind:this={whole}>
       <section class="margin" aria-label="Script with its notes and output" bind:this={pane}>
         <div
           class="sheet"
@@ -629,12 +671,37 @@
                 onlater={(name, line) => workspace.completeLater(path, name, line)}
                 onusage={(line, character) => workspace.signature(path, line, character)}
                 onhelp={(name, line, character) =>
-                  void workspace.showHelpAt(path, name, line, character)}
+                  void (scripted
+                    ? workspace.openHelpAt(path, name, line, character)
+                    : name !== "" && workspace.showHelpAt(path, name, line, character))}
+                onbeside={scripted ? () => besidePane.set(!besidePane.open) : undefined}
+                onplace={(line, character) => (place = { path, line, character })}
               />
             {/key}
           {/if}
         </div>
       </section>
+      {#if besideOpen}
+        <Splitter
+          orientation="vertical"
+          label="The width of Help beside the script"
+          value={besideDrawn}
+          least={BESIDE_WIDTH.least}
+          most={BESIDE_WIDTH.most}
+          ondrag={(x) => workspace.setBesideWidth((whole?.getBoundingClientRect().right ?? 0) - x)}
+          onstep={(direction) => workspace.setBesideWidth(besideDrawn - direction * 16)}
+        />
+        <HelpBeside
+          shown={workspace.beside}
+          width={besideDrawn}
+          onpage={(shown) => void workspace.openBeside(shown)}
+          onclose={() => {
+            besidePane.set(false);
+            editor?.focus();
+          }}
+          onfix={(fix) => editor?.fix(fix) ?? false}
+        />
+      {/if}
     </div>
   </Place>
 {/if}

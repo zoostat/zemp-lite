@@ -497,7 +497,27 @@ const SCREENS: Record<
     await scratch(page, press);
     await run(page, press);
     await see();
-    // The card of a function, shown by the keyboard with the cursor on its name.
+    // The card of a function, under the pointer resting on its name. The pointer's moves are
+    // given to the page as events, so that the card shows where a test browser's own pointer
+    // does not land where it is aimed.
+    const word = page.locator(".cm-line").getByText("dataset", { exact: true }).first();
+    const box = (await word.boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 };
+    for (const along of [-2, 0]) {
+      await word.dispatchEvent("mousemove", {
+        bubbles: true,
+        clientX: box.x + box.width / 2 + along,
+        clientY: box.y + box.height / 2,
+      });
+    }
+    await expect(page.getByTestId("hover-page")).toBeVisible();
+    await see();
+    await page.locator(".cm-content").dispatchEvent("mousemove", {
+      bubbles: true,
+      clientX: box.x + 300,
+      clientY: box.y + 300,
+    });
+    await expect(page.getByTestId("hover-page")).toHaveCount(0);
+    // Help beside the script, opened by F1 with the cursor on a function's name.
     await page.getByRole("textbox", { name: "The script", exact: true }).focus();
     await page
       .locator(".cm-line")
@@ -511,12 +531,11 @@ const SCREENS: Record<
         selection?.removeAllRanges();
         selection?.addRange(range);
       });
-    await page.keyboard.press("Shift+F1");
-    await expect(page.getByTestId("hover-page")).toBeVisible();
-    await see();
-    await page.keyboard.press("Escape");
-    // The function's page, opened from that line by F1: it has the way back to the script.
     await page.keyboard.press("F1");
+    await expect(page.getByTestId("beside-name")).toHaveText("dataset");
+    await see();
+    // The function's page, opened from that line by ⇧F1: it has the way back to the script.
+    await page.keyboard.press("Shift+F1");
     await expect(page.getByTestId("help-title")).toHaveText("dataset");
     await expect(page.getByTestId("help-came")).toBeVisible();
     await see();

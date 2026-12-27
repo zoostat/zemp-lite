@@ -139,6 +139,8 @@ test("a bar kept by 0.4.1 opens with nothing lost: Notes, switched off there, is
     "Larger code text",
     "Fold all",
     "Unfold all",
+    // (Help, of release 0.5, step 13: a bar kept before it says nothing of it, and it stands.)
+    "Help",
     "Run",
   ]);
   // The notes themselves stand beside the statements: the button alone was switched off.

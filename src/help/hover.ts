@@ -1,7 +1,7 @@
 // What the card under the pointer shows for a name in a script (release 0.2.4, step 9; open
 // decision #220, item 6; redrawn at release 0.3.1, step 7, by open decision #245): for a
 // function, its name and what it does, its usage, and what it matches in R and Stata, not its
-// whole page; F1 opens the whole page. The language server's answer for a function's name is
+// whole page; ⇧F1 opens the whole page. The language server's answer for a function's name is
 // that function's page as the engine prints it, the one the call would run where a name has
 // two (#215).
 //

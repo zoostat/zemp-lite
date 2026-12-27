@@ -7,19 +7,11 @@
   import { bracketMatching, indentUnit } from "@codemirror/language";
   import { closeBrackets, closeBracketsKeymap, closeCompletion } from "@codemirror/autocomplete";
   import { setDiagnostics, type Diagnostic as Marked } from "@codemirror/lint";
-  import {
-    Compartment,
-    EditorState,
-    StateEffect,
-    StateField,
-    type Extension,
-  } from "@codemirror/state";
+  import { Compartment, EditorState, type Extension } from "@codemirror/state";
   import {
     EditorView,
     drawSelection,
     hoverTooltip,
-    showTooltip,
-    type Tooltip,
     highlightActiveLine,
     highlightActiveLineGutter,
     keymap,
@@ -38,7 +30,7 @@
   import { wrappedComments } from "./comments";
   import { completionOf } from "./completion";
   import { errorLines, openLine, showErrors, showRan, type ErrorLines } from "./errorlines";
-  import { carried } from "./errors";
+  import { carried, fixed, type Fix } from "./errors";
   import { inlineOutput, showOutput, type InlineOutput } from "./inline";
   import { marginNotes, showNotes, showRunTo, type MarginNotes, type RunTo } from "./margin";
   import { zeffLanguage } from "./language";
@@ -93,6 +85,8 @@
     onlater,
     onusage,
     onhelp,
+    onbeside,
+    onplace,
     language = "zeff",
     wrap = false,
     said = [],
@@ -173,8 +167,16 @@
     onlater?: (name: string, line: number) => Promise<CompletionItem[]>;
     /** The usage of the call at a place, from the language server. */
     onusage?: (line: number, character: number) => Promise<Omit<Usage, "pos"> | null>;
-    /** F1: the help page of the name at the cursor, with where the name begins (from 0). */
+    /**
+     * ⇧F1, and **Open its page** of the card: the help page of what the cursor is on, with the
+     * name there ("" where the cursor is on none) and where it begins (lines and columns from
+     * 0). Until release 0.5, step 13, this was F1 (open decision #387, point 3).
+     */
     onhelp?: (name: string, line: number, character: number) => void;
+    /** F1: the column of Help beside the script is opened, or closed (release 0.5, step 13). */
+    onbeside?: () => void;
+    /** Where the cursor is, told as it moves and as the text changes (lines and columns from 0). */
+    onplace?: (line: number, character: number) => void;
     /**
      * What the text is read and coloured as: a script of Zeff, the source of a paper, a
      * settings file (YAML), or nothing.
@@ -260,6 +262,26 @@
     if (view === null || !findable) return;
     if (words.length > 0 && view.state.doc.toString() !== text) return;
     markMisspelt(view, words);
+  }
+
+  /**
+   * Write the engine's one sure replacement into the script (release 0.5, step 13; open
+   * decision #377, the fix link): the press of **Change to …** in the column of Help. It is
+   * written as typing is, so that undo takes it back, and only over what it replaces: where
+   * that no longer stands at its place nothing is written. Whether it was written.
+   */
+  export function fix(change: Fix): boolean {
+    if (view === null) return false;
+    const done = fixed(view.state.doc.toString(), change);
+    if (done === null) return false;
+    view.dispatch({
+      changes: { from: done.from, to: done.to, insert: change.replacement },
+      selection: { anchor: done.from + change.replacement.length },
+      scrollIntoView: true,
+      userEvent: "input.fix",
+    });
+    view.focus();
+    return true;
   }
 
   /**
@@ -386,24 +408,12 @@
     page.type = "button";
     page.dataset["testid"] = "hover-page";
     page.textContent = "Open its page";
-    page.title = "The page of this function in Help: F1 with the cursor on its name";
+    page.title = "The page of this function in Help: ⇧F1 with the cursor on its name";
     page.addEventListener("click", () => onhelp?.(shown.card.name, line, character));
     more.append(page);
     if (onhelp === undefined) more.remove();
     return dom;
   }
-
-  /** Show a card at the cursor, or take the one shown away. */
-  const showAtCursor = StateEffect.define<Tooltip | null>();
-  const atCursor = StateField.define<Tooltip | null>({
-    create: () => null,
-    update(shown, transaction) {
-      for (const effect of transaction.effects) if (effect.is(showAtCursor)) return effect.value;
-      // The card is of where the cursor was: it goes when the cursor or the script moves on.
-      return transaction.docChanged || transaction.selection !== undefined ? null : shown;
-    },
-    provide: (field) => showTooltip.from(field),
-  });
 
   const look = EditorView.theme({
     "&": {
@@ -903,9 +913,8 @@
               create: () => ({ dom: card(shown, line.number - 1, pos - line.from) }),
             };
           }),
-          // The same card for the keyboard: ⇧F1 shows it for the word the cursor is on, and it
-          // goes when the cursor moves, the script changes, or Escape is pressed.
-          atCursor,
+          // (Until release 0.5, step 13, ⇧F1 showed the same card at the cursor. The column of
+          // Help beside the script, which F1 opens, now says as much and more for the keyboard.)
           // In the margin editor a long line wraps, so that nothing reaches past it.
           inline === null
             ? wrapping.of(wrap ? EditorView.lineWrapping : [])
@@ -931,47 +940,38 @@
               },
             },
             {
+              // ⇧F1: the whole page of what the cursor is on, in the Help place.
               key: "Shift-F1",
-              run: (target) => {
-                if (onhover === undefined) return false;
-                const head = target.state.selection.main.head;
-                const line = target.state.doc.lineAt(head);
-                void onhover(line.number - 1, head - line.from).then((shown) => {
-                  // The cursor may have moved on while the engine was asked.
-                  if (target.state.selection.main.head !== head) return;
-                  target.dispatch({
-                    effects: showAtCursor.of(
-                      shown === null
-                        ? null
-                        : {
-                            pos: head,
-                            above: true,
-                            create: () => ({ dom: card(shown, line.number - 1, head - line.from) }),
-                          },
-                    ),
-                  });
-                });
-                return true;
-              },
-            },
-            {
-              key: "Escape",
-              run: (target) => {
-                if (target.state.field(atCursor) === null) return false;
-                target.dispatch({ effects: showAtCursor.of(null) });
-                return true;
-              },
-            },
-            {
-              key: "F1",
               run: (target) => {
                 if (onhelp === undefined) return false;
                 const head = target.state.selection.main.head;
                 const line = target.state.doc.lineAt(head);
                 const name =
                   functionAt(line.text, head - line.from) ?? wordAt(line.text, head - line.from);
+                // The name holds the cursor: it begins at or before it.
+                const from =
+                  name === null
+                    ? head - line.from
+                    : Math.max(0, line.text.lastIndexOf(name, head - line.from));
+                onhelp(name ?? "", line.number - 1, from);
+                return true;
+              },
+            },
+            {
+              // F1: Help beside the script, opened or closed. Where the editor has no column
+              // (a file read only), the page of the name at the cursor, as before.
+              key: "F1",
+              run: (target) => {
+                if (onbeside !== undefined) {
+                  onbeside();
+                  return true;
+                }
+                if (onhelp === undefined) return false;
+                const head = target.state.selection.main.head;
+                const line = target.state.doc.lineAt(head);
+                const name =
+                  functionAt(line.text, head - line.from) ?? wordAt(line.text, head - line.from);
                 if (name !== null) {
-                  // The name holds the cursor: it begins at or before it.
                   const from = Math.max(0, line.text.lastIndexOf(name, head - line.from));
                   onhelp(name, line.number - 1, from);
                 }
@@ -1018,6 +1018,7 @@
               const { main } = update.state.selection;
               const line = update.state.doc.lineAt(main.head);
               oncursor?.(line.number);
+              onplace?.(line.number - 1, main.head - line.from);
               onselect?.(main.from, main.to);
             }
           }),
@@ -1026,6 +1027,7 @@
     });
     // The cursor begins at the top of the text.
     onselect?.(0, 0);
+    onplace?.(0, 0);
     return () => {
       view?.destroy();
       view = null;

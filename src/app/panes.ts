@@ -20,6 +20,8 @@ export const WORDS: { [P in PlaceName]: { [N in PaneName<P>]: Words } } = {
     // (Its word was Notes until release 0.5, step 9: open decision #476, point 2. The name it
     // is kept by is still `notes`, so that a project of an earlier release opens as it was.)
     notes: { label: "Margin", holds: "the notes beside the statements" },
+    // The column of Help beside the script (release 0.5, step 13; open decision #387, point 3).
+    help: { label: "Help", holds: "Help beside the script, on what the cursor is on" },
   },
   data: {
     variables: { label: "Variables", holds: "the variables of the frame" },

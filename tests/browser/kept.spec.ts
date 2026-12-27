@@ -453,6 +453,10 @@ test.describe("Load the newest version, in Settings", () => {
     page,
     press,
   }) => {
+    // The newer version is waited for up to 60 seconds, which is more than a test's own
+    // limit of 30: on GitHub's machine it was once still being fetched when that limit ended
+    // the test (the check of release 0.5, step 11).
+    test.slow();
     const { at, older } = await kept(page, press);
     const before = await theirs(page);
     expect(before.files["scripts/main.zeff"]).toBe(
@@ -1249,6 +1253,67 @@ test("a pane closed while the project's script is still being read, and the page
   await expect(page.getByRole("status")).toHaveText(READY);
   await expect(page.getByRole("button", { name: "Check", exact: true })).toBeEnabled();
   await expect(notes).toHaveAttribute("aria-pressed", "false");
+});
+
+test("Help beside the script is open, at the width it was given, after the page is loaded again, and closed where it was closed", async ({
+  page,
+  press,
+}) => {
+  // Release 0.5, step 13 (open decision #387, point 3): its state and its width are kept for
+  // each project.
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/");
+  await press(page.getByRole("button", { name: "New project" }));
+  await page.getByLabel("The name of the new project").fill("Help beside");
+  await press(page.getByRole("button", { name: "Create" }));
+  await expect(page.getByRole("status")).toHaveText(READY);
+  await write(page, "let w = dataset(wages)\nlet m = w.reg(wage ~ educ, se: robust)\n");
+  const column = page.getByTestId("help-beside");
+  const edge = page.getByRole("separator", { name: "The width of Help beside the script" });
+  const wide = async () => Math.round((await column.boundingBox())?.width ?? 0);
+  await cursorTo(page, 2);
+  for (let at = 0; at < 11; at++) await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("F1");
+  await expect(column.getByTestId("beside-name")).toHaveText("reg");
+  expect(await wide()).toBe(450);
+  await edge.focus();
+  for (let step = 0; step < 3; step++) await page.keyboard.press("ArrowLeft");
+  await expect.poll(wide).toBe(498);
+  await expect(page.getByText("saving")).toHaveCount(0);
+  // Loaded again: open, 498 pixels wide, and on what the cursor is on when it is put there.
+  await page.reload();
+  await expect(page.getByRole("status")).toHaveText(READY);
+  await expect(column).toBeVisible();
+  expect(await wide()).toBe(498);
+  await expect(edge).toHaveAttribute("aria-valuenow", "498");
+  await cursorTo(page, 2);
+  for (let at = 0; at < 11; at++) await page.keyboard.press("ArrowRight");
+  await expect(column.getByTestId("beside-name")).toHaveText("reg");
+  await expect(column.getByTestId("beside-yours")).toHaveText(["yours: robust"]);
+  // Closed, it is closed after the next loading, and opens at the width it had.
+  await page.keyboard.press("F1");
+  await expect(column).toHaveCount(0);
+  await expect(page.getByText("saving")).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole("status")).toHaveText(READY);
+  await expect(page.getByRole("button", { name: "Check", exact: true })).toBeEnabled();
+  await expect(column).toHaveCount(0);
+  await cursorTo(page, 2);
+  await page.keyboard.press("F1");
+  await expect(column).toBeVisible();
+  expect(await wide()).toBe(498);
+  // Another project has its own: closed, and 450 pixels wide when it is opened.
+  await press(page.getByRole("button", { name: "All projects" }));
+  await press(page.getByRole("button", { name: "New project" }));
+  await page.getByLabel("The name of the new project").fill("Another");
+  await press(page.getByRole("button", { name: "Create" }));
+  await expect(page.getByRole("status")).toHaveText(READY);
+  await expect(page.getByRole("button", { name: "Check", exact: true })).toBeEnabled();
+  await expect(column).toHaveCount(0);
+  await cursorTo(page, 1);
+  await page.keyboard.press("F1");
+  await expect(column).toBeVisible();
+  expect(await wide()).toBe(450);
 });
 
 test("a start opens on the Script place, and Help then on its front with the pages read lately; within a visit Help is as it was left", async ({

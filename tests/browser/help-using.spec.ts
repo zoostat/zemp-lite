@@ -177,17 +177,21 @@ test("links go from one page to another and to the engine's pages, each into the
     // From 0.2.4 the page says what Return does with no match marked, and names the key twice.
     "↵",
     "↵",
-    // From 0.3.1 the card of a function is shown by the keyboard too.
-    "⇧F1",
+    // From release 0.5, step 13, F1 opens and closes Help beside the script, ⇧F1 opens the
+    // whole page, and a change the column writes is taken back by ⌘Z.
     "F1",
+    "F1",
+    "⌘Z",
+    "⇧F1",
     // From 0.3.2 the section on the list of names that opens as one types names its keys.
     "Tab",
     "↵",
     "⌃Space",
     // (Until 0.4.1 the section on the examples named ⌘↵, which ran one, and ↵, which ran a
     // statement tried in the console: an example has no button and no key now, #392.)
-    // The section on a name with two functions names the key once more.
+    // The section on a name with two functions names the two keys once more.
     "F1",
+    "⇧F1",
     "⌘[",
     "⌘]",
   ]);

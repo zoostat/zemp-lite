@@ -167,18 +167,18 @@ test("a method opens as the engine gives it, its example run in the page with th
   await expect(title(page)).toHaveText("Ordinary least squares");
 });
 
-test("a page of the language opens as the engine gives it, and F1 on a word of the language opens it", async ({
+test("a page of the language opens as the engine gives it, and ⇧F1 on a word of the language opens it", async ({
   page,
   press,
 }) => {
   await openHelp(page, press);
-  // F1 on `for` in the script: the page of the language on loops, not the engine's plain print.
+  // ⇧F1 on `for` in the script: the page of the language on loops, not the engine's plain print.
   await press(
     page.getByRole("navigation", { name: "Places" }).getByRole("button", { name: "Script" }),
   );
   await write(page, "for k in 1..3 {\n    print(k)\n}\n");
   await cursorTo(page, 1);
-  await page.keyboard.press("F1");
+  await page.keyboard.press("Shift+F1");
   await expect(title(page)).toHaveText("for loops");
   await expect(shown(page).getByRole("heading", { level: 3 })).toHaveText("for loops");
   await page.goto("/#/help/language/Missing%20values");

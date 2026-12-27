@@ -147,7 +147,7 @@ test("a page opened after going back drops what lay forward, and a page opened t
   await expect(back(page)).toBeDisabled();
 });
 
-test("a page opened by F1 from the script is the first of the history, and Help keeps its place when one leaves it", async ({
+test("a page opened by ⇧F1 from the script is the first of the history, and Help keeps its place when one leaves it", async ({
   page,
   press,
 }) => {
@@ -155,7 +155,7 @@ test("a page opened by F1 from the script is the first of the history, and Help 
   await write(page, "let w = dataset(wages)\nw.summary([wage])\n");
   await cursorTo(page, 2);
   for (let at = 1; at < 4; at++) await page.keyboard.press("ArrowRight");
-  await page.keyboard.press("F1");
+  await page.keyboard.press("Shift+F1");
   // `summary` called on a frame: that function's page, opened directly (#215).
   await expect(title(page)).toHaveText("of a frame");
   // Nothing was opened before it: there is nowhere back to go, and Home is one press away.

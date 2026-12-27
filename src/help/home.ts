@@ -17,7 +17,7 @@ import { usedIn } from "./uses";
 /** The words of the front. */
 export const HOME_WORDS = {
   title: "Help",
-  hint: "In a script, F1 opens the page of the name under the cursor.",
+  hint: "In a script, F1 opens Help beside it on the name under the cursor.",
   start: "Start here",
   script: "In your script",
   noScript: "The functions your script calls are listed here.",
@@ -27,7 +27,7 @@ export const HOME_WORDS = {
   reference: "Reference",
   /** Before the engine has given its index, or where it cannot: how a page is opened. */
   waiting:
-    "Press F1 on a function's name in the script, press Explain on what a run said, or search by a name, to read the engine's page here.",
+    "Press ⇧F1 on a function's name in the script, press Explain on what a run said, or search by a name, to read the engine's page here.",
 } as const;
 
 /** How many functions of the script, and how many pages read lately, the front lists. */

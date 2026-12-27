@@ -1137,6 +1137,43 @@ export async function scratchZip(files: Record<string, string>): Promise<Buffer>
   return Buffer.from(zip);
 }
 
+/**
+ * A project with a function `mean` of its own (release 0.5, step 13): the name alone is the
+ * built-in function's and the project's both, which the engine refuses (Z0109) with the one
+ * replacement that says which is meant. It is the one finding of Zeff 0.11.0 that gives a
+ * fix as data (open decision #377, the fix link).
+ */
+const AMBIGUOUS_HELPERS = [
+  "/// Twice a number.",
+  "/// x: The number.",
+  "/// returns: Its double.",
+  "/// > helpers::mean(2.0)",
+  "/// 4",
+  "fn mean(x: Float) -> Float { 2.0 * x }",
+  "",
+].join("\n");
+
+/** The script of that project: its second and third lines each have the error. */
+export const AMBIGUOUS =
+  "use functions::helpers\nlet a = mean(2.0)\nlet b = 3.0.mean()\nprint(a + b)\n";
+
+/** Open that project, from its zip, and wait for its script and the engine. */
+export async function ambiguousProject(page: Page): Promise<void> {
+  await page.goto("/");
+  await page.getByLabel("A project's zip to open").setInputFiles({
+    name: "Scratch.zip",
+    mimeType: "application/zip",
+    buffer: await scratchZip({
+      "zeff.toml": manifestFor("Scratch"),
+      "scripts/main.zeff": AMBIGUOUS,
+      "functions/helpers.zeff": AMBIGUOUS_HELPERS,
+    }),
+  });
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Scratch");
+  await expect(page.getByRole("status")).toHaveText("engine Zeff 0.11.0 ready");
+  await expect.poll(() => scriptText(page)).toBe(AMBIGUOUS);
+}
+
 /** The O-rings study, which a test that needs an example project downloads. */
 export const STUDY = { name: "orings", title: "The O-rings of the Challenger" };
 

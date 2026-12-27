@@ -111,7 +111,7 @@ test("the ROC curve is drawn under its statement and stands in the Plots place, 
   expect(await large.getAttribute("src")).toBe(light);
 });
 
-test("the new names are the engine's in the editor: coloured, completed, their usage shown, and F1 opens the page", async ({
+test("the new names are the engine's in the editor: coloured, completed, their usage shown, and ⇧F1 opens the page", async ({
   page,
   press,
 }) => {
@@ -137,11 +137,11 @@ test("the new names are the engine's in the editor: coloured, completed, their u
   await expect(usage).toContainText("glm(");
   await expect(usage).toContainText("family");
   await page.keyboard.press("Escape");
-  // F1 on the name opens its page in Help.
+  // ⇧F1 on the name opens its page in Help.
   await write(page, SCRIPT);
   await cursorTo(page, 2);
   await editor(page).locator(".cm-line").nth(1).getByText("glm", { exact: true }).click();
-  await page.keyboard.press("F1");
+  await page.keyboard.press("Shift+F1");
   await expect(title(page)).toHaveText("glm");
   await expect(shown(page)).toContainText("logistic and probit regression of a binary outcome");
 });

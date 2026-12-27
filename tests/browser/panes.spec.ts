@@ -20,7 +20,7 @@ const bar = (page: Page) =>
   page.getByRole("toolbar", { name: "Script: its panes and its controls" });
 const leftPane = (page: Page) => page.getByRole("complementary", { name: "Script: the left pane" });
 
-test("the Script place opens with Margin on and Outline closed; its row holds the project's scripts and Outline, and at its right end the export, the code's size, Fold all, Unfold all, Margin, Check and Run", async ({
+test("the Script place opens with Margin on and Outline closed; its row holds the project's scripts and Outline, and at its right end the export, the code's size, Fold all, Unfold all, Margin, Help, Check and Run", async ({
   page,
   press,
 }) => {
@@ -50,6 +50,7 @@ test("the Script place opens with Margin on and Outline closed; its row holds th
     "Fold all",
     "Unfold all",
     "Margin",
+    "Help",
     "Check",
     "Run",
   ]);

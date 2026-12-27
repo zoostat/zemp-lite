@@ -41,6 +41,7 @@ describe("the buttons of the two bars", () => {
       "Fold all",
       "Unfold all",
       "Margin",
+      "Help",
       "Check",
       "Run",
     ]);
@@ -98,6 +99,7 @@ describe("the buttons of the two bars", () => {
       "Fold all",
       "Unfold all",
       "Margin",
+      "Help",
       "rule",
       "Check",
       "Run",
@@ -113,6 +115,7 @@ describe("the buttons of the two bars", () => {
     const bars = usual();
     bars.script.open = false;
     bars.script.notes = false;
+    bars.script.help = false;
     bars.script.fold = false;
     bars.script.unfold = false;
     bars.paper.insert = false;
@@ -154,6 +157,7 @@ describe("the buttons of the two bars", () => {
       "Fold all",
       "Unfold all",
       "Margin",
+      "Help",
       "Check",
     ]);
   });
@@ -166,7 +170,8 @@ describe("the buttons of the two bars", () => {
     });
     const bars = keptBars(kept);
     // What 0.4.1 had no switch for stands as Zemp Lite starts: Open script ▾.
-    expect(shownWords(bars, "script")).toEqual(["Open script ▾", "Outline"]);
+    // (And Help, from release 0.5, step 13.)
+    expect(shownWords(bars, "script")).toEqual(["Open script ▾", "Outline", "Help"]);
     expect(shownWords(bars, "paper")).toEqual(["Paper ▾", "View ▾", "Insert ▾", "Show in page"]);
     // Kept again, they are what they were, to the letter.
     const before = JSON.parse(kept.held[BARS_KEY] ?? "") as unknown;

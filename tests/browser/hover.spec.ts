@@ -120,56 +120,15 @@ test("a name with two functions shows the card of the one the call would run", a
   expect(ofPlot).not.toBe(ofFrame);
 });
 
-test("⇧F1 shows the card of the word the cursor is on, by the keyboard alone, and Escape or a move of the cursor takes it away", async ({
+test("the card is the pointer's alone: ⇧F1 with the cursor on a name shows no card, and opens its page", async ({
   page,
 }) => {
+  // Until release 0.5, step 13, ⇧F1 showed the card at the cursor. The column of Help beside
+  // the script, which F1 opens, says as much and more for the keyboard (`help-beside.spec.ts`).
   const lines = editor(page).locator(".cm-line");
-  // `dataset`: its page names what it matches, and the card says so in the page's words.
   await cursorIn(page, lines.nth(0).getByText("dataset", { exact: true }));
   await expect(card(page)).toHaveCount(0);
   await page.keyboard.press("Shift+F1");
-  await expect(card(page)).toBeVisible();
-  await expect(card(page).getByTestId("hover-name")).toHaveText("dataset");
-  expect((await card(page).getByTestId("hover-usage").textContent()) ?? "").toContain("dataset(");
-  await expect(card(page).getByTestId("hover-equivalents")).toHaveText(
-    "Equivalents: R data(); Stata sysuse, webuse.",
-  );
-  await expect(card(page).getByTestId("hover-page")).toHaveText("Open its page");
-  // Escape takes it away and leaves the keyboard in the script.
-  await page.keyboard.press("Escape");
   await expect(card(page)).toHaveCount(0);
-  await expect(editor(page)).toBeFocused();
-  // So does a move of the cursor.
-  await page.keyboard.press("Shift+F1");
-  await expect(card(page)).toBeVisible();
-  await page.keyboard.press("ArrowRight");
-  await expect(card(page)).toHaveCount(0);
-  // `summary`, a name of two functions: the card of the one this call runs, a frame's.
-  await cursorIn(page, lines.nth(4).getByText("summary", { exact: true }));
-  await page.keyboard.press("Shift+F1");
-  await expect(card(page).getByTestId("hover-name")).toHaveText("summary");
-  expect((await card(page).getByTestId("hover-usage").textContent()) ?? "").toMatch(
-    /^data\.summary\(/,
-  );
-  await expect(card(page).getByTestId("hover-equivalents")).toHaveText(
-    "Equivalents: R summary(); Stata summarize.",
-  );
-  // `reg`, by the keyboard as under the pointer.
-  await cursorIn(page, lines.nth(1).getByText("reg", { exact: true }));
-  await page.keyboard.press("Shift+F1");
-  await expect(card(page).getByTestId("hover-name")).toHaveText("reg");
-  await expect(card(page).getByTestId("hover-equivalents")).toHaveText(
-    "Equivalents: R lm(), fixest::feols(); Stata regress, reghdfe.",
-  );
-  // A word that is no function: what the language server says of it, as it says it, with no
-  // way to a page.
-  await cursorIn(page, lines.nth(1).getByText("w", { exact: true }).first());
-  await page.keyboard.press("Shift+F1");
-  await expect(card(page).getByTestId("hover-words")).toBeVisible();
-  await expect(card(page).getByTestId("hover-page")).toHaveCount(0);
-  await page.keyboard.press("Escape");
-  // F1 opens the whole page, as before.
-  await cursorIn(page, lines.nth(0).getByText("dataset", { exact: true }));
-  await page.keyboard.press("F1");
   await expect(page.getByTestId("help-title")).toHaveText("dataset");
 });
