@@ -120,10 +120,17 @@ test("the side menu goes between Help and Settings, the address with it, and a r
   await page.evaluate(() => {
     window.location.hash = "#/settings";
   });
-  await press(
-    page.getByTestId("settings-footer").getByRole("button", { name: /Where the work is kept/ }),
-  );
-  await expect(title(page)).toHaveText("Where the work is kept");
+  await marked(page, "Settings");
+  // Settings' row **Space used** comes after the place is drawn and moves the foot's link
+  // down. A press made as it moved was lost, in WebKit on GitHub's machine (27 December 2026,
+  // release 0.5, step 13a). So the link is pressed until the page it leads to has opened.
+  const link = page
+    .getByTestId("settings-footer")
+    .getByRole("button", { name: /Where the work is kept/ });
+  await expect(async () => {
+    if (await link.isVisible()) await press(link);
+    await expect(title(page)).toHaveText("Where the work is kept", { timeout: 2_000 });
+  }).toPass({ timeout: 15_000 });
   await expect(page).toHaveURL(/\/#\/help\/using\/where-the-work-is-kept$/);
 });
 
