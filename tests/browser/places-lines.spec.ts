@@ -184,7 +184,7 @@ test("the dictionary of Variables and a table of Help end where their columns en
   expect(table!).toBeLessThan(pane! - 40);
   // Help: the tables of Coming from R or Stata, one for each package.
   await press(places(page).getByRole("button", { name: "Help", exact: true }));
-  await expect(page.getByTestId("help-counts")).toBeVisible();
+  await expect(page.getByTestId("help-reference")).toBeVisible();
   await press(
     page
       .getByRole("list", { name: "Start here" })

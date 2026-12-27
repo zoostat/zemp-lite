@@ -273,11 +273,15 @@ test("Help opens on Home, the search finds reg by R's lm, and a page of the app 
     .click();
   reached(page, "Help pressed");
   await expect(page.getByTestId("no-project-foot")).toContainText("No project open");
-  // Home, with the engine's version and its counts, read from the engine at the address.
+  // The front of Help, with the engine's counts, read from the engine at the address.
   const shown = page.getByTestId("help-page");
   await expect(shown.getByRole("heading", { level: 3 })).toHaveText("Help", { timeout: 30_000 });
-  await expect(page.getByTestId("help-engine")).toHaveText("0.11.0");
-  await expect(page.getByTestId("help-counts")).toHaveText("286 functions, 14 packages, 175 codes");
+  await expect(page.getByTestId("help-reference").getByRole("listitem")).toHaveText([
+    "Functions 286, in 14 packages",
+    "Messages 175 codes, each with its fix",
+    "The language 18 pages",
+    "Using Zemp Lite the places, step by step, in 21 pages",
+  ]);
   // The search, by a name of R: `lm` finds `reg`, and its page opens.
   const field = page.getByRole("combobox", { name: /^Search Help/ });
   await field.fill("lm");
@@ -290,7 +294,11 @@ test("Help opens on Home, the search finds reg by R's lm, and a page of the app 
   await expect(shown).toContainText("Linear regression by least squares");
   // A page of the app's own: its text and its picture are files of the address.
   await page.getByRole("button", { name: "Home", exact: true }).click();
-  await shown.getByRole("heading", { name: "Using Zemp Lite" }).getByRole("button").click();
+  await page
+    .getByTestId("help-reference")
+    .getByRole("button", { name: "Using Zemp Lite", exact: true })
+    .click();
+  await expect(page.getByTestId("help-title")).toHaveText("Using Zemp Lite");
   await shown.getByRole("button", { name: "Finding help" }).click();
   await expect(page.getByTestId("help-title")).toHaveText("Finding help");
   const picture = shown.getByRole("img").first();
@@ -751,16 +759,7 @@ test("with the network cut the address opens from what the browser keeps: the ap
     .getByRole("navigation", { name: "Places" })
     .getByRole("button", { name: "Help" })
     .click();
-  const left = page.getByRole("complementary", { name: "Help: the left pane" });
-  await left
-    .getByRole("heading", { level: 3 })
-    .getByRole("button", { name: /Using Zemp Lite/ })
-    .click();
-  await left
-    .getByRole("region", { name: "Topics" })
-    .getByRole("list", { name: "Using Zemp Lite", exact: true })
-    .getByRole("button", { name: "Getting started" })
-    .click();
+  await page.getByTestId("help-start").getByRole("button", { name: "Getting started" }).click();
   await expect(page.getByTestId("help-title")).toHaveText("Getting started");
   const picture = page.getByTestId("help-page").getByRole("img");
   await picture.scrollIntoViewIfNeeded();

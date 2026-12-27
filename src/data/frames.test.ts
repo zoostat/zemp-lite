@@ -147,7 +147,7 @@ describe("the frames of every script's latest run (open decision #298, point 6)"
     if (shown === null) throw new Error("no frame");
     expect(keptFor(read.data.hidden, shown)).toEqual(["firm"]);
     expect(keptFor(read.data.shown, shown)?.where).toBe("year >= 2015");
-    expect((JSON.parse(writeViews(read)) as { version: number }).version).toBe(8);
+    expect((JSON.parse(writeViews(read)) as { version: number }).version).toBe(9);
   });
 });
 

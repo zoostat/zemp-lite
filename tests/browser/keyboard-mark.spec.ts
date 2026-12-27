@@ -2,7 +2,8 @@
 // 0.3.2 every stop of the Tab key on every screen showed a mark of where the keyboard was,
 // except four: the console's field in the foot, the field **Keep rows where** in Data's row,
 // the headings that fold in Help's Topics pane, and the edge between Help's left pane and its
-// page. Each is reached here by the keyboard, in both themes, and is drawn with the accent
+// page. The last two went with that pane at release 0.5 (step 12), and the links of Help's
+// front are held in their place. Each is reached here by the keyboard, in both themes, and is drawn with the accent
 // while the keyboard is on it, where it was not before: the mark is looked for in what the
 // screen shows, so that a mark cut off by its pane, or drawn in no colour, does not pass.
 import type { Locator, Page } from "@playwright/test";
@@ -130,36 +131,25 @@ for (const theme of ["light", "dark"] as const) {
       );
     });
 
-    test("Help's headings that fold, and the edge of its left pane, are marked while the keyboard is on them (P13, P14)", async ({
+    test("the links of Help's front are marked while the keyboard is on them (in place of P13 and P14)", async ({
       page,
       press,
       browserName,
     }) => {
+      // P13 and P14 were the headings that fold in Help's Topics pane and the edge of that
+      // pane. Both went with the pane (release 0.5, step 12; open decision #387): what stands
+      // in their place on the way of the Tab key is the lists of the front.
       const tab = browserName === "webkit" ? "Alt+Tab" : "Tab";
       await scratch(page, press);
       await press(places(page).getByRole("button", { name: "Help" }));
-      const helpBar = page.getByRole("toolbar", { name: "Help: its panes and its controls" });
-      const topics = helpBar.getByRole("button", { name: "Topics", exact: true });
-      if ((await topics.getAttribute("aria-pressed")) !== "true") await press(topics);
-      // P13: each of the three headings, reached in turn from the one before it.
-      let from = topics;
-      for (const section of ["Packages", "Errors and warnings", "Using Zemp Lite"]) {
-        const heading = page
-          .getByRole("region", { name: section, exact: true })
-          .getByRole("heading")
-          .getByRole("button");
-        await expect(heading).toBeVisible();
-        await marked(page, heading, from, tab, `the heading ${section}`);
-        from = heading;
-      }
-      // P14: the edge between the pane and the page, which the arrow keys move.
-      const edge = page.getByRole("separator", { name: "The width of the left pane" });
-      await expect(edge).toBeVisible();
-      const usingZemp = page
-        .getByRole("region", { name: "Using Zemp Lite", exact: true })
-        .getByRole("heading")
-        .getByRole("button");
-      await marked(page, edge, usingZemp, tab, "the edge of the left pane");
+      await expect(page.getByTestId("help-reference")).toBeVisible();
+      const field = page.getByRole("combobox", { name: /^Search Help/ });
+      const first = page.getByTestId("help-start").getByRole("button").first();
+      await marked(page, first, field, tab, "the first link of Start here");
+      const topics = page.getByTestId("help-topics").getByRole("button");
+      await marked(page, topics.nth(1), topics.first(), tab, "a topic of the methods");
+      const reference = page.getByTestId("help-reference").getByRole("button");
+      await marked(page, reference.first(), topics.last(), tab, "the first link of Reference");
     });
   });
 }

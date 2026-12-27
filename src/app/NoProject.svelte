@@ -27,7 +27,6 @@
   import Versions from "./Versions.svelte";
   import { offline } from "./offline.svelte";
   import Palette from "./Palette.svelte";
-  import { paneCommand } from "./panes";
   import SettingsPlace from "./SettingsPlace.svelte";
   import { settingRows } from "./setting-rows";
   import SideMenu from "./SideMenu.svelte";
@@ -123,7 +122,6 @@
   // The commands of ⌘K with no project open: the two places, what Help does, each setting by
   // its name, and the ways to a project.
   const commands = $derived<Command[]>([
-    paneCommand(workspace, "help", "topics"),
     {
       name: "Place: Help",
       hint: `functions, messages, Zemp Lite (${keyOf("help", mac)})`,
@@ -131,7 +129,7 @@
     },
     {
       name: "Help: home",
-      hint: "where Help starts: Zeff, Zemp Lite and the topics",
+      hint: "where Help starts: the search, the methods by topic, and Using Zemp Lite",
       run: () => void workspace.showHelpHome(),
     },
     {
@@ -224,7 +222,7 @@
     {#if workspace.views.active === SETTINGS}
       <SettingsPlace {workspace} {projects} {lasting} {keeping} none />
     {:else}
-      <HelpPlace {workspace} />
+      <HelpPlace {workspace} inProject={false} />
     {/if}
   </div>
 </div>

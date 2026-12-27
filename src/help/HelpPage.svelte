@@ -27,6 +27,7 @@
     onuse,
     onopen,
     titled = false,
+    yours = null,
   }: {
     doc: HelpDoc;
     /**
@@ -54,6 +55,12 @@
     illustrated?: boolean;
     /** What stands under the page's title: the list of its sections, in a narrow window. */
     under?: Snippet;
+    /**
+     * A code's page opened from a line of a script (release 0.5, step 12; open decision #387,
+     * point 4): the reader's line and what the engine said of it, which the page gives first,
+     * under **In your script**.
+     */
+    yours?: { code: string; said: string } | null;
     /** Which function of its name the page is of, where the name has two: "of a frame" (#215). */
     of?: string;
     /** Open the page of a function. */
@@ -339,6 +346,21 @@
         {/if}
       </header>
       {#if at === 0}{@render under?.()}{/if}
+      {#if at === 0 && yours !== null}
+        <section data-line="-1" aria-labelledby="help-yours" data-testid="help-yours">
+          <h4 id="help-yours">In your script</h4>
+          <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+          <pre
+            class="mono block example yours"
+            role="group"
+            aria-label="In your script"
+            tabindex="0"><span class="prompt">{PROMPT}</span><Code
+              text={yours.code}
+              state={typedStates([yours.code])[0]}
+              inline
+            />{BREAK}<span class="printed">{yours.said}</span></pre>
+        </section>
+      {/if}
       {#each entry.sections as section (section.line)}
         <section data-line={section.line} aria-labelledby="help-{section.line}">
           <h4 id="help-{section.line}">{section.title}</h4>
@@ -357,7 +379,6 @@
     color: var(--ink);
     font-size: calc(var(--code-size, 14px) + 1px);
     line-height: 1.65;
-    max-width: 800px;
   }
   p {
     margin: 0 0 0.7em;
@@ -406,6 +427,11 @@
   }
   section section {
     padding-top: 6px;
+  }
+  /* What was said of the reader's own line is read whole: its lines break, none is cut. */
+  pre.yours {
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
   }
   h4 {
     font-size: 1.05em;

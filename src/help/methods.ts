@@ -16,7 +16,7 @@ import type {
 import type { ListPage } from "./pages";
 import type { Block, HelpDoc, Section } from "./read";
 
-/** What the methods are called, in the trail, the Topics pane and on Home. */
+/** What the methods are called, in the trail and on their page. */
 export const METHODS = "Methods";
 /** What the pages of the language are called, there too. */
 export const LANGUAGE = "The language";
@@ -206,6 +206,32 @@ export function methodsList(index: MethodsIndex | null): ListPage | null {
         to: { kind: "method", name: one.name },
       })),
     })),
+  };
+}
+
+/**
+ * The methods of one topic, by the topic's name (release 0.5, step 12): each with its one
+ * line. None where the index has no such topic.
+ */
+export function topicList(index: MethodsIndex | null, name: string): ListPage | null {
+  const topic = index?.topics.find((one) => one.name === name);
+  if (index === null || topic === undefined) return null;
+  return {
+    title: topic.name,
+    named: false,
+    titles: true,
+    facts: [counted(topic.methods.length, "method", "methods"), `Zeff ${index.version}`],
+    groups: [
+      {
+        key: topic.slug,
+        heading: null,
+        rows: topic.methods.map((one) => ({
+          name: one.name,
+          words: one.summary,
+          to: { kind: "method", name: one.name },
+        })),
+      },
+    ],
   };
 }
 

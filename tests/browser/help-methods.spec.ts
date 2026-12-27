@@ -1,8 +1,8 @@
 // The methods and the language in the Help place (release 0.4, step 4; open decision #211,
 // stage 2 and item 8; the row of 0.2.3, "the methods and the language joining as panels
-// when the engine brings them"). Home opens its topics with **Methods** (98 methods in 17
-// topics) and **The language** (18 pages), each with its count and a sentence; a method's
-// page is the engine's, set from its parts, its example on a shipped dataset run in the page
+// when the engine brings them"). The front of Help lists the 17 topics of the 98 methods, each
+// with its count and a page of its own, and names **The language** with its 18 pages (from
+// release 0.5, step 12; until then Home had a panel for each); a method's page is the engine's, set from its parts, its example on a shipped dataset run in the page
 // and showing the engine's print; a page of the language likewise; both found by the search.
 import type { Locator, Page } from "@playwright/test";
 import { cursorTo, expect, test, useExample, write, ownProject } from "./support";
@@ -10,12 +10,16 @@ import { cursorTo, expect, test, useExample, write, ownProject } from "./support
 const READY = "engine Zeff 0.11.0 ready";
 const shown = (page: Page) => page.getByTestId("help-page");
 const title = (page: Page) => page.getByTestId("help-title");
-const panel = (page: Page, name: string) => shown(page).getByRole("region", { name, exact: true });
-const opener = (page: Page, name: string) =>
-  panel(page, name).getByRole("heading").getByRole("button");
+/** A topic of the methods, on the front of Help. */
+const topic = (page: Page, name: string) =>
+  page.getByTestId("help-topics").getByRole("button", { name, exact: true });
+/** A row of the front's reference. */
+const reference = (page: Page, name: string) =>
+  page.getByTestId("help-reference").getByRole("button", { name, exact: true });
 const onThisPage = (page: Page) => page.getByRole("navigation", { name: "On this page" });
 const trail = (page: Page) => page.getByRole("navigation", { name: "Where this page stands" });
-const index = (page: Page) => page.locator('[data-pane="topics"]');
+/** The Help place, which holds the search field and what it finds. */
+const index = (page: Page) => page.getByTestId("help");
 const field = (page: Page) => index(page).getByRole("combobox", { name: /^Search Help/ });
 const options = (page: Page) =>
   index(page).getByRole("listbox", { name: "What was found" }).getByRole("option");
@@ -34,33 +38,33 @@ async function openHelp(page: Page, press: (target: Locator) => Promise<void>) {
   await press(
     page.getByRole("navigation", { name: "Places" }).getByRole("button", { name: "Help" }),
   );
-  await expect(page.getByTestId("help-counts")).toBeVisible();
+  await expect(page.getByTestId("help-reference")).toBeVisible();
 }
 
-test("Home opens its topics with the methods and the language, each with its count and a sentence", async ({
+test("the front lists the methods by topic and names the language, each with its count, and each list opens", async ({
   page,
   press,
 }) => {
   await openHelp(page, press);
-  await expect(opener(page, "Methods 98")).toHaveText(/^Methods\s*98\s*$/);
-  await expect(panel(page, "Methods 98")).toContainText(
-    "Each method in a few sentences: the call that runs it, an example on a built-in dataset run in the page, the functions and options it uses, and how R and Stata write the same.",
+  // The 17 topics, with the 98 methods among them.
+  const counts = await page.getByTestId("help-topics").locator(".count").allInnerTexts();
+  expect(counts).toHaveLength(17);
+  expect(counts.reduce((sum, one) => sum + Number(one), 0)).toBe(98);
+  await expect(page.getByTestId("help-topics").getByRole("button").nth(3)).toHaveText(
+    "Causal graphs",
   );
-  await expect(panel(page, "Methods 98")).toContainText("98 methods in 17 topics");
-  await expect(opener(page, "The language 18")).toHaveText(/^The language\s*18\s*$/);
-  await expect(panel(page, "The language 18")).toContainText("18 pages");
-  await expect(onThisPage(page).getByRole("list").getByRole("button")).toHaveText([
-    "Zeff",
-    "Zemp Lite",
-    "Methods",
-    "The language",
-    "Packages",
-    "Errors and warnings",
-    "Using Zemp Lite",
-  ]);
+  await expect(
+    page.getByTestId("help-reference").locator('[data-reference="language"]'),
+  ).toHaveText(/^The language\s*18 pages$/);
+  // The front is a page of lists: it has no sections to list at its right.
+  await expect(onThisPage(page)).toHaveCount(0);
 
-  // The methods' panel opens the methods by topic, each topic a heading in the engine's order.
-  await press(opener(page, "Methods 98"));
+  // A topic's page leads, by its trail, to the methods by topic, each topic a heading in
+  // the engine's order.
+  await press(topic(page, "Causal graphs"));
+  await expect(title(page)).toHaveText("Causal graphs");
+  await expect(shown(page).locator("tbody tr")).toHaveCount(7);
+  await press(trail(page).getByRole("button", { name: "Methods" }));
   await expect(title(page)).toHaveText("Methods");
   await expect(shown(page).getByRole("list", { name: "Facts of Methods" })).toHaveText(
     /98 methods in 17 topics\s*Zeff 0\.11\.0/,
@@ -72,13 +76,13 @@ test("Home opens its topics with the methods and the language, each with its cou
   await expect(shown(page).getByRole("button", { name: /^Open the page/ })).toHaveCount(0);
   await expect(shown(page).locator("tbody tr")).toHaveCount(98);
 
-  // The language's panel, from Home again.
+  // The language, from the front again.
   await press(
     page
       .getByRole("toolbar", { name: "Help: its panes and its controls" })
       .getByRole("button", { name: "Home" }),
   );
-  await press(opener(page, "The language 18"));
+  await press(reference(page, "The language"));
   await expect(title(page)).toHaveText("The language");
   await expect(shown(page).locator("tbody tr")).toHaveCount(18);
   // A title that sets code apart has it in the code's type, without its backticks.
@@ -92,10 +96,10 @@ test("a method opens as the engine gives it, its example run in the page with th
   press,
 }) => {
   await openHelp(page, press);
-  await press(opener(page, "Methods 98"));
+  await press(topic(page, "Causal graphs"));
   await press(shown(page).getByRole("button", { name: "Adjustment sets", exact: true }));
   await expect(title(page)).toHaveText("Adjustment sets");
-  await expect(trail(page).getByRole("button")).toHaveText(["Methods"]);
+  await expect(trail(page).getByRole("button")).toHaveText(["Methods", "Causal graphs"]);
   const head = shown(page).getByRole("heading", { level: 3 });
   await expect(head).toHaveText("Adjustment sets");
   await expect(shown(page)).toContainText(
@@ -133,13 +137,16 @@ test("a method opens as the engine gives it, its example run in the page with th
     "no command",
   ]);
 
-  // Beside it, the methods of its topic, the open one marked.
-  const beside = index(page).getByRole("list", { name: "The pages of Causal graphs" });
-  await expect(beside.getByRole("button")).toHaveCount(7);
-  await expect(beside.getByRole("button", { name: "Adjustment sets" })).toHaveAttribute(
-    "aria-current",
-    "page",
-  );
+  // Its neighbours are a step of the trail away: the methods of its topic (they stood beside
+  // the page, in the Topics pane, until release 0.5, step 12).
+  await press(trail(page).getByRole("button", { name: "Causal graphs" }));
+  await expect(title(page)).toHaveText("Causal graphs");
+  await expect(shown(page).locator("tbody tr")).toHaveCount(7);
+  await expect(
+    shown(page).getByRole("button", { name: "Adjustment sets", exact: true }),
+  ).toBeVisible();
+  await press(page.getByRole("button", { name: "Back" }));
+  await expect(title(page)).toHaveText("Adjustment sets");
 
   // A function it uses opens the function's page; Back returns to the method.
   await press(uses.getByRole("button", { name: "adjustment_sets" }));
@@ -191,13 +198,12 @@ test("a page of the language opens as the engine gives it, and F1 on a word of t
   await expect(example).toHaveAttribute("data-phase", "ran", { timeout: 20_000 });
   await expect(status(example)).toHaveCount(0);
   await expect(output(example)).not.toHaveText("");
-  // Beside it, every page of the language, the open one marked.
-  const beside = index(page).getByRole("list", { name: "The pages of The language" });
-  await expect(beside.getByRole("button")).toHaveCount(18);
-  await expect(beside.getByRole("button", { name: "Missing values" })).toHaveAttribute(
-    "aria-current",
-    "page",
-  );
+  // Every page of the language is a step of the trail away (they stood beside the page, in
+  // the Topics pane, until release 0.5, step 12).
+  await press(trail(page).getByRole("button", { name: "The language" }));
+  await expect(shown(page).locator("tbody tr")).toHaveCount(18);
+  await press(shown(page).getByRole("button", { name: "Missing values" }));
+  await expect(title(page)).toHaveText("Missing values");
   // A function the page names opens its page.
   const functions = shown(page).getByRole("region", { name: "Functions" });
   await press(functions.getByRole("button").first());

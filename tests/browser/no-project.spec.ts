@@ -34,7 +34,7 @@ test("Help opens from the screen of projects with no project: its bar, its side 
       .getByRole("link", { name: "Help", exact: true }),
   );
   await expect(page).toHaveURL(/\/#\/help$/);
-  await expect(page.getByTestId("help-counts")).toBeVisible();
+  await expect(page.getByTestId("help-reference")).toBeVisible();
   // The place is the window's heading, where a project's name stands in a project.
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Help");
   // The places of a project's work are not there.
@@ -102,7 +102,7 @@ test("the side menu goes between Help and Settings, the address with it, and a r
   await page.goto("/#/settings");
   await marked(page, "Settings");
   await press(places(page).getByRole("button", { name: "Help", exact: true }));
-  await expect(page.getByTestId("help-counts")).toBeVisible();
+  await expect(page.getByTestId("help-reference")).toBeVisible();
   await expect(page).toHaveURL(/\/#\/help$/);
   await marked(page, "Help");
   await press(places(page).getByRole("button", { name: "Settings", exact: true }));
@@ -132,7 +132,7 @@ test("the keys and the commands with no project: Help, Settings, and the ways to
   press,
 }) => {
   await page.goto("/#/help");
-  await expect(page.getByTestId("help-counts")).toBeVisible();
+  await expect(page.getByTestId("help-reference")).toBeVisible();
   await page.keyboard.press("ControlOrMeta+,");
   await marked(page, "Settings");
   await page.keyboard.press("ControlOrMeta+5");
@@ -144,7 +144,8 @@ test("the keys and the commands with no project: Help, Settings, and the ways to
   const listed = page.getByRole("dialog", { name: "Commands" }).getByRole("option");
   // The two places, what Help does, the theme, each of the thirteen settings by its name,
   // the page of keys, and the three ways to a project.
-  await expect(listed).toHaveCount(23);
+  // (One fewer than until release 0.5, step 12: Help has no pane to hide.)
+  await expect(listed).toHaveCount(22);
   const names = await listed.allTextContents();
   expect(
     names.filter((name) =>

@@ -28,10 +28,6 @@ async function cursorAt(page: Page, line: number, column: number) {
 
 const places = (page: Page) => page.getByRole("navigation", { name: "Places" });
 const bar = (page: Page) => page.getByRole("toolbar", { name: "Help: its panes and its controls" });
-const topics = (page: Page) =>
-  page
-    .getByRole("complementary", { name: "Help: the left pane" })
-    .getByRole("region", { name: "Topics" });
 /** The pane at the right, On this page (it held the related functions until 0.2.3). */
 const onThisPage = (page: Page) => page.getByRole("navigation", { name: "On this page" });
 /** The sections of the page open, in that pane (in the Outline pane at the left, until 0.2.3). */
@@ -83,29 +79,12 @@ test("the Help place has the page's outline at its left, each section gone to an
   await page.setViewportSize({ width: 1280, height: 600 });
   await scratch(page, press);
   await press(places(page).getByRole("button", { name: "Help" }));
-  // With no page asked for, Help is on Home, the landing page, whose parts are its panels:
-  // the pane at the right lists them; the Topics pane holds the packages and the codes
-  // (`help-home.spec.ts`, `help-topics.spec.ts`).
+  // With no page asked for, Help is on its front, which is lists and has no sections for
+  // the list at the right (`help-front.spec.ts`; until release 0.5, step 12, Home's panels
+  // were listed there, and the Topics pane held the packages and the codes).
   await expect(page.getByTestId("help-page").getByRole("heading", { level: 3 })).toHaveText("Help");
-  await expect(outline(page).getByRole("button")).toHaveText([
-    "Zeff",
-    "Zemp Lite",
-    "Methods",
-    "The language",
-    "Packages",
-    "Errors and warnings",
-    "Using Zemp Lite",
-  ]);
-  // Topics' sections are closed when Help is first opened (#220, item 8); unfolded, Packages
-  // lists the packages.
-  await press(
-    topics(page)
-      .getByRole("heading", { level: 3 })
-      .getByRole("button", { name: /Packages/ }),
-  );
-  await expect(
-    topics(page).getByRole("list", { name: "Packages" }).getByRole("button").first(),
-  ).toHaveText(/^core\s*75$/);
+  await expect(page.getByTestId("help-reference")).toBeVisible();
+  await expect(onThisPage(page)).toHaveCount(0);
   const field = page.getByRole("combobox", { name: /^Search Help/ });
   await field.fill("summary");
   await field.press("Enter");
@@ -157,9 +136,8 @@ test("the Help place has the page's outline at its left, each section gone to an
   await expect(page.getByRole("complementary", { name: "Help: the right pane" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Close On this page" })).toHaveCount(0);
   await expect(onThisPage(page)).toBeVisible();
-  // Topics, at the left, is as it was, and holds none of the page's sections.
-  await expect(topics(page)).toBeVisible();
-  await expect(topics(page).getByRole("navigation", { name: "On this page" })).toHaveCount(0);
+  // No pane stands at the left of the page either (release 0.5, step 12).
+  await expect(page.getByRole("complementary", { name: "Help: the left pane" })).toHaveCount(0);
 });
 
 test("the related functions are the links of the page's own See also, and there is no pane of them", async ({
@@ -225,12 +203,16 @@ test("a code's explained page opens in the Help place from what the run said, an
   const help = page.getByTestId("help");
   await expect(help.getByTestId("help-title")).toHaveText("W0201");
   // From what the run said too, the page leads back to the statement the warning stood under.
-  await expect(help.getByTestId("help-raised")).toHaveText(
-    /^Back to line \d+ of main\.zeff, where the run said W0201\.$/,
+  await expect(help.getByTestId("help-came").locator(".from")).toHaveText(
+    /^Opened from main\.zeff, line \d+: \S/,
   );
+  await expect(help.getByTestId("help-came").getByRole("button")).toHaveText("Back to the script");
   const explained = await holdsParts(page, "W0201");
   expect(explained.text).toBe(file("tests/scripts/explain-W0201.txt"));
+  // The reader's own line stands first, with what the run said of it (release 0.5, step 12).
+  await expect(help.getByTestId("help-yours").locator("pre")).toContainText("warning[W0201]: ");
   await expect(outline(page).getByRole("button")).toHaveText([
+    "In your script",
     "Meaning",
     "Common causes",
     "Example",
@@ -392,12 +374,11 @@ test("a help page stays inside its place and never under 12.5 pixels, at every c
   page,
   press,
 }) => {
-  // The narrowest window, with both panes open, as Help opens.
+  // A window of 1,200 pixels (the narrowest there was, with both panes open, until 0.3.1).
   await page.setViewportSize({ width: 1200, height: 800 });
   await scratch(page, press);
   await press(places(page).getByRole("button", { name: "Help" }));
-  await expect(topics(page)).toBeVisible();
-  await expect(onThisPage(page)).toBeVisible();
+  await expect(page.getByTestId("help-reference")).toBeVisible();
   const field = page.getByRole("combobox", { name: /^Search Help/ });
   const sizes = async () =>
     page.getByTestId("help").evaluate((help) => {

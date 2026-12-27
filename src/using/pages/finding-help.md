@@ -6,7 +6,7 @@ Every page of Help but these few on the app is the engine's own, in the words `z
 
 ## Search
 
-Type in the field at the top of the **Topics** pane, at the left of Help. <kbd>/</kbd> puts the cursor there, and opens the pane if it is closed. From the second letter a list of what was found stands under the field, in the pane. You can type:
+The search field stands at the right end of the row over a page, and under the title on the first page of Help. <kbd>/</kbd> puts the cursor in it. From the second letter a list of what was found opens under the field. You can type:
 
 - a function's name, or its beginning: `summ` finds `summary`
 - a word of what a function does: `regression`
@@ -19,11 +19,19 @@ Type in the field at the top of the **Topics** pane, at the left of Help. <kbd>/
 
 ## Browse
 
-**Home**, first in the row over the page, is where Help starts: what Zeff and Zemp Lite are, and a panel for each kind of page. These are the methods, the language, the packages, the errors and warnings, and these pages on the app. A package's page lists its functions, each with its one line. The **Topics** pane at the left is the index of Help. Under the search field, the words Start here stand over the way to Home, the three pages to read first, and Coming from R or Stata. That last page sets every function of Zeff beside what one writes for it in R and in Stata, each opening its page. Then comes a section for each kind of page, and **Functions**, which lists every function by its name with its package. Press a section's name to unfold it. Beside a page the pane lists the pages around it, and **All topics** brings the index back. At the right of a page its sections are listed, under the words On this page. Press one to go to it. Under them, the words See also stand over the functions the page names as related. Press one to open its page.
+**Home**, first in the row over the page, opens the first page of Help. It has the search field and five lists.
+
+- Start here names the pages to read first. One of them, Coming from R or Stata, sets every function of Zeff beside what one writes for it in R and in Stata.
+- In your script lists the functions that the script you have open calls, in the order it calls them.
+- Read lately lists the pages of Help you opened last in this project, the newest first.
+- What Zeff does, by topic, lists the topics of the methods, each with how many methods it has.
+- Reference leads to the functions by package, the messages by their codes, the pages of the language, and these pages on the app.
+
+A package's page lists its functions, each with its one line. At the right of a page its sections are listed, under the words On this page. Press one to go to it. Under them, the words See also stand over the functions the page names as related. Press one to open its page.
 
 ## From the script
 
-Rest the pointer on a function's name in the script, and a card says what the function does, how it is called, and what it matches in R and Stata, with **Open its page** at its foot. With the cursor on the name, <kbd>⇧F1</kbd> shows the same card and <kbd>F1</kbd> opens Help at its page. When a run gives a warning or an error, open what is said of it on its line, and follow the link to the page of its code.
+Rest the pointer on a function's name in the script, and a card says what the function does, how it is called, and what it matches in R and Stata, with **Open its page** at its foot. With the cursor on the name, <kbd>⇧F1</kbd> shows the same card and <kbd>F1</kbd> opens Help at its page. The page begins with the line you came from, and **Back to the script** returns to that line. When a run gives a warning or an error, open what is said of it on its line, and follow the link to the page of its code. That page gives your line first, with what was said of it.
 
 ## As you type
 
@@ -41,7 +49,7 @@ On the page of an error or a warning the example is an illustration of the messa
 
 ## A name with two functions
 
-A few names are two functions: `histogram` draws a variable of a frame in one call, and it is also a layer added to a plot. Each has a page of its own, and the title says which by what the function is called on, a frame or a plot. The search, the **Topics** pane and a package's page list the two apart. The name alone, typed in the field or met as a link, opens a short page with both, each with its usage and its one line, to choose from. <kbd>F1</kbd> in the script opens the one your call runs.
+A few names are two functions: `histogram` draws a variable of a frame in one call, and it is also a layer added to a plot. Each has a page of its own, and the title says which by what the function is called on, a frame or a plot. The search and a package's page list the two apart. The name alone, typed in the field or met as a link, opens a short page with both, each with its usage and its one line, to choose from. <kbd>F1</kbd> in the script opens the one your call runs.
 
 ## Moving about
 

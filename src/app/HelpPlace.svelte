@@ -1,51 +1,57 @@
 <script lang="ts">
   // The Help place (open decisions #74 and #203; the owner's answers of 22 November 2026: Help
-  // is a place, not a panel beside the script, and its page is set in type, not shown as the
-  // terminal prints it). In the middle the engine's page, a function's or a code's, set from
-  // its parts as the engine gives them (`help/parts.ts`; open decision #388; release 0.5,
-  // step 11) and formatted (`help/HelpPage.svelte`), every word of a part the engine's.
-  // At its left the pane **Topics** (`help/TopicsPane.svelte`; it was **Outline** until
-  // 0.2.3): the packages, the codes by family and the app's own pages, in sections that fold,
-  // and beside a page its neighbours. At its right the pane **On this page** (#211, item 13;
-  // it was **Related functions**): the sections of the page open, each going to its place,
-  // the one in view marked; a page's own See also keeps the links to related functions. F1 on
-  // a name in the script, **Explain** in what a run said, a name or a code in the page itself,
-  // and the search field each open a page; the field suggests as one types
-  // (`help/SearchField.svelte`), and from release 0.3.1 (step 11a; #245) stands at the top of
-  // the index at the left, not in the bar.
+  // is a place, and its page is set in type, not shown as the terminal prints it). From
+  // release 0.5 (step 12; open decision #387, points 1, 4 and 5, after the drawing the owner
+  // chose on 13 December 2026) a page is one column of about 700 pixels in the middle of the
+  // place, with **On this page** and **See also** at its right, and the place has no pane:
+  // the index that stood at its left (**Topics**, from 0.2.3) is gone. What it gave is on the
+  // front of Help, in the trail and in the search.
   //
-  // From 0.2.3 (#211, part 3) the pages opened are a history (`help/history.ts`): **Back** and
-  // **Forward** go through them, **Home** returns to where Help starts and is lit while one is
-  // there. ⌘[ and ⌘] (Ctrl on other keyboards) and the mouse's two side buttons do as Back
-  // and Forward while this place is shown; the browser, whose own Back and Forward they are,
-  // is not given them here, so that reading Help never leaves the app. Beside them the trail
-  // says where the page stands, each step before the last a link (`help/trail.ts`): _Packages
-  // › stats › t_test_; on Home there is none, Home being marked as the page open. A package's page and the codes by family are lists set from
-  // the engine's index (`help/pages.ts`, `help/ListPage.svelte`), so that every step of a
-  // trail has a page to open.
+  // The place's row holds **Home**, **Back** and **Forward**, the trail, and at its right end
+  // the search field (`help/SearchField.svelte`); on the front the field stands large under
+  // the title instead. The pages opened are a history (`help/history.ts`): Back and Forward
+  // go through them, and Home returns to the front and is lit while one is there. ⌘[ and ⌘]
+  // (Ctrl on other keyboards) and the mouse's two side buttons do as Back and Forward while
+  // this place is shown, so that reading Help never leaves the app. The trail says where the
+  // page stands, each step before the last a link (`help/trail.ts`): _Functions › stats ›
+  // t_test_. A package's page, the codes by family, the methods and those of one topic are
+  // lists set from the engine's index (`help/pages.ts`, `help/ListPage.svelte`), so that
+  // every step of a trail has a page to open.
+  //
+  // The page is the engine's, a function's or a code's, set from its parts as the engine
+  // gives them (`help/parts.ts`; #388; step 11). A page opened from a line of a script, by F1
+  // on a name or by **Explain** on what was said of a line, keeps that line over its title,
+  // with **Back to the script**; a code's page then gives the reader's line and what was said
+  // of it first, under **In your script** (#387, point 4).
   import ComingPage from "../help/ComingPage.svelte";
   import HelpPage from "../help/HelpPage.svelte";
   import Named from "../theme/Named.svelte";
   import { onMount, tick } from "svelte";
   import { formsOf, shownOf } from "../help/forms";
   import { HOME, after, before, called, here } from "../help/history";
+  import { HOME_WORDS } from "../help/home";
   import HomePage from "../help/HomePage.svelte";
   import ListPage from "../help/ListPage.svelte";
-  import TopicsPane from "../help/TopicsPane.svelte";
-  import { homeParts } from "../help/home";
+  import SearchField from "../help/SearchField.svelte";
   import { chooserPage, codesPage, packagePage, packagesPage, usingList } from "../help/pages";
-  import { fromParts, languageList, methodsList } from "../help/methods";
+  import { fromParts, languageList, methodsList, topicList } from "../help/methods";
   import { saidDoc, setOf } from "../help/parts";
   import type { HelpDoc, Use } from "../help/read";
   import { outlineOf, seeAlsoOf } from "../help/read";
   import { trailOf } from "../help/trail";
   import { headingsOf, readUsing } from "../using/read";
   import UsingPage from "../using/UsingPage.svelte";
-  import { paneOf } from "./panes";
   import Place from "./Place.svelte";
   import type { Workspace } from "./workspace-state.svelte";
 
-  let { workspace }: { workspace: Workspace } = $props();
+  let {
+    workspace,
+    inProject = true,
+  }: {
+    workspace: Workspace;
+    /** Whether a project is open: with none, the front has no list of a script's functions. */
+    inProject?: boolean;
+  } = $props();
 
   // The Help place on the screen stands on a page: on Home, until one is opened.
   onMount(() => workspace.readyHelp());
@@ -53,16 +59,28 @@
   // The page shown: a list (a package's functions, the codes by family, the app's own pages),
   // a page of the app's own, Home, or the engine's print.
   const shown = $derived(workspace.help.stop);
-  // Where the code shown was raised, if Explain opened its page.
-  const raised = $derived(
-    shown?.kind === "code" && workspace.raisedNow?.code === shown.code ? workspace.raisedNow : null,
-  );
-  // What said it, after the way back: a run, or the check that found it on a line (#377).
-  const raisedBy = $derived(
-    raised === null
-      ? ""
-      : `, where the ${raised.checked === true ? "check found" : "run said"} ${raised.code}.`,
-  );
+  // Where the page shown was opened from in a script, while that holds (#387, point 4).
+  const came = $derived(workspace.cameNow);
+  // The file it was opened from, by its name: "your script" where the project has one script.
+  const cameIn = $derived.by(() => {
+    if (came === null) return "";
+    const scripts = workspace.scripts.length;
+    return scripts > 1 ? (came.path.split("/").at(-1) ?? came.path) : "your script";
+  });
+  // What was said of the reader's line, as the engine prints it: the code's page gives it
+  // first. Only on the page of that code.
+  const yours = $derived.by(() => {
+    const said = came?.said;
+    if (came === null || said === undefined || shown?.kind !== "code") return null;
+    if (said.code !== shown.code) return null;
+    return {
+      code: came.text,
+      said: [
+        `${said.kind}[${said.code}]: ${said.message}`,
+        ...said.help.map((line) => `  = help: ${line}`),
+      ].join("\n"),
+    };
+  });
   const listed = $derived(
     shown?.kind === "package"
       ? packagePage(workspace.helpIndex, shown.name)
@@ -74,9 +92,11 @@
             ? usingList()
             : shown?.kind === "method" && shown.name === null
               ? methodsList(workspace.helpMethods)
-              : shown?.kind === "language" && shown.name === null
-                ? languageList(workspace.helpLanguage)
-                : null,
+              : shown?.kind === "topic"
+                ? topicList(workspace.helpMethods, shown.name)
+                : shown?.kind === "language" && shown.name === null
+                  ? languageList(workspace.helpLanguage)
+                  : null,
   );
   // A method's page or a page of the language (release 0.4, step 4), set from the parts the
   // engine gives; none where the engine had no such page, whose sentence is then the page.
@@ -98,8 +118,11 @@
   });
   // The page "Coming from R or Stata" (release 0.4, step 24), as its file was fetched.
   const coming = $derived(shown?.kind === "coming" ? (workspace.help.coming ?? null) : null);
-  // Home, the landing page, once the engine has given its index.
-  const home = $derived(shown === null || shown.kind === "home" ? workspace.helpIndex : null);
+  // The front: the page Help starts on. It is drawn at once, with its search field, and its
+  // lists come with the engine's index, so that the field is one field from the first
+  // drawing: letters typed while the index is on its way stay in it.
+  const front = $derived(shown === null || shown.kind === "home");
+  const home = $derived(front ? workspace.helpIndex : null);
   // The engine's record of a name or of a code, set from its parts (open decision #388;
   // release 0.5, step 11): nothing reads the page's text. A name with two functions (#215)
   // has a page for each, told apart by what it is called on; the bare name is the chooser of
@@ -146,7 +169,9 @@
   const of = $derived(named?.kind === "one" ? named.of.words : undefined);
   // The sections of the page open, listed as a part of the page (open decision #220, item 7,
   // which replaces the pane of #211, item 13): those of the engine's page, or of one of the
-  // app's own; on Home, its panels (#211, item 14). A page that is a list has none.
+  // app's own. The front and a page that is a list have none. A code's page opened from a
+  // line of a script begins with **In your script**.
+  const YOURS = -1;
   const sections = $derived(
     own !== null
       ? own.doc === null
@@ -158,20 +183,24 @@
             title: pkg.name,
             entry: false,
           }))
-        : home !== null
-          ? homeParts(home, workspace.helpCodes, workspace.helpMethods, workspace.helpLanguage).map(
-              (title, line) => ({ line, title, entry: false }),
-            )
-          : list === null
-            ? outlineOf(doc)
-            : [],
+        : front || list !== null
+          ? []
+          : [
+              ...(yours === null ? [] : [{ line: YOURS, title: "In your script", entry: false }]),
+              ...outlineOf(doc),
+            ],
   );
   // The names the page gives under See also, for the list beside it (release 0.3.1, step
   // 11b; open decision #245): of the engine's page of a function or a code, as it is shown.
   const also = $derived(
-    own === null && home === null && list === null && recorded !== null ? seeAlsoOf(doc) : [],
+    own === null && !front && list === null && recorded !== null ? seeAlsoOf(doc) : [],
   );
-  const trail = $derived(trailOf(shown ?? HOME, workspace.helpIndex, workspace.helpCodes));
+  const trail = $derived(
+    trailOf(shown ?? HOME, workspace.helpIndex, workspace.helpCodes, workspace.helpMethods),
+  );
+  // The script open in the project, for the front's list of the functions it calls; none
+  // where no project is open.
+  const script = $derived(inProject ? (workspace.buffers[workspace.scriptPath]?.text ?? "") : null);
 
   // The section in view: the last whose heading has reached the top of the page's own pane.
   // A section near the page's end cannot reach the top: one gone to from the pane at the
@@ -245,8 +274,8 @@
 
   /**
    * ⌘[ and ⌘]: back and forward through the pages of Help, not of the browser. And `/`, typed
-   * where nothing is being typed, puts the cursor in the search field at the top of the
-   * index, opening that pane where it is closed (release 0.3.1, step 11a).
+   * where nothing is being typed, puts the cursor in the search field (release 0.3.1, step
+   * 11a), which is in the place's row or, on the front, under the title.
    */
   function keys(event: KeyboardEvent): void {
     if (event.key === "/" && !event.metaKey && !event.ctrlKey && !event.altKey) {
@@ -276,8 +305,8 @@
   }
 </script>
 
-{#snippet topics()}
-  <TopicsPane {workspace} />
+{#snippet search()}
+  <SearchField {workspace} big />
 {/snippet}
 
 <!-- The sections of the page open: a part of the page, with no pane and no shade. -->
@@ -395,33 +424,43 @@
       </ol>
     </nav>
   {/if}
+  <!-- The search field, at the row's right end; on the front it stands under the title. -->
+  {#if !front}
+    <span class="gap"></span>
+    <SearchField {workspace} />
+  {/if}
 {/snippet}
 
 <svelte:window onkeydown={keys} onmousedown={side} onmouseup={side} onauxclick={side} />
 
 <div class="help" data-testid="help">
-  <Place
-    {workspace}
-    name="Help"
-    left={[paneOf(workspace, "help", "topics", topics)]}
-    bar={controls}
-  >
+  <Place {workspace} name="Help" bar={controls}>
     <div class="page" bind:this={pane} onscroll={watch}>
-      <div class="with" class:beside={beside && sections.length > 0}>
+      <div
+        class="with"
+        class:beside={beside && sections.length > 0}
+        class:front
+        class:wide={coming !== null}
+      >
         <div class="text">
-          {#if raised !== null}
-            <!-- The page of a code that Explain opened links back to the line that raised it
-                 (release 0.3.1, step 6b; open decision #245). -->
-            <p class="raised" data-testid="help-raised">
-              <button data-kind="tool" onclick={() => void workspace.backToRaised()}
-                >Back to line {raised.line} of {raised.path.split("/").at(-1)}</button
-              >{raisedBy}
+          {#if came !== null}
+            <!-- A page opened from a line of a script keeps that line, with the way back to
+                 it (release 0.5, step 12; open decision #387, point 4; a code's page had
+                 its way back from release 0.3.1, step 6b). -->
+            <p class="came" data-testid="help-came">
+              <span class="from"
+                >Opened from {cameIn}, line {came.line}{came.text === "" ? "" : ":"}
+                {#if came.text !== ""}<code class="mono">{came.text}</code>{/if}</span
+              >
+              <button data-kind="link" onclick={() => void workspace.backToScript()}
+                >Back to the script</button
+              >
             </p>
           {/if}
           {#if workspace.helpRest !== null}
             <!-- A function's page without the rest of it (release 0.5, step 4): the help
                  file comes a moment after the start, and the page opens whole when it has. -->
-            <p class="raised" role="note" aria-live="polite" data-testid="help-rest">
+            <p class="rest" role="note" aria-live="polite" data-testid="help-rest">
               {#if workspace.helpRest.state === "coming"}
                 The rest of this page is on its way: it opens here when it has come.
               {:else}
@@ -438,13 +477,15 @@
             {:else}
               <p class="quiet" data-testid="help-page">This page cannot be shown: {own.slip}.</p>
             {/if}
-          {:else if home !== null}
+          {:else if front}
             <HomePage
               index={home}
               families={workspace.helpCodes}
               methods={workspace.helpMethods}
               language={workspace.helpLanguage}
-              {under}
+              {script}
+              lately={workspace.helpLately}
+              {search}
               onopen={(to) => void workspace.showHelpStop(to)}
             />
           {:else if parted !== null}
@@ -461,16 +502,14 @@
           {:else if coming !== null}
             <ComingPage {coming} {under} onopen={(to) => void workspace.showHelpStop(to)} />
           {:else if recorded === null}
-            <!-- Home before the engine has given its index, or where it cannot. -->
-            <p class="quiet">
-              Press F1 on a function's name in the script, press Explain on what a run said, or type
-              a name in the field at the left, to read the engine's page here.
-            </p>
+            <!-- A list before the engine has given its index, or where it cannot. -->
+            <p class="quiet">{HOME_WORDS.waiting}</p>
           {:else}
             <HelpPage
               {doc}
               {of}
               {under}
+              {yours}
               titled={recorded.titled}
               runs={workspace.exampleRuns}
               illustrated={recorded.illustrated}
@@ -554,25 +593,70 @@
     stroke-width: 1.7;
     width: 16px;
   }
+  .gap {
+    flex: 1;
+  }
   .page {
+    container-type: inline-size;
     flex: 1;
     min-height: 0;
     overflow: auto;
-    padding: 18px 28px 60px;
+    padding: 24px 24px 60px;
   }
-  .quiet,
-  /* The page and, beside it, the list of its sections: one ground, no rule between them. */
+  /* The page: one column of 700 pixels in the middle of the place (#387, point 1). */
+  .with {
+    --column: 700px;
+    margin: 0 auto;
+    max-width: var(--column);
+  }
+  /* Beside it, the list of its sections: one ground, no rule between them. */
   .with.beside {
     align-items: start;
     display: grid;
-    gap: 44px;
-    grid-template-columns: minmax(0, 1fr) 190px;
-    max-width: 1010px;
+    gap: 40px;
+    grid-template-columns: minmax(0, var(--column)) 180px;
+    justify-content: center;
+    max-width: calc(var(--column) + 220px);
+  }
+  /* The front is a column of its own width; the table of every function beside R and Stata,
+     three columns of code, is wider than a page of prose. */
+  .with.front {
+    --column: 760px;
+  }
+  .with.wide {
+    --column: 1000px;
   }
   .text {
     min-width: 0;
   }
-  .raised {
+  .quiet {
+    color: var(--ink-2);
+  }
+  /* The line a page was opened from: a quiet box over its title, the way back at its end. */
+  .came {
+    align-items: baseline;
+    border: 1px solid var(--line);
+    border-radius: var(--corner);
+    color: var(--ink-2);
+    display: flex;
+    flex-wrap: wrap;
+    font-size: calc(13px * var(--ui-scale, 1));
+    gap: 6px 12px;
+    margin: 0 0 22px;
+    padding: 10px 12px;
+  }
+  .came .from {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .came code {
+    color: var(--ink);
+    font-size: max(12.5px, 0.95em);
+  }
+  .came button {
+    margin-left: auto;
+  }
+  .rest {
     color: var(--ink-2);
     margin: 0 0 14px;
   }
@@ -590,7 +674,6 @@
   .otp.under {
     border-bottom: 1px solid var(--line);
     margin: 0 0 14px;
-    max-width: 760px;
     padding: 0 0 10px;
   }
   .otp b,

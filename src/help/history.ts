@@ -35,6 +35,11 @@ export type Stop =
    * #211, stage 2).
    */
   | { kind: "method"; name: string | null }
+  /**
+   * The methods of one topic, by the topic's name (release 0.5, step 12; open decision #387,
+   * point 5): the front of Help lists the topics, and each opens here.
+   */
+  | { kind: "topic"; name: string }
   /** A page of the language, by its name; or, with none, the list of them (#211, item 8). */
   | { kind: "language"; name: string | null }
   /**
@@ -43,8 +48,18 @@ export type Stop =
    */
   | { kind: "coming" };
 
-/** What the page of the codes by family is called, in the trail and on its buttons. */
-export const CODES = "Errors and warnings";
+/**
+ * What the page of the codes by family is called, in the trail and on its buttons: **Messages**
+ * from release 0.5 (step 12; the front of Help as #387 draws it), as the part of a function's
+ * page that lists its codes is. It was "Errors and warnings".
+ */
+export const CODES = "Messages";
+
+/**
+ * What the page of the packages is called: **Functions**, from release 0.5 (step 12), since
+ * it is where every function is found, by its package. It was "Packages".
+ */
+export const FUNCTIONS = "Functions";
 
 /** The pages opened, oldest first, and the one shown; `at` is -1 before any is opened. */
 export interface History {
@@ -81,6 +96,8 @@ export function same(a: Stop, b: Stop): boolean {
       return b.kind === "using" && a.page === b.page;
     case "method":
       return b.kind === "method" && a.name === b.name;
+    case "topic":
+      return b.kind === "topic" && a.name === b.name;
     case "language":
       return b.kind === "language" && a.name === b.name;
     case "coming":
@@ -134,7 +151,9 @@ export function called(stop: Stop, index: HelpIndex | null = null): string {
     case "home":
       return "Home";
     case "packages":
-      return "Packages";
+      return FUNCTIONS;
+    case "topic":
+      return stop.name;
     case "name": {
       const one = stop.form === undefined ? null : formed(index, stop.name, stop.form);
       return one === null ? stop.name : `${stop.name} ${one.words}`;

@@ -1,10 +1,10 @@
-// Search as one types, in the field at the top of Help's index (release 0.2.3, step 7; open
-// decision #211, part 4; from release 0.3.1, step 11a, in the Topics pane at the left, where
-// #245 draws it, and no longer in the place's bar): from the second letter a list stands
-// under the field, in the index's place, with up to eight matches, each saying what it is and
-// why it matched; the arrows move through it, Enter opens the one marked, Escape closes it,
-// and `/` puts the cursor in the field, opening the pane where it is closed. Nothing found is
-// a sentence and the nearest names. No request leaves the page.
+// Search as one types, in Help's search field (release 0.2.3, step 7; open decision #211,
+// part 4): from the second letter a list opens under the field, with up to eight matches,
+// each saying what it is and why it matched; the arrows move through it, Enter opens the one
+// marked, Escape closes it, and `/` puts the cursor in the field. Nothing found is a sentence
+// and the nearest names. No request leaves the page. The field stands under the title on the
+// front of Help and at the right end of the row on a page (release 0.5, step 12; open
+// decision #387; from 0.3.1 to 0.4.1 it stood in the Topics pane at the left, #245).
 import type { Locator, Page } from "@playwright/test";
 import { expect, faintText, smallestText, test, useExample, ownProject } from "./support";
 
@@ -18,13 +18,13 @@ async function scratch(page: Page, press: (target: Locator) => Promise<void>) {
   await press(
     page.getByRole("navigation", { name: "Places" }).getByRole("button", { name: "Help" }),
   );
-  await expect(page.getByTestId("help-counts")).toBeVisible();
+  await expect(page.getByTestId("help-reference")).toBeVisible();
 }
 
 const bar = (page: Page) => page.getByRole("toolbar", { name: "Help: its panes and its controls" });
 const field = (page: Page) => index(page).getByRole("combobox", { name: /^Search Help/ });
-/** The Topics pane, the index of Help, which holds the field and what it finds. */
-const index = (page: Page) => page.locator('[data-pane="topics"]');
+/** The Help place, which holds the field and what it finds. */
+const index = (page: Page) => page.getByTestId("help");
 const list = (page: Page) => index(page).getByRole("listbox", { name: "What was found" });
 const options = (page: Page) => list(page).getByRole("option");
 const title = (page: Page) => page.getByTestId("help-title");
@@ -293,7 +293,7 @@ test.describe("in a browser saving data", () => {
 });
 
 for (const theme of ["light", "dark"] as const) {
-  test(`the list stands in the index's place under the field, is read as a combobox's, and keeps to the sizes and the contrast, in the ${theme} theme`, async ({
+  test(`the list opens under the field and inside the window, is read as a combobox's, and keeps to the sizes and the contrast, in the ${theme} theme`, async ({
     page,
     press,
   }) => {
@@ -301,31 +301,25 @@ for (const theme of ["light", "dark"] as const) {
     await scratch(page, press);
     if (theme === "dark") await press(page.getByRole("switch", { name: "Dark" }));
     const inside = async () => {
-      // The list, its field and their pane, measured at one moment.
+      // The list and its field, measured at one moment.
       const at = await index(page).evaluate((node) => {
         const box = node.querySelector(".found")!.getBoundingClientRect();
         const under = node.querySelector("input")!.getBoundingClientRect();
-        const pane = node.getBoundingClientRect();
         return {
           left: box.left,
           right: box.right,
           top: box.top,
+          wide: box.width,
           field: under.bottom,
-          pane: { left: pane.left, right: pane.right },
-          // The index gives its place to the list: none of its sections is drawn beside it.
-          sections: [...node.querySelectorAll("section")].filter(
-            (one) => one.getBoundingClientRect().height > 0,
-          ).length,
-          across: node.scrollWidth - node.clientWidth,
+          window: innerWidth,
           sideways: document.documentElement.scrollWidth - innerWidth,
         };
       });
-      // In the pane, under the field, and nothing pushed sideways by it.
-      expect(at.left).toBeGreaterThanOrEqual(at.pane.left);
-      expect(at.right).toBeLessThanOrEqual(at.pane.right);
-      expect(at.top).toBeGreaterThanOrEqual(at.field);
-      expect(at.sections).toBe(0);
-      expect(at.across).toBeLessThanOrEqual(0);
+      // Under the field, inside the window, wide enough to read, and nothing pushed sideways.
+      expect(at.left).toBeGreaterThanOrEqual(0);
+      expect(at.right).toBeLessThanOrEqual(at.window);
+      expect(at.top).toBeGreaterThanOrEqual(at.field - 1);
+      expect(at.wide).toBeGreaterThanOrEqual(300);
       expect(at.sideways).toBe(0);
     };
     // Eight matches, the longest lines there are; then the same in a narrower window.
@@ -351,7 +345,7 @@ for (const theme of ["light", "dark"] as const) {
     await field(page).fill("xtreg");
     await expect(index(page).getByRole("status")).toBeVisible();
     expect(await faintText(index(page).locator(".found"))).toEqual([]);
-    // The field's own words, where nothing is typed, and the index under it.
+    // The field's own words, where nothing is typed, and the front under it.
     await field(page).fill("");
     expect(await faintText(index(page))).toEqual([]);
 
@@ -359,11 +353,24 @@ for (const theme of ["light", "dark"] as const) {
     await field(page).fill("test");
     await expect(options(page)).toHaveCount(8);
     await inside();
-    // The index is back in its place once the field is left, and the bar holds its trail still.
+    // The list is closed once the field is left, and the front is as it was.
     await page.keyboard.press("Escape");
-    await expect(index(page).getByRole("region", { name: "Start here" })).toBeVisible();
-    const fits = await bar(page).evaluate((node) => node.scrollWidth <= node.clientWidth);
-    expect(fits).toBe(true);
+    await expect(list(page)).toBeHidden();
+    await expect(page.getByTestId("help-start")).toBeVisible();
+    // On a page the field ends the row, and its list opens under it there, inside the window.
+    await field(page).fill("reg");
+    await field(page).press("Enter");
+    await expect(title(page)).toHaveText("reg");
+    for (const width of [1200, 1000]) {
+      await page.setViewportSize({ width, height: 700 });
+      await field(page).fill("test");
+      await expect(options(page)).toHaveCount(8);
+      await inside();
+      expect(await faintText(index(page).locator(".found"))).toEqual([]);
+      await page.keyboard.press("Escape");
+      const fits = await bar(page).evaluate((node) => node.scrollWidth <= node.clientWidth);
+      expect(fits).toBe(true);
+    }
   });
 }
 
@@ -425,12 +432,12 @@ test("a name the engine suggests in its sentence is a link to that name's page",
   await expect(title(page)).toHaveText("reg");
 });
 
-test("the field stands at the top of the index and not in the bar, and stays there while the index moves under it", async ({
+test("the field stands under the title on the front and ends the row on a page, where it stays while the page is read", async ({
   page,
   press,
 }) => {
-  // Release 0.3.1, step 11a (open decision #245): until then the field stood at the right end
-  // of the place's bar.
+  // Release 0.5, step 12 (open decision #387). From 0.3.1 to 0.4.1 the field stood at the top
+  // of the index at the left (#245), and until 0.3.1 at the right end of the place's bar.
   await page.setViewportSize({ width: 1280, height: 600 });
   await scratch(page, press);
   await expect(bar(page).getByRole("combobox")).toHaveCount(0);
@@ -439,20 +446,21 @@ test("the field stands at the top of the index and not in the bar, and stays the
     "title",
     /an R or a Stata name, or a code\. \/ puts the cursor here$/,
   );
-  // Above every section of the index.
+  // On the front: above every list.
   const top = async (of: Locator) => (await of.boundingBox())!.y;
-  const first = index(page).getByRole("region", { name: "Start here" });
-  expect(await top(field(page))).toBeLessThan(await top(first));
-  // A long list unfolded, and the pane moved to its end: the field is where it was.
-  await press(index(page).getByRole("button", { name: /^Functions/ }));
-  await expect(index(page).getByRole("list", { name: "Functions" })).toBeVisible();
+  expect(await top(field(page))).toBeLessThan(await top(page.getByTestId("help-start")));
+  // On a page: in the row, and still there with the page moved to its end.
+  await field(page).fill("reg");
+  await field(page).press("Enter");
+  await expect(title(page)).toHaveText("reg");
+  await expect(bar(page).getByRole("combobox")).toHaveCount(1);
   const before = await top(field(page));
-  const side = page.locator("aside", { has: index(page) });
-  await side.evaluate((node) => (node.scrollTop = node.scrollHeight));
-  expect(await side.evaluate((node) => node.scrollTop)).toBeGreaterThan(500);
+  const pane = page.getByTestId("help").locator(".page");
+  await pane.evaluate((node) => (node.scrollTop = node.scrollHeight));
+  expect(await pane.evaluate((node) => node.scrollTop)).toBeGreaterThan(500);
   await expect(field(page)).toBeInViewport();
-  expect(await top(field(page))).toBeLessThanOrEqual(before);
-  // And it answers there as it did: a name typed and found, from the end of the long list.
+  expect(await top(field(page))).toBe(before);
+  // And it answers there as it did: a name typed and found, from the end of the long page.
   await field(page).fill("ttest");
   await expect(options(page)).toHaveCount(1);
   await expect(options(page).first()).toBeInViewport();
@@ -460,22 +468,24 @@ test("the field stands at the top of the index and not in the bar, and stays the
   await expect(title(page)).toHaveText("t_test");
 });
 
-test("/ and Help: search open the index where it is closed, and put the cursor in its field", async ({
+test("/ and Help: search put the cursor in the field, on the front, on a page and from another place", async ({
   page,
   press,
 }) => {
   await scratch(page, press);
-  const topics = bar(page).getByRole("button", { name: "Topics", exact: true });
-  await press(topics);
-  await expect(topics).toHaveAttribute("aria-pressed", "false");
-  await expect(index(page)).toHaveCount(0);
   await bar(page).getByRole("button", { name: "Home" }).focus();
   await page.keyboard.press("/");
-  await expect(topics).toHaveAttribute("aria-pressed", "true");
   await expect(field(page)).toBeFocused();
   await expect(field(page)).toHaveValue("");
+  // On a page, where the field is in the row.
+  await field(page).fill("reg");
+  await field(page).press("Enter");
+  await expect(title(page)).toHaveText("reg");
+  await bar(page).getByRole("button", { name: "Home" }).focus();
+  await page.keyboard.press("/");
+  await expect(bar(page).getByRole("combobox")).toBeFocused();
+  await expect(field(page)).toHaveValue("");
   // From ⌘K too, and from another place.
-  await press(topics);
   await press(
     page.getByRole("navigation", { name: "Places" }).getByRole("button", { name: "Script" }),
   );

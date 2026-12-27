@@ -191,8 +191,8 @@ test.describe("with the host's answers in the test's hands", () => {
     await ownProject(page, press);
     await expect(page.getByRole("status")).toHaveText(READY);
     await press(helpPlace(page));
-    await expect(page.getByTestId("help-counts")).toBeVisible();
-    const topics = page.locator('[data-pane="topics"]');
+    await expect(page.getByTestId("help-reference")).toBeVisible();
+    const topics = page.getByTestId("help");
     const field = topics.getByRole("combobox", { name: /^Search Help/ });
     const options = topics.getByRole("listbox", { name: "What was found" }).getByRole("option");
     // `lm` is `reg`'s and `anova`'s in the engine's catalogue, which travels with it.

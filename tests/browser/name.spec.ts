@@ -97,13 +97,14 @@ for (const theme of ["light", "dark"] as const) {
     // (Until release 0.3.1 a project drew the name in the line a narrow window was shown; that
     // line is gone, open decision #243, and a project shows the mark alone.)
 
-    // Help: Home, with Zemp Lite's panel and the topic Using Zemp Lite; Topics; On this page.
+    // Help: its front, whose reference names Using Zemp Lite.
     await press(
       page.getByRole("navigation", { name: "Places" }).getByRole("button", { name: "Help" }),
     );
-    await expect(page.getByTestId("help-counts")).toBeVisible();
+    await expect(page.getByTestId("help-reference")).toBeVisible();
     await drawnOn(page, "Home of Help");
-    expect((await nameOn(page)).drawn).toBeGreaterThanOrEqual(5);
+    // (Five and more until release 0.5, step 12, when Home had a panel on Zemp Lite.)
+    expect((await nameOn(page)).drawn).toBeGreaterThanOrEqual(2);
     expect(await faintText(page.getByTestId("help"))).toEqual([]);
 
     // The list of the app's pages, whose title and trail name it; and a page that speaks of it.

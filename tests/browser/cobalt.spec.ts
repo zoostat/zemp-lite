@@ -96,8 +96,8 @@ test("the logo, the filled button, a link and a selection are cobalt, the name i
   }
   await press(top.getByRole("switch", { name: "Dark" }));
   // A selection: the command the palette marks, on the ground of a choice under the pointer
-  // (from release 0.4.1, step 2: open decision #425; until then, the soft cobalt). A link: a
-  // package's, on the home page of Help.
+  // (from release 0.4.1, step 2: open decision #425; until then, the soft cobalt). A link: the
+  // first of Start here, on the front of Help.
   await page.keyboard.press("ControlOrMeta+k");
   const marked = page.getByRole("dialog").getByRole("option", { selected: true });
   await expect(marked).toBeVisible();
@@ -106,7 +106,7 @@ test("the logo, the filled button, a link and a selection are cobalt, the name i
   await press(
     page.getByRole("navigation", { name: "Places" }).getByRole("button", { name: "Help" }),
   );
-  const link = page.getByRole("button", { name: "regress", exact: true }).last();
+  const link = page.getByTestId("help-start").getByRole("button").first();
   await expect(link).toBeVisible();
   expect(await drawn(link, "color")).toBe(LIGHT.accent);
 });

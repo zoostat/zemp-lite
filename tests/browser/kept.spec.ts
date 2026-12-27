@@ -1251,70 +1251,50 @@ test("a pane closed while the project's script is still being read, and the page
   await expect(notes).toHaveAttribute("aria-pressed", "false");
 });
 
-test("a start opens on the Script place, and Help then on Home with Topics closed; within a visit Help is as it was left", async ({
+test("a start opens on the Script place, and Help then on its front with the pages read lately; within a visit Help is as it was left", async ({
   page,
   press,
 }) => {
   // Release 0.2.4, step 11 (open decision #220, item 8). Until 0.2.4 a project opened on the
-  // place it was left on, and what was folded in Topics was kept with the project.
+  // place it was left on. From release 0.5, step 12 (open decision #387), Help has no Topics
+  // pane, whose sections a start closed: what a project keeps of Help is the pages read lately.
   await page.goto("/");
   await press(page.getByRole("button", { name: "New project" }));
-  await page.getByLabel("The name of the new project").fill("Topics kept");
+  await page.getByLabel("The name of the new project").fill("Help kept");
   await press(page.getByRole("button", { name: "Create" }));
-  await expect(page).toHaveURL(/#\/p\/topics-kept$/);
+  await expect(page).toHaveURL(/#\/p\/help-kept$/);
   await expect(page.getByRole("status")).toHaveText(READY);
   const places = page.getByRole("navigation", { name: "Places" });
   const on = (name: string) => places.getByRole("button", { name, exact: true });
-  const topics = page
-    .getByRole("complementary", { name: "Help: the left pane" })
-    .getByRole("region", { name: "Topics" });
-  const fold = (name: RegExp) =>
-    topics.getByRole("heading", { level: 3 }).getByRole("button", { name });
-  const family = topics.getByRole("button", { name: /Z01xx / });
   const title = page.getByTestId("help-title");
+  const lately = page.getByTestId("help-lately").getByRole("button");
+  const field = page.getByRole("combobox", { name: /^Search Help/ });
 
-  // The first click on Help: Home, and every section of Topics closed.
+  // The first click on Help: its front, with nothing read yet.
   await press(on("Help"));
-  await expect(page.getByTestId("help-counts")).toBeVisible();
-  for (const name of [/Packages/, /Errors and warnings/, /Using Zemp Lite/]) {
-    await expect(fold(name)).toHaveAttribute("aria-expanded", "false");
-  }
-  // (Start here, which folds nothing, is the one list there is: release 0.3.1, step 11a.)
-  await expect(topics.getByRole("list")).toHaveCount(1);
-  await expect(topics.getByRole("list", { name: "Start here" })).toBeVisible();
-  // The reader unfolds two sections and a family, and reads a page.
-  await press(fold(/Packages/));
-  await press(fold(/Errors and warnings/));
-  await press(family);
-  await expect(topics.getByRole("list", { name: "The codes of Z01xx" })).toBeVisible();
-  await press(topics.getByRole("list", { name: "The codes of Z01xx" }).getByRole("button").first());
+  await expect(page.getByTestId("help-reference")).toBeVisible();
+  await expect(title).toHaveCount(0);
+  await expect(lately).toHaveCount(0);
+  // The reader reads a page.
+  await field.fill("Z0101");
+  await field.press("Enter");
   await expect(title).toHaveText("Z0101");
-  // Within the visit Help returns to the page being read, and Topics is as it was left.
+  // Within the visit Help returns to the page being read.
   await press(on("Script"));
   await press(on("Help"));
   await expect(title).toHaveText("Z0101");
-  await press(topics.getByRole("button", { name: "All topics" }));
-  await expect(fold(/Packages/)).toHaveAttribute("aria-expanded", "true");
-  await expect(family).toHaveAttribute("aria-expanded", "true");
-  await expect(fold(/Using Zemp Lite/)).toHaveAttribute("aria-expanded", "false");
   await page.waitForTimeout(1500);
 
-  // A start, with the project left on Help: the Script place; Help, clicked, is on Home with
-  // every section closed again.
+  // A start, with the project left on Help: the Script place; Help, clicked, is on its front
+  // again, which lists the page read.
   await page.reload();
   await expect(page.getByRole("status")).toHaveText(READY);
   await expect(on("Script")).toHaveAttribute("aria-current", "page");
-  await expect.poll(() => scriptText(page)).toBe("// Topics kept\n");
+  await expect.poll(() => scriptText(page)).toBe("// Help kept\n");
   await press(on("Help"));
-  await expect(page.getByTestId("help-counts")).toBeVisible();
+  await expect(page.getByTestId("help-reference")).toBeVisible();
   await expect(title).toHaveCount(0);
-  for (const name of [/Packages/, /Errors and warnings/, /Using Zemp Lite/]) {
-    await expect(fold(name)).toHaveAttribute("aria-expanded", "false");
-  }
-  await expect(topics.getByRole("list")).toHaveCount(1);
-  // The family the reader had unfolded is folded again inside its section.
-  await press(fold(/Errors and warnings/));
-  await expect(family).toHaveAttribute("aria-expanded", "false");
+  await expect(lately).toHaveText(["Z0101"]);
 
   // Left on Data, it opens on Script too.
   await press(on("Data"));
@@ -1325,13 +1305,14 @@ test("a start opens on the Script place, and Help then on Home with Topics close
   await expect(on("Script")).toHaveAttribute("aria-current", "page");
 
   // The project as Zemp Lite 0.2.2 left it, on Help, the left pane of Help called Outline and
-  // closed: it opens on Script, and Help has its left pane closed, as the reader had it.
+  // closed: it opens on Script, and what the file says of a pane of Help is passed over, Help
+  // having none.
   await press(page.getByRole("button", { name: "All projects" }));
   await expect(page).toHaveURL(/\/#?$/);
   await page.waitForTimeout(1000);
   await page.evaluate(async () => {
     let folder = await navigator.storage.getDirectory();
-    for (const part of ["projects", "topics-kept", ".zemp"]) {
+    for (const part of ["projects", "help-kept", ".zemp"]) {
       folder = await folder.getDirectoryHandle(part);
     }
     const file = await (
@@ -1347,19 +1328,16 @@ test("a start opens on the Script place, and Help then on Home with Topics close
     );
     await file.close();
   });
-  await press(projectButton(page, "Topics kept"));
+  await press(projectButton(page, "Help kept"));
   await expect(page.getByRole("status")).toHaveText(READY);
   await expect(on("Script")).toHaveAttribute("aria-current", "page");
   await press(on("Help"));
-  const link = page
-    .getByRole("toolbar", { name: "Help: its panes and its controls" })
-    .getByRole("button", { name: "Topics", exact: true });
-  await expect(link).toHaveAttribute("aria-pressed", "false");
-  await expect(topics).toHaveCount(0);
-  await expect(page.getByRole("navigation", { name: "On this page" })).toBeVisible();
-  // Opened by its link, its sections are closed, as on any first opening of Help.
-  await press(link);
-  await expect(fold(/Packages/)).toHaveAttribute("aria-expanded", "false");
+  await expect(page.getByTestId("help-reference")).toBeVisible();
+  const row = page.getByRole("toolbar", { name: "Help: its panes and its controls" });
+  await expect(row.getByRole("button", { name: "Topics", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("complementary", { name: "Help: the left pane" })).toHaveCount(0);
+  // That file named no page read: the front lists none.
+  await expect(lately).toHaveCount(0);
 });
 
 test("a project made while the app stood at /app/ is opened by the address it had there", async ({

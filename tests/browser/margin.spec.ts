@@ -845,9 +845,9 @@ test("a result's header is one line with its name; a warning's page, opened from
     "missing values skipped by a statistic",
   );
   // The page leads back to the line that raised the code, in the Script place.
-  const back = help.getByTestId("help-raised");
-  await expect(back).toHaveText("Back to line 8 of main.zeff, where the run said W0201.");
-  await press(back.getByRole("button", { name: "Back to line 8 of main.zeff" }));
+  const back = help.getByTestId("help-came");
+  await expect(back.locator(".from")).toHaveText(/^Opened from main\.zeff, line 8: \S/);
+  await press(back.getByRole("button", { name: "Back to the script" }));
   await expect(
     page.getByRole("region", { name: "Script with its notes and output" }),
   ).toBeVisible();

@@ -31,9 +31,7 @@ export const WORDS: { [P in PlaceName]: { [N in PaneName<P>]: Words } } = {
     outline: { label: "Outline", holds: "the headings of the paper" },
     page: { label: "Page", holds: "the page as Typst sets it" },
   },
-  help: {
-    topics: { label: "Topics", holds: "the topics of Help" },
-  },
+  help: {},
 };
 
 /** The name of each place, as the top bar has it. */

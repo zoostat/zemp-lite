@@ -8,7 +8,8 @@
 // package and what it is called on after it; `packages`; `package/<name>`; `codes` or
 // `codes/<family>`; `code/<code>`; and from release 0.4 (step 4) `methods` or
 // `methods/<method>`, `language` or `language/<page>`, a method or a page by its name; and
-// from step 24 `coming-from-r-or-stata`, the page of every function beside R and Stata.
+// from step 24 `coming-from-r-or-stata`, the page of every function beside R and Stata; and
+// from release 0.5 (step 12) `topic/<topic>`, the methods of one topic by its name.
 import { usingPage } from "../using/pages";
 import { HOME, type Stop } from "./history";
 
@@ -60,6 +61,10 @@ export function stopOf(hash: string): Stop | null {
       return first === null || first === undefined ? HOME : only({ kind: "code", code: first }, 1);
     case "methods":
       return only({ kind: "method", name: first ?? null }, 1);
+    case "topic":
+      return first === null || first === undefined
+        ? only({ kind: "method", name: null }, 0)
+        : only({ kind: "topic", name: first }, 1);
     case "language":
       return only({ kind: "language", name: first ?? null }, 1);
     case COMING:
@@ -92,6 +97,8 @@ export function addressOf(stop: Stop): string {
       return after("code", stop.code);
     case "method":
       return stop.name === null ? after("methods") : after("methods", stop.name);
+    case "topic":
+      return after("topic", stop.name);
     case "language":
       return stop.name === null ? after("language") : after("language", stop.name);
     case "coming":

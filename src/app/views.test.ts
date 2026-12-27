@@ -1,7 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  TOPICS,
-  familyTopic,
   fileTab,
   firstScript,
   leftWidth,
@@ -10,7 +8,6 @@ import {
   started,
   startedAt,
   tabPath,
-  topicOpen,
   unfoldToggled,
   usual,
   withTab,
@@ -31,7 +28,7 @@ describe("the view state of a project", () => {
       data: { variables: true },
       plots: { about: false },
       paper: { outline: true, page: false },
-      help: { topics: false },
+      help: {},
     };
     state.paper = {
       open: "paper/returns.typ",
@@ -156,7 +153,7 @@ describe("the view state of a project", () => {
       data: { variables: false },
       plots: { about: true },
       paper: { outline: false, page: true },
-      help: { topics: true },
+      help: {},
     });
     expect(usual().right).toEqual({ width: 310 });
   });
@@ -179,7 +176,7 @@ describe("the view state of a project", () => {
       data: { variables: false },
       plots: { about: false },
       paper: { outline: false, page: true },
-      help: { topics: true },
+      help: {},
     });
     expect(read.right).toEqual({ width: 560 });
   });
@@ -225,54 +222,57 @@ describe("the view state of a project", () => {
     }
   });
 
-  it("carries a reader's choice of the old left pane of Help over to Topics, and passes over the pane that is no more", () => {
-    // A file of 0.2.1 or 0.2.2, which called the panes of Help Outline and Related functions.
-    const closed = readViews(
-      JSON.stringify({ version: 3, panes: { help: { outline: false, related: true } } }),
-    );
-    expect(closed.panes.help).toEqual({ topics: false });
-    const open = readViews(JSON.stringify({ version: 3, panes: { help: { outline: true } } }));
-    expect(open.panes.help).toEqual({ topics: true });
-    // A file of 0.2.3 says Topics and On this page. From 0.2.4 the sections of the page are a
-    // part of the page, not a pane (open decision #220, item 7): what the file says of that
-    // pane is passed over, and Topics stands as the file has it, whatever an old key says.
-    const before = readViews(
-      JSON.stringify({
-        version: 4,
-        panes: { help: { topics: false, outline: true, page: false, related: true } },
-      }),
-    );
-    expect(before.panes.help).toEqual({ topics: false });
-    // Written back, the old keys are gone.
-    const written = JSON.parse(writeViews(before)) as { panes: { help: object } };
-    expect(written.panes.help).toEqual({ topics: false });
+  it("passes over what a file says of the panes of Help, which has none", () => {
+    // (Release 0.5, step 12; open decision #387: the index at the left of Help is gone.)
+    // A file of 0.2.1 or 0.2.2 called the panes of Help Outline and Related functions; one
+    // of 0.2.3 to 0.4.1 said Topics.
+    for (const help of [
+      { outline: false, related: true },
+      { outline: true },
+      { topics: false, outline: true, page: false, related: true },
+      { topics: true },
+    ]) {
+      const read = readViews(JSON.stringify({ version: 4, panes: { help } }));
+      expect(read.panes.help).toEqual({});
+      // Written back, the old keys are gone.
+      const written = JSON.parse(writeViews(read)) as { panes: { help: object } };
+      expect(written.panes.help).toEqual({});
+    }
   });
 
-  it("keeps which sections of Topics the reader folded and unfolded, and opens the others as they first stand", () => {
+  it("keeps the pages of Help read lately, and passes over what is not the address of a page", () => {
     const state = usual();
-    // As they first stand: the sections open, each family of codes folded to its name.
-    expect(topicOpen(state, TOPICS.using)).toBe(true);
-    expect(topicOpen(state, TOPICS.packages)).toBe(true);
-    expect(topicOpen(state, TOPICS.codes)).toBe(true);
-    expect(topicOpen(state, familyTopic("Z01xx"))).toBe(false);
-    // **Functions**, every function by its name, is folded until it is asked for.
-    expect(topicOpen(state, TOPICS.functions)).toBe(false);
-    state.help.topics = { functions: true };
-    expect(topicOpen(state, TOPICS.functions)).toBe(true);
-    state.help.topics = { packages: false, "codes:Z01xx": true };
+    expect(state.help).toEqual({ lately: [] });
+    state.help.lately = ["#/help/name/reg", "#/help/code/W0201", "#/help/using/the-notes"];
     const read = readViews(writeViews(state));
-    expect(read.help).toEqual({ topics: { packages: false, "codes:Z01xx": true } });
-    expect(topicOpen(read, TOPICS.packages)).toBe(false);
-    expect(topicOpen(read, familyTopic("Z01xx"))).toBe(true);
-    expect(topicOpen(read, familyTopic("W0xxx"))).toBe(false);
-    // What is not a truth value, or not a list of them, is passed over.
-    expect(
-      readViews(JSON.stringify({ help: { topics: { packages: "no", codes: false } } })).help,
-    ).toEqual({
-      topics: { codes: false },
+    expect(read.help).toEqual({
+      lately: ["#/help/name/reg", "#/help/code/W0201", "#/help/using/the-notes"],
     });
-    expect(readViews(JSON.stringify({ help: { topics: [true] } })).help).toEqual({ topics: {} });
-    expect(readViews(JSON.stringify({ help: "all" })).help).toEqual({ topics: {} });
+    // Home, a list, another place's address and what is no text are passed over, and a page
+    // named twice is there once, where it first stood.
+    expect(
+      readViews(
+        JSON.stringify({
+          help: {
+            lately: [
+              "#/help",
+              "#/help/packages",
+              "#/settings",
+              7,
+              "#/help/name/reg",
+              "#/help/methods/Ordinary%20least%20squares",
+              "#/help/name/reg",
+            ],
+          },
+        }),
+      ).help,
+    ).toEqual({ lately: ["#/help/name/reg", "#/help/methods/Ordinary%20least%20squares"] });
+    // What a file of 0.4.1 says of the sections of Topics is passed over.
+    expect(readViews(JSON.stringify({ help: { topics: { packages: false } } })).help).toEqual({
+      lately: [],
+    });
+    expect(readViews(JSON.stringify({ help: { lately: "all" } })).help).toEqual({ lately: [] });
+    expect(readViews(JSON.stringify({ help: "all" })).help).toEqual({ lately: [] });
   });
 
   it("opens a view file of 0.4 with nothing lost: the Project pane it names is passed over, the rest kept", () => {
@@ -314,13 +314,16 @@ describe("the view state of a project", () => {
     const rest: Record<string, unknown> = { ...kept };
     delete rest["panes"];
     delete rest["version"];
+    // (What it says of Topics is passed over from release 0.5, step 12.)
+    delete rest["help"];
     expect(read).toMatchObject(rest);
+    expect(read.help).toEqual({ lately: [] });
     expect(read.panes).toEqual({
       script: { outline: true, notes: false },
       data: { variables: true },
       plots: { about: false },
       paper: { outline: false, page: false },
-      help: { topics: false },
+      help: {},
     });
     // The window lists the files as it does where nothing is said: the one changed last first.
     expect(read.files).toBe("latest");
@@ -329,7 +332,7 @@ describe("the view state of a project", () => {
       version: number;
       panes: { script: object; paper: object };
     };
-    expect(written.version).toBe(8);
+    expect(written.version).toBe(9);
     expect(written.panes.script).not.toHaveProperty("project");
     expect(written.panes.paper).not.toHaveProperty("project");
     expect(Object.keys(read.others)).toEqual([]);
@@ -349,7 +352,7 @@ describe("the view state of a project", () => {
   it("writes its version, and keeps what a later build wrote that this one does not know", () => {
     const read = readViews(JSON.stringify({ version: 9, report: { file: "p.zmd" } }));
     const written = JSON.parse(writeViews(read)) as Record<string, unknown>;
-    expect(written["version"]).toBe(8);
+    expect(written["version"]).toBe(9);
     expect(written["report"]).toEqual({ file: "p.zmd" });
     expect(Object.keys(written)).not.toContain("others");
   });
@@ -376,7 +379,7 @@ describe("the view state of a project", () => {
     expect(read.data.hidden).toEqual({ w2010: ["firm"] });
     expect(read.data.putOff).toEqual({});
     expect(JSON.parse(writeViews(read))).toMatchObject({
-      version: 8,
+      version: 9,
       panes: { data: { variables: true } },
     });
     expect(
@@ -544,8 +547,8 @@ describe("the views a start begins from", () => {
     ...usual(),
     tabs,
     active,
-    help: { topics: { packages: true, using: true, "codes:Z01xx": true } },
-    panes: { ...usual().panes, help: { topics: false }, data: { variables: true } },
+    help: { lately: ["#/help/name/reg"] },
+    panes: { ...usual().panes, data: { variables: true } },
   });
 
   it("are on the Script place, with the file it last showed, whatever place was left", () => {
@@ -582,19 +585,17 @@ describe("the views a start begins from", () => {
     expect({ ...paper, tabs, active: "file:scripts/iv.zeff" }).toEqual(started(kept));
   });
 
-  it("have every section of Topics closed, and keep everything else as the project has it", () => {
+  it("keep the pages of Help read lately, and everything else as the project has it", () => {
     const before = left("view:help", ["file:scripts/main.zeff", "view:help"]);
     const now = started(before);
-    for (const key of ["packages", "codes", "using", "codes:Z01xx", "codes:W10xx"]) {
-      expect(topicOpen(now, key), key).toBe(false);
-    }
+    // (Until release 0.5, step 12, a start also closed every section of Topics.)
+    expect(now.help).toEqual({ lately: ["#/help/name/reg"] });
     // The tabs, the panes, what is unfolded and the rest are the project's own.
     expect(now.tabs).toEqual(before.tabs);
     expect(now.panes).toEqual(before.panes);
-    expect({ ...now, active: null, help: null }).toEqual({ ...before, active: null, help: null });
+    expect({ ...now, active: null }).toEqual({ ...before, active: null });
     // The state given is not changed: the start is a view of it.
     expect(before.active).toBe("view:help");
-    expect(before.help.topics["packages"]).toBe(true);
   });
 });
 

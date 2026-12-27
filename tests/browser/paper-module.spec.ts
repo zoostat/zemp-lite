@@ -89,7 +89,7 @@ test.describe("a first visit", () => {
         page.getByRole("navigation", { name: "Places" }).getByRole("button", { name: place }),
       );
     }
-    await expect(page.getByTestId("help-counts")).toBeVisible();
+    await expect(page.getByTestId("help-reference")).toBeVisible();
     // The engine was fetched, and it is the only WebAssembly asked for.
     const wasm = [...new Set(asked.filter((path) => path.endsWith(".wasm")))];
     expect(wasm).toHaveLength(1);

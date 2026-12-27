@@ -160,10 +160,17 @@ test("Show error opens the engine's message and help under the line, with the er
   await press(block(page).getByRole("link", { name: "Page of Z0103" }));
   const help = page.getByTestId("help");
   await expect(help.getByTestId("help-title")).toHaveText("Z0103");
-  await expect(help.getByTestId("help-raised")).toHaveText(
-    "Back to line 2 of main.zeff, where the check found Z0103.",
+  await expect(help.getByTestId("help-came").locator(".from")).toHaveText(
+    "Opened from main.zeff, line 2: d.discribe()",
   );
-  await press(help.getByTestId("help-raised").getByRole("button"));
+  // The page gives the line first, with what the check said of it.
+  const yours = (await help.getByTestId("help-yours").locator("pre").innerText()).split("\n");
+  expect(yours.slice(0, 3)).toEqual([
+    "> d.discribe()",
+    "error[Z0103]: no function is called `discribe`",
+    "  = help: did you mean `describe`?",
+  ]);
+  await press(help.getByTestId("help-came").getByRole("button", { name: "Back to the script" }));
   await expect(page.locator(".cm-lineNumbers .cm-activeLineGutter")).toHaveText("2");
   await expect(red(page)).toHaveCount(1);
 });

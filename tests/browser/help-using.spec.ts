@@ -1,6 +1,7 @@
 // The app's own pages in Help, Using Zemp Lite (release 0.2.3, step 8a; open decision #211,
 // item 9): kept as text files of the app, set in the type of the engine's pages, and reached
-// as every page is: from the Topics pane, from search, by the trail and by links.
+// as every page is: from the list of them that the front's reference opens (from the Topics
+// pane, until release 0.5, step 12), from search, by the trail and by links.
 import { readFileSync } from "node:fs";
 import type { Locator, Page } from "@playwright/test";
 import { expect, faintText, smallestText, test, useExample, ownProject } from "./support";
@@ -16,30 +17,30 @@ async function scratch(page: Page, press: (target: Locator) => Promise<void>) {
   await press(
     page.getByRole("navigation", { name: "Places" }).getByRole("button", { name: "Help" }),
   );
-  await expect(page.getByTestId("help-counts")).toBeVisible();
-  // Help, first opened after a start, has every section of Topics closed (open decision #220,
-  // item 8; `kept.spec.ts` holds that). These tests are of the pages the section lists, so it
-  // is unfolded, as a reader unfolds it.
+  await expect(page.getByTestId("help-reference")).toBeVisible();
+  // These tests are of the app's own pages, so each begins on the list of them, which the
+  // front's reference opens.
   await press(
     page
-      .getByRole("complementary", { name: "Help: the left pane" })
-      .getByRole("heading", { level: 3 })
-      .getByRole("button", { name: /Using Zemp Lite/ }),
+      .getByTestId("help-reference")
+      .getByRole("button", { name: "Using Zemp Lite", exact: true }),
   );
+  await expect(page.getByTestId("help-title")).toHaveText("Using Zemp Lite");
 }
 
 const bar = (page: Page) => page.getByRole("toolbar", { name: "Help: its panes and its controls" });
-const topics = (page: Page) =>
-  page
-    .getByRole("complementary", { name: "Help: the left pane" })
-    .getByRole("region", { name: "Topics" });
 const trail = (page: Page) => bar(page).getByRole("navigation", { name: "Where this page stands" });
 const field = (page: Page) => page.getByRole("combobox", { name: /^Search Help/ });
 const back = (page: Page) => bar(page).getByRole("button", { name: "Back" });
 const title = (page: Page) => page.getByTestId("help-title");
 const shown = (page: Page) => page.getByTestId("help-page");
-const using = (page: Page) =>
-  topics(page).getByRole("list", { name: "Using Zemp Lite", exact: true });
+/** The list of the app's pages, where it is the page shown. */
+const using = (page: Page) => shown(page).locator("tbody");
+/** Back on the list of the app's pages, from one of them, by the trail. */
+async function toList(page: Page, press: (target: Locator) => Promise<void>) {
+  await press(trail(page).getByRole("button", { name: "Using Zemp Lite", exact: true }));
+  await expect(title(page)).toHaveText("Using Zemp Lite");
+}
 const reads = async (page: Page) =>
   (await trail(page).getByRole("listitem").allInnerTexts())
     .map((text) => text.replace(/\s+/g, " ").trim())
@@ -81,17 +82,13 @@ const wordsOf = (text: string) =>
     .split(/\s+/)
     .filter((word) => word !== "");
 
-test("a page of Using Zemp Lite opens from Topics, set in type, every word its file's", async ({
+test("a page of Using Zemp Lite opens from the list of them, set in type, every word its file's", async ({
   page,
   press,
 }) => {
   await scratch(page, press);
-  // The section of Topics lists the pages there are, by their titles.
-  await expect(
-    topics(page)
-      .getByRole("heading", { level: 3 })
-      .getByRole("button", { name: /Using Zemp Lite/ }),
-  ).toHaveText(new RegExp(`^▾\\s*Using Zemp Lite\\s*${PAGES.length}$`));
+  // The list has the pages there are, by their titles.
+  await expect(using(page).getByRole("row")).toHaveCount(PAGES.length);
   await expect(using(page).getByRole("button")).toHaveText(PAGES);
   await press(using(page).getByRole("button", { name: "Getting started" }));
   await expect(title(page)).toHaveText("Getting started");
@@ -145,7 +142,8 @@ test("a page of Using Zemp Lite opens from Topics, set in type, every word its f
   // which the marks of the file and the type of the page set differently).
   const seen = (await shown(page).innerText()).replace(/\s+/g, "");
   expect(seen).toBe(wordsOf(file("src/using/pages/getting-started.md")).join(""));
-  // The page's sections stand in Topics, each going to its place; beside it, all the pages.
+  // The page's sections stand at its right, each going to its place; all the pages are a
+  // step of the trail away.
   await expect(
     page.getByRole("navigation", { name: "On this page" }).getByRole("list").getByRole("button"),
   ).toHaveText([
@@ -155,9 +153,8 @@ test("a page of Using Zemp Lite opens from Topics, set in type, every word its f
     "Writing a statement",
     "Where to go next",
   ]);
-  const beside = topics(page).getByRole("list", { name: "The pages of Using Zemp Lite" });
-  await expect(beside.getByRole("button")).toHaveText(PAGES);
-  await expect(beside.locator('[aria-current="page"]')).toHaveText("Getting started");
+  await toList(page, press);
+  await expect(using(page).getByRole("button")).toHaveText(PAGES);
 });
 
 test("links go from one page to another and to the engine's pages, each into the history", async ({
@@ -197,7 +194,7 @@ test("links go from one page to another and to the engine's pages, each into the
   // To a function's page, to a code's, and back to where one was.
   await press(shown(page).getByRole("button", { name: "t_test" }));
   await expect(title(page)).toHaveText("t_test");
-  await expect.poll(() => reads(page)).toBe("Packages › stats › t_test");
+  await expect.poll(() => reads(page)).toBe("Functions › stats › t_test");
   await press(back(page));
   await expect(title(page)).toHaveText("Finding help");
   await press(shown(page).getByRole("button", { name: "W0201" }));
@@ -325,8 +322,8 @@ test("a page's picture is fetched when the page is opened, with its words, and k
     return at.wide;
   };
   const beside = await fits();
-  // With Topics closed there is more room, and the picture is never wider than it was taken.
-  await press(bar(page).getByRole("button", { name: "Topics", exact: true }));
+  // In a wider window it is no narrower, and never wider than it was taken.
+  await page.setViewportSize({ width: 1440, height: 760 });
   expect(await fits()).toBeGreaterThanOrEqual(beside);
   expect(await fits()).toBeLessThanOrEqual(1200);
   await page.setViewportSize({ width: 1000, height: 760 });
@@ -354,14 +351,11 @@ for (const theme of ["light", "dark"] as const) {
     await scratch(page, press);
     if (theme === "dark") await press(page.getByRole("switch", { name: "Dark" }));
     for (const name of PAGES) {
-      if ((await topics(page).getByRole("button", { name: "All topics" }).count()) > 0) {
-        await press(topics(page).getByRole("button", { name: "All topics" }));
-      }
+      if ((await title(page).innerText()) !== "Using Zemp Lite") await toList(page, press);
       await press(using(page).getByRole("button", { name, exact: true }));
       await expect(title(page)).toHaveText(name);
       expect(await smallestText(page)).toBeGreaterThanOrEqual(12.5);
       expect(await faintText(shown(page))).toEqual([]);
-      expect(await faintText(topics(page))).toEqual([]);
       // The picture is on the page in either theme, with its edge to set it off.
       const picture = shown(page).getByRole("img");
       await picture.scrollIntoViewIfNeeded();
@@ -378,11 +372,8 @@ for (const theme of ["light", "dark"] as const) {
     }
     // From the keyboard alone: a link of the page is a stop of the Tab key and answers to Enter.
     const tab = browserName === "webkit" ? "Alt+Tab" : "Tab";
-    await press(
-      topics(page)
-        .getByRole("list", { name: "The pages of Using Zemp Lite" })
-        .getByRole("button", { name: "Finding help" }),
-    );
+    await toList(page, press);
+    await press(using(page).getByRole("button", { name: "Finding help" }));
     await expect(title(page)).toHaveText("Finding help");
     await shown(page).getByRole("button", { name: "t_test" }).focus();
     await page.keyboard.press(tab);

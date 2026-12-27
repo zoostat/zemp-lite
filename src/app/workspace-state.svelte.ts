@@ -79,6 +79,7 @@ import {
   forward,
   here,
   opened,
+  same as sameStop,
   type History as HelpHistory,
   type Stop,
 } from "../help/history";
@@ -89,6 +90,7 @@ import type { ComingFrom } from "../help/coming";
 import type { PageOfParts } from "../help/methods";
 import { once } from "../help/once";
 import { homesOf } from "../help/trail";
+import { keptLately, latelyOf, readNow } from "../help/lately";
 import { usingText } from "../using/pages";
 import { engineIn, movedTo, ProjectError, type Project, type TreeNode } from "../project/projects";
 import { followed } from "../margin/follow";
@@ -164,7 +166,6 @@ import {
   readViews,
   startedAt,
   tabPath,
-  topicOpen,
   unfoldToggled,
   usual,
   withTab,
@@ -279,6 +280,19 @@ export function applied(text: string, edits: { range: Range; newText: string }[]
  * it made none (the development server before the worker is built); and whether its file
  * could be fetched at all.
  */
+/**
+ * Where a page of Help was opened from in a script (release 0.5, step 12; open decision #387,
+ * point 4): the script, the line counted from 1, and the line as it stood, trimmed. A code's
+ * page also has what was said of the line, and, where a run said it, when that run began.
+ */
+export interface CameFrom {
+  path: string;
+  line: number;
+  text: string;
+  said?: LineError;
+  run?: number;
+}
+
 export interface ComingShown {
   page: ComingFrom | null;
   fetched: boolean;
@@ -1264,14 +1278,6 @@ export class Workspace {
   setPane<P extends PlaceName>(place: P, pane: PaneName<P>, open: boolean): void {
     this.views.panes[place] = { ...this.views.panes[place], [pane]: open };
     if (!this.#viewRead) this.#early.push(() => this.setPane(place, pane, open));
-    this.#keep();
-  }
-
-  /** Fold or unfold a section of the Topics pane of Help (#211); kept with the project. */
-  toggleTopic(key: string): void {
-    this.views.help = {
-      topics: { ...this.views.help.topics, [key]: !topicOpen(this.views, key) },
-    };
     this.#keep();
   }
 
@@ -2507,7 +2513,7 @@ export class Workspace {
    * package's page where the name is a package's and no function's; otherwise what the engine
    * says of the name.
    */
-  async showHelp(name: string): Promise<void> {
+  async showHelp(name: string, came?: CameFrom): Promise<void> {
     const index = await this.indexHelp();
     const unknown = index !== null && homesOf(index, name).length === 0;
     const packaged = unknown && index.packages.some((one) => one.name === name);
@@ -2522,6 +2528,7 @@ export class Workspace {
         : word !== undefined
           ? { kind: "language", name: word.name }
           : { kind: "name", name },
+      came,
     );
   }
 
@@ -2554,17 +2561,21 @@ export class Workspace {
    * for every other name, as `showHelp`.
    */
   async showHelpAt(path: string, name: string, line: number, character: number): Promise<void> {
+    // The page keeps the line it was opened from, with the way back to it (release 0.5,
+    // step 12; open decision #387, point 4).
+    const text = (this.buffers[path]?.text ?? "").split("\n")[line]?.trim() ?? "";
+    const came: CameFrom = { path, line: line + 1, text };
     const forms = formsOf(await this.indexHelp(), name);
     if (forms.length > 1) {
       // Asked of the script as it stands now, so that a name just typed is known.
       const found = await this.hoveredPage(path, line, character).catch(() => null);
       const one = found?.kind === "function" ? formOf(found.page, forms) : null;
       if (one !== null) {
-        await this.#openStop({ kind: "name", name, form: one.form });
+        await this.#openStop({ kind: "name", name, form: one.form }, came);
         return;
       }
     }
-    await this.showHelp(name);
+    await this.showHelp(name, came);
   }
 
   /** Open the Help place on a page of its own: a step of the trail, a row of a list. */
@@ -2572,29 +2583,47 @@ export class Workspace {
     await this.#openStop(stop);
   }
 
-  /** Open the Help place on a code's explained page (Explain, in what a run said). */
+  /** Open the Help place on a code's explained page (a code named on a page of Help). */
   async showCode(code: string): Promise<void> {
     await this.#openStop({ kind: "code", code });
   }
 
   /**
-   * Where the code whose page **Explain** last opened was raised: the script and the line of
-   * the statement, which the page links back to (release 0.3.1, step 6b; open decision #245).
-   * `null` once the reader has gone back, or where the code was raised at no line of a script.
+   * Where the page of Help now in the history was opened from in a script (release 0.5, step
+   * 12; open decision #387, point 4): the script, the line, and the line as it then stood.
+   * The page keeps it, with **Back to the script**. It is the page's at its place in the
+   * history, so that Back and Forward find it again, and a page opened another way has none.
+   * A code's page also keeps what was said of that line (`said`), which it gives first; where
+   * a run said it, for as long as that run is the last (`run`), since the next may not.
+   * (Until this step a code's page alone kept its line: release 0.3.1, step 6b; #245.)
    */
-  raised = $state<{
-    code: string;
-    path: string;
-    line: number;
-    run: number;
-    /** Set where the check found it on a line of a script, and no run said it. */
-    checked?: true;
-  } | null>(null);
+  helpCame = $state<(CameFrom & { at: number; stop: Stop }) | null>(null);
 
-  /** Where the code was raised, while the run that raised it is still the last run. */
-  get raisedNow(): { code: string; path: string; line: number; checked?: true } | null {
-    const at = this.raised;
-    return at !== null && (this.lastRun?.startedAt ?? NO_RUN) === at.run ? at : null;
+  /** Where the page shown was opened from, while that still holds; none otherwise. */
+  get cameNow(): CameFrom | null {
+    const came = this.helpCame;
+    const shown = here(this.helpHistory);
+    if (came === null || shown === null) return null;
+    if (this.helpHistory.at !== came.at || !sameStop(shown, came.stop)) return null;
+    if (came.run !== undefined && (this.lastRun?.startedAt ?? NO_RUN) !== came.run) return null;
+    return came;
+  }
+
+  /** What stands on a line of a script with a code, as the line's errors and warnings have it. */
+  #saidAt(path: string, code: string, line: number): LineError | null {
+    const run = this.ranOf(path);
+    const now = this.buffers[path]?.text ?? "";
+    const of = (all: readonly LineError[]) =>
+      all.find((one) => one.code === code && one.line === line) ?? null;
+    return (
+      (run === null ? null : of(carried(runProblems(run, path), run.text, now))) ??
+      of(this.lineProblems(path))
+    );
+  }
+
+  /** A line of a script as it stands, without the space around it; "" where there is none. */
+  #lineOf(path: string, line: number): string {
+    return (this.buffers[path]?.text ?? "").split("\n")[line - 1]?.trim() ?? "";
   }
 
   /**
@@ -2610,22 +2639,40 @@ export class Workspace {
       carried(runProblems(run, path), run.text, now).some(
         (one) => one.code === code && one.line === line,
       );
-    const from = { code, path, line, run: this.lastRun?.startedAt ?? NO_RUN };
-    this.raised = ran ? from : { ...from, checked: true };
-    await this.showCode(code);
+    const said = this.#saidAt(path, code, line);
+    await this.#openStop(
+      { kind: "code", code },
+      {
+        path,
+        line,
+        text: this.#lineOf(path, line),
+        ...(said === null ? {} : { said }),
+        ...(ran ? { run: this.lastRun?.startedAt ?? NO_RUN } : {}),
+      },
+    );
   }
 
   /** Explain, under a statement or in what the run said: the code's page, and the way back. */
   async explainAt(code: string, line: number | null): Promise<void> {
     const run = this.lastRun;
     const path = run?.script ?? this.scriptPath;
-    this.raised = line === null || run === null ? null : { code, path, line, run: run.startedAt };
-    await this.showCode(code);
+    if (line === null || run === null) {
+      await this.showCode(code);
+      return;
+    }
+    const said =
+      runProblems(run, path).find((one) => one.code === code && one.line === line) ?? null;
+    // The line as the run read it: the script may have been edited since.
+    const text = run.text.split("\n")[line - 1]?.trim() ?? "";
+    await this.#openStop(
+      { kind: "code", code },
+      { path, line, text, ...(said === null ? {} : { said }), run: run.startedAt },
+    );
   }
 
-  /** Back from a code's page to the line that raised it, in the Script place. */
-  async backToRaised(): Promise<void> {
-    const to = this.raisedNow;
+  /** Back from a page of Help to the line of the script it was opened from. */
+  async backToScript(): Promise<void> {
+    const to = this.cameNow;
     if (to === null) return;
     await this.goTo(to.path, to.line);
   }
@@ -2643,11 +2690,11 @@ export class Workspace {
 
   /**
    * Show the Help place with the cursor in its search field, as `/` puts it there. The field
-   * stands at the top of the Topics pane (release 0.3.1, step 11a), which is opened for it.
+   * stands in the place's row, and on the front of Help under its title (release 0.5, step
+   * 12; open decision #387): it is always on the screen, so nothing is opened for it.
    */
   searchHelp(): void {
     this.openHelp();
-    this.setPane("help", "topics", true);
     this.helpSearchAsked = true;
   }
 
@@ -2667,11 +2714,39 @@ export class Workspace {
     await this.#showStop(to);
   }
 
-  /** A page opened: it goes into the history, is read from the engine, and Help is shown. */
-  async #openStop(stop: Stop): Promise<void> {
+  /**
+   * A page opened: it goes into the history, is read from the engine, and Help is shown.
+   * Opened from a line of a script (`came`), it keeps that line. Opened any other way at or
+   * before the place of the page that kept one, it takes that page's place, and the line is
+   * forgotten.
+   */
+  async #openStop(stop: Stop, came?: CameFrom): Promise<void> {
     this.helpHistory = opened(this.helpHistory, stop);
+    const at = this.helpHistory.at;
+    if (came !== undefined) this.helpCame = { ...came, at, stop };
+    else if (this.helpCame !== null && at <= this.helpCame.at) {
+      // Another page now stands where the page from the script stood. The same page asked
+      // for again while it is shown is the same visit, and keeps its line.
+      if (at < this.helpCame.at || !sameStop(stop, this.helpCame.stop)) this.helpCame = null;
+    }
     await this.#showStop(stop);
     this.openHelp();
+  }
+
+  /**
+   * The pages of Help read lately, the newest first (release 0.5, step 12; open decision
+   * #387, point 5; `help/lately.ts`): the front of Help lists them. Kept with the project.
+   */
+  get helpLately(): Stop[] {
+    return latelyOf(this.views.help.lately);
+  }
+
+  /** A page was read: it is the first of those read lately. */
+  #read(stop: Stop): void {
+    const now = keptLately(readNow(this.helpLately, stop));
+    if (now.join("\n") === this.views.help.lately.join("\n")) return;
+    this.views.help = { lately: now };
+    this.#keep();
   }
 
   /**
@@ -2764,6 +2839,12 @@ export class Workspace {
     }
     if (asked === this.#helpAsked) {
       this.help = shown;
+      // A page the engine or the app has is one read lately; a name it has no page of is not.
+      const none =
+        (shown.found !== undefined && shown.found.record === null) ||
+        ((stop.kind === "method" || stop.kind === "language") && shown.parts === undefined) ||
+        (stop.kind === "using" && shown.page === "");
+      if (!none) this.#read(stop);
       // A page without the rest of it says that the rest is on its way, or why it is not.
       if (short) this.#restOf(bringing ?? this.#helpFrom().bring("help"));
       else this.helpRest = null;

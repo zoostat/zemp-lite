@@ -7,7 +7,7 @@
 import type { CodeFamily, HelpIndex } from "../engine/messages";
 import { USING, USING_TITLE } from "../using/pages";
 import { formsOf, onOf, severalOf } from "./forms";
-import { CODES, type Stop } from "./history";
+import { CODES, FUNCTIONS, type Stop } from "./history";
 
 /**
  * A row of a list: a name that opens a page, and its one line. A function of a name that has
@@ -177,7 +177,7 @@ export function packagesPage(index: HelpIndex | null): ListPage | null {
   if (index === null) return null;
   const functions = index.packages.reduce((sum, one) => sum + one.functions.length, 0);
   return {
-    title: "Packages",
+    title: FUNCTIONS,
     named: false,
     facts: [
       counted(index.packages.length, "package", "packages"),

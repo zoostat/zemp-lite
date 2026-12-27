@@ -160,17 +160,8 @@ async function readsHelp(page: Page, press: Press): Promise<void> {
   await press(
     page.getByRole("navigation", { name: "Places" }).getByRole("button", { name: "Help" }),
   );
-  await expect(page.getByTestId("help-counts")).toBeVisible();
-  const left = page.getByRole("complementary", { name: "Help: the left pane" });
-  await press(
-    left.getByRole("heading", { level: 3 }).getByRole("button", { name: /Using Zemp Lite/ }),
-  );
-  await press(
-    left
-      .getByRole("region", { name: "Topics" })
-      .getByRole("list", { name: "Using Zemp Lite", exact: true })
-      .getByRole("button", { name: "Getting started" }),
-  );
+  await expect(page.getByTestId("help-reference")).toBeVisible();
+  await press(page.getByTestId("help-start").getByRole("button", { name: "Getting started" }));
   await expect(page.getByTestId("help-title")).toHaveText("Getting started");
   const picture = page.getByTestId("help-page").getByRole("img");
   await picture.scrollIntoViewIfNeeded();

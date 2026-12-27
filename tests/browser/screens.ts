@@ -327,12 +327,12 @@ export const SCREENS: Record<string, (page: Page, press: Press) => Promise<void>
   "Help, its first page": async (page, press) => {
     await scratch(page, press);
     await press(places(page).getByRole("button", { name: "Help" }));
-    await expect(page.getByTestId("help-counts")).toBeVisible();
+    await expect(page.getByTestId("help-reference")).toBeVisible();
   },
   "Help, what a search found": async (page, press) => {
     await scratch(page, press);
     await press(places(page).getByRole("button", { name: "Help" }));
-    await expect(page.getByTestId("help-counts")).toBeVisible();
+    await expect(page.getByTestId("help-reference")).toBeVisible();
     await page.getByRole("combobox", { name: /^Search Help/ }).pressSequentially("lm");
     await expect(page.getByRole("listbox", { name: "What was found" })).toBeVisible();
   },

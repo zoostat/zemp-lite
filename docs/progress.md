@@ -139,3 +139,17 @@ Opened on the owner's word, planned (`docs/releases/0.4.1.md`, 22 steps, 27 with
 
 **Next.** Step 12 `[engine]`, the Help place redesigned: the page and its front (#387, points 1, 4 and 5) — model 1 · high.
 
+
+## 27 December 2026: release 0.5, step 12, the Help place redesigned: the page and its front
+
+**Done.** Points 1, 4 and 5 of #387, after the chosen drawing. Help has no pane: the index at its left, Topics, is gone, and its row has **Home**, **Back**, **Forward**, the trail and the search field. The front is the title, the search field and five plain lists: **Start here**, **In your script** (the functions the open script calls), **Read lately** (kept for each project), **What Zeff does, by topic**, and **Reference**. A page is one column of 700 pixels with On this page and See also at its right. A page opened from the script keeps its line over the title, with **Back to the script**. A message's page opened from its line begins with the reader's own line and what the engine said of it. The list of packages is now **Functions** and the codes are **Messages**. Each topic of the methods has a page of its own. Decisions: the entry of this date, fifteen points.
+
+**Green.** The routine: 1,819 unit tests; the worker, the Paper module, the 12 samples and the 7 studies as before; 1,958 browser tests in both browsers, 1,949 passed and 9 skipped by design. The address checks on the built app: 18 pass and the two size checks of WebKit fail on a local copy, as always. The 21 pictures of Using Zemp Lite are made again.
+
+**How the browser run went.** As at step 11, the Mac ran down to 2 per cent of its battery during the run, which took 28 minutes where it takes 15. All of Chromium passed. In WebKit nine tests failed: eight because the engine took over five seconds to start, and one of this step's own, which reloaded the page in a browser that keeps no project (the reload is held in the tests of what is kept, and is taken out of this one). The four files were run again on mains power once the Mac was back to speed, and every test of them passed.
+
+**GitHub.** The check of step 11 (`1358576`) was still running after 76 minutes when this was written, which is as long as a check takes.
+
+**For the owner to know.** (1) Two things of the drawing are not built: a message's page has no line of facts and no **Near it**, since the engine's record of a page names no neighbours. (2) The front's line on F1 says that F1 opens the page, which is what F1 does until step 13 gives it the column. (3) The battery: a run of the browser tests on a nearly empty battery cannot be trusted, and has now cost two runs. With the charger in from the start a step ends some twenty minutes sooner.
+
+**Next.** Step 13 `[engine]`, the column beside the script (#387, point 3) — model 1 · high.

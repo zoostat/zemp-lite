@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import type { HelpIndex, IndexedFunction } from "../engine/messages";
-import { aroundOf } from "./around";
 import { askedFor, askedOf, formOf, formed, formsOf, sameForm, severalOf, shownOf } from "./forms";
 import { called, same, type Stop } from "./history";
 import { calledOn } from "./index-fixture";
@@ -237,7 +236,7 @@ describe("a name with two functions, in the history, the trail and the lists", (
   it("has the chooser as a step of each function's trail", () => {
     const trail = trailOf(whole, index, null);
     expect(trail.map((step) => step.label)).toEqual([
-      "Packages",
+      "Functions",
       "plot",
       "histogram",
       "of a frame",
@@ -251,12 +250,12 @@ describe("a name with two functions, in the history, the trail and the lists", (
     expect(trail.map((step) => step.name)).toEqual([false, true, true, false]);
     // The chooser's own trail is the name's, under every package that has it.
     expect(trailOf(bare, index, null).map((step) => step.label)).toEqual([
-      "Packages",
+      "Functions",
       "plot",
       "histogram",
     ]);
     expect(trailOf({ kind: "name", name: "min" }, index, null).map((step) => step.label)).toEqual([
-      "Packages",
+      "Functions",
       "core",
       "data",
       "min",
@@ -268,7 +267,7 @@ describe("a name with two functions, in the history, the trail and the lists", (
         index,
         null,
       ).map((step) => step.label),
-    ).toEqual(["Packages", "data", "min", "of a frame"]);
+    ).toEqual(["Functions", "data", "min", "of a frame"]);
   });
 
   it("is a chooser of each function, with its usage and its one line", () => {
@@ -313,29 +312,5 @@ describe("a name with two functions, in the history, the trail and the lists", (
       of: "of a frame",
       to: { kind: "name", name: "min", form: { package: "data", on: "Frame" } },
     });
-  });
-
-  it("stands in Topics in its own package, the function open marked, both beside the chooser", () => {
-    const marks = (stop: Stop) =>
-      aroundOf(stop, index, null).map((group) => [
-        group.name,
-        ...group.rows.map(
-          (row) => `${row.here ? "*" : ""}${row.name}${row.of ? ` ${row.of}` : ""}`,
-        ),
-      ]);
-    expect(marks(whole)).toEqual([
-      ["plot", "histogram of a plot", "point", "*histogram of a frame"],
-    ]);
-    expect(marks(bare)).toEqual([
-      ["plot", "*histogram of a plot", "point", "*histogram of a frame"],
-    ]);
-    expect(marks({ kind: "name", name: "min", form: { package: "data", on: "Frame" } })).toEqual([
-      ["data", "*min of a frame", "mean"],
-    ]);
-    expect(marks({ kind: "name", name: "min" })).toEqual([
-      ["core", "*min of values", "abs"],
-      ["data", "*min of a frame", "mean"],
-    ]);
-    expect(aroundOf(whole, index, null)[0]?.rows[2]?.to).toEqual(whole);
   });
 });

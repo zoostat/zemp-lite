@@ -18,6 +18,7 @@ const STOPS: [string, Stop][] = [
   ["#/help/code/Z0101", { kind: "code", code: "Z0101" }],
   ["#/help/methods", { kind: "method", name: null }],
   ["#/help/methods/Adjustment%20sets", { kind: "method", name: "Adjustment sets" }],
+  ["#/help/topic/Causal%20graphs", { kind: "topic", name: "Causal graphs" }],
   ["#/help/language", { kind: "language", name: null }],
   ["#/help/language/%60for%60%20loops", { kind: "language", name: "`for` loops" }],
   ["#/help/coming-from-r-or-stata", { kind: "coming" }],

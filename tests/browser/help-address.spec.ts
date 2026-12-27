@@ -25,7 +25,7 @@ async function inHelp(page: Page, address: RegExp): Promise<void> {
 test("the address of Help alone opens Home, with no project", async ({ page }) => {
   await page.goto("/#/help");
   await inHelp(page, /\/#\/help$/);
-  await expect(page.getByTestId("help-counts")).toBeVisible();
+  await expect(page.getByTestId("help-reference")).toBeVisible();
   await expect(bar(page).getByRole("button", { name: "Home" })).toHaveAttribute(
     "aria-current",
     "page",
@@ -81,7 +81,7 @@ test("an address that names no page opens Home and becomes Home's, and a name th
 }) => {
   await page.goto("/#/help/using/no-such-page");
   await inHelp(page, /\/#\/help$/);
-  await expect(page.getByTestId("help-counts")).toBeVisible();
+  await expect(page.getByTestId("help-reference")).toBeVisible();
   await page.goto("/#/help/name/nonesuch");
   await inHelp(page, /\/#\/help\/name\/nonesuch$/);
   await expect(shown(page)).toContainText("no function or package is called");
@@ -107,7 +107,7 @@ test("the address follows the page shown, and a reload comes back to it", async 
   await expect(title(page)).toHaveText("summary");
   await expect(page).toHaveURL(/\/#\/help\/name\/summary$/);
   await press(bar(page).getByRole("button", { name: "Home" }));
-  await expect(page.getByTestId("help-counts")).toBeVisible();
+  await expect(page.getByTestId("help-reference")).toBeVisible();
   await expect(page).toHaveURL(/\/#\/help$/);
 });
 

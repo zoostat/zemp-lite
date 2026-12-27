@@ -1,38 +1,37 @@
-// Home of the Help place, in words and numbers (release 0.2.3, step 9f; open decision #211,
-// item 14, the owner's choice of 24 November 2026: a landing page of soft panels). The words
-// are Zemp's own, as the owner approved them on the mockup, and are held to the engine by the
-// rule of item 12; Zeff's version and every count are read from the engine, Zemp Lite's
-// version from the app.
+// The front of the Help place, in words and numbers (release 0.5, step 12; open decision
+// #387, point 5, after the drawing the owner chose on 13 December 2026): a search field and
+// plain lists. **Start here**; **In your script**, the functions the open script calls;
+// **Read lately**, the pages of Help read last, kept with the project; **What Zeff does, by
+// topic**, the topics of the methods with their counts; and **Reference**. The words are
+// Zemp's own. Every count is read from the engine, and so is every name of a function, a
+// topic and a code. (Until this step Home was a landing page of soft panels: release 0.2.3,
+// step 9f; #211, item 14. Its two panels on Zeff and on Zemp Lite are gone: the foot of
+// every screen names both versions.)
 import type { CodeFamily, HelpIndex, LanguageIndex, MethodsIndex } from "../engine/messages";
-import { LANGUAGE, METHODS, methodsIn } from "./methods";
-import { USING, USING_TITLE } from "../using/pages";
-import { CODES, type Stop } from "./history";
+import { USING, USING_TITLE, usingPage } from "../using/pages";
+import { COMING_LINE, COMING_TITLE } from "./coming";
+import { CODES, FUNCTIONS, called, type Stop } from "./history";
+import { LANGUAGE } from "./methods";
+import { usedIn } from "./uses";
 
-/** The words of Home's panels. */
+/** The words of the front. */
 export const HOME_WORDS = {
   title: "Help",
-  zeff: "A language for statistics. You write a script. The engine reads the data, runs the tests, fits the models and prints tables and plots. The same script gives the same numbers on every computer, and every function is checked against R.",
-  zemp: "The editor for Zeff in a browser: a script with a note beside each statement, the data and the plots in places of their own, and this Help. Nothing is installed and nothing is sent. The engine runs on this computer and the projects stay in this browser.",
-  stage: "alpha",
-  topics: "Topics",
-  methods:
-    "Each method in a few sentences: the call that runs it, an example on a built-in dataset run in the page, the functions and options it uses, and how R and Stata write the same.",
-  language:
-    "How a script is written: values and missing values, names, operators, lists and frames, loops and functions of your own, formulas and plots, each with its rules and an example.",
-  packages:
-    "Every function, grouped by what it does. A package's page lists its functions, each with one line.",
-  /** The sentence on the codes, around the code it gives as an example. */
-  codes: {
-    before: "Every message Zeff gives has a code, such as ",
-    code: "Z0103",
-    after: ". Its page gives the meaning, the usual causes, an example and the fix.",
-  },
-  using:
-    "How to work in this app: projects and scripts, running a script and reading its notes, the Data and Plots places, shortcuts, and where the work is kept.",
+  hint: "In a script, F1 opens the page of the name under the cursor.",
+  start: "Start here",
+  script: "In your script",
+  noScript: "The functions your script calls are listed here.",
+  lately: "Read lately",
+  noLately: "The pages you read are listed here.",
+  topics: "What Zeff does, by topic",
+  reference: "Reference",
+  /** Before the engine has given its index, or where it cannot: how a page is opened. */
+  waiting:
+    "Press F1 on a function's name in the script, press Explain on what a run said, or search by a name, to read the engine's page here.",
 } as const;
 
-/** What the page of the packages is called, in the Topics pane, the trail and on Home. */
-export const PACKAGES = "Packages";
+/** How many functions of the script, and how many pages read lately, the front lists. */
+export const LISTED = 8;
 
 const counted = (count: number, one: string, many: string) =>
   `${count.toLocaleString("en-GB")} ${count === 1 ? one : many}`;
@@ -45,77 +44,169 @@ export const functionsIn = (index: HelpIndex): number =>
 export const codesIn = (families: CodeFamily[] | null): number =>
   (families ?? []).reduce((sum, one) => sum + one.codes.length, 0);
 
-/** The line of counts under Zeff's words: "282 functions, 14 packages, 154 codes". */
-export function countsOf(index: HelpIndex, families: CodeFamily[] | null): string {
-  return [
-    counted(functionsIn(index), "function", "functions"),
-    counted(index.packages.length, "package", "packages"),
-    counted(codesIn(families), "code", "codes"),
-  ].join(", ");
-}
+const WORDS = [
+  "no",
+  "one",
+  "two",
+  "three",
+  "four",
+  "five",
+  "six",
+  "seven",
+  "eight",
+  "nine",
+  "ten",
+  "eleven",
+  "twelve",
+  "thirteen",
+  "fourteen",
+  "fifteen",
+  "sixteen",
+  "seventeen",
+  "eighteen",
+  "nineteen",
+  "twenty",
+];
+
+/** A small count in words, as running text writes it; a larger one in figures. */
+export const inWords = (count: number): string => WORDS[count] ?? count.toLocaleString("en-GB");
 
 /**
- * A panel of Home under Topics: its name, its count, the page a click on it opens, and for
- * the methods the line of counts under its sentence ("98 methods in 17 topics").
+ * A link of one of the front's lists: its words, the page it opens, whether the words are a
+ * name of the engine's, set in the code's face, and what it says on resting over it.
  */
-export interface TopicPanel {
-  key: "methods" | "language" | "packages" | "codes" | "using";
-  name: string;
-  count: number;
+export interface FrontLink {
+  words: string;
   to: Stop;
-  counts?: string;
+  name: boolean;
+  title: string;
 }
 
 /**
- * The panels under Topics, one for each section of the Topics pane, in its order: the
- * methods and the language first, where the engine gives them (release 0.4, step 4; #211,
- * the five sections of the design of 23 November 2026).
+ * Start here: the first steps in the app, the page of every function beside R and Stata, the
+ * language, where the engine gives its pages, and the keys.
  */
-export function topicPanels(
-  index: HelpIndex,
-  families: CodeFamily[] | null,
-  methods: MethodsIndex | null = null,
-  language: LanguageIndex | null = null,
-): TopicPanel[] {
-  return [
-    ...(methods === null
+export function startHere(language: LanguageIndex | null): FrontLink[] {
+  const own = (slug: string): FrontLink[] => {
+    const page = usingPage(slug);
+    return page === null
       ? []
       : [
           {
-            key: "methods" as const,
-            name: METHODS,
-            count: methodsIn(methods),
-            to: { kind: "method", name: null } as const,
-            counts: `${counted(methodsIn(methods), "method", "methods")} in ${counted(methods.topics.length, "topic", "topics")}`,
+            words: page.title,
+            to: { kind: "using", page: slug },
+            name: false,
+            title: page.line,
+          },
+        ];
+  };
+  return [
+    ...own("getting-started"),
+    { words: COMING_TITLE, to: { kind: "coming" }, name: false, title: COMING_LINE },
+    ...(language === null
+      ? []
+      : [
+          {
+            words: `The language in ${inWords(language.pages.length)} ${language.pages.length === 1 ? "page" : "pages"}`,
+            to: { kind: "language", name: null } as const,
+            name: false,
+            title: "How a script is written: its values, names, operators, loops and functions",
           },
         ]),
+    ...own("keyboard-shortcuts"),
+  ];
+}
+
+/**
+ * In your script: the functions the open script calls, first used first, the first `LISTED`
+ * of them (`uses.ts`). None where there is no script, or no index yet.
+ */
+export function inScript(text: string | null, index: HelpIndex | null): FrontLink[] {
+  if (text === null) return [];
+  return usedIn(text, index)
+    .slice(0, LISTED)
+    .map((name) => ({
+      words: name,
+      to: { kind: "name", name },
+      name: true,
+      title: `Open the page of ${name}`,
+    }));
+}
+
+/** Read lately: the pages read last, the newest first, each by what it is called. */
+export function readLately(lately: readonly Stop[], index: HelpIndex | null): FrontLink[] {
+  return lately.slice(0, LISTED).map((to) => {
+    const words = called(to, index);
+    return {
+      words,
+      to,
+      name: to.kind === "name" || to.kind === "code",
+      title: `Open the page of ${words}`,
+    };
+  });
+}
+
+/** A topic of the methods on the front: its name, how many methods it has, and its page. */
+export interface FrontTopic {
+  name: string;
+  count: number;
+  to: Stop;
+}
+
+/** What Zeff does, by topic: the engine's topics in its order, each with its count. */
+export function topicsOf(methods: MethodsIndex | null): FrontTopic[] {
+  return (methods?.topics ?? []).map((topic) => ({
+    name: topic.name,
+    count: topic.methods.length,
+    to: { kind: "topic", name: topic.name },
+  }));
+}
+
+/** A row of Reference: what it is called, a few words on what it holds, and its page. */
+export interface FrontReference {
+  key: "functions" | "codes" | "language" | "using";
+  words: string;
+  line: string;
+  to: Stop;
+}
+
+/**
+ * Reference: the functions by package, the codes by family, the pages of the language where
+ * the engine gives them, and the app's own pages.
+ */
+export function referenceOf(
+  index: HelpIndex,
+  families: CodeFamily[] | null,
+  language: LanguageIndex | null = null,
+): FrontReference[] {
+  return [
+    {
+      key: "functions",
+      words: FUNCTIONS,
+      line: `${functionsIn(index).toLocaleString("en-GB")}, in ${counted(index.packages.length, "package", "packages")}`,
+      to: { kind: "packages" },
+    },
+    {
+      key: "codes",
+      words: CODES,
+      line: `${counted(codesIn(families), "code", "codes")}, each with its fix`,
+      to: { kind: "codes", family: null },
+    },
     ...(language === null
       ? []
       : [
           {
             key: "language" as const,
-            name: LANGUAGE,
-            count: language.pages.length,
+            words: LANGUAGE,
+            line: counted(language.pages.length, "page", "pages"),
             to: { kind: "language", name: null } as const,
-            counts: counted(language.pages.length, "page", "pages"),
           },
         ]),
-    { key: "packages", name: PACKAGES, count: index.packages.length, to: { kind: "packages" } },
-    { key: "codes", name: CODES, count: codesIn(families), to: { kind: "codes", family: null } },
-    { key: "using", name: USING_TITLE, count: USING.length, to: { kind: "using", page: null } },
-  ];
-}
-
-/** The parts of Home, for the pane On this page: the two panels of what this is, and the topics. */
-export function homeParts(
-  index: HelpIndex,
-  families: CodeFamily[] | null,
-  methods: MethodsIndex | null = null,
-  language: LanguageIndex | null = null,
-): string[] {
-  return [
-    "Zeff",
-    "Zemp Lite",
-    ...topicPanels(index, families, methods, language).map((panel) => panel.name),
+    {
+      key: "using",
+      words: USING_TITLE,
+      line: `the places, step by step, in ${counted(USING.length, "page", "pages")}`,
+      to: { kind: "using", page: null },
+    },
   ];
 }

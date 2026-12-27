@@ -25,13 +25,17 @@
 // #403) the files of a project are a window of the top bar and no pane of Script or of Paper:
 // the file no longer says whether that pane is open, and says how the window lists the files.
 // A file of 0.4 that names the pane is read as before, the pane passed over, so that a project
-// of 0.4 opens with nothing lost.
+// of 0.4 opens with nothing lost. From 0.5 (version 9; open decision #387) Help has no pane:
+// the index at its left is gone, and its front is a search field and plain lists. The file
+// no longer says whether Topics is open nor which of its sections are folded; it says the
+// pages of Help read lately. What a file of 0.4.1 says of Topics is passed over.
 
 import type { View } from "../engine/messages";
+import { keptLately, latelyOf } from "../help/lately";
 import type { FilesView } from "./all-files";
 
 /** The version of the view state this build writes; a file without one is of version 1. */
-export const VIEWS_VERSION = 8;
+export const VIEWS_VERSION = 9;
 
 /**
  * The panes of each place, and whether each is open in a project opened for the first time
@@ -39,16 +43,16 @@ export const VIEWS_VERSION = 8;
  * pane, Project, of Script and of Paper until 0.4.1: open decision #403); in the Data place,
  * the grid shown and not the variables (#245; the list of frames was a pane until 0.3.1);
  * in the Plots place the plot's panel open (#245: the plots of the run are a strip of the
- * row, always there; they were a pane until 0.3.1); beside a page of Help,
- * Topics open (the sections of the page open are a part of the page from 0.2.4, not a pane:
- * open decision #220, item 7); beside a paper, Outline closed and the page open.
+ * row, always there; they were a pane until 0.3.1); beside a page of Help nothing (Topics
+ * was its pane until 0.5: open decision #387; the sections of the page open are a part of
+ * the page from 0.2.4: #220, item 7); beside a paper, Outline closed and the page open.
  */
 export const PANES = {
   script: { outline: false, notes: true },
   data: { variables: false },
   plots: { about: true },
   paper: { outline: false, page: true },
-  help: { topics: true },
+  help: {},
 } as const;
 export type PlaceName = keyof typeof PANES;
 export type PaneName<P extends PlaceName> = keyof (typeof PANES)[P];
@@ -98,11 +102,11 @@ export interface ViewState {
     putOff: Record<string, string[]>;
   };
   /**
-   * The Topics pane of Help (#211): the sections the reader folded or unfolded, by their
-   * keys, each `true` where it is open. A section not named stands as it first does
-   * (`topicOpen`).
+   * Help: the pages read lately, the newest first, each by what follows the `#` of its
+   * address (release 0.5, step 12; open decision #387, point 5; `help/lately.ts`). The
+   * front of Help lists them.
    */
-  help: { topics: Record<string, boolean> };
+  help: { lately: string[] };
   /**
    * The Paper place: the paper it has open, by its path, or `null` where it has none; and the
    * share of the place's width the page takes beside the source; and the size the page is
@@ -239,7 +243,7 @@ export function usual(): ViewState {
     right: { width: RIGHT_WIDTH.usual },
     script: { unfolded: {}, ran: {} },
     data: { frame: null, variable: null, hidden: {}, frozen: {}, shown: {}, putOff: {} },
-    help: { topics: {} },
+    help: { lately: [] },
     paper: { open: null, share: PAGE_SHARE.usual, size: "fit", settings: false, references: false },
     others: {},
     left: { width: LEFT_WIDTH.usual },
@@ -291,20 +295,10 @@ export function readViews(text: string | null): ViewState {
         if (typeof said[pane] === "boolean") open[pane] = said[pane];
       }
     }
-    // The left pane of Help was Outline until 0.2.3: a reader's choice of it is that of Topics.
-    const help = panes["help"] as Record<string, unknown> | undefined;
-    if (typeof help === "object" && help !== null) {
-      if (typeof help["topics"] !== "boolean" && typeof help["outline"] === "boolean") {
-        state.panes.help.topics = help["outline"];
-      }
-    }
   }
-  const topics = (from["help"] as Record<string, unknown> | undefined)?.["topics"];
-  if (typeof topics === "object" && topics !== null && !Array.isArray(topics)) {
-    for (const [key, open] of Object.entries(topics as Record<string, unknown>)) {
-      if (typeof open === "boolean") state.help.topics[key] = open;
-    }
-  }
+  // The pages of Help read lately: whatever is not the address of a page is passed over.
+  const lately = (from["help"] as Record<string, unknown> | undefined)?.["lately"];
+  state.help.lately = keptLately(latelyOf(lately));
   const paper = from["paper"] as Record<string, unknown> | undefined;
   if (typeof paper === "object" && paper !== null) {
     if (typeof paper["open"] === "string" && paper["open"] !== "") state.paper.open = paper["open"];
@@ -433,39 +427,11 @@ export function writeViews(state: ViewState): string {
   return `${JSON.stringify({ ...others, version: VIEWS_VERSION, ...known }, null, 2)}\n`;
 }
 
-/** The sections of the Topics pane, by their keys; a family of codes is `codes:` and its name. */
-export const TOPICS = {
-  methods: "methods",
-  language: "language",
-  packages: "packages",
-  functions: "functions",
-  codes: "codes",
-  using: "using",
-} as const;
-/** The key of a family of codes in the Topics pane. */
-export const familyTopic = (family: string) => `codes:${family}`;
-/** The key of a topic of the methods in the Topics pane (release 0.4, step 4). */
-export const methodTopic = (topic: string) => `methods:${topic}`;
-
-/**
- * Whether a section of the Topics pane is open: as the reader left it, or as it first stands:
- * the sections open, each family of codes folded to its name, each topic of the methods to
- * its (release 0.4, step 4), and **Functions**, the long list of every function by its name,
- * folded too (release 0.3.1, step 11a).
- */
-export function topicOpen(state: ViewState, key: string): boolean {
-  return (
-    state.help.topics[key] ??
-    !(key.startsWith("codes:") || key.startsWith("methods:") || key === TOPICS.functions)
-  );
-}
-
 /**
  * The views a start begins from (release 0.2.4, step 11; open decision #220, item 8): whatever
  * place a project was left on, it opens on the Script place, with the file it last showed
- * there; and the first click on Help shows Home with every section of the Topics pane closed.
- * Everything else is as the project keeps it. Within a visit the reader's choices stand: Help
- * returns to the page being read, with Topics as the reader left it.
+ * there; and the first click on Help shows its front. Everything else is as the project
+ * keeps it. Within a visit the reader's choices stand: Help returns to the page being read.
  */
 export function started(state: ViewState): ViewState {
   const file = (tab: string) => tab.startsWith("file:");
@@ -475,8 +441,7 @@ export function started(state: ViewState): ViewState {
       : (state.tabs.find((tab) => file(tab) && tab.endsWith(".zeff")) ??
         state.tabs.find(file) ??
         null);
-  const closed = Object.fromEntries(Object.values(TOPICS).map((key) => [key, false]));
-  return { ...state, active, help: { topics: closed } };
+  return { ...state, active };
 }
 
 /**

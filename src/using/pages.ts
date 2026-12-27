@@ -1,6 +1,6 @@
 /// <reference types="vite/client" />
 // The pages of Using Zemp Lite (release 0.2.3, step 8a; open decision #211, item 9): which
-// there are, in their order, each with its title and its one line, for the Topics pane, the
+// there are, in their order, each with its title and its one line, for the front of Help, the
 // trail and the search; and the text of a page, fetched when the page is opened, so that the
 // first load of the app carries the list and not the pages. A test holds each entry here to
 // the title and the one line its own file begins with.
@@ -12,7 +12,7 @@ export interface UsingPage {
   line: string;
 }
 
-/** What the pages are called together, in the Topics pane and the trail. */
+/** What the pages are called together, on the front of Help and in the trail. */
 export const USING_TITLE = "Using Zemp Lite";
 
 /** The pages there are, in the order they are read. */

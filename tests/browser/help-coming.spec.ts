@@ -10,9 +10,10 @@ const READY = "engine Zeff 0.11.0 ready";
 
 type Press = (target: Locator) => Promise<void>;
 
-const index = (page: Page) => page.locator('[data-pane="topics"]');
-const start = (page: Page) =>
-  index(page).getByRole("list", { name: "Start here" }).getByRole("button");
+/** The Help place, which holds the search field and what it finds. */
+const index = (page: Page) => page.getByTestId("help");
+/** Start here, on the front of Help (in the Topics pane until release 0.5, step 12). */
+const start = (page: Page) => page.getByTestId("help-start").getByRole("button");
 const shown = (page: Page) => page.getByTestId("help-page");
 const title = (page: Page) => page.getByTestId("help-title");
 const bar = (page: Page) => page.getByRole("toolbar", { name: "Help: its panes and its controls" });
@@ -35,7 +36,7 @@ async function help(page: Page, press: Press): Promise<void> {
   await press(
     page.getByRole("navigation", { name: "Places" }).getByRole("button", { name: "Help" }),
   );
-  await expect(page.getByTestId("help-counts")).toBeVisible();
+  await expect(page.getByTestId("help-reference")).toBeVisible();
 }
 
 test("the page stands under Start here: a table for each package, its rows as the functions' pages give them", async ({
@@ -100,12 +101,9 @@ test("the page stands under Start here: a table for each package, its rows as th
   // Every row is a function's: 714 in all, a call in Zeff that opens its page in each.
   await expect(shown(page).locator("tbody tr")).toHaveCount(714);
   await expect(shown(page).locator("tbody tr td:first-child button")).toHaveCount(714);
-  // Its file was fetched once, when it was opened; Start here marks it as the page open.
+  // Its file was fetched once, when it was opened. (Until release 0.5, step 12, Start here
+  // stood beside the page in the Topics pane and marked it as the page open.)
   expect(fetched).toEqual(["page"]);
-  await expect(start(page).filter({ hasText: "Coming from R or Stata" })).toHaveAttribute(
-    "aria-current",
-    "page",
-  );
   // On this page goes to a package's table.
   await press(
     page.getByRole("navigation", { name: "On this page" }).getByRole("button", { name: "glm" }),
@@ -136,7 +134,7 @@ test("a row's call opens its function's page, the one of a name that has two by 
   await expect(row).toHaveAttribute("title", "Open the page of summary of a result");
   await press(row);
   await expect(page.getByRole("navigation", { name: "Where this page stands" })).toHaveText(
-    /Packages\s*›\s*results\s*›\s*summary\s*›\s*of a result/,
+    /Functions\s*›\s*results\s*›\s*summary\s*›\s*of a result/,
   );
   // The address is that one function's: its name, its package and what it is called on.
   await expect(page).toHaveURL(/\/#\/help\/name\/summary\/results\/[^/]+$/);

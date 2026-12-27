@@ -1,234 +1,250 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
-  // Home, the page Help starts on (release 0.2.3, step 9f; open decision #211, item 14, the
-  // owner's choice of 24 November 2026): a landing page of soft panels, one under another.
-  // Under the title **Help**, a panel for Zeff (its version, what it is, its counts) and one
-  // for Zemp Lite (its version, its stage, what it is); then, under **Topics**, a panel for
-  // each section of the Topics pane, with its count, a sentence on what it holds and the
-  // word Open, a click opening it: from release 0.4 (step 4) **Methods** and **The language**,
-  // where the engine gives them; **Packages**, with the packages' names as small links inside
-  // it; **Errors and warnings**; **Using Zemp Lite**. Zeff's version and every count are the
-  // engine's; the words are Zemp's (`home.ts`). The index of functions that stood here at
-  // step 4 is gone: every function is reached from its package, from search and from links.
-  // From release 0.4.1 (step 4; open decisions #386, point 2, and #425, point 4) no part has
-  // an icon before it, and the stage is plain words after the version.
-  import { VERSION, shown } from "../app/version";
-  import Name from "../theme/Name.svelte";
+  // The front of Help, the page it starts on (release 0.5, step 12; open decision #387, point
+  // 5, after the drawing the owner chose on 13 December 2026): a search field and plain
+  // lists, with nothing to learn before reading. Under the title **Help** the search field,
+  // large, and a line on F1. Then three lists side by side: **Start here**; **In your
+  // script**, the functions the open script calls, where a project is open; **Read lately**,
+  // the pages of Help read last. Then **What Zeff does, by topic**, the topics of the methods
+  // in two columns, each with how many methods it has; and **Reference**: the functions, the
+  // messages, the language and the app's own pages, each with a few words on what it holds.
+  // Every count and every name of a function, a topic and a code is the engine's; the words
+  // are Zemp's (`home.ts`). Until this step it was a landing page of soft panels (release
+  // 0.2.3, step 9f; #211, item 14).
   import Named from "../theme/Named.svelte";
   import type { CodeFamily, HelpIndex, LanguageIndex, MethodsIndex } from "../engine/messages";
   import type { Stop } from "./history";
-  import { HOME_WORDS, countsOf, topicPanels } from "./home";
+  import {
+    HOME_WORDS,
+    inScript,
+    readLately,
+    referenceOf,
+    startHere,
+    topicsOf,
+    type FrontLink,
+  } from "./home";
 
   let {
     index,
     families,
     methods = null,
     language = null,
-    under,
+    script,
+    lately,
+    search,
     onopen,
   }: {
-    index: HelpIndex;
+    /** The engine's index; `null` until the engine has given it, or where it cannot. */
+    index: HelpIndex | null;
+    families: CodeFamily[] | null;
     /** The methods and the pages of the language, where the engine gives them (release 0.4). */
     methods?: MethodsIndex | null;
     language?: LanguageIndex | null;
-    /** What stands under the page's title: the list of its panels, in a narrow window. */
-    under?: Snippet;
-    families: CodeFamily[] | null;
-    /** Open a page: a topic's, or a package's. */
+    /** The text of the script open in the project; `null` where no project is open. */
+    script: string | null;
+    /** The pages of Help read lately, the newest first. */
+    lately: readonly Stop[];
+    /** The search field, which the place gives so that it is the one `/` goes to. */
+    search: Snippet;
+    /** Open a page. */
     onopen: (to: Stop) => void;
   } = $props();
 
-  const panels = $derived(topicPanels(index, families, methods, language));
+  const start = $derived(startHere(language));
+  const used = $derived(inScript(script, index));
+  const read = $derived(readLately(lately, index));
+  const topics = $derived(topicsOf(methods));
+  const reference = $derived(index === null ? [] : referenceOf(index, families, language));
 </script>
+
+{#snippet links(list: FrontLink[], label: string)}
+  <ul class="plain" aria-label={label}>
+    {#each list as one (one.words)}
+      <li>
+        <button
+          class:mono={one.name}
+          data-kind="link"
+          title={one.title}
+          onclick={() => onopen(one.to)}><Named text={one.words} /></button
+        >
+      </li>
+    {/each}
+  </ul>
+{/snippet}
 
 <article class="home" data-testid="help-page">
   <h3>{HOME_WORDS.title}</h3>
-  {@render under?.()}
+  <div class="field">{@render search()}</div>
+  <p class="hint" data-testid="help-hint">{HOME_WORDS.hint}</p>
 
-  <section class="panel" data-line="0" aria-labelledby="help-home-zeff">
-    <div class="words">
-      <h4 id="help-home-zeff">
-        <span class="name">Zeff</span>
-        <span class="version mono" data-testid="help-engine">{index.engine}</span>
-      </h4>
-      <p>{HOME_WORDS.zeff}</p>
-      <p class="counts" data-testid="help-counts">{countsOf(index, families)}</p>
-    </div>
-  </section>
-
-  <section class="panel" data-line="1" aria-labelledby="help-home-zemp">
-    <div class="words">
-      <h4 id="help-home-zemp">
-        <span class="name"><Name /></span>
-        <span class="version mono" data-testid="help-app">{shown(VERSION)}</span>
-        <span class="stage">{HOME_WORDS.stage}</span>
-      </h4>
-      <p>{HOME_WORDS.zemp}</p>
-    </div>
-  </section>
-
-  <p class="label" id="help-home-topics">{HOME_WORDS.topics}</p>
-
-  {#each panels as panel, at (panel.key)}
-    <section class="panel link" data-line={at + 2} aria-labelledby="help-home-{panel.key}">
-      <div class="words">
-        <h4 id="help-home-{panel.key}">
-          <!-- The button is the whole part's: it is stretched over it, under the links inside. -->
-          <button class="open" data-kind="row" onclick={() => onopen(panel.to)}>
-            <span class="name"><Named text={panel.name} /></span>
-            <span class="count">{panel.count}</span>
-          </button>
-        </h4>
-        {#if panel.key === "methods"}
-          <p>{HOME_WORDS.methods}</p>
-          <p class="counts">{panel.counts}</p>
-        {:else if panel.key === "language"}
-          <p>{HOME_WORDS.language}</p>
-          <p class="counts">{panel.counts}</p>
-        {:else if panel.key === "packages"}
-          <p>{HOME_WORDS.packages}</p>
-          <ul class="packages" aria-label="The packages">
-            {#each index.packages as one (one.name)}
-              <li>
-                <button
-                  class="mono package"
-                  data-kind="link"
-                  title="Open the page of the package {one.name}"
-                  onclick={() => onopen({ kind: "package", name: one.name })}>{one.name}</button
-                >
-              </li>
-            {/each}
-          </ul>
-        {:else if panel.key === "codes"}
-          <p>
-            {HOME_WORDS.codes.before}<code class="mono">{HOME_WORDS.codes.code}</code>{HOME_WORDS
-              .codes.after}
-          </p>
+  {#if index === null}
+    <!-- Before the engine has given its index, or where it cannot: the field, and how else
+         a page is opened. The lists come with the index. -->
+    <p class="none" data-testid="help-waiting">{HOME_WORDS.waiting}</p>
+  {:else}
+    <div class="three" class:two={script === null}>
+      <section aria-labelledby="help-front-start" data-testid="help-start">
+        <h4 id="help-front-start">{HOME_WORDS.start}</h4>
+        {@render links(start, HOME_WORDS.start)}
+      </section>
+      {#if script !== null}
+        <section aria-labelledby="help-front-script" data-testid="help-in-script">
+          <h4 id="help-front-script">{HOME_WORDS.script}</h4>
+          {#if used.length > 0}
+            {@render links(used, HOME_WORDS.script)}
+          {:else}
+            <p class="none">{HOME_WORDS.noScript}</p>
+          {/if}
+        </section>
+      {/if}
+      <section aria-labelledby="help-front-lately" data-testid="help-lately">
+        <h4 id="help-front-lately">{HOME_WORDS.lately}</h4>
+        {#if read.length > 0}
+          {@render links(read, HOME_WORDS.lately)}
         {:else}
-          <p>{HOME_WORDS.using}</p>
+          <p class="none">{HOME_WORDS.noLately}</p>
         {/if}
-        <!-- The way on, as the project screen's cards say it; the card's button says where. -->
-        <span class="go" aria-hidden="true">Open</span>
-      </div>
+      </section>
+    </div>
+
+    {#if topics.length > 0}
+      <section aria-labelledby="help-front-topics" data-testid="help-topics">
+        <h4 class="ruled" id="help-front-topics">{HOME_WORDS.topics}</h4>
+        <ul class="topics" aria-label={HOME_WORDS.topics}>
+          {#each topics as topic (topic.name)}
+            <li>
+              <button
+                data-kind="link"
+                title="The {topic.count === 1
+                  ? 'method'
+                  : `${topic.count} methods`} of {topic.name}"
+                onclick={() => onopen(topic.to)}>{topic.name}</button
+              >
+              <span class="count">{topic.count}</span>
+            </li>
+          {/each}
+        </ul>
+      </section>
+    {/if}
+
+    <section aria-labelledby="help-front-reference" data-testid="help-reference">
+      <h4 class="ruled" id="help-front-reference">{HOME_WORDS.reference}</h4>
+      <ul class="refs" aria-label={HOME_WORDS.reference}>
+        {#each reference as one (one.key)}
+          <li data-reference={one.key}>
+            <button data-kind="link" onclick={() => onopen(one.to)}
+              ><Named text={one.words} /></button
+            >
+            <span class="line">{one.line}</span>
+          </li>
+        {/each}
+      </ul>
     </section>
-  {/each}
+  {/if}
 </article>
 
 <style>
+  /* One column in the middle of the place, as the drawing has it. */
   .home {
     color: var(--ink);
     font-size: calc(var(--code-size, 14px) - 0.5px);
-    line-height: 1.6;
-    max-width: 700px;
+    line-height: 1.5;
+    margin: 0 auto;
+    max-width: 760px;
+    padding: 26px 0 0;
   }
   /* The title in the display type, as the titles of 0.2.4's screens. */
   h3 {
     font-family: "Newsreader", serif;
-    font-size: calc(var(--code-size, 14px) + 18px);
-    font-weight: 600;
-    line-height: 1.1;
-    margin: 2px 0 18px;
+    font-size: calc(var(--code-size, 14px) + 20px);
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    line-height: 1.15;
+    margin: 0 0 16px;
   }
-  /* A part of Home: a hairline over it, one under another (release 0.4.1, steps 2 and 4;
-     open decision #425: no card box, no corner, no shade and no icon before it). */
-  .panel {
-    align-items: flex-start;
-    border-top: 1px solid var(--line);
-    display: flex;
-    gap: 16px;
-    padding: 14px 12px;
-    position: relative;
-  }
-  /* A part that opens is a row of a list: the whole of it takes the ground its heading's
-     button takes under the pointer. */
-  .panel.link:hover {
-    background: var(--hover);
-  }
-  .words {
-    flex: 1;
-    min-width: 0;
-  }
-  h4 {
-    align-items: center;
-    display: flex;
-    font-size: calc(var(--code-size, 14px) + 2.5px);
-    font-weight: 700;
-    gap: 8px;
-    margin: 1px 0 3px;
-  }
-  p {
-    color: var(--ink-2);
-    margin: 0;
-  }
-  .counts {
+  .hint {
     color: var(--ink-3);
     font-size: max(12.5px, 0.96em);
-    margin-top: 4px;
+    margin: 10px 2px 0;
   }
-  .version {
-    color: var(--ink-2);
-    font-size: calc(12.5px * var(--ui-scale, 1));
-    font-weight: 400;
+  /* Three lists side by side, two where no project is open; one under another when narrow. */
+  .three {
+    display: grid;
+    gap: 28px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin: 30px 0 8px;
   }
-  /* The stage ("alpha") follows the version in plain grey words (#425, point 4). */
-  .stage {
-    color: var(--ink-2);
-    font-size: calc(12.5px * var(--ui-scale, 1));
-    font-weight: 400;
+  .three.two {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .label {
-    color: var(--ink);
-    font:
-      600 21px/1.2 "Newsreader",
-      serif;
-    margin: 26px 0 12px;
+  h4 {
+    font-size: 1em;
+    font-weight: 600;
+    margin: 0 0 6px;
   }
-  .open {
-    align-items: center;
-    display: flex;
-    flex: 1;
-    gap: 8px;
-    padding: 0;
+  /* A part under the lists: a hairline over its heading. */
+  h4.ruled {
+    border-top: 1px solid var(--line);
+    font-size: calc(1em + 1.5px);
+    margin: 30px 0 10px;
+    padding-top: 14px;
   }
-  /* The whole part answers to the pointer as its heading's button does. */
-  .open::after {
-    content: "";
-    inset: 0;
-    position: absolute;
-  }
-  .name {
-    font-weight: 700;
-  }
-  .count {
-    color: var(--ink-3);
-    font-size: max(12.5px, 0.82em);
-    font-weight: 400;
-  }
-  .go {
-    color: var(--accent);
-    display: block;
-    font-weight: 700;
-    margin-top: 6px;
-  }
-  .packages {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
+  ul {
     list-style: none;
-    margin: 8px 0 0;
+    margin: 0;
     padding: 0;
   }
-  /* The packages' links stand over the part's own button. */
-  .package {
-    font-size: max(12.5px, 0.95em);
-    position: relative;
-    z-index: 1;
+  .plain li {
+    padding: 3px 0;
   }
-  code {
-    background: var(--softer);
-    border: 1px solid var(--line);
-    border-radius: var(--corner);
-    font-size: max(12.5px, 0.95em);
-    padding: 0 4px;
+  /* A long name breaks within its column and stays a link of one piece. */
+  .plain button,
+  .topics button {
+    overflow-wrap: anywhere;
+    text-align: left;
+  }
+  .none {
+    color: var(--ink-3);
+    font-size: max(12.5px, 0.96em);
+    margin: 3px 0 0;
+  }
+  /* The topics in two columns, each a row with its count at the right, a hairline under it. */
+  .topics {
+    column-gap: 36px;
+    columns: 2;
+  }
+  .topics li {
+    align-items: baseline;
+    border-bottom: 1px solid var(--line);
+    break-inside: avoid;
+    display: flex;
+    gap: 12px;
+    justify-content: space-between;
+    padding: 4px 0;
+  }
+  .count,
+  .line {
+    color: var(--ink-3);
+    font-size: max(12.5px, 0.93em);
+  }
+  .refs li {
+    align-items: baseline;
+    display: flex;
+    gap: 14px;
+    padding: 5px 0;
+  }
+  .refs button {
+    flex: none;
+    text-align: left;
+    width: 150px;
+  }
+  @container (max-width: 560px) {
+    .three,
+    .three.two {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .topics {
+      columns: 1;
+    }
   }
 </style>

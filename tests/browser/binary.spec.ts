@@ -77,8 +77,11 @@ test("a binary model runs as any other: each statement with its note and its pri
   // The code's page in Help, which leads back to the line.
   await press(failed.getByRole("link", { name: "Page of Z0803" }));
   await expect(page.getByTestId("help-title")).toHaveText("Z0803");
-  await expect(page.getByTestId("help-raised")).toContainText(
-    /^Back to line 10 of [\w-]+\.zeff, where the run said Z0803\.$/,
+  await expect(page.getByTestId("help-came").locator(".from")).toHaveText(
+    /^Opened from (your script|[\w-]+\.zeff), line 10: \S/,
+  );
+  await expect(page.getByTestId("help-yours").locator("pre")).toContainText(
+    "error[Z0803]: glm: `dose` perfectly predicts `cured` (separation)",
   );
 });
 

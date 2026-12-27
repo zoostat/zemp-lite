@@ -196,14 +196,14 @@ for (const theme of ["light", "dark"] as const) {
       for (const width of [1440, 1200, 1000]) {
         await page.setViewportSize({ width, height: 800 });
         await page.goto("/#/help");
-        await expect(page.getByTestId("help-counts")).toBeVisible();
+        await expect(page.getByTestId("help-reference")).toBeVisible();
         await expect(page.getByRole("status")).toHaveText(READY);
         await floor(page, `Home of Help at ${width}`);
         const home = await stops(page, tab);
         expect(home, home.join(" | ")).not.toContain("(no name)");
         expect(home.length, "the stops of the Tab key").toBeGreaterThan(1);
         // The list of the page's parts is reached, wherever it stands.
-        expect(home).toContain("Errors and warnings");
+        expect(home).toContain("Messages");
         await page.goto("/#/help/name/reg");
         await expect(page.getByTestId("help-title")).toHaveText("reg");
         await expect(page.getByRole("navigation", { name: "On this page" })).toBeVisible();

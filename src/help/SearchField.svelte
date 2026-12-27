@@ -1,24 +1,23 @@
 <script lang="ts">
-  // The search field of the Help place (release 0.2.3, step 7; open decision #211, part 4;
-  // from release 0.3.1, step 11a, at the top of the index at the left, where #245 draws it:
-  // until then it stood at the right end of the place's bar). From the second letter typed a
-  // list stands under the field, in the index's place, with what `search.ts` finds, refreshed
-  // at each key: up to eight matches, each with what it is, its name, its one line and why it
-  // matched; or, where nothing is found, a sentence and the nearest names. ↑ and ↓ move
-  // through the list, ↵ opens the one marked, Esc closes it, and `/` puts the cursor in the
-  // field from anywhere in the place that is not itself a field (`HelpPlace.svelte`, which
-  // opens the pane for it). With none marked ↵ opens the page of the name or the code as
-  // typed, as the field did before. A screen reader is told a combobox and its list. Nothing
-  // is asked of any server.
+  // The search field of the Help place (release 0.2.3, step 7; open decision #211, part 4).
+  // From release 0.5 (step 12; open decision #387) it stands at the right end of the place's
+  // row, and on the front of Help large, under the title: the index at the left, at whose top
+  // it stood from 0.3.1, is gone. From the second letter typed a panel stands under the
+  // field with what `search.ts` finds, refreshed at each key: up to eight matches, each with
+  // what it is, its name, its one line and why it matched; or, where nothing is found, a
+  // sentence and the nearest names. ↑ and ↓ move through the list, ↵ opens the one marked,
+  // Esc closes it, and `/` puts the cursor in the field from anywhere in the place that is
+  // not itself a field (`HelpPlace.svelte`). With none marked ↵ opens the page of the name or
+  // the code as typed. A screen reader is told a combobox and its list. Nothing is asked of
+  // any server.
   import type { Workspace } from "../app/workspace-state.svelte";
   import Named from "../theme/Named.svelte";
   import { USING } from "../using/pages";
   import { COMING_LINE, COMING_TITLE } from "./coming";
   import { entriesOf, search, LEAST, type Entry, type Match, type OwnPage } from "./search";
 
-  // `showing` tells the pane that the list is on the screen, so that the index gives it room.
-  let { workspace, showing = $bindable(false) }: { workspace: Workspace; showing?: boolean } =
-    $props();
+  // `big` is the field of the front: as wide as its column, in a larger type.
+  let { workspace, big = false }: { workspace: Workspace; big?: boolean } = $props();
 
   // The app's own pages are searched with the engine's: by their titles and their one lines;
   // and so is the page of every function beside R and Stata (release 0.4, step 24).
@@ -54,10 +53,6 @@
   // nothing to search, and the list waits for it: it never says "nothing" of what it has not read.
   const ready = $derived(workspace.helpIndex !== null);
   const shown = $derived(open && ready && (found.matches.length > 0 || found.nothing !== null));
-  $effect(() => {
-    showing = shown;
-  });
-
   const KINDS = {
     function: "function",
     package: "package",
@@ -133,12 +128,13 @@
   });
 </script>
 
-<div class="search">
+<div class="search" class:big>
   <input
     bind:this={field}
     bind:value={typed}
     type="text"
     data-kind="field"
+    data-fit={big ? "" : undefined}
     role="combobox"
     aria-label="Search Help: a function, a package, a dataset, a code, or an R or Stata name"
     aria-expanded={shown}
@@ -157,77 +153,101 @@
     onblur={close}
     onkeydown={keys}
   />
+  {#if shown}
+    <!-- A press on the list is not to take the cursor from the field before it is answered. -->
+    <div class="found" onmousedown={(event) => event.preventDefault()} role="presentation">
+      {#if found.nothing !== null}
+        <p class="nothing" role="status">{found.nothing.sentence}</p>
+      {/if}
+      <ul id="help-found" role="listbox" aria-label="What was found">
+        {#each offered as one, at (`${one.kind} ${one.name} ${one.packages.join(" ")} ${one.of ?? ""}`)}
+          {@const [before, word, after] = cut(one)}
+          <!-- The keyboard chooses from the field above; the list answers the pointer. -->
+          <!-- svelte-ignore a11y_click_events_have_key_events -->
+          <li
+            id="help-found-{at}"
+            role="option"
+            data-kind="item"
+            aria-selected={at === marked}
+            onclick={() => go(one)}
+            onpointermove={() => (marked = at)}
+          >
+            <span class="kind">{KINDS[one.kind]}</span>
+            <span class="what">
+              <span
+                class="name"
+                class:mono={one.kind !== "page" && one.kind !== "method" && one.kind !== "language"}
+                >{one.name}</span
+              >
+              <!-- A function of a name that has two says which it is, before its package (#215). -->
+              {#if one.of !== undefined}<span class="form">{one.of}</span>{/if}
+              {#if one.packages.length > 0}
+                <span class="of"><Named text={one.packages.join(", ")} /></span>
+              {/if}
+              <span class="words">{before}<b>{word}</b>{after}</span>
+              {#if one.why}
+                <span class="why">matched {one.why}</span>
+              {/if}
+            </span>
+          </li>
+        {/each}
+      </ul>
+    </div>
+  {:else if open && [...typed.trim()].length < LEAST}
+    <!-- The list is not open yet: its place is named, so that the field's own words hold. -->
+    <ul id="help-found" role="listbox" aria-label="What was found" hidden></ul>
+  {/if}
 </div>
-{#if shown}
-  <!-- A press on the list is not to take the cursor from the field before it is answered. -->
-  <div class="found" onmousedown={(event) => event.preventDefault()} role="presentation">
-    {#if found.nothing !== null}
-      <p class="nothing" role="status">{found.nothing.sentence}</p>
-    {/if}
-    <ul id="help-found" role="listbox" aria-label="What was found">
-      {#each offered as one, at (`${one.kind} ${one.name} ${one.packages.join(" ")} ${one.of ?? ""}`)}
-        {@const [before, word, after] = cut(one)}
-        <!-- The keyboard chooses from the field above; the list answers the pointer. -->
-        <!-- svelte-ignore a11y_click_events_have_key_events -->
-        <li
-          id="help-found-{at}"
-          role="option"
-          data-kind="item"
-          aria-selected={at === marked}
-          onclick={() => go(one)}
-          onpointermove={() => (marked = at)}
-        >
-          <span class="kind">{KINDS[one.kind]}</span>
-          <span class="what">
-            <span
-              class="name"
-              class:mono={one.kind !== "page" && one.kind !== "method" && one.kind !== "language"}
-              >{one.name}</span
-            >
-            <!-- A function of a name that has two says which it is, before its package (#215). -->
-            {#if one.of !== undefined}<span class="form">{one.of}</span>{/if}
-            {#if one.packages.length > 0}
-              <span class="of"><Named text={one.packages.join(", ")} /></span>
-            {/if}
-            <span class="words">{before}<b>{word}</b>{after}</span>
-            {#if one.why}
-              <span class="why">matched {one.why}</span>
-            {/if}
-          </span>
-        </li>
-      {/each}
-    </ul>
-  </div>
-{:else if open && [...typed.trim()].length < LEAST}
-  <!-- The list is not open yet: its place is named, so that the field's own words hold. -->
-  <ul id="help-found" role="listbox" aria-label="What was found" hidden></ul>
-{/if}
 
 <style>
-  /* The field stays at the top of the pane while the index, or the list, moves under it. */
+  /* The field, with the panel of what was found under it. */
   .search {
-    align-items: center;
-    background: var(--softer);
-    display: flex;
-    padding: 2px 0 8px;
-    position: sticky;
-    top: 0;
-    z-index: 2;
+    flex: none;
+    position: relative;
+    width: min(300px, 34vw);
+  }
+  .search.big {
+    width: 100%;
   }
   /* The field is drawn by the sheet of the controls (release 0.4.1, step 2; open decision
-     #425); its end is kept clear for the key that brings the cursor to it. */
+     #425). */
   input {
+    box-sizing: border-box;
     min-width: 0;
-    padding-right: 30px;
     text-overflow: ellipsis;
     width: 100%;
+  }
+  /* On the front it is the first thing on the page: higher, in a larger type, with the
+     corner every field has. */
+  .big input {
+    font-size: calc(16px * var(--ui-scale, 1));
+    height: 46px;
+    padding: 0 14px;
   }
   input::placeholder {
     color: var(--ink-3);
   }
-  /* What was found: in the pane, in the index's place, each match a few short lines. */
+  /* What was found: a panel under the field, over the page, each match a few short lines. In
+     the row it hangs from the field's right end, and is wider than the field. */
   .found {
-    padding: 0 0 8px;
+    background: var(--window);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--corner);
+    box-shadow: var(--menu-shadow);
+    box-sizing: border-box;
+    margin-top: 4px;
+    max-height: min(70vh, 520px);
+    overflow: auto;
+    padding: 4px 0 6px;
+    position: absolute;
+    right: 0;
+    top: 100%;
+    width: min(440px, 80vw);
+    z-index: 30;
+  }
+  .big .found {
+    left: 0;
+    width: 100%;
   }
   .nothing {
     color: var(--ink-2);

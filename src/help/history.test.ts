@@ -84,14 +84,14 @@ describe("the history of the Help place", () => {
     // The function and then its package are two pages of the history.
     expect(through(name("plot"), plot).stops).toHaveLength(2);
     expect(called(plot)).toBe("plot");
-    expect(called(all)).toBe("Errors and warnings");
+    expect(called(all)).toBe("Messages");
     expect(called(names)).toBe("Z01xx");
     // The list of the packages is a page of its own, and not Home.
     const packages: Stop = { kind: "packages" };
     expect(same(packages, { kind: "packages" })).toBe(true);
     expect(same(packages, HOME)).toBe(false);
     expect(same(packages, plot)).toBe(false);
-    expect(called(packages)).toBe("Packages");
+    expect(called(packages)).toBe("Functions");
   });
 
   it("tells a name from a code of the same letters, and Home from both", () => {
@@ -123,6 +123,10 @@ describe("the history of the Help place", () => {
     expect(called({ kind: "method", name: "Adjustment sets" })).toBe("Adjustment sets");
     expect(called({ kind: "language", name: null })).toBe("The language");
     expect(called({ kind: "language", name: "`for` loops" })).toBe("for loops");
+    // The lists of the reference by their names of release 0.5 (step 12), and a topic by its own.
+    expect(called({ kind: "packages" })).toBe("Functions");
+    expect(called({ kind: "codes", family: null })).toBe("Messages");
+    expect(called({ kind: "topic", name: "Causal graphs" })).toBe("Causal graphs");
   });
 
   it("tells a method from a page of the language of the same title, and either from its list", () => {
@@ -132,5 +136,11 @@ describe("the history of the Help place", () => {
     expect(same(method, { kind: "method", name: "Missing values" })).toBe(true);
     expect(same(method, { kind: "method", name: null })).toBe(false);
     expect(same({ kind: "language", name: null }, { kind: "language", name: null })).toBe(true);
+    // A topic of the methods is a page of its own, apart from the method of its name.
+    const topic: Stop = { kind: "topic", name: "Missing values" };
+    expect(same(topic, { kind: "topic", name: "Missing values" })).toBe(true);
+    expect(same(topic, { kind: "topic", name: "Causal graphs" })).toBe(false);
+    expect(same(topic, method)).toBe(false);
+    expect(same(method, topic)).toBe(false);
   });
 });

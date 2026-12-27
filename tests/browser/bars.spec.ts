@@ -452,17 +452,14 @@ test("Keyboard shortcuts is listed under Start here and in ⌘K, and says that a
 }) => {
   await scratch(page, press);
   await press(places(page).getByRole("button", { name: "Help", exact: true }));
-  await expect(page.getByTestId("help-counts")).toBeVisible();
-  const start = page
-    .locator('[data-pane="topics"]')
-    .getByRole("list", { name: "Start here" })
-    .getByRole("button");
+  await expect(page.getByTestId("help-reference")).toBeVisible();
+  // (On the front of Help, from release 0.5, step 12; in the Topics pane until then.)
+  const start = page.getByTestId("help-start").getByRole("button");
   await expect(start).toHaveText([
-    "Help home",
     "Getting started",
-    "Finding help",
-    "Keyboard shortcuts",
     "Coming from R or Stata",
+    "The language in eighteen pages",
+    "Keyboard shortcuts",
   ]);
   await press(start.filter({ hasText: "Keyboard shortcuts" }));
   const shown = page.getByTestId("help-page");

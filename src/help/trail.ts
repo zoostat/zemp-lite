@@ -1,17 +1,19 @@
 // The trail at the head of a page of Help (release 0.2.3, steps 3b and 9c; open decision #211,
 // part 3 and item 13): where the page stands, each step before the last a link. It stands
-// beside **Home** and begins with the first step under it: _Packages › stats › t_test_;
-// _Errors and warnings › Z01xx › Z0101_; _Using Zemp Lite › Finding help_; _Methods ›
-// Adjustment sets_; _The language › for loops_. Home itself has no
+// beside **Home** and begins with the first step under it: _Functions › stats › t_test_;
+// _Messages › Z01xx › Z0101_; _Using Zemp Lite › Finding help_; _Methods › Causal graphs ›
+// Adjustment sets_; _The language › for loops_. (The first two were _Packages_ and _Errors
+// and warnings_ until release 0.5, step 12, and a method's trail had no topic: with the
+// index at the left gone, the trail is the way to a page's neighbours.) Home itself has no
 // trail: its button is marked as the page open. The steps are worked out from the index of
 // the help and the codes by family, which are the engine's; a page the index does not know (a
 // function of a later release, a name mistyped) is its own name alone.
-import type { CodeFamily, HelpIndex } from "../engine/messages";
+import type { CodeFamily, HelpIndex, MethodsIndex } from "../engine/messages";
 import { USING_TITLE, usingPage } from "../using/pages";
 import { COMING_TITLE } from "./coming";
 import { formed } from "./forms";
 import { LANGUAGE, METHODS } from "./methods";
-import { CODES, untitled, type Stop } from "./history";
+import { CODES, FUNCTIONS, untitled, type Stop } from "./history";
 
 /**
  * A step of the trail: its words; the page it opens, or none for the page shown, which is
@@ -51,13 +53,21 @@ export function familyOf(families: CodeFamily[] | null, code: string): string | 
   return families?.find((one) => one.codes.some((c) => c.code === code))?.name ?? null;
 }
 
+/** The topic a method is of, by its name, or none where the index of the methods has no such method. */
+export function topicOf(methods: MethodsIndex | null, method: string): string | null {
+  return (
+    methods?.topics.find((topic) => topic.methods.some((one) => one.name === method))?.name ?? null
+  );
+}
+
 /** The trail of a page. Its last step is the page itself and opens nothing. */
 export function trailOf(
   stop: Stop,
   index: HelpIndex | null,
   families: CodeFamily[] | null,
+  methods: MethodsIndex | null = null,
 ): Step[] {
-  const packages = (last: boolean) => word("Packages", last ? null : { kind: "packages" });
+  const packages = (last: boolean) => word(FUNCTIONS, last ? null : { kind: "packages" });
   const codes = (last: boolean) => word(CODES, last ? null : { kind: "codes", family: null });
   switch (stop.kind) {
     case "home":
@@ -95,10 +105,17 @@ export function trailOf(
             word(USING_TITLE, { kind: "using", page: null }),
             word(usingPage(stop.page)?.title ?? stop.page, null),
           ];
-    case "method":
-      return stop.name === null
-        ? [word(METHODS, null)]
-        : [word(METHODS, { kind: "method", name: null }), word(untitled(stop.name), null)];
+    case "method": {
+      if (stop.name === null) return [word(METHODS, null)];
+      const topic = topicOf(methods, stop.name);
+      return [
+        word(METHODS, { kind: "method", name: null }),
+        ...(topic === null ? [] : [word(topic, { kind: "topic", name: topic })]),
+        word(untitled(stop.name), null),
+      ];
+    }
+    case "topic":
+      return [word(METHODS, { kind: "method", name: null }), word(stop.name, null)];
     case "language":
       return stop.name === null
         ? [word(LANGUAGE, null)]

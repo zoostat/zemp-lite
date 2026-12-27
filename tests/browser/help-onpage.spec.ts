@@ -65,7 +65,8 @@ test("the list is beside a function's page, on the page's own ground, with no li
   await palette.getByRole("combobox").fill("on this page");
   await expect(palette.getByRole("option")).toHaveCount(0);
   await palette.getByRole("combobox").fill("help: hide");
-  await expect(palette.getByRole("option")).toHaveText([/^Help: hide Topics/]);
+  // (Help has no pane at all from release 0.5, step 12: until then Topics was hidden here.)
+  await expect(palette.getByRole("option")).toHaveCount(0);
   await page.keyboard.press("Escape");
 });
 
@@ -80,8 +81,8 @@ test("the list stays in view as the page is read, marks the part in view, and go
   // Far down the page the list is still at the top of the place.
   await pane.evaluate((node) => node.scrollTo(0, 2400));
   await expect(list(page)).toBeInViewport();
-  // (It rests under the place's own margin at the top, of 18 pixels.)
-  expect((await placed(page)).top).toBeLessThanOrEqual(20);
+  // (It rests under the place's own margin at the top, of 24 pixels.)
+  expect((await placed(page)).top).toBeLessThanOrEqual(26);
   await expect(marked(page)).toHaveCount(1);
   await expect(marked(page)).not.toHaveText("Usage");
   // A part pressed is gone to and marked.
@@ -102,7 +103,7 @@ test("the list stays in view as the page is read, marks the part in view, and go
   await expect(marked(page)).toHaveText("Example");
 });
 
-test("a code's page, a page of the app and Home have their list; a page that is a list has none", async ({
+test("a code's page and a page of the app have their list; the front and a page that is a list have none", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 800 });
@@ -113,19 +114,21 @@ test("a code's page, a page of the app and Home have their list; a page that is 
   await expect(title(page)).toHaveText("Finding help");
   await expect(parts(page).first()).toBeVisible();
   expect((await placed(page)).rightOfText).toBe(true);
+  // The front of Help is lists, and has none (release 0.5, step 12; until then Home listed
+  // its panels).
   await page.goto("/#/help");
-  await expect(page.getByTestId("help-counts")).toBeVisible();
-  await expect(parts(page)).toHaveText([
-    "Zeff",
-    "Zemp Lite",
-    "Methods",
-    "The language",
-    "Packages",
-    "Errors and warnings",
-    "Using Zemp Lite",
-  ]);
+  await expect(page.getByTestId("help-reference")).toBeVisible();
+  await expect(list(page)).toHaveCount(0);
   // A package's page, the codes by family and the list of the app's pages have no sections.
-  for (const address of ["package/regress", "codes", "using", "packages", "methods", "language"]) {
+  for (const address of [
+    "package/regress",
+    "codes",
+    "using",
+    "packages",
+    "methods",
+    "topic/Causal%20graphs",
+    "language",
+  ]) {
     await page.goto(`/#/help/${address}`);
     await expect(shown(page)).toBeVisible();
     await expect(list(page), address).toHaveCount(0);
@@ -135,11 +138,16 @@ test("a code's page, a page of the app and Home have their list; a page that is 
 test("in a place too narrow for it the list stands once under the page's title", async ({
   page,
 }) => {
-  // 1,000 pixels with Topics open leaves the page less room than the list needs beside it.
-  await page.setViewportSize({ width: 1000, height: 800 });
+  // A window of 840 pixels leaves the page less room than the list needs beside it. (Until
+  // release 0.5, step 12, a window of 1,000 pixels did, with Topics open at the left. A
+  // window under 1,000 pixels says first that the app is made for a computer: open decision
+  // #243. The reader goes on.)
+  await page.setViewportSize({ width: 840, height: 800 });
   await page.goto("/#/help/name/reg");
+  await page.getByRole("button", { name: "Go on anyway" }).click();
   await expect(title(page)).toHaveText("reg");
   await expect(list(page)).toHaveCount(1);
+  await expect.poll(async () => (await placed(page)).insideText).toBe(true);
   const narrow = await placed(page);
   expect(narrow.insideText).toBe(true);
   expect(narrow.rightOfText).toBe(false);
@@ -156,16 +164,12 @@ test("in a place too narrow for it the list stands once under the page's title",
     .filter({ hasText: /^Options$/ })
     .click();
   await expect(shown(page).getByRole("heading", { name: "Options", exact: true })).toBeInViewport();
-  // With Topics closed there is room again, and the list is beside the text.
-  await bar(page).getByRole("button", { name: "Topics", exact: true }).click();
+  // In a wider window there is room again, and the list is beside the text.
+  await page.setViewportSize({ width: 1000, height: 800 });
   await expect.poll(async () => (await placed(page)).rightOfText).toBe(true);
   await expect(list(page)).toHaveCount(1);
-  // Home and a page of the app, narrow: under their titles too.
-  await bar(page).getByRole("button", { name: "Topics", exact: true }).click();
-  await page.goto("/#/help");
-  await expect(page.getByTestId("help-counts")).toBeVisible();
-  // (Waited for, as above: the page takes its new width a moment after Topics is opened.)
-  await expect.poll(async () => (await placed(page)).insideText).toBe(true);
+  // A page of the app, narrow: under its title too.
+  await page.setViewportSize({ width: 840, height: 800 });
   await page.goto("/#/help/using/finding-help");
   await expect(title(page)).toHaveText("Finding help");
   await expect.poll(async () => (await placed(page)).insideText).toBe(true);
@@ -228,42 +232,46 @@ test("a page with no See also has none beside it; under the title, and on a page
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 800 });
-  // A code's page, a page of the app's own and Home have their list and no See also. Each is
+  // A code's page and a page of the app's own have their list and no See also. Each is
   // waited for before the next is asked: on a slow machine an address asked while the one
   // before it was still being opened was passed over (seen on GitHub, in the check of step 11b).
   for (const [address, there] of [
     ["code/Z0101", "Z0101"],
     ["using/finding-help", "Finding help"],
-    ["", null],
   ] as const) {
-    await page.goto(`/#/help${address === "" ? "" : `/${address}`}`);
-    if (there === null) await expect(page.getByTestId("help-counts")).toBeVisible();
-    else await expect(title(page)).toHaveText(there);
+    await page.goto(`/#/help/${address}`);
+    await expect(title(page)).toHaveText(there);
     await expect(list(page), address).toHaveCount(1);
     await expect(also(page), address).toHaveCount(0);
   }
-  // A page that is a list has no sections: neither stands beside it, and the page is drawn in
-  // two columns, the index and the page, which has the room to the window's edge.
+  // A page that is a list has no sections: neither stands beside it, and the page is one
+  // column, which has the place from edge to edge (no pane stands at its left from release
+  // 0.5, step 12).
   await page.goto("/#/help/package/regress");
   await expect(title(page)).toHaveText("regress");
   await expect(list(page)).toHaveCount(0);
   await expect(also(page)).toHaveCount(0);
   const columns = await page.evaluate(() => {
     const pane = document.querySelector('[data-testid="help"] .page') as HTMLElement;
-    const index = document.querySelector('[data-pane="topics"]') as HTMLElement;
     const columned = (pane.querySelector(".with") as HTMLElement).classList.contains("beside");
     return {
       columned,
-      rightOfIndex: pane.getBoundingClientRect().left >= index.getBoundingClientRect().right,
+      fromTheEdge: Math.round(
+        pane.getBoundingClientRect().left -
+          (document.querySelector('[data-testid="help"]') as HTMLElement).getBoundingClientRect()
+            .left,
+      ),
       toTheEdge: Math.round(innerWidth - pane.getBoundingClientRect().right),
       asides: document.querySelectorAll('[data-testid="help"] aside').length,
     };
   });
-  expect(columns).toEqual({ columned: false, rightOfIndex: true, toTheEdge: 0, asides: 1 });
+  expect(columns).toEqual({ columned: false, fromTheEdge: 0, toTheEdge: 0, asides: 0 });
   // In a place too narrow for the list beside the text, the list is under the title and the
   // page's own See also is the only one.
-  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.setViewportSize({ width: 840, height: 768 });
   await page.goto("/#/help/name/mean");
+  // (A window under 1,000 pixels says first that the app is made for a computer.)
+  await page.getByRole("button", { name: "Go on anyway" }).click();
   await expect(title(page)).toHaveText("mean");
   await expect(list(page)).toHaveCount(1);
   // The list moves under the title once the page has measured its new width: waited for, not

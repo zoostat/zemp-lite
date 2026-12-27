@@ -7,8 +7,8 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import type { CodeFamily, HelpIndex } from "../engine/messages";
-import { HOME_WORDS, countsOf, topicPanels } from "../help/home";
+import type { CodeFamily, HelpIndex, LanguageIndex, MethodsIndex } from "../engine/messages";
+import { referenceOf, startHere, topicsOf } from "../help/home";
 import { entriesOf, search } from "../help/search";
 import { found } from "../paper/math/find";
 import { HELD } from "./held";
@@ -21,6 +21,8 @@ interface Built {
   explain(code: string): string;
   helpIndex(): string;
   codesExplained(): string;
+  methodsIndex(): string;
+  languageIndex(): string;
   engineVersion(): string;
 }
 
@@ -183,41 +185,46 @@ describe("the pages of Using Zemp Lite, held to the paper's settings and its not
   });
 });
 
-// Home of Help is a page Zemp keeps too (step 9f; open decision #211, items 12 and 14): its
-// words are Zemp's, and what they say of the engine is read from the engine here.
-describe("Home of Help, held to the engine the app carries", () => {
+// The front of Help is a page Zemp keeps too (release 0.5, step 12; open decision #387, point
+// 5; it was Home, a landing page, from 0.2.3: #211, items 12 and 14): its words are Zemp's,
+// and what they say of the engine is read from the engine here.
+describe("the front of Help, held to the engine the app carries", () => {
   const built = engine();
   const index = JSON.parse(built.helpIndex()) as HelpIndex;
   const families = (JSON.parse(built.codesExplained()) as { families: CodeFamily[] }).families;
+  const methods = JSON.parse(built.methodsIndex()) as MethodsIndex;
+  const language = JSON.parse(built.languageIndex()) as LanguageIndex;
 
-  it("gives as its example a code of this engine, whose page has what Home says it has", () => {
-    const code = HOME_WORDS.codes.code;
-    expect(families.flatMap((family) => family.codes.map((one) => one.code))).toContain(code);
-    const answer = JSON.parse(built.explain(code)) as {
-      type: string;
-      page: { meaning: string; causes: string[]; example: string[]; fix: string; markdown: string };
-    };
-    expect(answer.type).toBe("explained");
-    // "Its page gives the meaning, the usual causes, an example and the fix."
-    expect(HOME_WORDS.codes.after).toContain(
-      "the meaning, the usual causes, an example and the fix",
-    );
-    expect(answer.page.meaning).not.toBe("");
-    expect(answer.page.causes.length).toBeGreaterThan(0);
-    expect(answer.page.example.length).toBeGreaterThan(0);
-    expect(answer.page.fix).not.toBe("");
-    expect(answer.page.markdown.match(/^## .+$/gm)).toEqual([
-      "## Meaning",
-      "## Common causes",
-      "## Example",
-      "## Fix",
-    ]);
+  it("says of the messages what every code's page has: its fix", () => {
+    // "175 codes, each with its fix."
+    const row = referenceOf(index, families, language).find((one) => one.key === "codes");
+    expect(row?.line).toBe("175 codes, each with its fix");
+    for (const family of families) {
+      for (const one of family.codes) {
+        const answer = JSON.parse(built.explain(one.code)) as { page: { fix: string } };
+        expect(answer.page.fix, one.code).not.toBe("");
+      }
+    }
   });
 
   it("counts what this engine has, and what the app has pages for", () => {
     // At Zeff 0.11.0 (282 functions and 154 codes at 0.10.0).
-    expect(countsOf(index, families)).toBe("286 functions, 14 packages, 175 codes");
-    expect(topicPanels(index, families).map((panel) => panel.count)).toEqual([14, 175, 21]);
+    expect(referenceOf(index, families, language).map((one) => one.line)).toEqual([
+      "286, in 14 packages",
+      "175 codes, each with its fix",
+      "18 pages",
+      "the places, step by step, in 21 pages",
+    ]);
+    expect(startHere(language).map((one) => one.words)).toContain("The language in eighteen pages");
+    // The topics of the methods, each with the methods the engine lists under it.
+    const topics = topicsOf(methods);
+    expect(topics).toHaveLength(17);
+    expect(topics.reduce((sum, one) => sum + one.count, 0)).toBe(98);
+    expect(topics[0]).toEqual({
+      name: "Linear regression",
+      count: 12,
+      to: { kind: "topic", name: "Linear regression" },
+    });
     // "A package's page lists its functions, each with one line": every function has its line.
     for (const one of index.packages) {
       for (const each of one.functions) expect(each.summary, each.name).not.toBe("");

@@ -206,7 +206,7 @@ test.describe("where the pointer is a finger", () => {
       // headers, the plot, the place's own words.
       if (place === "Data") await expect(page.getByRole("columnheader").nth(3)).toBeVisible();
       if (place === "Plots") await expect(page.locator("img").first()).toBeVisible();
-      if (place === "Help") await expect(page.getByTestId("help-counts")).toBeVisible();
+      if (place === "Help") await expect(page.getByTestId("help-reference")).toBeVisible();
       await expect.poll(small, { message: place }).toEqual([]);
       expect(await notWhole(page), place).toEqual([]);
     }

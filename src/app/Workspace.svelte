@@ -400,7 +400,6 @@
     paneCommand(workspace, "paper", "outline"),
     paneCommand(workspace, "paper", "page"),
     ...workspace.paperCommands,
-    paneCommand(workspace, "help", "topics"),
     {
       name: "Place: Help",
       hint: `F1 in the script opens the page of the name at the cursor (${keyOf("help", mac)})`,
@@ -408,7 +407,7 @@
     },
     {
       name: "Help: home",
-      hint: "where Help starts: Zeff, Zemp Lite and the topics",
+      hint: "where Help starts: the search, the methods by topic, and Using Zemp Lite",
       run: () => void workspace.showHelpHome(),
     },
     {

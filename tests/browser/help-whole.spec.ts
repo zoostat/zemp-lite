@@ -30,7 +30,7 @@ for (const theme of ["light", "dark"] as const) {
     await scratch(page, press);
     await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
     await press(places(page).getByRole("button", { name: "Help" }));
-    await expect(page.getByTestId("help-counts")).toBeVisible();
+    await expect(page.getByTestId("help-reference")).toBeVisible();
     /** The page shown is sound, here and in a narrower window. */
     const sound = async (what: string) => {
       for (const width of [1200, 1000]) {
@@ -53,12 +53,13 @@ for (const theme of ["light", "dark"] as const) {
       await field(page).press("Enter");
       await expect(title(page)).toHaveText(name);
     };
+    /** A row of the front's reference, which opens its list. */
     const panel = (name: string) =>
-      shown(page).getByRole("heading", { name, level: 4 }).getByRole("button");
+      page.getByTestId("help-reference").getByRole("button", { name, exact: true });
 
     await sound("Home");
-    await press(panel("Packages"));
-    await expect(title(page)).toHaveText("Packages");
+    await press(panel("Functions"));
+    await expect(title(page)).toHaveText("Functions");
     await sound("the packages");
     await press(shown(page).getByRole("button", { name: "data", exact: true }));
     await expect(title(page)).toHaveText("data");
@@ -72,8 +73,8 @@ for (const theme of ["light", "dark"] as const) {
     await expect(title(page)).toHaveText("of values");
     await sound("one function of two");
     await press(bar(page).getByRole("button", { name: "Home" }));
-    await press(panel("Errors and warnings"));
-    await expect(title(page)).toHaveText("Errors and warnings");
+    await press(panel("Messages"));
+    await expect(title(page)).toHaveText("Messages");
     await sound("the codes");
     await ask("Z0103");
     await sound("a code");
@@ -86,6 +87,14 @@ for (const theme of ["light", "dark"] as const) {
     await sound("a page of the app");
     await ask("a_learning");
     await sound("a name the engine has no page for");
+    // A topic of the methods, and a method of it (release 0.5, step 12).
+    await press(bar(page).getByRole("button", { name: "Home" }));
+    await press(page.getByTestId("help-topics").getByRole("button", { name: "Causal graphs" }));
+    await expect(title(page)).toHaveText("Causal graphs");
+    await sound("a topic of the methods");
+    await press(shown(page).getByRole("button").first());
+    await expect(title(page)).not.toHaveText("Causal graphs");
+    await sound("a method");
     // The search's list, open over a page.
     await field(page).fill("summ");
     const list = page.getByRole("listbox", { name: "What was found" });

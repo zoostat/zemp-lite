@@ -122,14 +122,17 @@ test("a run's warnings are amber on their lines and the error that stopped it re
   await press(showWarning(page).first());
   await expect(warningBlock(page)).toHaveCount(0);
 
-  // The page of W0510 says the run said it there, and leads back to the line.
+  // The page of W0510 keeps the line the run said it on, and leads back to it.
   await press(showWarning(page).first());
   await press(warningBlock(page).getByRole("link", { name: "Page of W0510" }));
   const help = page.getByTestId("help");
   await expect(help.getByTestId("help-title")).toHaveText("W0510");
-  await expect(help.getByTestId("help-raised")).toHaveText(
-    "Back to line 11 of main.zeff, where the run said W0510.",
+  await expect(help.getByTestId("help-came").locator(".from")).toHaveText(
+    /^Opened from main\.zeff, line 11: \S/,
   );
+  await expect(help.getByTestId("help-came").getByRole("button")).toHaveText("Back to the script");
+  // The page gives that line first, with what the run said of it.
+  await expect(help.getByTestId("help-yours").locator("pre")).toContainText("warning[W0510]: ");
 });
 
 test("a run stopped by Z0715 at its third line: the line red, what ran before it under its lines, `not run` after it", async ({

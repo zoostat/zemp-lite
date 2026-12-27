@@ -64,7 +64,7 @@ Inside an equation, two letters, or a backslash and a letter, open a list of the
 
 ## In Help
 
-- <kbd>/</kbd>: put the cursor in the search field, at the top of the index at the left.
+- <kbd>/</kbd>: put the cursor in the search field.
 - <kbd>⌘[</kbd> and <kbd>⌘]</kbd>: back and forward through the pages opened.
 
 ## In the Data and Plots places

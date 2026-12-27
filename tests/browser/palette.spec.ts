@@ -520,24 +520,26 @@ test("what release 0.2.3 added is reached from the keyboard: every control of th
   await command(page, "help search");
   await expect(shown.getByRole("heading", { level: 3 })).toHaveText("Help");
   await expect(field).toBeFocused();
-  // Home: the bar, the panels and the packages' links, the Topics pane and the page's parts.
+  // The front: the row, the field, and the links of its lists (from release 0.5, step 12;
+  // until then Home's panels and the Topics pane).
   await reached(
-    "Topics",
     "Home",
     "Search Help",
-    "Packages 14",
-    "Errors and warnings 175",
-    "Using Zemp Lite 21",
-    "regress",
-    "Close Topics",
-    "Zemp Lite",
+    "Getting started",
+    "Keyboard shortcuts",
+    "Linear regression",
+    "Dates and text",
+    "Functions",
+    "Messages",
+    "The language",
+    "Using Zemp Lite",
   );
 
-  // A function's page: the trail's steps, its neighbours and All topics, its sections.
+  // A function's page: the trail's steps, the field in the row, its sections.
   await page.keyboard.type("reg");
   await page.keyboard.press("Enter");
   await expect(title).toHaveText("reg");
-  await reached("Back", "Packages", "regress", "‹ All topics", "ivreg", "Usage", "More examples");
+  await reached("Back", "Functions", "regress", "Search Help", "Usage", "More examples");
   // A package's page, the chooser of a name with two functions, and one of the two.
   await command(page, "help search");
   await expect(field).toBeFocused();
@@ -549,9 +551,12 @@ test("what release 0.2.3 added is reached from the keyboard: every control of th
   await reached("histogram", "plot", "Usage");
   // The codes by family, a code, and a page of the app's own.
   await ask("W0201");
-  await reached("Errors and warnings", "W0xxx", "W0202", "Meaning");
+  await reached("Messages", "W0xxx", "Meaning");
   await command(page, "help home");
-  await shown.getByRole("heading", { name: "Using Zemp Lite" }).getByRole("button").focus();
+  await page
+    .getByTestId("help-reference")
+    .getByRole("button", { name: "Using Zemp Lite", exact: true })
+    .focus();
   await page.keyboard.press("Enter");
   await expect(title).toHaveText("Using Zemp Lite");
   await reached("Getting started", "Keyboard shortcuts");

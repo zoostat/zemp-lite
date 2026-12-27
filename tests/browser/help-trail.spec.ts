@@ -79,11 +79,11 @@ test("the trail says where a page stands, and each step opens its page", async (
   await expect(home(page)).toHaveAttribute("aria-current", "page");
 
   await ask(page, "t_test");
-  await expect.poll(() => reads(page)).toBe("Packages › stats › t_test");
+  await expect.poll(() => reads(page)).toBe("Functions › stats › t_test");
   // The package's step: its page, the functions the released engine lists, in its order.
   await press(step(page, "stats"));
   await expect(title(page)).toHaveText("stats");
-  await expect.poll(() => reads(page)).toBe("Packages › stats");
+  await expect.poll(() => reads(page)).toBe("Functions › stats");
   await expect(shown(page).getByRole("heading", { level: 3 })).toHaveText("stats");
   await expect(
     shown(page).getByRole("list", { name: "Facts of stats" }).getByRole("listitem"),
@@ -92,20 +92,20 @@ test("the trail says where a page stands, and each step opens its page", async (
   // A function of the list opens its page; the steps went into the history, one by one.
   await press(shown(page).getByRole("button", { name: "anova", exact: true }));
   await expect(title(page)).toHaveText("anova");
-  await expect.poll(() => reads(page)).toBe("Packages › stats › anova");
+  await expect.poll(() => reads(page)).toBe("Functions › stats › anova");
   await expect(shown(page)).toContainText("Analysis of variance");
   await press(back(page));
   await expect(title(page)).toHaveText("stats");
   await press(back(page));
   await expect(title(page)).toHaveText("t_test");
-  // The trail begins under Home: its first step is Packages, and the word Help is not in it.
-  await expect(trail(page).getByRole("listitem").first()).toHaveText("Packages");
+  // The trail begins under Home: its first step is Functions, and the word Help is not in it.
+  await expect(trail(page).getByRole("listitem").first()).toHaveText("Functions");
   await expect(trail(page).getByText("Help", { exact: true })).toHaveCount(0);
-  // Packages opens the list of the packages, a page of its own; Home's button opens Home.
-  await press(step(page, "Packages"));
-  await expect(title(page)).toHaveText("Packages");
-  await expect.poll(() => reads(page)).toBe("Packages");
-  await expect(shown(page).getByRole("heading", { level: 3 })).toHaveText("Packages");
+  // Functions opens the list of the packages, a page of its own; Home's button opens Home.
+  await press(step(page, "Functions"));
+  await expect(title(page)).toHaveText("Functions");
+  await expect.poll(() => reads(page)).toBe("Functions");
+  await expect(shown(page).getByRole("heading", { level: 3 })).toHaveText("Functions");
   await expect(shown(page).getByRole("row")).toHaveCount(14);
   await expect(onThisPage(page)).toHaveCount(0);
   await press(back(page));
@@ -117,7 +117,7 @@ test("the trail says where a page stands, and each step opens its page", async (
 
   // A name two packages have names both, each a link to its own page.
   await ask(page, "summary");
-  await expect.poll(() => reads(page)).toBe("Packages › data, results › summary");
+  await expect.poll(() => reads(page)).toBe("Functions › data, results › summary");
   await press(step(page, "results"));
   await expect(title(page)).toHaveText("results");
   expect(await rows(page)).toEqual(printed("results"));
@@ -135,18 +135,18 @@ test("a package has a page of its own, apart from the function of its name", asy
   // three (#215; the third, of `identify`, from Zeff 0.10.0), and the chooser of the three is
   // shown; each of its two packages is a step away.
   await ask(page, "plot");
-  await expect.poll(() => reads(page)).toBe("Packages › plot, identify › plot");
+  await expect.poll(() => reads(page)).toBe("Functions › plot, identify › plot");
   await expect(shown(page)).toContainText(
     "plot is three functions. Choose one by what it is called on.",
   );
   await press(step(page, "identify"));
-  await expect.poll(() => reads(page)).toBe("Packages › identify");
+  await expect.poll(() => reads(page)).toBe("Functions › identify");
   expect(await rows(page)).toEqual(printed("identify"));
   await press(back(page));
-  await expect.poll(() => reads(page)).toBe("Packages › plot, identify › plot");
+  await expect.poll(() => reads(page)).toBe("Functions › plot, identify › plot");
   // The first step of the name `plot` is the package; the last is the page itself.
   await press(trail(page).getByRole("button", { name: "plot", exact: true }).first());
-  await expect.poll(() => reads(page)).toBe("Packages › plot");
+  await expect.poll(() => reads(page)).toBe("Functions › plot");
   await expect(
     shown(page).getByRole("list", { name: "Facts of plot" }).getByRole("listitem"),
   ).toHaveText(["package, tier 1", "36 functions in Zeff 0.11.0"]);
@@ -158,15 +158,15 @@ test("a package has a page of its own, apart from the function of its name", asy
   expect(listed.filter(([name]) => name === "plot")).toHaveLength(2);
   // One of the two functions from its package's page, and back: pages of the history.
   await press(shown(page).getByRole("button", { name: "plot of a frame", exact: true }));
-  await expect.poll(() => reads(page)).toBe("Packages › plot › plot › of a frame");
+  await expect.poll(() => reads(page)).toBe("Functions › plot › plot › of a frame");
   await press(back(page));
-  await expect.poll(() => reads(page)).toBe("Packages › plot");
+  await expect.poll(() => reads(page)).toBe("Functions › plot");
   await press(back(page));
-  await expect.poll(() => reads(page)).toBe("Packages › plot, identify › plot");
+  await expect.poll(() => reads(page)).toBe("Functions › plot, identify › plot");
 
   // A name that is a package's alone opens the package's page from the field.
   await ask(page, "regress");
-  await expect.poll(() => reads(page)).toBe("Packages › regress");
+  await expect.poll(() => reads(page)).toBe("Functions › regress");
   expect(await rows(page)).toEqual(printed("regress"));
 
   // `datasets` lists the shipped datasets after its two functions, each with its page.
@@ -189,7 +189,7 @@ test("a package has a page of its own, apart from the function of its name", asy
   await expect(outline(page)).toHaveCount(0);
   await expect(onThisPage(page)).toHaveCount(0);
   await press(parts.nth(1).getByRole("button", { name: "wages" }));
-  await expect.poll(() => reads(page)).toBe("Packages › datasets › wages");
+  await expect.poll(() => reads(page)).toBe("Functions › datasets › wages");
   await expect(shown(page)).toContainText("Synthetic hourly wages");
 });
 
@@ -200,13 +200,13 @@ test("the codes by family are a page, and a code stands under its family", async
   await page.setViewportSize({ width: 1280, height: 620 });
   await scratch(page, press);
   await ask(page, "W0201");
-  await expect.poll(() => reads(page)).toBe("Errors and warnings › W0xxx › W0201");
-  // Errors and warnings: every family the engine lists, each with its codes and their titles.
-  await press(step(page, "Errors and warnings"));
-  await expect(title(page)).toHaveText("Errors and warnings");
-  await expect.poll(() => reads(page)).toBe("Errors and warnings");
+  await expect.poll(() => reads(page)).toBe("Messages › W0xxx › W0201");
+  // Messages: every family the engine lists, each with its codes and their titles.
+  await press(step(page, "Messages"));
+  await expect(title(page)).toHaveText("Messages");
+  await expect.poll(() => reads(page)).toBe("Messages");
   await expect(
-    shown(page).getByRole("list", { name: "Facts of Errors and warnings" }).getByRole("listitem"),
+    shown(page).getByRole("list", { name: "Facts of Messages" }).getByRole("listitem"),
   ).toHaveText(["175 codes", "12 families"]);
   const families = shown(page).getByRole("heading", { level: 4 });
   await expect(families).toHaveCount(12);
@@ -224,13 +224,13 @@ test("the codes by family are a page, and a code stands under its family", async
   // A code of the list opens its page, under its family.
   await press(shown(page).getByRole("button", { name: "Z0101" }));
   await expect(title(page)).toHaveText("Z0101");
-  await expect.poll(() => reads(page)).toBe("Errors and warnings › Z01xx › Z0101");
+  await expect.poll(() => reads(page)).toBe("Messages › Z01xx › Z0101");
   await expect(shown(page)).toContainText("no such name");
 
   // A family's step opens the codes at that family: its heading at the top of the page.
   await ask(page, "W0201");
   await press(step(page, "W0xxx"));
-  await expect.poll(() => reads(page)).toBe("Errors and warnings › W0xxx");
+  await expect.poll(() => reads(page)).toBe("Messages › W0xxx");
   await expect(title(page)).toHaveText("W0xxx");
   const heading = shown(page).getByRole("heading", { level: 4, name: /^W0xxx/ });
   await expect(heading).toBeInViewport();
@@ -244,7 +244,7 @@ test("the codes by family are a page, and a code stands under its family", async
   // Back returns to the code, and the codes opened afresh are read from their top.
   await press(back(page));
   await expect(title(page)).toHaveText("W0201");
-  await press(step(page, "Errors and warnings"));
+  await press(step(page, "Messages"));
   await expect(families.first()).toBeInViewport();
 });
 
@@ -257,7 +257,7 @@ for (const theme of ["light", "dark"] as const) {
     await page.setViewportSize({ width: 1200, height: 700 });
     await scratch(page, press);
     if (theme === "dark") await press(page.getByRole("switch", { name: "Dark" }));
-    // The longest trails, with both panes open: nothing leaves the bar, and the field stays.
+    // The longest trails: nothing leaves the bar, and the field stays at its end.
     const fits = async () => {
       const box = await bar(page).evaluate((node) => ({
         wide: node.scrollWidth,
@@ -289,7 +289,7 @@ for (const theme of ["light", "dark"] as const) {
     expect(await smallestText(page)).toBeGreaterThanOrEqual(12.5);
     expect(await faintText(shown(page))).toEqual([]);
     await ask(page, "Z0101");
-    await press(step(page, "Errors and warnings"));
+    await press(step(page, "Messages"));
     await expect(shown(page).getByRole("row")).toHaveCount(175);
     expect(await smallestText(page)).toBeGreaterThanOrEqual(12.5);
     expect(await faintText(shown(page))).toEqual([]);
@@ -301,7 +301,7 @@ for (const theme of ["light", "dark"] as const) {
     // Forward has nowhere to go, so Back is the last stop before the first step of the trail.
     await back(page).focus();
     await page.keyboard.press(tab);
-    await expect(step(page, "Packages")).toBeFocused();
+    await expect(step(page, "Functions")).toBeFocused();
     await page.keyboard.press(tab);
     await expect(step(page, "stats")).toBeFocused();
     await page.keyboard.press("Enter");
@@ -314,22 +314,23 @@ for (const theme of ["light", "dark"] as const) {
   });
 }
 
-test("the bar of Help: Topics, Home, Back, Forward and the trail; the search field is under it, at the top of the index", async ({
+test("the row of Help: Home, Back, Forward, the trail, and the search field at its right end; on the front the field stands under the title", async ({
   page,
   press,
 }) => {
-  // From release 0.3.1 (step 11a; open decision #245) the search field stands at the top of
-  // the index at the left; until then it ended this bar.
+  // From release 0.5 (step 12; open decision #387, point 1) Help has no pane, and its row has
+  // no link of one. The search field ends the row on every page, as it did until release
+  // 0.3.1, and on the front it stands under the title. (From 0.3.1 to 0.4.1 it stood at the
+  // top of the index at the left: open decision #245.)
   await page.setViewportSize({ width: 1200, height: 700 });
   await scratch(page, press);
   const field = page.getByRole("combobox", { name: /^Search Help/ });
-  const order = async (index: boolean) => {
+  const order = async (front: boolean) => {
     const parts = [
-      bar(page).getByRole("button", { name: "Topics", exact: true }),
       home(page),
       back(page),
       bar(page).getByRole("button", { name: "Forward" }),
-      ...((await trail(page).count()) > 0 ? [trail(page)] : []),
+      ...(front ? [] : [trail(page), bar(page).getByRole("combobox")]),
     ];
     const boxes = [];
     for (const part of parts) boxes.push((await part.boundingBox())!);
@@ -340,31 +341,31 @@ test("the bar of Help: Topics, Home, Back, Forward and the trail; the search fie
         Math.abs(boxes[at]!.y + boxes[at]!.height / 2 - (boxes[0]!.y + boxes[0]!.height / 2)),
       ).toBeLessThan(8);
     }
-    // The bar holds no field, and nothing of it is cut.
-    await expect(bar(page).locator("input")).toHaveCount(0);
+    // No link of a pane, and nothing of the row is cut.
+    await expect(bar(page).getByRole("button", { name: "Topics" })).toHaveCount(0);
     expect(await bar(page).evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
-    // The field is under the bar, in the pane at the left, where that pane is open.
-    await expect(field).toHaveCount(index ? 1 : 0);
-    if (!index) return;
+    // One field: in the row on a page, where it ends the row; under the row on the front.
+    await expect(field).toHaveCount(1);
     const end = (await bar(page).boundingBox())!;
     const at = (await field.boundingBox())!;
-    const pane = (await page
-      .getByRole("complementary", { name: "Help: the left pane" })
-      .boundingBox())!;
-    expect(at.y).toBeGreaterThanOrEqual(end.y + end.height);
-    expect(at.x).toBeGreaterThanOrEqual(pane.x);
-    expect(at.x + at.width).toBeLessThanOrEqual(pane.x + pane.width);
+    if (front) {
+      await expect(bar(page).locator("input")).toHaveCount(0);
+      expect(at.y).toBeGreaterThanOrEqual(end.y + end.height);
+      const heading = (await shown(page).getByRole("heading", { level: 3 }).boundingBox())!;
+      expect(at.y).toBeGreaterThanOrEqual(heading.y + heading.height);
+    } else {
+      await expect(bar(page).locator("input")).toHaveCount(1);
+      expect(end.x + end.width - (at.x + at.width)).toBeLessThan(24);
+    }
   };
-  // On Home, where there is no trail; on a page; and in a narrower window.
+  // On the front, where there is no trail; on a page; and in a narrower window.
   await order(true);
   await ask(page, "proportion_test");
-  await order(true);
+  await order(false);
   // (Until release 0.3.1 a window this narrow said so in a line at its top, which moved the
   // bar down; the line is gone: open decision #243.)
   await page.setViewportSize({ width: 1000, height: 700 });
-  await order(true);
-  // With Topics closed the bar is in the same order, and the field is closed with its pane.
-  await page.setViewportSize({ width: 1200, height: 700 });
-  await press(bar(page).getByRole("button", { name: "Topics", exact: true }));
   await order(false);
+  await press(home(page));
+  await order(true);
 });

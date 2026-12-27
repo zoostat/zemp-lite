@@ -1,7 +1,7 @@
 // A name with two functions (release 0.2.3, step 9g; open decision #215, the owner's choice of
 // 24 November 2026): each function has a page of its own, its title saying what it is called
 // on ("histogram · of a frame", "histogram · of a plot"); the bare name, from the field's
-// Enter or a link that does not say which, opens a short chooser of the two; search, Topics
+// Enter or a link that does not say which, opens a short chooser of the two; search
 // and a package's page list the two apart; F1 from the script opens the one the call would
 // run; and On this page lists one page's sections only.
 //
@@ -46,10 +46,6 @@ const shown = (page: Page) => page.getByTestId("help-page");
 const field = (page: Page) => page.getByRole("combobox", { name: /^Search Help/ });
 const options = (page: Page) =>
   page.getByRole("listbox", { name: "What was found" }).getByRole("option");
-const topics = (page: Page) =>
-  page
-    .getByRole("complementary", { name: "Help: the left pane" })
-    .getByRole("region", { name: "Topics" });
 const onThisPage = (page: Page) => page.getByRole("navigation", { name: "On this page" });
 const sections = (page: Page) => onThisPage(page).getByRole("list").getByRole("button");
 /** The trail as it reads. */
@@ -71,7 +67,7 @@ async function ask(page: Page, name: string) {
 async function open(page: Page, press: (target: Locator) => Promise<void>) {
   await scratch(page, press);
   await press(places(page).getByRole("button", { name: "Help" }));
-  await expect(page.getByTestId("help-counts")).toBeVisible();
+  await expect(page.getByTestId("help-reference")).toBeVisible();
 }
 
 /**
@@ -115,7 +111,7 @@ test("the bare name opens a chooser of the two functions, each with its usage an
   await expect(row(page, "histogram", "of a plot")).toBeVisible();
   await expect(row(page, "histogram", "of a frame")).toBeVisible();
   // It is a page as any other: in the trail, with no sections, and in the history.
-  expect(await reads(page)).toBe("Packages › plot › histogram");
+  expect(await reads(page)).toBe("Functions › plot › histogram");
   await expect(onThisPage(page)).toHaveCount(0);
   await expect(back(page)).toHaveAttribute("title", "Back: Home");
 
@@ -139,7 +135,7 @@ test("the bare name opens a chooser of the two functions, each with its usage an
   expect(new Set(listed).size).toBe(listed.length);
   expect(listed.filter((one) => one.includes("histogram"))).toEqual([]);
   // The trail: the name is a step, which opens the chooser again.
-  expect(await reads(page)).toBe("Packages › plot › histogram › of a frame");
+  expect(await reads(page)).toBe("Functions › plot › histogram › of a frame");
   await expect(back(page)).toHaveAttribute("title", "Back: histogram");
   await press(step(page, "histogram"));
   await expect(title(page)).toHaveText("histogram");
@@ -177,7 +173,7 @@ test("the bare name opens a chooser of the two functions, each with its usage an
     /^plot\s*of a causal graph$/,
   );
   await expect(shown(page)).toContainText("A causal graph drawn as a figure");
-  expect(await reads(page)).toBe("Packages › identify › plot › of a causal graph");
+  expect(await reads(page)).toBe("Functions › identify › plot › of a causal graph");
 });
 
 test("each of the nine names with more than one function has its chooser and a page for each function", async ({
@@ -206,10 +202,7 @@ test("each of the nine names with more than one function has its chooser and a p
   }
 });
 
-test("search, Topics and a package's page list the two functions apart", async ({
-  page,
-  press,
-}) => {
+test("search and a package's page list the two functions apart", async ({ page, press }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await open(page, press);
   // Search: two matches, each saying which it is; one chosen opens its own page. After them,
@@ -222,23 +215,10 @@ test("search, Topics and a package's page list the two functions apart", async (
   expect(said[2]).toMatch(/^method Histograms and densities /);
   await press(options(page).nth(1));
   await expect(title(page)).toHaveText("of a plot");
-  expect(await reads(page)).toBe("Packages › plot › histogram › of a plot");
+  expect(await reads(page)).toBe("Functions › plot › histogram › of a plot");
 
-  // Topics, beside the page: the package's functions, the two of the name apart, the open
-  // one marked and the other not.
-  const beside = topics(page).getByRole("list", { name: "The functions of plot" });
-  await expect(beside.getByRole("button")).toHaveCount(36);
-  const both = beside.getByRole("button", { name: /^histogram/ });
-  await expect(both).toHaveText([/^histogram\s*of a plot$/, /^histogram\s*of a frame$/]);
-  await expect(beside.locator('[aria-current="page"]')).toHaveText(/^histogram\s*of a plot$/);
-  await expect(beside.locator('[aria-current="page"]')).toBeInViewport();
-  await press(both.nth(1));
-  await expect(title(page)).toHaveText("of a frame");
-  await expect(beside.locator('[aria-current="page"]')).toHaveText(/^histogram\s*of a frame$/);
-  // Beside the chooser both are marked: it is the page of the two.
-  await press(step(page, "histogram"));
-  await expect(beside.locator('[aria-current="page"]')).toHaveCount(2);
-
+  // (Until release 0.5, step 12, the Topics pane listed the package's functions beside the
+  // page, the two of the name apart. The package's page, a step of the trail away, does.)
   // The package's page: 36 functions, the two apart, each opening its own page.
   await press(step(page, "plot"));
   await expect(shown(page).getByRole("list", { name: "Facts of plot" })).toContainText(
@@ -249,16 +229,10 @@ test("search, Topics and a package's page list the two functions apart", async (
   await expect(title(page)).toHaveText("of a frame");
   // A name two packages have: each package lists its own, and the function stands in its own.
   await ask(page, "min");
-  expect(await reads(page)).toBe("Packages › core, data › min");
+  expect(await reads(page)).toBe("Functions › core, data › min");
   await press(row(page, "min", "of values"));
   await expect(title(page)).toHaveText("of values");
-  expect(await reads(page)).toBe("Packages › core › min › of values");
-  await expect(topics(page).getByRole("region", { name: /^Beside this page/ })).toHaveCount(1);
-  await expect(
-    topics(page)
-      .getByRole("list", { name: "The functions of core" })
-      .locator('[aria-current="page"]'),
-  ).toHaveText(/^min\s*of values$/);
+  expect(await reads(page)).toBe("Functions › core › min › of values");
   await expect(shown(page).getByRole("list", { name: "Facts of min" })).toContainText("core");
 });
 
@@ -300,7 +274,6 @@ for (const theme of ["light", "dark"] as const) {
     await ask(page, "summary");
     expect(await smallestText(page)).toBeGreaterThanOrEqual(12.5);
     expect(await faintText(shown(page))).toEqual([]);
-    expect(await faintText(topics(page))).toEqual([]);
     // The chooser fits its column: a long usage is broken inside its block.
     const pane = page.getByTestId("help").locator(".page");
     expect(await pane.evaluate((node) => node.scrollWidth - node.clientWidth)).toBe(0);

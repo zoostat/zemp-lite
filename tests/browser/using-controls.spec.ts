@@ -515,8 +515,17 @@ const SCREENS: Record<
     await expect(page.getByTestId("hover-page")).toBeVisible();
     await see();
     await page.keyboard.press("Escape");
-    await press(places(page).getByRole("button", { name: "Help" }));
-    await expect(page.getByTestId("help-counts")).toBeVisible();
+    // The function's page, opened from that line by F1: it has the way back to the script.
+    await page.keyboard.press("F1");
+    await expect(page.getByTestId("help-title")).toHaveText("dataset");
+    await expect(page.getByTestId("help-came")).toBeVisible();
+    await see();
+    await press(
+      page
+        .getByRole("toolbar", { name: "Help: its panes and its controls" })
+        .getByRole("button", { name: "Home" }),
+    );
+    await expect(page.getByTestId("help-reference")).toBeVisible();
     await see();
     // A function's page, for what stands under its examples.
     await page.getByRole("combobox", { name: /^Search Help/ }).fill("mean");

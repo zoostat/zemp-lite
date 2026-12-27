@@ -192,15 +192,13 @@ test("a plot of an example is drawn by the engine in the page, in `screen` light
   await expect.poll(() => ground(figures.first())).toBe("rgb(255, 255, 255)");
   expect((await sizes(figures.first())).svg).toBe(wide.svg);
   expect(await asked("example")).toBe(ranBefore);
-  // A narrower page, at a tablet's width with Topics drawn wide by the keyboard (until release
-  // 0.3.1, a window of 760 pixels: open decision #243): the figures are laid out again, by a
-  // run of the examples as they last ran, and are at their own size again.
-  // Topics is drawn wide first and the page left to settle, so that the narrowing counted
-  // below is one move, answered by one run. (In two moves a slower machine answered each, and
-  // GitHub's check of step 8b of release 0.3.1 failed here in WebKit, rightly.)
-  const edge = page.getByRole("separator", { name: "The width of the left pane" });
-  await edge.focus();
-  for (let step = 0; step < 40; step += 1) await page.keyboard.press("ArrowRight");
+  // A narrower page: the figures are laid out again, by a run of the examples as they last
+  // ran, and are at their own size again. (From release 0.5, step 12, a page is one column of
+  // 700 pixels at most, and Help has no pane at its left to draw wide: open decision #387. The
+  // column is narrower only in a window narrower than itself, so the window is made so. Until
+  // then the window went to a tablet's width with Topics drawn wide by the keyboard.)
+  // The page is left to settle first, so that the narrowing counted below is one move,
+  // answered by one run.
   await expect
     .poll(
       async () => {
@@ -213,7 +211,9 @@ test("a plot of an example is drawn by the engine in the page, in `screen` light
     )
     .toBe(true);
   const before = await asked("example");
-  await page.setViewportSize({ width: 1024, height: 900 });
+  await page.setViewportSize({ width: 640, height: 900 });
+  // (A window under 1,000 pixels says first that the app is made for a computer: #243.)
+  await page.getByRole("button", { name: "Go on anyway" }).click();
   await expect
     .poll(
       async () => {

@@ -329,7 +329,7 @@ const SCENES: Record<string, (page: Page, press: Press) => Promise<void>> = {
   "search-in-help": async (page, press) => {
     await study(page, press);
     await press(places(page).getByRole("button", { name: "Help" }));
-    await expect(page.getByTestId("help-counts")).toBeVisible();
+    await expect(page.getByTestId("help-reference")).toBeVisible();
     await page.getByRole("combobox", { name: /^Search Help/ }).pressSequentially("lm");
     await expect(page.getByRole("listbox", { name: "What was found" })).toBeVisible();
   },
