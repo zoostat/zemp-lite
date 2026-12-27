@@ -1,7 +1,6 @@
 <script lang="ts">
   // The top bar of a project (release 0.3.1, step 4; open decision #245): one bar of 38 pixels
-  // with the mark, **Projects ▾**, the project and its file with whether it is saved, the field
-  // of ⌘K, and the theme's word, Dark (release 0.4.1, step 4; open decision #425, point 4). The
+  // with the mark, **Projects ▾**, the project, the field of ⌘K, and the theme's word, Dark (release 0.4.1, step 4; open decision #425, point 4). The
   // field's key is in its tooltip. The places are the side menu (`SideMenu.svelte`). From
   // release 0.3.2, step 8 (open decision #263) the size of code text, Check and Run are no
   // longer here: they stand in the rows of the places that edit code, Script and Paper. Every
@@ -13,6 +12,9 @@
   // foot; then what is made and added (a script, a folder, files); then what is done with the
   // project as a whole. And the project's name is a button that opens the window of all its
   // files, as ⌘O does.
+  //
+  // From release 0.5, step 9 (open decision #476, point 2) the bar no longer names the open
+  // file: each place's own bar names what it shows (`ShownFile.svelte`).
   //
   // With no project open (release 0.4.1, step 20b; open decision #433, as amended, point 3)
   // the bar has no project to name: **Projects ▾** lists a new project, the example projects
@@ -58,16 +60,6 @@
 
   // The keys as this computer writes them.
   const mac = /Mac|iPhone|iPad/.test(navigator.platform);
-
-  // The file the place shows: a script's in Script; in Paper the open paper's writing, or its
-  // settings file while that is the source shown.
-  const path = $derived(
-    workspace.views.active === PAPER ? workspace.paperSource : workspace.activePath,
-  );
-  const buffer = $derived(path === null ? undefined : workspace.buffers[path]);
-  const state = $derived(
-    buffer?.readOnly ? "read only" : buffer === undefined || buffer.saved ? "saved" : "saving",
-  );
 
   // The keys of Export project, where this browser leaves them to the app (#247, K4).
   const keys = exportKeys();
@@ -201,12 +193,6 @@
           onclick={() => workspace.openFiles()}>{workspace.project.info.name}</button
         >
       </h1>
-      {#if path !== null}
-        <span class="file"
-          >/ {path.split("/").at(-1)} ·
-          <span class="state" class:saved={state === "saved"}>{state}</span></span
-        >
-      {/if}
     </span>
   {/if}
   <span class="gap"></span>
@@ -244,7 +230,7 @@
   .top > :global(svg) {
     margin: 0 4px 0 2px;
   }
-  /* The project and its file give way first where the bar has no room: their end is cut. */
+  /* The project gives way first where the bar has no room: its end is cut. */
   .where {
     flex: 0 1 auto;
     min-width: 0;
@@ -267,17 +253,11 @@
     font-weight: inherit;
     margin: 0;
   }
-  /* The project's name, a toolbar button of the sheet: heavier than the file after it. */
+  /* The project's name, a toolbar button of the sheet, heavier than the others. */
   .name {
     color: var(--ink);
     font-weight: 700;
     vertical-align: baseline;
-  }
-  .file {
-    color: var(--ink-3);
-  }
-  .state.saved {
-    color: var(--ok);
   }
   .gap {
     flex: 1;

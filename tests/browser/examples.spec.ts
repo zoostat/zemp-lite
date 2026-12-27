@@ -239,20 +239,23 @@ test("Download makes a study a project of the reader's own, listed among theirs;
   await expect(page.getByTestId("project-count")).toHaveText(
     "1 project. Press its row to open it.",
   );
-  await expect(projectButton(page, "The O-rings of the Challenger").locator("small")).toHaveText(
+  const named = projectButton(page, "The O-rings of the Challenger");
+  await expect(named.locator("small")).toHaveText("3 Zeff scripts");
+  await expect(named).toHaveAttribute(
+    "title",
     "1_the_flights.zeff, 2_the_model.zeff, 3_the_launch.zeff",
   );
   const cells = projectCells(page, "The O-rings of the Challenger");
-  await expect(cells.nth(1)).toHaveText("not run");
-  await expect(cells.nth(3)).toHaveText("not opened yet");
-  await expect(cells.nth(4)).toHaveText("never");
+  await expect(cells.nth(0)).toHaveText("not run");
+  await expect(cells.nth(2)).toHaveText("not opened yet");
+  await expect(cells.nth(3)).toHaveText("never");
   // Opened from the list of examples: the reader's project, on the study's first script.
   await toExamples(page, press);
   await press(open(row(page, "orings")));
   await expect(page).toHaveURL(/#\/p\/the-o-rings-of-the-challenger$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("The O-rings of the Challenger");
   await expect(page.getByRole("status")).toHaveText(READY);
-  await expect(page.getByRole("banner").locator(".file")).toContainText("1_the_flights.zeff");
+  await expect(page.getByTestId("shown-file")).toContainText("1_the_flights.zeff");
   await expect.poll(() => scriptText(page)).toBe(kept("orings", "scripts/1_the_flights.zeff"));
   // It runs, and prints and says what is kept of it, to the letter.
   await placeOf(page, 118);
@@ -266,7 +269,7 @@ test("Download makes a study a project of the reader's own, listed among theirs;
   );
   // Back among the projects it is the one last opened, and it has run.
   await press(all(page));
-  await expect(projectCells(page, "The O-rings of the Challenger").nth(3)).not.toHaveText(
+  await expect(projectCells(page, "The O-rings of the Challenger").nth(2)).not.toHaveText(
     "not opened yet",
   );
 });
@@ -283,7 +286,7 @@ test("a study whose data folder holds a script opens on the first of its numbere
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Small classes in Tennessee");
   await expect(page.getByRole("status")).toHaveText(READY);
   // `data/make_data.zeff` comes before `scripts/` by name, and is not what the study opens on.
-  await expect(page.getByRole("banner").locator(".file")).toContainText("1_the_experiment.zeff");
+  await expect(page.getByTestId("shown-file")).toContainText("1_the_experiment.zeff");
   await expect.poll(() => scriptText(page)).toBe(kept("star", "scripts/1_the_experiment.zeff"));
 });
 
@@ -307,7 +310,7 @@ test("a study its reader has changed is left as it is by Fresh copy, which adds 
   // The reader changes the first script, and the change is kept.
   await write(page, changed);
   await expect.poll(() => scriptText(page)).toBe(changed);
-  await expect(page.getByRole("banner").locator(".file")).toContainText("saved");
+  await expect(page.getByTestId("shown-file")).toContainText("saved");
   await expect(page.getByText("saving")).toHaveCount(0);
   // A fresh copy, from the page of examples.
   await press(all(page));
@@ -327,7 +330,7 @@ test("a study its reader has changed is left as it is by Fresh copy, which adds 
     "Cholera and the water companies 2",
   );
   await expect(page.getByRole("status")).toHaveText(READY);
-  await expect(page.getByRole("banner").locator(".file")).toContainText("1_houses.zeff");
+  await expect(page.getByTestId("shown-file")).toContainText("1_houses.zeff");
   await expect.poll(() => scriptText(page)).toBe(published);
   // The reader's own is as they left it, and it is the one Open opens.
   await press(all(page));
@@ -376,7 +379,7 @@ test("a reader who deleted their project of a study is given another by Open, as
   await press(open(row(page, "orings")));
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("My flights");
   await expect(page.getByRole("status")).toHaveText(READY);
-  await expect(page.getByRole("banner").locator(".file")).toContainText("1_the_flights.zeff");
+  await expect(page.getByTestId("shown-file")).toContainText("1_the_flights.zeff");
   // Deleted: the study is still in the browser, and Open makes the reader another project.
   await press(all(page));
   await press(
@@ -396,7 +399,7 @@ test("a reader who deleted their project of a study is given another by Open, as
   await press(open(row(page, "orings")));
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("The O-rings of the Challenger");
   await expect(page.getByRole("status")).toHaveText(READY);
-  await expect(page.getByRole("banner").locator(".file")).toContainText("1_the_flights.zeff");
+  await expect(page.getByTestId("shown-file")).toContainText("1_the_flights.zeff");
 });
 
 test("with no network a study that is not in the browser says why it cannot be downloaded, and one that is here is opened and copied as before; with the network back, Download is offered again", async ({

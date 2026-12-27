@@ -27,6 +27,13 @@
      */
     keys?: string;
     /**
+     * What is said of it at its end, quietly (release 0.5, step 9: when a script of **Open
+     * script ▾** last ran); told to a screen reader after its name.
+     */
+    note?: string;
+    /** Whether its name is a file's, set in the code's letters. */
+    mono?: boolean;
+    /**
      * The group it is listed under, where the list has groups (release 0.4, step 7: the
      * frames of **Frames ▾** under their script and the time of its run): a heading before
      * the first item of each group, and the items of a group a group to a screen reader.
@@ -76,6 +83,7 @@
     disabled = false,
     why,
     wide = false,
+    head = null,
     bare = false,
   }: {
     label: string;
@@ -103,6 +111,8 @@
      * scripts of **Every script ▾**, each with its count of plots and the time of its run).
      */
     wide?: boolean;
+    /** What the whole list is of, in a quiet line at its head ("3 scripts in the project"). */
+    head?: string | null;
     /** Whether it has no button: the list is opened where the pointer is, by `showAt`. */
     bare?: boolean;
   } = $props();
@@ -202,7 +212,10 @@
     if (button === null) return;
     const at = button.getBoundingClientRect();
     const left = Math.max(8, Math.min(at.left, window.innerWidth - (wide ? 368 : 228)));
-    const needs = roomFor(actions) + sets.filter((set) => set.name !== null).length * 28;
+    const needs =
+      roomFor(actions) +
+      sets.filter((set) => set.name !== null).length * 28 +
+      (head === null ? 0 : 32);
     const below = window.innerHeight - at.bottom - 12;
     const above = at.top - 12;
     // (The list's own edge and padding, ten pixels, are over and above the height it is let.)
@@ -405,18 +418,19 @@
         role="menuitem"
         tabindex="-1"
         data-key={keyOf(action)}
-        data-keys={action.keys}
+        data-keys={action.keys ?? action.note}
+        class:mono={action.mono}
         data-beside={action.sub === undefined ? undefined : ""}
         data-folder={action.unfolded === undefined
           ? undefined
           : action.unfolded
             ? "open"
             : "folded"}
-        aria-label={action.keys === undefined &&
-        action.sub === undefined &&
-        action.unfolded === undefined
-          ? undefined
-          : action.name}
+        aria-label={action.note !== undefined
+          ? `${action.name}, ${action.note}`
+          : action.keys === undefined && action.sub === undefined && action.unfolded === undefined
+            ? undefined
+            : action.name}
         aria-keyshortcuts={action.keys === undefined ? undefined : shortcut(action.keys)}
         aria-haspopup={action.sub === undefined ? undefined : "menu"}
         aria-expanded={action.sub === undefined ? action.unfolded : beside === keyOf(action)}
@@ -448,6 +462,7 @@
       style:max-height="{place.most}px"
       onkeydown={keys}
     >
+      {#if head !== null}<div class="ghead head">{head}</div>{/if}
       {#each sets as set, at (at)}
         {#if set.name === null}
           {#each set.actions as action (keyOf(action))}{@render item(action)}{/each}
@@ -593,6 +608,12 @@
     font-size: calc(12.5px * var(--ui-scale, 1));
     padding: 6px 12px 2px;
   }
+  /* What the whole list is of, at its head. */
+  .ghead.head {
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 4px;
+    padding-bottom: 6px;
+  }
   .ghead.stale {
     background: repeating-linear-gradient(
       135deg,
@@ -622,6 +643,8 @@
   .list button[data-keys]::after {
     color: var(--ink-3);
     content: attr(data-keys);
+    font-weight: 400;
+    font-family: "Atkinson Hyperlegible Next", sans-serif;
     font-size: calc(12.5px * var(--ui-scale, 1));
     white-space: nowrap;
   }

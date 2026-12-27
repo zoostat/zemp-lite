@@ -64,6 +64,12 @@ export interface ViewState {
   script: {
     /** For each script, by its path, the lines of the statements whose output is unfolded. */
     unfolded: Record<string, number[]>;
+    /**
+     * When each script last ran, by its path, in milliseconds since 1970 (release 0.5, step
+     * 9; open decision #476, point 2): **Open script ▾** says it. The results of a run last
+     * as long as the window does; this is remembered after it.
+     */
+    ran: Record<string, number>;
   };
   /**
    * The data viewer: the frame shown, by its script and the name of its binding (`frameKey`;
@@ -231,7 +237,7 @@ export function usual(): ViewState {
       help: { ...PANES.help },
     },
     right: { width: RIGHT_WIDTH.usual },
-    script: { unfolded: {} },
+    script: { unfolded: {}, ran: {} },
     data: { frame: null, variable: null, hidden: {}, frozen: {}, shown: {}, putOff: {} },
     help: { topics: {} },
     paper: { open: null, share: PAGE_SHARE.usual, size: "fit", settings: false, references: false },
@@ -333,6 +339,12 @@ export function readViews(text: string | null): ViewState {
           if (kept.length > 0)
             state.script.unfolded[path] = [...new Set(kept)].sort((a, b) => a - b);
         }
+      }
+    }
+    const ran = script["ran"];
+    if (typeof ran === "object" && ran !== null && !Array.isArray(ran)) {
+      for (const [path, at] of Object.entries(ran as Record<string, unknown>)) {
+        if (typeof at === "number" && Number.isFinite(at) && at > 0) state.script.ran[path] = at;
       }
     }
   }

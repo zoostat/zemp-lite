@@ -22,7 +22,10 @@ import {
 describe("the view state of a project", () => {
   it("is written and read back as it was", () => {
     const state = usual();
-    state.script = { unfolded: { "scripts/main.zeff": [8, 13] } };
+    state.script = {
+      unfolded: { "scripts/main.zeff": [8, 13] },
+      ran: { "scripts/main.zeff": 1_798_300_000_000 },
+    };
     state.panes = {
       script: { outline: true, notes: false },
       data: { variables: true },
@@ -143,7 +146,7 @@ describe("the view state of a project", () => {
   });
 
   it("opens a project with every output folded and the notes shown", () => {
-    expect(usual().script).toEqual({ unfolded: {} });
+    expect(usual().script).toEqual({ unfolded: {}, ran: {} });
     expect(usual().panes.script.notes).toBe(true);
   });
 
@@ -454,10 +457,14 @@ describe("the view state of a project", () => {
         script: {
           notes: "no",
           unfolded: { "a.zeff": [13, 8, 8, 0, 2.5, "x"], "b.zeff": "all", c: [] },
+          ran: { "a.zeff": 1_798_300_000_000, "b.zeff": "today", "c.zeff": -1, "d.zeff": null },
         },
       }),
     );
-    expect(read.script).toEqual({ unfolded: { "a.zeff": [8, 13] } });
+    expect(read.script).toEqual({
+      unfolded: { "a.zeff": [8, 13] },
+      ran: { "a.zeff": 1_798_300_000_000 },
+    });
     expect(read.panes.script.notes).toBe(true);
   });
 

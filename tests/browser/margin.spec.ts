@@ -148,7 +148,7 @@ test("each statement's output is directly under it, and the script itself is not
   );
   // Inline output is never written into the script: the editor holds the file as it was.
   expect(await scriptText(page)).toBe(file("tests/scripts/example/scripts/main.zeff"));
-  await expect(page.locator("header.top")).toContainText("· saved");
+  await expect(page.getByTestId("shown-file")).toContainText("saved");
 });
 
 test("an unfolded output's header gives its lines, its time and its actions", async ({
@@ -666,11 +666,11 @@ test("Unfold all is every output under its statement; neither it nor Fold all to
   await expect(page.getByTestId("error-block")).toHaveCount(0);
 });
 
-test("Notes hides and shows the notes, and changes nothing else", async ({ page, press }) => {
+test("Margin hides and shows the notes, and changes nothing else", async ({ page, press }) => {
   await scratch(page, press);
   await runUnfolded(page, press);
   const before = [await printed(page), await saidAsWritten(page)];
-  const notesButton = page.getByRole("button", { name: "Notes", exact: true });
+  const notesButton = page.getByRole("button", { name: "Margin", exact: true });
   await expect(notesButton).toHaveAttribute("aria-pressed", "true");
   await press(notesButton);
   await expect(page.getByTestId("note")).toHaveCount(0);
@@ -730,7 +730,7 @@ test("a print is made again at another width by the engine, and the script is no
   const script =
     "let wages = dataset(wages)\nwages.summary([wage, educ, exper, hours, age])\nwages\n";
   await write(page, script);
-  await expect(page.locator("header.top")).toContainText("· saved");
+  await expect(page.getByTestId("shown-file")).toContainText("saved");
   await runUnfolded(page, press);
   expect(await runs()).toBe(1);
   const width = async () => Number(await page.locator(".sheet").getAttribute("data-width"));

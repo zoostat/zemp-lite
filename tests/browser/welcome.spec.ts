@@ -137,7 +137,7 @@ test("the screen: the name in the bar, a column of what can be done, and the pro
   });
   expect(sides).toEqual({ beside: true, level: true, head: true, first: true, side: 260 });
 
-  // The note at the column's foot, with what exports every project.
+  // The note after the Start list, with what exports every project.
   const note = page.getByTestId("kept");
   // (The WebKit these tests drive gives a page no private storage, and the note says that.)
   if (browserName === "webkit") {
@@ -155,14 +155,17 @@ test("the screen: the name in the bar, a column of what can be done, and the pro
     const box = (query: string) =>
       (document.querySelector(query) as HTMLElement).getBoundingClientRect();
     return {
+      last: box('section[aria-label="Start"] .act.off').bottom,
+      first: box('[data-testid="kept"]').top,
       note: box('[data-testid="kept"]').bottom,
       second: box('[data-testid="shared-note"]'),
-      side: box('section[aria-label="Start"]').bottom,
     };
   });
-  // The note stands at the column's foot, with the second note, on a shared computer (release
-  // 0.4, step 17), just under it.
-  expect(foot.side - foot.second.bottom).toBeLessThan(24);
+  // The note follows the last entry of the Start list, not held to the foot of the window
+  // (release 0.5, step 9; open decision #476, point 1), and the second note, on a shared
+  // computer (release 0.4, step 17), is just under it.
+  expect(foot.first - foot.last).toBeGreaterThanOrEqual(0);
+  expect(foot.first - foot.last).toBeLessThanOrEqual(24);
   expect(foot.second.top - foot.note).toBeGreaterThanOrEqual(0);
   expect(foot.second.top - foot.note).toBeLessThanOrEqual(16);
   // The watermark that stood behind left at release 0.4.1, step 4 (open decision #425, point 4).
@@ -209,9 +212,8 @@ test("a browser with no project says so in place of the table, makes none, and l
   await expect(count(page)).toHaveText("1 project. Press its row to open it.");
   await expect(rows(page)).toHaveCount(1);
   await expect(find(page)).toHaveAttribute("placeholder", "Find a project");
-  await expect(projectButton(page, "Wages")).toHaveText(/^\s*Wages\s*main\.zeff\s*$/);
+  await expect(projectButton(page, "Wages")).toHaveText(/^\s*Wages\s*1 Zeff script\s*$/);
   await expect(cells(page, "Wages")).toHaveText([
-    "1",
     "not run",
     /^\d+(\.\d)? (bytes|kB|MB)$/,
     /^today, \d{1,2}:\d\d$/,
@@ -276,7 +278,6 @@ test("the table lists the projects, the last opened first, each with its scripts
   await expect(find(page)).toHaveAttribute("placeholder", "Find a project");
   await expect(projectsOf(page).getByRole("columnheader")).toHaveText([
     "Project",
-    "Scripts",
     "Last run",
     "Size",
     "Opened",
@@ -284,21 +285,23 @@ test("the table lists the projects, the last opened first, each with its scripts
     "What can be done",
   ]);
   await expect(projectsOf(page).getByRole("rowheader")).toHaveText([
-    /^\s*Three\s*main\.zeff\s*$/,
-    /^\s*Two\s*main\.zeff\s*$/,
-    /^\s*One\s*main\.zeff\s*$/,
+    /^\s*Three\s*1 Zeff script\s*$/,
+    /^\s*Two\s*1 Zeff script\s*$/,
+    /^\s*One\s*1 Zeff script\s*$/,
   ]);
   // How each last ran, as this browser saw it.
   const size = /^\d+(\.\d)? (bytes|kB|MB)$/;
   const today = /^today, \d{1,2}:\d\d$/;
-  await expect(cells(page, "Three")).toHaveText(["1", "clean", size, today, "never", /Open/]);
-  await expect(cells(page, "Two")).toHaveText(["1", "1 error", size, today, "never", /Open/]);
-  await expect(cells(page, "One")).toHaveText(["1", "not run", size, today, "never", /Open/]);
-  // The count of scripts and the size are set to the right, under their headings.
+  await expect(cells(page, "Three")).toHaveText(["clean", size, today, "never", /Open/]);
+  await expect(cells(page, "Two")).toHaveText(["1 error", size, today, "never", /Open/]);
+  await expect(cells(page, "One")).toHaveText(["not run", size, today, "never", /Open/]);
+  // The scripts' names show when the pointer rests on the row's name (release 0.5, step 9;
+  // open decision #476, point 1), and the size is set to the right, under its heading.
+  await expect(projectButton(page, "One")).toHaveAttribute("title", "main.zeff");
   const set = await cells(page, "One").evaluateAll((every) =>
     every.map((one) => getComputedStyle(one).textAlign),
   );
-  expect([set[0], set[2]]).toEqual(["right", "right"]);
+  expect(set[1]).toBe("right");
 
   // Export on a row saves the project without opening it, and the row says when.
   const [download] = await Promise.all([
@@ -307,8 +310,8 @@ test("the table lists the projects, the last opened first, each with its scripts
   ]);
   expect(download.suggestedFilename()).toBe("One.zip");
   await expect(said(page)).toHaveText("One exported as One.zip");
-  await expect(cells(page, "One").nth(4)).toHaveText(today);
-  await expect(cells(page, "Two").nth(4)).toHaveText("never");
+  await expect(cells(page, "One").nth(3)).toHaveText(today);
+  await expect(cells(page, "Two").nth(3)).toHaveText("never");
   await expect(page.getByRole("button", { name: "New project" })).toBeVisible();
 
   // A row's menu is as it was, and what it asks is asked under the row, in the table.
@@ -343,7 +346,7 @@ test("the table lists the projects, the last opened first, each with its scripts
   // The last opened is first again.
   await expect(projectsOf(page).getByRole("rowheader").first()).toContainText("Two");
   if (mouseWorks) {
-    await cells(page, "One").nth(3).click();
+    await cells(page, "One").nth(2).click();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("One");
     await press(all(page));
     // A press on a control of the row is the control's alone: the menu opens, the project stays shut.
@@ -426,7 +429,7 @@ test("Export all projects saves every project as a zip of its own, whatever the 
   // Each row says it was exported, and no project was opened.
   await find(page).fill("");
   for (const name of ["Survey", "Wages"]) {
-    await expect(cells(page, name).nth(4)).toHaveText(/^today, \d{1,2}:\d\d$/);
+    await expect(cells(page, name).nth(3)).toHaveText(/^today, \d{1,2}:\d\d$/);
   }
   await expect(page.getByRole("button", { name: "New project" })).toBeVisible();
   // One project alone is said as one.
@@ -563,7 +566,7 @@ test("every entry, the field, every row and every link is reached by the Tab key
     "Open project",
     "Export all projects",
     "Find a project",
-    "Wages main.zeff",
+    "Wages 1 Zeff script",
     "Open Wages",
     "Export Wages",
     "Actions for Wages",
@@ -646,8 +649,7 @@ for (const theme of ["light", "dark"] as const) {
       expect(ends, `the rows' ends at ${width}`).toEqual([true, true, true, true]);
     }
     // At the narrowest window Zemp Lite is laid out for, the screen is the desk's: the column
-    // and the table side by side; the count of scripts has given way, the scripts being named
-    // under each project.
+    // and the table side by side, the count of its scripts under each project's name.
     const sides = await page.evaluate(() => {
       const box = (selector: string) =>
         (document.querySelector(selector) as HTMLElement).getBoundingClientRect();
@@ -659,7 +661,7 @@ for (const theme of ["light", "dark"] as const) {
     });
     expect(sides.list).toBeGreaterThanOrEqual(sides.column - 1);
     expect(sides.over).toBeLessThanOrEqual(0);
-    await expect(projectsOf(page).getByRole("columnheader", { name: "Scripts" })).toBeHidden();
+    await expect(page.getByTestId("row-scripts").first()).toBeVisible();
     await expect(projectsOf(page).getByRole("columnheader", { name: "Last run" })).toBeVisible();
     await expect(projectsOf(page).locator("tbody .chip")).toHaveText([
       "not run",
@@ -675,5 +677,48 @@ for (const theme of ["light", "dark"] as const) {
     await page.setViewportSize({ width: 1440, height: 900 });
     await rows(page).first().hover();
     expect(await faintText(projectsOf(page))).toEqual([]);
+  });
+}
+
+// The left pane where the window is wide and short, as a tablet's browser held sideways (release
+// 0.5, step 9; open decision #476, point 1): each part keeps its full height and stands under the
+// one before it, and the pane scrolls as one. At 1,180 by 640 pixels the parts of 0.4.1 were
+// squeezed, the words of one drawn over the next.
+for (const [width, height] of [
+  [1180, 640],
+  [1024, 768],
+  [1280, 800],
+] as const) {
+  test(`the left pane's parts keep their height and none lies over another, at ${width} by ${height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto("/");
+    const pane = page.getByRole("region", { name: "Start" });
+    await expect(pane.getByTestId("shared-note")).toBeVisible();
+    const parts = await pane.evaluate((side) => {
+      const words = (part: Element) => (part.textContent ?? "").trim().slice(0, 24);
+      const drawn = [...side.children].filter((one) => one.getBoundingClientRect().height > 0);
+      return {
+        // Whether each part is as tall as what it holds, and where it stands under the last.
+        squeezed: drawn.filter((one) => one.scrollHeight > one.clientHeight + 1).map(words),
+        over: drawn
+          .filter((one, at) => {
+            const before = drawn[at - 1]?.getBoundingClientRect().bottom ?? -Infinity;
+            return one.getBoundingClientRect().top < before - 0.5;
+          })
+          .map(words),
+        count: drawn.length,
+        scrolls: side.scrollHeight > side.clientHeight + 1,
+      };
+    });
+    expect(parts.squeezed).toEqual([]);
+    expect(parts.over).toEqual([]);
+    expect(parts.count).toBe(6);
+    // Where it is taller than the window has room for, its last words are reached by scrolling.
+    if (width === 1180) expect(parts.scrolls).toBe(true);
+    const last = pane.getByTestId("shared-note");
+    await last.evaluate((one) => one.scrollIntoView({ block: "end" }));
+    await expect(last).toBeInViewport({ ratio: 0.99 });
   });
 }

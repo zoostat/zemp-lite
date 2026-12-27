@@ -26,7 +26,7 @@ Settings is a place of its own, opened by the gear at the foot of the icons down
 
 **Bars** shows the bar over a script and the bar over a paper's source, each as it will look, with a switch under it for each of its buttons. The drawing changes as you switch, and so does the bar itself.
 
-A button switched off leaves its bar and nothing else. Its key answers as before, and what it did is in the list of commands, as `Script: fold all outputs` and `Script: show Outline`. A paper's are there while a paper is open, each beginning with Paper.
+A button switched off leaves its bar and nothing else. Its key answers as before, and what it did is in the list of commands, as `Script: fold all outputs` and `Script: hide Margin`. A paper's are there while a paper is open, each beginning with Paper.
 
 As Zemp Lite starts every button is on but **Outline**, in both bars. The Outline pane opens from the list of commands, and over a paper from **View ▾** too. Switch **Outline** on here to have its button in the bar.
 

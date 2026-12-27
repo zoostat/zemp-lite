@@ -363,7 +363,7 @@ test("a paper reads the other files it names from the project, and one that is n
   await paper(page, press, "table");
   await write(page, "#table(columns: 2, [educ], [0.08])\n");
   await expect(foot(page)).toHaveText(SET);
-  await expect(page.locator("header .file")).toHaveText("/ table.typ · saved");
+  await expect(page.getByTestId("shown-file")).toHaveText("table.typ saved");
   await paper(page, press, "paper");
   const before = await drawn(page);
   const drawing = (address: string) =>

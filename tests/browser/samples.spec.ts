@@ -62,7 +62,7 @@ for (const name of ["regression", "simulation", "plots", "binary", "causal_graph
     await placeOf(page, 118);
     await expect(page.locator(".sheet")).toHaveAttribute("data-width", "118");
     await write(page, read("scripts/main.zeff"));
-    await expect(page.locator("header.top")).toContainText("· saved");
+    await expect(page.getByTestId("shown-file")).toContainText("saved");
     await press(page.getByRole("button", { name: "Run", exact: true }));
     await expect(page.getByRole("status")).toHaveText("done", { timeout: 60_000 });
     // The run unfolded every output under its statement: the window is made tall enough to
@@ -91,7 +91,7 @@ test("the specification's sample script, written for Zeff 1.0, is refused as `ze
   await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
   await write(page, file("docs/spec/zeff_samples.zeff"));
-  await expect(page.locator("header.top")).toContainText("· saved");
+  await expect(page.getByTestId("shown-file")).toContainText("saved");
   await press(page.getByRole("button", { name: "Run", exact: true }));
   await expect(page.getByRole("status")).toHaveText("ended with exit code 1");
   await wholeScript(page);

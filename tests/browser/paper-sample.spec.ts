@@ -78,7 +78,7 @@ test("a project that holds the sample paper sets it when it is opened in Paper, 
   // The paper is open, and its pages are set, with nothing to say of them: two, from release
   // 0.4, step 20, by the Article template from the settings file beside the paper.
   await expect(paperMenu(page, "Paper")).toHaveAttribute("data-paper", "paper/paper.typ");
-  await expect(page.locator("header .file")).toHaveText("/ paper.typ · saved");
+  await expect(page.getByTestId("shown-file")).toHaveText("paper.typ saved");
   await expect(foot(page)).toHaveText(SET, { timeout: 60_000 });
   await expect(page.getByTestId("paper-pages")).toHaveText("2 pages");
   await expect(page.getByTestId("paper-standing")).toHaveCount(0);

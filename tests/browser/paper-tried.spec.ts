@@ -163,7 +163,7 @@ test.describe("in a paper of the tests' own project", () => {
     expect(await shownText(page)).toBe(TEXT);
     expect(await asked("set")).toBe(before.sets);
     expect(await asked("try")).toBe(1);
-    await expect(page.locator("header .file")).toHaveText("/ paper.typ · saved");
+    await expect(page.getByTestId("shown-file")).toHaveText("paper.typ saved");
 
     // The pointer moved away, the menu still open: the pages as they were, picture for
     // picture, the pane where it was, and nothing set again.

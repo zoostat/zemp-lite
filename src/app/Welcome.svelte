@@ -43,7 +43,7 @@
   import { addressOf } from "../help/address";
   import Named from "../theme/Named.svelte";
   import FrontBar from "./FrontBar.svelte";
-  import { filtered, lastRun, scriptsLine, sizeOf, usedOf } from "./projects-list";
+  import { filtered, lastRun, scriptNames, scriptsCount, sizeOf, usedOf } from "./projects-list";
   import RowMenu from "./RowMenu.svelte";
   import { exportedWords, exportedZip, exportedZips } from "./export-all";
   import { ENGINE } from "./version";
@@ -794,7 +794,6 @@
                   {#if finishing}<th scope="col" class="tick"><span class="hid">Ticked</span></th
                     >{/if}
                   <th scope="col">Project</th>
-                  <th scope="col" class="scripts">Scripts</th>
                   <th scope="col">Last run</th>
                   <th scope="col" class="num">Size</th>
                   <th scope="col">Opened</th>
@@ -826,9 +825,18 @@
                       </td>
                     {/if}
                     <th scope="row">
-                      <button class="name" data-kind="row" onclick={() => onopen(project.folder)}>
+                      <!-- How many scripts it has; their names on resting over it (release
+                           0.5, step 9; open decision #476, point 1). -->
+                      <button
+                        class="name"
+                        data-kind="row"
+                        title={project.scripts.length === 0
+                          ? undefined
+                          : scriptNames(project.scripts)}
+                        onclick={() => onopen(project.folder)}
+                      >
                         <b>{project.name}</b>
-                        <small>{scriptsLine(project.scripts)}</small>
+                        <small data-testid="row-scripts">{scriptsCount(project.scripts)}</small>
                       </button>
                       {#if project.earlier}
                         <!-- A Scratch project of a release before 0.4.1 that is still here
@@ -836,7 +844,6 @@
                         <small class="earlier" data-testid="row-earlier">{SCRATCH_STAYS}</small>
                       {/if}
                     </th>
-                    <td class="scripts num">{project.scripts.length}</td>
                     <td><span class="chip {ran.tone}">{ran.words}</span></td>
                     <td class="num">{sizeOf(project.size)}</td>
                     <td>{when(project.opened, now)}</td>
@@ -859,13 +866,13 @@
                   </tr>
                   {#if asking !== null && asking.folder === project.folder}
                     <tr class="asked">
-                      <td colspan={finishing ? 8 : 7}>{@render question(project, asking)}</td>
+                      <td colspan={finishing ? 7 : 6}>{@render question(project, asking)}</td>
                     </tr>
                   {/if}
                 {/each}
                 {#if rows.length === 0}
                   <tr class="nothing">
-                    <td colspan={finishing ? 8 : 7} data-testid="none-found"
+                    <td colspan={finishing ? 7 : 6} data-testid="none-found"
                       >No project is called “{finding.trim()}”, and none has a script of that name.</td
                     >
                   </tr>
@@ -952,6 +959,11 @@
     overflow: auto;
     padding: 22px 18px 16px;
   }
+  /* Each part keeps its full height, and the pane scrolls as one where the window is too short
+     (release 0.5, step 9; open decision #476, point 1): none is squeezed under the next. */
+  .side > :global(*) {
+    flex: none;
+  }
   /* A plain heading, in sentence case (release 0.4.1, step 4; open decision #386, point 2). */
   .over {
     color: var(--ink-2);
@@ -1025,10 +1037,10 @@
     font-size: calc(14px * var(--ui-scale, 1));
     margin: 8px 0 0;
   }
-  /* Where the work is kept, at the foot of the column. */
+  /* Where the work is kept: after the Start list, not held to the foot of the window. */
   .store {
     border-top: 1px solid var(--line);
-    margin-top: auto;
+    margin-top: 12px;
     padding-top: 14px;
   }
   .store p {
@@ -1347,7 +1359,7 @@
   .examples.all {
     margin-top: 0;
   }
-  .about {
+  p.about {
     line-height: 1.45;
     margin-bottom: 14px;
     max-width: 820px;
@@ -1392,17 +1404,13 @@
   .bottom .engine {
     color: var(--ink-2);
   }
-  /* Where the table has less room, the count of scripts gives way: they are named under the
-     project's name. */
+  /* A narrower window: a narrower left column, and less room round the table. */
   @media (max-width: 1180px) {
     .body {
       grid-template-columns: 236px minmax(0, 1fr);
     }
     .main {
       padding: 20px 20px 16px;
-    }
-    .scripts {
-      display: none;
     }
     tbody td,
     thead th {

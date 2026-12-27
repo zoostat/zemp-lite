@@ -38,9 +38,9 @@
     name,
     left = [],
     right = [],
+    start = null,
     bar = null,
     end = null,
-    together = false,
     bare = false,
     children,
   }: {
@@ -49,6 +49,11 @@
     name: string;
     left?: Pane[];
     right?: Pane[];
+    /**
+     * What stands first in the bar, before the links of the left panes (release 0.5, step 9;
+     * open decision #476, point 2): in Script, the script's name and **Open script ▾**.
+     */
+    start?: Snippet | null;
     /** What the bar holds between the links of the left panes and those of the right. */
     bar?: Snippet | null;
     /**
@@ -56,12 +61,6 @@
      * (release 0.3.2, step 8; open decision #263): in Paper, the code's size and **Run**.
      */
     end?: Snippet | null;
-    /**
-     * Whether the links of the right panes stand with those of the left, at the row's start
-     * (release 0.3.1, step 6: Script's **Project**, **Outline** and **Notes**; open decision
-     * #245), and not at its end.
-     */
-    together?: boolean;
     /**
      * Whether the place has no row of its own (release 0.4.1, step 14; open decision #403,
      * point 5): Paper, whose controls stand in the bar over its source and the bar over its
@@ -113,23 +112,17 @@
 <div class="frame" data-place={name} class:bare>
   {#if !bare}
     <div class="bar" role="toolbar" aria-label="{name}: its panes and its controls">
+      {@render start?.()}
       {#each leftLinks as pane (pane.key)}
         {@render link(pane, "left")}
       {/each}
-      {#if together}
-        {#each rightLinks as pane (pane.key)}
-          {@render link(pane, "right")}
-        {/each}
-      {/if}
-      {#if leftLinks.length + rightLinks.length > 0 && bar !== null}
+      {#if start === null && leftLinks.length + rightLinks.length > 0 && bar !== null}
         <span class="rule" aria-hidden="true"></span>
       {/if}
       <div class="between">{@render bar?.()}</div>
-      {#if !together}
-        {#each rightLinks as pane (pane.key)}
-          {@render link(pane, "right")}
-        {/each}
-      {/if}
+      {#each rightLinks as pane (pane.key)}
+        {@render link(pane, "right")}
+      {/each}
       {#if end !== null}
         <span class="rule" aria-hidden="true"></span>
         <div class="end">{@render end()}</div>

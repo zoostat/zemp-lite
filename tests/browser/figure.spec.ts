@@ -124,7 +124,7 @@ test("the lines added to draw the figures never show: the script and its output 
   expect(await saidOnPage(page, press)).toBe(
     onPage(file("tests/scripts/example/expected/stderr.txt")),
   );
-  await expect(page.locator("header.top")).toContainText("· saved");
+  await expect(page.getByTestId("shown-file")).toContainText("saved");
   await expect(page.getByTestId("foot-run")).toHaveAttribute("data-state", "in sync");
   await expect(page.getByTestId("foot-count")).toHaveText("1 warning ›");
   // The statements of the run are still the script's nine.
@@ -249,7 +249,7 @@ test("a name bound to a plot and bound again is drawn at each statement, each pl
     'let p = w.plot(x: log(wage)).histogram(bins: 20).labels(x: "Log of the wage")\n' +
     'print("after")\n';
   await write(page, script);
-  await expect(page.locator("header.top")).toContainText("· saved");
+  await expect(page.getByTestId("shown-file")).toContainText("saved");
   await press(page.getByRole("button", { name: "Run", exact: true }));
   await expect(page.getByRole("status")).toHaveText("done");
   await press(page.getByRole("button", { name: "Unfold all", exact: true }));
@@ -318,7 +318,7 @@ test("a plot is drawn where a statement further down the script fails", async ({
       "apart.glm(cured ~ dose, family: binomial)\n" +
       'print("not reached")\n',
   );
-  await expect(page.locator("header.top")).toContainText("· saved");
+  await expect(page.getByTestId("shown-file")).toContainText("saved");
   await press(page.getByRole("button", { name: "Run", exact: true }));
   await expect(page.getByRole("status")).toHaveText("ended with exit code 1");
   await press(page.getByRole("button", { name: "Unfold all", exact: true }));

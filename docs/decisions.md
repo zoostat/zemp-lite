@@ -6504,3 +6504,25 @@ Eight places where the app around Zemp Lite's interface can give its own in plac
 **6. The pictures of Using Zemp Lite,** 21, are made again. Their tool still waited for the words "engine Zeff 0.10.0 ready" and stopped at every scene of a project; it is brought to 0.11.0. At the next engine it is to be looked at with the tests. Two sentences of the pages, on Settings and on Plots, name the switch by its sun and moon.
 
 **7. One more test of the keeper waits for what it needs.** The routine failed once in WebKit: a first paper was set before the app had begun to fetch the sample datasets, which it does once the page is at rest (step 4), and the test held at that moment that they had been asked of the host. The test now waits until everything the app fetches of itself is kept, and counts then. Not a change of the app.
+
+
+## 27 December 2026: release 0.5, step 9, the projects screen, Script's bar and the top bar (#476, points 1 and 2)
+
+**1. Two causes of the fault of the projects screen, both mended.** At 1,180 by 640 pixels the parts of the left pane were let shrink to share the window's height, so one was drawn over the next. Each now keeps its height and the pane scrolls as one. And each Start entry had 14 pixels under its words that belonged to the paragraph over the example projects, a rule of one part of the screen reaching another by its name: it is now that paragraph's alone.
+
+**2. The check of whole screens could not see this fault,** because it passes over what stands in a pane that scrolls. A test of its own measures the pane at 1,180 by 640, 1,024 by 768 and 1,280 by 800: no part shorter than what it holds, none over the one before, the last reached by scrolling. The suite of whole screens walks every screen at 1,180 by 640 as well, in the light theme at the usual text size and in the dark at the largest, the two that differ most.
+
+**3. The column Scripts leaves the table of projects.** The count is under the project's name, and the drawing has no such column. The names, all of them, are the tooltip of the project's name and count, and are told to a screen reader.
+
+**4. When a script last ran is kept with the project,** in the view file `.zemp/views.json`, since **Open script ▾** is asked for it after the page is loaded again too, when the results are gone. The words are "run at 13:37" today, "run yesterday", "run 3 November", and "not run yet" where this project remembers no run. A run of one statement counts as a run of its script, as it does in Data's menu; a run the check refused does not. The file's version stays 8: a build that does not know the entry passes over it. An export leaves `.zemp/` out, so a project opened from a zip says "not run yet".
+
+**5. Open script ▾ has a switch in Settings → Bars,** on as Zemp Lite starts, since point 9 of #403 as amended gives the bar's buttons "those of point 2, in its order", and each has one. The script's name and *saved* have none: the bar always says what it shows.
+
+**6. Margin is kept under its old name, `notes`,** in the bars kept by the browser and in the view file, so that a bar or a project of 0.4.1 is read with nothing lost and nothing rewritten. Only the words changed: the button, its command (`Script: hide Margin`) and Help. Two unit tests and a browser test hold a bar kept by 0.4.1.
+
+**7. Thin rules stand between the groups at the bar's right,** after the code's size and after Margin, as drawn. The rule after the panes' words is gone from this bar.
+
+**8. One small part draws the name of the file shown,** `src/app/ShownFile.svelte`, for Script and for Paper, where it stands before **Paper ▾** and names the settings or the references while those are shown. Its tooltip gives the file's folder. Data's bar names its frame already; its new order is step 10.
+
+**9. Two scripts of one name** in different folders are listed by their paths, as Data and Plots name them.
+

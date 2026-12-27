@@ -66,40 +66,15 @@ Opened on the owner's word, planned (`docs/releases/0.4.1.md`, 22 steps, 27 with
 
 **Next.** On the owner's "go": step 1 `[engine]`, the release opened — model 1 · high.
 
-## 26 December 2026: release 0.5, step 1, the release opened
+## 26 December 2026: release 0.5, steps 1 to 3 (folded)
 
-**Done.** On the owner's "continue to step 1", taken as his "go" with the four recommendations of the plan as written, his to overturn. The version is `0.5.0-dev` in the seven places that carry it, so a build stops at the trial address and `lite.zeff-lang.dev` keeps 0.4.1. `docs/spec/` is the Zeff repository's at bb4544f5 (five files changed). The list for the Zeff session is begun (`docs/releases/0.5-built.md`). Six tests that named the 0.4 line of versions now hold the build's own version, exactly. The engine is Zeff 0.10.0 still. The decisions are in `docs/decisions.md` (7 points).
+**Done.** Step 1: the version is `0.5.0-dev`, `docs/spec/` is the Zeff repository's at bb4544f5, and the four recommendations of the plan stand until the owner says otherwise. Step 2: the six places that cut an engine's heading read it through one file, `src/output/printed-head.ts`. Step 3: the worker is pinned to Zeff 0.11.0 at its tag, and the engine travels as four files of one build (#384, point 2): the engine, its help pages, its sample datasets and its large readers, the last fetched when a Parquet file or a workbook is first wanted. Every kept print, figure and PDF, the tests' project and the seven studies were made again, each kind of change named by its cause; no number changed other than by more digits. A project pinned to 0.10.0 is moved by one press. The decisions are in `docs/decisions.md` (7, 6 and 21 points).
 
-**Green.** The routine: 1,680 unit tests and 1,854 browser tests, 1,845 passed and 9 skipped by design; the 11 samples and the 7 studies identical; the engine 3,404.8 kB of 5,000 and Paper 7,596.5 kB of 8,500. The checks of the address on the built app: 18 pass, and the two size checks of WebKit fail on a local copy as they always do.
+**Green.** Each step's routine, the last with 1,700 unit tests and 1,866 browser tests. GitHub's first check of step 3 failed on two tests of WebKit, both mended (point 20). At the trial address the first start took 1,470 ms in Chromium and 2,300 ms in WebKit at step 3, against a goal of 2,000 ms, before step 4 took the help pages and the datasets out of it.
 
-**For the owner to decide.** Nothing new. The four recommendations stand until he says otherwise.
+**For the owner to decide.** Whether the row **Space used** of Settings keeps its place from the first drawing, so that nothing under it moves when the figure arrives. *Recommended: yes.* (The other question of step 3, the raised dots of the app's own lines, is settled by #476, point 3, and built at step 10.)
 
-**Next.** Step 2 `[engine]`, one reader of a heading's parts — model 1 · medium. The step after it, the carry of Zeff 0.11.0, is model 1 · xhigh.
-
-## 26 December 2026: release 0.5, step 2, one reader of a heading's parts
-
-**Done.** The six places that cut an engine's heading at its raised dot (the plan had counted five) read it through one file, `src/output/printed-head.ts`, held by every heading in the prints kept from the released 0.10.0. Nothing a reader sees changes. Help's reader of a page's first line stays as it is until step 11: a tool of the build runs it alone. The decisions are in `docs/decisions.md` (6 points).
-
-**Green.** The routine on Zeff 0.10.0: 1,688 unit tests and 1,854 browser tests, 1,845 passed and 9 skipped by design; the 11 samples and the 7 studies identical.
-
-**For the owner to decide.** Nothing.
-
-**Next.** Step 3 `[engine]`, carry Zeff 0.11.0 — model 1 · xhigh.
-
-
-## 26 December 2026: release 0.5, step 3, Zeff 0.11.0 carried
-
-**Done.** On the owner's "continue". GitHub's checks of steps 1 and 2 were green and both were tried at the trial address. The worker is pinned to Zeff 0.11.0 at the commit of its tag, and the engine now travels as four files of one build (#384, point 2): the engine, its help pages, its sample datasets and its large readers. The first two are given before **Start** at this step; the readers are fetched when a Parquet file or a workbook is first given to the engine or a run first wants them, and such a run is made again once. Every kept print, figure and PDF, the tests' project and the seven studies were made again with the released command line, each kind of change named by its cause; no number changed other than by more digits. The app learnt the new headings (`name: fact, fact`), the new first line of a help page, lists in brackets, and the engine's reworded sentences. A project pinned to 0.10.0 is moved by the one press. The decisions are in `docs/decisions.md` (19 points), and the list for the Zeff session has two findings (`docs/releases/0.5-built.md`).
-
-**Green.** The routine on Zeff 0.11.0: 1,700 unit tests and 1,866 browser tests, 1,857 passed and 9 skipped by design; the 12 samples and the 7 studies identical. Before **Start** a first visit fetches 4,037.2 kB of the 5,000 allowed (81 per cent); the readers are 1,560.9 kB of 2,500; Paper 7,596.5 kB of 8,500; a cold start under Node 79.0 ms. The checks of the address on the built app: 18 pass, and the two size checks of WebKit fail on a local copy as they always do; the first start there took 503 ms and 365 ms in the two browsers. GitHub's check of the mended commit `d72fbd2` passed, and all 20 checks passed at the trial address at the first try. **The first start at the trial address is slower at this step: 1,470 ms in Chromium and 2,300 ms in WebKit, against 738 to 1,074 and 1,557 to 1,660 ms the same day on the old engine, and a goal of 2,000 ms.** The plan foresaw it for this one step, where the help pages and the datasets are fetched before **Start**; step 4 takes them out of the start and is to be read against these figures (point 21 of the decisions).
-
-**GitHub's first check of the step failed on two browser tests, both in WebKit, and both are mended** (point 20 of the decisions). One was the step's own new test, which waited for the word "done" while that word still stood from the run before; the fault was the test's. The other, of the word lists' notice in Settings, lost a press: the row **Space used** arrives a moment after Settings is drawn and moves what is under it down, and a press made at that instant falls on nothing. That was made to happen at will in both browsers; the test now presses until the notice opens, as an earlier test of Data does. A failed browser test now leaves a picture of its page.
-
-**For the owner to decide.** (1) Whether the app's own lines that join facts with a raised dot (a note's `Frame · 18,412 × 11`, a menu's `wages · 18,412 × 11 · line 4`, Help's `summary · of a frame`) are to follow the engine's new headings to a colon and commas (#386). Nothing changed there at this step; the steps that redraw those screens (9 to 13) would carry it. *Recommended: yes, each at the step that draws its screen.* (2) Whether the row **Space used** of Settings keeps its place from the first drawing, so that nothing under it moves when the figure arrives. *Recommended: yes, at step 6, which works in that part of Settings.*
-
-**For the owner to know.** The plan said a Stata file waits for the readers: it does not, the engine reads Stata itself. Three tests were found that had kept passing while proving nothing, and are mended (point 18 of the decisions). The pictures of Using Zemp Lite show the old headings until step 42 makes them again.
-
-**Next.** Step 4 `[engine]`, the help pages and the sample datasets after the start — model 1 · high. It must ask for the index of Help again once the help file has come, and give the files to both of a window's engines.
+**For the owner to know.** Three tests were found that had kept passing while proving nothing, and are mended (point 18).
 
 
 ## 27 December 2026: release 0.5, step 4, the help pages and the sample datasets after the start
@@ -184,3 +159,14 @@ Opened on the owner's word, planned (`docs/releases/0.4.1.md`, 22 steps, 27 with
 **For the owner to decide.** The two questions of step 3 stand: the raised dots of the app's own lines, and the place of **Space used**.
 
 **Next.** Step 9 `[function]`, the projects screen, Script's bar and the top bar (#476, points 1 and 2) — model 2 · high.
+
+
+## 27 December 2026: release 0.5, step 9, the projects screen, Script's bar and the top bar
+
+**Done.** Points 1 and 2 of #476. On the projects screen each part of the left pane keeps its full height and the pane scrolls as one, so nothing is drawn over anything at an iPad's 1,180 by 640; a project's row says "3 Zeff scripts", with their names on resting. Script's bar begins with the script's name and *saved*, then **Open script ▾**, which lists the project's scripts with when each last ran, and **New script**; at its right stand **Export ▾**, the code size, **Fold all**, **Unfold all**, **Margin** (until now **Notes**), **Check** and **Run**. The top bar names the project alone, and Paper names its file before **Paper ▾**. Every screen is now tested at 1,180 by 640 too. The 21 pictures of Using Zemp Lite are made again, and four of its pages follow. The decisions are points 1 to 9 of the step's section.
+
+**Green.** The routine: every check but one browser test, in both browsers, the rest of the 1,960 being 1,949 passed and 9 skipped by design. The one was a real slip of a page of Help, which gave a command as it reads while the notes are hidden (`Script: show Margin`); the page is corrected, and the tests of Help's pages then passed in both browsers (78). The 12 samples and the 7 studies identical. The address checks on the built app: 18 pass and the two size checks of WebKit fail on a local copy, as always.
+
+**GitHub.** The check of step 8 (`9245653`) was still running when this was written.
+
+**Next.** Step 10 `[function]`, Data's bar and foot, Paper with no paper open, and Help's Home (#476, points 3 to 5) — model 2 · high.

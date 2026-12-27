@@ -77,7 +77,7 @@ async function paper(page: Page, press: Press, text: string): Promise<void> {
   await source(page).focus();
   await page.keyboard.press("ControlOrMeta+a");
   await page.keyboard.insertText(text);
-  await expect(page.locator("header .file")).toHaveText("/ paper.typ · saved");
+  await expect(page.getByTestId("shown-file")).toHaveText("paper.typ saved");
 }
 
 /** The first page's picture, once the browser has drawn it: its address. */

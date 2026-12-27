@@ -409,7 +409,7 @@ test("where scripts name files that are moved together, one note lists every lin
   await page.locator(".cm-content").click();
   await page.keyboard.press("ControlOrMeta+a");
   await page.keyboard.type('let a = import("old/a.csv")\nlet b = import("old/b.csv")\n');
-  await expect(page.getByRole("banner").locator(".file")).toHaveText("/ main.zeff · saved");
+  await expect(page.getByTestId("shown-file")).toHaveText("main.zeff saved");
   await openFiles(page, press);
   await folder(page, press, "kept");
   await pressWith(row(page, "old/a.csv"), mouseWorks, "Command");

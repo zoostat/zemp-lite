@@ -4,10 +4,11 @@
   // beside each statement says what it made and how large it is; the whole output of a
   // statement unfolds under it when the reader asks, and a script opens with every output
   // folded. Running never moves the code. From 0.2.1 the place stands on the frame of #203:
-  // Project at its left, the notes its right pane, and Fold all and Unfold all in its bar;
-  // all three change only the view. From 0.3.2 (open decision #263) the bar ends with the
-  // export, the code's size, Check and Run, and no longer holds the run's line, which the
-  // foot of the window has. The column is 920 pixels of code at the usual code size (100
+  // Outline at its left, the notes its right pane, and Fold all and Unfold all in its bar;
+  // all three change only the view. The run's line is at the foot of the window (from 0.3.2;
+  // open decision #263). From 0.5 (open decision #476, point 2) the bar begins with the
+  // script's name and **Open script ▾**, and the notes' button, among those at its right, is
+  // called **Margin**. The column is 920 pixels of code at the usual code size (100
   // characters), wider with the code, and the 300 pixels of the notes beside it.
   import { tick, untrack } from "svelte";
   import Editor from "../editor/Editor.svelte";
@@ -38,6 +39,8 @@
   import type { Command } from "./commands";
   import { isMac } from "./mac";
   import RowMenu, { type RowAction } from "./RowMenu.svelte";
+  import { scriptsHead, scriptsOf } from "./scripts-menu";
+  import ShownFile from "./ShownFile.svelte";
   import RunButtons from "./RunButtons.svelte";
   import { BlockType, EditorView } from "@codemirror/view";
   import { followBy } from "./follow";
@@ -122,6 +125,33 @@
    * output as a PDF or as one HTML page, and the script alone, which is the script set as a
    * PDF with no output (the owner's answer of 3 December 2026).
    */
+  // The notes beside the statements: their button, **Margin**, stands among the controls.
+  const notesPane = $derived(paneOf(workspace, "script", "notes", null));
+  // Which groups of the bar's right end show a button, so that a rule stands between two.
+  const exports = $derived(bars.script.export && path.endsWith(".zeff"));
+  const folding = $derived(bars.script.fold || bars.script.unfold || bars.script.notes);
+
+  // **Open script ▾**: the project's scripts, each with when it last ran, and a new one.
+  const listed = $derived<RowAction[]>([
+    ...scriptsOf(workspace.scripts, workspace.views.script.ran, Date.now()).map((one) => ({
+      id: one.path,
+      name: one.name,
+      note: one.ran,
+      mono: true,
+      on: one.path === path,
+      run: () => void workspace.open(one.path),
+    })),
+    {
+      id: "new:",
+      name: "New script",
+      rule: workspace.scripts.length > 0,
+      run: () => {
+        workspace.make("script", "scripts");
+        workspace.openFiles();
+      },
+    },
+  ]);
+
   const exporting: RowAction[] = [
     { name: "Script with output, as PDF", run: () => void workspace.exportScript("ask", "pdf") },
     { name: "Script with output, as HTML", run: () => void workspace.exportScript("ask", "html") },
@@ -460,14 +490,42 @@
       onrun={(section) => void workspace.runSection(section)}
     />
   {/snippet}
+  {#snippet start()}
+    <!-- What the place shows, and the project's other scripts (release 0.5, step 9; open
+         decision #476, point 2). -->
+    <ShownFile {workspace} {path} />
+    {#if bars.script.open}
+      <RowMenu
+        label="The scripts of the project"
+        words="Open script ▾"
+        head={scriptsHead(workspace.scripts)}
+        wide
+        actions={listed}
+      />
+    {/if}
+  {/snippet}
   {#snippet controls()}
-    <!-- Script's row (open decision #263): after the panes' words, at the right end, Fold all
-         and Unfold all, a thin rule, the export, the code's size, Check and Run. The run's
-         line is no longer here: the foot of the window has it in every place. -->
+    <!-- The right end of Script's row, in the order of #476, point 2: the export and the code's
+         size; what folds the outputs, and Margin; Check and Run; a thin rule between groups. -->
     <span class="copied" aria-live="polite" data-testid="copied">{workspace.copied}</span>
     <span class="gap"></span>
     <!-- Each button stands while its switch of Settings → Bars is on (release 0.4.1, step
          15; open decision #403, point 9). -->
+    {#if exports}
+      <!-- Export ▾ (open decision #263): a small menu in place of the one long word. -->
+      <RowMenu
+        label="Export"
+        words="Export ▾"
+        outlined
+        disabled={workspace.running}
+        why="A run is under way"
+        actions={exporting}
+      />
+    {/if}
+    {#if bars.script.size}<CodeSizes />{/if}
+    {#if (exports || bars.script.size) && folding}
+      <span class="rule" aria-hidden="true"></span>
+    {/if}
     {#if bars.script.fold}
       <button
         class="view"
@@ -487,30 +545,26 @@
           : "Unfold every output under its statement"}>Unfold all</button
       >
     {/if}
-    {#if (bars.script.fold || bars.script.unfold) && ((bars.script.export && path.endsWith(".zeff")) || bars.script.size || bars.script.check || bars.script.run)}
+    {#if bars.script.notes}
+      <button
+        class="view"
+        data-kind="view"
+        aria-pressed={notesPane.open}
+        title={notesPane.title}
+        onclick={() => notesPane.set(!notesPane.open)}>{notesPane.label}</button
+      >
+    {/if}
+    {#if (exports || bars.script.size || folding) && (bars.script.check || bars.script.run)}
       <span class="rule" aria-hidden="true"></span>
     {/if}
-    {#if bars.script.export && path.endsWith(".zeff")}
-      <!-- Export ▾ (open decision #263): a small menu in place of the one long word. -->
-      <RowMenu
-        label="Export"
-        words="Export ▾"
-        outlined
-        disabled={workspace.running}
-        why="A run is under way"
-        actions={exporting}
-      />
-    {/if}
-    {#if bars.script.size}<CodeSizes />{/if}
     <RunButtons {workspace} check={bars.script.check} run={bars.script.run} />
   {/snippet}
   <Place
     {workspace}
     name="Script"
     left={[{ ...paneOf(workspace, "script", "outline", outline), link: bars.script.outline }]}
-    right={[{ ...paneOf(workspace, "script", "notes", null), link: bars.script.notes }]}
+    {start}
     bar={controls}
-    together
   >
     {#if workspace.exportAsking === path}
       <!-- A script that has not been run has no output to set: the reader says which is meant. -->

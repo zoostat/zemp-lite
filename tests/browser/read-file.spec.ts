@@ -53,7 +53,7 @@ test("a table a script exported for LaTeX is opened and read: its text, that it 
   await openFiles(page, press);
   await expect(row).toHaveAttribute("data-on", "");
   await closeFiles(page, press);
-  await expect(page.locator("header .file")).toHaveText("/ table_iv.tex · read only");
+  await expect(page.getByTestId("shown-file")).toHaveText("table_iv.tex read only");
   await expect(note(page)).toHaveText(
     "Read only: this file is shown to be read, and is not changed here. scripts/instruments.zeff wrote it: Run runs that script, and writes it again.",
   );
@@ -70,7 +70,7 @@ test("a table a script exported for LaTeX is opened and read: its text, that it 
   await page.keyboard.press("Backspace");
   await page.keyboard.insertText("pasted");
   expect(await textOf(page)).toBe(before);
-  await expect(page.locator("header .file")).toHaveText("/ table_iv.tex · read only");
+  await expect(page.getByTestId("shown-file")).toHaveText("table_iv.tex read only");
   // It is no script: nothing of a run stands beside it, and it is not what Export sets.
   await expect(bar(page).getByRole("button", { name: "Export ▾", exact: true })).toHaveCount(0);
   // Save a copy is still in its row's menu.
@@ -85,7 +85,7 @@ test("a table a script exported for LaTeX is opened and read: its text, that it 
   await page.keyboard.press("Escape");
   // The script is come back to, and is a script as before.
   await press((await openFiles(page, press)).getByRole("button", { name: /^instruments\.zeff/ }));
-  await expect(page.locator("header .file")).toHaveText("/ instruments.zeff · saved");
+  await expect(page.getByTestId("shown-file")).toHaveText("instruments.zeff saved");
   await expect(note(page)).toHaveCount(0);
   await expect(page.getByRole("textbox", { name: "The script", exact: true })).toBeVisible();
 });
@@ -121,7 +121,7 @@ test("a data file that is text opens to be read; one that is not text stays a ro
   await expect(note(page)).toHaveText(
     "Read only: this file is shown to be read, and is not changed here.",
   );
-  await expect(page.locator("header .file")).toHaveText("/ pay.csv · read only");
+  await expect(page.getByTestId("shown-file")).toHaveText("pay.csv read only");
   // From ⌘K, by its path, as a script is opened.
   await press((await openFiles(page, press)).getByRole("button", { name: /^instruments\.zeff/ }));
   await page.keyboard.press("ControlOrMeta+k");
@@ -131,7 +131,7 @@ test("a data file that is text opens to be read; one that is not text stays a ro
     page.getByRole("dialog", { name: "Commands" }).getByRole("option").first(),
   ).toContainText("Open file: output/table_iv.tex");
   await box.press("Enter");
-  await expect(page.locator("header .file")).toHaveText("/ table_iv.tex · read only");
+  await expect(page.getByTestId("shown-file")).toHaveText("table_iv.tex read only");
   // A file that is not text is not among what ⌘K opens.
   await page.keyboard.press("ControlOrMeta+k");
   await box.fill("open file raw.bin");
@@ -166,6 +166,6 @@ for (const theme of ["light", "dark"] as const) {
     await press(run(page));
     await expect(page.getByRole("status")).toHaveText("done", { timeout: 60_000 });
     await expect.poll(() => textOf(page)).toContain("Another table");
-    await expect(page.locator("header .file")).toHaveText("/ table_iv.tex · read only");
+    await expect(page.getByTestId("shown-file")).toHaveText("table_iv.tex read only");
   });
 }

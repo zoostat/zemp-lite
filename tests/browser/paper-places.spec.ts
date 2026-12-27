@@ -157,7 +157,7 @@ async function opened(page: Page, press: Press): Promise<void> {
     await source(page).focus();
     await page.keyboard.press("ControlOrMeta+a");
     await page.keyboard.insertText(text);
-    await expect(page.locator("header .file")).toHaveText(`/ ${name}.typ · saved`);
+    await expect(page.getByTestId("shown-file")).toHaveText(`${name}.typ saved`);
     await expect(foot(page)).toHaveText(SET, { timeout: 60_000 });
   }
   // The paper of these tests is set as it is written, with no settings file: its points are
@@ -375,7 +375,7 @@ test("the Outline follows the paper as it is typed, names a heading that came fr
   await source(page).focus();
   await page.keyboard.press("ControlOrMeta+Home");
   await page.keyboard.insertText("== The fit\n\n");
-  await expect(page.locator("header .file")).toHaveText("/ table.typ · saved");
+  await expect(page.getByTestId("shown-file")).toHaveText("table.typ saved");
   await paperChoose(page, press, "Paper", "Close paper");
   await press(
     page

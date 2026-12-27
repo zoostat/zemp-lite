@@ -233,7 +233,7 @@ export const HELD: Record<string, Record<string, Held>> = {
   settings: {
     Settings: command,
     "Script: fold all outputs": command,
-    "Script: show Outline": command,
+    "Script: hide Margin": command,
   },
   "keyboard-shortcuts": {
     $x$: {

@@ -327,7 +327,7 @@ for (const theme of ["light", "dark"] as const) {
     await press(
       page
         .getByRole("toolbar", { name: "Script: its panes and its controls" })
-        .getByRole("button", { name: "Notes", exact: true }),
+        .getByRole("button", { name: "Margin", exact: true }),
     );
     await expect(key(page)).toHaveCount(1);
     expect((await standing(page)).inWindow).toBe(true);

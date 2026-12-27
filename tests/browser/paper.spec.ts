@@ -112,7 +112,7 @@ test.describe("in a browser saving data", () => {
       "New paper",
     ]);
     // The top bar names no file, and Typst is not fetched until a paper is open.
-    await expect(page.locator("header .file")).toHaveCount(0);
+    await expect(page.getByTestId("shown-file")).toHaveCount(0);
     expect(asked).toEqual([]);
     // Back to the script, as it was.
     await press(places(page).getByRole("button", { name: "Script" }));
@@ -144,7 +144,7 @@ test("New paper asks a name, makes the paper in the folder paper with its first 
     "data-paper",
     "paper/returns to schooling.typ",
   );
-  await expect(page.locator("header .file")).toHaveText("/ returns to schooling.typ · saved");
+  await expect(page.getByTestId("shown-file")).toHaveText("returns to schooling.typ saved");
   await expect.poll(() => sourceText(page)).toBe("= Introduction\n\n");
   // A second: the first name of the folder is still free, and a name taken is refused in words,
   // capitals apart; Escape leaves the paper open as it was.
@@ -261,7 +261,7 @@ test.describe("in a browser with no keeper", () => {
     await page.keyboard.press("Enter");
     await expect(details.locator("p")).toHaveText("zemp_paper_bg.wasm: the server answered 500");
     // The paper is written and saved all the same.
-    await expect(page.locator("header .file")).toHaveText("/ paper.typ · saved");
+    await expect(page.getByTestId("shown-file")).toHaveText("paper.typ saved");
     failing = false;
     await press(thePage(page).getByRole("button", { name: "Try again" }));
     await expect(typst(page)).toHaveText(SET, { timeout: 60_000 });

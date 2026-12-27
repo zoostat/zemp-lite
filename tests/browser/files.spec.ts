@@ -216,7 +216,7 @@ test("a script and a folder are made from the foot of the files' window, each na
   await expect(name).toHaveCount(0);
   // It is opened, which closes the window; in the window again, it is the file marked.
   await expect(tree(page)).toHaveCount(0);
-  await expect(header(page)).toContainText("robustness.zeff");
+  await expect(page.getByTestId("shown-file")).toContainText("robustness.zeff");
   await show(page, press);
   await marked(page, /^robustness\.zeff/);
   await hide(page, press);
@@ -253,7 +253,7 @@ test("a script and a folder are made from the foot of the files' window, each na
   await press(menu(page, "drafts").getByRole("menuitem", { name: "New script" }));
   await name.fill("idea.zeff");
   await name.press("Enter");
-  await expect(header(page)).toContainText("idea.zeff");
+  await expect(page.getByTestId("shown-file")).toContainText("idea.zeff");
   await show(page, press);
   await expect(
     tree(page).getByRole("button", { name: "Actions for drafts/idea.zeff" }),
@@ -395,7 +395,7 @@ test("a script is renamed while it is open and being edited: nothing typed is lo
   const naming = tree(page).getByRole("textbox", { name: "The name of the new script" });
   await naming.fill("clean");
   await naming.press("Enter");
-  await expect(header(page)).toContainText("clean.zeff");
+  await expect(page.getByTestId("shown-file")).toContainText("clean.zeff");
   await write(page, "let pay = frame(a = [1.0, 2])\nprint(pay.mean(a))\n");
   await press(page.getByRole("button", { name: "Run", exact: true }));
   await expect(page.getByRole("status")).toHaveText("done");
@@ -446,7 +446,7 @@ test("a script is renamed while it is open and being edited: nothing typed is lo
   // The file is the same file under its new name: open, marked, with what was typed.
   await expect(more(page, "scripts/clean.zeff")).toHaveCount(0);
   await marked(page, /^tidy\.zeff/);
-  await expect(header(page)).toContainText("tidy.zeff");
+  await expect(page.getByTestId("shown-file")).toContainText("tidy.zeff");
   expect(await scriptText(page)).toBe(
     "let pay = frame(a = [1.0, 2])\nprint(pay.mean(a))\n// typed just before the rename",
   );
@@ -602,7 +602,7 @@ test("a file is duplicated beside itself, and deleted after one question in its 
   await expect(more(page, "scripts/main copy.zeff")).toBeVisible();
   await expect(more(page, "scripts/main copy 2.zeff")).toBeVisible();
   // The script shown is still the one that was copied, with its results.
-  await expect(header(page)).toContainText("main.zeff");
+  await expect(page.getByTestId("shown-file")).toContainText("main.zeff");
   await expect(page.getByTestId("printed")).toHaveText("1.5\n");
   // The copy opens, holds the text, and runs: the engine has it.
   await press(tree(page).getByRole("button", { name: /^main copy\.zeff/ }));
@@ -633,20 +633,20 @@ test("a file is duplicated beside itself, and deleted after one question in its 
   await press(asked.getByRole("button", { name: "Delete" }));
   await expect(page.getByRole("status")).toHaveText("deleted main copy.zeff");
   await expect(more(page, "scripts/main copy.zeff")).toHaveCount(0);
-  await expect(header(page)).toContainText("main.zeff");
+  await expect(page.getByTestId("shown-file")).toContainText("main.zeff");
   await expect(header(page)).not.toContainText("copy");
   await expect.poll(() => scriptText(page)).toBe(script);
   await expect(page.getByTestId("printed")).toHaveCount(0);
   // From ⌘K, for the file shown: the copy of a copy, then its deletion asked in its row.
   await press(tree(page).getByRole("button", { name: /^main copy 2\.zeff/ }));
-  await expect(header(page)).toContainText("main copy 2.zeff");
+  await expect(page.getByTestId("shown-file")).toContainText("main copy 2.zeff");
   await page.keyboard.press("ControlOrMeta+k");
   await page.getByRole("combobox", { name: "Type a command" }).fill("File: delete main copy 2");
   await page.keyboard.press("Enter");
   const second = tree(page).getByRole("group", { name: "Delete main copy 2.zeff?" });
   await press(second.getByRole("button", { name: "Delete" }));
   await expect(more(page, "scripts/main copy 2.zeff")).toHaveCount(0);
-  await expect(header(page)).toContainText("main.zeff");
+  await expect(page.getByTestId("shown-file")).toContainText("main.zeff");
 });
 
 test("a data file a script names is deleted: the script is said, with its line, and is left as it is", async ({
@@ -827,7 +827,7 @@ test("a folder is renamed, moved, duplicated and deleted with all it holds, and 
       .getByRole("button", { name: "Delete" }),
   );
   await expect(more(page, "sketches")).toHaveCount(0);
-  await expect(header(page)).toContainText("main.zeff");
+  await expect(page.getByTestId("shown-file")).toContainText("main.zeff");
   await marked(page, /^main\.zeff/);
   await expect(page.getByTestId("printed")).toHaveCount(0);
   // The folders the engine knows by name are not renamed, moved or deleted; a copy can be made.

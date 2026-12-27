@@ -9,17 +9,22 @@
 // others, so that a button a later release adds, or starts differently, reaches every reader
 // who never chose for it. Where nothing is kept, or what is kept is no answer, the bars are as
 // Zemp Lite starts: so they are in a browser that last ran 0.4, which kept nothing of them.
+//
+// From release 0.5, step 9 (open decision #476, point 2) Script's bar has **Open script ▾** at
+// its left, and its buttons stand in another order; **Notes** is called **Margin**. It is kept
+// under the name it had, `notes`, so that a bar kept by 0.4.1 is read with nothing lost.
 import type { Kept } from "./theme";
 
 /** The buttons of each bar, in the order they stand, each with the words it shows. */
 export const BAR_BUTTONS = {
   script: [
+    ["open", "Open script ▾"],
     ["outline", "Outline"],
-    ["notes", "Notes"],
-    ["fold", "Fold all"],
-    ["unfold", "Unfold all"],
     ["export", "Export ▾"],
     ["size", "A− 14 A+"],
+    ["fold", "Fold all"],
+    ["unfold", "Unfold all"],
+    ["notes", "Margin"],
     ["check", "Check"],
     ["run", "Run"],
   ],
@@ -41,12 +46,13 @@ export type Bars = { [B in BarName]: Record<ButtonOf<B>, boolean> };
 /** The bars as Zemp Lite starts: every button but Outline (#403, point 8). */
 export const USUAL_BARS: Bars = {
   script: {
+    open: true,
     outline: false,
-    notes: true,
-    fold: true,
-    unfold: true,
     export: true,
     size: true,
+    fold: true,
+    unfold: true,
+    notes: true,
     check: true,
     run: true,
   },
@@ -123,9 +129,9 @@ export function shownWords(bars: Bars, bar: BarName): string[] {
 export type Drawn = { words: string } | "rule" | "space";
 
 /**
- * A bar as it will look, in pieces, as the bars themselves are laid out. Script's: the panes'
- * words at the left, a rule, the room, Fold all and Unfold all, a rule, and the rest at the
- * right end. Paper's: the menus and Outline, a rule, and what writes and finds. A rule stands
+ * A bar as it will look, in pieces, as the bars themselves are laid out. Script's: Open script
+ * and Outline at the left, the room, and at the right end three groups: the export and the
+ * code's size; what folds and what shows the margin; Check and Run. Paper's: the menus and Outline, a rule, and what writes and finds. A rule stands
  * only between two groups that both have a button shown.
  */
 export function drawnBar(bars: Bars, bar: BarName): Drawn[] {
@@ -143,15 +149,14 @@ export function drawnBar(bars: Bars, bar: BarName): Drawn[] {
       ...second,
     ];
   }
-  const panes = group("outline", "notes");
-  const folds = group("fold", "unfold");
-  const rest = group("export", "size", "check", "run");
+  const right = [
+    group("export", "size"),
+    group("fold", "unfold", "notes"),
+    group("check", "run"),
+  ].filter((one) => one.length > 0);
   return [
-    ...panes,
-    ...(panes.length > 0 ? ["rule" as const] : []),
+    ...group("open", "outline"),
     "space",
-    ...folds,
-    ...(folds.length > 0 && rest.length > 0 ? ["rule" as const] : []),
-    ...rest,
+    ...right.flatMap((one, at) => (at === 0 ? one : ["rule" as const, ...one])),
   ];
 }

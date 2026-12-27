@@ -47,7 +47,7 @@ const pageBar = (page: Page) =>
 const sheets = (page: Page) => page.getByTestId("paper-page");
 const problem = (page: Page) => page.getByTestId("paper-problem");
 const activeLine = (page: Page) => source(page).locator(".cm-activeLineGutter");
-const file = (page: Page) => page.locator("header .file");
+const file = (page: Page) => page.getByTestId("shown-file");
 const outlinePane = (page: Page) =>
   page
     .getByRole("complementary", { name: "Paper: the left pane" })
@@ -195,15 +195,15 @@ test("Paper ▾ opens the paper's writing, its settings and its references, begi
   // Settings, then References, then the writing again.
   await paperChoose(page, press, "Paper", "Settings");
   await expect(paperShown(page, "Settings")).toBeVisible();
-  await expect(file(page)).toHaveText("/ paper.yml · saved");
+  await expect(file(page)).toHaveText("paper.yml saved");
   expect(await paperTicked(page, press, "Paper", "Settings")).toBe(true);
   expect(await paperTicked(page, press, "Paper", "Writing")).toBe(false);
   await paperChoose(page, press, "Paper", "References");
   await expect(paperShown(page, "References")).toBeVisible();
-  await expect(file(page)).toHaveText("/ refs.bib · saved");
+  await expect(file(page)).toHaveText("refs.bib saved");
   await paperChoose(page, press, "Paper", "Writing");
   await expect(paperShown(page, "Writing")).toBeVisible();
-  await expect(file(page)).toHaveText("/ paper.typ · saved");
+  await expect(file(page)).toHaveText("paper.typ saved");
   // Export PDF: the paper's PDF, saved to this computer.
   const [download] = await Promise.all([
     page.waitForEvent("download"),

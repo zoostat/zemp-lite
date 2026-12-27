@@ -17,7 +17,9 @@ interface Words {
 export const WORDS: { [P in PlaceName]: { [N in PaneName<P>]: Words } } = {
   script: {
     outline: { label: "Outline", holds: "the sections of the script" },
-    notes: { label: "Notes", holds: "the notes beside the code" },
+    // (Its word was Notes until release 0.5, step 9: open decision #476, point 2. The name it
+    // is kept by is still `notes`, so that a project of an earlier release opens as it was.)
+    notes: { label: "Margin", holds: "the notes beside the statements" },
   },
   data: {
     variables: { label: "Variables", holds: "the variables of the frame" },

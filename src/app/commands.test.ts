@@ -7,7 +7,7 @@ const commands: Command[] = [
   "Code text: smaller",
   "Code text: default size",
   "Script: show Project",
-  "Script: hide Notes",
+  "Script: hide Margin",
   "Open file: scripts/main.zeff",
 ].map((name) => ({ name, run: () => undefined }));
 
@@ -27,7 +27,7 @@ describe("the command palette", () => {
     ]);
     expect(names("LARGER")).toEqual(["Code text: larger"]);
     expect(names("size default")).toEqual(["Code text: default size"]);
-    expect(names("notes")).toEqual(["Script: hide Notes"]);
+    expect(names("margin")).toEqual(["Script: hide Margin"]);
     expect(names("main")).toEqual(["Open file: scripts/main.zeff"]);
     expect(names("nothing like it")).toEqual([]);
   });

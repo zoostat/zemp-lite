@@ -20,20 +20,20 @@ const bar = (page: Page) =>
   page.getByRole("toolbar", { name: "Script: its panes and its controls" });
 const leftPane = (page: Page) => page.getByRole("complementary", { name: "Script: the left pane" });
 
-test("the Script place opens with Notes open and Outline closed; its row holds the two panes' words, and at its right end Fold all, Unfold all, the export, the code's size, Check and Run", async ({
+test("the Script place opens with Margin on and Outline closed; its row holds the project's scripts and Outline, and at its right end the export, the code's size, Fold all, Unfold all, Margin, Check and Run", async ({
   page,
   press,
 }) => {
   await scratch(page, press);
   const project = bar(page).getByRole("button", { name: "Outline", exact: true });
-  const notes = bar(page).getByRole("button", { name: "Notes", exact: true });
+  const notes = bar(page).getByRole("button", { name: "Margin", exact: true });
   await expect(project).toHaveAttribute("aria-pressed", "false");
   await expect(notes).toHaveAttribute("aria-pressed", "true");
   await expect(leftPane(page)).toHaveCount(0);
-  // The row of Script (release 0.3.2, step 8; open decision #263): Outline and Notes together
-  // at its left, each a word (Project stood before them until release 0.4.1, step 6); and at its right end Fold all, Unfold all, a thin
-  // rule, the export, the code's size, Check and Run. (Until 0.3.2 the run's line stood in
-  // the row, and the size, Check and Run in the top bar.)
+  // The row of Script (release 0.5, step 9; open decision #476, point 2): the script's name
+  // and whether it is saved, then Open script ▾ and Outline; and at its right end the export
+  // and the code's size, Fold all, Unfold all and Margin, Check and Run.
+  await expect(bar(page).getByTestId("shown-file")).toHaveText("main.zeff saved");
   const names = await bar(page)
     .getByRole("button")
     .evaluateAll((buttons) =>
@@ -42,13 +42,14 @@ test("the Script place opens with Notes open and Outline closed; its row holds t
       ),
     );
   expect(names).toEqual([
+    "Open script ▾",
     "Outline",
-    "Notes",
-    "Fold all",
-    "Unfold all",
     "Export ▾",
     "Smaller code text",
     "Larger code text",
+    "Fold all",
+    "Unfold all",
+    "Margin",
     "Check",
     "Run",
   ]);
@@ -97,7 +98,7 @@ test("a link opens and closes its pane, and so does the pane's own ×", async ({
   await expect(leftPane(page)).toHaveCount(0);
   await expect(project).toHaveAttribute("aria-pressed", "false");
   // The notes are the script's right pane: their link takes them from beside the code.
-  const notes = bar(page).getByRole("button", { name: "Notes", exact: true });
+  const notes = bar(page).getByRole("button", { name: "Margin", exact: true });
   await press(page.getByRole("button", { name: "Run", exact: true }));
   await expect(page.getByRole("status")).toHaveText("done");
   await expect(page.getByTestId("note").first()).toBeVisible();
@@ -155,10 +156,10 @@ test("each pane's link is a command of ⌘K, named by what it would do", async (
   await page.keyboard.press("Enter");
   await expect(leftPane(page).getByRole("region", { name: "Outline" })).toBeVisible();
   await page.keyboard.press("ControlOrMeta+k");
-  await box.fill("script: notes");
-  await expect(listed).toHaveText([/^Script: hide Notes/]);
+  await box.fill("script: margin");
+  await expect(listed).toHaveText([/^Script: hide Margin/]);
   await page.keyboard.press("Enter");
-  await expect(bar(page).getByRole("button", { name: "Notes", exact: true })).toHaveAttribute(
+  await expect(bar(page).getByRole("button", { name: "Margin", exact: true })).toHaveAttribute(
     "aria-pressed",
     "false",
   );
@@ -231,11 +232,11 @@ test("a note stands inside the page, in the 300 pixels at the right of its state
       expect(Math.max(...rows.all)).toBe(rows.first);
     }
     // With the notes closed the code has the whole column.
-    await press(bar(page).getByRole("button", { name: "Notes", exact: true }));
+    await press(bar(page).getByRole("button", { name: "Margin", exact: true }));
     const code = await page.locator(".cm-content").evaluate((one) => ({
       padding: getComputedStyle(one).paddingRight,
     }));
     expect(code.padding).toBe("0px");
-    await press(bar(page).getByRole("button", { name: "Notes", exact: true }));
+    await press(bar(page).getByRole("button", { name: "Margin", exact: true }));
   }
 });

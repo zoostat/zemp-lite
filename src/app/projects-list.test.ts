@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { megabytes } from "./facts";
-import { filtered, lastRun, scriptsLine, sizeOf, usedOf } from "./projects-list";
+import { filtered, lastRun, scriptNames, scriptsCount, sizeOf, usedOf } from "./projects-list";
 
 describe("how a project's last run went, from its record", () => {
   it("is not run where this browser remembers none", () => {
@@ -46,19 +46,20 @@ describe("a size, as a row writes it", () => {
   });
 });
 
-describe("a project's scripts in one line", () => {
-  it("names them without their folders, all of three or fewer", () => {
-    expect(scriptsLine(["scripts/main.zeff"])).toBe("main.zeff");
-    expect(scriptsLine(["scripts/main.zeff", "scripts/robustness.zeff", "extra.zeff"])).toBe(
-      "main.zeff, robustness.zeff, extra.zeff",
-    );
+describe("a project's scripts, as its row says them", () => {
+  const five = ["a", "b", "c", "d", "e"].map((name) => `scripts/${name}.zeff`);
+
+  it("are counted, one or several, and said to be none where there is none", () => {
+    expect(scriptsCount(five.slice(0, 1))).toBe("1 Zeff script");
+    expect(scriptsCount(five.slice(0, 3))).toBe("3 Zeff scripts");
+    expect(scriptsCount(five)).toBe("5 Zeff scripts");
+    expect(scriptsCount([])).toBe("no script");
   });
 
-  it("names three of more and counts the rest, and says where there is none", () => {
-    const five = ["a", "b", "c", "d", "e"].map((name) => `scripts/${name}.zeff`);
-    expect(scriptsLine(five)).toBe("a.zeff, b.zeff, c.zeff and 2 more");
-    expect(scriptsLine(five.slice(0, 4))).toBe("a.zeff, b.zeff, c.zeff and 1 more");
-    expect(scriptsLine([])).toBe("no script");
+  it("are named without their folders, every one of them", () => {
+    expect(scriptNames(["scripts/main.zeff", "extra.zeff"])).toBe("main.zeff, extra.zeff");
+    expect(scriptNames(five)).toBe("a.zeff, b.zeff, c.zeff, d.zeff, e.zeff");
+    expect(scriptNames([])).toBe("");
   });
 });
 

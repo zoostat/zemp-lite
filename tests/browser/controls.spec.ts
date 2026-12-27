@@ -46,25 +46,30 @@ test("the top bar is the same in every place, and Check and Run stand only in Sc
   await scratch(page, press);
   // (The project's name is a button from release 0.4.1, step 6: it opens all its files.)
   const bar = ["Projects ▾", OWN, "Commands", "Dark theme"];
-  // Script: the two panes' words; then Fold all, Unfold all, the export, the size, Check, Run.
+  // Script (release 0.5, step 9; open decision #476, point 2): the project's scripts and
+  // Outline; then the export and the size; Fold all, Unfold all and Margin; Check and Run.
   expect(await controls(top(page))).toEqual(bar);
   expect(await controls(row(page, "Script"))).toEqual([
+    "Open script ▾",
     "Outline",
-    "Notes",
+    "Export ▾",
+    "Smaller code text",
+    "Larger code text",
     "Fold all",
     "Unfold all",
-    "Export ▾",
-    ...MOVED,
+    "Margin",
+    "Check",
+    "Run",
   ]);
-  // A thin rule stands between the two that change the view and what follows them.
-  const [unfold, rule, exporting] = await Promise.all([
-    row(page, "Script").getByRole("button", { name: "Unfold all", exact: true }).boundingBox(),
+  // A thin rule stands between the three that change the view and what follows them.
+  const [margin, rule, check] = await Promise.all([
+    row(page, "Script").getByRole("button", { name: "Margin", exact: true }).boundingBox(),
     row(page, "Script").locator(".rule").last().boundingBox(),
-    row(page, "Script").getByRole("button", { name: "Export ▾", exact: true }).boundingBox(),
+    row(page, "Script").getByRole("button", { name: "Check", exact: true }).boundingBox(),
   ]);
   expect(rule!.width).toBe(1);
-  expect(rule!.x).toBeGreaterThan(unfold!.x + unfold!.width - 1);
-  expect(rule!.x).toBeLessThan(exporting!.x);
+  expect(rule!.x).toBeGreaterThan(margin!.x + margin!.width - 1);
+  expect(rule!.x).toBeLessThan(check!.x);
 
   // Data, Plots and Help: the same top bar, and none of the three in the place's row.
   for (const place of ["Data", "Plots", "Help"]) {
@@ -216,20 +221,21 @@ test("the Tab key goes through Script's row in the order it is read, and on into
       const at = document.activeElement;
       return (at?.getAttribute("aria-label") ?? at?.textContent ?? "").trim();
     });
-  await row(page, "Script").getByRole("button", { name: "Outline", exact: true }).focus();
+  await row(page, "Script").getByRole("button", { name: "Open script ▾", exact: true }).focus();
   const met = [await focused()];
   // Unfold all is not a stop before a run (there is nothing to unfold), nor the size's ends.
-  for (let step = 0; step < 7; step += 1) {
+  for (let step = 0; step < 8; step += 1) {
     await page.keyboard.press(tab);
     met.push(await focused());
   }
   expect(met).toEqual([
+    "Open script ▾",
     "Outline",
-    "Notes",
-    "Fold all",
     "Export ▾",
     "Smaller code text",
     "Larger code text",
+    "Fold all",
+    "Margin",
     "Check",
     "Run",
   ]);

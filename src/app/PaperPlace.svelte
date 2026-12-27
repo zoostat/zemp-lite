@@ -123,6 +123,7 @@
   import { lookForNewer, offline } from "./offline.svelte";
   import { paneOf } from "./panes";
   import Place from "./Place.svelte";
+  import ShownFile from "./ShownFile.svelte";
   import Splitter from "./Splitter.svelte";
   import { PAGE_SHARE, PAGE_SIZE, pageSizeStep } from "./views";
   import type { Workspace } from "./workspace-state.svelte";
@@ -1439,6 +1440,9 @@
           <div class="bar" role="toolbar" aria-label="Paper: its panes and its controls">
             <!-- Each button stands while its switch of Settings → Bars is on (release 0.4.1,
                  step 15; open decision #403, point 9); switched off, what it did is in ⌘K. -->
+            <!-- What the source shows, before the bar's menus: no longer in the top bar
+                 (release 0.5, step 9; open decision #476, point 2). -->
+            <ShownFile {workspace} path={source} />
             {#if bars.paper.paper}
               <BarMenu
                 label="Paper"

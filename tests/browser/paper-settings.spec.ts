@@ -120,7 +120,7 @@ test.describe("the sample paper", () => {
     await expect(paperShown(page, "Settings")).toBeVisible();
     await expect(settings(page)).toBeVisible();
     await expect(writing(page)).toHaveCount(0);
-    await expect(page.locator("header .file")).toHaveText("/ paper.yml · saved");
+    await expect(page.getByTestId("shown-file")).toHaveText("paper.yml saved");
     await expect(paperMenu(page, "Paper")).toHaveAttribute("data-paper", "paper/paper.typ");
     await expect(page.getByTestId("paper-pages")).toHaveText("2 pages");
     const kept = await shownText(page);
@@ -139,7 +139,7 @@ test.describe("the sample paper", () => {
     // **Writing** shows the paper again.
     await paperChoose(page, press, "Paper", "Writing");
     await expect(writing(page)).toBeVisible();
-    await expect(page.locator("header .file")).toHaveText("/ paper.typ · saved");
+    await expect(page.getByTestId("shown-file")).toHaveText("paper.typ saved");
   });
 });
 
@@ -178,7 +178,7 @@ test("a new paper has its settings file beside it; a title and the paper changed
   await expect(standing(page)).toHaveCount(0);
   expect(await shape(page)).toBeCloseTo(LETTER, 2);
   await expect(foot(page)).toHaveText(SET);
-  await expect(page.locator("header .file")).toHaveText("/ returns to schooling.yml · saved");
+  await expect(page.getByTestId("shown-file")).toHaveText("returns to schooling.yml saved");
   // The title changed in the file is the PDF's; saved twice, the same bytes.
   const after = await saved(page, exportPdf);
   const about = after.toString("latin1");

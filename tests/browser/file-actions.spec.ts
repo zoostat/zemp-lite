@@ -10,9 +10,8 @@ import { closeFiles, expect, filesWindow, openFiles, test, ownProject, OWN } fro
 const READY = "engine Zeff 0.11.0 ready";
 type Press = (target: Locator) => Promise<void>;
 
-const top = (page: Page) => page.getByRole("banner");
 const places = (page: Page) => page.getByRole("navigation", { name: "Places" });
-const shownFile = (page: Page) => top(page).locator(".file");
+const shownFile = (page: Page) => page.getByTestId("shown-file");
 const find = (page: Page) => filesWindow(page).getByRole("textbox", { name: "Find a file" });
 /** The line of a file or a folder in the window, by its path; and the row in it. */
 const line = (page: Page, path: string) => filesWindow(page).locator(`[data-row="${path}"]`);
@@ -302,7 +301,7 @@ test("each item of the right-click menu does what it says: Open, Rename, Duplica
   await rightPress(line(page, "drafts/figures.zeff"), mouseWorks);
   await press(item(page, "drafts/figures.zeff", "Open"));
   await expect(window).toHaveCount(0);
-  await expect(shownFile(page)).toHaveText("/ figures.zeff · saved");
+  await expect(shownFile(page)).toHaveText("figures.zeff saved");
 });
 
 test("the row the keyboard is on answers F2, Delete, ⌘D, ⌘C and ⌘V, and Return opens it; in the field those keys are the field's own", async ({
@@ -449,7 +448,7 @@ test("the row the keyboard is on answers F2, Delete, ⌘D, ⌘C and ⌘V, and Re
   await expect(row(page, "scripts/instruments.zeff")).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(window).toHaveCount(0);
-  await expect(shownFile(page)).toHaveText("/ instruments.zeff · saved");
+  await expect(shownFile(page)).toHaveText("instruments.zeff saved");
 });
 
 test("New paper makes a paper with its settings file and opens it in Paper; New text file makes a text file and opens it in Script", async ({
@@ -480,7 +479,7 @@ test("New paper makes a paper with its settings file and opens it in Paper; New 
     "aria-current",
     "page",
   );
-  await expect(shownFile(page)).toHaveText(/^\/ study\.typ · /);
+  await expect(shownFile(page)).toHaveText("study.typ saved");
   // Its settings file is beside it, in the folder of papers.
   await openFiles(page, press);
   await expect(line(page, "paper/study.typ")).toBeVisible();
@@ -521,7 +520,7 @@ test("New paper makes a paper with its settings file and opens it in Paper; New 
     "aria-current",
     "page",
   );
-  await expect(shownFile(page)).toHaveText("/ README.txt · saved");
+  await expect(shownFile(page)).toHaveText("README.txt saved");
   await page.locator(".cm-content").click();
   await page.keyboard.type("What this project is.");
   await expect(page.locator(".cm-content")).toHaveText("What this project is.");
@@ -532,7 +531,7 @@ test("New paper makes a paper with its settings file and opens it in Paper; New 
   await press(item(page, "scripts", "New text file"));
   await text.fill("notes.md");
   await text.press("Enter");
-  await expect(shownFile(page)).toHaveText("/ notes.md · saved");
+  await expect(shownFile(page)).toHaveText("notes.md saved");
   await openFiles(page, press);
   await expect(line(page, "scripts/notes.md")).toBeVisible();
 });
@@ -603,14 +602,14 @@ test("Open shows a file in its place: a script and a text in Script, a paper in 
   await openFiles(page, press);
   await rightPress(line(page, "data/pay.csv"), mouseWorks);
   await press(item(page, "data/pay.csv", "Open"));
-  await expect(shownFile(page)).toHaveText("/ pay.csv · read only");
+  await expect(shownFile(page)).toHaveText("pay.csv read only");
   await expect(page.locator(".cm-content")).toContainText("id,wage");
 
   // A script in Script, by Return on its row.
   await openFiles(page, press);
   await row(page, "scripts/plots.zeff").focus();
   await page.keyboard.press("Enter");
-  await expect(shownFile(page)).toHaveText("/ plots.zeff · saved");
+  await expect(shownFile(page)).toHaveText("plots.zeff saved");
 
   // What is not text, a paper or a picture is not opened: its row is no button, Open is
   // greyed in its menu and says why, and Return on its row opens nothing.
@@ -648,7 +647,7 @@ test("Open shows a file in its place: a script and a text in Script, a paper in 
     "aria-current",
     "page",
   );
-  await expect(shownFile(page)).toHaveText(/^\/ study\.typ · /);
+  await expect(shownFile(page)).toHaveText("study.typ saved");
 });
 
 test("in the list beside Files a right-click on a file or a folder opens its menu, and the item the keyboard is on answers the keys of a row", async ({
@@ -711,7 +710,7 @@ test("in the list beside Files a right-click on a file or a folder opens its men
   await rightPress(file("instruments.zeff"), mouseWorks);
   await press(item(page, "scripts/instruments.zeff", "Open"));
   await expect(list(page)).toHaveCount(0);
-  await expect(shownFile(page)).toHaveText("/ instruments.zeff · saved");
+  await expect(shownFile(page)).toHaveText("instruments.zeff saved");
 
   // The keys, on the item the keyboard is on. ⌘D duplicates, and the lists close.
   await filesList(page, press);
@@ -767,7 +766,7 @@ test("in the list beside Files a right-click on a file or a folder opens its men
   await filesList(page, press);
   await file("main.zeff").focus();
   await page.keyboard.press("Enter");
-  await expect(shownFile(page)).toHaveText("/ main.zeff · saved");
+  await expect(shownFile(page)).toHaveText("main.zeff saved");
 });
 
 test("at 1,024 by 768 a right-click menu is inside the window wherever the pointer is, and every item of it is to be pressed", async ({

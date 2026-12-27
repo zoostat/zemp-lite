@@ -22,7 +22,6 @@ const linesOf = (page: Page, path: string) =>
   find(page).locator(`[role="option"][data-path="${path}"] .no`);
 const match = (page: Page, path: string, line: number) =>
   find(page).locator(`[role="option"][data-path="${path}"][data-line="${line}"]`);
-const top = (page: Page) => page.getByRole("banner");
 const places = (page: Page) => page.getByRole("navigation", { name: "Places" });
 const paperSource = (page: Page) => page.getByRole("textbox", { name: "The paper's source" });
 
@@ -40,7 +39,7 @@ async function paper(page: Page, press: Press, name: string, text: string): Prom
   await named.fill(name);
   await named.press("Enter");
   await expect(window).toHaveCount(0);
-  await expect(top(page).locator(".file")).toHaveText(new RegExp(`^/ ${name}\\.typ · `));
+  await expect(page.getByTestId("shown-file")).toHaveText(`${name}.typ saved`);
   await paperSource(page).focus();
   await page.keyboard.press("ControlOrMeta+a");
   await page.keyboard.insertText(text);
@@ -111,7 +110,7 @@ test("a name is found in two scripts and a paper, grouped by file, each match wi
     "aria-current",
     "page",
   );
-  await expect(top(page).locator(".file")).toHaveText(/^\/ plots\.zeff · /);
+  await expect(page.getByTestId("shown-file")).toHaveText("plots.zeff saved");
   await expect(page.locator(".cm-lineNumbers .cm-activeLineGutter")).toHaveText("88");
   await expect(editor(page)).toBeFocused();
   await page.keyboard.insertText("@");
@@ -142,7 +141,7 @@ test("a name is found in two scripts and a paper, grouped by file, each match wi
     "aria-current",
     "page",
   );
-  await expect(top(page).locator(".file")).toHaveText(/^\/ study\.typ · /);
+  await expect(page.getByTestId("shown-file")).toHaveText("study.typ saved");
   await expect(paperSource(page)).toBeFocused();
   await expect(paperSource(page).locator(".cm-activeLine")).toHaveText(
     "See the figure of schooling and the wage.",

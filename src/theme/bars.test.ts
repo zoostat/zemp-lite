@@ -35,11 +35,12 @@ const usual = (): Bars => ({ script: { ...USUAL_BARS.script }, paper: { ...USUAL
 describe("the buttons of the two bars", () => {
   it("start with every button but Outline, in Script's bar and in Paper's", () => {
     expect(shownWords(USUAL_BARS, "script")).toEqual([
-      "Notes",
-      "Fold all",
-      "Unfold all",
+      "Open script ▾",
       "Export ▾",
       "A− 14 A+",
+      "Fold all",
+      "Unfold all",
+      "Margin",
       "Check",
       "Run",
     ]);
@@ -89,14 +90,15 @@ describe("the buttons of the two bars", () => {
     const words = (bars: Bars, bar: BarName) =>
       drawnBar(bars, bar).map((piece) => (typeof piece === "string" ? piece : piece.words));
     expect(words(USUAL_BARS, "script")).toEqual([
-      "Notes",
-      "rule",
+      "Open script ▾",
       "space",
-      "Fold all",
-      "Unfold all",
-      "rule",
       "Export ▾",
       "A− 14 A+",
+      "rule",
+      "Fold all",
+      "Unfold all",
+      "Margin",
+      "rule",
       "Check",
       "Run",
     ]);
@@ -109,13 +111,21 @@ describe("the buttons of the two bars", () => {
       "Show in page",
     ]);
     const bars = usual();
+    bars.script.open = false;
     bars.script.notes = false;
     bars.script.fold = false;
     bars.script.unfold = false;
     bars.paper.insert = false;
     bars.paper.find = false;
     bars.paper.show = false;
-    expect(words(bars, "script")).toEqual(["space", "Export ▾", "A− 14 A+", "Check", "Run"]);
+    expect(words(bars, "script")).toEqual([
+      "space",
+      "Export ▾",
+      "A− 14 A+",
+      "rule",
+      "Check",
+      "Run",
+    ]);
     expect(words(bars, "paper")).toEqual(["Paper ▾", "View ▾"]);
     // Every button of a bar switched off: nothing but the room.
     for (const [button] of BAR_BUTTONS.script) bars.script[button] = false;
@@ -137,14 +147,31 @@ describe("the buttons of the two bars", () => {
     });
     expect(keptBars(kept)).toEqual(bars);
     expect(shownWords(bars, "script")).toEqual([
+      "Open script ▾",
       "Outline",
-      "Notes",
-      "Fold all",
-      "Unfold all",
       "Export ▾",
       "A− 14 A+",
+      "Fold all",
+      "Unfold all",
+      "Margin",
       "Check",
     ]);
+  });
+
+  it("kept by 0.4.1 are read with nothing lost: Notes, switched off there, is Margin", () => {
+    // Every button of Script's bar as a browser of 0.4.1 keeps them, all switched.
+    const kept = storage({
+      [BARS_KEY]:
+        '{"script":{"outline":true,"notes":false,"fold":false,"unfold":false,"export":false,"size":false,"check":false,"run":false},"paper":{"find":false}}',
+    });
+    const bars = keptBars(kept);
+    // What 0.4.1 had no switch for stands as Zemp Lite starts: Open script ▾.
+    expect(shownWords(bars, "script")).toEqual(["Open script ▾", "Outline"]);
+    expect(shownWords(bars, "paper")).toEqual(["Paper ▾", "View ▾", "Insert ▾", "Show in page"]);
+    // Kept again, they are what they were, to the letter.
+    const before = JSON.parse(kept.held[BARS_KEY] ?? "") as unknown;
+    keepBars(kept, bars);
+    expect(JSON.parse(kept.held[BARS_KEY] ?? "")).toEqual(before);
   });
 
   it("are as Zemp Lite starts in a browser that last ran 0.4, which keeps nothing of them", () => {

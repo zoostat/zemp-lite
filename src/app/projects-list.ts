@@ -1,6 +1,7 @@
 // What the projects screen says of each project, in words (release 0.3.1, step 12a; open
-// decision #245: the projects as a table): how its last run went, its size, its scripts in
-// one line, which rows a filter keeps, and the space the browser says the site uses.
+// decision #245: the projects as a table): how its last run went, its size, how many scripts
+// it has and their names, which rows a filter keeps, and the space the browser says the site
+// uses.
 import type { Ran } from "../project/projects";
 
 /** How a project's last run went, as its row says it: the words, and the colour they are in. */
@@ -39,15 +40,16 @@ export function sizeOf(bytes: number): string {
 const named = (path: string) => path.slice(path.lastIndexOf("/") + 1);
 
 /**
- * A project's scripts in one line, by their names: all of three or fewer; of more, the first
- * three and how many more; "no script" where it has none.
+ * How many scripts a project has, as its row says it under the project's name (release 0.5,
+ * step 9; open decision #476, point 1): "3 Zeff scripts", "1 Zeff script", "no script".
  */
-export function scriptsLine(scripts: string[]): string {
-  if (scripts.length === 0) return "no script";
-  const names = scripts.map(named);
-  return names.length <= 3
-    ? names.join(", ")
-    : `${names.slice(0, 3).join(", ")} and ${names.length - 3} more`;
+export function scriptsCount(scripts: string[]): string {
+  return scripts.length === 0 ? "no script" : counted(scripts.length, "Zeff script");
+}
+
+/** The names of a project's scripts, all of them, which show when the pointer rests on its row. */
+export function scriptNames(scripts: string[]): string {
+  return scripts.map(named).join(", ");
 }
 
 /**

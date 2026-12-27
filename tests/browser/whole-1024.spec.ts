@@ -19,6 +19,11 @@ import {
 
 const READY = "engine Zeff 0.11.0 ready";
 const TABLET = { width: 1024, height: 768 };
+/**
+ * A tablet's browser held sideways, its own bars taking a part of its height: wide and short
+ * (release 0.5, step 9; open decision #476, point 1, which adds it to #243).
+ */
+const SHORT = { width: 1180, height: 640 };
 
 type Press = (target: Locator) => Promise<void>;
 
@@ -27,7 +32,7 @@ type Press = (target: Locator) => Promise<void>;
  * that cannot be pressed in this state is drawn faint on purpose, and is named in `off`.
  */
 async function whole(page: Page, what: string, off: string[] = []): Promise<void> {
-  expect(page.viewportSize(), what).toEqual(TABLET);
+  expect([TABLET, SHORT], what).toContainEqual(page.viewportSize());
   expect(await notWhole(page), `${what}: not whole`).toEqual([]);
   expect(await smallestText(page), `${what}: the smallest text`).toBeGreaterThanOrEqual(12.5);
   const faint = await faintText(page.locator("body"));
@@ -57,23 +62,27 @@ async function scratch(page: Page, press: Press): Promise<void> {
   await useExample(page);
 }
 
-test.use({ viewport: TABLET });
-
 /**
  * The rounds: both themes at the standard text size, and the interface's larger sizes (release
- * 0.4, step 16; open decision #300, point 2), Larger in both themes.
+ * 0.4, step 16; open decision #300, point 2), Larger in both themes. And, wide and short, the
+ * two that differ most.
  */
 const ROUNDS = [
-  ["light", "standard"],
-  ["dark", "standard"],
-  ["light", "large"],
-  ["light", "larger"],
-  ["dark", "larger"],
+  [TABLET, "light", "standard"],
+  [TABLET, "dark", "standard"],
+  [TABLET, "light", "large"],
+  [TABLET, "light", "larger"],
+  [TABLET, "dark", "larger"],
+  [SHORT, "light", "standard"],
+  [SHORT, "dark", "larger"],
 ] as const;
 
-for (const [theme, size] of ROUNDS) {
+for (const [window_, theme, size] of ROUNDS) {
   const named = size === "standard" ? "" : `, the interface's text ${size}`;
-  test.describe(`at 1,024 by 768 in the ${theme} theme${named}`, () => {
+  const across = `${window_.width.toLocaleString("en-GB")} by ${window_.height}`;
+  test.describe(`at ${across} in the ${theme} theme${named}`, () => {
+    test.use({ viewport: window_ });
+
     test.beforeEach(async ({ page }) => {
       await page.emulateMedia({ colorScheme: theme });
       if (size !== "standard") {

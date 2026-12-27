@@ -45,7 +45,7 @@ test("the top bar carries its controls in order, the same in every place; Run, i
   const top = page.locator("header.top");
   await expect(top).toContainText("Projects ▾");
   await expect(top.getByRole("heading", { level: 1 })).toHaveText("Sandbox");
-  await expect(top).toContainText("/ main.zeff · saved");
+  await expect(page.getByTestId("shown-file")).toContainText("main.zeff saved");
   const names = await top
     .getByRole("button")
     .evaluateAll((buttons) =>
@@ -128,13 +128,12 @@ test("a file opened from the window of the files or from ⌘K is shown in the Sc
 }) => {
   await scratch(page, press);
   const tree = await project(page, press);
-  const top = page.locator("header.top");
   const main = tree.getByRole("button", { name: /^main\.zeff/ });
   const toml = tree.getByRole("button", { name: /^zeff\.toml/ });
   await expect(main).toHaveAttribute("data-on", "");
   await press(toml);
   await expect.poll(() => scriptText(page)).toMatch(/^\[project\]\nname = "Sandbox"/);
-  await expect(top).toContainText("/ zeff.toml · saved");
+  await expect(page.getByTestId("shown-file")).toContainText("zeff.toml saved");
   await project(page, press);
   await expect(toml).toHaveAttribute("data-on", "");
   await expect(main).not.toHaveAttribute("data-on");
@@ -144,7 +143,7 @@ test("a file opened from the window of the files or from ⌘K is shown in the Sc
   await page.getByRole("combobox", { name: "Type a command" }).fill("open file main.zeff");
   await page.keyboard.press("Enter");
   await expect.poll(() => scriptText(page)).toMatch(/^\/\/ A first look at the wages/);
-  await expect(top).toContainText("/ main.zeff · saved");
+  await expect(page.getByTestId("shown-file")).toContainText("main.zeff saved");
   await project(page, press);
   await expect(main).toHaveAttribute("data-on", "");
   await expect(toml).not.toHaveAttribute("data-on");

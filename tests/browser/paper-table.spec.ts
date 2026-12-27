@@ -207,7 +207,7 @@ test.describe("in the sample project", () => {
     // Nothing is written, and the paper was not set again: Typst tried each text apart.
     expect(await shownText(page)).toBe(TEXT);
     expect(await asked("set")).toBe(sets);
-    await expect(page.locator("header .file")).toHaveText("/ paper.typ · saved");
+    await expect(page.getByTestId("shown-file")).toHaveText("paper.typ saved");
 
     // A table from a script pointed at: no size is said any more, and that table is tried.
     await pointAt(table(page).getByRole("menuitem", { name: FROM_SCRIPT }), mouseWorks);

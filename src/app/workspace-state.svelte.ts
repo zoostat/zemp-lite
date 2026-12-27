@@ -2887,6 +2887,12 @@ export class Workspace {
   #latest(script: string, run: Run): void {
     this.#forgetFigures(script);
     this.runsBy[script] = run;
+    // When it ran, from its start, as its line at the foot has it: **Open script ▾** says it.
+    this.views.script.ran = {
+      ...this.views.script.ran,
+      [script]: Date.now() - Math.round(run.ms ?? 0),
+    };
+    this.#keep();
   }
 
   /** Let go the figures drawn for a script's run, and what the engine said of its plots. */
@@ -4602,6 +4608,7 @@ export class Workspace {
     this.lineErrors = keyed(this.lineErrors);
     this.#told = Object.fromEntries(Object.entries(this.#told).filter(([path]) => !hit(path)));
     this.views.script.unfolded = keyed(this.views.script.unfolded);
+    this.views.script.ran = keyed(this.views.script.ran);
     this.views.folded = this.views.folded.flatMap((path) => (hit(path) ? (at(path) ?? []) : path));
     // The record of which script wrote which file follows both.
     const written = repathed(this.#written, from, to);

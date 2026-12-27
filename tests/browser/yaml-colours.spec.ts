@@ -152,7 +152,7 @@ test("a paper's settings file is coloured as code is, in both themes, and the fi
     ).join("\n"),
   ).toBe(TEXT);
   await expect(standing(page)).toHaveCount(0);
-  await expect(page.locator("header .file")).toHaveText("/ study.yml · saved");
+  await expect(page.getByTestId("shown-file")).toHaveText("study.yml saved");
 });
 
 test("a YAML file that is no paper's settings is coloured the same where Script shows it", async ({
@@ -179,7 +179,7 @@ test("a YAML file that is no paper's settings is coloured the same where Script 
   ).setFiles([{ name: "plan.yml", mimeType: "text/yaml", buffer: Buffer.from(TEXT) }]);
   await press(filesWindow(page).locator('[data-row="scripts/plan.yml"] .row'));
   await expect(filesWindow(page)).toHaveCount(0);
-  await expect(page.locator("header .file")).toHaveText("/ plan.yml · saved");
+  await expect(page.getByTestId("shown-file")).toHaveText("plan.yml saved");
   const script = page.getByRole("region", { name: "Script with its notes and output" });
   await coloured(page, script, "light");
   await press(dark(page));

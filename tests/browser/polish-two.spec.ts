@@ -94,7 +94,7 @@ test("when a run draws no plot, Plots has one empty state in its middle: that it
   // The button opens the script that draws plots, in Script.
   await press(empty.getByRole("button", { name: "Open plots.zeff" }));
   await expect(row(page, "Script")).toBeVisible();
-  await expect(page.locator("header .file")).toContainText("plots.zeff");
+  await expect(page.getByTestId("shown-file")).toContainText("plots.zeff");
 });
 
 /** Hold every line given to the rule: it asks for even wrapping, and where it wraps its last row is never one word. */

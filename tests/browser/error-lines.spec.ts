@@ -291,14 +291,14 @@ test("the run key is not shown on a red line, is shown beside it, and every line
   await expect(key(page)).toHaveCount(1);
 });
 
-test("with Notes closed, Show error stands at the right end of the red line, and opens the same block", async ({
+test("with Margin off, Show error stands at the right end of the red line, and opens the same block", async ({
   page,
   press,
 }) => {
   await scratch(page, press);
   await from(page, WRONG);
   await expect(red(page)).toHaveCount(1);
-  await press(page.getByRole("button", { name: "Notes", exact: true }));
+  await press(page.getByRole("button", { name: "Margin", exact: true }));
   await expect(link(page)).toHaveText("Show error");
   const line = (await red(page).boundingBox())!;
   const shown = (await link(page).boundingBox())!;

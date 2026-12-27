@@ -83,7 +83,7 @@ test("what is typed is saved as it is typed, undone with the keyboard, and Tab i
   await scratch(page, press);
   await write(page, "let a = 1\n");
   await expect.poll(() => scriptText(page)).toBe("let a = 1\n");
-  await expect(page.locator("header.top")).toContainText("· saved");
+  await expect(page.getByTestId("shown-file")).toContainText("saved");
   // Typing that follows within half a second is undone together with what came before it.
   await page.waitForTimeout(700);
   await page.keyboard.type("let b = 2");

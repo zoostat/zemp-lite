@@ -661,7 +661,7 @@ test("a study is not asked of the host until it is asked for: fetched, it is kep
   // It has no `scripts/main.zeff`, and opened on its first script, which is the study's
   // (release 0.4.1, step 19). With no network it runs, and prints what is kept of it, to the
   // letter, and says what the engine said.
-  await expect(page.getByRole("banner").locator(".file")).toContainText("1_the_flights.zeff");
+  await expect(page.getByTestId("shown-file")).toContainText("1_the_flights.zeff");
   await expect.poll(() => scriptText(page)).toBe(kept("scripts/1_the_flights.zeff"));
   await placeOf(page, 118);
   await expect(page.locator(".sheet")).toHaveAttribute("data-width", "118");
@@ -1008,7 +1008,7 @@ test.describe("a file the host does not have, in a browser saving data, where a 
     await expect(page.getByTestId("newer-version")).toHaveText("Newer version ready: load again");
     expect((await now(page)).mine).toBe(older.release!.id);
     // The paper is written and saved all the same.
-    await expect(page.locator("header .file")).toHaveText("/ first.typ · saved");
+    await expect(page.getByTestId("shown-file")).toHaveText("first.typ saved");
     // Load again: the newer release, where the paper is found and set by the newer Typst.
     await press(thePage(page).getByRole("button", { name: "Load again" }));
     await expect(page.getByTestId("start-versions")).toContainText(`Zemp Lite ${NEWER}`);

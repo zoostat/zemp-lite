@@ -56,7 +56,7 @@ const told = (page: Page) =>
     .getByRole("list", { name: "What Typst says of the paper" });
 const said = (page: Page) => source(page).getByTestId("said");
 const unknown = (page: Page) => source(page).locator(".cm-zemp-unknown");
-const file = (page: Page) => page.locator("header .file");
+const file = (page: Page) => page.getByTestId("shown-file");
 
 async function scratch(page: Page, press: Press): Promise<void> {
   await page.setViewportSize({ width: 1280, height: 900 });
@@ -146,7 +146,7 @@ test("a file of references the settings name is made by one press and typed in b
   await expect(lacked).toHaveCount(0);
   await expect(standing(page)).toHaveCount(0);
   await expect(foot(page)).toHaveText(SET);
-  await expect(file(page)).toHaveText("/ refs.bib · saved");
+  await expect(file(page)).toHaveText("refs.bib saved");
   expect(await shownText(page)).toContain("% The works this paper cites, one entry each");
   const pane = await openFiles(page, press);
   await expect(pane.getByRole("button", { name: /^refs\.bib/ })).toBeVisible();
@@ -154,7 +154,7 @@ test("a file of references the settings name is made by one press and typed in b
   // A work typed into it; cited nowhere yet, the paper has no list of references.
   await type(page, press, "References", MINCER);
   await expect(foot(page)).toHaveText(SET);
-  await expect(file(page)).toHaveText("/ refs.bib · saved");
+  await expect(file(page)).toHaveText("refs.bib saved");
   const before = await pdf(page, press);
   expect(before).not.toContain("/Title(References)");
   // Cited in the writing: set as one types, and the list is at the paper's end, under its
@@ -272,7 +272,7 @@ test.describe("the sample paper", () => {
     expect(await shownText(page)).toContain("\nbibliography: ../refs.bib\n");
     await paperChoose(page, press, "Paper", "References");
     await expect(box(page, "References")).toBeVisible();
-    await expect(file(page)).toHaveText("/ refs.bib · saved");
+    await expect(file(page)).toHaveText("refs.bib saved");
     const works = await shownText(page);
     expect(works).toContain("@book{mincer1974,");
     expect(works).toContain("@article{card2001,");

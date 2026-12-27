@@ -28,7 +28,7 @@ const at = (page: Page) => filesWindow(page).locator("#files-list .row[data-at] 
 const projects = (page: Page) => page.getByRole("button", { name: "Projects ▾" });
 const list = (page: Page) => page.getByRole("menu", { name: "Projects", exact: true });
 const beside = (page: Page) => page.getByRole("menu", { name: "Files", exact: true });
-const shownFile = (page: Page) => top(page).locator(".file");
+const shownFile = (page: Page) => page.getByTestId("shown-file");
 
 async function scratch(page: Page, press: Press): Promise<void> {
   await page.goto("/");
@@ -60,7 +60,7 @@ test("the top bar holds Projects ▾, the project's name, the file with saved, t
   }
   // The file open stands after the name, with whether it is saved.
   await press(places(page).getByRole("button", { name: "Script", exact: true }));
-  await expect(shownFile(page)).toHaveText("/ main.zeff · saved");
+  await expect(shownFile(page)).toHaveText("main.zeff saved");
   // And ⌘K has no command for the pane that is gone.
   await page.keyboard.press("ControlOrMeta+k");
   await page.getByRole("combobox", { name: "Type a command" }).fill("show");
@@ -198,7 +198,7 @@ test("a file is found by a part of its name, in any folder, the part marked, and
   await expect(at(page)).toHaveText("plots.zeff");
   await page.keyboard.press("Enter");
   await expect(window).toHaveCount(0);
-  await expect(shownFile(page)).toHaveText("/ plots.zeff · saved");
+  await expect(shownFile(page)).toHaveText("plots.zeff saved");
 
   // A part that files of two folders have: one in scripts, one at the project's top.
   await page.keyboard.press("ControlOrMeta+o");
@@ -239,7 +239,7 @@ test("a file is found by a part of its name, in any folder, the part marked, and
   await expect(window.locator("#files-list .row[data-at]")).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(window).toHaveCount(0);
-  await expect(shownFile(page)).toHaveText("/ main.zeff · saved");
+  await expect(shownFile(page)).toHaveText("main.zeff saved");
 });
 
 test("the window lists the files as a tree or the latest first, each with its size and when it changed, and the way is kept with the project", async ({
@@ -267,7 +267,7 @@ test("the window lists the files as a tree or the latest first, each with its si
 
   // A file written now is the latest: it stands first.
   await write(page, "let x = 1\n");
-  await expect(shownFile(page)).toHaveText("/ main.zeff · saved");
+  await expect(shownFile(page)).toHaveText("main.zeff saved");
   await press(name(page));
   await expect(files(page).first()).toHaveText("main.zeff");
   await expect(window.locator("#files-list .row.file").first().locator(".size")).toHaveText("10 B");
@@ -363,7 +363,7 @@ test("Projects ▾ opens with Files, whose list is the project's tree: a folder 
   await press(beside(page).getByRole("menuitem", { name: "plots.zeff", exact: true }));
   await expect(beside(page)).toHaveCount(0);
   await expect(list(page)).toHaveCount(0);
-  await expect(shownFile(page)).toHaveText("/ plots.zeff · saved");
+  await expect(shownFile(page)).toHaveText("plots.zeff saved");
 
   // By the keyboard alone: → goes into the list, ← and Escape come back out.
   await projects(page).focus();
@@ -389,7 +389,7 @@ test("Projects ▾ opens with Files, whose list is the project's tree: a folder 
   await expect(beside(page).getByRole("menuitem", { name: "main.zeff" })).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(list(page)).toHaveCount(0);
-  await expect(shownFile(page)).toHaveText("/ main.zeff · saved");
+  await expect(shownFile(page)).toHaveText("main.zeff saved");
   // And Escape from the first list closes it, the keyboard on Projects ▾ again.
   await projects(page).focus();
   await page.keyboard.press("Enter");
@@ -419,7 +419,7 @@ test("a script and a folder are made, and files added, from Projects ▾ and fro
   await script.fill("second");
   await page.keyboard.press("Enter");
   await expect(window).toHaveCount(0);
-  await expect(shownFile(page)).toHaveText("/ second.zeff · saved");
+  await expect(shownFile(page)).toHaveText("second.zeff saved");
 
   // New folder: named where it will stand, which the tree shows, and seen there once made.
   await press(name(page));

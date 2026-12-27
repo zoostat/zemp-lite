@@ -89,10 +89,10 @@ test("each command does what it says", async ({ page, press }) => {
   await expect(filesWindow(page)).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(filesWindow(page)).toHaveCount(0);
-  const notes = bar.getByRole("button", { name: "Notes", exact: true });
-  await command(page, "script hide notes");
+  const notes = bar.getByRole("button", { name: "Margin", exact: true });
+  await command(page, "script hide margin");
   await expect(notes).toHaveAttribute("aria-pressed", "false");
-  await command(page, "script show notes");
+  await command(page, "script show margin");
   await expect(notes).toHaveAttribute("aria-pressed", "true");
 
   await command(page, "theme dark");
@@ -158,7 +158,7 @@ test("a statement typed in the console sees the script's bindings and leaves the
   await expect(console_).toHaveValue("");
   // The script is as it was typed: the console wrote nothing into it.
   expect(await scriptText(page)).toBe("let a = 6\n");
-  await expect(page.locator("header.top")).toContainText("· saved");
+  await expect(page.getByTestId("shown-file")).toContainText("saved");
 
   // What a console statement made is there for the next one.
   await console_.fill("let b = a + 1");
@@ -293,7 +293,7 @@ test("every control of the window can be reached from the keyboard", async ({ pa
     "Place: Plots",
     "Project: all files",
     "Script: hide Outline",
-    "Script: hide Notes",
+    "Script: hide Margin",
     "Run to here",
     "Theme:",
     "Code text: larger",
@@ -388,7 +388,7 @@ test("what release 0.2.2 added is reached from the keyboard: every menu, naming 
   await reached("The name of the new script", "Create", "Cancel", "Add files");
   await page.keyboard.type("wages");
   await page.keyboard.press("Enter");
-  await expect(page.locator("header.top")).toContainText("wages.zeff");
+  await expect(page.getByTestId("shown-file")).toContainText("wages.zeff");
   // A script of the reader's own is renamed, moved and deleted from ⌘K too.
   const inOwn = await names();
   for (const word of [

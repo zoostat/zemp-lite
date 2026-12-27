@@ -28,7 +28,7 @@ async function scratch(page: Page, press: Press) {
   await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
   await write(page, SCRIPT);
-  await expect(page.locator("header.top")).toContainText("· saved");
+  await expect(page.getByTestId("shown-file")).toContainText("saved");
 }
 
 /** The colour a word of the code is drawn in. */

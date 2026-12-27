@@ -262,8 +262,8 @@ test("the run key is shown on an amber line and beside a red one, never on a red
   await expect(key(page)).toHaveCount(0);
   await cursorTo(page, 16);
   await expect(key(page)).toHaveCount(1);
-  // With Notes closed, the link stands just before the key on the amber line.
-  await press(page.getByRole("button", { name: "Notes", exact: true }));
+  // With Margin off, the link stands just before the key on the amber line.
+  await press(page.getByRole("button", { name: "Margin", exact: true }));
   await cursorTo(page, 14);
   await expect(key(page)).toHaveCount(1);
   const shut = (await showWarning(page).last().boundingBox())!;

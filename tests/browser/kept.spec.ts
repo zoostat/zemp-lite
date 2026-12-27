@@ -92,12 +92,12 @@ test("a project is made, and is still there with its script after the page is re
   await press(page.getByRole("button", { name: "All projects" }));
   await expect(page).toHaveURL(/\/#?$/);
   const listed = projectButton(page, "Returns to schooling");
-  await expect(listed).toHaveText(/^\s*Returns to schooling\s*main\.zeff\s*$/);
+  await expect(listed).toHaveText(/^\s*Returns to schooling\s*1 Zeff script\s*$/);
   // Its row says it was opened today, and how its run went.
-  await expect(projectCells(page, "Returns to schooling").nth(3)).toHaveText(
+  await expect(projectCells(page, "Returns to schooling").nth(2)).toHaveText(
     /^today, \d{1,2}:\d\d$/,
   );
-  await expect(projectCells(page, "Returns to schooling").nth(1)).toHaveText("clean");
+  await expect(projectCells(page, "Returns to schooling").nth(0)).toHaveText("clean");
   await press(page.getByRole("button", { name: "New project" }));
   await page.getByLabel("The name of the new project").fill("returns to schooling");
   await press(page.getByRole("button", { name: "Create" }));
@@ -131,9 +131,7 @@ test("a browser that holds the Scratch project of Zemp Lite 0.4 finds it an ordi
   await expect(page.getByTestId("project-count")).toHaveText(
     "1 project. Press its row to open it.",
   );
-  await expect(projectButton(page, "Scratch")).toHaveText(
-    /^\s*Scratch\s*instruments\.zeff, main\.zeff, my second look\.zeff and 2 more\s*$/,
-  );
+  await expect(projectButton(page, "Scratch")).toHaveText(/^\s*Scratch\s*5 Zeff scripts\s*$/);
   // Its row says in one line where it comes from (release 0.5, step 6; #456, point 3), and
   // nothing on the screen says that a project was removed.
   await expect(page.getByTestId("row-earlier")).toHaveText(EARLIER);
@@ -141,7 +139,7 @@ test("a browser that holds the Scratch project of Zemp Lite 0.4 finds it an ordi
     "",
   );
   // Opened three days ago, as the browser's note of it says: a day of the month, not today.
-  await expect(projectCells(page, "Scratch").nth(3)).toHaveText(/^\d{1,2} [A-Z][a-z]+( \d{4})?$/);
+  await expect(projectCells(page, "Scratch").nth(2)).toHaveText(/^\d{1,2} [A-Z][a-z]+( \d{4})?$/);
   await expect(page.getByRole("button", { name: /^Scratch project/ })).toHaveCount(0);
   await expect(page.getByTestId("first-visit")).toHaveCount(0);
   const recent = page.getByRole("region", { name: "Your projects" });
@@ -182,7 +180,7 @@ test("a browser that holds the Scratch project of Zemp Lite 0.4 finds it an ordi
   ).toBeVisible();
   // Opened, run and looked at in Paper, every file is still as it was, to the byte.
   await press(page.getByRole("button", { name: "All projects" }));
-  await expect(projectCells(page, "Scratch").nth(1)).toHaveText("clean");
+  await expect(projectCells(page, "Scratch").nth(0)).toHaveText("clean");
   expect(await heldIn(page, "scratch")).toEqual(asHeld(held));
 
   // Renamed, as any project: the line of the name in its manifest, and no other byte.
@@ -261,7 +259,7 @@ test("a Scratch project of an earlier release with nothing of its reader's in it
   await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
   await write(page, 'print("mine, beside the Scratch project")\n');
-  await expect(page.locator("header.top")).toContainText("· saved");
+  await expect(page.getByTestId("shown-file")).toContainText("saved");
   await press(page.getByRole("button", { name: "All projects" }));
   const mine = await heldIn(page, "sandbox");
   expect(Object.keys(mine)).toContain("scripts/main.zeff");
@@ -427,7 +425,7 @@ test.describe("Load the newest version, in Settings", () => {
     await ownProject(page, press);
     await expect(page.getByRole("status")).toHaveText(READY);
     await write(page, 'print("mine, before the newest version was loaded")\n');
-    await expect(page.locator("header.top")).toContainText("· saved");
+    await expect(page.getByTestId("shown-file")).toContainText("saved");
     await press(page.getByRole("switch", { name: "Dark" }));
     await press(page.getByRole("button", { name: "All projects" }));
     await expect(page.getByTestId("project-count")).toHaveText(
@@ -615,7 +613,7 @@ test("the file shown, a folder folded in the files' window and the way the windo
   await page.reload();
   await expect(page.getByRole("status")).toHaveText(READY);
   // The file that was shown is the one shown, and the one marked in the tree.
-  await expect(page.locator("header.top")).toContainText("/ zeff.toml · saved");
+  await expect(page.getByTestId("shown-file")).toContainText("zeff.toml saved");
   await expect.poll(() => scriptText(page)).toMatch(/^\[project\]\nname = "Sandbox"/);
   // The window is closed, as a page loaded opens; opened, it is the tree, as it was left.
   await expect(tree).toHaveCount(0);
@@ -633,7 +631,7 @@ test("the file shown, a folder folded in the files' window and the way the windo
   await expect(page.getByRole("status")).toHaveText("done");
 });
 
-test("which panes are open is each project's own: a new project opens with Outline closed and Notes open", async ({
+test("which panes are open is each project's own: a new project opens with Outline closed and Margin open", async ({
   page,
   press,
 }) => {
@@ -642,7 +640,7 @@ test("which panes are open is each project's own: a new project opens with Outli
   await expect(page.getByRole("status")).toHaveText(READY);
   const bar = page.getByRole("toolbar", { name: "Script: its panes and its controls" });
   const project = bar.getByRole("button", { name: "Outline", exact: true });
-  const notes = bar.getByRole("button", { name: "Notes", exact: true });
+  const notes = bar.getByRole("button", { name: "Margin", exact: true });
   const left = page.getByRole("complementary", { name: "Script: the left pane" });
   await press(project);
   await press(notes);
@@ -695,13 +693,13 @@ test("what is unfolded, and whether the notes are shown, are kept with the proje
   await expect(open).toHaveCount(2);
   await expect(open.nth(0)).toHaveAttribute("data-line", "12");
   await expect(open.nth(1)).toHaveAttribute("data-line", "13");
-  await press(page.getByRole("button", { name: "Notes", exact: true }));
+  await press(page.getByRole("button", { name: "Margin", exact: true }));
   await page.waitForTimeout(1500);
   await page.reload();
   await expect(page.getByRole("status")).toHaveText(READY);
   await press(page.getByRole("button", { name: "Run", exact: true }));
   await expect(page.getByRole("status")).toHaveText("done");
-  await expect(page.getByRole("button", { name: "Notes", exact: true })).toHaveAttribute(
+  await expect(page.getByRole("button", { name: "Margin", exact: true })).toHaveAttribute(
     "aria-pressed",
     "false",
   );
@@ -717,8 +715,8 @@ test("which panes of a place are open, and the left pane's width, are kept with 
   await expect(page.getByRole("status")).toHaveText(READY);
   const bar = page.getByRole("toolbar", { name: "Script: its panes and its controls" });
   const project = bar.getByRole("button", { name: "Outline", exact: true });
-  const notes = bar.getByRole("button", { name: "Notes", exact: true });
-  // A project opens with Outline closed and Notes open (open decision #203).
+  const notes = bar.getByRole("button", { name: "Margin", exact: true });
+  // A project opens with Outline closed and Margin open (open decision #203).
   await expect(project).toHaveAttribute("aria-pressed", "false");
   await expect(notes).toHaveAttribute("aria-pressed", "true");
   await press(project);
@@ -742,6 +740,29 @@ test("which panes of a place are open, and the left pane's width, are kept with 
   await press(project);
   await press(notes);
   await page.waitForTimeout(1500);
+});
+
+test("Open script ▾ says when a script last ran after the page is loaded again, its results gone", async ({
+  page,
+  press,
+}) => {
+  await page.goto("/");
+  await ownProject(page, press);
+  await expect(page.getByRole("status")).toHaveText(READY);
+  await press(page.getByRole("button", { name: "Run", exact: true }));
+  await expect(page.getByRole("status")).toHaveText("done");
+  // The view state is written a moment after the last change.
+  await page.waitForTimeout(1500);
+  await page.reload();
+  await expect(page.getByRole("status")).toHaveText(READY);
+  await expect(page.getByTestId("foot-run")).toContainText(/not run yet/i);
+  await press(page.getByRole("button", { name: "Open script ▾", exact: true }));
+  const list = page.getByRole("menu", { name: "The scripts of the project" });
+  await expect(
+    list.getByRole("menuitem", { name: /^main\.zeff, run at \d{1,2}:\d\d$/ }),
+  ).toHaveCount(1);
+  await expect(list.getByRole("menuitem", { name: "plots.zeff, not run yet" })).toHaveCount(1);
+  await page.keyboard.press("Escape");
 });
 
 test("the order of the strip, the plots pinned and the page chosen are kept with the project", async ({
@@ -1093,7 +1114,7 @@ test("a change of the view made as the page is left is kept: the page loaded aga
   // left, and the two after it are of a pane pressed while the project is still being read.
   await expect(page.getByRole("button", { name: "Check", exact: true })).toBeEnabled();
   const bar = page.getByRole("toolbar", { name: "Script: its panes and its controls" });
-  const notes = bar.getByRole("button", { name: "Notes", exact: true });
+  const notes = bar.getByRole("button", { name: "Margin", exact: true });
   const project = bar.getByRole("button", { name: "Outline", exact: true });
   await expect(notes).toHaveAttribute("aria-pressed", "true");
   // Closed, and the page loaded again in the same breath: closed.
@@ -1177,7 +1198,7 @@ async function reopenedHeld(
   await expect(page.getByRole("button", { name: "Check", exact: true })).toBeEnabled();
   const notes = page
     .getByRole("toolbar", { name: "Script: its panes and its controls" })
-    .getByRole("button", { name: "Notes", exact: true });
+    .getByRole("button", { name: "Margin", exact: true });
   await expect(notes).toHaveAttribute("aria-pressed", "true");
   await page.evaluate((held) => sessionStorage.setItem("zemp-test-hold", held), file);
   await page.reload();
@@ -1394,11 +1415,11 @@ test("a paper is saved as it is typed and found again: after Close, and after th
   await source.focus();
   await page.keyboard.press("ControlOrMeta+End");
   await page.keyboard.insertText("The mean wage was 27.37.\n");
-  await expect(page.locator("header .file")).toHaveText("/ paper.typ · saved");
+  await expect(page.getByTestId("shown-file")).toHaveText("paper.typ saved");
   // Closed, the paper is listed among the papers of the project, and opens as it was left.
   await paperChoose(page, press, "Paper", "Close paper");
   await expect(none).toContainText("The papers of this project");
-  await expect(page.locator("header .file")).toHaveCount(0);
+  await expect(page.getByTestId("shown-file")).toHaveCount(0);
   await press(none.getByRole("button", { name: "paper/paper.typ" }));
   await expect.poll(sourceText).toContain("The mean wage was 27.37.");
   // The panes as the reader leaves them, and the size of the page: Outline open, the page
@@ -1441,7 +1462,7 @@ test("a paper is saved as it is typed and found again: after Close, and after th
   await settings.focus();
   await page.keyboard.press("ControlOrMeta+a");
   await page.keyboard.insertText("title: Kept with the project\npaper: us-letter\n");
-  await expect(page.locator("header .file")).toHaveText("/ paper.yml · saved");
+  await expect(page.getByTestId("shown-file")).toHaveText("paper.yml saved");
   const shape = async () => {
     const box = (await page.getByTestId("paper-page").first().boundingBox())!;
     return box.height / box.width;
@@ -1493,7 +1514,7 @@ test("which script wrote a paper's table is kept with the project: its stale mar
   await source.focus();
   await page.keyboard.press("ControlOrMeta+End");
   await page.keyboard.insertText('#include "../output/fit.typ"\n');
-  await expect(page.locator("header .file")).toHaveText("/ paper.typ · saved");
+  await expect(page.getByTestId("shown-file")).toHaveText("paper.typ saved");
   await expect(page.getByTestId("paper-pages")).toHaveText("1 page", { timeout: 60_000 });
   await expect(stale).toHaveCount(0);
   await press(places.getByRole("button", { name: "Script" }));
