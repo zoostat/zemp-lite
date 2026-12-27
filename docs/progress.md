@@ -170,3 +170,19 @@ Opened on the owner's word, planned (`docs/releases/0.4.1.md`, 22 steps, 27 with
 **For the owner to know.** (1) F1 no longer opens the page, and ⇧F1 no longer shows the card at the cursor: F1 is the column and ⇧F1 the page, as the drawing has it. The pointer's card is unchanged. (2) With Margin and Help both open the code has about 25 characters to a line in a window of 1,024 pixels and about 45 at 1,280. Switching Margin off gives the room back. Whether the margin should give way by itself is the owner's to say. (3) While a call is still open the check refuses the line, so the column shows that error until the bracket is closed, and the options then. (4) The three links the drawing has under the example are not built, since **Open the page** leads to all three.
 
 **Next.** Step 13a `[engine]`, GitHub's browser tests over four machines — model 1 · high. Then step 14 `[function]`, Help's search (#387, point 2) — model 2 · high.
+
+
+## 27 December 2026: release 0.5, step 13a, GitHub's browser tests in four parts
+
+**Done.** The owner's ruling of the same day. On GitHub the app is built once, in the first job, and that build is handed to four machines and to the deployment. Each machine runs 500 of the 2,000 browser tests: parts 1 and 2 are Chromium, parts 3 and 4 WebKit, as the test tool cuts them. A last job holds the four reports to the list of the whole, test by test, and holds the file of kept projects whole in one part for each browser. A part that fails does not stop the others and leaves the run red. What a failed page showed is kept as `browser-test-results-1` to `-4`. The routine here is unchanged. The decisions are in `docs/decisions.md` (27 December, points 1 to 13).
+
+**Green.** The routine here without the browser tests, on the last tree: 1,952 unit tests, the worker, the Paper module, the samples and the studies as before, and 9 tests of the new tool. The build compared file for file before and after the change to its set-up: the same 106 files. The browser files touched, run here in both browsers. On GitHub the fourth run (`9fea723`) is green: 500 + 500 + 500 + 500 = 2,000, 1,991 passed and 9 skipped by design, and the deployment took that build to the trial address and checked it there.
+
+**The time.** 42 minutes from start to end, against 65 for the last run on one machine. The four runs took 32 to 46 minutes. The WebKit parts are the long ones, 18 to 31 minutes by the machine GitHub gives.
+
+**What the first three runs found.** (1) On a fresh machine the preview took most of a minute to answer, since the build's set-up worked out the Paper module's figures also when only serving. It no longer does. (2) A press lost in Settings as **Space used** arrived, in `no-project.spec.ts`. (3) Two presses of undo that were one too few where a letter was typed late, in `result-stays.spec.ts`. Both tests are mended in their waits and ask the same of the app. All three were there before the split and showed on fresh or slow machines.
+
+**For the owner to know.** (1) GitHub's machines differ in speed, so a run's time swings by ten minutes. (2) Once, one machine spent 25 minutes fetching the test browsers' system libraries from GitHub's own mirror. Nothing here causes it. (3) Two more tests count undo presses after typing by keys and are left as they are (point 12).
+
+**Next.** Step 14 `[function]`, Help's search (#387, point 2) — model 2 · high. Then step 14a `[function]`, Space used keeps its place in Settings — model 2 · medium.
+

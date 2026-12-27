@@ -6678,3 +6678,14 @@ Eight places where the app around Zemp Lite's interface can give its own in plac
 **11. One machine's browsers took 25 minutes to install, seen once.** In the same run part 2 spent 25 minutes fetching the system libraries the test browsers need, from GitHub's own mirror of Ubuntu, which answered in fits. Its tests then took 12.8 minutes as the others did. Nothing here causes it and nothing is changed for it. With four machines a run meets such a mirror four times as often as with one, so it is written down to be known when a run is slow again.
 
 **12. A count of undo presses that followed the machine's speed, mended in its test.** The third run in four parts failed in one test of part 4, in WebKit, on a machine that took 31 minutes for what took 21 before: `result-stays.spec.ts` types `print(1)` on the new line, presses undo twice, and found the empty line still there. The editor makes one step of its history from what is typed within half a second, so two presses are enough only where no letter comes later than that after the one before. Reproduced here by typing with 0.7 seconds between the letters: the same failure in both browsers. That is how the editor is meant to work, and a reader who types slowly presses undo more often. The test now presses undo until the script is as it was, nine times at most (eight letters and the line), and still asks for two presses at least. Two other tests type by keys and then count one undo, `editor.spec.ts` (which is about that half second itself) and `paper-math.spec.ts`. They type on lighter pages, have not failed, and are left as they are. They are named here to be read first if one fails.
+
+**13. The times, beside the last whole run.** The last run on one machine (`a8330bb`): 65 minutes from start to end, of which the browser tests took 57.7 (Chromium 21, WebKit 37). In four parts, four runs:
+
+| Run | Commit | Start to end | Parts 1 and 2 (Chromium) | Parts 3 and 4 (WebKit) | Result |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `f743a0a` | 32 min | none, 13.9 min | 18.0, 20.7 min | part 1's preview did not answer (point 9) |
+| 2 | `c9b8108` | 46 min | 12.0, 12.8 min | 19.6, 21.3 min | one test (point 10), and a slow mirror (point 11) |
+| 3 | `eb50d97` | 40 min | 13.3, 15.2 min | 20.1, 30.7 min | one test (point 12) |
+| 4 | `9fea723` | 42 min | 13.5, 14.9 min | 27.1, 30.4 min | green, 2,000 of 2,000, and deployed to the trial address |
+
+The first job takes 6 to 9 minutes and each part 2 minutes before its tests. A run ends when its slowest WebKit part does, and GitHub's machines differ: the 500 tests of part 4 took 21.3 minutes in run 2 and 30.7 in run 3. So a run takes 32 to 46 minutes where it took 65 to 80. Chromium on one machine and WebKit on three would even the parts out when the machines are alike. It is not done: it needs the tests cut by browser and by hand, and the slowest machine would still set the time.
