@@ -325,6 +325,8 @@ jobs:
 
   # The four parts against the whole: every test of the list made before the parts ran is in
   # the report of exactly one part. A test lost between the parts fails the run and is named.
+  # The file of kept projects, whose tests run one after another on one page's storage, must
+  # be whole in one part for each browser, and the run fails where it is cut.
   # It runs also where a part failed, so that a failed run still says whether all was tried.
   whole:
     name: browser tests, the parts against the whole
@@ -352,4 +354,4 @@ jobs:
           merge-multiple: true
 
       - name: Every test of the whole ran in exactly one part
-        run: node tools/browser-parts.mjs browser-whole.json browser-ran-1.json browser-ran-2.json browser-ran-3.json browser-ran-4.json
+        run: node tools/browser-parts.mjs --undivided=kept.spec.ts browser-whole.json browser-ran-1.json browser-ran-2.json browser-ran-3.json browser-ran-4.json

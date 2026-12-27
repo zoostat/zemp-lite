@@ -478,8 +478,13 @@ function studiesServed(building: boolean): Plugin {
   };
 }
 
-export default defineConfig(({ command }) => {
+export default defineConfig(({ command, isPreview }) => {
   const building = command === "build";
+  // The preview serves a build already made and compiles nothing, so what a build is told of
+  // its engine and its Paper module is not worked out for it (release 0.5, step 13a). On a
+  // machine that has not built, working it out packs the Paper module's files at the highest
+  // setting, most of a minute, and GitHub's browser tests wait one minute for the preview.
+  const serving = isPreview === true;
   helpPagesHeld(building);
   return {
     plugins: [
@@ -524,13 +529,13 @@ export default defineConfig(({ command }) => {
     },
     define: {
       __ZEMP_VERSION__: JSON.stringify(manifest.version),
-      __ENGINE_VERSION__: JSON.stringify(engineVersion(building)),
+      __ENGINE_VERSION__: JSON.stringify(serving ? null : engineVersion(building)),
       __ENGINE_SHA256__: JSON.stringify(
         engineBytes === null ? null : createHash("sha256").update(engineBytes).digest("hex"),
       ),
       __ENGINE_BYTES__: JSON.stringify(engineBytes?.length ?? null),
-      __ZEMP_FACTS__: JSON.stringify(engineFacts(building)),
-      __PAPER_FACTS__: JSON.stringify(paperFacts(building)),
+      __ZEMP_FACTS__: JSON.stringify(serving ? null : engineFacts(building)),
+      __PAPER_FACTS__: JSON.stringify(serving ? null : paperFacts(building)),
     },
     test: {
       include: ["src/**/*.test.ts"],
