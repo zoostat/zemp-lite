@@ -82,8 +82,9 @@ import {
   type History as HelpHistory,
   type Stop,
 } from "../help/history";
-import { askedOf, formIn, formsOf } from "../help/forms";
-import { namesFor, shownFor, type Shown as Card } from "../help/hover";
+import { askedFor, askedOf, formOf, formsOf } from "../help/forms";
+import { pageIn, shownFor, wordIn, type Shown as Card } from "../help/hover";
+import { withoutRest, type HelpFound } from "../help/record";
 import type { ComingFrom } from "../help/coming";
 import type { PageOfParts } from "../help/methods";
 import { once } from "../help/once";
@@ -290,13 +291,6 @@ export interface ComingShown {
  */
 const HELP_GRACE = 2000;
 
-/**
- * Whether a help page is a function's without the rest of it: it holds the section the engine
- * closes such a page with while it is without its help file.
- */
-const withoutRest = (page: string | null): boolean =>
-  page !== null && /^THE REST OF THIS PAGE$/m.test(page);
-
 export class Workspace {
   readonly project: Project;
   readonly engine: Engine;
@@ -415,13 +409,16 @@ export class Workspace {
    */
   now = $state<{ path: string; text: string; ranges: Ranged[]; sections: Section[] } | null>(null);
   /**
-   * The page the Help place shows (#74, #203): a function's as `zeff help` prints it, or a
-   * code's as `zeff explain` does, with the name it is known by; none until one is asked for.
+   * The page the Help place shows (#74, #203), with the name it is known by; none until one
+   * is asked for. A function's, a dataset's or a code's is the engine's record of it, in its
+   * parts (`found`; open decision #388), or the engine's sentence where it has no such page.
+   * `page` is the text of a page of the app's own.
    */
   help = $state<{
     title: string;
     page: string;
     stop: Stop | null;
+    found?: HelpFound;
     parts?: PageOfParts;
     coming?: ComingShown;
   }>({
@@ -968,30 +965,75 @@ export class Workspace {
 
   /** What the language server knows of the word at a place of a script, as plain text. */
   async hover(path: string, line: number, character: number): Promise<string | null> {
+    return (await this.#hovered(path, line, character))?.text ?? null;
+  }
+
+  /** The server's hover at a place of a script: its text, and the word it is of. */
+  async #hovered(
+    path: string,
+    line: number,
+    character: number,
+  ): Promise<{ text: string; word: string } | null> {
+    const script = this.buffers[path]?.text ?? "";
     const found = (await this.#ask(path, "textDocument/hover", {
       position: { line, character },
-    })) as { contents?: unknown } | null;
+    })) as { contents?: unknown; range?: Range } | null;
     const contents = found?.contents;
-    if (typeof contents === "string") return contents;
-    if (contents !== null && typeof contents === "object" && "value" in contents) {
-      return String((contents as { value: unknown }).value);
-    }
-    return null;
+    const text =
+      typeof contents === "string"
+        ? contents
+        : contents !== null && typeof contents === "object" && "value" in contents
+          ? String((contents as { value: unknown }).value)
+          : null;
+    if (text === null) return null;
+    return { text, word: found?.range === undefined ? "" : wordIn(script, found.range) };
+  }
+
+  /**
+   * The engine's records of the word a hover is of (release 0.5, step 11): the page of its
+   * name, a function the script defines itself first; and, where the name has two functions,
+   * the page of each. A word with a namespace (`dist.normal`) is asked for with it and
+   * without. None where the engine cannot be asked.
+   */
+  async #recordsOf(path: string, word: string): Promise<(HelpFound["record"] | null)[]> {
+    if (word === "") return [];
+    const index = this.helpIndex ?? (await this.indexHelp().catch(() => null));
+    const script = { path, text: this.buffers[path]?.text ?? "" };
+    const bare = word.includes(".") ? word.slice(word.lastIndexOf(".") + 1) : word;
+    const forms = [word, bare].flatMap((name) => formsOf(index, name));
+    const names = [word, bare, ...(forms.length > 1 ? forms.map(askedFor) : [])];
+    const asked = names.filter((name, at) => names.indexOf(name) === at);
+    const found = await Promise.all(
+      asked.map((name) => this.helpPage(name, script).catch(() => null)),
+    );
+    return found.map((one) => one?.record ?? null);
+  }
+
+  /**
+   * The page the hover at a place of a script is: the function the call there would run, of
+   * the engine's or of the project's own, in its parts. `null` where the hover is no
+   * function's page.
+   */
+  async hoveredPage(path: string, line: number, character: number) {
+    const said = await this.#hovered(path, line, character);
+    if (said === null || said.text.trim() === "") return null;
+    return pageIn(said.text, await this.#recordsOf(path, said.word));
   }
 
   /**
    * What the card under the pointer shows for the word at a place of a script (open decision
    * #245, which redraws the card of #220, item 6): for a function, its name and what it does,
-   * its usage, and what it matches in R and Stata, read from the page the language server
-   * answers with and, where that page names no equivalent, from the engine's index; whatever
-   * else the server says of a word, as it says it. F1 opens the page.
+   * its usage, and what it matches in R and Stata, from the parts of the page the language
+   * server answers with (the engine's record of it) and, where that page names no
+   * equivalent, from the engine's index; whatever else the server says of a word, as it
+   * says it. F1 opens the page.
    */
   async hoverCard(path: string, line: number, character: number): Promise<Card | null> {
-    const said = await this.hover(path, line, character);
-    if (said === null || said.trim() === "") return null;
+    const said = await this.#hovered(path, line, character);
+    if (said === null || said.text.trim() === "") return null;
     // The index is asked for once and kept; a card does not wait on a worker that cannot give it.
     const index = this.helpIndex ?? (await this.indexHelp().catch(() => null));
-    return shownFor(said, namesFor(index, said));
+    return shownFor(said.text, await this.#recordsOf(path, said.word), index);
   }
 
   async #begin(): Promise<void> {
@@ -2449,16 +2491,14 @@ export class Workspace {
     }
   }
 
-  /** A code's explained page, as `zeff explain` prints it. */
-  async explain(code: string): Promise<string> {
-    if (this.language !== null) return this.language.explain(code);
-    return (await this.engine.explain(code)).text;
-  }
-
-  /** A function's help page, as `zeff help` prints it, or the engine's sentence where it has none. */
-  async helpPage(name: string): Promise<{ page: string | null; message: string }> {
-    if (this.language !== null) return this.language.help(name);
-    return this.engine.help(name);
+  /**
+   * The help page of a name as the engine's record of it (a function's, a dataset's, a
+   * code's), or the engine's sentence where it has none. With `script`, a function that
+   * script defines itself is found first.
+   */
+  async helpPage(name: string, script?: { path: string; text: string }): Promise<HelpFound> {
+    if (this.language !== null) return this.language.help(name, script);
+    return this.engine.help(name, script);
   }
 
   /**
@@ -2503,22 +2543,22 @@ export class Workspace {
     if (first.kind === "method" || first.kind === "language") return this.#openStop(first);
     // A function of the project's own is in no index: the engine is asked for its page.
     const found = await this.helpPage(name).catch(() => null);
-    if (found !== null && found.page !== null) return this.showHelp(name);
+    if (found !== null && found.record !== null) return this.showHelp(name);
     await this.#openStop(first);
   }
 
   /**
    * F1 on a name in a script. Where the name has two functions (#215) the page opened is that
    * of the one the call at the cursor would run: the engine's hover there is that function's
-   * page, whose first line says which it is. Where the hover is of neither, and for every
-   * other name, as `showHelp`.
+   * page, and the record it is the page of says which. Where the hover is of neither, and
+   * for every other name, as `showHelp`.
    */
   async showHelpAt(path: string, name: string, line: number, character: number): Promise<void> {
     const forms = formsOf(await this.indexHelp(), name);
     if (forms.length > 1) {
       // Asked of the script as it stands now, so that a name just typed is known.
-      const hover = await this.hover(path, line, character).catch(() => null);
-      const one = hover === null ? null : formIn(hover, forms);
+      const found = await this.hoveredPage(path, line, character).catch(() => null);
+      const one = found?.kind === "function" ? formOf(found.page, forms) : null;
       if (one !== null) {
         await this.#openStop({ kind: "name", name, form: one.form });
         return;
@@ -2647,6 +2687,7 @@ export class Workspace {
       title: string;
       page: string;
       stop: Stop;
+      found?: HelpFound;
       parts?: PageOfParts;
       coming?: ComingShown;
     } = {
@@ -2665,7 +2706,7 @@ export class Workspace {
       const name = askedOf(index, stop.name, stop.form);
       let found = await this.helpPage(name);
       const from = this.#helpFrom();
-      if (withoutRest(found.page)) {
+      if (withoutRest(found.record)) {
         // The engine is without its help file (release 0.5, step 4): it is asked for now,
         // and waited for a moment, so that a page opened as the app starts is shown whole
         // and not first without the rest of it.
@@ -2678,11 +2719,15 @@ export class Workspace {
         }
         if (!from.without("help")) found = await this.helpPage(name);
       }
-      shown = { title: stop.name, page: found.page ?? found.message, stop };
-      short = withoutRest(found.page) && from.without("help");
+      shown = { title: stop.name, page: "", stop, found };
+      short = withoutRest(found.record) && from.without("help");
     } else if (stop.kind === "code") {
-      const page = await this.explain(stop.code).catch((error: Error) => error.message);
-      shown = { title: stop.code, page, stop };
+      // A code's page is asked for as any name is: the engine gives it in its parts.
+      const found = await this.helpPage(stop.code).catch((error: Error): HelpFound => ({
+        record: null,
+        message: error.message,
+      }));
+      shown = { title: stop.code, page: "", stop, found };
     } else if ((stop.kind === "method" || stop.kind === "language") && stop.name !== null) {
       // A method's page or a page of the language: its parts as the engine gives them, set
       // in the page (`help/methods.ts`); where the engine has no such page, what it says.
@@ -4216,13 +4261,14 @@ export class Workspace {
       } else if (name === "help") {
         let found = await this.helpPage(argument);
         // A page without the rest of it: the help file is waited for, and the page read again.
-        if (withoutRest(found.page) && this.#helpFrom().without("help")) {
+        if (withoutRest(found.record) && this.#helpFrom().without("help")) {
           await this.#helpFrom()
             .bring("help")
             .catch(() => false);
           found = await this.helpPage(argument);
         }
-        tell(found.page ?? "", found.page === null ? `error: ${found.message}` : "");
+        // The console prints the page as the engine prints it: the record's own text.
+        tell(found.record?.text ?? "", found.record === null ? `error: ${found.message}` : "");
       } else if (name === "vars") {
         const script = this.scriptPath;
         await this.#load(script);

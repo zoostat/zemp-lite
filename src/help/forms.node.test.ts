@@ -1,14 +1,17 @@
 // The names with two functions, on the engine the app carries (release 0.2.3, step 9g; open
 // decision #215): which they are, the words that tell the two apart, each function's own page
-// as the engine prints it alone (Zeff 0.10.0; release 0.4, step 2), and the hover of a script,
-// which says which is meant. The engine is the worker as it is built for the browser
-// (`npm run build:worker`).
+// as the engine gives it alone (Zeff 0.10.0; release 0.4, step 2; as a record of its parts
+// from release 0.5, step 11), and the hover of a script, which says which is meant. The
+// engine is the worker as it is built for the browser (`npm run build:worker`).
 import { describe, expect, it } from "vitest";
 import type { HelpIndex } from "../engine/messages";
-import { askedFor, askedOf, formIn, formsOf, severalOf, shownOf, type Form } from "./forms";
+import { askedFor, askedOf, formOf, formsOf, severalOf, shownOf, type Form } from "./forms";
+import { pageIn } from "./hover";
 import { calledOn } from "./index-fixture";
 import { chooserPage } from "./pages";
-import { outlineOf, readPage } from "./read";
+import { docOf } from "./parts";
+import { outlineOf } from "./read";
+import type { HelpFound, HelpRecord } from "./record";
 import { wholeEngine } from "../../tools/engine-lib.mjs";
 
 interface Built {
@@ -24,7 +27,11 @@ describe("the names with two functions, on the whole index of Zeff 0.11.0", () =
   const built = engine();
   const index = JSON.parse(built.helpIndex()) as HelpIndex;
   const project = new built.Project("forms");
-  const print = (name: string) => (JSON.parse(project.help(name)) as { page: string }).page;
+  const record = (name: string): HelpRecord => {
+    const found = (JSON.parse(project.help(name)) as HelpFound).record;
+    if (found === null) throw new Error(`no page of ${name}`);
+    return found;
+  };
   const several = [...severalOf(index)].sort();
 
   it("are nine, each told apart by what it is called on, in the engine's own words", () => {
@@ -72,16 +79,18 @@ describe("the names with two functions, on the whole index of Zeff 0.11.0", () =
     expect(held).toBe(286);
   });
 
-  it("each have a page of their own, which the engine prints alone, with its own sections", () => {
+  it("each have a page of their own, which the engine gives alone, with its own sections", () => {
     for (const name of several) {
       const forms = formsOf(index, name);
-      // The bare name: the engine prints a chooser, and the Help place sets its own from the
+      // The bare name: the engine gives a chooser, and the Help place sets its own from the
       // index, each function with its usage and its one line, under the engine's first line.
-      const bare = print(name);
-      expect(shownOf(readPage(bare), index, name, undefined).kind, name).toBe("chooser");
+      const bare = record(name);
+      expect(bare.kind, name).toBe("functions");
+      if (bare.kind !== "functions") continue;
+      expect(shownOf(bare, index, name, undefined).kind, name).toBe("chooser");
       expect(askedOf(index, name, undefined)).toBe(name);
       const chooser = chooserPage(index, name)!;
-      expect(chooser.lead, name).toBe(bare.split("\n")[0]);
+      expect(chooser.lead, name).toBe(bare.text.split("\n")[0]);
       expect(chooser.lead).toBe(
         `${name} is ${forms.length === 3 ? "three" : "two"} functions. Choose one by what it is called on.`,
       );
@@ -89,47 +98,49 @@ describe("the names with two functions, on the whole index of Zeff 0.11.0", () =
       for (const [at, one] of forms.entries()) {
         // The function's page, asked for by what it is called on.
         expect(askedOf(index, name, one.form)).toBe(askedFor(one));
-        const page = print(askedFor(one));
-        const doc = readPage(page);
-        const shown = shownOf(doc, index, name, one.form);
-        expect(shown.kind, `${name} ${one.words}`).toBe("one");
-        if (shown.kind !== "one") continue;
-        // It is shown as the engine printed it: nothing is cut from it.
-        expect(shown.doc).toBe(doc);
-        expect(shown.of).toEqual(one);
-        const [entry] = doc.entries;
-        expect(doc.entries).toHaveLength(1);
+        const found = record(askedFor(one));
+        expect(found.kind, `${name} ${one.words}`).toBe("function");
+        if (found.kind !== "function") continue;
+        const shown = shownOf(found, index, name, one.form);
+        expect(shown, `${name} ${one.words}`).toEqual({ kind: "one", of: one });
+        const doc = docOf(found);
+        const [entry] = doc?.entries ?? [];
+        expect(doc?.entries).toHaveLength(1);
         expect(entry?.line).toBe(0);
         expect(entry?.name).toBe(name);
         expect(entry?.of).toBe(one.function.called);
         expect(entry?.facts[0]).toBe(one.form.package);
         expect(entry?.does).toBe(one.function.summary);
         // Each function has its own page: no page is given to two.
-        expect(taken.has(page)).toBe(false);
-        taken.add(page);
+        expect(taken.has(found.text)).toBe(false);
+        taken.add(found.text);
         // The page of one function is not shown as that of another of its name.
         for (const other of forms) {
           if (other === one) continue;
-          expect(shownOf(doc, index, name, other.form), `${name} ${other.words}`).toEqual({
+          expect(shownOf(found, index, name, other.form), `${name} ${other.words}`).toEqual({
             kind: "whole",
-            doc,
           });
         }
-        // The page's usage is the function's own, as the chooser gives it.
-        const head = one.function.usage.slice(0, one.function.usage.indexOf("(") + 1);
-        expect(page.split("USAGE")[1]?.trimStart().startsWith(head), `${name} ${head}`).toBe(true);
+        // The page's usage is the function's own, as the chooser gives it, and so are its
+        // one line and what it is called on in the engine's own chooser.
+        expect(found.page.usage, `${name} ${one.words}`).toBe(one.function.usage);
         expect(chooser.groups[0]?.rows[at]).toMatchObject({
           name,
           of: one.words,
           words: one.function.summary,
           usage: one.function.usage,
         });
-        // The engine's own chooser gives the function the same words and the same one line.
-        expect(bare, `${name} ${one.words}`).toContain(
-          `\n${name} ${one.function.called}: ${one.function.summary}\n`,
-        );
+        expect(bare.page.functions[at], `${name} ${one.words}`).toMatchObject({
+          on: one.function.called,
+          summary: one.function.summary,
+          usage: one.function.usage,
+          package: one.form.package,
+          ask: askedFor(one),
+        });
+        // The function the page is of, among those of its name.
+        expect(formOf(found.page, forms), `${name} ${one.words}`).toEqual(one);
         // On this page: this function's sections, each once, and no function named over them.
-        const outline = outlineOf(shown.doc);
+        const outline = doc === null ? [] : outlineOf(doc);
         expect(outline.some((item) => item.entry)).toBe(false);
         expect(new Set(outline.map((item) => item.title)).size).toBe(outline.length);
         // Its first section is the function's own: Usage, or In brief on a page in the fuller
@@ -140,26 +151,10 @@ describe("the names with two functions, on the whole index of Zeff 0.11.0", () =
     }
   });
 
-  it("are told apart in a hover, which is the page of the function the call would run", () => {
-    for (const name of several) {
-      const forms = formsOf(index, name);
-      for (const one of forms) {
-        // The function's own page under its name alone, as the engine's hover gives it, and
-        // as `zeff help` prints it, with what it is called on.
-        const page = print(askedFor(one));
-        const hover = page.replace(`${name} ${one.function.called}: `, `${name}: `);
-        expect(hover).not.toBe(page);
-        expect(formIn(hover, forms)?.form, `${name} ${one.words}`).toEqual(one.form);
-        expect(formIn(page, forms)?.form, `${name} ${one.words}`).toEqual(one.form);
-      }
-      // The chooser of them is of none.
-      expect(formIn(print(name), forms), name).toBeNull();
-    }
-  });
-
   it("are told apart by the engine's own hover on a call in a script", () => {
     // The language server of the engine, as the editor asks it: the hover on the name of a
-    // call is the page of the function that call would run.
+    // call is the page of the function that call would run, and the record of the name's
+    // functions whose parts, joined, are that hover says which.
     const uri = "file:///project/scripts/main.zeff";
     const lines = [
       "let d = dataset(wages)",
@@ -210,17 +205,34 @@ describe("the names with two functions, on the whole index of Zeff 0.11.0", () =
       const hover = hoverOn(line, name);
       // The hover is a page under the name alone.
       expect(hover.startsWith(`${name}: `), `${lines[line]}: ${hover.slice(0, 60)}`).toBe(true);
-      expect(formIn(hover, formsOf(index, name))?.form, lines[line]).toEqual(form);
+      const forms = formsOf(index, name);
+      // The records of the word, as the window asks for them: the name, then each function.
+      const records = [record(name), ...forms.map((one) => record(askedFor(one)))];
+      const found = pageIn(hover, records);
+      expect(found?.kind, lines[line]).toBe("function");
+      if (found?.kind !== "function") continue;
+      expect(formOf(found.page, forms)?.form, lines[line]).toEqual(form);
+      // The chooser alone, or the page of another function of the name, is not the hover.
+      expect(pageIn(hover, [record(name)]), lines[line]).toBeNull();
+      const others = forms.filter((one) => formOf(found.page, forms) !== one);
+      expect(
+        pageIn(
+          hover,
+          others.map((one) => record(askedFor(one))),
+        ),
+        lines[line],
+      ).toBeNull();
     }
   });
 
-  it("leave every other name one page, as the engine prints it", () => {
+  it("leave every other name one page, as the engine gives it", () => {
     expect(index.packages.reduce((sum, one) => sum + one.functions.length, 0)).toBe(286);
     for (const name of ["reg", "t_test", "mean", "text", "datasets", "dag"]) {
       expect(formsOf(index, name), name).toHaveLength(1);
-      const doc = readPage(print(name));
-      expect(doc.entries[0]?.of, name).toBeNull();
-      expect(shownOf(doc, index, name, undefined), name).toEqual({ kind: "whole", doc });
+      const found = record(name);
+      expect(found.kind === "function" && found.page.on, name).toBeNull();
+      expect(docOf(found)?.entries[0]?.of, name).toBeNull();
+      expect(shownOf(found, index, name, undefined), name).toEqual({ kind: "whole" });
       expect(askedOf(index, name, undefined)).toBe(name);
     }
   });

@@ -845,31 +845,48 @@ test("the engine's language server is spoken to through the worker, over the pro
   assert.equal(published.params.diagnostics[0].code, "Z0103");
 });
 
-test("a function's help page is given as `zeff help` prints it, or the engine's reason", async (t) => {
+test("a help page is given as the engine's record of it, its parts and its text as `zeff help` prints it, or the engine's reason", async (t) => {
   const root = path.resolve(here, "..", "..");
+  const kept = (name) => fs.readFileSync(path.join(root, "tests/scripts", name), "utf8");
   const { worker, next } = await opened(t, 0);
   worker.postMessage({ type: "help", id: 8, name: "summary" });
   const found = await next("help");
   assert.equal(found.id, 8);
-  assert.equal(
-    found.page,
-    fs.readFileSync(path.join(root, "tests/scripts/help-summary.txt"), "utf8"),
+  // The record of a page (open decision #388; release 0.5, step 11): its format, its kind,
+  // its parts, and its text as printed.
+  assert.equal(found.record.format, 1);
+  assert.equal(found.record.text, kept("help-summary.txt"));
+  // A name with two functions is a chooser of them (Zeff 0.10.0); one of them is asked for
+  // by what it is called on, and its page says which it is.
+  assert.equal(found.record.kind, "functions");
+  assert.deepEqual(
+    found.record.page.functions.map((one) => one.ask),
+    ["summary of a frame", "summary of a result"],
   );
-  // A name with two functions prints a chooser of them (Zeff 0.10.0); one of them is asked
-  // for by what it is called on, and its page says which it is.
-  assert.match(found.page, /^summary is two functions\. Choose one by what it is called on\.\n/);
   worker.postMessage({ type: "help", id: 10, name: "summary of a frame" });
   const one = await next("help");
   assert.equal(one.id, 10);
-  assert.equal(
-    one.page,
-    fs.readFileSync(path.join(root, "tests/scripts/help-summary-of-a-frame.txt"), "utf8"),
-  );
-  assert.match(one.page, /^summary of a frame: Table of N, missing, mean, SD, min and max {2,}/);
+  assert.equal(one.record.kind, "function");
+  assert.equal(one.record.text, kept("help-summary-of-a-frame.txt"));
+  assert.equal(one.record.page.on, "of a frame");
+  assert.equal(one.record.page.summary, "Table of N, missing, mean, SD, min and max");
+  assert.ok(one.record.page.examples.length > 1);
   worker.postMessage({ type: "help", id: 9, name: "nosuch" });
   const none = await next("help");
-  assert.equal(none.page, null);
+  assert.equal(none.record, null);
   assert.match(none.message, /no function or package is called `nosuch`/);
+  // A function a script defines itself has its page where the script is given with the name.
+  const script = {
+    path: "scripts/main.zeff",
+    text: "/// Twice a number.\nfn twice(x: Float) -> Float { x * 2 }\n",
+  };
+  worker.postMessage({ type: "help", id: 12, name: "twice", script });
+  const own = await next("help");
+  assert.equal(own.id, 12);
+  assert.equal(own.record.kind, "project");
+  assert.equal(own.record.page.functions[0].summary, "Twice a number.");
+  worker.postMessage({ type: "help", id: 13, name: "twice" });
+  assert.equal((await next("help")).record, null);
 });
 
 test("rows of a frame of the last run are given a page at a time, as the engine prints them", async (t) => {

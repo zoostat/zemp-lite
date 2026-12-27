@@ -96,7 +96,7 @@ fn the_engine_is_given_the_three_files_of_its_build_and_refuses_any_other() {
         "{stderr}"
     );
     // A page is there from the start in what a start needs of it, and says where the rest is.
-    let short = json(&host.help("reg"))["page"]
+    let short = json(&host.help("reg"))["record"]["text"]
         .as_str()
         .unwrap()
         .to_string();
@@ -169,7 +169,7 @@ fn the_engine_is_given_the_three_files_of_its_build_and_refuses_any_other() {
     assert_eq!(taken["type"], "help_file", "{taken}");
     assert_eq!(taken["waiting"], 0);
     assert_eq!(waiting(), (false, true, true));
-    let whole = json(&host.help("reg"))["page"]
+    let whole = json(&host.help("reg"))["record"]["text"]
         .as_str()
         .unwrap()
         .to_string();

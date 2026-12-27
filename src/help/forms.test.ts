@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { HelpIndex, IndexedFunction } from "../engine/messages";
 import { aroundOf } from "./around";
-import { askedFor, askedOf, formIn, formed, formsOf, sameForm, severalOf, shownOf } from "./forms";
+import { askedFor, askedOf, formOf, formed, formsOf, sameForm, severalOf, shownOf } from "./forms";
 import { called, same, type Stop } from "./history";
 import { calledOn } from "./index-fixture";
 import { chooserPage, packagePage } from "./pages";
-import { readPage } from "./read";
+import { HISTOGRAM_FRAME, HISTOGRAM_PLOT, MEAN, RECORDS } from "./records-fixture";
 import { trailOf } from "./trail";
 
 /** A function of the index, by the value it is called on and how its usage begins. */
@@ -52,38 +52,6 @@ const index: HelpIndex = {
   ],
   datasets: [],
 };
-
-/** The engine's page of one function of a name with two: its first line says which it is. */
-const WHOLE = [
-  "histogram of a frame: A histogram of a variable of a frame           plot, tier 1, since 0.7.0, 1.0, exact",
-  "",
-  "USAGE",
-  "    data.histogram(var)",
-  "",
-  "SEE ALSO",
-  "    density, boxplot",
-  "",
-].join("\n");
-const LAYER = [
-  "histogram of a plot: A histogram layer                              plot, tier 1, since 0.7.0, 1.0, closed form",
-  "",
-  "USAGE",
-  "    p.histogram(data: Frame)",
-  "",
-].join("\n");
-/** What the engine prints for the bare name: its own chooser of the two. */
-const CHOOSER = [
-  "histogram is two functions. Choose one by what it is called on.",
-  "",
-  "histogram of a plot: A histogram layer",
-  "    p.histogram(data: Frame)",
-  "    plot package, its page: zeff help histogram of a plot",
-  "",
-  "histogram of a frame: A histogram of a variable of a frame",
-  "    data.histogram(var)",
-  "    plot package, its page: zeff help histogram of a frame",
-  "",
-].join("\n");
 
 describe("the words that tell two functions of a name apart", () => {
   it("are the engine's own, as its index gives them for each function", () => {
@@ -183,111 +151,69 @@ describe("what the engine is asked for the page of a name", () => {
   });
 });
 
-describe("the engine's print of a name with two functions", () => {
+describe("the engine's record of a name with two functions", () => {
   const [layer, whole] = formsOf(index, "histogram");
 
-  it("is read with what the function is called on, for the page of one of them", () => {
-    const doc = readPage(WHOLE);
-    expect(doc.plain).toBeNull();
-    expect(doc.entries).toHaveLength(1);
-    expect(doc.entries[0]).toMatchObject({
-      name: "histogram",
-      of: "of a frame",
-      does: "A histogram of a variable of a frame",
-      facts: ["plot", "tier 1", "since 0.7.0", "1.0", "exact"],
-    });
-    // A page of a name with one function says nothing of the kind.
-    const mean = readPage("mean: Mean        data, tier 1\n\nUSAGE\n    data.mean(var)\n");
-    expect(mean.entries[0]?.of).toBeNull();
-    // The engine's own chooser is of no shape the reader knows: it is kept as printed.
-    expect(readPage(CHOOSER).plain).toBe(CHOOSER);
-  });
-
   it("is the chooser for the bare name, set from the index in the place of the engine's own", () => {
-    expect(shownOf(readPage(CHOOSER), index, "histogram", undefined)).toEqual({
+    expect(shownOf(RECORDS.chooser, index, "histogram", undefined)).toEqual({
       kind: "chooser",
       forms: [layer, whole],
     });
     // A form the name has not: the chooser.
-    expect(
-      shownOf(readPage(CHOOSER), index, "histogram", { package: "plot", on: "Fit" }).kind,
-    ).toBe("chooser");
+    expect(shownOf(RECORDS.chooser, index, "histogram", { package: "plot", on: "Fit" }).kind).toBe(
+      "chooser",
+    );
   });
 
-  it("is one function's page for a form, where the print is the page of that function", () => {
-    const doc = readPage(WHOLE);
-    const one = shownOf(doc, index, "histogram", { package: "plot", on: "Frame" });
+  it("is one function's page for a form, where the record is the page of that function", () => {
+    const one = shownOf(RECORDS.frame, index, "histogram", { package: "plot", on: "Frame" });
     expect(one.kind).toBe("one");
     if (one.kind !== "one") return;
     expect(one.of.words).toBe("of a frame");
-    // The page is shown as the engine printed it: nothing is cut from it.
-    expect(one.doc).toBe(doc);
-    expect(one.doc.entries[0]?.sections.map((section) => section.title)).toEqual([
-      "Usage",
-      "See also",
-    ]);
-    const other = shownOf(readPage(LAYER), index, "histogram", { package: "plot", on: "Plot" });
+    const other = shownOf(RECORDS.plot, index, "histogram", { package: "plot", on: "Plot" });
     expect(other.kind === "one" && other.of.words).toBe("of a plot");
     // The page of the other function of the name is not this one's: it is shown as it came.
-    expect(shownOf(readPage(LAYER), index, "histogram", { package: "plot", on: "Frame" })).toEqual({
+    expect(shownOf(RECORDS.plot, index, "histogram", { package: "plot", on: "Frame" })).toEqual({
       kind: "whole",
-      doc: readPage(LAYER),
     });
-    // So is the chooser, should the engine print it where one function was asked for.
+    // So is the chooser, should the engine give it where one function was asked for.
     expect(
-      shownOf(readPage(CHOOSER), index, "histogram", { package: "plot", on: "Frame" }).kind,
+      shownOf(RECORDS.chooser, index, "histogram", { package: "plot", on: "Frame" }).kind,
     ).toBe("whole");
   });
 
-  it("is the print as it came for a name of one function, and where the print is of another", () => {
-    const mean = readPage("mean: Mean        data, tier 1\n\nUSAGE\n    data.mean(var)\n");
-    expect(shownOf(mean, index, "mean", undefined)).toEqual({ kind: "whole", doc: mean });
-    // A function of the project's own of that name is printed in the engine's place.
-    const own = readPage(
-      "histogram: My own        functions/mine.zeff, a function of this project\n\nUSAGE\n    histogram(x)\n",
-    );
+  it("is the record as it came for a name of one function, and where it is of another", () => {
+    expect(shownOf(RECORDS.mean, index, "mean", undefined)).toEqual({ kind: "whole" });
+    // A function of the project's own of that name is given in the engine's place.
+    const own = { ...RECORDS.own, name: "histogram" };
     expect(shownOf(own, index, "histogram", undefined).kind).toBe("whole");
     expect(shownOf(own, index, "histogram", { package: "plot", on: "Frame" }).kind).toBe("whole");
-    expect(shownOf(readPage(CHOOSER), null, "histogram", undefined).kind).toBe("whole");
+    // Without the index nothing says the name has two; and with no record, the bare name
+    // still has its chooser.
+    expect(shownOf(RECORDS.chooser, null, "histogram", undefined).kind).toBe("whole");
+    expect(shownOf(null, index, "histogram", undefined).kind).toBe("chooser");
   });
 });
 
-describe("the function a hover of the script speaks of", () => {
-  // The engine's hover on a function's name is that function's page, under the name alone.
-  const pages = [
-    LAYER.replace("histogram of a plot: ", "histogram: "),
-    WHOLE.replace("histogram of a frame: ", "histogram: "),
-  ];
-
-  it("is the one whose page the hover is: its package and its one line", () => {
+describe("the function a page is of, among those of its name", () => {
+  it("is the one of its package that is called on what the page says", () => {
     const forms = formsOf(index, "histogram");
-    expect(formIn(pages[1]!, forms)?.words).toBe("of a frame");
-    expect(formIn(pages[0]!, forms)?.words).toBe("of a plot");
-    // A page that names the other function in its words is still its own.
-    expect(formIn(`${pages[0]!}\nDETAILS\n    See data.histogram(var).\n`, forms)?.words).toBe(
-      "of a plot",
-    );
-    // A page that says in its first line which function it is, as `zeff help` prints one.
-    expect(formIn(WHOLE, forms)?.words).toBe("of a frame");
-    expect(formIn(LAYER, forms)?.words).toBe("of a plot");
+    expect(formOf(HISTOGRAM_FRAME, forms)?.words).toBe("of a frame");
+    expect(formOf(HISTOGRAM_PLOT, forms)?.words).toBe("of a plot");
     const mins = formsOf(index, "min");
-    const page = (does: string, home: string) => `min: ${does}        ${home}, tier 1\n`;
-    expect(formIn(page("Smallest non-missing value", "data"), mins)?.words).toBe("of a frame");
-    expect(formIn(page("Smallest of two or more values", "core"), mins)?.words).toBe("of values");
+    const min = (on: string, home: string) => ({ ...MEAN, name: "min", on, package: home });
+    expect(formOf(min("of a frame", "data"), mins)?.words).toBe("of a frame");
+    expect(formOf(min("of values", "core"), mins)?.words).toBe("of values");
   });
 
-  it("is none where the hover is not one function's page, or is of none of them", () => {
+  it("is none where the page is of none of them", () => {
     const forms = formsOf(index, "histogram");
-    expect(formIn("nothing of either", forms)).toBeNull();
-    expect(formIn("", forms)).toBeNull();
-    // The chooser, as `zeff help histogram` prints it, and two pages at once.
-    expect(formIn(CHOOSER, forms)).toBeNull();
-    expect(formIn(`${pages[0]!}\n${pages[1]!}`, forms)).toBeNull();
-    // A function of the project's own of that name.
-    expect(
-      formIn("histogram: My own        functions/mine.zeff, a function of this project\n", forms),
-    ).toBeNull();
-    expect(formIn("mean: Mean        data, tier 1\n", forms)).toBeNull();
+    expect(formOf(MEAN, forms)).toBeNull();
+    expect(formOf({ ...HISTOGRAM_FRAME, package: "data" }, forms)).toBeNull();
+    expect(formOf({ ...HISTOGRAM_FRAME, on: "of a fit" }, forms)).toBeNull();
+    // Under the name alone a page of two of one package is of neither.
+    expect(formOf({ ...HISTOGRAM_FRAME, on: null }, forms)).toBeNull();
+    expect(formOf(HISTOGRAM_FRAME, [])).toBeNull();
   });
 });
 

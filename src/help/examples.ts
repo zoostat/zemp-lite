@@ -1,9 +1,9 @@
 // The examples of a help page, run in the page (release 0.3, step 9; open decision #211, item
-// 11). A page of the engine prints its examples as a terminal would: a line of comment, the
-// statements typed after `> `, and what they printed. This reads them apart, writes the script
-// that runs one, and reads back what the engine printed and said for it. No word of an output
-// is written here: it is the page's kept text until the engine's own arrives, and the
-// engine's from then on.
+// 11). The engine gives each example of a page apart: its caption, its statements and what
+// they printed (open decision #388). This writes the script that runs one and reads back what
+// the engine printed and said for it. No word of an output is written here: an example shows
+// what the page's data says the engine printed (release 0.5, step 11; the plan's question
+// 4), and the reader's engine draws its plots.
 //
 // The engine runs the examples of one page as one script, in order, because a later example
 // uses what an earlier one bound (`zeff_engine::examples`), and a warning of a page names the
@@ -11,47 +11,9 @@
 // and an example that stands outside the page's EXAMPLES (the wrong call of "A common
 // mistake") is run after all of them, as the engine runs it.
 import type { ExampleOutcome, StatementInfo } from "../engine/messages";
-import type { ExampleLine } from "./read";
+import type { PageExample } from "./read";
 
-/** One example of a page. */
-export interface PageExample {
-  /** The lines of comment above its statements, as printed. */
-  lead: string[];
-  /** The statements typed, a line each, without their prompts. */
-  code: string[];
-  /** What the page says they print. */
-  kept: string[];
-}
-
-/**
- * The examples of a block of a page, in order. An example begins at a statement typed after
- * something printed; the lines of comment straight above it are its own, not what the example
- * before it printed.
- */
-export function examplesOf(lines: ExampleLine[]): PageExample[] {
-  const all: PageExample[] = [];
-  let now: PageExample = { lead: [], code: [], kept: [] };
-  for (const line of lines) {
-    if (line.typed) {
-      if (now.kept.length > 0) {
-        // The comment that leads the next example was read as printed by this one.
-        const lead: string[] = [];
-        while (now.kept.at(-1)?.trimStart().startsWith("//")) lead.unshift(now.kept.pop() ?? "");
-        while (now.kept.at(-1) === "") now.kept.pop();
-        all.push(now);
-        now = { lead, code: [], kept: [] };
-      }
-      now.code.push(line.text);
-    } else if (now.code.length === 0) {
-      if (line.text !== "" || now.lead.length > 0) now.lead.push(line.text);
-    } else {
-      now.kept.push(line.text);
-    }
-  }
-  while (now.kept.at(-1) === "") now.kept.pop();
-  if (now.lead.length > 0 || now.code.length > 0 || now.kept.length > 0) all.push(now);
-  return all;
-}
+export type { PageExample };
 
 /** The lines of a text an example holds, as it is typed in the page. */
 export const linesOf = (text: string): string[] => text.replace(/\n+$/, "").split("\n");
@@ -206,14 +168,31 @@ export function fresh(example: PageExample): Held {
 /** Whether it is asked for and not yet answered. */
 export const busy = (held: Held): boolean => held.phase === "waiting" || held.phase === "running";
 
-/** The example after the engine's answer for it: what it gave, and how the run ended for it. */
-export function answered(held: Held, given: Given, outcome: ExampleOutcome, ms: number): Held {
+/**
+ * The example after the engine's answer for it: what it gave, and how the run ended for it.
+ * After the run its page makes as it opens (`asPage`; release 0.5, step 11, the plan's
+ * question 4) it goes on showing what the page's data says the engine printed, without a
+ * line to say it was run: the build holds that the reader's engine prints the same. Where
+ * the engine drew a plot for it, it shows the run's own pieces, which place each plot after
+ * its statement's lines.
+ */
+export function answered(
+  held: Held,
+  given: Given,
+  outcome: ExampleOutcome,
+  ms: number,
+  asPage = false,
+): Held {
   // An example the run never reached keeps what it showed: nothing of it was run.
   if (!given.ran && given.parts.length === 0 && outcome.exitCode !== 0) {
     return { ...held, phase: outcome.stopped === "slow" ? "slow" : "unreached", ms: null };
   }
   // The one the engine was in when its time ran out says so beside what it had printed.
   const slow = outcome.stopped === "slow" && given.failed;
+  if (asPage && !slow) {
+    const drew = given.parts.some((part) => part.kind === "plot");
+    return { ...held, phase: "ran", parts: drew ? given.parts : held.parts, ms: null, problem: "" };
+  }
   return {
     ...held,
     phase: slow ? "slow" : "ran",

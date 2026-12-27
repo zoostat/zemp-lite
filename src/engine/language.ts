@@ -7,6 +7,7 @@
 // answered by it. Every word is the server's.
 import type { Project } from "../project/projects";
 import { Session } from "../project/session";
+import type { HelpFound } from "../help/record";
 import type { Engine } from "./engine";
 import type {
   Checked,
@@ -193,11 +194,11 @@ export class Language {
     this.#engine.onfile = heard;
   }
 
-  /** The help page of a function, from the language worker, which a run never holds up. */
-  async help(name: string): Promise<{ page: string | null; message: string }> {
+  /** The help page of a name, from the language worker, which a run never holds up. */
+  async help(name: string, script?: { path: string; text: string }): Promise<HelpFound> {
     await this.start();
     await this.#session.sync();
-    return this.#engine.help(name);
+    return this.#engine.help(name, script);
   }
 
   /** The index of the help, from the language worker. */

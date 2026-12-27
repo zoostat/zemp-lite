@@ -1,14 +1,14 @@
 // The examples of one help page, as the page holds them while it is shown (release 0.3, step
 // 9; open decision #211, item 11): each with its statements as they stand, what is shown under
-// them, and where it is in its life. The page opens with the engine's kept text; its examples
-// are run at once in a session of their own, and each then shows what the reader's engine
-// gave. Pure logic is in `examples.ts`; this keeps the state a page draws from.
+// them, and where it is in its life. The page opens showing what its data says the engine
+// printed (release 0.5, step 11; the plan's question 4); its examples are run at once in a
+// session of their own, quietly, and the reader's engine draws each plot. Pure logic is in
+// `examples.ts`; this keeps the state a page draws from.
 import type { ExampleOutcome } from "../engine/messages";
 import {
   answered,
   apartFrom,
   composed,
-  examplesOf,
   fresh,
   givenBy,
   type Held,
@@ -58,8 +58,8 @@ export interface ExampleRuns {
 export class Item {
   readonly example: PageExample;
   /**
-   * Whether it is one of the page's EXAMPLES, which run one after another as one script; an
-   * example elsewhere on the page (a common mistake) runs after all of those.
+   * Whether it is one of the page's own examples, which run one after another as one script;
+   * an example elsewhere on the page (a common mistake) runs after all of those.
    */
   readonly chained: boolean;
   held: Held;
@@ -85,7 +85,7 @@ export class PageRuns {
   readonly owner: string;
   /** The examples of each block of examples of the page, the blocks in the page's order. */
   readonly #byBlock: Item[][] = [];
-  /** The page's EXAMPLES, in order, and the examples that stand elsewhere on it. */
+  /** The page's own examples, in order, and the examples that stand elsewhere on it. */
   readonly chain: Item[] = [];
   readonly apart: Item[] = [];
   readonly illustrated: boolean;
@@ -103,18 +103,13 @@ export class PageRuns {
     this.illustrated = illustrated;
     pages += 1;
     this.owner = `help-page-${pages}`;
-    for (const entry of doc.entries) {
-      for (const section of entry.sections) {
-        const chained = section.heading === "EXAMPLES" || section.heading === "EXAMPLE";
-        for (const block of section.blocks) {
-          if (block.kind !== "example") continue;
-          const items = examplesOf(block.lines).map((example) => new Item(example, chained));
-          this.#byBlock.push(items);
-          for (const item of items) {
-            if (!item.runnable) continue;
-            (chained ? this.chain : this.apart).push(item);
-          }
-        }
+    for (const block of exampleBlocks(doc)) {
+      if (block.kind !== "example") continue;
+      const items = block.examples.map((example) => new Item(example, block.chained));
+      this.#byBlock.push(items);
+      for (const item of items) {
+        if (!item.runnable) continue;
+        (block.chained ? this.chain : this.apart).push(item);
       }
     }
   }
@@ -134,15 +129,15 @@ export class PageRuns {
   }
 
   /**
-   * The page has opened: its examples are run, each by itself, the kept text standing until
-   * its own output arrives.
+   * The page has opened: its examples are run, quietly. Each goes on showing what the page's
+   * data says the engine printed, and the reader's engine draws its plots.
    */
   async open(): Promise<void> {
     if (this.illustrated) return;
     const last = this.chain.at(-1);
     await Promise.all([
-      ...(last === undefined ? [] : [this.run(last)]),
-      ...this.apart.map((item) => this.run(item)),
+      ...(last === undefined ? [] : [this.#run(last, true)]),
+      ...this.apart.map((item) => this.#run(item, true)),
     ]);
   }
 
@@ -153,9 +148,9 @@ export class PageRuns {
   }
 
   /**
-   * Run an example: one of the page's EXAMPLES with those above it, which are shown afresh
-   * with it; one that stands apart after all of them, alone shown afresh. The page runs its
-   * examples as it opens; no button asks for it (open decision #392).
+   * Run an example and show what the reader's engine gives for it: one of the page's own
+   * examples with those above it, which are shown afresh with it; one that stands apart
+   * after all of them, alone shown afresh. No button asks for it (open decision #392).
    */
   async run(item: Item): Promise<void> {
     await this.#run(item);
@@ -214,10 +209,10 @@ export class PageRuns {
       const index = ran.indexOf(one);
       const raw = given[index];
       if (raw === undefined) continue;
-      // A call that stands apart from the page's EXAMPLES is shown as the engine's pages
+      // A call that stands apart from the page's own examples is shown as the engine's pages
       // show it, without the excerpt of a script the page does not show.
       const mine = one.chained ? raw : apartFrom(raw);
-      one.held = answered(one.held, mine, back.outcome, ms);
+      one.held = answered(one.held, mine, back.outcome, ms, quiet);
       // An example the run never reached keeps its figures with what it showed.
       if (one.held.phase === "unreached" || (one.held.phase === "slow" && !mine.ran)) continue;
       const figures: Record<number, Drawn> = {};
@@ -248,7 +243,7 @@ export function examplesKey(doc: HelpDoc): string {
       entry.name,
       entry.sections.flatMap((section) =>
         section.blocks.flatMap((block) =>
-          block.kind === "example" ? [[section.heading, block.lines]] : [],
+          block.kind === "example" ? [[block.chained, block.examples]] : [],
         ),
       ),
     ]),

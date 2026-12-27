@@ -72,23 +72,24 @@ const section = (page: Page, name: string) =>
 const run = (page: Page) => page.getByRole("button", { name: "Run", exact: true });
 const foot = (page: Page) => page.getByTestId("foot-run");
 
-/** A function's page as it is whole: its title, its sections from In brief to Examples, no line about the rest. */
+/** A function's page as it is whole: its title, its sections from In brief to More examples, no line about the rest. */
 async function whole(page: Page, name: string): Promise<void> {
   await expect(title(page)).toHaveText(name, { timeout: 30_000 });
   await expect(section(page, "In brief")).toBeVisible({ timeout: 30_000 });
-  await expect(section(page, "Examples")).toBeVisible();
+  await expect(section(page, "More examples")).toBeVisible();
   await expect(section(page, "The rest of this page")).toHaveCount(0);
   await expect(rest(page)).toHaveCount(0);
 }
 
-/** The same page without the rest of it: the engine's usage and arguments, and its closing section. */
+/** The same page without the rest of it: the engine's usage and options, and its closing section. */
 async function short(page: Page, name: string): Promise<void> {
   await expect(title(page)).toHaveText(name, { timeout: 30_000 });
   await expect(section(page, "Usage")).toBeVisible();
-  await expect(section(page, "Arguments")).toBeVisible();
+  await expect(section(page, "Options")).toBeVisible();
   await expect(section(page, "The rest of this page")).toBeVisible();
   await expect(section(page, "In brief")).toHaveCount(0);
-  await expect(section(page, "Examples")).toHaveCount(0);
+  await expect(section(page, "Example")).toHaveCount(0);
+  await expect(section(page, "More examples")).toHaveCount(0);
 }
 
 /** The tests' own project open, its engine ready, the script made `text`. */

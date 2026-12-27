@@ -48,7 +48,7 @@ test("the list is beside a function's page, on the page's own ground, with no li
   await expect(list(page)).toContainText("On this page");
   // The page of `reg` is in the fuller form from Zeff 0.10.0: In brief comes first.
   await expect(parts(page).first()).toHaveText("In brief");
-  await expect(parts(page)).toContainText(["Usage", "Description", "Arguments", "Examples"]);
+  await expect(parts(page)).toContainText(["Usage", "Example", "Options", "More examples"]);
   const at = await placed(page);
   expect(at.rightOfText).toBe(true);
   expect(at.insideText).toBe(false);
@@ -86,10 +86,10 @@ test("the list stays in view as the page is read, marks the part in view, and go
   await expect(marked(page)).not.toHaveText("Usage");
   // A part pressed is gone to and marked.
   await parts(page)
-    .filter({ hasText: /^Arguments$/ })
+    .filter({ hasText: /^Options$/ })
     .click();
-  await expect(marked(page)).toHaveText("Arguments");
-  const head = shown(page).getByRole("heading", { name: "Arguments", exact: true });
+  await expect(marked(page)).toHaveText("Options");
+  const head = shown(page).getByRole("heading", { name: "Options", exact: true });
   await expect(head).toBeInViewport();
   // From the keyboard: the list's parts are stops of the Tab key, and Return goes to one.
   const tab = browserName === "webkit" ? "Alt+Tab" : "Tab";
@@ -97,9 +97,9 @@ test("the list stays in view as the page is read, marks the part in view, and go
     .filter({ hasText: /^Usage$/ })
     .focus();
   await page.keyboard.press(tab);
-  await expect(parts(page).filter({ hasText: /^Description$/ })).toBeFocused();
+  await expect(parts(page).filter({ hasText: /^Example$/ })).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(marked(page)).toHaveText("Description");
+  await expect(marked(page)).toHaveText("Example");
 });
 
 test("a code's page, a page of the app and Home have their list; a page that is a list has none", async ({
@@ -153,11 +153,9 @@ test("in a place too narrow for it the list stands once under the page's title",
   expect(order.first).toBeGreaterThan(order.list);
   // It still goes to a part.
   await parts(page)
-    .filter({ hasText: /^Arguments$/ })
+    .filter({ hasText: /^Options$/ })
     .click();
-  await expect(
-    shown(page).getByRole("heading", { name: "Arguments", exact: true }),
-  ).toBeInViewport();
+  await expect(shown(page).getByRole("heading", { name: "Options", exact: true })).toBeInViewport();
   // With Topics closed there is room again, and the list is beside the text.
   await bar(page).getByRole("button", { name: "Topics", exact: true }).click();
   await expect.poll(async () => (await placed(page)).rightOfText).toBe(true);

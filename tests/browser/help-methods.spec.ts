@@ -22,7 +22,6 @@ const options = (page: Page) =>
 const examples = (page: Page) => shown(page).getByTestId("example");
 const status = (example: Locator) => example.getByTestId("example-status");
 const output = (example: Locator) => example.getByTestId("example-output");
-const RAN = /^run by the engine in [\d.]+ m?s$/;
 /** An option as it reads: its kind, its name and the rest, with one space between the parts. */
 const reads = async (option: Locator) => (await option.innerText()).replace(/\s+/g, " ").trim();
 
@@ -110,7 +109,7 @@ test("a method opens as the engine gives it, its example run in the page with th
     "What it is",
     "Example",
     "What it uses",
-    "Coming from R or Stata",
+    "From R and Stata",
   ]);
   await expect(shown(page).getByRole("region", { name: "Call" }).locator("pre")).toHaveText(
     "g.adjustment_sets(exposure:, outcome:)",
@@ -118,7 +117,8 @@ test("a method opens as the engine gives it, its example run in the page with th
 
   // The example ran as the page opened: on its graph, the set the engine found.
   const example = examples(page).first();
-  await expect(status(example)).toHaveText(RAN, { timeout: 20_000 });
+  await expect(example).toHaveAttribute("data-phase", "ran", { timeout: 20_000 });
+  await expect(status(example)).toHaveCount(0);
   await expect(output(example)).toHaveText("[{ age }]");
 
   // What it uses: each function opens its page; R's and Stata's forms in a table.
@@ -126,7 +126,7 @@ test("a method opens as the engine gives it, its example run in the page with th
   await expect(uses.getByRole("button")).toHaveText(["adjustment_sets", "dag"]);
   await expect(uses).toContainText("type:");
   await expect(
-    shown(page).getByRole("region", { name: "Coming from R or Stata" }).locator("tbody td"),
+    shown(page).getByRole("region", { name: "From R and Stata" }).locator("tbody td"),
   ).toHaveText([
     "g.adjustment_sets(exposure: x, outcome: y)",
     'dagitty::adjustmentSets(g, exposure = "x", outcome = "y")',
@@ -184,11 +184,12 @@ test("a page of the language opens as the engine gives it, and F1 on a word of t
     "What it is",
     "Example",
     "Rules worth knowing",
-    "Coming from R or Stata",
+    "From R and Stata",
     "Functions",
   ]);
   const example = examples(page).first();
-  await expect(status(example)).toHaveText(RAN, { timeout: 20_000 });
+  await expect(example).toHaveAttribute("data-phase", "ran", { timeout: 20_000 });
+  await expect(status(example)).toHaveCount(0);
   await expect(output(example)).not.toHaveText("");
   // Beside it, every page of the language, the open one marked.
   const beside = index(page).getByRole("list", { name: "The pages of The language" });

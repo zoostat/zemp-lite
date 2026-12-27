@@ -292,12 +292,14 @@ test("beside a function's page Topics holds its package, the open function marke
   await expect(sections.filter({ hasText: /^Usage$/ })).toHaveCount(1);
   await expect(sections.first()).toBeInViewport();
   // A section goes to its place and is marked, as in the Outline pane it was.
-  await press(sections.filter({ hasText: /^Examples$/ }));
-  await expect(sections.filter({ hasText: /^Examples$/ })).toHaveAttribute(
+  await press(sections.filter({ hasText: /^More examples$/ }));
+  await expect(sections.filter({ hasText: /^More examples$/ })).toHaveAttribute(
     "aria-current",
     "location",
   );
-  await expect(shown(page).getByRole("heading", { level: 4, name: "Examples" })).toBeInViewport();
+  await expect(
+    shown(page).getByRole("heading", { level: 4, name: "More examples" }),
+  ).toBeInViewport();
 
   // A neighbour opens its page, is marked in its turn, and went into the history.
   await press(

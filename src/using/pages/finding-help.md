@@ -31,7 +31,7 @@ After two letters of a name, or the dot that follows a name, a list opens under 
 
 ## The examples
 
-An example on a function's page is its code and what the code gives. The engine in your browser runs a page's examples as the page opens, so what stands under each, and any plot, is what your engine gives. The code of a warning or an error under an example opens its page.
+An example on a function's page is a line on what it shows, its code, and what the code gives. What stands under the code is what the engine prints for it, and it is there as soon as the page opens. Every release of Zemp Lite is checked so that the engine in your browser prints the same. That engine runs a page's examples as the page opens, and draws each plot. The code of a warning or an error under an example opens its page.
 
 The code is text, and it is not changed where it stands. Select it and copy it as you copy any text. Paste it into your script, or into the console line, to try it on your own data.
 

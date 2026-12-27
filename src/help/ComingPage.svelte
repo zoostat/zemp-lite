@@ -30,7 +30,7 @@
     {#if page !== null}
       <p class="lead">
         Every function of Zeff beside what one writes for it in R and in Stata, as its own page
-        gives it under Coming from R or Stata. Press a call in Zeff to open the function's page.
+        gives it under From R and Stata. Press a call in Zeff to open the function's page.
       </p>
       <ul class="facts" aria-label="Facts of {COMING_TITLE}">
         {#each factsOf(page) as fact (fact)}<li>{fact}</li>{/each}

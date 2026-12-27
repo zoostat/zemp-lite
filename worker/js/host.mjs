@@ -46,7 +46,9 @@
 //                                       repl`'s `:vars` lists them
 //   { type: "filter", name, condition } keep the viewer's frame to the rows of a condition,
 //                                       as `name.where(condition)` keeps them
-//   { type: "help", name }              the help page of a function, as `zeff help` prints it
+//   { type: "help", name, script? }     the help page of a name, as the engine's record of it
+//                                       (`zeff help <name> --format json`); with `script`
+//                                       ({ path, text }), a function that script defines first
 //   { type: "explain", code }           the explained page of a code (needs no project)
 //   { type: "codes" }                   every code with an explained page (needs no project)
 //   { type: "helpIndex" }               the index of the help: the packages shipped, their
@@ -111,7 +113,8 @@
 //   { type: "report", ok, kind, code, name, text, kept, of, reduced }   the answer to
 //                                       `report`; where there is nothing to report, ok is
 //                                       false and `message` says why
-//   { type: "help", page, message }     the answer to `help`: the page, or null and why
+//   { type: "help", record, message }   the answer to `help`: the engine's record (its kind,
+//                                       its page in parts, its notes, its text), or null and why
 //   { type: "explained", page }         the answer to `explain`: the page, as `zeff explain
 //                                       --format json` gives it, its `text` what it prints
 //   { type: "codes", families }         the answer to `codes`
@@ -437,7 +440,17 @@ export function serve(engine, port, deviceBytes, clock = deviceClock) {
         answer(JSON.parse(project.filter(String(said.name), String(said.condition ?? ""))));
         break;
       case "help":
-        answer(JSON.parse(project.help(String(said.name))));
+        answer(
+          JSON.parse(
+            said.script
+              ? project.helpIn(
+                  String(said.script.path),
+                  String(said.script.text),
+                  String(said.name),
+                )
+              : project.help(String(said.name)),
+          ),
+        );
         break;
       case "language":
         answer({ type: "language", messages: JSON.parse(project.language(String(said.body))) });

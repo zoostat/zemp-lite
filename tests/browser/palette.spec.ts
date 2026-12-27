@@ -537,7 +537,7 @@ test("what release 0.2.3 added is reached from the keyboard: every control of th
   await page.keyboard.type("reg");
   await page.keyboard.press("Enter");
   await expect(title).toHaveText("reg");
-  await reached("Back", "Packages", "regress", "‹ All topics", "ivreg", "Usage", "Examples");
+  await reached("Back", "Packages", "regress", "‹ All topics", "ivreg", "Usage", "More examples");
   // A package's page, the chooser of a name with two functions, and one of the two.
   await command(page, "help search");
   await expect(field).toBeFocused();

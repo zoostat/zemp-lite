@@ -306,6 +306,21 @@ function engineVersion(building: boolean): string | null {
 }
 
 /**
+ * Help's pages held to the engine this build carries (release 0.5, step 11; open decision
+ * #388; `tools/help-pages.mjs`): every page's parts, joined, are the page that engine prints,
+ * and every example prints what its page's data says. The build stops where one does not;
+ * the development server and the unit tests go on, the routine's own tests holding the same.
+ */
+function helpPagesHeld(building: boolean): void {
+  if (!building) return;
+  const tool = fileURLToPath(new URL("./tools/help-pages.mjs", import.meta.url));
+  const ran = spawnSync(process.execPath, [tool], { encoding: "utf8" });
+  if (ran.status !== 0) {
+    throw new Error(ran.stderr.trim() || "Help's pages could not be checked");
+  }
+}
+
+/**
  * What the Paper module is as it travels (release 0.3, step 11b; `tools/paper-facts.mjs`): its
  * WebAssembly and each font, with the digest the page checks what it fetched against. The
  * build stops where it cannot be had; the development server and the unit tests, before the
@@ -465,6 +480,7 @@ function studiesServed(building: boolean): Plugin {
 
 export default defineConfig(({ command }) => {
   const building = command === "build";
+  helpPagesHeld(building);
   return {
     plugins: [
       svelte(),

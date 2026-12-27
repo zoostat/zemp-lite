@@ -1,18 +1,18 @@
 <script lang="ts">
   import { untrack, type Snippet } from "svelte";
   // A help page set in type (release 0.2.1, step 10b; the owner's choice of 22 November 2026,
-  // the mockup's look C). The engine prints a page for a terminal; `read.ts` reads the print
-  // into its parts, and this sets them: the name as the title, what it does under it, its
-  // facts as small labels; headings; prose in the app's type with code in the code's; each
-  // argument with its type; warnings and notes by code; the usage and the examples as code in
-  // the editor's colours, what an example printed kept as printed and scrolled inside its
-  // block, never broken. Every word is the engine's: nothing here writes one. A function named
-  // in the prose, a related name and a code each open their own page.
+  // the mockup's look C). The engine gives a page as its parts (open decision #388; release
+  // 0.5, step 11), `parts.ts` puts them in the page's order, and this sets them: the name as
+  // the title, what it does under it, its facts; headings; prose in the app's type with code
+  // in the code's; each argument with its type; warnings and notes by code; the usage and the
+  // examples as code in the editor's colours, what an example printed kept as printed and
+  // scrolled inside its block, never broken. Every word of a part is the engine's. A function
+  // named in the prose, a related name and a code each open their own page.
   import Code from "../editor/Code.svelte";
   import { start, tokens, type State } from "../editor/zeff";
   import Example from "./Example.svelte";
   import type { Stop } from "./history";
-  import { pieces, suggested, type Block, type ExampleLine, type HelpDoc, type Use } from "./read";
+  import { pieces, suggested, type Block, type HelpDoc, type PageExample, type Use } from "./read";
   import Titled from "./Titled.svelte";
   import { PageRuns, exampleBlocks, examplesKey, type ExampleRuns } from "./runs.svelte";
 
@@ -68,14 +68,14 @@
   const BREAK = "\n";
 
   /**
-   * What the reader of each line of an example starts from: a causal graph's block opened on a
-   * typed line above it, the printed lines between passed over.
+   * What the reader of each statement of an example starts from: a causal graph's block opened
+   * on a line above it.
    */
-  function typedStates(lines: readonly ExampleLine[]): State[] {
+  function typedStates(lines: readonly string[]): State[] {
     const carried = start();
     return lines.map((line) => {
       const before = { ...carried };
-      if (line.typed) tokens(line.text, carried);
+      tokens(line, carried);
       return before;
     });
   }
@@ -157,19 +157,25 @@
   </ul>
 {/snippet}
 
-<!-- Statements typed and what they printed, as printed: the block scrolls, no line is broken. -->
-{#snippet example(lines: ExampleLine[])}
-  {@const states = typedStates(lines)}
+<!-- An example where nothing runs the page's examples: its caption, its statements and what
+     the page's data says they printed, as printed: the block scrolls, no line is broken. -->
+{#snippet example(one: PageExample)}
+  {@const states = typedStates(one.code)}
+  {#if one.caption !== null}<p class="caption">{@render prose(one.caption)}</p>{/if}
   <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
   <pre
     class="mono block example"
     role="group"
     aria-label="Example"
-    tabindex="0">{#each lines as line, at (at)}{#if at > 0}{BREAK}{/if}{#if line.typed}<span
-          class="prompt">{PROMPT}</span
-        ><Code text={line.text} state={states[at]} inline />{:else}<span class="printed"
-          >{line.text}</span
-        >{/if}{/each}</pre>
+    tabindex="0">{#each one.code as line, at (at)}{#if at > 0}{BREAK}{/if}<span class="prompt"
+        >{PROMPT}</span
+      ><Code
+        text={line}
+        state={states[at]}
+        inline
+      />{/each}{#each one.kept as line, at (at)}{#if at > 0 || one.code.length > 0}{BREAK}{/if}<span
+        class="printed">{line}</span
+      >{/each}</pre>
 {/snippet}
 
 {#snippet blocks(all: Block[])}
@@ -181,7 +187,10 @@
         {#each block.rows as row, index (index)}
           <dt>
             <code class="mono argument">{row.name}</code>
-            <code class="mono type">{row.type}</code>
+            {#if row.type !== ""}<code class="mono type">{row.type}</code>{/if}
+            {#if row.standing !== null}
+              <span class="standing">default <code class="mono">{row.standing}</code></span>
+            {/if}
             {#if row.shared}
               <span class="shared" title="This description is shared with other functions"
                 >shared</span
@@ -213,16 +222,12 @@
           {/each}
         </tbody>
       </table>
-    {:else if block.kind === "value"}
-      {#each block.parts as part, index (index)}
-        {#if part.kind === "text"}
-          <p>{@render prose(part.text)}</p>
-        {:else}
-          <div class="answers">
-            <span class="label">{part.label}</span>
-            {@render names(part.names)}
-          </div>
-        {/if}
+    {:else if block.kind === "answers"}
+      {#each block.groups as group (group.label)}
+        <div class="answers">
+          <span class="label">{group.label}</span>
+          {@render names(group.names)}
+        </div>
       {/each}
     {:else if block.kind === "references"}
       <ul class="references">
@@ -238,7 +243,7 @@
           <Example {item} page={held} {oncode} />
         {/each}
       {:else}
-        {@render example(block.lines)}
+        {#each block.examples as one, index (index)}{@render example(one)}{/each}
       {/if}
     {:else if block.kind === "paragraph"}
       <p>{@render prose(block.text)}</p>
@@ -308,8 +313,6 @@
           </li>
         {/each}
       </ul>
-    {:else}
-      <pre class="mono block">{block.lines.join(BREAK)}</pre>
     {/if}
   {/each}
 {/snippet}
@@ -480,6 +483,19 @@
     color: var(--ink-2);
     overflow-wrap: anywhere;
     padding: 0 6px;
+  }
+  /* What an option is where the call leaves it out. */
+  .standing {
+    color: var(--ink-2);
+    font-size: max(12.5px, 0.92em);
+  }
+  .standing code {
+    color: var(--ink);
+  }
+  /* What an example shows, above it, where nothing runs the page's examples. */
+  .caption {
+    color: var(--ink-2);
+    margin: 10px 0 4px;
   }
   .shared {
     border: 1px solid var(--line-strong);

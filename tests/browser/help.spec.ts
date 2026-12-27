@@ -2,9 +2,12 @@
 // place of its own, with the engine's page in the middle, set in type, and at its right the
 // page's sections (**On this page**; at its left as **Outline**, until 0.2.3); opened by F1 on
 // a name, by Explain in what a run said, by a name or a code in the page itself, and by its
-// own field; and `:help` in the console line. Every word of every page is the engine's.
+// own field; and `:help` in the console line. Every word of every page is the engine's: from
+// release 0.5, step 11, a page is set from its parts as the engine gives them, in the order
+// ruled for it, and held here to those parts (`help-parts.ts`).
 import { readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
+import { holdsParts } from "./help-parts";
 import { cursorTo, expect, test, write, useExample, ownProject } from "./support";
 
 const READY = "engine Zeff 0.11.0 ready";
@@ -21,59 +24,6 @@ async function scratch(page: Page, press: (target: ReturnType<Page["locator"]>) 
 async function cursorAt(page: Page, line: number, column: number) {
   await cursorTo(page, line);
   for (let at = 1; at < column; at++) await page.keyboard.press("ArrowRight");
-}
-
-/**
- * The words of a page, in order, without what the type takes the place of: the backticks of
- * code and the asterisks of a title, the print's marks; the dash of the first line, the dots
- * between the facts (and the one after a name that says which function of the name it is,
- * which the page sets against the name) and the hyphen of a list's item; the full stop,
- * comma, colon or bracket at a word's edge, which a label or a list of links does without;
- * and the capitals of a heading, which is set in sentence case.
- */
-const wordsOf = (text: string) =>
-  text
-    .replaceAll("`", "")
-    .split(/\s+/)
-    .map((word) => word.replace(/^[.,:;()*·]+|[.,:;()*·]+$/g, "").toLowerCase())
-    .filter((word) => word !== "" && !/^[—·-]$/.test(word));
-
-/** The print's mark of a description shared with other functions, at a line's right edge. */
-const SHARED = /\s{2,}\(shared\)$/gm;
-
-/** The words of a page as the engine prints it, and how many descriptions it marks as shared. */
-const printed = (text: string) => ({
-  words: wordsOf(text.replace(SHARED, "")),
-  shared: (text.match(SHARED) ?? []).length,
-});
-
-/**
- * The words the Help place shows, as a reader sees them, and how many descriptions it marks
- * as shared: the mark stands by the argument's name, where the print has it at the line's end.
- */
-const shown = async (page: Page) => {
-  // The examples of the page are run as it opens (release 0.3, step 9): the words read are
-  // those that stand once each shows what this engine gave, which are the print's own.
-  await expect(
-    page.getByTestId("example-status").filter({ hasText: /^(waiting to run|running…)$/ }),
-  ).toHaveCount(0);
-  return page.getByTestId("help-page").evaluate((node) => {
-    const marks = [...node.querySelectorAll<HTMLElement>(".shared")];
-    // The buttons under an example and the line beside them (`.own`) are the app's, and not
-    // among the print's words. What a title says of which function of its name the page is
-    // of ("· of a frame", #215) is the engine's from Zeff 0.10.0, in the print's first line.
-    const which = [...node.querySelectorAll<HTMLElement>(".own")];
-    for (const mark of [...marks, ...which]) mark.style.display = "none";
-    const text = (node as HTMLElement).innerText;
-    for (const mark of [...marks, ...which]) mark.style.display = "";
-    return { text, shared: marks.length };
-  });
-};
-
-/** Hold the page shown to a page as the engine prints it: the same words, in the same order. */
-async function holdsPrint(page: Page, print: string) {
-  const seen = await shown(page);
-  expect({ words: wordsOf(seen.text), shared: seen.shared }).toEqual(printed(print));
 }
 
 const places = (page: Page) => page.getByRole("navigation", { name: "Places" });
@@ -108,12 +58,14 @@ test("F1 on a function's name opens the Help place at its page, every word the e
   await expect(help.getByTestId("help-title")).toHaveText("of a frame");
   const shownPage = page.getByTestId("help-page");
   await expect(shownPage.getByRole("heading", { level: 3 })).toHaveText(/^summary\s*of a frame$/);
-  // The page is the engine's, word for word and in its order, however the place sets it:
-  // what the released `zeff help summary of a frame` prints (Zeff 0.11.0), whole, its first
-  // line saying which of the two it is.
+  // The page is the engine's: every text of every part the engine gives for `summary of a
+  // frame` is on it, and those parts are the ones whose print is what the released
+  // `zeff help summary of a frame` prints (Zeff 0.11.0), its first line saying which of the
+  // two it is.
   const print = file("tests/scripts/help-summary-of-a-frame.txt");
   expect(print.split("\n")[0]).toMatch(/^summary of a frame: Table of N, missing, mean, /);
-  await holdsPrint(page, print);
+  const record = await holdsParts(page, "summary of a frame");
+  expect(record.text).toBe(print);
   await expect(shownPage.getByRole("heading", { level: 3 })).toHaveCount(1);
   await expect(shownPage.getByRole("heading", { level: 4, name: "Usage" })).toHaveCount(1);
   await press(places(page).getByRole("button", { name: "Script" }));
@@ -164,41 +116,40 @@ test("the Help place has the page's outline at its left, each section gone to an
   await press(page.getByTestId("help-page").getByRole("button", { name: "summary of a frame" }));
   await expect(page.getByTestId("help-title")).toHaveText("of a frame");
   const entries = outline(page).getByRole("button");
-  // The page of a frame's `summary` is in the fuller form from Zeff 0.9.0.
+  // The page of a frame's `summary` is in the fuller form from Zeff 0.9.0, and stands in the
+  // order ruled for a function's page (release 0.5, step 11).
   await expect(entries).toHaveText([
     "In brief",
     "Usage",
-    "Description",
-    "Arguments",
-    "Value",
+    "Example",
+    "Options",
+    "Result",
+    "How it works",
     "Missing values",
     "Details",
-    "Warnings and notes",
-    "A common mistake",
-    "Coming from R or Stata",
-    "Related tasks",
+    "Messages",
+    "From R and Stata",
     "Accuracy",
+    "Next steps",
+    "More examples",
     "References",
     "See also",
-    "Examples",
   ]);
   // A section gone to stands at the top of the page's own pane, and is the one marked. (A
-  // part of the page is known by the line it begins at in the engine's print, counted from 0.)
-  const examples = entries.nth(14);
-  await press(examples);
-  await expect(examples).toHaveAttribute("aria-current", "location");
-  const begins = file("tests/scripts/help-summary-of-a-frame.txt").split("\n").indexOf("EXAMPLES");
-  expect(begins).toBeGreaterThan(0);
+  // part of the page is known by its place among the page's parts, counted from the title.)
+  const more = entries.nth(12);
+  await press(more);
+  await expect(more).toHaveAttribute("aria-current", "location");
   await expect
     .poll(async () => {
       const pane = (await page.getByTestId("help").locator(".page").boundingBox())!;
-      const part = (await page
-        .getByTestId("help-page")
-        .locator(`[data-line="${begins}"]`)
-        .boundingBox())!;
+      const part = (await page.getByTestId("help-page").locator('[data-line="13"]').boundingBox())!;
       return Math.round(part.y - pane.y);
     })
     .toBeLessThan(30);
+  await expect(
+    page.getByTestId("help-page").locator('[data-line="13"]').getByRole("heading", { level: 4 }),
+  ).toHaveText("More examples");
   await expect(outline(page).locator('[aria-current="location"]')).toHaveCount(1);
   // The list is a part of the page from 0.2.4 (open decision #220, item 7): it has no link in
   // the bar, no pane and no × of its own, and is always there beside the page's text.
@@ -277,7 +228,8 @@ test("a code's explained page opens in the Help place from what the run said, an
   await expect(help.getByTestId("help-raised")).toHaveText(
     /^Back to line \d+ of main\.zeff, where the run said W0201\.$/,
   );
-  await holdsPrint(page, file("tests/scripts/explain-W0201.txt"));
+  const explained = await holdsParts(page, "W0201");
+  expect(explained.text).toBe(file("tests/scripts/explain-W0201.txt"));
   await expect(outline(page).getByRole("button")).toHaveText([
     "Meaning",
     "Common causes",
@@ -308,32 +260,36 @@ test("a page of every kind of part is set in type, and every word of it is the e
   await field.press("Enter");
   await expect(page.getByTestId("help-title")).toHaveText("add");
   const formatted = page.getByTestId("help-page");
-  await holdsPrint(page, file("tests/scripts/help-add.txt"));
+  const record = await holdsParts(page, "add");
+  expect(record.text).toBe(file("tests/scripts/help-add.txt"));
+  // What the engine says beside the page stands after its sections.
+  expect(record.notes.map((note) => note.text.slice(0, 13))).toEqual(["Another `add`"]);
   // The name is the title, what it does stands under it, and its facts are a list of labels.
   await expect(formatted.getByRole("heading", { level: 3 })).toHaveText("add");
   await expect(
     formatted.getByRole("list", { name: "Facts of add" }).getByRole("listitem"),
   ).toHaveText(["data", "tier 1", "since 0.2.0", "1.0", "exact"]);
-  // Headings are headings, in sentence case, a name in one keeping its capitals.
+  // Headings are headings, in the order ruled for a function's page.
   await expect(formatted.getByRole("heading", { level: 4 })).toHaveText([
     "In brief",
     "Usage",
-    "Description",
-    "Arguments",
-    "Value",
+    "Example",
+    "Options",
+    "Result",
+    "How it works",
     "Missing values",
     "Details",
-    "Warnings and notes",
-    "A common mistake",
-    "Coming from R or Stata",
-    "Related tasks",
+    "Messages",
+    "From R and Stata",
     "Accuracy",
+    "Next steps",
+    "More examples",
     "See also",
-    "Examples",
   ]);
   await expect(formatted.getByRole("heading", { level: 5 })).toHaveText([
     "What a definition may contain",
     "Replacing a variable",
+    "A common mistake",
   ]);
   // An argument with its type and whether its description is shared; the codes in a table,
   // each by its kind; R and Stata in a table of three columns; a list in the prose.

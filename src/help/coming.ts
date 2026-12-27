@@ -2,14 +2,14 @@
 // decision #247, K1): every function of the engine beside what it is in R and in Stata, one
 // table for each package, each row the function's own page gives under _Coming from R or
 // Stata_ and each opening that page. It is made when the app is built, from the pages of the
-// engine the release carries (`tools/coming.mjs`), read with Help's own reader, so that it
-// says what those pages say; and the build fails where a row calls a name that engine does
-// not have (#211, item 12).
+// engine the release carries (`tools/coming.mjs`), each page as the engine gives it in its
+// parts (open decision #388), so that it says what those pages say; and the build fails
+// where a row calls a name that engine does not have (#211, item 12).
 //
 // This file has no import that is not of a type: the build's tool runs it in Node as it is.
 import type { HelpIndex, IndexedFunction, LanguageIndex } from "../engine/messages";
 import type { Stop } from "./history";
-import type { HelpDoc } from "./read";
+import type { FunctionParts } from "./record";
 
 /** What the page is called, in Start here, its title and the trail. */
 export const COMING_TITLE = "Coming from R or Stata";
@@ -17,9 +17,6 @@ export const COMING_TITLE = "Coming from R or Stata";
 /** What it is for, in one line: under its name in Start here, and in the search. */
 export const COMING_LINE =
   "Every function of Zeff beside what one writes for it in R and in Stata, each opening its page.";
-
-/** The heading of the section of a function's page the rows are taken from. */
-const SECTION = "Coming from R or Stata";
 
 /** The columns of that section's table, as the engine heads them. */
 const HEAD = ["Zeff", "R", "Stata"];
@@ -52,7 +49,11 @@ export interface ComingFrom {
 }
 
 /** A function's page as the build reads it, or none where the engine has no page for it. */
-export type PageOf = (pkg: string, one: IndexedFunction, several: boolean) => HelpDoc | null;
+export type PageOf = (
+  pkg: string,
+  one: IndexedFunction,
+  several: boolean,
+) => Pick<FunctionParts, "coming_from"> | null;
 
 /** The names that have more than one function, in any package. */
 function severalIn(index: HelpIndex): Set<string> {
@@ -68,16 +69,11 @@ function severalIn(index: HelpIndex): Set<string> {
 }
 
 /** The rows of a page's _Coming from R or Stata_: of every table there headed Zeff, R, Stata. */
-export function rowsOf(doc: HelpDoc): ComingRow[] {
+export function rowsOf(page: Pick<FunctionParts, "coming_from">): ComingRow[] {
   const rows: ComingRow[] = [];
-  for (const entry of doc.entries) {
-    for (const section of entry.sections) {
-      if (section.title !== SECTION) continue;
-      for (const block of section.blocks) {
-        if (block.kind !== "table" || block.head.join("|") !== HEAD.join("|")) continue;
-        for (const [zeff = "", r = "", stata = ""] of block.rows) rows.push([zeff, r, stata]);
-      }
-    }
+  for (const block of page.coming_from?.blocks ?? []) {
+    if (block.kind !== "table" || block.head.join("|") !== HEAD.join("|")) continue;
+    for (const [zeff = "", r = "", stata = ""] of block.rows) rows.push([zeff, r, stata]);
   }
   return rows;
 }
@@ -92,8 +88,8 @@ export function comingFrom(index: HelpIndex, pageOf: PageOf): ComingFrom {
   const packages = index.packages.flatMap((pkg): ComingPackage[] => {
     const functions = pkg.functions.flatMap((one): ComingFunction[] => {
       const twice = several.has(one.name);
-      const doc = pageOf(pkg.name, one, twice);
-      const rows = doc === null ? [] : rowsOf(doc);
+      const page = pageOf(pkg.name, one, twice);
+      const rows = page === null ? [] : rowsOf(page);
       if (rows.length === 0) return [];
       return [
         {

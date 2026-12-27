@@ -1,5 +1,5 @@
 // The page "Coming from R or Stata" (release 0.4, step 24; open decision #247, K1): its tables
-// built from the pages as Help reads them, each row opening its function's page, and the
+// built from the pages' parts as the engine gives them, each row opening its function's page, and the
 // build stopped where a row calls a name the engine does not have. On every page of the
 // engine the release carries, in `coming.node.test.ts`.
 import { describe, expect, it } from "vitest";
@@ -16,38 +16,33 @@ import {
   unknownWords,
   type ComingFrom,
 } from "./coming";
-import { readPage } from "./read";
+import type { FunctionParts } from "./record";
 
-/** A page as the engine prints it, with a section _Coming from R or Stata_ of these lines. */
-const printed = (title: string, coming: string[]) =>
+/** A page as the engine gives it, with these parts under _From R and Stata_. */
+const page = (equivalent: string | null, rows: string[][], note: string | null = null): Page => ({
+  coming_from: {
+    equivalent,
+    blocks: [
+      ...(rows.length > 0 ? [{ kind: "table" as const, head: ["Zeff", "R", "Stata"], rows }] : []),
+      ...(note === null ? [] : [{ kind: "paragraph" as const, text: note }]),
+    ],
+  },
+});
+type Page = Pick<FunctionParts, "coming_from">;
+
+const SQRT = page(
+  "Same name in R and Stata",
+  [["sqrt(x)", "sqrt(x)", "sqrt(x)"]],
+  "For a negative number R returns `NaN` with a warning.",
+);
+
+const MEAN = page("R mean()", [
+  ["d.mean(wage)", "mean(d$wage, na.rm = TRUE)", "summarize wage, then display r(mean)"],
   [
-    `${title}                                   core, tier 0, since 0.2.0, 1.0, closed form`,
-    "",
-    "USAGE",
-    "    sqrt(x)",
-    "",
-    "COMING FROM R OR STATA",
-    ...coming,
-    "",
-    "SEE ALSO",
-    "    abs, exp",
-  ].join("\n");
-
-const SQRT = printed("sqrt: Square root", [
-  "    Equivalents: Same name in R and Stata.",
-  "",
-  "    Zeff      R         Stata",
-  "    sqrt(x)   sqrt(x)   sqrt(x)",
-  "",
-  "    For a negative number R returns `NaN` with a warning.",
-]);
-
-const MEAN = printed("mean: Arithmetic mean", [
-  "    Equivalents: R mean().",
-  "",
-  "    Zeff                     R                                            Stata",
-  "    d.mean(wage)             mean(d$wage, na.rm = TRUE)                   summarize wage, then display r(mean)",
-  "    d.mean(wage, by: year)   tapply(d$wage, d$year, mean, na.rm = TRUE)   tabstat wage, by(year) statistics(mean)",
+    "d.mean(wage, by: year)",
+    "tapply(d$wage, d$year, mean, na.rm = TRUE)",
+    "tabstat wage, by(year) statistics(mean)",
+  ],
 ]);
 
 /** A function of the index, as the engine lists it. */
@@ -76,31 +71,24 @@ const INDEX: HelpIndex = {
 };
 
 /** The pages the build would read: `min`'s two have a table each; `PI`, `today` none. */
-const PAGES: Record<string, string> = {
+const PAGES: Record<string, Page> = {
   "core sqrt": SQRT,
   "data mean": MEAN,
-  "core min": printed("min of values: Smallest of two or more values, row by row", [
-    "    Zeff        R              Stata",
-    "    min(a, b)   pmin(a, b)     min(a, b)",
-  ]),
-  "data min": printed("min of a frame: Smallest non-missing value", [
-    "    Zeff         R                            Stata",
-    "    d.min(x)     min(d$x, na.rm = TRUE)       summarize x, then r(min)",
-  ]),
-  "core PI": printed("PI: The constant π", ["    Equivalents: R pi.", "", "    R calls it `pi`."]),
+  "core min": page(null, [["min(a, b)", "pmin(a, b)", "min(a, b)"]]),
+  "data min": page(null, [["d.min(x)", "min(d$x, na.rm = TRUE)", "summarize x, then r(min)"]]),
+  "core PI": page("R pi", [], "R calls it `pi`."),
 };
 
 const asked: string[] = [];
 const COMING = comingFrom(INDEX, (pkg, one, several) => {
   asked.push(`${pkg} ${one.name}${several ? ` ${one.called}` : ""}`);
-  const page = PAGES[`${pkg} ${one.name}`];
-  return page === undefined ? null : readPage(page);
+  return PAGES[`${pkg} ${one.name}`] ?? null;
 });
 
 describe("the tables, built from the pages as Help reads them", () => {
-  it("takes the rows of the table under Coming from R or Stata, and nothing else of the section", () => {
-    expect(rowsOf(readPage(SQRT))).toEqual([["sqrt(x)", "sqrt(x)", "sqrt(x)"]]);
-    expect(rowsOf(readPage(MEAN))).toEqual([
+  it("takes the rows of the table under From R and Stata, and nothing else of the part", () => {
+    expect(rowsOf(SQRT)).toEqual([["sqrt(x)", "sqrt(x)", "sqrt(x)"]]);
+    expect(rowsOf(MEAN)).toEqual([
       ["d.mean(wage)", "mean(d$wage, na.rm = TRUE)", "summarize wage, then display r(mean)"],
       [
         "d.mean(wage, by: year)",
@@ -108,11 +96,9 @@ describe("the tables, built from the pages as Help reads them", () => {
         "tabstat wage, by(year) statistics(mean)",
       ],
     ]);
-    // A section with no table, or a page with no such section, gives none.
-    expect(rowsOf(readPage(PAGES["core PI"] ?? ""))).toEqual([]);
-    expect(rowsOf(readPage("sqrt: Square root        core, tier 0\n\nUSAGE\n    sqrt(x)"))).toEqual(
-      [],
-    );
+    // A part with no table, or a page with no such part, gives none.
+    expect(rowsOf(PAGES["core PI"] ?? { coming_from: null })).toEqual([]);
+    expect(rowsOf({ coming_from: null })).toEqual([]);
   });
 
   it("asks for each function's page, the one of a name that has two by what it is called on", () => {
@@ -149,7 +135,7 @@ describe("the tables, built from the pages as Help reads them", () => {
               name: "mean",
               on: null,
               of: null,
-              rows: rowsOf(readPage(MEAN)),
+              rows: rowsOf(MEAN),
             },
             {
               name: "min",

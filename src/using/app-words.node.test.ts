@@ -29,9 +29,14 @@ import { slipsIn, type Slip } from "./style";
 
 const SRC = fileURLToPath(new URL("..", import.meta.url));
 
-/** Files that write another language: no words of the app are in them. */
+/**
+ * Files that write another language: no words of the app are in them. (`help/written.ts`
+ * writes a help page as the engine lays it out, in the engine's words, for the build to hold
+ * to the engine's own; no screen shows what it writes.)
+ */
 const NOT_WORDS = [
   "app/console.ts",
+  "help/written.ts",
   "paper/script-document.ts",
   "paper/script-html.ts",
   "theme/tokens.ts",

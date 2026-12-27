@@ -169,7 +169,7 @@ test("Help holds the package glm and the pages of the new functions, found by th
     .getByRole("navigation", { name: "On this page" })
     .getByRole("list")
     .getByRole("button");
-  for (const name of ["Usage", "Arguments", "Coming from R or Stata", "Examples"]) {
+  for (const name of ["Usage", "Options", "From R and Stata", "More examples"]) {
     await expect(sections.filter({ hasText: new RegExp(`^${name}$`) })).toHaveCount(1);
   }
   await expect(shown(page).getByRole("columnheader")).toHaveText(["Zeff", "R", "Stata"]);

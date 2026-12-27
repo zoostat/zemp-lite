@@ -6,7 +6,6 @@ import {
   asPages,
   busy,
   composed,
-  examplesOf,
   fresh,
   givenBy,
   isExcerpt,
@@ -14,15 +13,6 @@ import {
   statusOf,
   type Held,
 } from "./examples";
-import { readPage } from "./read";
-
-/** The lines of an example's block, as `read.ts` gives them from a print. */
-const lines = (print: string) =>
-  print
-    .split("\n")
-    .map((line) =>
-      line.startsWith("> ") ? { typed: true, text: line.slice(2) } : { typed: false, text: line },
-    );
 
 const statement = (line: number, stdout: string, stderr = "", more: Partial<StatementInfo> = {}) =>
   ({
@@ -55,93 +45,6 @@ const outcome = (
   plots: [],
   stopped: null,
   ...more,
-});
-
-describe("the examples of a page", () => {
-  it("are read apart: each with its comment, its statements and what the page says they print", () => {
-    const found = examplesOf(
-      lines(
-        [
-          "// The mean of the wages.",
-          "> let wages = dataset(wages)",
-          "> wages.mean(wage)",
-          "27.3695",
-          "warning[W0201]: 211 rows with NA in wage were skipped (line 2)",
-          "",
-          "// One row for each group,",
-          "// with `by:`.",
-          "> wages.mean(wage, by: female)",
-          "mean · wage by female",
-          "",
-          "  female     mean",
-          "  male     29.189",
-        ].join("\n"),
-      ),
-    );
-    expect(found).toEqual([
-      {
-        lead: ["// The mean of the wages."],
-        code: ["let wages = dataset(wages)", "wages.mean(wage)"],
-        kept: ["27.3695", "warning[W0201]: 211 rows with NA in wage were skipped (line 2)"],
-      },
-      {
-        lead: ["// One row for each group,", "// with `by:`."],
-        code: ["wages.mean(wage, by: female)"],
-        kept: ["mean · wage by female", "", "  female     mean", "  male     29.189"],
-      },
-    ]);
-  });
-
-  it("begin at a statement typed after something printed, with no comment and no empty line between", () => {
-    const found = examplesOf(
-      lines(
-        "> let d = 1\n> d.scatter(a, b)\nplot · d\n> d.scatter(a, b, fit: linear)\nplot · d\n\ncaption: Band",
-      ),
-    );
-    expect(found.map((one) => one.code)).toEqual([
-      ["let d = 1", "d.scatter(a, b)"],
-      ["d.scatter(a, b, fit: linear)"],
-    ]);
-    expect(found[1]?.kept).toEqual(["plot · d", "", "caption: Band"]);
-  });
-
-  it("are those of a page as the engine prints it, the wrong call of a common mistake among them", () => {
-    const page = [
-      "mean: The mean of a variable                                  stats, tier 1",
-      "",
-      "A COMMON MISTAKE",
-      "    Giving an expression where the variable goes.",
-      "",
-      "    > dataset(wages).mean(log(wage))",
-      "    error[Z0401]: `var` of `mean` takes a variable of the frame, not an expression",
-      "      = help: compute it first",
-      "",
-      "    Make the variable, then name it.",
-      "",
-      "EXAMPLES",
-      "    > dataset(wages).mean(union)",
-      "    0.318053",
-      "",
-    ].join("\n");
-    const blocks = readPage(page).entries[0]!.sections.flatMap((section) =>
-      section.blocks.flatMap((block) =>
-        block.kind === "example" ? [examplesOf(block.lines)] : [],
-      ),
-    );
-    expect(blocks).toEqual([
-      [
-        {
-          lead: [],
-          code: ["dataset(wages).mean(log(wage))"],
-          kept: [
-            "error[Z0401]: `var` of `mean` takes a variable of the frame, not an expression",
-            "  = help: compute it first",
-          ],
-        },
-      ],
-      [{ lead: [], code: ["dataset(wages).mean(union)"], kept: ["0.318053"] }],
-    ]);
-  });
 });
 
 describe("the script that runs examples", () => {
@@ -270,7 +173,7 @@ describe("what the engine gave for an example", () => {
 });
 
 describe("an example's states", () => {
-  const example = { lead: [], code: ["let a = 1", "a + 1"], kept: ["2"] };
+  const example = { caption: null, code: ["let a = 1", "a + 1"], kept: ["2"] };
   const { ranges } = composed([example.code.join("\n")]);
 
   it("opens with the page's statements and the page's kept output, and says nothing", () => {
@@ -308,6 +211,35 @@ describe("an example's states", () => {
     expect(Object.keys(after).sort()).toEqual(["ms", "own", "parts", "phase", "problem"]);
     expect(after.parts).toEqual([{ kind: "text", lines: ["3"] }]);
     expect(statusOf(after, 10)).toBe("run by the engine in 5 ms");
+  });
+
+  it("after the run its page makes as it opens goes on showing the page's data, with no line to say it ran, and takes the run's pieces where a plot was drawn", () => {
+    // (Release 0.5, step 11; the plan's question 4.) What the engine printed here is not
+    // shown in the data's place: the build holds that the two are one.
+    const ran = outcome([statement(1, ""), statement(2, "3\n")]);
+    const quiet = answered(fresh(example), givenBy(ran, ranges)[0]!, ran, 5, true);
+    expect(quiet.phase).toBe("ran");
+    expect(quiet.parts).toEqual([{ kind: "text", lines: ["2"] }]);
+    expect(quiet.ms).toBeNull();
+    expect(statusOf(quiet, 10)).toBe("");
+    // A plot: the run says after which of its lines the figure stands.
+    const drew = outcome([statement(1, ""), statement(2, "plot: a\n")], {
+      plots: [{ line: 2 }] as ExampleOutcome["plots"],
+    });
+    const drawn = answered(fresh(example), givenBy(drew, ranges)[0]!, drew, 5, true);
+    expect(drawn.parts).toEqual([
+      { kind: "text", lines: ["plot: a"] },
+      { kind: "plot", line: 2 },
+    ]);
+    expect(statusOf(drawn, 10)).toBe("");
+    // Stopped as too slow, it says so as any run does.
+    const slow = outcome(
+      [statement(1, ""), statement(2, "", "error[Z0705]: the run was cancelled\n", { error: {} })],
+      { exitCode: 1, stopped: "slow" },
+    );
+    expect(answered(fresh(example), givenBy(slow, ranges)[0]!, slow, 10_000, true).phase).toBe(
+      "slow",
+    );
   });
 
   it("says so where it was stopped as too slow, where it was not reached, and where the engine could not be asked", () => {

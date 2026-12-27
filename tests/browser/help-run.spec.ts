@@ -1,7 +1,8 @@
 // The examples of Help, shown in the page (release 0.3, step 9; open decision #211, item 11),
 // as release 0.4.1 has them (step 10; open decision #392): an example is its code, coloured,
-// not edited in place and selectable as text, then what the reader's engine printed and
-// said, a code opening its page, and the plots drawn by the engine. Each example is run as
+// not edited in place and selectable as text, then what the page's data says the engine
+// printed and said (release 0.5, step 11; shown at once, where 0.4 showed what the reader's
+// engine gave once it had run), a code opening its page, and the plots drawn by the engine. Each example is run as
 // its page opens, in a session of its own that holds nothing of the reader's project and
 // leaves the reader's results as they were. No example has a button: **Run**, **Reset**,
 // **Copy to script** and **Try in the console** are gone, and the tests of them with them
@@ -15,9 +16,11 @@ const title = (page: Page) => page.getByTestId("help-title");
 const places = (page: Page) => page.getByRole("navigation", { name: "Places" });
 /** The examples of the page shown, each a group of its own. */
 const examples = (page: Page) => shown(page).getByTestId("example");
-/** Those of the page's EXAMPLES, which run one after another as one script. */
+/** Those of the page's own examples, which run one after another as one script. */
 const listed = (page: Page) =>
-  shown(page).getByRole("region", { name: "Examples", exact: true }).getByTestId("example");
+  shown(page)
+    .getByRole("region", { name: /^(Example|More examples)$/ })
+    .getByTestId("example");
 /** The statements of an example: text to read, not a field. */
 const code = (example: Locator) => example.getByTestId("example-code");
 /** The buttons of an example that are not a code of a warning or an error, which is a link. */
@@ -25,13 +28,22 @@ const buttons = (example: Locator) =>
   example.getByRole("button").filter({ hasNotText: /^[WZ]\d{4}$/ });
 const status = (example: Locator) => example.getByTestId("example-status");
 const output = (example: Locator) => example.getByTestId("example-output");
-const RAN = /^run by the engine in [\d.]+ m?s$/;
 
-/** Every example of the page shown has had the engine's answer. */
+/** What the page of `mean` says its first example shows. */
+const CAPTION = "The mean of the wages. The warning counts the rows with no wage.";
+
+/**
+ * Every example of the page shown has had the engine's answer. From release 0.5, step 11, an
+ * example shows what its page's data says the engine printed, at once, and the run its page
+ * makes as it opens says nothing under it: a line stands there only where a run failed.
+ */
 async function allRan(page: Page): Promise<void> {
-  await expect(status(examples(page)).filter({ hasNotText: RAN })).toHaveCount(0, {
-    timeout: 20_000,
-  });
+  await expect(examples(page).first()).toHaveAttribute("data-phase", "ran", { timeout: 20_000 });
+  await expect(shown(page).locator('[data-testid="example"]:not([data-phase="ran"])')).toHaveCount(
+    0,
+    { timeout: 20_000 },
+  );
+  await expect(status(examples(page))).toHaveCount(0);
 }
 
 test("a page opens and its examples are run, each showing what this engine gave, which is what the page says", async ({
@@ -41,10 +53,22 @@ test("a page opens and its examples are run, each showing what this engine gave,
   await page.goto("/#/help/name/mean");
   await expect(title(page)).toHaveText("mean");
   await expect(page.getByRole("status")).toHaveText(READY);
-  // What the page says each example prints, as the engine's print has it, read before any ran
-  // or after: it is the same text.
-  await allRan(page);
+  // What the page says each example prints, as the engine's data has it, is shown at once,
+  // before any ran, and stays as each is run: the build holds that the engine prints the same.
   const first = listed(page).first();
+  await expect(output(first)).toHaveText(
+    "27.36954\nwarning[W0201]: 211 rows with NA in wage were skipped (line 2)",
+  );
+  await allRan(page);
+  // What the example shows stands over it, in the page's words.
+  await expect(first.getByTestId("example-caption")).toHaveText(CAPTION);
+  // The first example stands under Example, the others under More examples.
+  await expect(
+    shown(page).getByRole("region", { name: "Example", exact: true }).getByTestId("example"),
+  ).toHaveCount(1);
+  await expect(
+    shown(page).getByRole("region", { name: "More examples", exact: true }).getByTestId("example"),
+  ).toHaveCount(4);
   expect(await code(first).textContent()).toBe("> let wages = dataset(wages)\n> wages.mean(wage)");
   await expect(output(first)).toHaveText(
     "27.36954\nwarning[W0201]: 211 rows with NA in wage were skipped (line 2)",
@@ -115,7 +139,7 @@ test("an example has no button and no field: its code is text, selected and copi
   await page.keyboard.type("x = 1");
   await page.keyboard.press("Delete");
   expect(await code(first).textContent()).toBe("> let wages = dataset(wages)\n> wages.mean(wage)");
-  await expect(status(first)).toHaveText(RAN);
+  await expect(first).toHaveAttribute("data-phase", "ran");
   expect(await asked("example")).toBe(runs);
 });
 

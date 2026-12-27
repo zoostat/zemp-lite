@@ -149,9 +149,17 @@ impl Project {
         self.host.filter(name, condition)
     }
 
-    /// The help page of a function, as `zeff help` prints it in this project, as a line of JSON.
+    /// The help page of a name in this project, as the engine's record of it (open decision
+    /// #388), as a line of JSON.
     pub fn help(&self, name: &str) -> String {
         self.host.help(name)
+    }
+
+    /// The help page of a name as a script of this project has it: a function of the script's
+    /// own first, as a line of JSON.
+    #[wasm_bindgen(js_name = helpIn)]
+    pub fn help_in(&self, script: &str, text: &str, name: &str) -> String {
+        self.host.help_in(script, text, name)
     }
 
     /// One message of the Language Server Protocol given to the engine's language server;

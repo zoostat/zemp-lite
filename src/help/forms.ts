@@ -10,7 +10,7 @@
 // engine printed both pages one after the other; the print was cut by function here, and the
 // words were made here from the type of the function's first value.)
 import type { HelpIndex, IndexedFunction } from "../engine/messages";
-import { readPage, type HelpDoc } from "./read";
+import type { FunctionParts, HelpRecord } from "./record";
 
 /** Which function of a name: the package that has it, and the type of the value it is called on. */
 export interface Form {
@@ -90,57 +90,47 @@ export function formed(index: HelpIndex | null, name: string, form: Form): Forme
 }
 
 /**
- * What a page of a name shows, from the engine's print and the index: the print as it is,
- * where the name is one function (or the print is not of the index's functions); one
- * function's page, where a form is asked for and the print is its page; or the chooser, where
- * the bare name has several. A function of the project's own that has the name is printed in
- * the engine's place, under the bare name, and is shown as it came.
+ * What a page of a name shows, from the engine's record of it and the index: the record's
+ * own page, where the name is one function (or the record is not of the index's functions);
+ * one function's page, where a form is asked for and the record is its page; or the chooser,
+ * where the bare name has several. A function of the project's own that has the name is
+ * given in the engine's place, under the bare name, and is shown as it came.
  */
 export type Shown =
-  | { kind: "whole"; doc: HelpDoc }
-  | { kind: "one"; doc: HelpDoc; of: Formed }
-  | { kind: "chooser"; forms: Formed[] };
+  { kind: "whole" } | { kind: "one"; of: Formed } | { kind: "chooser"; forms: Formed[] };
 
 export function shownOf(
-  doc: HelpDoc,
+  record: HelpRecord | null,
   index: HelpIndex | null,
   name: string,
   form: Form | undefined,
 ): Shown {
   const forms = formsOf(index, name);
-  if (forms.length < 2) return { kind: "whole", doc };
+  if (forms.length < 2) return { kind: "whole" };
   const of = form === undefined ? undefined : forms.find((one) => sameForm(one.form, form));
   if (of === undefined) {
     // The bare name (or a function the index has not): the chooser, in the place of the
-    // engine's own; a page of that very name is the project's own function, shown as it came.
-    const own = doc.entries.some((entry) => entry.name === name && entry.of === null);
-    return own ? { kind: "whole", doc } : { kind: "chooser", forms };
+    // engine's own; a page of the project's own function of that name is shown as it came.
+    return record?.kind === "project" ? { kind: "whole" } : { kind: "chooser", forms };
   }
-  // One function: its page, which says in its first line which of the name it is.
-  const [entry] = doc.entries;
+  // One function: its page, which says which of the name it is.
   const its =
-    doc.entries.length === 1 &&
-    entry !== undefined &&
-    entry.name === name &&
-    entry.of === of.function.called;
-  return its ? { kind: "one", doc, of } : { kind: "whole", doc };
+    record?.kind === "function" &&
+    record.page.name === name &&
+    record.page.on === of.function.called;
+  return its ? { kind: "one", of } : { kind: "whole" };
 }
 
 /**
- * The form a hover of the script speaks of. The engine's hover on a function's name is the
- * page of the function the call would run, as `zeff help` prints it: its first line says the
- * name, what it does and its package, and the form is the one of that package that does so.
- * None where the hover is not one function's page, or is of none of them.
+ * The form a function's page is of, among those of its name: the one of its package that is
+ * called on what the page says. None where the page is of none of them.
  */
-export function formIn(hover: string, forms: Formed[]): Formed | null {
-  const doc = readPage(hover);
-  const [entry] = doc.entries;
-  if (entry === undefined || doc.entries.length !== 1) return null;
-  const ofPackage = forms.filter(
-    (one) => one.function.name === entry.name && one.form.package === entry.facts[0],
+export function formOf(page: FunctionParts, forms: Formed[]): Formed | null {
+  const found = forms.filter(
+    (one) =>
+      one.function.name === page.name &&
+      one.form.package === page.package &&
+      (page.on === null || one.function.called === page.on),
   );
-  if (ofPackage.length === 1) return ofPackage[0] ?? null;
-  // Two of one package: the one that does what the first line says.
-  const found = ofPackage.filter((one) => one.function.summary === entry.does);
   return found.length === 1 ? (found[0] ?? null) : null;
 }

@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import type { HelpIndex, LanguageIndex } from "../engine/messages";
 import { comingFrom, namesOf, rowsOf, unknownIn, type ComingFrom } from "./coming";
-import { readPage } from "./read";
+import type { HelpFound } from "./record";
 import { wholeEngine } from "../../tools/engine-lib.mjs";
 
 const at = (path: string) => fileURLToPath(new URL(`../../${path}`, import.meta.url));
@@ -27,7 +27,11 @@ const built = engine();
 const index = JSON.parse(built.helpIndex()) as HelpIndex;
 const language = JSON.parse(built.languageIndex()) as LanguageIndex;
 const project = new built.Project("coming");
-const pageOf = (asked: string) => readPage(JSON.parse(project.help(asked)).page as string);
+const pageOf = (asked: string) => {
+  const { record } = JSON.parse(project.help(asked)) as HelpFound;
+  return record?.kind === "function" ? record.page : null;
+};
+const NONE = { coming_from: null };
 const coming = comingFrom(index, (_pkg, one, several) =>
   pageOf(several ? `${one.name} ${one.called}` : one.name),
 );
@@ -62,7 +66,7 @@ describe("the page Coming from R or Stata, from the engine the release carries",
   it("gives each function the rows its own page shows, the two of a name each their own", () => {
     const of = (pkg: string, name: string) =>
       coming.packages.find((one) => one.name === pkg)?.functions.find((one) => one.name === name);
-    expect(of("regress", "reg")?.rows).toEqual(rowsOf(pageOf("reg")));
+    expect(of("regress", "reg")?.rows).toEqual(rowsOf(pageOf("reg") ?? NONE));
     expect(of("regress", "reg")?.rows[0]).toEqual([
       "d.reg(y ~ x)",
       "lm(y ~ x, data = d)",
@@ -76,8 +80,8 @@ describe("the page Coming from R or Stata, from the engine the release carries",
       "Result",
       "of a result",
     ]);
-    expect(frame?.rows).toEqual(rowsOf(pageOf("summary of a frame")));
-    expect(result?.rows).toEqual(rowsOf(pageOf("summary of a result")));
+    expect(frame?.rows).toEqual(rowsOf(pageOf("summary of a frame") ?? NONE));
+    expect(result?.rows).toEqual(rowsOf(pageOf("summary of a result") ?? NONE));
     expect(frame?.rows).not.toEqual(result?.rows);
   });
 

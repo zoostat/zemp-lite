@@ -29,7 +29,7 @@
     "build:paper": "node paper/build.mjs",
     "test:paper": "node --test paper/js/worker.test.mjs paper/js/spelling.test.mjs paper/js/pictures.test.mjs paper/js/tables.test.mjs",
     "measure:paper": "node tools/measure-paper.mjs",
-    "check:facts": "node --test tools/goes-public.test.mjs tools/facts.test.mjs tools/host-worker.test.mjs tools/keep-lib.test.mjs tools/bindgen-lib.test.mjs tools/studies-lib.test.mjs tools/engine-version.test.mjs tools/dictionaries.test.mjs",
+    "check:facts": "node --test tools/goes-public.test.mjs tools/facts.test.mjs tools/host-worker.test.mjs tools/keep-lib.test.mjs tools/bindgen-lib.test.mjs tools/studies-lib.test.mjs tools/engine-version.test.mjs tools/dictionaries.test.mjs tools/help-pages.test.mjs",
     "check:samples": "node tools/check-samples.mjs",
     "check:studies": "node tools/check-studies.mjs",
     "browsers": "PLAYWRIGHT_BROWSERS_PATH=0 playwright install chromium webkit",

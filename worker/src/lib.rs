@@ -1206,32 +1206,56 @@ impl Host {
         }
     }
 
-    /// The help page of a function, as `zeff help <name>` prints it inside this project: a
-    /// function of the project's modules first, then the engine's own; as a line of JSON of type
-    /// `help`, with the page, or the engine's sentence where there is none.
+    /// The help page of a name inside this project, as `zeff help <name> --format json` gives it
+    /// (open decision #388; Zeff 0.11.0): a function of the project's modules first, then what
+    /// the engine has of the name, a function, a dataset, a package, a code, a method or a page
+    /// of the language. A line of JSON of type `help`: `record` is the engine's own record (its
+    /// `kind`, its `page` in parts, its `notes` and its `text`, the page as printed), or null
+    /// with the engine's sentence in `message` where nothing has the name.
     pub fn help(&self, name: &str) -> String {
         let Ok(registry) = zeff_engine::registry::registry() else {
-            return "{\"type\": \"help\", \"page\": null, \"message\": \"\"}".to_string();
+            return help_answer(Err(String::new()));
         };
         let own = Project::open(&self.fs, Path::new(ROOT))
             .ok()
-            .and_then(|project| {
-                zeff_engine::help::project_help(&self.fs, &project, registry, name)
-            });
-        let found = match own {
-            Some(page) => Ok(page),
-            None => zeff_engine::help::help_text(registry, name),
+            .and_then(|project| zeff_engine::help::find_own(&self.fs, &project, registry, name));
+        help_answer(match own {
+            Some(found) => Ok(found.json(registry, name)),
+            None => zeff_engine::help::find(registry, name).map(|found| found.json(registry, name)),
+        })
+    }
+
+    /// The help page of a name as a script of this project has it (release 0.5, step 11): a
+    /// function the script defines itself, or one of the project's modules as the script sees
+    /// it, as the language server's hover says it; then as [`Host::help`]. `text` is the
+    /// script as it stands in the editor.
+    pub fn help_in(&self, script: &str, text: &str, name: &str) -> String {
+        let (Ok(registry), Ok(project)) = (
+            zeff_engine::registry::registry(),
+            Project::open(&self.fs, Path::new(ROOT)),
+        ) else {
+            return self.help(name);
         };
-        match found {
-            Ok(page) => format!(
-                "{{\"type\": \"help\", \"page\": {}, \"message\": \"\"}}",
-                json_string(&page)
-            ),
-            Err(message) => format!(
-                "{{\"type\": \"help\", \"page\": null, \"message\": {}}}",
-                json_string(&message)
-            ),
+        let program = check_in_project(&self.fs, &project, script, text, registry)
+            .checked
+            .program;
+        let (module, function) = match name.split_once("::") {
+            Some((module, function)) => (Some(module), function),
+            None => (None, name),
+        };
+        let pages: Vec<zeff_engine::help::OwnPage> = program
+            .functions
+            .iter()
+            .filter(|f| f.name == function)
+            .filter(|f| module.is_none_or(|m| f.module.as_deref() == Some(m)))
+            .map(zeff_engine::help::OwnPage::of)
+            .collect();
+        if pages.is_empty() {
+            return self.help(name);
         }
+        help_answer(Ok(
+            zeff_engine::help::Found::Project(pages).json(registry, name)
+        ))
     }
 
     /// One message of the Language Server Protocol (its body, a JSON object) given to the
@@ -1538,5 +1562,16 @@ impl Host {
             plots.join(", "),
             written.join(", ")
         )
+    }
+}
+
+/// The answer to a request for a help page: the engine's record, or its sentence.
+fn help_answer(found: Result<String, String>) -> String {
+    match found {
+        Ok(record) => format!("{{\"type\": \"help\", \"record\": {record}, \"message\": \"\"}}"),
+        Err(message) => format!(
+            "{{\"type\": \"help\", \"record\": null, \"message\": {}}}",
+            json_string(&message)
+        ),
     }
 }

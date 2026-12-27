@@ -3,6 +3,7 @@
 // and hears each step as it goes, cancels a run, and reads back a frame or a file. When a
 // project closes the worker is ended, which returns its memory to the browser (Engine and
 // Project Specification, section 8.3, point 7), and the next project starts a new one.
+import type { HelpFound } from "../help/record";
 import type {
   EngineFile,
   Report,
@@ -760,12 +761,19 @@ export class Engine {
   }
 
   /**
-   * The help page of a function, as `zeff help <name>` prints it in the project this engine
-   * holds; `page` is null where there is none, and `message` says why in the engine's words.
+   * The help page of a name in the project this engine holds, as the engine's record of it
+   * (open decision #388): its kind, its parts, its notes and its text as `zeff help <name>`
+   * prints it. `record` is null where nothing has the name, and `message` says so in the
+   * engine's words. With `script`, a function that script defines itself is found first.
    */
-  async help(name: string): Promise<{ page: string | null; message: string }> {
-    const found = expect(await this.#ask({ type: "help", name }), "help");
-    return { page: found.page, message: found.message };
+  async help(name: string, script?: { path: string; text: string }): Promise<HelpFound> {
+    const found = expect(
+      await this.#ask(
+        script === undefined ? { type: "help", name } : { type: "help", name, script },
+      ),
+      "help",
+    );
+    return { record: found.record, message: found.message };
   }
 
   /**

@@ -77,75 +77,13 @@ Opened on the owner's word, planned (`docs/releases/0.4.1.md`, 22 steps, 27 with
 **For the owner to know.** Three tests were found that had kept passing while proving nothing, and are mended (point 18).
 
 
-## 27 December 2026: release 0.5, step 4, the help pages and the sample datasets after the start
+## 27 December 2026: release 0.5, steps 4 to 7 (folded)
 
-**Done.** On the owner's "continue to 4,5,6,7 steps". GitHub's check of the records commit `d7c78ae` (documents alone) was still at its browser tests when this step was committed; its result is read with this step's own. The engine is ready as it travels: before **Start** a first visit fetches the engine alone, and its help pages and sample datasets are fetched once the app has started and the page is at rest, checked against the build's digests, given to both engines of the window and kept for work with no network as they pass. In a browser saving data neither is fetched until a page or a script wants it. A function's page opened before the pages have come waits up to two seconds, then shows the engine's short page under the line "The rest of this page is on its way: it opens here when it has come."; with no network it says why and offers **Try again**. A script that names a sample dataset or a help page has the file fetched before it runs, and the foot says so in one line ("fetching the sample datasets, which this script uses (0.3 MB, once)"); the readers of step 3 now say the same. The decisions are in `docs/decisions.md` (15 points).
+**Done.** Step 4: before **Start** a first visit fetches the engine alone, and its help pages and sample datasets come once the app has started. Step 5: `now()`, `today()` and `timer(…)` run in a reader's project on the browser's local clock, each use noted (W0703). Step 6: the foot names Zemp Lite's version before the engine's, Settings has **Load the newest version**, and an untouched Scratch project of an earlier release is removed at the first start (#456). Step 7: eight seams where the app around the interface gives its own in place of a browser's, each with a second caller in its tests, for Zemp Desktop. Step 6 was mended twice after GitHub's check, both real faults of order on a slow computer. The decisions are in `docs/decisions.md` under each step.
 
-**Green.** The routine: 1,717 unit tests and 1,884 browser tests, 1,875 passed and 9 skipped by design; the 12 samples and the 7 studies identical. Before **Start** 3,408.9 kB (4,037.2 at step 3); without being asked 4,037.2 kB of the 5,000 allowed; a cold start under Node 56.5 ms. The address checks on the built app: 18 pass and the two size checks of WebKit fail on a local copy, as always; the first start there took 364 ms and 384 ms.
+**Green.** Each step's routine, the last with 1,776 unit tests and 1,904 browser tests. GitHub's checks of steps 4, 5 and 6 each failed in one test in WebKit and were mended; those of step 7 and of the mend passed and were deployed. The first start at the trial address took 1,339 ms in Chromium and 1,921 ms in WebKit with the mend, against a goal of 2,000 ms (R4).
 
-**Found by slowing the two files in the tests, and mended before the commit.** A script that used a dataset was run twice inside the engine, and a reader who had gone on to another page was brought back when the file came. The switch that slows the files stays in the tests for later steps.
-
-**For the owner to know.** Settings says "Kept in this browser" when the files of the start are kept; the two files follow a moment later, as Paper's do. A network cut in that moment leaves a script that uses a sample dataset saying plainly that the datasets could not be fetched. In a browser saving data they are kept only once a page or a script has wanted them.
-
-**For the owner to decide.** The question of step 3 stands: the place of **Space used** (step 6).
-
-**Next.** Step 5 `[engine]`, the clock of a reader's project — model 1 · high.
-
-
-## 27 December 2026: release 0.5, step 5, the clock of a reader's project
-
-**Done.** `now()`, `today()` and `timer(…)` run in a reader's project: they read the browser's local wall clock, with no zone, afresh at each asking, as section 3.8 of the Language Reference defines it. Each use of `now()` and `today()` is noted (W0703) with the value read. An example of Help keeps its fixed day, 1 November 2026. Section 3.8 was read in full against the app (point 5 of the decisions, 9 points in all). The known issue of 0.4.1 is not carried into the notes of 0.5.
-
-**Green.** The routine: 1,717 unit tests, 36 tests of the worker under Node (3 new), 58 native tests of the worker (3 new) and 1,888 browser tests, 1,879 passed and 9 skipped by design; the 12 samples and the 7 studies identical, made with no clock as before. GitHub's check of `d7c78ae` passed; that of step 4 was still running.
-
-**For the owner to know.** A time is printed to the millisecond with three noughts after it (`14:03:22.512000`), since a browser's clock counts no finer. The engine's advice under the note names `zeff run --replay`, which a reader of Zemp Lite does not have; it is put to the Zeff session. A filter of rows in Data still runs the script again, so rows that depend on the clock can show a later reading until step 28.
-
-**For the owner to decide.** The two questions of step 3 stand.
-
-**Next.** Step 6 `[engine]`, keeping up to date (#456) — model 1 · high.
-
-
-## 27 December 2026: release 0.5, step 6, keeping up to date (#456)
-
-**Done.** The foot of every screen names Zemp Lite's version before the engine's ("Zemp Lite 0.5 alpha · engine Zeff 0.11.0 · in this browser"). Settings, under About, has **Load the newest version**: it asks the host, waits until the browser keeps the release, and loads the page again; with nothing newer it says "This is the newest version: Zemp Lite … alpha"; where the host does not answer it says so; where the kept copy cannot be brought up to date it removes the app's own copies and loads afresh, and a project, a setting and a note are the same to the byte before and after. A Scratch project of a release before 0.4.1 with nothing of its reader's in it is removed at the first start, with one line saying so once (on the Start screen, or on the projects screen where no Start screen was shown); one with anything of the reader's stays, and its row says "From an earlier version of Zemp Lite. It may be deleted." The decisions are points 1 to 17 of the step's section in `docs/decisions.md`; what the specification should say is in `0.5-built.md`.
-
-**Green.** The routine: 1,744 unit tests (27 new), 36 tests of the worker under Node, 58 native tests of the worker and 1,902 browser tests, 1,893 passed and 9 skipped by design; the 12 samples and the 7 studies identical. The address checks on the built app: 18 pass and the two size checks of WebKit fail on a local copy, as always.
-
-**GitHub.** The check of step 4 (`2f790ec`) failed there in one test of the keeper, in WebKit: a matter of the test's timing that step 4 made possible, mended with this step (point 17), together with a second test of the same kind seen here. Because that check failed, step 4 has not been deployed to the trial address, so its first-start figures there are still to be read. The check of step 5 (`6e29cb1`) was still running.
-
-**For the owner to know.** (1) Inside a project the foot has both versions wherever there is room; at 1,024 pixels, with the long sentence of a script edited since its run, it names the engine alone, and the top bar has Zemp Lite's version at every width. (2) "alpha" now stands twice on a screen, each time after the version (#425 says it follows the version; a test had read that as "once"). (3) "Untouched" is judged strictly: every file as some earlier release gave it, to the byte, with nothing added but what the sample's own runs wrote. A Scratch project exported untouched from 0.4 and opened again is removed like the other. (4) The link's words and the two Scratch lines are in the pictures shown with this step; any of them can be reworded.
-
-**For the owner to decide.** The question of step 3 stands: the place of **Space used**.
-
-**Next.** Step 7 `[engine]`, the seams for Zemp Desktop — model 1 · high.
-
-
-## 27 December 2026: release 0.5, step 7, seams for Zemp Desktop
-
-**Done.** Eight places where the app around Zemp Lite's interface gives its own in place of a browser's, each with a second caller in its tests: the engine's version asked of the engine at the build (no line of the source names it any more); a property of the editor for an added extension, and a hook for a typed `?` to give it; the spelling dictionaries named by their packages; the two rules of the workspace and a file's colours in one small module; the zip reader told the app's name and what its limits are limits of; and, given by the app around, a run's memory budget (in the worker's Rust, for a run, a filter and a report alike), the keeping of a run's files, and the cancel flag. Nothing a reader of Zemp Lite sees changes. The decisions are points 1 to 9 of the step's section; `0.5-built.md` lists each seam for the Zemp Desktop session, with what to call and what Desktop can then drop.
-
-**Green.** The routine: 1,772 unit tests (28 new), 37 tests of the worker under Node (1 new), 59 native tests of the worker (1 new), 6 new tests of the tools, and 1,902 browser tests, 1,893 passed and 9 skipped by design; the 12 samples and the 7 studies identical. No test of 0.4.1 was changed: two test files gained one test each and seven are new. Before **Start** 3,409.4 kB; without being asked 4,037.7 kB of the 5,000 allowed. The address checks on the built app: 18 pass and the two size checks of WebKit fail on a local copy, as always.
-
-**GitHub.** The check of step 5 (`6e29cb1`) failed there in the same test of the keeper as step 4's, which step 6's commit mended; the check of step 6 (`f4ca366`) was running. Steps 4 to 6 have not been deployed to the trial address, since a deployment follows a check that passed: the first-start figures there are still to be read.
-
-**For the owner to know.** Nothing to see in the app. The worker's file is another than at step 6, since its Rust gained the budget, so a browser fetches the engine again at this release, as it would have for 0.5 in any case.
-
-**For the owner to decide.** The question of step 3 stands: the place of **Space used**.
-
-**Next.** Step 8 `[function]`, the theme switch of 0.4 again (#457) — model 2 · medium.
-
-
-## 27 December 2026: release 0.5, step 6 mended twice after GitHub's check
-
-**Done.** Two faults of step 6 itself, both in the app and both a matter of slow computers. (1) GitHub's check of step 6 (`f4ca366`) failed in WebKit in one of the step's own tests: after **Load the newest version** had removed a kept copy that would not move, a copy of the older release was there again. A large file still arriving through the keeper when the copies were removed was kept when it came. The keeper is now told to leave first, and from then keeps nothing (point 18 of step 6's decisions). A new browser test reproduces the failure by keeping back a file's last bytes: it failed in both browsers before the mend and passes after it. (2) The routine on that mend then failed once in WebKit: a Scratch project of 0.4 exported and at once deleted was shown in the list again, because the list's reading begun after the export ended after the one that followed the deletion. Only the reading begun last is shown now (point 19).
-
-**Green.** The routine: 1,776 unit tests (4 new), 37 tests of the worker under Node, 59 native tests of the worker, 2 new tests of the keeper under Node, and 1,904 browser tests, 1,895 passed and 9 skipped by design; the 12 samples and the 7 studies identical.
-
-**GitHub.** The checks of steps 4, 5 and 6 each failed there in one test, in WebKit: the first two in a test of the keeper whose timing step 4 had changed (mended in step 6's commit; it passed in step 6's check in both browsers), the third as above. The check of step 7 (`299abe3`) passed, and so did the check of this mend (`2082aa8`); each was deployed to the trial address, the first deployments since step 3, and the 20 address checks passed there both times. The first start at the trial address took 1,394 ms in Chromium and 2,033 ms in WebKit at step 7, and 1,339 ms and 1,921 ms with the mend, against 1,470 and 2,300 ms at step 1 and a goal of 2,000 ms: step 4 brought WebKit back to the goal, with no room to spare (R4).
-
-**For the owner to know.** Nothing of this changes what is seen. Three checks in a row failed on GitHub and passed here: GitHub's computers are several times slower, and each failure was a real matter of order that only shows there.
-
-**Next.** Step 8 `[function]`, the theme switch of 0.4 again (#457) — model 2 · medium.
+**For the owner to know.** A time is printed to the millisecond with three noughts after it. "alpha" stands twice on a screen, each time after the version. A Scratch project counts as untouched only where every file is as some earlier release gave it, to the byte.
 
 
 ## 27 December 2026: release 0.5, step 8, the theme switch of 0.4 again
@@ -185,3 +123,19 @@ Opened on the owner's word, planned (`docs/releases/0.4.1.md`, 22 steps, 27 with
 **Decided since (27 December).** The place of **Space used**: the owner ruled "Yes, keep it", so the row stands from the first drawing. It is step 14a of the checklist, and nothing waits on him.
 
 **Next.** Step 11 `[engine]`, Help built from the engine's pages as data (#388) — model 1 · high.
+
+
+## 27 December 2026: release 0.5, step 11, Help built from the engine's pages as data
+
+**Done.** On the owner's "continue to steps 11,12,13" (#388). Every page of a function, a dataset, a code, a method and the language is set from its parts, as the engine's record of the page gives them. Nothing reads a printed page any longer: the reader of the print and its test are deleted. A function's page stands in the order of the plan's question 1: Usage, Example, Options, Result, How it works, Messages, From R and Stata, Accuracy, Next steps, More examples, References, with In brief first and See also last. An example shows at once what its page's data says the engine printed, and the reader's engine still draws each plot. The build fails where a page's parts, joined, are not the page the engine prints, or where an example prints otherwise than its page says: 661 pages and 1,663 examples, in 7 seconds. The decisions are the step's 11 points.
+
+**Green.** The routine: 1,816 unit tests; 37 tests of the worker under Node and 58 of its host; 92 tests of the tools; the 12 samples and the 7 studies identical; 1,964 browser tests in both browsers, 1,955 passed and 9 skipped by design. Before **Start** 3,408.9 kB; without being asked 4,037.2 kB of the 5,000 allowed. The address checks on the built app: 18 pass and the two size checks of WebKit fail on a local copy, as always. The pictures of Using Zemp Lite were made again.
+
+**How the browser run went.** The Mac ran down to 2 per cent of its battery during the run. For a few minutes WebKit's engine took over five seconds to start, and 16 tests of seven files failed on that alone, with 11 after them not run. The seven files were run again on mains power: all passed but one test of the kept view, which passed in the first run, in its whole file run again, and six times of six alone. It is the test of a pane pressed while a project is still being read (release 0.4.1, step 22), and is to be watched in GitHub's check.
+
+**GitHub.** The check of step 8 (`9245653`) passed. Those of steps 9 (`d8b56b1`), 10 (`6b169ab`) and of the ruling's note (`6098dbf`) each failed in one test, in WebKit: a test of step 9 whose title held the sign "▾", which WebKit on Linux does not take in the name of a kept profile's folder. The test is renamed with this step (point 11). Nothing of steps 9 and 10 is at the trial address until this step's check passes.
+
+**For the owner to know.** (1) The names of a page's parts are now Help's own, after the chosen drawing: Options, Result, How it works, Messages, From R and Stata, Next steps. (2) **In brief** stands first, before Usage, since the register defines it as standing before the description. The plan's order does not name it, so its place is the owner's to move. (3) The line "run by the engine in 12 ms" under an example is gone. A line stands there only where a run failed.
+
+**Next.** Step 12 `[engine]`, the Help place redesigned: the page and its front (#387, points 1, 4 and 5) — model 1 · high.
+

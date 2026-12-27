@@ -2,6 +2,7 @@
 // and Project Specification, section 8.3, point 7), as types. The interface sends Zeff source
 // text and receives what the engine printed, the frames a run left and the files it wrote:
 // it never calls the engine in any other way (Zemp Specification, section 1, principle 2).
+import type { HelpRecord } from "../help/record";
 
 /** A frame a run's bindings hold, as the outcome of the run lists it. */
 export interface FrameInfo {
@@ -463,7 +464,11 @@ export type Request =
     }
   | { type: "explain"; code: string }
   | { type: "language"; body: string }
-  | { type: "help"; name: string }
+  /**
+   * The help page of a name; with `script`, a function that script defines itself first
+   * (its text as it stands in the editor), as the language server's hover says it.
+   */
+  | { type: "help"; name: string; script?: { path: string; text: string } }
   | { type: "helpIndex" }
   | { type: "codes" }
   | { type: "methodsIndex" }
@@ -568,7 +573,7 @@ export type Reply =
     }
   | { type: "explained"; page: ExplainedPage }
   | { type: "language"; messages: string[] }
-  | { type: "help"; page: string | null; message: string }
+  | { type: "help"; record: HelpRecord | null; message: string }
   | ({ type: "helpIndex" } & HelpIndex)
   | { type: "codes"; families: CodeFamily[] }
   | ({ type: "methodsIndex" } & MethodsIndex)

@@ -1,27 +1,21 @@
 import { describe, expect, it } from "vitest";
 import type { ExampleOutcome, StatementInfo } from "../engine/messages";
-import { readPage } from "./read";
+import { docOf } from "./parts";
+import type { HelpDoc } from "./read";
+import { MEAN, RECORDS } from "./records-fixture";
 import { PageRuns, exampleBlocks, examplesKey, type ExampleRuns, type Ran } from "./runs.svelte";
 
-const PAGE = [
-  "mean: The mean of a variable                                  stats, tier 1",
-  "",
-  "A COMMON MISTAKE",
-  "    Giving an expression where the variable goes.",
-  "",
-  "    > dataset(wages).mean(log(wage))",
-  "    error[Z0401]: `var` of `mean` takes a variable of the frame, not an expression",
-  "",
-  "EXAMPLES",
-  "    // The mean of the wages.",
-  "    > let wages = dataset(wages)",
-  "    > wages.mean(wage)",
-  "    27.3695",
-  "",
-  "    > wages.mean(union)",
-  "    0.318053",
-  "",
-].join("\n");
+/**
+ * The page of `mean` set from its parts (`records-fixture.ts`): its first example under
+ * Example, the wrong call of its common mistake, which stands apart, and its two other
+ * examples under More examples.
+ */
+function pageOf(page = MEAN): HelpDoc {
+  const doc = docOf({ ...RECORDS.mean, page });
+  if (doc === null) throw new Error("no page");
+  return doc;
+}
+const PAGE = pageOf();
 
 const statement = (line: number, stdout: string, more: Partial<StatementInfo> = {}) =>
   ({ line, end: line, ran: true, stdout, stderr: "", error: null, ...more }) as StatementInfo;
@@ -62,41 +56,45 @@ const shown = (page: PageRuns) =>
   ]);
 
 describe("the examples of a page, as the page holds them", () => {
-  it("open with the page's kept text, and are run as the page opens: its EXAMPLES as one script, a call that stands apart after them", async () => {
+  it("open with the page's own output, and are run quietly as the page opens: its examples as one script, a call that stands apart after them", async () => {
     const stand = new Stand();
-    const page = new PageRuns(readPage(PAGE), stand);
+    const page = new PageRuns(PAGE, stand);
     expect(page.chain.map((item) => item.held.own)).toEqual([
       "let wages = dataset(wages)\nwages.mean(wage)",
       "wages.mean(union)",
+      "wages.mean(educ)",
     ]);
     expect(page.apart.map((item) => item.held.own)).toEqual(["dataset(wages).mean(log(wage))"]);
-    expect(shown(page)).toEqual([
+    const first = [
       ["kept", "27.3695"],
       ["kept", "0.318053"],
+      ["kept", "13.2"],
       ["kept", "error[Z0401]: `var` of `mean` takes a variable of the frame, not an expression"],
-    ]);
+    ];
+    expect(shown(page)).toEqual(first);
     await page.open();
-    expect(stand.asked).toEqual([
-      "let wages = dataset(wages)\nwages.mean(wage)\nwages.mean(union)\n",
-      "let wages = dataset(wages)\nwages.mean(wage)\nwages.mean(union)\ndataset(wages).mean(log(wage))\n",
-    ]);
-    expect(shown(page)).toEqual([
-      ["ran", "<wages.mean(wage)>"],
-      ["ran", "<wages.mean(union)>"],
-      ["ran", "<dataset(wages).mean(log(wage))>"],
-    ]);
+    const whole =
+      "let wages = dataset(wages)\nwages.mean(wage)\nwages.mean(union)\nwages.mean(educ)\n";
+    expect(stand.asked).toEqual([whole, `${whole}dataset(wages).mean(log(wage))\n`]);
+    // The run its page makes as it opens leaves each showing what the page's data says: the
+    // build holds that the engine prints the same (the plan's question 4).
+    expect(shown(page)).toEqual(first.map(([, lines]) => ["ran", lines]));
+    expect(page.all.every((item) => item.held.ms === null)).toBe(true);
   });
 
   it("run an example with those above it, as the page has them, and leave those under it as they were", async () => {
     const stand = new Stand();
-    const page = new PageRuns(readPage(PAGE), stand);
+    const page = new PageRuns(PAGE, stand);
     const [first, second] = page.chain;
     await page.run(first!);
     expect(stand.asked).toEqual(["let wages = dataset(wages)\nwages.mean(wage)\n"]);
-    expect(shown(page).slice(0, 2)).toEqual([
-      ["ran", "<wages.mean(wage)>"],
-      ["kept", "0.318053"],
+    // Run by the reader, it shows what the engine printed here.
+    expect(page.chain.map((item) => [item.held.phase, item.held.ms])).toEqual([
+      ["ran", 7],
+      ["kept", null],
+      ["kept", null],
     ]);
+    expect(shown(page)[0]).toEqual(["ran", "<wages.mean(wage)>"]);
     // The second runs with the first above it; neither is edited, before or after.
     await page.run(second!);
     expect(stand.asked.at(-1)).toBe(
@@ -105,35 +103,45 @@ describe("the examples of a page, as the page holds them", () => {
     expect(page.chain.map((item) => item.held.own)).toEqual([
       "let wages = dataset(wages)\nwages.mean(wage)",
       "wages.mean(union)",
+      "wages.mean(educ)",
     ]);
   });
 
-  it("are found by the place of their block in the page, and are the same page's where it is read again to the same lines", () => {
-    const doc = readPage(PAGE);
-    const again = readPage(PAGE);
+  it("are found by the place of their block in the page, and are the same page's where it is set again from the same parts", () => {
+    const doc = pageOf();
+    const again = pageOf();
     const page = new PageRuns(doc, new Stand());
-    expect(exampleBlocks(doc)).toHaveLength(2);
-    // The blocks of the page read again are other objects, in the same places.
+    // Example, the common mistake, More examples.
+    expect(exampleBlocks(doc)).toHaveLength(3);
+    // The blocks of the page set again are other objects, in the same places.
     expect(exampleBlocks(again)[0]).not.toBe(exampleBlocks(doc)[0]);
-    expect(page.of(0).map((item) => item.held.own)).toEqual(["dataset(wages).mean(log(wage))"]);
-    expect(page.of(1)).toHaveLength(2);
-    expect(page.of(2)).toEqual([]);
+    expect(page.of(0).map((item) => item.held.own)).toEqual([
+      "let wages = dataset(wages)\nwages.mean(wage)",
+    ]);
+    expect(page.of(1).map((item) => item.held.own)).toEqual(["dataset(wages).mean(log(wage))"]);
+    expect(page.of(2)).toHaveLength(2);
+    expect(page.of(3)).toEqual([]);
     expect(examplesKey(again)).toBe(examplesKey(doc));
-    expect(examplesKey(readPage(PAGE.replace("wages.mean(union)", "wages.mean(educ)")))).not.toBe(
-      examplesKey(doc),
-    );
+    const other = pageOf({
+      ...MEAN,
+      examples: MEAN.examples.map((one) => ({
+        ...one,
+        code: one.code.map((line) => line.replace("wages.mean(union)", "wages.mean(hours)")),
+      })),
+    });
+    expect(examplesKey(other)).not.toBe(examplesKey(doc));
   });
 
   it("are illustrations on a code's page: not run as it opens, and they stand as the page has them", async () => {
     const stand = new Stand();
-    const page = new PageRuns(readPage(PAGE), stand, true);
+    const page = new PageRuns(PAGE, stand, true);
     await page.open();
     expect(stand.asked).toEqual([]);
-    expect(page.all.map((item) => item.held.phase)).toEqual(["kept", "kept", "kept"]);
+    expect(page.all.map((item) => item.held.phase)).toEqual(["kept", "kept", "kept", "kept"]);
   });
 
   it("have no deed but to be run: nothing copies, tries, resets or edits one (#392)", () => {
-    const page = new PageRuns(readPage(PAGE), new Stand());
+    const page = new PageRuns(PAGE, new Stand());
     for (const gone of ["copy", "try", "reset"]) {
       expect(gone in page, gone).toBe(false);
     }
@@ -143,7 +151,7 @@ describe("the examples of a page, as the page holds them", () => {
 
   it("keep what they showed where they are dropped or the engine cannot be asked, and ask for nothing once the page is left", async () => {
     const stand = new Stand();
-    const page = new PageRuns(readPage(PAGE), stand);
+    const page = new PageRuns(PAGE, stand);
     stand.answer = () => null;
     await page.run(page.chain[0]!);
     expect(shown(page)[0]).toEqual(["kept", "27.3695"]);

@@ -1,8 +1,9 @@
 <script lang="ts">
   // The Help place (open decisions #74 and #203; the owner's answers of 22 November 2026: Help
   // is a place, not a panel beside the script, and its page is set in type, not shown as the
-  // terminal prints it). In the middle the engine's page, a function's or a code's, read from
-  // its print (`help/read.ts`) and formatted (`help/HelpPage.svelte`), every word the engine's.
+  // terminal prints it). In the middle the engine's page, a function's or a code's, set from
+  // its parts as the engine gives them (`help/parts.ts`; open decision #388; release 0.5,
+  // step 11) and formatted (`help/HelpPage.svelte`), every word of a part the engine's.
   // At its left the pane **Topics** (`help/TopicsPane.svelte`; it was **Outline** until
   // 0.2.3): the packages, the codes by family and the app's own pages, in sections that fold,
   // and beside a page its neighbours. At its right the pane **On this page** (#211, item 13;
@@ -34,8 +35,9 @@
   import { homeParts } from "../help/home";
   import { chooserPage, codesPage, packagePage, packagesPage, usingList } from "../help/pages";
   import { fromParts, languageList, methodsList } from "../help/methods";
-  import type { Use } from "../help/read";
-  import { outlineOf, readPage, seeAlsoOf } from "../help/read";
+  import { saidDoc, setOf } from "../help/parts";
+  import type { HelpDoc, Use } from "../help/read";
+  import { outlineOf, seeAlsoOf } from "../help/read";
   import { trailOf } from "../help/trail";
   import { headingsOf, readUsing } from "../using/read";
   import UsingPage from "../using/UsingPage.svelte";
@@ -96,28 +98,51 @@
   });
   // The page "Coming from R or Stata" (release 0.4, step 24), as its file was fetched.
   const coming = $derived(shown?.kind === "coming" ? (workspace.help.coming ?? null) : null);
-  const page = $derived(
-    listed === null && own === null && parted === null ? workspace.help.page : "",
-  );
   // Home, the landing page, once the engine has given its index.
   const home = $derived(shown === null || shown.kind === "home" ? workspace.helpIndex : null);
-  // The engine's print, read. A name with two functions (#215) has a page for each, which
-  // the engine prints one at a time (Zeff 0.10.0), told apart in its title by what it is
-  // called on; the bare name is the chooser of the two, a list as a package's page is, set
-  // from the index in the place of the chooser the engine prints.
-  const read = $derived(readPage(page));
+  // The engine's record of a name or of a code, set from its parts (open decision #388;
+  // release 0.5, step 11): nothing reads the page's text. A name with two functions (#215)
+  // has a page for each, told apart by what it is called on; the bare name is the chooser of
+  // the two, a list as a package's page is, set from the index. A name typed that is a
+  // package's, the methods' or the language's shows Help's own list of it.
+  const found = $derived(
+    shown?.kind === "name" || shown?.kind === "code" ? (workspace.help.found ?? null) : null,
+  );
+  const set = $derived(found === null || found.record === null ? null : setOf(found.record));
   const named = $derived(
-    shown?.kind === "name" && page !== ""
-      ? shownOf(read, workspace.helpIndex, shown.name, shown.form)
+    shown?.kind === "name" && found !== null
+      ? shownOf(found.record, workspace.helpIndex, shown.name, shown.form)
       : null,
   );
   const chooser = $derived(
     named?.kind === "chooser" && shown?.kind === "name"
       ? chooserPage(workspace.helpIndex, shown.name)
-      : null,
+      : set?.kind === "chooser"
+        ? chooserPage(workspace.helpIndex, set.name)
+        : null,
   );
-  const list = $derived(listed ?? chooser);
-  const doc = $derived(parted ?? (named?.kind === "one" ? named.doc : read));
+  const ofRecord = $derived(
+    set?.kind === "package"
+      ? packagePage(workspace.helpIndex, set.name)
+      : set?.kind === "methods"
+        ? methodsList(workspace.helpMethods)
+        : set?.kind === "language"
+          ? languageList(workspace.helpLanguage)
+          : null,
+  );
+  const list = $derived(listed ?? chooser ?? ofRecord);
+  // The page of the record; or, where the engine has no page of the name, its sentence.
+  const recorded = $derived(
+    found === null
+      ? null
+      : set?.kind === "doc"
+        ? set
+        : found.record === null && found.message !== ""
+          ? { doc: saidDoc(found.message), titled: false, illustrated: false }
+          : null,
+  );
+  const NONE: HelpDoc = { entries: [], notes: [] };
+  const doc = $derived(parted ?? recorded?.doc ?? NONE);
   const of = $derived(named?.kind === "one" ? named.of.words : undefined);
   // The sections of the page open, listed as a part of the page (open decision #220, item 7,
   // which replaces the pane of #211, item 13): those of the engine's page, or of one of the
@@ -144,9 +169,7 @@
   // The names the page gives under See also, for the list beside it (release 0.3.1, step
   // 11b; open decision #245): of the engine's page of a function or a code, as it is shown.
   const also = $derived(
-    own === null && home === null && list === null && page !== "" && doc.plain === null
-      ? seeAlsoOf(doc)
-      : [],
+    own === null && home === null && list === null && recorded !== null ? seeAlsoOf(doc) : [],
   );
   const trail = $derived(trailOf(shown ?? HOME, workspace.helpIndex, workspace.helpCodes));
 
@@ -437,24 +460,24 @@
             />
           {:else if coming !== null}
             <ComingPage {coming} {under} onopen={(to) => void workspace.showHelpStop(to)} />
-          {:else if page === ""}
+          {:else if recorded === null}
             <!-- Home before the engine has given its index, or where it cannot. -->
             <p class="quiet">
               Press F1 on a function's name in the script, press Explain on what a run said, or type
               a name in the field at the left, to read the engine's page here.
             </p>
-          {:else if doc.plain !== null}
-            <!-- A page the reader does not know (a package's list): as the engine prints it. -->
-            <pre class="mono" data-testid="help-page">{doc.plain}</pre>
           {:else}
             <HelpPage
               {doc}
               {of}
               {under}
+              titled={recorded.titled}
               runs={workspace.exampleRuns}
-              illustrated={shown?.kind === "code"}
+              illustrated={recorded.illustrated}
               onname={(name) => void workspace.showHelp(name)}
               oncode={(code) => void workspace.showCode(code)}
+              onuse={openUse}
+              onopen={(to) => void workspace.showHelpStop(to)}
             />
           {/if}
         </div>
@@ -536,13 +559,6 @@
     min-height: 0;
     overflow: auto;
     padding: 18px 28px 60px;
-  }
-  pre {
-    color: var(--ink);
-    font-size: calc(var(--code-size, 14px) - 1px);
-    line-height: 1.5;
-    margin: 0;
-    white-space: pre;
   }
   .quiet,
   /* The page and, beside it, the list of its sections: one ground, no rule between them. */

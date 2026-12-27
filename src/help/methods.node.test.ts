@@ -14,7 +14,7 @@ import type {
   MethodPage,
   MethodsIndex,
 } from "../engine/messages";
-import { composed, examplesOf, givenBy } from "./examples";
+import { composed, givenBy } from "./examples";
 import { languageDoc, languageList, methodDoc, methodsIn, methodsList } from "./methods";
 import type { HelpDoc } from "./read";
 import { entriesOf, search } from "./search";
@@ -69,7 +69,7 @@ function exampleShown(doc: HelpDoc): string[] {
     .flatMap((section) => section.blocks)
     .find((one) => one.kind === "example");
   return block?.kind === "example"
-    ? block.lines.map((line) => (line.typed ? `> ${line.text}` : line.text))
+    ? block.examples.flatMap((one) => [...one.code.map((line) => `> ${line}`), ...one.kept])
     : [];
 }
 
@@ -79,7 +79,7 @@ function ranAsPage(doc: HelpDoc): { kept: string[]; shown: string[] } {
     .flatMap((section) => section.blocks)
     .find((one) => one.kind === "example");
   if (block?.kind !== "example") return { kept: [], shown: [] };
-  const examples = examplesOf(block.lines);
+  const examples = block.examples;
   const script = composed(examples.map((one) => one.code.join("\n")));
   const session = new built.Example();
   const done = JSON.parse(session.run(script.text, 0, 0)) as {

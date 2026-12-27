@@ -892,15 +892,84 @@ fn a_functions_help_page_is_what_zeff_help_prints() {
     let found: Value = serde_json::from_str(&host.help("summary")).unwrap();
     assert_eq!(found["type"], "help");
     assert_eq!(
-        found["page"].as_str().unwrap(),
+        found["record"]["text"].as_str().unwrap(),
         read("tests/scripts/help-summary.txt")
     );
     let none: Value = serde_json::from_str(&host.help("nosuch")).unwrap();
-    assert_eq!(none["page"], Value::Null);
+    assert_eq!(none["record"], Value::Null);
     assert!(
         read("tests/scripts/help-nosuch.stderr").contains(none["message"].as_str().unwrap()),
         "{none}"
     );
+}
+
+/// A help page is given as the engine's record of it (open decision #388; release 0.5, step
+/// 11): its kind, its parts, its notes and its text, as `zeff help <name> --format json`
+/// prints them, for a page of every kind.
+#[test]
+fn a_help_page_is_given_as_the_engines_record_of_it() {
+    let host = Host::new("demo");
+    let registry = zeff_engine::registry::registry().unwrap();
+    for (asked, kind) in [
+        ("reg", "function"),
+        ("summary", "functions"),
+        ("summary of a frame", "function"),
+        ("wages", "dataset"),
+        ("package data", "package"),
+        ("W0201", "code"),
+        ("methods", "methods"),
+        ("language", "language"),
+    ] {
+        let found: Value = serde_json::from_str(&host.help(asked)).unwrap();
+        assert_eq!(found["type"], "help", "{asked}");
+        assert_eq!(found["message"], "", "{asked}");
+        let record = &found["record"];
+        assert_eq!(record["kind"], kind, "{asked}");
+        assert_eq!(record["format"], 1, "{asked}");
+        assert!(record["page"].is_object(), "{asked}");
+        // It is the record the engine's own command gives, whole.
+        let own = zeff_engine::help::find(registry, asked)
+            .unwrap()
+            .json(registry, asked);
+        assert_eq!(
+            *record,
+            serde_json::from_str::<Value>(&own).unwrap(),
+            "{asked}"
+        );
+    }
+    // A name of a later release has no page and a line to say so.
+    let later: Value = serde_json::from_str(&host.help("nosuch")).unwrap();
+    assert_eq!(later["record"], Value::Null);
+    assert!(!later["message"].as_str().unwrap().is_empty());
+}
+
+/// A function a script defines is found for that script, as the language server's hover
+/// says it; for the project alone the name is the engine's, or nobody's.
+#[test]
+fn a_scripts_own_function_has_a_page_for_that_script() {
+    let host = Host::new("demo");
+    let text = "/// Twice a number.\nfn twice(x: Float) -> Float {\n  x * 2\n}\ntwice(2)\n";
+    let found: Value =
+        serde_json::from_str(&host.help_in("scripts/main.zeff", text, "twice")).unwrap();
+    let record = &found["record"];
+    assert_eq!(record["kind"], "project", "{found}");
+    let functions = record["page"]["functions"].as_array().unwrap();
+    assert_eq!(functions.len(), 1);
+    assert_eq!(functions[0]["name"], "twice");
+    assert_eq!(functions[0]["summary"], "Twice a number.");
+    assert!(
+        record["text"]
+            .as_str()
+            .unwrap()
+            .starts_with("twice: Twice a number.")
+    );
+    // A name the script does not define is the engine's.
+    let engine: Value =
+        serde_json::from_str(&host.help_in("scripts/main.zeff", text, "reg")).unwrap();
+    assert_eq!(engine["record"]["kind"], "function");
+    // And without the script, the script's function is nobody's.
+    let alone: Value = serde_json::from_str(&host.help("twice")).unwrap();
+    assert_eq!(alone["record"], Value::Null);
 }
 
 #[test]
@@ -1337,7 +1406,7 @@ fn the_index_of_the_help_lists_the_packages_shipped_in_the_tiers_order_and_the_d
         let summary = dataset["summary"].as_str().unwrap();
         assert!(!dataset["title"].as_str().unwrap().is_empty(), "{name}");
         let found: Value = serde_json::from_str(&host.help(name)).unwrap();
-        let page = found["page"].as_str().unwrap();
+        let page = found["record"]["text"].as_str().unwrap();
         assert!(
             page.lines().next().unwrap().contains(summary),
             "{name}: {summary}"
@@ -1409,7 +1478,10 @@ fn the_index_holds_every_function_this_engine_runs_and_none_of_a_later_release()
             assert_eq!(row.status, "implemented", "{package}.{name}");
             assert!(!function["summary"].as_str().unwrap().is_empty(), "{name}");
             let found: Value = serde_json::from_str(&host.help(&name)).unwrap();
-            assert!(found["page"].is_string(), "{package}.{name} has no page");
+            assert!(
+                found["record"]["text"].is_string(),
+                "{package}.{name} has no page"
+            );
             // A name is listed once for each function it names (open decision #215): two of
             // a package differ in the type of the value they are called on.
             let on = function["first"]["type"].as_str().unwrap_or("").to_string();
@@ -1426,7 +1498,7 @@ fn the_index_holds_every_function_this_engine_runs_and_none_of_a_later_release()
                 _ => usage.contains(&format!("{name}(")),
             };
             assert!(written, "{package}.{name}: {usage}");
-            let page = found["page"].as_str().unwrap();
+            let page = found["record"]["text"].as_str().unwrap();
             if !page.starts_with(&format!("{name} is ")) {
                 // And it is the usage its page gives, where the page fits it on one line.
                 let first = page
@@ -1539,7 +1611,7 @@ fn a_name_with_two_functions_is_listed_twice_each_with_what_it_is_called_on() {
     // The usage is the line the page gives under Usage, where it fits on one line.
     let host = Host::new("demo");
     let found: Value = serde_json::from_str(&host.help("append")).unwrap();
-    let page = found["page"].as_str().unwrap();
+    let page = found["record"]["text"].as_str().unwrap();
     for (package, on) in [("core", "List"), ("data", "Frame")] {
         let one = &of(package, "append")[0];
         assert_eq!(one.1, on);
@@ -1551,7 +1623,7 @@ fn a_name_with_two_functions_is_listed_twice_each_with_what_it_is_called_on() {
     // summary of a frame` and `zeff help summary of a result` print.
     let print = |asked: &str| -> String {
         let found: Value = serde_json::from_str(&host.help(asked)).unwrap();
-        found["page"]
+        found["record"]["text"]
             .as_str()
             .unwrap_or_else(|| panic!("`{asked}` has no page: {found}"))
             .to_string()

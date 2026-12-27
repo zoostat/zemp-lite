@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Engine, EngineError, wantedBy, type EngineFiles, type WorkerLike } from "./engine";
+import { RECORDS } from "../help/records-fixture";
 import type { RunEvent } from "./messages";
 
 /**
@@ -385,8 +386,23 @@ describe("a function's help page", () => {
     const asked = made.help("summary");
     await settle();
     expect(worker.last).toMatchObject({ type: "help", name: "summary" });
-    worker.answer({ type: "help", page: "summary: …\n", message: "" });
-    expect(await asked).toEqual({ page: "summary: …\n", message: "" });
+    worker.answer({ type: "help", record: RECORDS.chooser, message: "" });
+    expect(await asked).toEqual({ record: RECORDS.chooser, message: "" });
+    // A function a script defines itself: the script is given with the name.
+    const own = made.help("twice", { path: "scripts/main.zeff", text: "fn twice() {}\n" });
+    await settle();
+    expect(worker.last).toMatchObject({
+      type: "help",
+      name: "twice",
+      script: { path: "scripts/main.zeff", text: "fn twice() {}\n" },
+    });
+    worker.answer({ type: "help", record: RECORDS.own, message: "" });
+    expect((await own).record?.kind).toBe("project");
+    // A name the engine has not: no record, and its sentence.
+    const none = made.help("nosuch");
+    await settle();
+    worker.answer({ type: "help", record: null, message: "no function is called `nosuch`." });
+    expect(await none).toEqual({ record: null, message: "no function is called `nosuch`." });
   });
 });
 
@@ -892,8 +908,8 @@ describe("the three files of the engine's build", () => {
     const before = made.help("reg");
     await settle();
     expect(worker.last).toMatchObject({ type: "help", name: "reg" });
-    worker.answer({ type: "help", page: "reg: short\n", message: "" });
-    expect((await before).page).toBe("reg: short\n");
+    worker.answer({ type: "help", record: RECORDS.waiting, message: "" });
+    expect((await before).record).toEqual(RECORDS.waiting);
     expect(build.asked).toEqual([]);
     // While it comes: two askings wait for the one fetching, and the file is given once.
     const first = made.bring("help");

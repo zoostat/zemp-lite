@@ -52,7 +52,7 @@ test("the page stands under Start here: a table for each package, its rows as th
   await expect(title(page)).toHaveText("Coming from R or Stata");
   await expect(shown(page).getByRole("heading", { level: 3 })).toHaveText("Coming from R or Stata");
   await expect(shown(page).locator(".lead")).toHaveText(
-    "Every function of Zeff beside what one writes for it in R and in Stata, as its own page gives it under Coming from R or Stata. Press a call in Zeff to open the function's page.",
+    "Every function of Zeff beside what one writes for it in R and in Stata, as its own page gives it under From R and Stata. Press a call in Zeff to open the function's page.",
   );
   await expect(
     shown(page).getByRole("list", { name: "Facts of Coming from R or Stata" }),
@@ -81,7 +81,7 @@ test("the page stands under Start here: a table for each package, its rows as th
     page.getByRole("navigation", { name: "On this page" }).getByRole("button"),
   ).toHaveText(packages);
   await expect(table(page, "regress").getByRole("columnheader")).toHaveText(["Zeff", "R", "Stata"]);
-  // `reg`'s rows, as its page gives them under Coming from R or Stata.
+  // `reg`'s rows, as its page gives them under From R and Stata.
   expect(
     (await cells(table(page, "regress").locator('tr[data-function="reg"]'))).slice(0, 3),
   ).toEqual([

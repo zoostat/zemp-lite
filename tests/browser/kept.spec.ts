@@ -742,7 +742,10 @@ test("which panes of a place are open, and the left pane's width, are kept with 
   await page.waitForTimeout(1500);
 });
 
-test("Open script ▾ says when a script last ran after the page is loaded again, its results gone", async ({
+// (The title names no sign outside plain letters: the folder of the browser's kept profile
+// is made from it, and WebKit on Linux refuses to start with "▾" in that folder's name, as
+// GitHub's checks of steps 9 and 10 of release 0.5 showed.)
+test("the Open script menu says when a script last ran after the page is loaded again, its results gone", async ({
   page,
   press,
 }) => {

@@ -113,7 +113,7 @@ for (const theme of ["light", "dark"] as const) {
       await page.getByRole("combobox", { name: /^Search Help/ }).fill("mean");
       await page.keyboard.press("Enter");
       await expect(page.getByTestId("help-title")).toHaveText("mean");
-      await expect(page.getByTestId("example-status").first()).toHaveText(/^run by the engine in/, {
+      await expect(page.getByTestId("example").first()).toHaveAttribute("data-phase", "ran", {
         timeout: 30_000,
       });
       await floor(page, "a function's page, its examples run");

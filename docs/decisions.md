@@ -6556,3 +6556,28 @@ Eight places where the app around Zemp Lite's interface can give its own in plac
 
 **3. Its place in the order.** After step 14, the next step of the checklist on the same recommendation's model, so that the Help steps in hand are not interrupted. The step is small.
 
+
+## 27 December 2026: Help built from the engine's pages as data (release 0.5, step 11; #388)
+
+**1. The worker gives a page as the engine's record of it.** Asked for a page, the worker answers with the record Zeff 0.11.0 writes for `zeff help <name> --format json` (format 1: the page's kind, its parts, the notes beside it, and its text as printed), or with no record and the engine's sentence. With a script given, a function that script defines itself has its page too, which the engine's own hover already showed. The console's `:help` prints the record's own text. The worker still answers `explain` with a code's page as text, for whoever is built around the interface; nothing in the app asks it.
+
+**2. The order of a function's page is the plan's question 1, whose recommendation stands:** Usage, Example (the first example with what it printed), Options, Result, How it works, Messages, From R and Stata, Accuracy, Next steps, More examples, References. Four parts of a page have no place in that list, and are placed so: **In brief** first, since the register defines it as standing before the description; **Missing values** and **Details** after How it works, whose length they continue; **See also** last, as in the print. The place of In brief is the owner's to move, and he is told so.
+
+**3. The headings are Help's own names, after the chosen drawing** (`help-place-chosen.html`): Options for the engine's Arguments, Result for Value, How it works for Description, Messages for Warnings and notes with A common mistake under it as a sub-heading, From R and Stata for Coming from R or Stata, Next steps for Related tasks. A method's page and a page of the language name the part From R and Stata too, so that Help has one name for it. The page of every function beside R and Stata keeps its title, Coming from R or Stata.
+
+**4. An option says its type and, where the page's data names one, "default 0.95",** from the data. The print gave no such part, and the reader had to find it in the usage.
+
+**5. A dataset's page and a code's keep the engine's order.** A variable of a dataset is a row: its name, its type, then its label with its unit in brackets, its values, and how many are missing, each a sentence. Semicolons joined them in the print, which the app's own words do not use.
+
+**6. An example shows what its page's data says the engine printed, at once** (question 4). The reader's engine still runs a page's examples as the page opens, quietly: it draws each plot, and what stands under an example does not change. The line "run by the engine in 12 ms" is gone, since nothing a reader presses runs an example (#392). A line stands under an example only where a run failed: stopped as too slow, not reached, or refused. A caption is prose over the code.
+
+**7. The build fails where Help would show otherwise than the engine prints** (`tools/help-pages.mjs`, called by the build). It goes over every page of the engine, 661 with the words a page of the language is found by. For each it joins the parts as the engine lays a page out (`src/help/written.ts`, a port of the engine's own test of the same) and holds the result to the page's text to the letter. It refuses a part Help does not set, a part that is missing, and a format other than 1. Then it runs every example as Help runs it, 1,663 on 407 pages, those of the methods and of the language among them, and holds each to its page's data line for line. It takes 7 seconds. The development server and the unit tests do not wait on it, and the routine's tests hold the same.
+
+**8. The card under the pointer is set from a record too.** The language server's hover on a function is that function's page as text. The window asks for the records of the word under the pointer, and the hover is the page of the one whose parts, joined, are the hover whole. Nothing reads a usage out of text any longer. A name with a namespace, `dist.normal`, is the function's own name in the engine.
+
+**9. Nothing in the app reads a printed page.** The reader of the print (`readPage` and what it used, 400 lines) is deleted with its test of 408 lines. In their place stand the tests of a page set from parts, on hand-made records and on every page of the engine, and of the joining. The tests of `examplesOf`, which cut examples out of text, went with it. The browser tests held a page to the print word after word in the print's order; they now hold that every text of every part the engine gives is on the page, and that the headings stand in the order ruled (`tests/browser/help-parts.ts`).
+
+**10. Using Zemp Lite says of the examples what is now true:** what stands under the code is what the engine prints for it, there as soon as the page opens, and every release is checked so that the reader's engine prints the same.
+
+**11. A test that keeps a browser profile has a title in plain letters.** GitHub's checks of steps 9 and 10 failed in WebKit on one test of step 9, whose title held the sign of a menu, "▾". The folder of the kept profile is named from the title, and WebKit on Linux does not start with that sign in the folder's name. The test is renamed; the app was not at fault.
+

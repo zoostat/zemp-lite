@@ -134,7 +134,7 @@ test("the bare name opens a chooser of the two functions, each with its usage an
   const listed = await sections(page).allInnerTexts();
   // The page is in the fuller form (every page of `plot` is, from Zeff 0.10.0).
   expect(listed.slice(0, 2)).toEqual(["In brief", "Usage"]);
-  expect(listed).toContain("Examples");
+  expect(listed).toContain("More examples");
   // Each section once, and no function named over them.
   expect(new Set(listed).size).toBe(listed.length);
   expect(listed.filter((one) => one.includes("histogram"))).toEqual([]);

@@ -221,13 +221,10 @@ test("a page of identify, reached from its package, runs its example in the page
   await press(shown.getByRole("button", { name: "check", exact: true }));
   await expect(page.getByTestId("help-title")).toHaveText("check");
   const examples = shown
-    .getByRole("region", { name: "Examples", exact: true })
+    .getByRole("region", { name: /^(Example|More examples)$/ })
     .getByTestId("example");
   const first = examples.first();
-  await expect(first.getByTestId("example-status")).toHaveText(
-    /^run by the engine in [\d.]+ m?s$/,
-    { timeout: 20_000 },
-  );
+  await expect(first).toHaveAttribute("data-phase", "ran", { timeout: 20_000 });
   // What this engine gave is what the page says: the check, and its warning at its line.
   const output = first.getByTestId("example-output");
   await expect(output).toContainText("check: m, the effect of training on productivity");

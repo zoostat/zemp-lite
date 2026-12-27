@@ -38,13 +38,11 @@ function section(heading: string, title: string, line: number, blocks: Block[]):
   return { heading, title, line, blocks };
 }
 
-/** The example of a page: its statements typed, then what they print, as an example of Help. */
+/** The example of a page: its statements, then what they print, as an example of Help. */
 const exampleBlock = (example: EngineExample): Block => ({
   kind: "example",
-  lines: [
-    ...example.code.map((text) => ({ typed: true, text })),
-    ...example.output.map((text) => ({ typed: false, text })),
-  ],
+  examples: [{ caption: null, code: example.code, kept: example.output }],
+  chained: true,
 });
 
 /** How R and Stata write the same: a table of the three, then what the engine notes under it. */
@@ -110,7 +108,7 @@ export function methodDoc(page: MethodPage): HelpDoc {
           ],
           [
             "COMING FROM R OR STATA",
-            "Coming from R or Stata",
+            "From R and Stata",
             counterpartBlocks(page.counterparts, page.counterparts_note),
           ],
           [
@@ -133,7 +131,6 @@ export function methodDoc(page: MethodPage): HelpDoc {
       },
     ],
     notes: [],
-    plain: null,
   };
 }
 
@@ -161,7 +158,7 @@ export function languageDoc(page: LanguagePage): HelpDoc {
           ],
           [
             "COMING FROM R OR STATA",
-            "Coming from R or Stata",
+            "From R and Stata",
             counterpartBlocks(page.counterparts, page.counterparts_note),
           ],
           [
@@ -186,7 +183,6 @@ export function languageDoc(page: LanguagePage): HelpDoc {
       },
     ],
     notes: [],
-    plain: null,
   };
 }
 

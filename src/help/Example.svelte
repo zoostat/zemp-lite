@@ -2,9 +2,9 @@
   // One example of a help page (release 0.3, step 9; open decision #211, item 11), as release
   // 0.4.1 has it (step 10; open decision #392): its statements, as the page prints them, in
   // the editor's colours, not edited in place and selectable as any text is; then what the
-  // reader's engine printed and said as the page opened, a code of a warning or an error
-  // opening its page, and each plot drawn by the engine. Until the engine's own output
-  // arrives the page's kept text stands, so the page does not jump. There is no button: the
+  // page's data says the engine printed (release 0.5, step 11; the plan's question 4), a
+  // code of a warning or an error opening its page, and each plot, drawn by the reader's
+  // engine as the page opens. There is no button: the
   // four of 0.3 (**Run**, **Reset**, **Copy to script**, **Try in the console**) are gone.
   // The line under the statements is the app's words (`.own`); every other word is the
   // engine's.
@@ -13,6 +13,7 @@
   import { GROUNDS, groundOf, imageOf } from "../plots/figures";
   import { theme } from "../theme/theme.svelte";
   import { linesOf, saidOf, statusOf } from "./examples";
+  import { pieces } from "./read";
   import type { Item, PageRuns } from "./runs.svelte";
 
   let {
@@ -50,8 +51,13 @@
   data-testid="example"
   data-phase={item.held.phase}
 >
-  {#if item.example.lead.length > 0}
-    <pre class="mono lead">{item.example.lead.join(BREAK)}</pre>
+  {#if item.example.caption !== null}
+    <!-- What the example shows, in the page's words. -->
+    <p class="lead" data-testid="example-caption">
+      {#each pieces(item.example.caption) as piece, at (at)}{#if piece.kind === "text"}{piece.text}{:else}<code
+            class="mono">{piece.text}</code
+          >{/if}{/each}
+    </p>
   {/if}
   {#if item.runnable}
     <!-- The statements in the editor's colours: text to read, to select and to copy. The sign
@@ -109,7 +115,7 @@
       {/if}
     {/if}
   {/each}
-  {#if !item.runnable && item.held.parts.length === 0 && item.example.lead.length === 0}
+  {#if !item.runnable && item.held.parts.length === 0 && item.example.caption === null}
     <pre class="mono out">{linesOf(item.held.own).join(BREAK)}</pre>
   {/if}
 </div>
@@ -131,9 +137,11 @@
     margin: 0;
     white-space: pre;
   }
+  /* What the example shows: prose, never under the app's smallest type at a small code size. */
   .lead {
     color: var(--ink-2);
-    overflow-x: auto;
+    font-size: max(12.5px, 1em);
+    margin: 0 0 6px;
   }
   /* The statements: selectable text, wider than the example where a line is long. */
   .code {
