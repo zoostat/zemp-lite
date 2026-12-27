@@ -86,43 +86,13 @@ Opened on the owner's word, planned (`docs/releases/0.4.1.md`, 22 steps, 27 with
 **For the owner to know.** A time is printed to the millisecond with three noughts after it. "alpha" stands twice on a screen, each time after the version. A Scratch project counts as untouched only where every file is as some earlier release gave it, to the byte.
 
 
-## 27 December 2026: release 0.5, step 8, the theme switch of 0.4 again
+## 27 December 2026: release 0.5, steps 8 to 10 (folded)
 
-**Done.** The switch of the theme is the pill with a sun and a moon again (#457), in a project's top bar, on the front page and on the projects screen, drawn as 0.4 drew it. Its focus is a line on its own edge, with no ring outside. A screen reader and the tooltip say what they said. The 21 pictures of Using Zemp Lite are made again, and two sentences of its pages name the switch by its sun and moon. The decisions are points 1 to 7 of the step's section.
+**Done.** Step 8: the switch of the theme is the pill with a sun and a moon again (#457). Step 9 (#476, points 1 and 2): on the projects screen the left pane scrolls as one; Script's bar begins with the script's name, **Open script ▾** and **New script**, with **Export ▾**, the code size, the folding, **Margin**, **Check** and **Run** at its right; every screen is tested at 1,180 by 640 too. Step 10 (#476, points 3 to 5): Data's bar has **Open frame ▾** with every frame of each script's last run, and the grid's foot the frame's size and the line that made it; no raised dot stands anywhere in the app's own words; Paper with no paper open has a table of the papers; **Home** is a button of its own in Help. The pictures and pages of Using Zemp Lite follow each step. The decisions are in `docs/decisions.md` under each step.
 
-**Green.** Every check of the routine but one browser test at the first run: 1,776 unit tests; 1,910 browser tests, 1,900 passed, 9 skipped by design and 1 failed, in WebKit, a test of the keeper that counted a fetch before the app had begun it (point 7). That test was mended, the app not touched, and its file then passed twice over in both browsers (52 tests). The new tests of the switch passed six times over (72). The 12 samples and the 7 studies identical. The address checks on the built app: 18 pass and the two size checks of WebKit fail on a local copy, as always.
+**Green.** Each step's routine, the last with 1,794 unit tests and 1,964 browser tests, and later GitHub's checks and the deployment.
 
-**GitHub.** The check of the last commit (`41b0da1`) passed. This step's is to be read.
-
-**For the owner to decide.** The question of step 3 stands: the place of **Space used**.
-
-**Next.** Step 9 `[function]`, the projects screen, Script's bar and the top bar (#476, points 1 and 2) — model 2 · high.
-
-
-## 27 December 2026: release 0.5, step 9, the projects screen, Script's bar and the top bar
-
-**Done.** Points 1 and 2 of #476. On the projects screen each part of the left pane keeps its full height and the pane scrolls as one, so nothing is drawn over anything at an iPad's 1,180 by 640; a project's row says "3 Zeff scripts", with their names on resting. Script's bar begins with the script's name and *saved*, then **Open script ▾**, which lists the project's scripts with when each last ran, and **New script**; at its right stand **Export ▾**, the code size, **Fold all**, **Unfold all**, **Margin** (until now **Notes**), **Check** and **Run**. The top bar names the project alone, and Paper names its file before **Paper ▾**. Every screen is now tested at 1,180 by 640 too. The 21 pictures of Using Zemp Lite are made again, and four of its pages follow. The decisions are points 1 to 9 of the step's section.
-
-**Green.** The routine: every check but one browser test, in both browsers, the rest of the 1,960 being 1,949 passed and 9 skipped by design. The one was a real slip of a page of Help, which gave a command as it reads while the notes are hidden (`Script: show Margin`); the page is corrected, and the tests of Help's pages then passed in both browsers (78). The 12 samples and the 7 studies identical. The address checks on the built app: 18 pass and the two size checks of WebKit fail on a local copy, as always.
-
-**GitHub.** The check of step 8 (`9245653`) was still running when this was written.
-
-**Next.** Step 10 `[function]`, Data's bar and foot, Paper with no paper open, and Help's Home (#476, points 3 to 5) — model 2 · high.
-
-
-## 27 December 2026: release 0.5, step 10, Data's bar and foot, Paper with no paper open, and Help's Home
-
-**Done.** Points 3 to 5 of #476. Data's bar holds the frame's name, **Open frame ▾**, with every frame of each script's last run under the script and its time, and the count of frames. The frame's size, the columns shown and "made by …, line 8", a link to that line, stand once, at the grid's foot. The example in **Keep rows where** is a general one. No raised dot joins the parts of a line anywhere in the app's own words, and a check reads every source file for one. Paper with no paper open is laid out as the projects screen: **New paper** at the left, and the papers of the project as a table at the right. **Home** is a button of its own, first before Back and Forward in Help's bar. Five pages of Using Zemp Lite follow, and its 21 pictures are made again. The decisions are points 1 to 9 of the step's section.
-
-**Green.** The whole routine: 1,794 unit tests; 1,955 browser tests in both browsers and 9 skipped by design; the 12 samples and the 7 studies identical. The address checks on the built app: 18 pass and the two size checks of WebKit fail on a local copy, as always.
-
-**GitHub.** The checks of steps 8 (`9245653`) and 9 (`d8b56b1`) were still running when this was written.
-
-**For the owner to know.** A paper with no settings file, as one made by Zemp Lite 0.3, is not in the table of papers. A line under the table names it and says where to open it.
-
-**Decided since (27 December).** The place of **Space used**: the owner ruled "Yes, keep it", so the row stands from the first drawing. It is step 14a of the checklist, and nothing waits on him.
-
-**Next.** Step 11 `[engine]`, Help built from the engine's pages as data (#388) — model 1 · high.
+**For the owner to know.** A paper with no settings file, as one made by Zemp Lite 0.3, is not in the table of papers; a line under the table names it and says where to open it.
 
 
 ## 27 December 2026: release 0.5, step 11, Help built from the engine's pages as data
@@ -186,3 +156,13 @@ Opened on the owner's word, planned (`docs/releases/0.4.1.md`, 22 steps, 27 with
 
 **Next.** Step 14 `[function]`, Help's search (#387, point 2) — model 2 · high. Then step 14a `[function]`, Space used keeps its place in Settings — model 2 · medium.
 
+
+## 27 December 2026: release 0.5, step 14, Help's search
+
+**Done.** #387, point 2. What a search finds opens as a panel under the field: the kinds as words with their counts, the list, a preview of the match marked, and the keys at the foot. ↑ and ↓ move, Return opens the page, ⌘Return copies the example, Esc closes. The list holds every match. The page Finding help, its picture and the page of the keys follow. The decisions are points 1 to 15 of the step's section.
+
+**Green.** Every check of the routine: 1,966 unit tests; the 12 samples and the 7 studies identical. The browser tests, Chromium and WebKit side by side: 2,000 passed, 9 skipped by design and 1 failed, a test of step 13's column whose cursor was followed to another line first (point 15). It and one beside it were mended, the app not touched, and the file then passed five times over in both browsers. The address checks on the built app: 18 pass and the two size checks of WebKit fail on a local copy, as always.
+
+**For the owner to decide.** A small fault older than this step: when the script is shown again from the side menu, its cursor goes to the line last asked for and not to where it was left (point 15). It needs a place in the checklist.
+
+**Next.** Step 14a `[function]`, Space used keeps its place in Settings — model 2 · medium.

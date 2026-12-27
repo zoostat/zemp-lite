@@ -2,7 +2,17 @@ import { describe, expect, it } from "vitest";
 import type { CodeFamily, ForeignName, HelpIndex } from "../engine/messages";
 import { HOME } from "./history";
 import { calledOn } from "./index-fixture";
-import { MOST, asTyped, entriesOf, search, slips, type Entry, type OwnPage } from "./search";
+import {
+  FIRST,
+  asTyped,
+  countsOf,
+  entriesOf,
+  ofGroup,
+  search,
+  slips,
+  type Entry,
+  type OwnPage,
+} from "./search";
 
 const r = (name: string, shown = `${name}()`): ForeignName => ({
   of: "R",
@@ -423,7 +433,8 @@ describe("the order of the search", () => {
     ]);
   });
 
-  it("gives eight matches at the most, the best of them", () => {
+  it("gives every match, the best of them first", () => {
+    // Eight at the most until release 0.5, step 14 (#387, point 2).
     const many = entriesOf(
       {
         engine: "0.11.0",
@@ -441,8 +452,8 @@ describe("the order of the search", () => {
       null,
     );
     const found = search(many, "fit").matches;
-    expect(found).toHaveLength(MOST);
-    expect(found.map((one) => one.name)).toEqual([
+    expect(found).toHaveLength(31);
+    expect(found.slice(0, FIRST).map((one) => one.name)).toEqual([
       "fit",
       "fit_00",
       "fit_01",
@@ -523,13 +534,23 @@ describe("the places of the eight", () => {
       "function w04 [words]",
       "function x0 [foreign: R table()]",
       "function x1 [foreign: R table()]",
+      // What gave up its place follows, in the order of the rules, and nothing is left out.
+      "function w05 [words]",
+      "function w06 [words]",
+      "function w07 [words]",
+      "function w08 [words]",
+      "function w09 [words]",
+      "function w10 [words]",
+      "function w11 [words]",
+      "function x2 [foreign: R table()]",
+      "function y_begun [foreign: R tablefull()]",
     ]);
     // One such function takes one place, and none takes none: the one lines have the rest.
-    expect(read("table", crowded(1)).slice(6)).toEqual([
+    expect(read("table", crowded(1)).slice(6, FIRST)).toEqual([
       "function w05 [words]",
       "function x0 [foreign: R table()]",
     ]);
-    expect(read("table", crowded(0)).slice(6)).toEqual([
+    expect(read("table", crowded(0)).slice(6, FIRST)).toEqual([
       "function w05 [words]",
       "function w06 [words]",
     ]);
@@ -554,8 +575,66 @@ describe("the places of the eight", () => {
       },
       null,
     );
-    expect(read("table", named).every((one) => one.endsWith("[begins]"))).toBe(true);
-    expect(read("table", named)).toHaveLength(MOST);
+    const found = read("table", named);
+    expect(found.slice(0, 9).every((one) => one.endsWith("[begins]"))).toBe(true);
+    expect(found.slice(9)).toEqual(["function x0 [foreign: R table()]"]);
+  });
+});
+
+describe("the kinds the list is narrowed by (#387, point 2)", () => {
+  const counted = (typed: string) =>
+    countsOf(search(entries, typed).matches).map((one) => `${one.words} ${one.count}`);
+
+  it("are all, functions, methods, messages and language, each with its count, none included", () => {
+    // `re`: reg, the packages regress and results, and summary of a result.
+    expect(counted("re")).toEqual([
+      "All 4",
+      "Functions 4",
+      "Methods 0",
+      "Messages 0",
+      "Language 0",
+    ]);
+    expect(counted("W02")).toEqual([
+      "All 2",
+      "Functions 0",
+      "Methods 0",
+      "Messages 2",
+      "Language 0",
+    ]);
+  });
+
+  it("have a word for the app's own pages where one of them is found, and not otherwise", () => {
+    expect(counted("script")).toEqual([
+      "All 1",
+      "Functions 0",
+      "Methods 0",
+      "Messages 0",
+      "Language 0",
+      "Using Zemp Lite 1",
+    ]);
+  });
+
+  it("add up to all, whatever is typed, and each narrows the list to its own in the same order", () => {
+    for (const typed of ["re", "su", "test", "W02", "plot", "wages", "key", "of", "a ", "zzzz"]) {
+      const { matches } = search(entries, typed);
+      const [all, ...kinds] = countsOf(matches);
+      expect(all).toEqual({ key: "all", words: "All", count: matches.length });
+      expect(kinds.reduce((sum, one) => sum + one.count, 0)).toBe(matches.length);
+      for (const one of kinds) {
+        const some = ofGroup(matches, one.key);
+        expect(some).toHaveLength(one.count);
+        expect(some).toEqual(matches.filter((each) => some.includes(each)));
+      }
+      expect(ofGroup(matches, "all")).toEqual(matches);
+    }
+  });
+
+  it("hold a package and a dataset under Functions, where Help itself has them", () => {
+    const { matches } = search(entries, "plot");
+    expect(ofGroup(matches, "functions").map((one) => one.kind)).toEqual(["function", "package"]);
+    expect(ofGroup(search(entries, "wages").matches, "functions").map((one) => one.kind)).toEqual([
+      "dataset",
+    ]);
   });
 });
 

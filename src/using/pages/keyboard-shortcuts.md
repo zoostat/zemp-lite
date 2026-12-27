@@ -65,6 +65,7 @@ Inside an equation, two letters, or a backslash and a letter, open a list of the
 ## In Help
 
 - <kbd>/</kbd>: put the cursor in the search field.
+- <kbd>⌘↵</kbd>: in the search field, copy the example of the match marked. The arrows choose a match, and <kbd>↵</kbd> opens its page.
 - <kbd>⌘[</kbd> and <kbd>⌘]</kbd>: back and forward through the pages opened.
 
 ## In the Data and Plots places

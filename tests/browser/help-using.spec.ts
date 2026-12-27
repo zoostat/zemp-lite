@@ -170,13 +170,15 @@ test("links go from one page to another and to the engine's pages, each into the
   await expect.poll(() => reads(page)).toBe("Using Zemp Lite › Finding help");
   await expect(shown(page).locator("kbd")).toHaveText([
     "/",
+    // From release 0.5, step 14, ⌘↵ copies the example of the match marked, and the page says
+    // what ↵ and ↓ do where the name typed is several functions.
     "↓",
     "↑",
     "↵",
+    "⌘↵",
     "Esc",
-    // From 0.2.4 the page says what Return does with no match marked, and names the key twice.
     "↵",
-    "↵",
+    "↓",
     // From release 0.5, step 13, F1 opens and closes Help beside the script, ⇧F1 opens the
     // whole page, and a change the column writes is taken back by ⌘Z.
     "F1",
@@ -224,17 +226,16 @@ test("the pages are found by search and by the trail, and listed on a page of th
   await field(page).fill("getting");
   const options = page.getByRole("listbox", { name: "What was found" }).getByRole("option");
   await expect(options.first()).toHaveText(
-    /^page\s*Getting started\s*Open an example project, run a script, and read what each statement made\.\s*$/,
+    /^\s*Getting started\s*page\s*Open an example project, run a script, and read what each statement made\.\s*$/,
   );
   await field(page).fill("finding");
   await expect(options.first()).toHaveText(
-    /^page\s*Finding help\s*Search by a name you know, browse/,
+    /^\s*Finding help\s*page\s*Search by a name you know, browse/,
   );
   // A word of a one line finds the pages that have it.
   await field(page).fill("zip");
-  await expect(options.first()).toHaveText(/^page\s*Exporting and opening a project/);
+  await expect(options.first()).toHaveText(/^\s*Exporting and opening a project\s*page/);
   await field(page).fill("finding");
-  await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Enter");
   await expect(title(page)).toHaveText("Finding help");
   // The trail's step: the list of the pages, each with its one line; its row opens a page.

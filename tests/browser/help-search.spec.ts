@@ -1,8 +1,10 @@
 // Search as one types, in Help's search field (release 0.2.3, step 7; open decision #211,
-// part 4): from the second letter a list opens under the field, with up to eight matches,
-// each saying what it is and why it matched; the arrows move through it, Enter opens the one
+// part 4): from the second letter a panel opens under the field, with every match, each
+// saying what it is and why it matched; the arrows move through it, Enter opens the one
 // marked, Escape closes it, and `/` puts the cursor in the field. Nothing found is a sentence
-// and the nearest names. No request leaves the page. The field stands under the title on the
+// and the nearest names. No request leaves the page. From release 0.5, step 14 (#387, point
+// 2) the kinds stand over the list with their counts, the first match is marked from the
+// start, a preview of the one marked stands at the right, and ⌘Enter copies its example. The field stands under the title on the
 // front of Help and at the right end of the row on a page (release 0.5, step 12; open
 // decision #387; from 0.3.1 to 0.4.1 it stood in the Topics pane at the left, #245).
 import type { Locator, Page } from "@playwright/test";
@@ -27,11 +29,16 @@ const field = (page: Page) => index(page).getByRole("combobox", { name: /^Search
 const index = (page: Page) => page.getByTestId("help");
 const list = (page: Page) => index(page).getByRole("listbox", { name: "What was found" });
 const options = (page: Page) => list(page).getByRole("option");
+/** The preview at the right of the list, and the kinds over it. */
+const preview = (page: Page) => index(page).getByTestId("found-preview");
+const kinds = (page: Page) => index(page).getByRole("group", { name: "Kinds of result" });
+const kind = (page: Page, words: string) =>
+  kinds(page).getByRole("button", { name: new RegExp(`^${words} \\d+$`) });
 const title = (page: Page) => page.getByTestId("help-title");
 const shown = (page: Page) => page.getByTestId("help-page");
 const back = (page: Page) => bar(page).getByRole("button", { name: "Back" });
 
-/** An option as it reads: its kind, its name and the rest, with one space between the parts. */
+/** An option as it reads: its name, its kind and the rest, with one space between the parts. */
 const reads = async (option: Locator) => (await option.innerText()).replace(/\s+/g, " ").trim();
 
 test("the field suggests from the second letter: what each match is, its one line, and why it matched", async ({
@@ -51,16 +58,14 @@ test("the field suggests from the second letter: what each match is, its one lin
   // result from 0.10.0).
   await expect(options(page)).toHaveCount(4);
   expect(await reads(options(page).first())).toBe(
-    "function reg regress Linear regression by least squares, with fixed effects matched R lm()",
+    "reg function Linear regression by least squares, with fixed effects matched R lm()",
   );
   expect(await reads(options(page).nth(1))).toBe(
-    "function summary of a result results The printed summary of a result as a table matched R lm()",
+    "summary of a result function The printed summary of a result as a table matched R lm()",
   );
-  expect(await reads(options(page).nth(2))).toMatch(/^function anova stats .* matched R lm\(\)$/);
-  expect(await reads(options(page).nth(3))).toMatch(/^function posthoc stats .* matched R lm\(\)$/);
-  // The arrow marks it, the field says which is marked, and Enter opens it.
-  await expect(options(page).first()).toHaveAttribute("aria-selected", "false");
-  await page.keyboard.press("ArrowDown");
+  expect(await reads(options(page).nth(2))).toMatch(/^anova function .* matched R lm\(\)$/);
+  expect(await reads(options(page).nth(3))).toMatch(/^posthoc function .* matched R lm\(\)$/);
+  // The first is marked from the start, the field says which is marked, and Enter opens it.
   await expect(options(page).first()).toHaveAttribute("aria-selected", "true");
   await expect(field(page)).toHaveAttribute("aria-activedescendant", "help-found-0");
   await page.keyboard.press("Enter");
@@ -77,7 +82,7 @@ test("the field suggests from the second letter: what each match is, its one lin
   await field(page).pressSequentially("st");
   await expect(options(page)).toHaveCount(1);
   expect(await reads(options(page).first())).toBe(
-    "function t_test stats t-tests for one mean, two groups or paired measurements matched Stata ttest",
+    "t_test function t-tests for one mean, two groups or paired measurements matched Stata ttest",
   );
   await press(options(page).first());
   await expect(title(page)).toHaveText("t_test");
@@ -85,38 +90,37 @@ test("the field suggests from the second letter: what each match is, its one lin
 
   // A code begun: the codes, each with its title.
   await field(page).fill("W02");
-  await expect(options(page)).toHaveCount(8);
+  expect(await options(page).count()).toBeGreaterThan(8);
   expect(await reads(options(page).first())).toBe(
-    "code W0201 missing values skipped by a statistic",
+    "W0201 message missing values skipped by a statistic",
   );
   // A slip of one key, from the fourth letter.
   await field(page).fill("regg");
-  expect(await reads(options(page).first())).toMatch(/^function reg regress Linear regression/);
+  expect(await reads(options(page).first())).toMatch(/^reg function Linear regression/);
   // A word of a one line: the word that matched is marked in it.
   await field(page).fill("kolmo");
   expect(await reads(options(page).first())).toBe(
-    "function ks_test stats Kolmogorov–Smirnov test of a variable against a distribution",
+    "ks_test function Kolmogorov–Smirnov test of a variable against a distribution",
   );
   await expect(options(page).first().locator("b")).toHaveText("Kolmogorov");
-  // A name with two functions lists the two apart, each saying which it is and its package
+  // A name with two functions lists the two apart, each saying which it is
   // (#215); a package, a dataset and the functions of a name.
   await field(page).fill("summary");
-  expect(await reads(options(page).nth(0))).toMatch(/^function summary of a frame data Table of N/);
+  expect(await reads(options(page).nth(0))).toMatch(/^summary of a frame function Table of N/);
   expect(await reads(options(page).nth(1))).toMatch(
-    /^function summary of a result results The printed summary/,
+    /^summary of a result function The printed summary/,
   );
   await field(page).fill("plot");
   // The three functions of `plot` in the engine's order, those of the package `plot` before
   // the one of `identify` (Zeff 0.10.0), and then the package of the name.
-  expect(await reads(options(page).nth(0))).toMatch(/^function plot of a frame plot /);
-  expect(await reads(options(page).nth(1))).toMatch(/^function plot of a result plot /);
+  expect(await reads(options(page).nth(0))).toMatch(/^plot of a frame function /);
+  expect(await reads(options(page).nth(1))).toMatch(/^plot of a result function /);
   expect(await reads(options(page).nth(2))).toBe(
-    "function plot of a causal graph identify A causal graph drawn as a figure",
+    "plot of a causal graph function A causal graph drawn as a figure",
   );
-  expect(await reads(options(page).nth(3))).toBe("package plot 36 functions");
+  expect(await reads(options(page).nth(3))).toBe("plot package 36 functions");
   await field(page).fill("wages");
-  expect(await reads(options(page).first())).toMatch(/^dataset wages Synthetic hourly wages/);
-  await page.keyboard.press("ArrowDown");
+  expect(await reads(options(page).first())).toMatch(/^wages dataset Synthetic hourly wages/);
   await page.keyboard.press("Enter");
   await expect(title(page)).toHaveText("wages");
 });
@@ -161,11 +165,13 @@ test("nothing found is a sentence and the nearest names, never an empty list", a
     "Nothing here is called or described by “xtreg”. The nearest names:",
   );
   await expect(options(page)).toHaveCount(2);
-  expect(await reads(options(page).nth(0))).toMatch(/^function ivreg regress /);
-  expect(await reads(options(page).nth(1))).toMatch(/^function reg regress /);
-  // A nearest name is opened as a match is.
+  expect(await reads(options(page).nth(0))).toMatch(/^ivreg function /);
+  expect(await reads(options(page).nth(1))).toMatch(/^reg function /);
+  // A nearest name is marked, previewed and opened as a match is, and there are no kinds.
+  await expect(preview(page).getByTestId("preview-name")).toHaveText("ivreg");
+  await expect(kinds(page)).toHaveCount(0);
   await page.keyboard.press("ArrowDown");
-  await page.keyboard.press("ArrowDown");
+  await expect(preview(page).getByTestId("preview-name")).toHaveText("reg");
   await page.keyboard.press("Enter");
   await expect(title(page)).toHaveText("reg");
   // Where no name is near, the sentence says what can be typed, and there is nothing to mark.
@@ -184,26 +190,30 @@ test("the arrows move through the list, Enter opens the marked or the name as ty
 }) => {
   await scratch(page, press);
   await field(page).fill("test");
-  await expect(options(page)).toHaveCount(8);
+  // (51 until the engine's help file has come, whose pages give two more by names of R.)
+  await expect(options(page)).toHaveCount(53);
+  const last = 52;
   const marked = () => list(page).locator('[aria-selected="true"]');
-  await expect(marked()).toHaveCount(0);
-  // Down through the list to its last, where it stays; up to the first, and then to none.
-  for (let at = 0; at < 3; at++) await page.keyboard.press("ArrowDown");
+  await expect(marked()).toHaveCount(1);
+  await expect(field(page)).toHaveAttribute("aria-activedescendant", "help-found-0");
+  // Down through the list to its last, where it stays, each brought into view; then up to the
+  // first, where it stays too.
+  for (let at = 0; at < 2; at++) await page.keyboard.press("ArrowDown");
   await expect(marked()).toHaveCount(1);
   await expect(field(page)).toHaveAttribute("aria-activedescendant", "help-found-2");
-  for (let at = 0; at < 9; at++) await page.keyboard.press("ArrowDown");
-  await expect(field(page)).toHaveAttribute("aria-activedescendant", "help-found-7");
-  for (let at = 0; at < 7; at++) await page.keyboard.press("ArrowUp");
+  for (let at = 0; at < last; at++) await page.keyboard.press("ArrowDown");
+  await expect(field(page)).toHaveAttribute("aria-activedescendant", `help-found-${last}`);
+  await expect(options(page).nth(last)).toBeInViewport({ ratio: 1 });
+  for (let at = 0; at <= last; at++) await page.keyboard.press("ArrowUp");
   await expect(field(page)).toHaveAttribute("aria-activedescendant", "help-found-0");
-  await page.keyboard.press("ArrowUp");
-  await expect(marked()).toHaveCount(0);
+  await expect(options(page).first()).toBeInViewport({ ratio: 1 });
   // The cursor stays in the field throughout, and what was typed is as it was.
   await expect(field(page)).toBeFocused();
   await expect(field(page)).toHaveValue("test");
-  // A key typed marks none again.
+  // A key typed marks the first again.
   await page.keyboard.press("ArrowDown");
   await field(page).pressSequentially("_");
-  await expect(marked()).toHaveCount(0);
+  await expect(field(page)).toHaveAttribute("aria-activedescendant", "help-found-0");
   await expect(field(page)).toHaveValue("test_");
 
   // Escape closes the list and keeps what was typed; a key opens it again.
@@ -215,7 +225,7 @@ test("the arrows move through the list, Enter opens the marked or the name as ty
   await expect(page.getByTestId("help")).toBeVisible();
   await field(page).pressSequentially("a");
   await expect(list(page)).toBeVisible();
-  // With none marked, Enter opens the page of the name as typed, as the field always did.
+  // With none moved to, Enter opens the page of the name as typed, as the field always did.
   await field(page).fill("summary");
   await page.keyboard.press("Enter");
   await expect(title(page)).toHaveText("summary");
@@ -258,7 +268,9 @@ test.describe("in a browser saving data", () => {
   // In a browser saving data: the app then fetches nothing of its own accord once it has
   // started (the Paper module is fetched ahead otherwise, release 0.4, step 19, held in
   // `paper-ahead.spec.ts`), so that whatever this test hears asked is its own subject's.
-  test.use({ saveData: true });
+  // And with no keeper: it passes on what the page asks for, and WebKit then tells of the one
+  // fetch twice, as the page's and as the keeper's. What is counted here is what the app asks.
+  test.use({ saveData: true, serviceWorkers: "block" });
 
   test("no request leaves the page while one types and opens what was found", async ({
     page,
@@ -278,7 +290,7 @@ test.describe("in a browser saving data", () => {
     }
     // Typing asked nothing of any server: what is found is found in the page.
     expect(asked).toEqual([]);
-    await page.keyboard.press("ArrowDown");
+    // (`sumnary` is a slip of `summary`, and the first found is marked.)
     await page.keyboard.press("Enter");
     // The first found is one of the two functions `summary` names: its own page.
     await expect(title(page)).toHaveText("of a frame");
@@ -288,7 +300,7 @@ test.describe("in a browser saving data", () => {
     // each once at most.
     const ofTheEngine = /\/assets\/zeff-(help|data)-0\.11\.0-[0-9a-f]{16}\.(txt|bin)$/;
     expect(asked.filter((url) => !ofTheEngine.test(url))).toEqual([]);
-    expect(new Set(asked).size).toBe(asked.length);
+    expect(asked).toEqual([...new Set(asked)]);
   });
 });
 
@@ -309,6 +321,8 @@ for (const theme of ["light", "dark"] as const) {
           left: box.left,
           right: box.right,
           top: box.top,
+          bottom: box.bottom,
+          place: node.getBoundingClientRect().bottom,
           wide: box.width,
           field: under.bottom,
           window: innerWidth,
@@ -319,12 +333,13 @@ for (const theme of ["light", "dark"] as const) {
       expect(at.left).toBeGreaterThanOrEqual(0);
       expect(at.right).toBeLessThanOrEqual(at.window);
       expect(at.top).toBeGreaterThanOrEqual(at.field - 1);
+      expect(at.bottom).toBeLessThanOrEqual(at.place);
       expect(at.wide).toBeGreaterThanOrEqual(300);
       expect(at.sideways).toBe(0);
     };
-    // Eight matches, the longest lines there are; then the same in a narrower window.
+    // Many matches, the longest lines there are; then the same in a narrower window.
     await field(page).fill("test");
-    await expect(options(page)).toHaveCount(8);
+    await expect(preview(page).getByTestId("preview-example")).toBeVisible();
     await inside();
     // Read as a combobox with its list: the field names the list it controls and has a popup's
     // manners; each match is an option with its words.
@@ -351,7 +366,7 @@ for (const theme of ["light", "dark"] as const) {
 
     await page.setViewportSize({ width: 1000, height: 700 });
     await field(page).fill("test");
-    await expect(options(page)).toHaveCount(8);
+    await expect(preview(page).getByTestId("preview-example")).toBeVisible();
     await inside();
     // The list is closed once the field is left, and the front is as it was.
     await page.keyboard.press("Escape");
@@ -364,7 +379,7 @@ for (const theme of ["light", "dark"] as const) {
     for (const width of [1200, 1000]) {
       await page.setViewportSize({ width, height: 700 });
       await field(page).fill("test");
-      await expect(options(page)).toHaveCount(8);
+      await expect(preview(page).getByTestId("preview-example")).toBeVisible();
       await inside();
       expect(await faintText(index(page).locator(".found"))).toEqual([]);
       await page.keyboard.press("Escape");
@@ -374,7 +389,7 @@ for (const theme of ["light", "dark"] as const) {
   });
 }
 
-test("Return with no match marked opens what was typed where that is a name, and otherwise the first match", async ({
+test("Return with no match moved to opens what was typed where that is a name, and otherwise the first match", async ({
   page,
   press,
 }) => {
@@ -494,4 +509,186 @@ test("/ and Help: search put the cursor in the field, on the front, on a page an
   await page.keyboard.press("Enter");
   await expect(page.getByTestId("help")).toBeVisible();
   await expect(field(page)).toBeFocused();
+});
+
+test("the kinds stand over the list with their counts, and each narrows the list to its own", async ({
+  page,
+  press,
+}) => {
+  await scratch(page, press);
+  await field(page).fill("test");
+  await expect(options(page)).toHaveCount(53);
+  const counts = async () =>
+    (await kinds(page).getByRole("button").allInnerTexts()).map((one) => {
+      const [, words, count] = /^(.*?)\s*(\d+)$/.exec(one.replace(/\s+/g, " ").trim())!;
+      return { words: words!, count: Number(count) };
+    });
+  // As words with their counts; those of the kinds add up to that of all, which is the list's.
+  const [all, ...each] = await counts();
+  expect([all!.words, ...each.map((one) => one.words)]).toEqual([
+    "All",
+    "Functions",
+    "Methods",
+    "Messages",
+    "Language",
+  ]);
+  expect(each.reduce((sum, one) => sum + one.count, 0)).toBe(all!.count);
+  await expect(options(page)).toHaveCount(all!.count);
+  await expect(index(page).getByTestId("found-many")).toHaveText(`${all!.count} for test`);
+  await expect(kind(page, "All")).toHaveAttribute("aria-pressed", "true");
+  // Each narrows the list to its own; the cursor stays in the field, the first is marked.
+  const said = {
+    Functions: "function",
+    Methods: "method",
+    Messages: "message",
+    Language: "language",
+  };
+  for (const { words, count } of each) {
+    await press(kind(page, words));
+    await expect(kind(page, words)).toHaveAttribute("aria-pressed", "true");
+    await expect(options(page)).toHaveCount(count);
+    const read = await Promise.all((await options(page).all()).map(reads));
+    const word = said[words as keyof typeof said];
+    expect(read.filter((one) => !one.includes(` ${word} `))).toEqual([]);
+    await expect(field(page)).toBeFocused();
+    await expect(field(page)).toHaveAttribute("aria-activedescendant", "help-found-0");
+  }
+  // The kind holds while something of it is found, and gives way to all where nothing is.
+  await press(kind(page, "Messages"));
+  await field(page).fill("missing");
+  await expect(kind(page, "Messages")).toHaveAttribute("aria-pressed", "true");
+  await field(page).fill("lm");
+  await expect(kind(page, "All")).toHaveAttribute("aria-pressed", "true");
+  await expect(kind(page, "Messages")).toBeDisabled();
+  await expect(kind(page, "Messages")).toHaveAttribute("title", "Nothing of this kind was found");
+  await expect(options(page)).toHaveCount(4);
+  // The app's own pages have a word of their own where one of them is found.
+  await expect(kind(page, "Using Zemp Lite")).toHaveCount(0);
+  await field(page).fill("finding help");
+  await press(kind(page, "Using Zemp Lite"));
+  expect(await reads(options(page).first())).toMatch(/^Finding help page Search by a name/);
+  // From the keyboard: the kinds follow the field, and Escape there closes the panel and
+  // gives the cursor back.
+  await field(page).fill("test");
+  await kind(page, "Methods").focus();
+  await page.keyboard.press("Enter");
+  await expect(kind(page, "Methods")).toHaveAttribute("aria-pressed", "true");
+  await expect(field(page)).toBeFocused();
+  await kind(page, "All").focus();
+  await page.keyboard.press("Escape");
+  await expect(list(page)).toBeHidden();
+  await expect(field(page)).toBeFocused();
+  await expect(field(page)).toHaveValue("test");
+  // A press on the field opens the panel again. Return opens what is marked in the list as it
+  // is narrowed, though what was typed is also the name of two functions.
+  await press(field(page));
+  await expect(list(page)).toBeVisible();
+  await press(kind(page, "Methods"));
+  await field(page).fill("histogram");
+  await expect(preview(page).getByTestId("preview-name")).toHaveText("Histograms and densities");
+  await page.keyboard.press("Enter");
+  await expect(title(page)).toHaveText("Histograms and densities");
+});
+
+test("a message is found by its code, and the preview gives its meaning, its fix and its example", async ({
+  page,
+  press,
+}) => {
+  await scratch(page, press);
+  await field(page).fill("W0201");
+  await expect(options(page)).toHaveCount(1);
+  await expect(preview(page).getByTestId("preview-name")).toHaveText("W0201");
+  await expect(preview(page).getByTestId("preview-what")).toHaveText("A warning");
+  await expect(preview(page).getByTestId("preview-does")).toHaveText(
+    "missing values skipped by a statistic",
+  );
+  await expect(preview(page).getByRole("heading", { level: 5 })).toHaveText([
+    "Meaning",
+    "Fix",
+    "Example",
+  ]);
+  await expect(preview(page).getByTestId("preview-example")).toHaveText("wages.mean(hours)");
+  await page.keyboard.press("Enter");
+  await expect(title(page)).toHaveText("W0201");
+});
+
+test("the preview follows the match marked, and shows the functions of one name side by side until one is chosen", async ({
+  page,
+  press,
+}) => {
+  await scratch(page, press);
+  const name = preview(page).getByTestId("preview-name");
+  const example = preview(page).getByTestId("preview-example");
+  // A function: its one line, its usage and its first example, with no control among them.
+  await field(page).fill("lm");
+  await expect(name).toHaveText("reg");
+  await expect(preview(page).getByTestId("preview-what")).toHaveText(
+    "A function of the package regress",
+  );
+  await expect(preview(page).getByTestId("preview-usage")).toContainText("data.reg(formula");
+  await expect(example).toContainText("wages.reg(log(wage)");
+  await expect(preview(page).getByRole("button")).toHaveCount(0);
+  // By the arrows, and by the pointer.
+  await page.keyboard.press("ArrowDown");
+  await expect(name).toHaveText("summary");
+  await options(page).nth(2).hover();
+  await expect(name).toHaveText("anova");
+  await expect(example).toContainText("anova(");
+  // A method: its call in the list, its topic and its example in the preview.
+  await field(page).fill("logit");
+  expect(await reads(options(page).nth(1))).toBe("Logit model method glm(y ~ x, family: binomial)");
+  await page.keyboard.press("ArrowDown");
+  await expect(name).toHaveText("Logit model");
+  await expect(preview(page).getByTestId("preview-what")).toHaveText(/^A method, of the topic /);
+  await expect(example).toBeVisible();
+  // A name of two functions: both, and none is marked; ↓ chooses the first, ↑ goes back.
+  await field(page).fill("histogram");
+  await expect(preview(page)).toHaveAttribute("data-shows", "several");
+  await expect(preview(page).getByRole("heading", { level: 5 })).toHaveText([
+    "of a plot",
+    "of a frame",
+  ]);
+  await expect(field(page)).not.toHaveAttribute("aria-activedescendant", /./);
+  await page.keyboard.press("ArrowDown");
+  await expect(preview(page).getByRole("heading", { level: 4 })).toHaveText("histogram of a frame");
+  await expect(field(page)).toHaveAttribute("aria-activedescendant", "help-found-0");
+  await page.keyboard.press("ArrowUp");
+  await expect(preview(page)).toHaveAttribute("data-shows", "several");
+});
+
+test("⌘Return copies the example of the match marked, and says so", async ({
+  page,
+  press,
+  context,
+  browserName,
+}) => {
+  if (browserName === "chromium") {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  }
+  await scratch(page, press);
+  const said = index(page).getByTestId("found-said");
+  await field(page).fill("logit");
+  for (let at = 0; at < 3; at++) await page.keyboard.press("ArrowDown");
+  await expect(preview(page).getByTestId("preview-example")).toContainText("wages.glm(");
+  await page.keyboard.press("ControlOrMeta+Enter");
+  await expect(said).toHaveText("Copied the example of glm.");
+  // The panel stays, and what was copied is the statements and not what they print.
+  await expect(list(page)).toBeVisible();
+  if (browserName === "chromium") {
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+      "let wages = dataset(wages)\nwages.glm(union ~ educ + exper + female, family: binomial)",
+    );
+  }
+  // What was said goes with the match it was said of.
+  await page.keyboard.press("ArrowUp");
+  await expect(said).toHaveText("");
+  // What has no example to copy says so: a page of the app, and a name of two functions.
+  await field(page).fill("finding help");
+  await page.keyboard.press("ControlOrMeta+Enter");
+  await expect(said).toHaveText("Finding help has no example to copy.");
+  await field(page).fill("histogram");
+  await page.keyboard.press("ControlOrMeta+Enter");
+  await expect(said).toHaveText(
+    "histogram is several functions: choose one with ↓ to copy its example.",
+  );
 });

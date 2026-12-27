@@ -172,8 +172,10 @@ test("the column follows the cursor: a call, a word of the language, a dataset, 
   await expect(named(page)).toHaveText("dataset");
   await expect(column(page)).toHaveAttribute("data-shows", "function");
   // The same word as a frame of the script, outside every call, is no dataset and has no
-  // page: the column keeps what it showed.
-  await cursorAt(page, 2, 15);
+  // page: the column keeps what it showed. (One line down from `dataset`: gone to from the
+  // start of its line, the column may have followed the cursor over `let` on the way.)
+  await page.keyboard.press("ArrowDown");
+  await expect(page.locator(".cm-lineNumbers .cm-activeLineGutter")).toHaveText("2");
   await page.waitForTimeout(400);
   await expect(named(page)).toHaveText("dataset");
   // A word of the language.
@@ -324,7 +326,11 @@ test("⇧F1 and Open the page open the whole page in Help, with the way back to 
   await page.keyboard.press("Shift+F1");
   await expect(title(page)).toHaveText("for loops");
   await press(places(page).getByRole("button", { name: "Script" }));
-  // On a blank line the column shows what it showed last, and ⇧F1 opens that page.
+  // On a blank line the column shows what it showed last, and ⇧F1 opens that page. (Shown
+  // again from the side menu, the script has its cursor on the line last asked for, the third,
+  // on a `let`, and the column follows it there: so the word is gone to first.)
+  await cursorAt(page, 7, 2);
+  await expect(named(page)).toHaveText("for loops");
   await cursorTo(page, 6);
   await expect(named(page)).toHaveText("for loops");
   await page.keyboard.press("Shift+F1");

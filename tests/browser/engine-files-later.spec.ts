@@ -211,6 +211,42 @@ test.describe("with the host's answers in the test's hands", () => {
     }).toPass({ timeout: 30_000 });
   });
 
+  test("the search's preview says an example is still to come, and gives it once the file has come", async ({
+    page,
+    press,
+  }) => {
+    // Release 0.5, step 14 (open decision #387, point 2).
+    const open = await heldBack(page, HELP);
+    await page.goto("/");
+    await ownProject(page, press);
+    await expect(page.getByRole("status")).toHaveText(READY);
+    await press(helpPlace(page));
+    await expect(page.getByTestId("help-reference")).toBeVisible();
+    await page
+      .getByTestId("help")
+      .getByRole("combobox", { name: /^Search Help/ })
+      .fill("lm");
+    const preview = page.getByTestId("found-preview");
+    await expect(preview.getByTestId("preview-name")).toHaveText("reg");
+    await expect(preview.getByTestId("preview-usage")).toContainText("data.reg(formula");
+    await expect(preview).toContainText("Its example comes with its page.");
+    // The second of the two is chosen: `anova`, which is the third once the file has come.
+    await page.keyboard.press("ArrowDown");
+    await expect(preview.getByTestId("preview-name")).toHaveText("anova");
+    await expect(preview).toContainText("Its example comes with its page.");
+    // The file comes: the list grows, the one chosen is the same, and the preview has its
+    // example with no key pressed.
+    open();
+    await expect(preview.getByTestId("preview-example")).toContainText("anova(", {
+      timeout: 30_000,
+    });
+    await expect(preview).not.toContainText("Its example comes with its page.");
+    const options = page.getByRole("listbox", { name: "What was found" }).getByRole("option");
+    await expect(options).toHaveCount(4);
+    await expect(preview.getByTestId("preview-name")).toHaveText("anova");
+    await expect(options.nth(2)).toHaveAttribute("aria-selected", "true");
+  });
+
   test("a script that uses a sample dataset before its file has come waits for it, says what is fetched and why, and is run once", async ({
     page,
     press,

@@ -288,7 +288,6 @@ test("Help opens on Home, the search finds reg by R's lm, and a page of the app 
   const first = page.getByRole("listbox", { name: "What was found" }).getByRole("option").first();
   await expect(first).toContainText("reg");
   await expect(first).toContainText("matched R lm()");
-  await field.press("ArrowDown");
   await field.press("Enter");
   await expect(page.getByTestId("help-title")).toHaveText("reg");
   await expect(shown).toContainText("Linear regression by least squares");

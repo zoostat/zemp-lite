@@ -151,14 +151,14 @@ test("an R name and a Stata name of a row find that row's function in Help's sea
   await help(page, press);
   // `prop.table` is written in a row of `tabulate` alone: the search finds `tabulate` by it.
   await field(page).fill("prop.table");
-  const tabulate = options(page).filter({ hasText: /^function\s+tabulate\b/ });
+  const tabulate = options(page).filter({ hasText: /^\s*tabulate\s+function\b/ });
   await expect(tabulate).toHaveCount(1);
   await expect(tabulate).toContainText("matched R prop.table");
   await press(tabulate);
   await expect(title(page)).toHaveText("tabulate");
   // `areg` is the Stata of a row of `reg`'s, and finds it.
   await field(page).fill("areg");
-  const reg = options(page).filter({ hasText: /^function\s+reg\b/ });
+  const reg = options(page).filter({ hasText: /^\s*reg\s+function\b/ });
   await expect(reg).toHaveCount(1);
   await expect(reg).toContainText("matched Stata areg");
   // The page itself, by the words of its title.

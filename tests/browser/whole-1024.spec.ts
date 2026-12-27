@@ -343,11 +343,11 @@ for (const [window_, theme, size] of ROUNDS) {
       await expect(page.getByRole("navigation", { name: "See also" })).toBeVisible();
       await whole(page, "Help, the page of reg: the list and See also beside the page");
       // The search's field is at the right end of the row (release 0.5, step 12), and its
-      // list opens under it: eight matches, the longest list there is.
+      // list opens under it, with the preview beside it: many matches, more than are seen at once.
       const help = page.getByTestId("help");
       const field = help.getByRole("combobox", { name: /^Search Help/ });
       await field.fill("test");
-      await expect(help.getByRole("option")).toHaveCount(8);
+      await expect(help.getByTestId("preview-example")).toBeVisible();
       await whole(page, "Help, the search's list open");
       await field.fill("xtreg");
       await expect(help.getByRole("status")).toBeVisible();
@@ -358,7 +358,7 @@ for (const [window_, theme, size] of ROUNDS) {
       await expect(page.getByTestId("help-reference")).toBeVisible();
       await whole(page, "Help, the front");
       await field.fill("test");
-      await expect(help.getByRole("option")).toHaveCount(8);
+      await expect(help.getByTestId("preview-example")).toBeVisible();
       await whole(page, "Help, the search's list open on the front");
       await field.press("Escape");
       await press(

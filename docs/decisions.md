@@ -6689,3 +6689,37 @@ Eight places where the app around Zemp Lite's interface can give its own in plac
 | 4 | `9fea723` | 42 min | 13.5, 14.9 min | 27.1, 30.4 min | green, 2,000 of 2,000, and deployed to the trial address |
 
 The first job takes 6 to 9 minutes and each part 2 minutes before its tests. A run ends when its slowest WebKit part does, and GitHub's machines differ: the 500 tests of part 4 took 21.3 minutes in run 2 and 30.7 in run 3. So a run takes 32 to 46 minutes where it took 65 to 80. Chromium on one machine and WebKit on three would even the parts out when the machines are alike. It is not done: it needs the tests cut by browser and by hand, and the slowest machine would still set the time.
+
+## 27 December 2026: Help's search (release 0.5, step 14; #387, point 2)
+
+After the chosen drawing: under the field a panel with a row of kinds and their counts, the list at the left, a preview of the match marked at the right, and the keys at the foot.
+
+**1. Every match is listed, not eight.** The counts have to be true, so the limit of eight set in 0.2.3 is lifted and the list scrolls. The first eight are the ones a search gave before, in the same order: where the words of one lines would fill them, up to two places are still kept for R and Stata names typed exactly. The rest follows in the order of the rules of #211. `test` finds 53. A search of the whole index still takes less than one frame of the screen at each key.
+
+**2. The kinds, and a sixth where it is needed.** #387 names all, functions, methods, messages and language. A package and a dataset count under Functions, which is where Help has them. The app's own pages belong to none of the five, so **Using Zemp Lite** stands as a sixth word where one of them is found, and nowhere else. The counts of the kinds then always add up to that of All. A kind with nothing found is greyed with its 0. The kind chosen holds while something of it is found as one types on, and gives way to All where nothing is.
+
+**3. The first match is marked from the start.** The drawing shows it so, and the preview has something to show at once. Until now none was marked until an arrow was pressed. Return opens the match marked. Where what was typed is not the name of a match and no arrow, press or kind has chosen one, the older rule comes first: a function of the project's own of that name opens, and otherwise the match marked.
+
+**4. A name that several functions have marks none.** `summary` and Return opened the short page of its two functions (#215), and still does. So that Return opens what the reader sees, the preview then sets the functions side by side and no match is marked. The down arrow chooses the first and the up arrow goes back. With the list narrowed to another kind this does not apply.
+
+**5. What a row says.** The name, the kind at its right, and one line cut at the row's end. "Message" is the word for a code. A method gives its call, as drawn, unless a word of its one line is what matched. The package's name moved from the row to the preview. The line that says which R or Stata name matched stays.
+
+**6. What the preview shows.** A function: its package, its one line, its usage and the statements of its first example. A method: its topic, its call and its example. A message: its meaning, its fix and its example. A page of the language: its example. A dataset: its size and its example. A package: the names of its functions. A page of the app: its one line. It holds no control. What an example prints is left to the page, as in the drawing.
+
+**7. The preview fetches nothing.** What the index has stands at once, and the engine's page of the match, asked of the engine in the browser, adds the rest. While the engine is without its help file (step 4) the preview says that the example comes with the page, and it fills in by itself when the file has come. Only copying asks for the file.
+
+**8. Copying.** ⌘Return, Ctrl on other keyboards, puts the statements of the first example on the clipboard, without what they print, and the foot says so. Where there is no example, where several functions share the name, or where the browser refuses, it says that. An example already shown is copied within the key press itself, which Safari asks for.
+
+**9. The panel's size.** As wide as the field on the front. On a page it hangs from the field's right end, 760 pixels wide or what the window leaves. It is 510 pixels high at the most and never reaches past the foot of the place. Too narrow for two columns, it shows the list alone.
+
+**10. The call in a row is in one colour.** In the colours of code a function's name on the ground of the row marked has a contrast of 4.17 to 1, under the 4.5 the app keeps to. The preview has the colours.
+
+**11. A press on the field opens the panel again** after Esc has closed it. Before, only a key did.
+
+**12. Not taken from the drawing.** The dimmed title of the front, the word Search in the trail, and the sign of the `/` key and the magnifier in the field: the panel covers what stands under it, a search is not a page of the history, and no control holds a key sign (#386 and #425).
+
+**13. A match chosen stays chosen while the list grows.** The list can grow once in a visit, when the engine's help file comes: its pages give more names of R and Stata, and `test` finds 53 matches where it found 51. The match chosen is remembered as itself and not by its place, so the mark does not slide to another. A test holds the file back and chooses a match before it comes.
+
+**14. A request WebKit tells of twice.** The test that typing sends nothing, and that opening a page asks for each of the engine's files once, failed now and then in WebKit. The keeper passes on what the page asks for, and WebKit then reports the one fetch twice. The commit before this step does the same (5 of 12 under load, against 4 of 12 here). The test now runs with no keeper, so it counts what the app itself asks, and as strictly as before: 15 of 15.
+
+**15. A test of the column beside the script, mended, and a fault of the app found by it.** `help-beside.spec.ts` failed once in a whole run, in Chromium: on a blank line the column showed **Names and let** and not **for loops**. The cause was made to happen in both browsers: when the script is shown again from the side menu, its cursor stands on the line last asked for (by **Back to the script**, for one) and not where the reader left it, and on a slow moment the column follows it there before the test moves on. The test now goes to the word first and asks what it asked. A second test of the file failed once in the same way on a loaded machine: it went to a name letter by letter over a `let`, which the column followed. It now goes there in one press. The fault is in how the editor is shown again (`Editor.svelte`, the line asked for is asked once more), is older than this step, and is left for the owner to place.

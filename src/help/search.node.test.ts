@@ -5,7 +5,7 @@
 // is answered in a time no one notices.
 import { describe, expect, it } from "vitest";
 import type { CodeFamily, HelpIndex } from "../engine/messages";
-import { MOST, entriesOf, search } from "./search";
+import { FIRST, countsOf, entriesOf, search } from "./search";
 import { wholeEngine } from "../../tools/engine-lib.mjs";
 
 interface Built {
@@ -130,7 +130,11 @@ describe("the search, on the whole index of Zeff 0.11.0", () => {
     expect(names("regr")).toContain("regress");
     expect(names("t_te")[0]).toBe("t_test");
     // `test` is a function's name; after it the tests, by the part of their names.
-    expect(search(entries, "test").matches.map((one) => `${one.name} ${one.rule}`)).toEqual([
+    expect(
+      search(entries, "test")
+        .matches.slice(0, FIRST)
+        .map((one) => `${one.name} ${one.rule}`),
+    ).toEqual([
       "test exact",
       "ar_test part",
       "chi2_test part",
@@ -188,8 +192,8 @@ describe("the search, on the whole index of Zeff 0.11.0", () => {
 
   it("keeps a place for an R or a Stata name typed exactly among many one lines with the word", () => {
     // Seven one lines have the word "table"; R's `table()` is `tabulate`, and is still found.
-    const found = search(entries, "table").matches;
-    expect(found).toHaveLength(MOST);
+    const found = search(entries, "table").matches.slice(0, FIRST);
+    expect(found).toHaveLength(FIRST);
     expect(found[0]).toMatchObject({ name: "table", rule: "exact" });
     expect(found.find((one) => one.name === "tabulate")).toMatchObject({
       rule: "foreign",
@@ -210,7 +214,7 @@ describe("the search, on the whole index of Zeff 0.11.0", () => {
     expect(search(entries, "zzzzzzzzzzzz").nothing?.nearest).toEqual([]);
   });
 
-  it("answers every keystroke of twenty words in a time no one notices, with eight matches at the most", () => {
+  it("answers every keystroke of twenty words in a time no one notices, its kinds counted", () => {
     const words = [
       "regression",
       "summary",
@@ -242,9 +246,10 @@ describe("the search, on the whole index of Zeff 0.11.0", () => {
           const asked = word.slice(0, typed);
           const started = performance.now();
           const found = search(entries, asked);
+          const counts = countsOf(found.matches);
           const took = performance.now() - started;
           best.set(asked, Math.min(best.get(asked) ?? Infinity, took));
-          expect(found.matches.length).toBeLessThanOrEqual(MOST);
+          expect(counts[0]?.count).toBe(found.matches.length);
           // From the second letter there is always an answer: matches, or the sentence.
           if (typed >= 2) expect(found.matches.length > 0 || found.nothing !== null).toBe(true);
         }

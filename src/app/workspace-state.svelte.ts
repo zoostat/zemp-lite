@@ -88,6 +88,7 @@ import { messageOn, ofFunction, ofOwn, type Beside } from "../help/beside";
 import { callsOf, type Call } from "../help/call";
 import { askedFor, askedOf, formOf, formsOf } from "../help/forms";
 import { pageIn, shownFor, wordIn, type Shown as Card } from "../help/hover";
+import type { Detail } from "../help/preview";
 import { withoutRest, type HelpFound } from "../help/record";
 import type { ComingFrom } from "../help/coming";
 import type { PageOfParts } from "../help/methods";
@@ -2591,6 +2592,35 @@ export class Workspace {
   /** Open the Help place on a page of its own: a step of the trail, a row of a list. */
   async showHelpStop(stop: Stop): Promise<void> {
     await this.#openStop(stop);
+  }
+
+  /**
+   * What the engine has on a page of Help, for the preview beside a search's results (release
+   * 0.5, step 14; open decision #387, point 2): `null` for a page the index says all of. It
+   * fetches nothing: while the engine is without its help file a function's page is short, and
+   * the index, which is read again when the file has come, has the preview asked for again.
+   */
+  async helpPreview(stop: Stop): Promise<Detail | null> {
+    if (stop.kind === "name") {
+      const name = askedOf(this.helpIndex, stop.name, stop.form);
+      return { kind: "record", record: (await this.helpPage(name)).record };
+    }
+    if (stop.kind === "code") {
+      return { kind: "record", record: (await this.helpPage(stop.code)).record };
+    }
+    if (stop.kind === "method" && stop.name !== null) {
+      return { kind: "method", page: await this.#pagesEngine().methodPage(stop.name) };
+    }
+    if (stop.kind === "language" && stop.name !== null) {
+      return { kind: "language", page: await this.#pagesEngine().languagePage(stop.name) };
+    }
+    return null;
+  }
+
+  /** The engine's help file, fetched where it is without it: whether it has it now. */
+  async helpWhole(): Promise<boolean> {
+    const from = this.#helpFrom();
+    return from.without("help") ? from.bring("help").catch(() => false) : true;
   }
 
   /** Open the Help place on a code's explained page (a code named on a page of Help). */

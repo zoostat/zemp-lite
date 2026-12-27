@@ -3,7 +3,7 @@
 // browser, on what the engine has given (the index of the help and the codes by family) and
 // on the pages of Using Zemp Lite: no request leaves the page.
 //
-// From the second letter typed, up to eight matches, best first, in the order #211 sets:
+// From the second letter typed, every match, best first, in the order #211 sets:
 //
 //   1. a name typed exactly (a function's, a package's, a dataset's, a code, a page's title,
 //      a method's, a page of the language's, or a word of the language it is found by);
@@ -15,10 +15,12 @@
 //   6. from the fourth letter, a name one key's slip away (`regg`), where no name, the
 //      engine's or R's or Stata's, was typed exactly.
 //
-// Where more than eight are found, the words of one lines, which are the commonest match and
-// the weakest, give up two places at the most to R and Stata names typed exactly, so that
-// `table` still finds `tabulate` (R's `table()`) after the six one lines that have the word.
-// The order shown is the order of the rules all the same.
+// Until release 0.5 a search gave eight at the most. From its step 14 (open decision #387,
+// point 2) it gives them all, since the list says how many there are of each kind. The first
+// eight are the ones it gave before: where the words of one lines, which are the commonest
+// match and the weakest, would fill them, they give up two places at the most to R and Stata
+// names typed exactly, so that `table` still finds `tabulate` (R's `table()`) near the top.
+// What gave up its place, and every match after the eighth, follows in the order of the rules.
 //
 // A match is entered once, by the best rule that finds it. Within a rule the order is fixed,
 // so the same letters always give the same list: by the name, as a dictionary has it, and
@@ -42,8 +44,8 @@ import { untitled, type Stop } from "./history";
 /** What a match is. */
 export type Kind = "function" | "package" | "dataset" | "code" | "page" | "method" | "language";
 
-/** The most matches a search gives. */
-export const MOST = 8;
+/** The first places of the list, the ones seen without scrolling, which two rules share out. */
+export const FIRST = 8;
 /** The letters from which a search answers. */
 export const LEAST = 2;
 /** The letters from which a slip of one key is forgiven. */
@@ -75,6 +77,8 @@ export interface Entry {
   of?: string;
   /** For a function: its package's place among the engine's packages, counted from 0. */
   place?: number;
+  /** How it is written: a function's usage, a method's call. */
+  usage?: string;
   /**
    * For a page of the language: the words of the language it is found by (`NA`, `for`), each
    * found as its name is, typed exactly or begun.
@@ -99,9 +103,52 @@ export interface Match extends Entry {
 
 /** What a search gives: its matches, or, where there are none, a sentence and the nearest names. */
 export interface Found {
+  /** What was searched for, as `asTyped` reads what was typed. */
   typed: string;
   matches: Match[];
   nothing: { sentence: string; nearest: Entry[] } | null;
+}
+
+/**
+ * The kinds the list is narrowed by, as #387 words them, each with the kinds of match it
+ * holds. A package and a dataset stand under Functions, as they do in Help itself, where the
+ * datasets are a package's page under **Functions**. The app's own pages are no part of the
+ * engine's reference, and have a word of their own, shown where one of them is found.
+ */
+export const GROUPS = [
+  { key: "functions", words: "Functions", holds: ["function", "package", "dataset"] },
+  { key: "methods", words: "Methods", holds: ["method"] },
+  { key: "messages", words: "Messages", holds: ["code"] },
+  { key: "language", words: "Language", holds: ["language"] },
+  { key: "using", words: "Using Zemp Lite", holds: ["page"] },
+] as const satisfies readonly { key: string; words: string; holds: readonly Kind[] }[];
+export type GroupKey = "all" | (typeof GROUPS)[number]["key"];
+
+/** A kind as the list offers it: its word, and how many of the matches are of it. */
+export interface Counted {
+  key: GroupKey;
+  words: string;
+  count: number;
+}
+
+/** The matches of one kind, in the order they stand; `all` is every match. */
+export function ofGroup<One extends { kind: Kind }>(matches: One[], key: GroupKey): One[] {
+  const group = GROUPS.find((one) => one.key === key);
+  if (group === undefined) return matches;
+  const holds: readonly Kind[] = group.holds;
+  return matches.filter((one) => holds.includes(one.kind));
+}
+
+/** All, and each kind, with its count. The counts of the kinds add up to that of All. */
+export function countsOf(matches: { kind: Kind }[]): Counted[] {
+  return [
+    { key: "all" as const, words: "All", count: matches.length },
+    ...GROUPS.map((one) => ({
+      key: one.key,
+      words: one.words,
+      count: ofGroup(matches, one.key).length,
+    })).filter((one) => one.key !== "using" || one.count > 0),
+  ];
 }
 
 const KINDS: Kind[] = ["function", "package", "dataset", "code", "page", "method", "language"];
@@ -161,6 +208,7 @@ export function entriesOf(
         foreign: [...f.names],
         ...(form === undefined ? {} : { of: form.words }),
         place,
+        usage: f.usage,
       });
     }
     const count = one.functions.length;
@@ -217,6 +265,7 @@ export function entriesOf(
         to: { kind: "method", name: one.name },
         packages: [],
         foreign: [],
+        usage: one.call,
       });
     }
   }
@@ -375,8 +424,20 @@ export function search(entries: Entry[], asked: string): Found {
   const [exact = [], begins = [], part = [], words = [], known = [], ...rest] = found;
   const names = [...exact, ...begins, ...part];
   const kept = Math.min(known.length, KEPT_FOREIGN);
-  const room = Math.max(0, MOST - names.length - kept);
-  const matches = [...names, ...words.slice(0, room), ...known, ...rest.flat()].slice(0, MOST);
+  const room = Math.max(0, FIRST - names.length - kept);
+  // Where the one lines do not fill the first eight, nothing gives up a place, and the order
+  // is the order of the rules throughout.
+  const matches =
+    words.length <= room
+      ? [...names, ...words, ...known, ...rest.flat()]
+      : [
+          ...names,
+          ...words.slice(0, room),
+          ...known.slice(0, kept),
+          ...words.slice(room),
+          ...known.slice(kept),
+          ...rest.flat(),
+        ];
   if (matches.length > 0) return { typed, matches, nothing: null };
 
   // Nothing: the nearest names, by how few slips away they are, nearer first. A short word

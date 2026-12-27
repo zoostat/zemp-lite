@@ -6,16 +6,16 @@ Every page of Help but these few on the app is the engine's own, in the words `z
 
 ## Search
 
-The search field stands at the right end of the row over a page, and under the title on the first page of Help. <kbd>/</kbd> puts the cursor in it. From the second letter a list of what was found opens under the field. You can type:
+The search field stands at the right end of the row over a page, and under the title on the first page of Help. <kbd>/</kbd> puts the cursor in it. From the second letter what was found opens in a panel under the field. You can type:
 
 - a function's name, or its beginning: `summ` finds `summary`
 - a word of what a function does: `regression`
 - a name from R or Stata: `lm` and `reghdfe` both find `reg`
 - the code of an error or a warning: `W0201`.
 
-<kbd>↓</kbd> and <kbd>↑</kbd> move through the list, <kbd>↵</kbd> opens the match marked, and <kbd>Esc</kbd> closes the list. With no match marked, <kbd>↵</kbd> opens the page of what you typed where that is a name of Zeff's, and otherwise the first match of the list: `lm` and <kbd>↵</kbd> opens `reg`.
+Over the list stand the kinds, All, Functions, Methods, Messages and Language, each with how many were found. Press one to see only its own. The first match is marked, and beside the list is a preview of it, with what it does, how it is called and its first example. <kbd>↓</kbd> and <kbd>↑</kbd> move through the list, <kbd>↵</kbd> opens the page of the match marked, <kbd>⌘↵</kbd> copies its example, and <kbd>Esc</kbd> closes the panel. Where you type a name that several functions have, such as `summary`, the preview sets them side by side, and <kbd>↵</kbd> opens a page of them all until you choose one with <kbd>↓</kbd>.
 
-![The Help place with lm typed in its search field: under the field a list of four functions, reg, summary, anova and posthoc, each saying it matched R's lm().](search-in-help)
+![The Help place with lm typed in its search field: the kinds with their counts, four functions that matched R's lm(), and a preview of the first, reg, with its example.](search-in-help)
 
 ## Browse
 

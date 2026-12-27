@@ -219,16 +219,16 @@ test("the search finds a method by the words of its title and its line, and a pa
   await expect(options(page).first()).toBeVisible();
   const read = await Promise.all((await options(page).all()).slice(0, 3).map(reads));
   expect(read).toEqual([
-    expect.stringMatching(/^method Drawing a causal graph /),
-    expect.stringMatching(/^method Writing a causal graph /),
-    expect.stringMatching(/^method Adjustment sets .*causal effect/),
+    expect.stringMatching(/^Drawing a causal graph method /),
+    expect.stringMatching(/^Writing a causal graph method /),
+    expect.stringMatching(/^Adjustment sets method .*causal effect/),
   ]);
   // Return opens the first, a method's page.
   await field(page).press("Enter");
   await expect(title(page)).toHaveText("Drawing a causal graph");
   // A word of the language no function has: its page.
   await field(page).fill("while");
-  await expect(options(page).first()).toHaveText(/^\s*language\s*Repeating to convergence/);
+  await expect(options(page).first()).toHaveText(/^\s*Repeating to convergence\s*language/);
   await field(page).press("Enter");
   await expect(title(page)).toHaveText("Repeating to convergence");
   await expect(shown(page).getByRole("heading", { level: 3 })).toHaveText(
