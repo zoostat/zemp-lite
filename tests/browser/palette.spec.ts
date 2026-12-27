@@ -521,7 +521,10 @@ test("what release 0.2.3 added is reached from the keyboard: every control of th
   await expect(shown.getByRole("heading", { level: 3 })).toHaveText("Help");
   await expect(field).toBeFocused();
   // The front: the row, the field, and the links of its lists (from release 0.5, step 12;
-  // until then Home's panels and the Topics pane).
+  // until then Home's panels and the Topics pane). The title and the field stand at once and
+  // the lists come with the engine's index, so they are waited for before they are read: on
+  // GitHub's machine they had once not yet come (the check of step 12).
+  await expect(page.getByTestId("help-reference")).toBeVisible();
   await reached(
     "Home",
     "Search Help",

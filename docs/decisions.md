@@ -6645,6 +6645,8 @@ Eight places where the app around Zemp Lite's interface can give its own in plac
 
 **14. A test of step 6 given the time its own wait asks for.** GitHub's check of step 11 failed in one test, in Chromium: "Load the newest version" waits up to 60 seconds for the page to load again as the newer version, but the test's own limit is 30. The page said rightly that the version was being fetched when the limit ended it. The test is marked slow, which gives it 90 seconds. Nothing of the app is changed.
 
+**15. A test of step 12 waits for the front's lists.** GitHub's check of step 12 (`f32a7e0`) failed in one test, in Chromium: the test of what is reached from the keyboard read the links of Help's front once, as soon as the title and the field stood. The lists come a moment later, with the engine's index (step 12, point 13), and on GitHub's machine they had not yet come. The test now waits for the lists before it reads them. Every other test that reads the front already waits so. Nothing of the app is changed.
+
 ## 27 December 2026: GitHub's browser tests over four machines, ruled by the owner and noted for 0.5 (step 13a)
 
 **The ruling.** The owner asked in the planning session why the checks on GitHub kept failing. Seven checks since step 3 had failed for five causes, two of them counted more than once because a check takes 65 to 80 minutes and the next steps were pushed before its result. To the question whether the browser tests should be split over four of GitHub's machines he answered "Yes, split them". What he agreed to is that and no more: the same tests in the same two browsers, none skipped, weakened or tried again by itself.

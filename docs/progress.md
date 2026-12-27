@@ -163,7 +163,7 @@ Opened on the owner's word, planned (`docs/releases/0.4.1.md`, 22 steps, 27 with
 
 **How the browser run went.** On mains power, 16 minutes. Eight tests failed, which were four in each browser that list the buttons of Script's row and did not know **Help**. They were brought up to date and their files run again with the whole file of kept projects: 86 passed.
 
-**GitHub.** The check of step 11 (`1358576`) failed in one test of step 6, in Chromium: "Load the newest version" waits 60 seconds for the newer version, the test's own limit ended it at 30, and the page said rightly that the version was still being fetched. The test now has the time its wait asks for (point 14). The 22 tests after it did not run there. The check of step 12 (`f32a7e0`) was still running when this was written.
+**GitHub.** The check of step 11 (`1358576`) failed in one test of step 6, in Chromium: "Load the newest version" waits 60 seconds for the newer version, the test's own limit ended it at 30, and the page said rightly that the version was still being fetched. The test now has the time its wait asks for (point 14). The 22 tests after it did not run there. The check of step 12 (`f32a7e0`) failed in one test of step 12 itself, in Chromium: it read the lists of Help's front before they had come, and now waits for them (point 15, in a commit of its own after this step's). Both failures were of a test's wait and none of the app. The check of this step (`e94338b`) was running when this was written.
 
 **The owner's ruling, noted.** In the planning session the owner agreed that GitHub's browser tests be split over four machines, so that a check ends sooner ("Yes, split them"). It is step 13a of the checklist, unticked, placed before step 14.
 
