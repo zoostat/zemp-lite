@@ -6546,3 +6546,13 @@ Eight places where the app around Zemp Lite's interface can give its own in plac
 **8. The count of frames leaves the bar in one case,** a window narrower than 1,100 pixels with the interface's text larger, where the bar was 9 pixels too long. The head of the menu beside it has the count.
 
 **9. The example in Keep rows where is in the app's own type,** not the code's, and the field takes more of the row than the search beside it. In the code's type the example was cut before "x > 0" at 1,180 pixels.
+
+
+## 27 December 2026: the place of Space used in Settings, ruled by the owner and noted for 0.5 (step 14a)
+
+**1. The ruling.** The question stood from step 3: the row **Space used** arrives a moment after Settings is drawn and moves what is under it down by 35 pixels. The owner was shown Settings as it is and with the place kept, in the planning session, and asked "Keep a place for Space used from the start?". His words: "Yes, keep it". That session passed the ruling on; the pictures are in the handbook folder (`zemp-lite-space-used/`).
+
+**2. What is built, at step 14a of the checklist.** The row stands under **Projects** from the first drawing with a few words where the figure will come, and only those words change. The words in the picture, "being measured", were a suggestion, and he was told others can be chosen; they are used unless he says otherwise. Where a browser never gives the figure the row is left out today (`SettingsPlace.svelte`); with a kept place it says "this browser does not say".
+
+**3. Its place in the order.** After step 14, the next step of the checklist on the same recommendation's model, so that the Help steps in hand are not interrupted. The step is small.
+

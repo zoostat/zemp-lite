@@ -182,6 +182,6 @@ Opened on the owner's word, planned (`docs/releases/0.4.1.md`, 22 steps, 27 with
 
 **For the owner to know.** A paper with no settings file, as one made by Zemp Lite 0.3, is not in the table of papers. A line under the table names it and says where to open it.
 
-**For the owner to decide.** The question of step 3 stands: the place of **Space used**.
+**Decided since (27 December).** The place of **Space used**: the owner ruled "Yes, keep it", so the row stands from the first drawing. It is step 14a of the checklist, and nothing waits on him.
 
 **Next.** Step 11 `[engine]`, Help built from the engine's pages as data (#388) — model 1 · high.
