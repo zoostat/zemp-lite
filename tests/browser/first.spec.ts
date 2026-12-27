@@ -39,7 +39,7 @@ async function opened(page: Page, press: (target: ReturnType<Page["locator"]>) =
  * never drawn). The foot names the run only once it has ended.
  */
 async function ended(page: Page, run: number): Promise<void> {
-  await expect(page.getByTestId("foot-run")).toHaveText(new RegExp(`^Run ${run} · `));
+  await expect(page.getByTestId("foot-run")).toHaveText(new RegExp(`^Run ${run} at `));
   await expect(page.getByRole("status")).toHaveText("done");
 }
 
@@ -148,18 +148,18 @@ test("each statement of the returns to schooling has its note beside it once it 
   await press(page.getByRole("button", { name: "Fold all", exact: true }));
   const note = (line: number) => page.locator(`[data-testid="note"][data-line="${line}"]`);
   for (const [line, words] of [
-    [5, /^wages\s*Frame · [\d,]+ × 13/],
-    [10, /^summary\s*Table · by female\s*W0201/],
+    [5, /^wages\s*Frame [\d,]+ × 13/],
+    [10, /^summary\s*Table, by female\s*W0201/],
     [11, /^shape\s*Plot/],
     // A fit with the observations it used, as the engine's own facts of it give them
     // (release 0.3, step 6a; Zemp Specification, section 5: `m3 RegFit · N 15,366`).
     // (A note that has something to unfold ends with its mark, ›.)
-    [14, /^m1\s*RegFit · N [\d,]+\s*›?$/],
-    [15, /^m2\s*RegFit · N [\d,]+\s*›?$/],
-    [17, /^m3\s*RegFit · N 15,366\s*›?$/],
+    [14, /^m1\s*RegFit, N [\d,]+\s*›?$/],
+    [15, /^m2\s*RegFit, N [\d,]+\s*›?$/],
+    [17, /^m3\s*RegFit, N 15,366\s*›?$/],
     // A statement that binds no name is noted by what the engine printed: the models' columns.
     [19, /\(1\)\s+\(2\)\s+\(3\)\s*Table/],
-    [22, /^y2019\s*Frame · [\d,]+ × 13/],
+    [22, /^y2019\s*Frame [\d,]+ × 13/],
     [23, /^schooling\s*Plot/],
   ] as const) {
     await expect(note(line)).toHaveText(words);
@@ -209,7 +209,7 @@ test.describe("a first visit, in a browser that has never opened Zemp Lite", () 
     await expect(start).toContainText("Reproducible Statistical Analysis");
     await expect(start).toContainText("On your Browser");
     await expect(page.getByTestId("start-versions")).toHaveText(
-      `Zemp Lite ${SHOWN} alpha · engine Zeff 0.11.0`,
+      `Zemp Lite ${SHOWN} alpha, engine Zeff 0.11.0`,
     );
     await expect(page.getByTestId("alpha")).toHaveCount(0);
     // The three steps, each done in turn, under one bar; the last says the engine is ready.

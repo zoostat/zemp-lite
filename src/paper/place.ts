@@ -148,8 +148,8 @@ export function typstWords(fetching: Fetching, ms: number | null, busy: boolean)
       return "Typst could not be fetched";
     case "ready":
       return ms === null
-        ? `Typst ${fetching.typst} · setting the paper…`
-        : `Typst ${fetching.typst} · set in ${Math.max(1, Math.round(ms))} ms${busy ? " · setting again…" : ""}`;
+        ? `Typst ${fetching.typst}, setting the paper…`
+        : `Typst ${fetching.typst}, set in ${Math.max(1, Math.round(ms))} ms${busy ? ", setting again…" : ""}`;
   }
 }
 

@@ -148,7 +148,7 @@ export function standings(input: Scripted): Map<number, Standing> {
 
 /** The words under a statement that has no result of the text as it stands. */
 export const NOT_SHOWN = {
-  edited: "edited · not run: no result is shown",
+  edited: "edited, not run: no result is shown",
   stale: "stale: its result is of an earlier text, and is not shown",
   unrun: "not run",
 } as const;
@@ -227,7 +227,7 @@ export function scriptDocument(input: Scripted): ScriptDocument {
   if (lines.at(-1) === "") lines.pop();
   const files: { path: string; text: string }[] = [];
   const out: string[] = [];
-  const foot = `${input.script} · project ${input.project} · Zeff ${input.engine}`;
+  const foot = `${input.script}, project ${input.project}, Zeff ${input.engine}`;
   out.push(`#let foot = ${quoted(foot)}`);
   out.push(`#set document(title: ${quoted(input.script)})`);
   out.push(PREAMBLE);
@@ -235,7 +235,7 @@ export function scriptDocument(input: Scripted): ScriptDocument {
   out.push(`#text(size: 15pt, weight: "bold", ${quoted(input.script)})`);
   out.push("");
   out.push(
-    `#text(size: 9.5pt, fill: luma(70), ${quoted(`Project ${input.project} · Zeff ${input.engine} · ${standingLine(input)}`)})`,
+    `#text(size: 9.5pt, fill: luma(70), ${quoted(`Project ${input.project}, Zeff ${input.engine}, ${standingLine(input)}`)})`,
   );
   out.push("#line(length: 100%, stroke: 0.5pt + luma(150))");
   const run = input.run;

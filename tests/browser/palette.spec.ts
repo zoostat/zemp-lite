@@ -234,13 +234,13 @@ test("the last line says how the output stands to the script, and names the engi
   await page.keyboard.press("ControlOrMeta+End");
   await page.keyboard.type("\nprint(1)");
   await expect(sync).toHaveAttribute("data-state", "edited");
-  await expect(sync).toHaveText(/^Edited since run 1 · \d+:\d\d · results out of date$/);
+  await expect(sync).toHaveText(/^Edited since run 1 at \d+:\d\d, results out of date$/);
   // The warning stands on a line not edited since, so it is still counted (release 0.4, step
   // 13); the bar has Run beside it.
   await expect(page.getByTestId("foot-count")).toHaveText("1 warning ›");
   await expect(page.getByTestId("foot-rerun")).toBeVisible();
   await expect(page.getByRole("contentinfo").getByTestId("foot-engine")).toHaveText(
-    /^Zemp Lite \S+ alpha · engine Zeff 0\.11\.0 · in this browser$/,
+    /^Zemp Lite \S+ alpha, engine Zeff 0\.11\.0, in this browser$/,
   );
 });
 
@@ -542,8 +542,8 @@ test("what release 0.2.3 added is reached from the keyboard: every control of th
   await command(page, "help search");
   await expect(field).toBeFocused();
   await ask("histogram");
-  await reached("histogram · of a plot", "histogram · of a frame");
-  await shown.getByRole("button", { name: "histogram · of a frame", exact: true }).focus();
+  await reached("histogram of a plot", "histogram of a frame");
+  await shown.getByRole("button", { name: "histogram of a frame", exact: true }).focus();
   await page.keyboard.press("Enter");
   await expect(title).toHaveText("of a frame");
   await reached("histogram", "plot", "Usage");

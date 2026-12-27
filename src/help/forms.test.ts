@@ -301,8 +301,8 @@ describe("a name with two functions, in the history, the trail and the lists", (
     expect(same(whole, layer)).toBe(false);
     expect(same(whole, { ...whole, form: { package: "plot", on: "Frame" } })).toBe(true);
     expect(called(bare, index)).toBe("histogram");
-    expect(called(whole, index)).toBe("histogram · of a frame");
-    expect(called(layer, index)).toBe("histogram · of a plot");
+    expect(called(whole, index)).toBe("histogram of a frame");
+    expect(called(layer, index)).toBe("histogram of a plot");
     // The words are the index's: before it has come, the name alone.
     expect(called(whole)).toBe("histogram");
     expect(called(whole, null)).toBe("histogram");

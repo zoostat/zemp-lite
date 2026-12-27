@@ -127,7 +127,7 @@ export function forward(history: History): History {
 /**
  * What a stop is called, for a button that goes to it: `Home`, a name, a family, or a code;
  * one function of a name that has two, with the engine's words for it from the index
- * (`summary · of a frame`).
+ * (`summary of a frame`).
  */
 export function called(stop: Stop, index: HelpIndex | null = null): string {
   switch (stop.kind) {
@@ -137,7 +137,7 @@ export function called(stop: Stop, index: HelpIndex | null = null): string {
       return "Packages";
     case "name": {
       const one = stop.form === undefined ? null : formed(index, stop.name, stop.form);
-      return one === null ? stop.name : `${stop.name} · ${one.words}`;
+      return one === null ? stop.name : `${stop.name} ${one.words}`;
     }
     case "package":
       return stop.name;

@@ -4,10 +4,10 @@
 // in a colour for the state; the words say the state, and the light went with the other dots
 // (open decision #425, point 4):
 //
-//   in sync               Run 10 · 23:39 · 7 statements in 14 ms
-//   edited and not run    Edited since run 10 · 23:39 · results out of date
-//   running               Running · statement 4 of 7
-//   stopped at an error   Run 11 · 23:41 · stopped at line 5
+//   in sync               Run 10 at 23:39, 7 statements in 14 ms
+//   edited and not run    Edited since run 10 at 23:39, results out of date
+//   running               Running, statement 4 of 7
+//   stopped at an error   Run 11 at 23:41, stopped at line 5
 //
 // with the states the four leave unsaid: a script not run yet, one the check refuses, one
 // just checked, and a run that was stopped. Beside it the bar has a button that counts the
@@ -51,7 +51,7 @@ export interface Footed {
 /** The run's part of the bar. */
 export interface FootRun {
   state: Standing;
-  /** The words in bold, and what follows them after a dot; `""` where nothing does. */
+  /** The words in bold, and what follows them, its own space or comma first; `""` where nothing does. */
   head: string;
   rest: string;
 }
@@ -60,28 +60,28 @@ const statements = (n: number) => `${counted(n)} statement${n === 1 ? "" : "s"}`
 
 /** A run that has ended, in one sentence: its number, when it began, and how it went. */
 export function runSentence(run: Run): { head: string; rest: string } {
-  if (run.checkOnly) return { head: "Check", rest: run.clock };
+  if (run.checkOnly) return { head: "Check", rest: ` at ${run.clock}` };
   const head = `Run ${run.number}`;
   const ran = run.statements.length;
   if (run.state === "running") {
     const at = run.statements.length;
     return {
       head,
-      rest: run.of === null ? run.clock : `${run.clock} · statement ${at} of ${run.of}`,
+      rest: ` at ${run.clock}${run.of === null ? "" : `, statement ${at} of ${run.of}`}`,
     };
   }
   if (run.state === "done") {
     const time = run.ms === null ? "" : ` in ${took(run.ms)}`;
-    return { head, rest: `${run.clock} · ${statements(ran)}${time}` };
+    return { head, rest: ` at ${run.clock}, ${statements(ran)}${time}` };
   }
   if (run.state === "failed") {
     const line = run.statements.find((one) => one.state === "failed")?.line;
     return {
       head,
-      rest: `${run.clock} · ${line === undefined ? "ended with an error" : `stopped at line ${line}`}`,
+      rest: ` at ${run.clock}, ${line === undefined ? "ended with an error" : `stopped at line ${line}`}`,
     };
   }
-  return { head, rest: `${run.clock} · ${run.state} after ${statements(ran)}` };
+  return { head, rest: ` at ${run.clock}, ${run.state} after ${statements(ran)}` };
 }
 
 /**
@@ -94,14 +94,14 @@ export function footRun(input: Footed): FootRun {
   if (input.running) {
     if (input.checking) return { state: "checking", head: "Checking", rest: "" };
     if (input.fetching !== undefined && input.fetching !== "") {
-      return { state: "running", head: "Running", rest: input.fetching };
+      return { state: "running", head: "Running", rest: `, ${input.fetching}` };
     }
     const of = run?.of ?? null;
     const at = run?.statements.length ?? 0;
     return {
       state: "running",
       head: "Running",
-      rest: of === null || run?.state !== "running" ? "" : `statement ${at} of ${of}`,
+      rest: of === null || run?.state !== "running" ? "" : `, statement ${at} of ${of}`,
     };
   }
   if (input.refusal !== null) {
@@ -109,7 +109,7 @@ export function footRun(input: Footed): FootRun {
     return {
       state: "refused",
       head: "Not run",
-      rest: `${errors} error${errors === 1 ? "" : "s"} found by the check`,
+      rest: `, ${errors} error${errors === 1 ? "" : "s"} found by the check`,
     };
   }
   if (input.checked !== null) {
@@ -117,7 +117,7 @@ export function footRun(input: Footed): FootRun {
     return {
       state: "checked",
       head: "Checked",
-      rest: found,
+      rest: found === "" ? "" : `, ${found}`,
     };
   }
   if (run === null) return { state: "not run", head: "Not run yet", rest: "" };
@@ -125,7 +125,7 @@ export function footRun(input: Footed): FootRun {
     return {
       state: "edited",
       head: run.checkOnly ? "Edited since the check" : `Edited since run ${run.number}`,
-      rest: `${run.clock} · ${run.checkOnly ? "not run" : "results out of date"}`,
+      rest: ` at ${run.clock}, ${run.checkOnly ? "not run" : "results out of date"}`,
     };
   }
   const sentence = runSentence(run);
@@ -216,8 +216,7 @@ export function footCount(
  */
 export function footExport(reminder: string | null): { words: string; amber: boolean } | null {
   if (reminder === null) return null;
-  const cut = reminder.lastIndexOf(" · ");
-  const last = cut < 0 ? reminder : reminder.slice(cut + 3);
+  const last = /(?:^|, )((?:not )?exported .*)$/.exec(reminder)?.[1] ?? reminder;
   if (/^not exported/.test(last)) return { words: "Not exported", amber: true };
   const words = last.replace(/^exported /, "Exported ");
   return { words, amber: false };

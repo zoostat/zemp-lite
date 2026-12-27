@@ -339,13 +339,13 @@ test("after a statement run alone, the figures are drawn by a run of the script"
   await scratch(page, press);
   await press(page.getByRole("button", { name: "Run", exact: true }));
   await expect(page.getByRole("status")).toHaveText("done");
-  await expect(page.getByTestId("foot-run")).toHaveText(/^Run 1 · /);
+  await expect(page.getByTestId("foot-run")).toHaveText(/^Run 1 at /);
   const ran = await runs();
   // The statement of line 17 alone: the page then shows results of two runs of the engine's,
   // which holds the plots of the last only.
   await cursorTo(page, 17);
   await page.keyboard.press("ControlOrMeta+Enter");
-  await expect(page.getByTestId("foot-run")).toHaveText(/^Run 2 · /);
+  await expect(page.getByTestId("foot-run")).toHaveText(/^Run 2 at /);
   await expect(page.getByRole("status")).toHaveText("done");
   // The Script place asks for the figures under its statements again: one run of the script,
   // made by the interface, brings the engine its plots. (Waited for here, so that the test

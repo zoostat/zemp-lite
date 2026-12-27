@@ -57,7 +57,7 @@ test("a column of reviews is shown by its lengths, its empty and missing rows, i
   await ran(page, press);
   const pane = await chosen(page, press, "review");
   await expect(pane.getByTestId("variable-facts")).toHaveText(
-    /Type\s*Str\s*Rows\s*40\s*Missing\s*1 · 2\.5 %/,
+    /Type\s*Str\s*Rows\s*40\s*Missing\s*1, 2\.5 %/,
   );
   // The rows by what they hold, and the lengths: the engine's cells, and no other figure.
   const statistics = await rowsOf(pane.getByTestId("variable-statistics"));

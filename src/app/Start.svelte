@@ -298,7 +298,7 @@
 
   <footer class="bottom">
     <span data-testid="start-versions"
-      ><Named text={`Zemp Lite ${staged(VERSION)} · engine Zeff ${ENGINE}`} /></span
+      ><Named text={`Zemp Lite ${staged(VERSION)}, engine Zeff ${ENGINE}`} /></span
     >
     <span>Apache 2.0 licence</span>
     <a class="counted" data-kind="link" href="/counted.html">What is counted</a>

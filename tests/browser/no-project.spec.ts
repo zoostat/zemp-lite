@@ -44,7 +44,7 @@ test("Help opens from the screen of projects with no project: its bar, its side 
   await expect(foot(page)).toContainText("Zeff 0.11.0");
   // Zemp Lite's version beside the engine's, here as at every foot (#456, point 1).
   await expect(foot(page).getByTestId("foot-engine")).toHaveText(
-    /^Zemp Lite \S+ alpha · engine Zeff 0\.11\.0 · in this browser$/,
+    /^Zemp Lite \S+ alpha, engine Zeff 0\.11\.0, in this browser$/,
   );
   // The engine is started for the pages, and says so once.
   await expect(page.getByRole("status")).toHaveText(READY);

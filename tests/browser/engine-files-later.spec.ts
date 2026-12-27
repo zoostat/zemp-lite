@@ -29,7 +29,7 @@ const DATA = /^\/assets\/zeff-data-0\.11\.0-[0-9a-f]{16}\.bin$/;
 const ON_ITS_WAY = "The rest of this page is on its way: it opens here when it has come.";
 const NO_ANSWER =
   "The rest of this page could not be fetched, because nothing answered. Check the network, then try again.";
-const FETCHING = "Running · fetching the sample datasets, which this script uses (0.3 MB, once)";
+const FETCHING = "Running, fetching the sample datasets, which this script uses (0.3 MB, once)";
 const DATASETS_NOT_FETCHED =
   "The sample datasets could not be fetched, because nothing answered. Check the network, then try again";
 const WAGES = "print(dataset(wages).n_rows())\n";
@@ -275,7 +275,7 @@ test.describe("with the host's answers in the test's hands", () => {
     // the datasets did not come and what to do.
     await press(run(page));
     await expect(page.getByRole("status")).toHaveText(DATASETS_NOT_FETCHED, { timeout: 30_000 });
-    await expect(foot(page)).toHaveText(/^\s*Run 1 · .* · stopped at line 1$/);
+    await expect(foot(page)).toHaveText(/^\s*Run 1 at .*, stopped at line 1$/);
     expect(await errorsOnLines(page, press)).toContain(
       "the sample dataset `wages` has not arrived yet",
     );

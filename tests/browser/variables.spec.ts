@@ -48,7 +48,8 @@ const row = (page: Page, name: string) =>
   pane(page).locator(`[data-testid="dictionary-row"][data-name="${name}"]`);
 const cells = async (page: Page, name: string) =>
   (await row(page, name).getByRole("cell").allInnerTexts()).map((one) =>
-    one.replace(/\s+/g, " ").trim(),
+    // The label and its unit are two boxes that touch, which the reading parts with a space.
+    one.replace(/\s+/g, " ").replaceAll(" , ", ", ").trim(),
   );
 
 /** What the engine prints for a statement typed in the console line. */
@@ -96,7 +97,7 @@ test("the dictionary of wages, a panel: one row a variable, with its label and u
   // A number with missing values, a label and a unit.
   const wage = await cells(page, "wage");
   expect(wage[0]).toBe("3");
-  expect(wage[1]).toBe("wage Hourly wage · USD per hour");
+  expect(wage[1]).toBe("wage Hourly wage, USD per hour");
   expect(wage.slice(2, 5)).toEqual(["Float", "—", "188"]);
   // Every figure the engine's: the mean and sd of its summary.
   const summary = await printedFor(page, "wages.summary([wage])");
@@ -115,12 +116,12 @@ test("the dictionary of wages, a panel: one row a variable, with its label and u
   expect((await cells(page, "educ"))[5]).not.toContain("panel");
   // A labelled variable: its codes and labels, and its shares as the engine's tabulate gives them.
   const female = await cells(page, "female");
-  expect(female.slice(2, 5)).toEqual(["Int · labels", "0 male · 1 female", "none"]);
-  await expect(summaryOf("female")).toHaveText("male 51.7% · female 48.3% · no NA");
+  expect(female.slice(2, 5)).toEqual(["Int, labels", "0 male, 1 female", "none"]);
+  await expect(summaryOf("female")).toHaveText("male 51.7%, female 48.3%, no NA");
   expect(await printedFor(page, "wages.tabulate(female)")).toMatch(
     /male\s+8,047\s+51\.7\s+female\s+7,524\s+48\.3/,
   );
-  await expect(summaryOf("union")).toHaveText("no 67.8% · yes 32.2% · no NA");
+  await expect(summaryOf("union")).toHaveText("no 67.8%, yes 32.2%, no NA");
   // A category: its levels counted and its largest level.
   const industry = await cells(page, "industry");
   expect(industry.slice(2, 4)).toEqual(["Category", "12 levels"]);
@@ -220,7 +221,7 @@ test("the card, the same in both tabs: its facts, distribution, numbers, five ex
     page.getByRole("navigation", { name: "Places" }).getByRole("button", { name: "Data" }),
   );
   await press(row(page, "female").getByRole("button").first());
-  await expect(card.getByTestId("variable-shares")).toHaveText("male 51.7% · female 48.3% · no NA");
+  await expect(card.getByTestId("variable-shares")).toHaveText("male 51.7%, female 48.3%, no NA");
   await expect(card.getByRole("heading", { name: "Value labels" })).toBeVisible();
   await expect(card.getByTestId("variable-examples")).toHaveText("male, female");
   // **Show in Grid**: the grid, and the same card at its right.

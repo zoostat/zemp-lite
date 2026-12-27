@@ -117,7 +117,7 @@ test("a row is the name, the letters typed in the accent, and one word for its k
   const all = await rows(page).count();
   expect(all).toBeGreaterThan(40);
   await expect(foot(page).locator(".foot-count")).toHaveText(`${all} methods`);
-  await expect(foot(page).locator(".foot-keys")).toHaveText("↑↓ · Tab or ↵");
+  await expect(foot(page).locator(".foot-keys")).toHaveText("↑↓, Tab or ↵");
   expect(new Set(await kinds(page).allTextContents())).toEqual(new Set(["method"]));
   // A row holds the name and the word, and nothing else: no usage, no drawing before it.
   await expect(rows(page).first()).toHaveText("describemethod");
@@ -150,9 +150,7 @@ test("a row is the name, the letters typed in the accent, and one word for its k
   // After `s`: eleven of them (ten, until Zeff 0.11.0), the letter typed in the accent.
   await page.keyboard.type("s");
   await expect(names(page)).toHaveCount(11);
-  await expect(foot(page).locator(".foot-count")).toHaveText(
-    `11 match "s" · ${all} methods in all`,
-  );
+  await expect(foot(page).locator(".foot-count")).toHaveText(`11 match "s", ${all} methods in all`);
   const typed = rows(page).first().locator(".cm-completionMatchedText");
   await expect(typed).toHaveText("s");
   expect(await typed.evaluate((letter) => getComputedStyle(letter).color)).toBe(
@@ -168,7 +166,7 @@ test("a row is the name, the letters typed in the accent, and one word for its k
   await page.keyboard.type("variance_");
   await expect(names(page)).toHaveText(["variance_test"]);
   await expect(foot(page).locator(".foot-count")).toHaveText(
-    `1 matches "variance_" · ${all} methods in all`,
+    `1 matches "variance_", ${all} methods in all`,
   );
   const stands = await foot(page).evaluate((line) => {
     const count = line.querySelector<HTMLElement>(".foot-count");
@@ -204,8 +202,8 @@ test("a row is the name, the letters typed in the accent, and one word for its k
   await emptyLine(page);
   await page.keyboard.type("recent.mean(");
   await expect(names(page).first()).toHaveText("worker");
-  await expect(kinds(page).first()).toHaveText("variable · Int");
-  await expect(kinds(page).nth(2)).toHaveText("variable · Float");
+  await expect(kinds(page).first()).toHaveText("variable, Int");
+  await expect(kinds(page).nth(2)).toHaveText("variable, Float");
   await expect(foot(page).locator(".foot-count")).toHaveText("11 variables, then 4 options");
   await expect(kinds(page).last()).toHaveText("option");
 

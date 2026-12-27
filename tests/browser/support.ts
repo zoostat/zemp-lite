@@ -269,7 +269,7 @@ export { expect };
  */
 export async function frameShown(page: Page): Promise<void> {
   await expect(page.getByTestId("frame-line")).toBeVisible();
-  await expect(page.getByTestId("frame-header")).toContainText(" × ");
+  await expect(page.getByTestId("data-foot")).toContainText(" rows");
 }
 
 /**
@@ -982,7 +982,7 @@ export async function ownPaper(
   // (By the paper's source, not by the bar's **Paper ▾**, which a reader can switch off.)
   const row = page
     .getByRole("region", { name: "No paper is open" })
-    .getByRole("button", { name: OWN_PAPER, exact: true });
+    .getByRole("button", { name: OWN_PAPER });
   const source = page.getByRole("region", { name: "The paper's source" });
   await expect(row.or(source).first()).toBeVisible();
   if (await row.isVisible()) await press(row);

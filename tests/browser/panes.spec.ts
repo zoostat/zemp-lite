@@ -77,7 +77,7 @@ test("the Script place opens with Margin on and Outline closed; its row holds th
   // After a run the foot says it, and its warnings beside it.
   await press(run);
   await expect(page.getByRole("status")).toHaveText("done");
-  await expect(page.getByTestId("foot-run")).toHaveText(/^Run 1 · \d+:\d\d · 9 statements in /);
+  await expect(page.getByTestId("foot-run")).toHaveText(/^Run 1 at \d+:\d\d, 9 statements in /);
   const warned = page.getByTestId("foot-count");
   await expect(warned).toHaveText("1 warning ›");
   // What a link holds is said on resting over it.

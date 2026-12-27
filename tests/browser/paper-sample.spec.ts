@@ -24,7 +24,7 @@ import {
 test.use({ outlineButtons: true });
 
 const READY = "engine Zeff 0.11.0 ready";
-const SET = /^Typst 0\.15\.1 · set in \d+ ms$/;
+const SET = /^Typst 0\.15\.1, set in \d+ ms$/;
 
 test.use({ samplePaper: true });
 
@@ -90,7 +90,7 @@ test("a project that holds the sample paper sets it when it is opened in Paper, 
   // The line at the window's foot says the paper's length, with where its table and its
   // figure come from (release 0.4.1, step 14; open decision #403, point 5; until then in the
   // row of the place, #245): in the length's title, and in words of its own in a wide window.
-  await expect(page.getByTestId("paper-length")).toHaveText("130 words · 1 table · 1 figure");
+  await expect(page.getByTestId("paper-length")).toHaveText("130 words, 1 table, 1 figure");
   await expect(page.getByTestId("paper-length")).toHaveAttribute(
     "title",
     /\. Its table and figure from scripts\/paper\.zeff$/,
@@ -127,7 +127,7 @@ test("a project that holds the sample paper sets it when it is opened in Paper, 
   const table = outline.getByRole("button", { name: /^Table 1/ });
   await expect(table).toHaveAttribute(
     "title",
-    /^The log wage on schooling and experience.* · Go to line 23, and to page 2$/,
+    /^The log wage on schooling and experience.*: Go to line 23, and to page 2$/,
   );
   await table.focus();
   await page.keyboard.press("Enter");

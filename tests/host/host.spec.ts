@@ -277,9 +277,7 @@ test("Help opens on Home, the search finds reg by R's lm, and a page of the app 
   const shown = page.getByTestId("help-page");
   await expect(shown.getByRole("heading", { level: 3 })).toHaveText("Help", { timeout: 30_000 });
   await expect(page.getByTestId("help-engine")).toHaveText("0.11.0");
-  await expect(page.getByTestId("help-counts")).toHaveText(
-    "286 functions · 14 packages · 175 codes",
-  );
+  await expect(page.getByTestId("help-counts")).toHaveText("286 functions, 14 packages, 175 codes");
   // The search, by a name of R: `lm` finds `reg`, and its page opens.
   const field = page.getByRole("combobox", { name: /^Search Help/ });
   await field.fill("lm");
@@ -407,7 +405,7 @@ test("a statement run alone and a plot drawn afresh are timed at the address", a
   // say: the time from the key to "done" holds more than the run (the check before it, and
   // the page drawn after it), so both are reported.
   const facts = page.getByTestId("foot-run");
-  await expect(facts).toHaveText(/^Run 3 · .* in [\d.,]+ m?s$/);
+  await expect(facts).toHaveText(/^Run 3 at .* in [\d.,]+ m?s$/);
   const ran = (await facts.textContent()) ?? "";
   // A plot drawn afresh for a new place: the interface reports how long the run took.
   await page
@@ -553,13 +551,13 @@ test("Paper is opened for the first time at the address: Typst as it travels, th
   // The place lists the project's paper, which a press opens.
   await page
     .getByRole("region", { name: "No paper is open" })
-    .getByRole("button", { name: "paper/paper.typ", exact: true })
+    .getByRole("button", { name: "paper/paper.typ" })
     .click();
   const foot = page.getByTestId("paper-typst");
-  await expect(foot).toHaveText(/^Typst 0\.15\.1 · set in [\d,]+ ms$/, { timeout: 120_000 });
+  await expect(foot).toHaveText(/^Typst 0\.15\.1, set in [\d,]+ ms$/, { timeout: 120_000 });
   await expect(page.getByTestId("paper-page").first().locator("img")).toBeVisible();
   const first = Date.now() - from;
-  const firstSet = ((await foot.textContent()) ?? "").replace(/^.* · /, "");
+  const firstSet = ((await foot.textContent()) ?? "").replace(/^.*, /, "");
   // The paper is named in the first of the two menus over it, and the line at the window's
   // foot says, with its length, where its table and figures come from (release 0.4.1, step
   // 14; until then both stood in a row of the place).
@@ -613,7 +611,7 @@ test("Paper is opened for the first time at the address: Typst as it travels, th
     );
   const key = await keyed();
   await expect(foot).toHaveText(/set in [\d,]+ ms$/);
-  const keySet = ((await foot.textContent()) ?? "").replace(/^.* · /, "");
+  const keySet = ((await foot.textContent()) ?? "").replace(/^.*, /, "");
   const again = await keyed();
   for (const [type, description] of [
     [

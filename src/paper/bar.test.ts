@@ -80,11 +80,11 @@ describe("the length of a paper", () => {
   it("is said with the tables and figures Typst numbered, a count of none left out", () => {
     const table = { kind: "table" };
     const image = { kind: "image" };
-    expect(lengthWords(130, [image, table])).toBe("130 words · 1 table · 1 figure");
+    expect(lengthWords(130, [image, table])).toBe("130 words, 1 table, 1 figure");
     expect(lengthWords(1, [])).toBe("1 word");
     expect(lengthWords(0, [])).toBe("0 words");
     expect(lengthWords(1234, [table, table, { kind: "raw" }])).toBe(
-      "1,234 words · 2 tables · 1 figure",
+      "1,234 words, 2 tables, 1 figure",
     );
   });
 });

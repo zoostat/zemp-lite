@@ -126,7 +126,7 @@
     paneCommand(workspace, "help", "topics"),
     {
       name: "Place: Help",
-      hint: `functions, messages, Zemp Lite · ${keyOf("help", mac)}`,
+      hint: `functions, messages, Zemp Lite (${keyOf("help", mac)})`,
       run: () => workspace.openHelp(),
     },
     {
@@ -136,7 +136,7 @@
     },
     {
       name: "Help: search",
-      hint: "the cursor in the search field of Help · / in Help",
+      hint: "the cursor in the search field of Help (/ in Help)",
       run: () => workspace.searchHelp(),
     },
     ...(helpEarlier === null
@@ -144,7 +144,7 @@
       : [
           {
             name: "Help: back",
-            hint: `to ${called(helpEarlier, workspace.helpIndex)} · ⌘[ in Help`,
+            hint: `to ${called(helpEarlier, workspace.helpIndex)} (⌘[ in Help)`,
             run: () => {
               workspace.openHelp();
               void workspace.helpBack();
@@ -156,7 +156,7 @@
       : [
           {
             name: "Help: forward",
-            hint: `to ${called(helpLater, workspace.helpIndex)} · ⌘] in Help`,
+            hint: `to ${called(helpLater, workspace.helpIndex)} (⌘] in Help)`,
             run: () => {
               workspace.openHelp();
               void workspace.helpForward();

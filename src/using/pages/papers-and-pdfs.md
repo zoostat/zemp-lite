@@ -8,7 +8,7 @@ A paper is a Typst file of the project. Press **Paper** to write one: its source
 
 ![The Paper place with the paper of an example project open. Its source is in the middle, and at the right is its first page, with its title, its authors, its abstract and the first of its text.](the-paper-place)
 
-**Paper ▾**, at the left of the bar over the source, holds what is done with the paper. **New paper** asks for a name and makes the paper in the folder `paper` of the project. **Make** makes it, and **Cancel** leaves without one. A paper is saved as you type, as a script is. **Close paper** closes the paper and leaves its file. With no paper open, the place lists the papers of the project and offers **New paper**.
+**Paper ▾**, at the left of the bar over the source, holds what is done with the paper. **New paper** asks for a name and makes the paper in the folder `paper` of the project. **Make** makes it, and **Cancel** leaves without one. A paper is saved as you type, as a script is. **Close paper** closes the paper and leaves its file. With no paper open, the place has **New paper** at the left and the papers of the project at the right, each with its title, its file, its template, its size and when it changed. Press a paper's row, or **Open** at its end. A paper has its settings file beside it. The Typst files your scripts export have none, so they are not listed there. They are among the files, in **Projects ▾**.
 
 ## Its settings
 

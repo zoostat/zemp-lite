@@ -63,7 +63,7 @@ test("the welcome screen opens, names the release and says where projects are ke
   await expect(page.getByTestId("project-count")).toHaveText(/^None yet\./);
   // The foot names Zemp Lite's version beside the engine's (open decision #456, point 1).
   await expect(page.getByTestId("foot-engine")).toHaveText(
-    `Zemp Lite ${SHOWN} alpha · engine Zeff 0.11.0 · in this browser`,
+    `Zemp Lite ${SHOWN} alpha, engine Zeff 0.11.0, in this browser`,
   );
   // The shipped fonts are the ones drawn: no outside server is asked for one.
   await page.evaluate(() => document.fonts.ready);

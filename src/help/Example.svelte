@@ -31,7 +31,7 @@
   /** The break between two lines, kept as the print has it. */
   const BREAK = "\n";
   /** What stands under an example that is an illustration, which is not run. */
-  const ILLUSTRATION = "the page's illustration · not run";
+  const ILLUSTRATION = "the page's illustration, not run";
 
   const typed = $derived(item.held.own.split("\n"));
   /** What each line's reader starts from: a causal graph's block opened on a line above. */

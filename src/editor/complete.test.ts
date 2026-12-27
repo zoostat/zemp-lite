@@ -417,7 +417,7 @@ describe("a row, the foot of the list, and what taking a name writes", () => {
   it("says one word for a row's kind, and a variable's type with it", () => {
     expect(wordOf(rowOf(item("reg", 2)))).toBe("function");
     expect(wordOf(rowOf(item("reg", 2), "dot"))).toBe("method");
-    expect(wordOf(rowOf(item("wage", 5, { detail: "Float" }), "call"))).toBe("variable · Float");
+    expect(wordOf(rowOf(item("wage", 5, { detail: "Float" }), "call"))).toBe("variable, Float");
     // A variable made by `add`, whose type the engine does not know before a run.
     expect(wordOf(rowOf(item("exper2", 5, { detail: "" }), "call"))).toBe("variable");
     expect(wordOf(rowOf(item("wages", 6, { detail: "Frame" })))).toBe("binding");
@@ -431,10 +431,10 @@ describe("a row, the foot of the list, and what taking a name writes", () => {
     const all = ordered(FRAME, "", "dot", NONE);
     expect(footOf(all, "", "dot", all.length)).toBe("9 methods");
     expect(footOf(ordered(FRAME, "s", "dot", NONE), "s", "dot", all.length)).toBe(
-      '5 match "s" · 9 methods in all',
+      '5 match "s", 9 methods in all',
     );
     expect(footOf(ordered(FRAME, "sd", "dot", NONE), "sd", "dot", all.length)).toBe(
-      '1 matches "sd" · 9 methods in all',
+      '1 matches "sd", 9 methods in all',
     );
     expect(footOf(ordered(CALL, "", "call", NONE), "", "call", 7)).toBe(
       "4 variables, then 3 options",
@@ -450,7 +450,7 @@ describe("a row, the foot of the list, and what taking a name writes", () => {
     // A record's fields first, then the methods the letters leave, of the methods in all.
     const fitted = [item("slope", 5), item("se", 5), item("print", 3), item("summary", 3)];
     expect(footOf(ordered(fitted, "s", "dot", NONE), "s", "dot", 2)).toBe(
-      '2 fields, then 1 matches "s" · 2 methods in all',
+      '2 fields, then 1 matches "s", 2 methods in all',
     );
   });
 
@@ -511,7 +511,7 @@ describe("a row, the foot of the list, and what taking a name writes", () => {
     const about: About = {
       frame: null,
       boundOn: (name) => (name === "wages" ? 5 : null),
-      note: (name) => (name === "wages" ? "Frame · 18,412 × 11" : null),
+      note: (name) => (name === "wages" ? "Frame 18,412 × 11" : null),
     };
     expect(toldOf(wages, about)).toEqual({
       head: "wages",
@@ -540,7 +540,7 @@ describe("a row, the foot of the list, and what taking a name writes", () => {
     const about: About = {
       frame: "wages",
       boundOn: () => 1,
-      note: () => "Frame · 18,412 × 11",
+      note: () => "Frame 18,412 × 11",
     };
     expect(toldOf(wage, about)).toEqual({
       head: "wage",

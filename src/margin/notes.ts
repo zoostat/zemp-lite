@@ -47,6 +47,20 @@ export function counted(n: number): string {
 }
 
 /** The first line of a text, its end trimmed. */
+/**
+ * The type of a result and its facts as one line (release 0.5, step 10; open decision #476,
+ * point 3: no raised dot): a size follows its type after a space ("Frame 1,200 × 9"), and
+ * what is no figure after a comma ("Table, by female").
+ */
+function factsOf(parts: string[]): string {
+  return parts
+    .filter((part) => part !== "")
+    .reduce(
+      (said, part) => (said === "" ? part : `${said}${/^\d/.test(part) ? " " : ", "}${part}`),
+      "",
+    );
+}
+
 const firstLine = (text: string) => (text.split("\n")[0] ?? "").trimEnd();
 
 /**
@@ -91,7 +105,7 @@ export function notesOf(run: Run, marked: ReadonlyMap<number, { mark: Mark }> = 
     if (info?.name != null) {
       main = info.name;
       // The type and the dimensions the engine gives (Zemp Specification, section 5: `wages
-      // Frame · 15,571 × 13`, `m3 RegFit · N 15,366`): a frame's or a table's rows and
+      // Frame 15,571 × 13`, `m3 RegFit, N 15,366`): a frame's or a table's rows and
       // columns, and the observations of a fit or a test. They are the engine's own facts of
       // the result (open decision #175, C5), never counted here.
       const size =
@@ -102,15 +116,13 @@ export function notesOf(run: Run, marked: ReadonlyMap<number, { mark: Mark }> = 
             : info.n !== null
               ? `N ${counted(info.n)}`
               : "";
-      sub = [type ?? (info.frame !== null ? "Frame" : ""), size]
-        .filter((part) => part !== "")
-        .join(" · ");
+      sub = factsOf([type ?? (info.frame !== null ? "Frame" : ""), size]);
     } else if (printed !== "") {
       const first = firstLine(printed);
       const head = headOf(first);
       if (head !== null) {
         main = head.name;
-        sub = [type, head.rest].filter((part) => part !== null && part !== "").join(" · ");
+        sub = factsOf([type ?? "", head.rest]);
       } else {
         main = first;
         sub = type ?? "";
@@ -122,7 +134,7 @@ export function notesOf(run: Run, marked: ReadonlyMap<number, { mark: Mark }> = 
       const passes = event.pass.of ?? event.pass.pass;
       sub = [sub, `${counted(passes)} pass${passes === 1 ? "" : "es"}`]
         .filter((part) => part !== "")
-        .join(" · ");
+        .join(", ");
     }
 
     const tags: Tag[] = [];
@@ -137,12 +149,12 @@ export function notesOf(run: Run, marked: ReadonlyMap<number, { mark: Mark }> = 
       waiting: "waiting",
       failed: "failed",
       "not run": "not run",
-      edited: "edited · not run",
+      edited: "edited, not run",
       stale: "stale",
     };
     if (stopped) {
       state = "not run";
-      tags.push({ text: `not run · line ${failed.line} failed`, kind: "state" });
+      tags.push({ text: `not run, line ${failed.line} failed`, kind: "state" });
     } else {
       const word = words[state];
       if (word !== undefined) tags.push({ text: word, kind: "state" });

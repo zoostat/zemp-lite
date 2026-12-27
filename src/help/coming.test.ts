@@ -172,7 +172,7 @@ describe("the tables, built from the pages as Help reads them", () => {
       form: { package: "data", on: "Frame" },
     });
     expect(calledOf(core!.functions[0]!)).toBe("sqrt");
-    expect(calledOf(data!.functions[1]!)).toBe("min · of a frame");
+    expect(calledOf(data!.functions[1]!)).toBe("min of a frame");
   });
 
   it("counts its rows, functions and packages", () => {

@@ -82,7 +82,7 @@ export async function typedTable(page: Page, press: Press): Promise<void> {
   // From the end of the last line, up to the line of the second row: into its second cell.
   for (let line = 0; line < 3; line += 1) await page.keyboard.press("ArrowUp");
   await expect(page.getByTestId("table-bar")).toBeVisible();
-  await expect(page.getByTestId("table-name")).toHaveText(/ · row 2, column 2$/);
+  await expect(page.getByTestId("table-name")).toHaveText(/, row 2, column 2$/);
 }
 
 /** A script that fails, as the tests of the report have it: a file that is not there. */

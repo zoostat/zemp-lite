@@ -1,12 +1,12 @@
 // A name with two functions (release 0.2.3, step 9g; open decision #215, the owner's choice of
 // 24 November 2026): `histogram` is a layer of a plot and a plot of a frame's variable in one
 // call; `min` is of two or more values and of a frame's column. Each function has a page of
-// its own, told from the other by what it is called on: "histogram · of a frame",
-// "histogram · of a plot". The bare name opens a short chooser of the two.
+// its own, told from the other by what it is called on: "histogram of a frame",
+// "histogram of a plot". The bare name opens a short chooser of the two.
 //
 // The words are the engine's own (release 0.4, step 2; Zeff 0.10.0): its index gives each
 // function the words it tells it from the other by, and `zeff help histogram of a frame`
-// prints that function's page alone, under the title "histogram · of a frame". (Until then the
+// prints that function's page alone, under the title "histogram of a frame". (Until then the
 // engine printed both pages one after the other; the print was cut by function here, and the
 // words were made here from the type of the function's first value.)
 import type { HelpIndex, IndexedFunction } from "../engine/messages";

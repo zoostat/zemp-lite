@@ -283,10 +283,10 @@ describe("the reader of a help page, on the kept pages", () => {
   it("gives the outline: the sections, each function named over its own where there are two", () => {
     const outline = outlineOf(readPage(`${frame}\n${result}`));
     expect(outline.filter((one) => one.entry).map((one) => one.title)).toEqual([
-      "summary · data",
-      "summary · results",
+      "summary, data",
+      "summary, results",
     ]);
-    expect(outline[0]).toEqual({ title: "summary · data", line: 0, entry: true });
+    expect(outline[0]).toEqual({ title: "summary, data", line: 0, entry: true });
     expect(outline[1]?.title).toBe("In brief");
     // A page of one function names no function in its outline, and keeps a name's own capitals.
     for (const page of [kept("help-add.txt"), frame, result]) {

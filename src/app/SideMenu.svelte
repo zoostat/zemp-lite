@@ -124,7 +124,7 @@
   >
     {@render icon(place)}
     <span class="tip" role="tooltip" id="side-{place}"
-      ><b>{NAMES[place]}</b><Named text={said[place]} /> ·
+      ><b>{NAMES[place]}</b><Named text={said[place]} />
       <kbd>{keyOf(place, mac)}</kbd></span
     >
   </button>
@@ -160,7 +160,7 @@
   >
     {@render icon("settings")}
     <span class="tip" role="tooltip" id="side-settings"
-      ><b>Settings</b>kept in this browser, for every project ·
+      ><b>Settings</b>kept in this browser, for every project
       <kbd>{mac ? "⌘," : "Ctrl ,"}</kbd></span
     >
   </button>

@@ -28,7 +28,7 @@ import { writeChange } from "./paper";
 const pieces = new WeakMap<Completion, Notation>();
 
 /** The keys of the list, said at its foot. */
-export const KEYS = "↑ ↓ choose · Return or Tab writes it · Esc closes";
+export const KEYS = "↑ ↓ choose, Return or Tab writes it, Esc closes";
 
 /** The room a piece is drawn in, in a row of the list: pixels. */
 const ROOM = { letters: 14, high: 21, wide: 60 };

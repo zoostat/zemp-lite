@@ -216,7 +216,7 @@ describe("Home of Help, held to the engine the app carries", () => {
 
   it("counts what this engine has, and what the app has pages for", () => {
     // At Zeff 0.11.0 (282 functions and 154 codes at 0.10.0).
-    expect(countsOf(index, families)).toBe("286 functions · 14 packages · 175 codes");
+    expect(countsOf(index, families)).toBe("286 functions, 14 packages, 175 codes");
     expect(topicPanels(index, families).map((panel) => panel.count)).toEqual([14, 175, 21]);
     // "A package's page lists its functions, each with one line": every function has its line.
     for (const one of index.packages) {

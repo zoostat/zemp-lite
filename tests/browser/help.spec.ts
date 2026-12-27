@@ -107,7 +107,7 @@ test("F1 on a function's name opens the Help place at its page, every word the e
   // as the engine's hover has it, and its title says so.
   await expect(help.getByTestId("help-title")).toHaveText("of a frame");
   const shownPage = page.getByTestId("help-page");
-  await expect(shownPage.getByRole("heading", { level: 3 })).toHaveText(/^summary\s*· of a frame$/);
+  await expect(shownPage.getByRole("heading", { level: 3 })).toHaveText(/^summary\s*of a frame$/);
   // The page is the engine's, word for word and in its order, however the place sets it:
   // what the released `zeff help summary of a frame` prints (Zeff 0.11.0), whole, its first
   // line saying which of the two it is.
@@ -161,7 +161,7 @@ test("the Help place has the page's outline at its left, each section gone to an
   // `summary` is a function of a frame and of a result (#215): the bare name is the chooser
   // of the two, which has no sections; each has a page of its own, with its own sections alone.
   await expect(onThisPage(page)).toHaveCount(0);
-  await press(page.getByTestId("help-page").getByRole("button", { name: "summary · of a frame" }));
+  await press(page.getByTestId("help-page").getByRole("button", { name: "summary of a frame" }));
   await expect(page.getByTestId("help-title")).toHaveText("of a frame");
   const entries = outline(page).getByRole("button");
   // The page of a frame's `summary` is in the fuller form from Zeff 0.9.0.
@@ -234,7 +234,7 @@ test("the related functions are the links of the page's own See also, and there 
     .getByRole("region", { name: "See also" })
     .getByRole("button");
   const chosen = (which: string) =>
-    page.getByTestId("help-page").getByRole("button", { name: `summary · ${which}` });
+    page.getByTestId("help-page").getByRole("button", { name: `summary ${which}` });
   await press(chosen("of a frame"));
   await expect(also).toHaveText(["mean", "sd", "describe"]);
   await press(bar(page).getByRole("button", { name: "Back" }));
@@ -468,7 +468,7 @@ test("a help page stays inside its place and never under 12.5 pixels, at every c
   }
   // `plot` names two functions: the chooser was measured, and now the page of the first.
   await press(
-    page.getByTestId("help-page").getByRole("button", { name: "plot · of a frame", exact: true }),
+    page.getByTestId("help-page").getByRole("button", { name: "plot of a frame", exact: true }),
   );
   await expect(page.getByTestId("help-title")).toHaveText("of a frame");
   const one = await sizes();
@@ -516,7 +516,7 @@ test("a package's page is set from the engine's list, and a line the reader does
   await expect(page.getByTestId("help-title")).toHaveText("regress");
   const formatted = page.getByTestId("help-page");
   await expect(formatted.getByRole("heading", { level: 3 })).toHaveText("regress");
-  await expect(formatted).toContainText("package · tier 2");
+  await expect(formatted).toContainText("package, tier 2");
   await expect(formatted).toContainText("11 functions in Zeff 0.11.0");
   await expect(formatted.getByRole("row").first()).toHaveText(
     /^reg\s*Linear regression by least squares, with fixed effects$/,

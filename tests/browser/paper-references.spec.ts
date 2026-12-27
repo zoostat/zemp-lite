@@ -23,7 +23,7 @@ import {
 } from "./support";
 
 const READY = "engine Zeff 0.11.0 ready";
-const SET = /^Typst 0\.15\.1 · set in \d+ ms$/;
+const SET = /^Typst 0\.15\.1, set in \d+ ms$/;
 const REFUSED =
   "Typst refuses the text as it stands (1 error). The page is of the text as it last set, not of the present text.";
 const MINCER = [

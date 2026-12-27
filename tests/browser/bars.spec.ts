@@ -288,7 +288,7 @@ test.describe("with the sample paper", () => {
     await page.keyboard.press("ControlOrMeta+Shift+Enter");
     await expect(page.getByRole("status")).toHaveText("done", { timeout: 60_000 });
     await command(page, "check the script", /^Check the script/);
-    await expect(page.getByTestId("foot-run")).toHaveText(/^Checked · /, { timeout: 30_000 });
+    await expect(page.getByTestId("foot-run")).toHaveText(/^Checked, /, { timeout: 30_000 });
     // Fold all and Unfold all, from ⌘K. The run left every output open under its statement,
     // and a check that finds nothing leaves them so: they close, open again, and close. The
     // script is not run a second time here: after a check the status already says "done", so

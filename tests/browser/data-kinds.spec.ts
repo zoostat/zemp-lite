@@ -35,7 +35,7 @@ async function chooseFrame(page: Page, press: Press, frame: string): Promise<voi
   await press(
     page
       .getByRole("menu", { name: "Frames of each script's latest run" })
-      .getByRole("menuitem", { name: new RegExp(`^${frame} · `) }),
+      .getByRole("menuitem", { name: new RegExp(`^${frame}, `) }),
   );
 }
 /** The tests' own project with the kept frames run, in the Data place. */
@@ -55,7 +55,7 @@ async function ran(page: Page, press: Press): Promise<void> {
 /** Choose a variable of a frame, and wait until the engine has answered. */
 async function chosen(page: Page, press: Press, frame: string, name: string): Promise<Locator> {
   await chooseFrame(page, press, frame);
-  await expect(page.getByTestId("frame-header")).toContainText(`${frame}:`);
+  await expect(page.getByTestId("frame-header")).toHaveText(frame);
   return chooseVariable(page, press, name);
 }
 
@@ -87,7 +87,7 @@ test("a text of few values is counted as before and said to be text; an ordered 
   // and its counts in the order of its levels, which is not the order of their counts.
   const agree = await chosen(page, press, "people", "agree");
   await expect(agree.getByTestId("variable-facts")).toHaveText(
-    /Type\s*Category · ordered\s*Measure\s*ordinal\s*Rows\s*40/,
+    /Type\s*Category, ordered\s*Measure\s*ordinal\s*Rows\s*40/,
   );
   await expect(agree.getByTestId("variable-shape")).toHaveAttribute(
     "aria-label",

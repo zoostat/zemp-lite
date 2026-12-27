@@ -10,14 +10,23 @@ import type { Locator, Page } from "@playwright/test";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
-import { asWritten, beginPaper, expect, paperChoose, paperMenu, test, ownProject } from "./support";
+import {
+  asWritten,
+  beginPaper,
+  expect,
+  openFiles,
+  paperChoose,
+  paperMenu,
+  test,
+  ownProject,
+} from "./support";
 
 // The Outline button is off as Zemp Lite starts (release 0.4.1, step 15; open decision #403,
 // point 8). These tests press it, as a reader who has switched it on in Settings → Bars.
 test.use({ outlineButtons: true });
 
 const READY = "engine Zeff 0.11.0 ready";
-const SET = /^Typst 0\.15\.1 · set in \d+ ms$/;
+const SET = /^Typst 0\.15\.1, set in \d+ ms$/;
 const MAIN = "paper/paper.typ";
 const TABLE = "paper/table.typ";
 const FIGURE = "data/figure.svg";
@@ -377,11 +386,13 @@ test("the Outline follows the paper as it is typed, names a heading that came fr
   await page.keyboard.insertText("== The fit\n\n");
   await expect(page.getByTestId("shown-file")).toHaveText("table.typ saved");
   await paperChoose(page, press, "Paper", "Close paper");
-  await press(
-    page
-      .getByRole("region", { name: "No paper is open" })
-      .getByRole("button", { name: "paper/paper.typ" }),
+  // The other has lost its settings file (`opened`), so it is no paper the table lists (release
+  // 0.5, step 10): a line under the table names it, and it opens from Files.
+  await expect(page.getByTestId("paper-row")).toHaveCount(1);
+  await expect(page.getByTestId("papers-others")).toHaveText(
+    "Not listed, since it has no settings file: paper/paper.typ. Open it from Files, in Projects ▾.",
   );
+  await press((await openFiles(page, press)).locator(`[data-row="${MAIN}"] .name`));
   await expect(rows).toHaveText(["Only this 1", "The fit 3"]);
   await expect(rows.nth(1)).toHaveAttribute(
     "title",

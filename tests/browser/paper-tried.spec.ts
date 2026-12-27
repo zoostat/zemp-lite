@@ -20,7 +20,7 @@ import {
 } from "./support";
 
 const READY = "engine Zeff 0.11.0 ready";
-const SET = /^Typst 0\.15\.1 · set in \d+ ms$/;
+const SET = /^Typst 0\.15\.1, set in \d+ ms$/;
 /** The accent as a line on a page, which is white in both themes. */
 const ACCENT = "rgb(36, 72, 168)";
 

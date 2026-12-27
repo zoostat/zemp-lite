@@ -97,7 +97,7 @@ export const HELD: Record<string, Record<string, Held>> = {
     "zeff help": { by: "word", why: "the command line of Zeff, which the app does not run" },
   },
   "getting-started": {
-    "edited · not run": screen("an edit after a run"),
+    "edited, not run": screen("an edit after a run"),
     stale: screen("an edit after a run"),
   },
   "papers-and-pdfs": {
@@ -284,9 +284,9 @@ export const HELD: Record<string, Record<string, Held>> = {
     "year == 2012": screen("the Data place, kept to a condition"),
   },
   "the-notes": {
-    "wages Frame · 15,571 × 13": screen("a run"),
-    "m3 RegFit · N 15,366": screen("a run, its outputs folded"),
-    "edited · not run": screen("an edit after a run"),
+    "wages Frame 15,571 × 13": screen("a run"),
+    "m3 RegFit, N 15,366": screen("a run, its outputs folded"),
+    "edited, not run": screen("an edit after a run"),
     stale: screen("an edit after a run"),
     "not run": screen("a run that fails"),
     "running…": screen("a long run"),

@@ -62,15 +62,15 @@ describe("the notes of the example", () => {
     expect(notes.every((note) => note.state === "fresh")).toBe(true);
     const at = (line: number) => notes.find((note) => note.line === line)!;
     expect(at(4).main).toBe("wages");
-    expect(at(4).sub).toBe("Frame · 18,412 × 11");
+    expect(at(4).sub).toBe("Frame 18,412 × 11");
     expect(at(5).main).toBe("w2010");
-    expect(at(5).sub).toMatch(/^Frame · [\d,]+ × 11$/);
+    expect(at(5).sub).toMatch(/^Frame [\d,]+ × 11$/);
     expect(at(8).main).toBe("summary");
-    expect(at(8).sub).toBe("Table · by female");
+    expect(at(8).sub).toBe("Table, by female");
     expect(at(8).tags).toEqual([{ text: "W0201", kind: "warning" }]);
     expect(at(12).main).toBe("fit");
     // The observations the fit used, which is the N its print gives (line 13 prints it).
-    expect(at(12).sub).toBe("RegFit · N 18,179");
+    expect(at(12).sub).toBe("RegFit, N 18,179");
     expect(run.info.find((one) => one.line === 13)?.stdout).toContain("N = 18,179");
     expect(at(17).place).toBe("plots");
     expect(at(17).main).toBe("plot");
@@ -99,13 +99,14 @@ describe("the notes of the example", () => {
     for (const note of notesOf(run)) {
       for (const word of [
         note.main,
-        ...note.sub.split(" · "),
+        // A size follows its type after a space, any other fact after a comma.
+        ...note.sub.replace(/^(\w+) (?=\d)/, "$1, ").split(", "),
         ...note.tags.map((tag) => tag.text),
       ]) {
         if (word === "") continue;
         // A frame's size is written as the engine writes a count, with its thousands set apart.
         // The observations of a fit are the engine's number under the letter the engine's own
-        // print gives them, `N` (Zemp Specification, section 5: `m3 RegFit · N 15,366`): the
+        // print gives them, `N` (Zemp Specification, section 5: `m3 RegFit, N 15,366`): the
         // one letter of a note that is not the engine's own word here.
         const parts = word
           .replace(/^N (?=[\d,]+$)/, "")

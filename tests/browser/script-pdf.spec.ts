@@ -20,7 +20,7 @@ const READY = "engine Zeff 0.11.0 ready";
  * The example's script with its output, as a PDF, by its SHA-256: the digest the engine and
  * Typst give for the same script under Node (`src/paper/script-document.node.test.ts`).
  */
-const PDF = "7b9f0ee97d3eac3f8e894a60e2887f1d17e2ab0d350c83de677028b6dadd96a4";
+const PDF = "3382833271f2fd4aab06bd2092e1cff498700ed50f48718adcb3afec9c0628f7";
 
 type Press = (target: Locator) => Promise<void>;
 

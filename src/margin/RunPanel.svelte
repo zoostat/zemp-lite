@@ -113,9 +113,9 @@
     <p class="quiet">Nothing has run yet.</p>
   {:else if kind === "facts"}
     <p>
-      engine Zeff {workspace.engineVersion ?? "…"} · run {run.number} · {run.clock}{run.ms === null
+      engine Zeff {workspace.engineVersion ?? "…"}, run {run.number} at {run.clock}{run.ms === null
         ? ""
-        : ` · ${took(run.ms)}`}{run.partial === null ? "" : " · of part of the script"}
+        : `, ${took(run.ms)}`}{run.partial === null ? "" : ", of part of the script"}
     </p>
     <p data-testid="seeds">
       {#if seeds === null}

@@ -49,9 +49,9 @@ async function chooseFrame(page: Page, press: Press, frame: string): Promise<voi
   await press(
     page
       .getByRole("menu", { name: "Frames of each script's latest run" })
-      .getByRole("menuitem", { name: new RegExp(`^${frame} · `) }),
+      .getByRole("menuitem", { name: new RegExp(`^${frame}, `) }),
   );
-  await expect(framesButton(page)).toHaveText(`${frame} ▾`);
+  await expect(page.getByTestId("frame-header")).toHaveText(frame);
 }
 /** The menu of a column's head, opened by the right button (or, where the mouse is not
  *  delivered where it is aimed, by the event the right button sends). */
@@ -69,7 +69,7 @@ test("until the reader chooses, a panel freezes its unit and time and another fr
   press,
 }) => {
   await ran(page, press);
-  await expect(page.getByTestId("frame-header")).toContainText("panel worker × year");
+  await expect(page.getByTestId("frame-size")).toContainText("panel worker × year");
   await expect.poll(() => frozen(page)).toEqual(["worker", "year"]);
   // Each stands after the row numbers and the frozen one before it, the line after the last.
   const numbers = await grid(page).locator('[role="columnheader"]').first().boundingBox();
@@ -80,7 +80,7 @@ test("until the reader chooses, a panel freezes its unit and time and another fr
   await expect(head(page, "year")).toHaveClass(/frozen-last/);
   await expect(head(page, "worker")).not.toHaveClass(/frozen-last/);
   await chooseFrame(page, press, "staff");
-  await expect(page.getByTestId("frame-header")).not.toContainText("panel");
+  await expect(page.getByTestId("frame-size")).not.toContainText("panel");
   await expect.poll(async () => (await heads(page))[0]).not.toBe("worker");
   const first = (await heads(page))[0];
   await expect.poll(() => frozen(page)).toEqual([first]);

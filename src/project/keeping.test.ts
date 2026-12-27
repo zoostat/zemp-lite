@@ -52,25 +52,25 @@ describe("what the browser does with the projects", () => {
 describe("the line of the status bar that reminds a reader to export", () => {
   it("says so wherever the browser may clear the project, with when it was last exported", () => {
     expect(reminderOf({ made: NOW, exported: null }, "may-clear", NOW)).toBe(
-      "the browser may clear this project · not exported yet",
+      "the browser may clear this project, not exported yet",
     );
     expect(reminderOf({ made: NOW - 9 * DAY, exported: NOW - 60_000 }, "may-clear", NOW)).toBe(
-      "the browser may clear this project · exported today",
+      "the browser may clear this project, exported today",
     );
     expect(reminderOf({ made: null, exported: NOW - DAY - 1 }, "may-clear", NOW)).toBe(
-      "the browser may clear this project · exported yesterday",
+      "the browser may clear this project, exported yesterday",
     );
     expect(reminderOf({ made: null, exported: NOW - 12 * DAY }, "may-clear", NOW)).toBe(
-      "the browser may clear this project · exported 12 days ago",
+      "the browser may clear this project, exported 12 days ago",
     );
   });
 
   it("says so where the browser keeps nothing after the tab is closed", () => {
     expect(reminderOf({ made: NOW, exported: null }, "none", NOW)).toBe(
-      "this browser keeps no project after the tab is closed · not exported yet",
+      "this browser keeps no project after the tab is closed, not exported yet",
     );
     expect(reminderOf({ made: NOW, exported: NOW }, "none", NOW)).toBe(
-      "this browser keeps no project after the tab is closed · exported today",
+      "this browser keeps no project after the tab is closed, exported today",
     );
   });
 

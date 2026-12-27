@@ -24,7 +24,7 @@ test.use({ outlineButtons: true });
 
 const READY = "engine Zeff 0.11.0 ready";
 /** What the page's pane says at its foot once Typst is here and has set the paper. */
-const SET = /^Typst 0\.15\.1 · set in \d+ ms$/;
+const SET = /^Typst 0\.15\.1, set in \d+ ms$/;
 
 type Press = (target: Locator) => Promise<void>;
 
@@ -99,17 +99,24 @@ test.describe("in a browser saving data", () => {
     await expect(word).not.toHaveAttribute("aria-current", "page");
     await press(word);
     await expect(word).toHaveAttribute("aria-current", "page");
-    // What Paper is, that the project has none, and the offer of one.
-    await expect(none(page).getByRole("heading", { name: "Paper", level: 2 })).toBeVisible();
-    await expect(none(page)).toContainText("A paper is written here as a Typst file (.typ)");
-    await expect(none(page)).toContainText("This project has no paper yet.");
+    // Laid out as the projects screen (release 0.5, step 10; open decision #476, point 4):
+    // the offer of a paper at the left, and at the right that the project has none.
+    const heading = none(page).getByRole("heading", { name: "Imported from the project" });
+    await expect(heading).toBeVisible();
+    await expect(page.getByTestId("papers-count")).toHaveText("None yet. New paper makes one.");
+    await expect(none(page).getByRole("table")).toHaveCount(0);
+    // What a paper is, is the tooltip of **New paper**, and Help's.
+    await expect(none(page).getByRole("button", { name: "New paper" })).toHaveAttribute(
+      "title",
+      /^A paper is a Typst file, written beside its page\./,
+    );
     await expect(none(page).getByRole("button", { name: "New paper" })).toBeVisible();
     await expect(source(page)).toHaveCount(0);
     // With no paper the place has no bar (release 0.4.1, step 14; open decision #403, point
     // 5): the bar over the source and the bar over the page are a paper's.
     await expect(page.locator('.frame[data-place="Paper"]').getByRole("toolbar")).toHaveCount(0);
     await expect(page.locator('.frame[data-place="Paper"]').getByRole("button")).toHaveText([
-      "New paper",
+      /^New paper\s*An empty paper on the Article template, in the folder paper$/,
     ]);
     // The top bar names no file, and Typst is not fetched until a paper is open.
     await expect(page.getByTestId("shown-file")).toHaveCount(0);
@@ -506,3 +513,66 @@ test("at a tablet's width the page stands beside the source, and nothing reaches
 
 // That a paper is found again after the page is loaded anew, with the place's panes, is held
 // in `kept.spec.ts`, with the other tests that keep a browser's profile.
+
+test("with no paper open, the papers a person wrote are a table: title, file, template, size and change; a press on a row, its name or Open opens one", async ({
+  page,
+  press,
+}) => {
+  await page.goto("/");
+  await ownProject(page, press, true);
+  await expect(page.getByRole("status")).toHaveText(READY);
+  await press(places(page).getByRole("button", { name: "Paper" }));
+  const rows = none(page).getByTestId("paper-row");
+  // The project has a table its script exported as a Typst file: it is no paper, and is not listed.
+  await expect(page.getByTestId("papers-count")).toHaveText("1 paper. Press its row to open it.");
+  await expect(rows).toHaveCount(1);
+  await expect(none(page).getByRole("columnheader")).toHaveText([
+    "Paper",
+    "Template",
+    "Size",
+    "Changed",
+    "What can be done",
+  ]);
+  await expect(rows.getByRole("rowheader")).toHaveText(
+    /^\s*What a year of schooling adds to the wage\s*paper\/paper\.typ\s*$/,
+  );
+  await expect(rows.getByRole("cell").nth(0)).toHaveText("Article, A4");
+  await expect(rows.getByRole("cell").nth(1)).toHaveText(/^[\d.]+ kB$/);
+  await expect(rows.getByRole("cell").nth(2)).toHaveText(/^\d+:\d\d$/);
+  await expect(none(page)).not.toContainText("output/returns.typ");
+  await expect(page.getByTestId("papers-others")).toHaveCount(0);
+
+  // The two columns stand as the projects screen has them: Start at the left, the table beside it.
+  const start = (await none(page).getByRole("region", { name: "Start" }).boundingBox())!;
+  const table = (await none(page).getByRole("table").boundingBox())!;
+  expect(start.width).toBe(260);
+  expect(table.x).toBeGreaterThan(start.x + start.width);
+
+  // By its name, by Open, and by the row itself, away from both; each time Close comes back.
+  const ways = [
+    rows.getByRole("button", { name: /paper\/paper\.typ/ }),
+    rows.getByRole("button", { name: "Open What a year of schooling adds to the wage" }),
+    rows.getByRole("cell").nth(0),
+  ];
+  for (const way of ways) {
+    await press(way);
+    await expect(source(page)).toBeVisible();
+    await expect(none(page)).toHaveCount(0);
+    await paperChoose(page, press, "Paper", "Close paper");
+    await expect(rows).toHaveCount(1);
+  }
+
+  // New paper asks its name in the Start column, and the paper made is the first listed.
+  await press(none(page).getByRole("button", { name: "New paper" }));
+  await expect(field(page)).toBeFocused();
+  const asked = (await naming(page).boundingBox())!;
+  expect(asked.x + asked.width).toBeLessThanOrEqual(start.x + start.width);
+  await field(page).fill("reply");
+  await field(page).press("Enter");
+  await expect(page.getByTestId("shown-file")).toHaveText("reply.typ saved");
+  await paperChoose(page, press, "Paper", "Close paper");
+  await expect(page.getByTestId("papers-count")).toHaveText(
+    "2 papers, the one changed last first. Press a row to open it.",
+  );
+  await expect(rows.first().getByRole("rowheader")).toHaveText(/^\s*Reply\s*paper\/reply\.typ/);
+});

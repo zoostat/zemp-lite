@@ -12,7 +12,7 @@ import type { Locator, Page } from "@playwright/test";
 import { countAsked, expect, paperMenu, test, ownPaper, ownProject } from "./support";
 
 const READY = "engine Zeff 0.11.0 ready";
-const SET = /^Typst 0\.15\.1 · set in \d+ ms$/;
+const SET = /^Typst 0\.15\.1, set in \d+ ms$/;
 
 type Press = (target: Locator) => Promise<void>;
 
@@ -206,7 +206,7 @@ test.describe("in the sample project", () => {
     await cursorAt(page, HEADINGS, "    table.header([".length);
     await expect(bar(page)).toBeVisible();
     await expect(bar(page)).toHaveAttribute("role", "toolbar");
-    await expect(name(page)).toHaveText("Table 1 · heading, column 1");
+    await expect(name(page)).toHaveText("Table 1, heading, column 1");
     // The words are said as they change: the cursor's cell is told without being looked for.
     await expect(name(page)).toHaveAttribute("role", "note");
     await expect(name(page)).toHaveAttribute("aria-live", "polite");
@@ -247,9 +247,9 @@ test.describe("in the sample project", () => {
 
     // From cell to cell the bar follows, and Typst is not asked again: the table is the same.
     await cursorAt(page, FIRST_ROW, SECOND);
-    await expect(name(page)).toHaveText("Table 1 · row 1, column 2");
+    await expect(name(page)).toHaveText("Table 1, row 1, column 2");
     await cursorAt(page, SECOND_ROW, "    [Control], [0.9], [".length);
-    await expect(name(page)).toHaveText("Table 1 · row 2, column 3");
+    await expect(name(page)).toHaveText("Table 1, row 2, column 3");
     await cursorAt(page, CAPTION, 4);
     await expect(name(page)).toHaveText("Table 1");
     await expect(edges(page)).toHaveCount(8);
@@ -307,7 +307,7 @@ test.describe("in the sample project", () => {
     // The same cells without what was not read: the bar is there.
     await typed(page, paper(rows("columns: 2,", "[a], [b],", "[c], [d],")));
     await cursorAt(page, 8, 5);
-    await expect(name(page)).toHaveText(/^Table( 1)? · row 1, column 1$/);
+    await expect(name(page)).toHaveText(/^Table( 1)?, row 1, column 1$/);
     // A table from a script is a file the paper includes: no bar.
     await typed(
       page,
@@ -328,7 +328,7 @@ test.describe("in the sample project", () => {
     await typed(page, TEXT);
     await expect(foot(page)).toHaveText(SET);
     await cursorAt(page, FIRST_ROW, FIRST);
-    await expect(name(page)).toHaveText("Table 1 · row 1, column 1");
+    await expect(name(page)).toHaveText("Table 1, row 1, column 1");
     await expect(edges(page)).toHaveCount(8);
     const sets = await asked("set");
 
@@ -379,7 +379,7 @@ test.describe("in the sample project", () => {
     await expect.poll(() => shownText(page)).toBe(added);
     // The cursor stays in its cell, at the end of the cell's words, and the source has the
     // keys again.
-    await expect(name(page)).toHaveText("Table 1 · row 1, column 1");
+    await expect(name(page)).toHaveText("Table 1, row 1, column 1");
     await expect(activeLine(page)).toHaveText(String(FIRST_ROW));
     await expect(box(page)).toBeFocused();
     await expect(foot(page)).toHaveText(SET);
@@ -395,7 +395,7 @@ test.describe("in the sample project", () => {
     await expect.poll(() => shownText(page)).toBe(added);
     await undo(page);
     await expect.poll(() => shownText(page)).toBe(TEXT);
-    await expect(name(page)).toHaveText("Table 1 · row 1, column 1");
+    await expect(name(page)).toHaveText("Table 1, row 1, column 1");
     await expect(edges(page)).toHaveCount(8);
     // A row above: the cursor's cell is then in the second row.
     await press(opener(page, "Row"));
@@ -403,7 +403,7 @@ test.describe("in the sample project", () => {
     await expect
       .poll(() => shownText(page))
       .toBe(paper(rows(...with_({ "[Treated]": ["[], [], [],", "[Treated], [1.2], [0.4],"] }))));
-    await expect(name(page)).toHaveText("Table 1 · row 2, column 1");
+    await expect(name(page)).toHaveText("Table 1, row 2, column 1");
     await expect(activeLine(page)).toHaveText(String(FIRST_ROW + 1));
     // The cursor's row deleted, with its cells: the cursor goes to the row that takes its place.
     await press(opener(page, "Row"));
@@ -413,7 +413,7 @@ test.describe("in the sample project", () => {
     await expect
       .poll(() => shownText(page))
       .toBe(paper(rows(...with_({ "[Treated]": ["[], [], [],"] }))));
-    await expect(name(page)).toHaveText("Table 1 · row 2, column 1");
+    await expect(name(page)).toHaveText("Table 1, row 2, column 1");
     await undo(page);
     await undo(page);
     await expect.poll(() => shownText(page)).toBe(TEXT);
@@ -434,7 +434,7 @@ test.describe("in the sample project", () => {
           ),
         ),
       );
-    await expect(name(page)).toHaveText("Table 1 · heading 2, column 1");
+    await expect(name(page)).toHaveText("Table 1, heading 2, column 1");
     await undo(page);
     await expect.poll(() => shownText(page)).toBe(TEXT);
     await press(opener(page, "Row"));
@@ -442,7 +442,7 @@ test.describe("in the sample project", () => {
     await expect
       .poll(() => shownText(page))
       .toBe(paper(rows(...with_({ "[Treated]": ["[], [], [],", "[Treated], [1.2], [0.4],"] }))));
-    await expect(name(page)).toHaveText("Table 1 · heading, column 1");
+    await expect(name(page)).toHaveText("Table 1, heading, column 1");
     await undo(page);
     await expect.poll(() => shownText(page)).toBe(TEXT);
 
@@ -494,7 +494,7 @@ test.describe("in the sample project", () => {
       rows(...with_({ "[Treated]": ["table.cell(colspan: 2)[Treated 1.2], [0.4],"] })),
     );
     await expect.poll(() => shownText(page)).toBe(merged);
-    await expect(name(page)).toHaveText("Table 1 · row 1, column 1");
+    await expect(name(page)).toHaveText("Table 1, row 1, column 1");
     await expect(foot(page)).toHaveText(SET);
     // The merged cell has no edge inside it: the upright edge after the first column is in
     // two parts, over it and under it.
@@ -533,7 +533,7 @@ test.describe("in the sample project", () => {
 
     // A column to the right of the second: the count, the sides and every row follow.
     await cursorAt(page, FIRST_ROW, SECOND);
-    await expect(name(page)).toHaveText("Table 1 · row 1, column 2");
+    await expect(name(page)).toHaveText("Table 1, row 1, column 2");
     await press(opener(page, "Column"));
     await expect(menu(page, "Column").locator("[role^='menuitem']")).toHaveText([
       "Add a column to the left",
@@ -558,7 +558,7 @@ test.describe("in the sample project", () => {
     );
     await expect.poll(() => shownText(page)).toBe(wider);
     // The cursor stays in its cell.
-    await expect(name(page)).toHaveText("Table 1 · row 1, column 2");
+    await expect(name(page)).toHaveText("Table 1, row 1, column 2");
     await undo(page);
     await expect.poll(() => shownText(page)).toBe(TEXT);
     // A column to the left: the cursor's cell is then in the third.
@@ -579,7 +579,7 @@ test.describe("in the sample project", () => {
           ),
         ),
       );
-    await expect(name(page)).toHaveText("Table 1 · row 1, column 3");
+    await expect(name(page)).toHaveText("Table 1, row 1, column 3");
     await undo(page);
     await expect.poll(() => shownText(page)).toBe(TEXT);
 
@@ -650,7 +650,7 @@ test.describe("in the sample project", () => {
     await press(look(page, "Every cell lined"));
     const lined = paper(rows(...with_({ "stroke:": ["stroke: 0.5pt,"], "table.hline": [] })));
     await expect.poll(() => shownText(page)).toBe(lined);
-    await expect(name(page)).toHaveText("Table 1 · row 1, column 1");
+    await expect(name(page)).toHaveText("Table 1, row 1, column 1");
     await press(opener(page, "Lines"));
     await expect(look(page, "Every cell lined")).toHaveAttribute("aria-checked", "true");
     await expect(look(page, "Zeff's three lines")).toHaveAttribute("aria-checked", "false");
@@ -759,13 +759,13 @@ test.describe("in the sample project", () => {
     await typed(page, TEXT);
     await expect(foot(page)).toHaveText(SET);
     await cursorAt(page, HEADINGS, "    table.header([".length);
-    await expect(name(page)).toHaveText("Table 1 · heading, column 1");
+    await expect(name(page)).toHaveText("Table 1, heading, column 1");
     await expect(edges(page)).toHaveCount(8);
 
     // A press on the cell of the second row, third column: the cursor is in its text, and
     // what is typed is written there.
     await pressCell(page, 2, 2, mouseWorks);
-    await expect(name(page)).toHaveText("Table 1 · row 2, column 3");
+    await expect(name(page)).toHaveText("Table 1, row 2, column 3");
     await expect(activeLine(page)).toHaveText(String(SECOND_ROW));
     await expect(box(page)).toBeFocused();
     await page.keyboard.insertText("!");
@@ -779,10 +779,10 @@ test.describe("in the sample project", () => {
     // From the first row's second cell, Shift and a press on the cell under the third
     // column: the four cells between are chosen, in the source and on the page.
     await pressCell(page, 1, 1, mouseWorks);
-    await expect(name(page)).toHaveText("Table 1 · row 1, column 2");
+    await expect(name(page)).toHaveText("Table 1, row 1, column 2");
     await expect(marked(page)).toHaveCount(0);
     await pressCell(page, 2, 2, mouseWorks, true);
-    await expect(name(page)).toHaveText("Table 1 · 4 cells");
+    await expect(name(page)).toHaveText("Table 1, 4 cells");
     await expect(marked(page)).toHaveCount(4);
     expect(await shownText(page)).toBe(TEXT);
 
@@ -803,14 +803,14 @@ test.describe("in the sample project", () => {
       ),
     );
     await expect.poll(() => shownText(page)).toBe(merged);
-    await expect(name(page)).toHaveText("Table 1 · row 1, column 2");
+    await expect(name(page)).toHaveText("Table 1, row 1, column 2");
     await expect(marked(page)).toHaveCount(0);
     await expect(foot(page)).toHaveText(SET);
     // The merged cell is one cell on the page: a press anywhere in it is in it.
     await cursorAt(page, HEADINGS, "    table.header([".length);
-    await expect(name(page)).toHaveText("Table 1 · heading, column 1");
+    await expect(name(page)).toHaveText("Table 1, heading, column 1");
     await pressCell(page, 2, 2, mouseWorks);
-    await expect(name(page)).toHaveText("Table 1 · row 1, column 2");
+    await expect(name(page)).toHaveText("Table 1, row 1, column 2");
     await undo(page);
     await expect.poll(() => shownText(page)).toBe(TEXT);
 
@@ -873,7 +873,7 @@ test.describe("in the sample project", () => {
       "title",
       "The table runs across pages. Press to keep it whole on one page",
     );
-    await expect(name(page)).toHaveText("Table 1 · row 1, column 1");
+    await expect(name(page)).toHaveText("Table 1, row 1, column 1");
 
     // Landscape with it: the two lines round both, a page of its own that is wider than high.
     await pointAt(turned, mouseWorks);
@@ -914,7 +914,7 @@ test.describe("in the sample project", () => {
     // A table with no label: Across pages is greyed and says what it needs. Landscape is not.
     await typed(page, TEXT.replace(") <tbl-1>", ")"));
     await cursorAt(page, FIRST_ROW, FIRST);
-    await expect(name(page)).toHaveText(/^Table( 1)? · row 1, column 1$/);
+    await expect(name(page)).toHaveText(/^Table( 1)?, row 1, column 1$/);
     await expect(across).toBeDisabled();
     await expect(across).toHaveAttribute(
       "title",
@@ -953,7 +953,7 @@ test.describe("in the sample project", () => {
     await page.keyboard.press("ControlOrMeta+Home");
     await expect(lineOf(page, 1)).toHaveText("Before.");
     await cursorAt(page, 6, "    table.header([".length);
-    await expect(name(page)).toHaveText("Table 1 · heading, column 1");
+    await expect(name(page)).toHaveText("Table 1, heading, column 1");
     // Kept whole, the table stands on one page, which it runs off at the foot.
     const drawn = page.getByTestId("paper-cells");
     await expect(drawn).toHaveCount(1);

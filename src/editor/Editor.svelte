@@ -378,7 +378,7 @@
     const does = document.createElement("span");
     does.dataset["testid"] = "hover-does";
     does.textContent = shown.card.does;
-    head.append(name, " · ", does);
+    head.append(name, ", ", does);
     add("pre", "hover-usage", shown.card.usage);
     if (shown.card.equivalents !== null) add("p", "hover-equivalents", shown.card.equivalents);
     const more = add("p", "hover-more", "");
@@ -386,7 +386,7 @@
     page.type = "button";
     page.dataset["testid"] = "hover-page";
     page.textContent = "Open its page";
-    page.title = "The page of this function in Help · F1 with the cursor on its name";
+    page.title = "The page of this function in Help: F1 with the cursor on its name";
     page.addEventListener("click", () => onhelp?.(shown.card.name, line, character));
     more.append(page);
     if (onhelp === undefined) more.remove();
@@ -510,7 +510,7 @@
     },
     ".cm-tooltip-autocomplete li[aria-selected] .cm-zemp-kind": { color: "var(--ink-2)" },
     // The foot is one line. Where the count and the keys cannot both stand on it (a long word
-    // typed: `1 matches "variance_" · 70 methods in all`), the keys go to a second line, which
+    // typed: `1 matches "variance_", 70 methods in all`), the keys go to a second line, which
     // is out of sight: the count is never cut for them, nor drawn over them.
     ".cm-tooltip-autocomplete .cm-zemp-foot": {
       alignContent: "flex-start",

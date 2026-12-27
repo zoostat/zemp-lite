@@ -112,12 +112,9 @@ test("Data's views are Grid and Variables; a column is as wide as its name and i
   await expect(head("age")).toBeVisible();
   expect((await head("age").boundingBox())!.width).toBe(3 * 8 + 52);
   await expect(head("age")).not.toContainText("whole number");
-  await expect(head("age").getByRole("button").first()).toHaveAttribute(
-    "title",
-    /^whole number · /,
-  );
+  await expect(head("age").getByRole("button").first()).toHaveAttribute("title", /^whole number, /);
   await expect(head("wage")).not.toContainText("decimal");
-  await expect(head("wage").getByRole("button").first()).toHaveAttribute("title", /^decimal · /);
+  await expect(head("wage").getByRole("button").first()).toHaveAttribute("title", /^decimal, /);
   // The count of missing values stays under the name, and a kind that is not a number's stays.
   await expect(head("wage").getByTestId("head-missing")).toHaveText("188 NA");
   await expect(head("union")).toContainText("labelled");

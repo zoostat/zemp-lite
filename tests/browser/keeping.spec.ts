@@ -61,19 +61,19 @@ test("where the browser may clear the projects the status bar says so, with Expo
   const line = kept
     ? "the browser may clear this project"
     : "this browser keeps no project after the tab is closed";
-  await expect(reminder(page)).toHaveAttribute("title", `${line} · not exported yet`);
+  await expect(reminder(page)).toHaveAttribute("title", `${line}, not exported yet`);
   await expect(exported(page)).toHaveText("Not exported");
   // Nothing is exported without the reader: the button beside the line does it.
   const [download] = await Promise.all([page.waitForEvent("download"), press(exportButton(page))]);
   expect(download.suggestedFilename()).toBe("Sandbox.zip");
-  await expect(reminder(page)).toHaveAttribute("title", `${line} · exported today`);
+  await expect(reminder(page)).toHaveAttribute("title", `${line}, exported today`);
   await expect(exported(page)).toHaveText("Exported today");
   // Made again, a project does not have the browser asked again.
   await press(page.getByRole("button", { name: "All projects" }));
   await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
   expect(await asked(page)).toBe(kept ? 1 : 0);
-  await expect(reminder(page)).toHaveAttribute("title", `${line} · exported today`);
+  await expect(reminder(page)).toHaveAttribute("title", `${line}, exported today`);
   await expect(exported(page)).toHaveText("Exported today");
 });
 
@@ -138,8 +138,8 @@ test("at the narrowest window the export's part is whole, the console keeps room
   await expect(page.getByRole("status")).toHaveText(READY);
   const line =
     browserName === "webkit"
-      ? "this browser keeps no project after the tab is closed · not exported yet"
-      : "the browser may clear this project · not exported yet";
+      ? "this browser keeps no project after the tab is closed, not exported yet"
+      : "the browser may clear this project, not exported yet";
   await expect(reminder(page)).toHaveAttribute("title", line);
   await expect(exported(page)).toHaveText("Not exported");
   const field = page.getByRole("textbox", { name: /^Console/ });

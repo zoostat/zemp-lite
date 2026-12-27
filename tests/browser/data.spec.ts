@@ -53,7 +53,7 @@ async function chooseFrame(
   frame: string,
 ): Promise<void> {
   await press(framesButton(page));
-  await press(framesMenu(page).getByRole("menuitem", { name: new RegExp(`^${frame} · `) }));
+  await press(framesMenu(page).getByRole("menuitem", { name: new RegExp(`^${frame}, `) }));
 }
 const variablesPane = (page: Page) => page.getByRole("region", { name: "Variables" });
 const variablesLink = (page: Page) =>
@@ -70,14 +70,18 @@ test("the frames of the run are a menu of the row, each by the statement that ma
   await expect(page.getByRole("complementary")).toHaveCount(0);
   await expect(bar(page).getByRole("button", { name: "Frames of the run" })).toHaveCount(0);
   await expect(framesButton(page)).toHaveCount(1);
-  // The row: the frame shown, named on the menu's button, with its size and the line that
-  // made it beside it. The heading holds the engine's own header, whole, for a screen reader.
-  await expect(framesButton(page)).toHaveText("wages ▾");
+  // The row (release 0.5, step 10; open decision #476, point 3): the frame's name, the menu
+  // of every frame, and how many there are.
+  await expect(framesButton(page)).toHaveText("Open frame ▾");
   await expect(framesButton(page)).toHaveAttribute("aria-haspopup", "menu");
-  await expect(page.getByTestId("frame-header")).toHaveText(
-    "wages: 18,412 rows × 11 variables, panel worker × year",
+  await expect(page.getByTestId("frame-header")).toHaveText("wages");
+  await expect(page.getByTestId("frame-count")).toHaveText("2 frames");
+  // Its size, in the engine's words, and what made it are said once, at the grid's foot.
+  await expect(page.getByTestId("frame-size")).toHaveText(
+    "18,412 rows × 11 variables, panel worker × year",
   );
-  await expect(page.getByTestId("frame-line")).toHaveText("· main.zeff, line 4");
+  await expect(page.getByTestId("frame-line")).toHaveText("made by main.zeff, line 4");
+  await expect(bar(page)).not.toContainText(/rows ×|line \d/);
   // What the place shows: the grid, and not the variables until they are asked for.
   const shows = bar(page).getByRole("group", { name: "What the place shows" });
   await expect(shows.getByRole("button")).toHaveText(["Grid", "Variables"]);
@@ -86,28 +90,31 @@ test("the frames of the run are a menu of the row, each by the statement that ma
   await expect(variablesPane(page)).toHaveCount(0);
   // The menu: every frame of the run, with its size and its line.
   await press(framesButton(page));
-  await expect(framesMenu(page).getByRole("menuitem")).toHaveText([
-    "wages · 18,412 × 11 · line 4",
-    /^w2010 · [\d,]+ × 11 · line 5$/,
-  ]);
+  await expect(framesMenu(page)).toContainText("2 frames from 1 script");
+  const listed = framesMenu(page).getByRole("menuitem");
+  await expect(listed).toHaveText(["wages", "w2010"]);
+  await expect(listed.nth(0)).toHaveAttribute("data-keys", "18,412 × 11, line 4");
+  await expect(listed.nth(0)).toHaveAttribute("aria-current", "true");
+  await expect(listed.nth(1)).toHaveAccessibleName(/^w2010, [\d,]+ × 11, line 5$/);
   // By the keyboard: the arrows move, Enter chooses, and the row says the frame chosen.
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Enter");
   await expect(framesMenu(page)).toHaveCount(0);
-  await expect(framesButton(page)).toHaveText("w2010 ▾");
-  await expect(page.getByTestId("frame-header")).toHaveText(
-    /^w2010: [\d,]+ rows × 11 variables(, panel worker × year)?$/,
+  await expect(page.getByTestId("frame-header")).toHaveText("w2010");
+  await expect(page.getByTestId("frame-size")).toHaveText(
+    /^[\d,]+ rows × 11 variables(, panel worker × year)?$/,
   );
-  await expect(page.getByTestId("frame-line")).toHaveText("· main.zeff, line 5");
+  await expect(page.getByTestId("frame-line")).toHaveText("made by main.zeff, line 5");
   await expect(page.getByRole("grid", { name: "The rows of w2010" })).toBeVisible();
   // And by a press.
   await chooseFrame(page, press, "wages");
-  await expect(framesButton(page)).toHaveText("wages ▾");
-  // The row, in the order of the ruling: the frame and its facts, what the place shows, the
+  await expect(page.getByTestId("frame-header")).toHaveText("wages");
+  // The row, in the order of the ruling: the frame, the menu, the count, what the place shows, the
   // rows to keep, the search of the cells, and Copy as Zeff; all on one line of 36 pixels.
   const parts = [
-    framesButton(page),
     page.getByTestId("frame-header"),
+    framesButton(page),
+    page.getByTestId("frame-count"),
     shows,
     bar(page).getByRole("textbox", { name: "Keep rows where" }),
     bar(page).getByRole("button", { name: "Keep", exact: true }),
@@ -281,7 +288,7 @@ test("the rows of the table are 25 pixels high, under a head that holds each col
   const head = (name: string) => grid.getByRole("columnheader", { name, exact: true });
   // A number's type is in the head's tooltip (release 0.4.1, step 3; open decision #425).
   await expect(head("wage").getByRole("button").first()).toHaveText(/^wage\s*211 NA$/);
-  await expect(head("wage").getByRole("button").first()).toHaveAttribute("title", /^decimal · /);
+  await expect(head("wage").getByRole("button").first()).toHaveAttribute("title", /^decimal, /);
   await expect(head("wage").getByTestId("head-missing")).toHaveCSS(
     "color",
     await page.evaluate(() => {
@@ -296,7 +303,7 @@ test("the rows of the table are 25 pixels high, under a head that holds each col
   await expect(head("educ").getByRole("button").first()).toHaveText(/^educ$/);
   await expect(head("educ").getByRole("button").first()).toHaveAttribute(
     "title",
-    /^whole number · /,
+    /^whole number, /,
   );
   await expect(head("educ").getByTestId("head-missing")).toHaveCount(0);
   await expect(head("female").getByRole("button").first()).toHaveText(/^female\s*labelled$/);
@@ -305,7 +312,7 @@ test("the rows of the table are 25 pixels high, under a head that holds each col
   await expect(page.getByTestId("column-summary")).toHaveCount(0);
   // The line under the grid: the rows and the columns, and how a card is opened.
   await expect(page.getByTestId("data-foot")).toHaveText(
-    /^18,412 rows\s*· 11 of 11 columns\s*Press a column's head for its card$/,
+    /^18,412 rows × 11 variables, panel worker × year\s*11 of 11 columns shown\s*made by main\.zeff, line 4\s*Press a column's head for its card$/,
   );
 });
 
@@ -359,7 +366,7 @@ test("Columns ▾ hides and shows a variable by its box and by the keyboard; Hid
   await expect(grid.getByRole("button", { name: "Hide educ" })).toHaveCount(0);
   const columns = page.getByTestId("columns-button");
   const list = page.getByRole("dialog", { name: "Columns shown" });
-  await expect(columns).toHaveText("Columns 11 of 11 ▾");
+  await expect(columns).toHaveAccessibleName("Columns, 11 of 11 shown");
   await press(columns);
   await expect(list).toBeVisible();
   await expect(columns).toHaveAttribute("aria-expanded", "true");
@@ -371,7 +378,7 @@ test("Columns ▾ hides and shows a variable by its box and by the keyboard; Hid
   await box.uncheck();
   await expect(educ).toHaveCount(0);
   await expect(page.getByTestId("columns-count")).toHaveText("10 of 11 shown");
-  await expect(columns).toHaveText("Columns 10 of 11 ▾");
+  await expect(columns).toHaveAccessibleName("Columns, 10 of 11 shown");
   await expect(page.getByTestId("data-foot")).toContainText("10 of 11 columns");
   // By the keyboard, the focus staying on the box.
   await box.focus();
@@ -387,16 +394,16 @@ test("Columns ▾ hides and shows a variable by its box and by the keyboard; Hid
   await press(columns);
   await press(list.getByRole("button", { name: "Hide all" }));
   await expect(grid.getByRole("columnheader")).toHaveCount(1);
-  await press(page.getByTestId("data-foot"));
+  await press(page.getByTestId("frame-size"));
   await expect(list).toHaveCount(0);
   await chooseFrame(page, press, "w2010");
-  await expect(columns).toHaveText("Columns 11 of 11 ▾");
+  await expect(columns).toHaveAccessibleName("Columns, 11 of 11 shown");
   await chooseFrame(page, press, "wages");
-  await expect(columns).toHaveText("Columns 0 of 11 ▾");
+  await expect(columns).toHaveAccessibleName("Columns, 0 of 11 shown");
   await press(columns);
   await press(list.getByRole("button", { name: "Show all" }));
   await expect(educ).toBeVisible();
-  await expect(columns).toHaveText("Columns 11 of 11 ▾");
+  await expect(columns).toHaveAccessibleName("Columns, 11 of 11 shown");
 });
 
 test("Variables is the dictionary: one row a variable, Find over names and labels, the chips, and a row pressed opens the card at the right", async ({
@@ -428,10 +435,10 @@ test("Variables is the dictionary: one row a variable, Find over names and label
   expect(wage[4]).toBe("211");
   // A labelled variable: its codes and labels, and its shares as the engine's tabulate gives them.
   const union = await cells("union");
-  expect(union[2]).toBe("Int · labels");
-  expect(union[3]).toBe("0 no · 1 yes");
+  expect(union[2]).toBe("Int, labels");
+  expect(union[3]).toBe("0 no, 1 yes");
   expect(union[4]).toBe("none");
-  expect(union[7]).toBe("no 68.2% · yes 31.8% · no NA");
+  expect(union[7]).toBe("no 68.2%, yes 31.8%, no NA");
   // A category: its levels counted, and its largest level.
   await expect(row("industry").getByTestId("dictionary-summary")).toHaveText(
     /^largest \S+ [\d.]+%$/,
@@ -590,7 +597,7 @@ test("a variable's card draws its distribution, as the engine counts it; a head 
   await expect(grid.getByTestId("spark")).toHaveCount(0);
   await press(pick("female"));
   const female = card.getByTestId("variable-shape");
-  await expect(female).toHaveAttribute("aria-label", "male 9,491 · female 8,921");
+  await expect(female).toHaveAttribute("aria-label", "male 9,491, female 8,921");
   await expect(female.locator("rect")).toHaveCount(2);
   await press(pick("wage"));
   await expect(card.getByTestId("variable-shape")).toHaveAttribute(
@@ -663,7 +670,7 @@ test("a number's properties are the engine's: its type, its rows and missing, it
   const pane = await chosen(page, press, "wage");
   await expect(pane.getByTestId("variable-label")).not.toBeEmpty();
   await expect(pane.getByTestId("variable-facts")).toHaveText(
-    /Type\s*Float\s*Unit\s*USD per hour\s*Rows\s*18,412\s*Missing\s*211 · 1\.1 %/,
+    /Type\s*Float\s*Unit\s*USD per hour\s*Rows\s*18,412\s*Missing\s*211, 1\.1 %/,
   );
   const statistics = await rowsOf(pane.getByTestId("variable-statistics"));
   expect(statistics).toEqual([
@@ -768,7 +775,7 @@ test("a frame kept to a condition gives that condition's statistics, asked again
   await condition.press("Enter");
   await expect(page.getByTestId("kept-count")).toHaveText("2,179 of 18,412 rows");
   await expect(pane.getByTestId("variable-facts")).toHaveText(
-    /Type\s*Float\s*Unit\s*USD per hour\s*Rows\s*2,179\s*Missing\s*27 · 1\.2 %/,
+    /Type\s*Float\s*Unit\s*USD per hour\s*Rows\s*2,179\s*Missing\s*27, 1\.2 %/,
   );
   const statistics = await rowsOf(pane.getByTestId("variable-statistics"));
   expect(statistics.slice(0, 1)).toEqual([["N", "2,152"]]);
@@ -808,7 +815,7 @@ test("a variable's properties are of the frame of the script that ran, not of an
   await press(
     page.getByRole("navigation", { name: "Places" }).getByRole("button", { name: "Data" }),
   );
-  await expect(page.getByTestId("frame-header")).toHaveText(/^wages: 18,201 rows × 12 variables/);
+  await expect(page.getByTestId("frame-size")).toHaveText(/^18,201 rows × 12 variables/);
   const pane = await chosen(page, press, "wage");
   // The showcase drops the rows without a wage: 18,201 rows, none missing.
   await expect(pane.getByTestId("variable-facts")).toHaveText(

@@ -80,7 +80,7 @@ export function packagePage(index: HelpIndex | null, name: string): ListPage | n
     },
   ];
   const facts = [
-    `package · tier ${found.tier}`,
+    `package, tier ${found.tier}`,
     `${counted(found.functions.length, "function", "functions")} in Zeff ${index.engine}`,
   ];
   if (name === "datasets" && index.datasets.length > 0) {
@@ -189,7 +189,7 @@ export function packagesPage(index: HelpIndex | null): ListPage | null {
         heading: null,
         rows: index.packages.map((one) => ({
           name: one.name,
-          words: `${counted(one.functions.length, "function", "functions")} · tier ${one.tier}`,
+          words: `${counted(one.functions.length, "function", "functions")}, tier ${one.tier}`,
           to: { kind: "package", name: one.name },
         })),
       },

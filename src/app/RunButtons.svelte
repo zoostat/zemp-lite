@@ -63,7 +63,7 @@
       ? "A check is under way"
       : !workspace.ready
         ? "The engine is still starting"
-        : `Run the script · ${mac ? "⌘⇧↵" : "Ctrl ⇧ ↵"}`}
+        : `Run the script (${mac ? "⌘⇧↵" : "Ctrl ⇧ ↵"})`}
     aria-keyshortcuts="Meta+Shift+Enter Control+Shift+Enter"
     disabled={workspace.running || !workspace.ready}>Run</button
   >

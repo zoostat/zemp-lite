@@ -96,7 +96,7 @@ async function paper(page: Page, press: Press): Promise<void> {
   await press(
     page
       .getByRole("region", { name: "No paper is open" })
-      .getByRole("button", { name: "paper/paper.typ", exact: true }),
+      .getByRole("button", { name: "paper/paper.typ" }),
   );
   await drawn(page);
 }
@@ -322,7 +322,7 @@ const SCENES: Record<string, (page: Page, press: Press) => Promise<void>> = {
   "the-bar-of-a-table": async (page, press) => {
     await newPaper(page, press, "groups", TYPED);
     await at(page, "    [Treated], [120]", 16);
-    await expect(page.getByTestId("table-name")).toHaveText("Table 1 · row 1, column 2");
+    await expect(page.getByTestId("table-name")).toHaveText("Table 1, row 1, column 2");
     await expect(page.getByTestId("paper-cells")).toHaveCount(1);
   },
   // Finding help: a name of R typed in the search field of Help.

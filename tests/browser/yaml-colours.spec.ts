@@ -15,7 +15,7 @@ import {
 } from "./support";
 
 const READY = "engine Zeff 0.11.0 ready";
-const SET = /^Typst 0\.15\.1 · set in \d+ ms$/;
+const SET = /^Typst 0\.15\.1, set in \d+ ms$/;
 
 const places = (page: Page) => page.getByRole("navigation", { name: "Places" });
 const foot = (page: Page) => page.getByTestId("paper-typst");

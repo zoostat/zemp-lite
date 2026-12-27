@@ -457,7 +457,7 @@ test("a script is renamed while it is open and being edited: nothing typed is lo
   await hide(page, press);
   await press(page.getByRole("button", { name: "Run", exact: true }));
   await expect(page.getByRole("status")).toHaveText("done");
-  await expect(page.getByTestId("foot-run")).toHaveText(/^Run 2 · /);
+  await expect(page.getByTestId("foot-run")).toHaveText(/^Run 2 at /);
   // Saved to the computer, it is the text as it stands, under its new name.
   await show(page, press);
   await press(more(page, "scripts/tidy.zeff"));
@@ -774,7 +774,7 @@ test("a folder is renamed, moved, duplicated and deleted with all it holds, and 
   await hide(page, press);
   await press(page.getByRole("button", { name: "Run", exact: true }));
   await expect(page.getByRole("status")).toHaveText("done");
-  await expect(page.getByTestId("foot-run")).toHaveText(/^Run 2 · /);
+  await expect(page.getByTestId("foot-run")).toHaveText(/^Run 2 at /);
   // Moved: not into itself, nor into what lies in it, nor to where it is.
   await show(page, press);
   await press(more(page, "scripts/sketches"));

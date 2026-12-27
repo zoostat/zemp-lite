@@ -84,7 +84,7 @@ test("`d.discribe()` checked, run and corrected: the line turns red, nothing ope
 
   // Check: the foot says what the engine found; the line is red; nothing opens.
   await press(page.getByRole("button", { name: "Check" }));
-  await expect(foot(page)).toHaveText("Checked · scripts/main.zeff: 1 error, 0 warnings");
+  await expect(foot(page)).toHaveText("Checked, scripts/main.zeff: 1 error, 0 warnings");
   await expect(red(page)).toHaveCount(1);
   await expect(block(page)).toHaveCount(0);
   await expect(page.getByTestId("block")).toHaveCount(0);
@@ -149,7 +149,7 @@ test("Show error opens the engine's message and help under the line, with the er
   await expect(link(page)).toHaveAttribute("aria-expanded", "true");
   // Check and Run leave it open, and open nothing more.
   await press(page.getByRole("button", { name: "Check" }));
-  await expect(foot(page)).toHaveText("Checked · scripts/main.zeff: 1 error, 0 warnings");
+  await expect(foot(page)).toHaveText("Checked, scripts/main.zeff: 1 error, 0 warnings");
   await expect(block(page)).toHaveCount(1);
   await press(link(page));
   await expect(block(page)).toHaveCount(0);

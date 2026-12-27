@@ -310,7 +310,7 @@ export function opens(typed: string, place: Place, opener: boolean, onKey = fals
 export function wordOf(row: Row): string {
   const type = row.item.detail ?? "";
   return (row.kind === "variable" || row.kind === "field") && type !== ""
-    ? `${row.kind} · ${type}`
+    ? `${row.kind}, ${type}`
     : row.kind;
 }
 
@@ -334,7 +334,7 @@ const COUNTED: Record<Kind, string> = {
 /**
  * The line at the list's foot: how many names are found. After a dot, how many methods; and
  * where letters have narrowed them, how many match the letters and how many there are in all
- * (`3 match "va" · 70 methods in all`), so that the first count is not read as how many of the
+ * (`3 match "va", 70 methods in all`), so that the first count is not read as how many of the
  * list are shown. Inside a call with nothing typed, each kind in turn (`13 variables, then 7
  * options`); anywhere else, `9 names`. `all` is how many rows the place has with nothing typed:
  * after a dot, how many methods, a record's fields left out.
@@ -346,7 +346,7 @@ export function footOf(rows: readonly Row[], typed: string, place: Place, all: n
     const some =
       typed === "" || all === methods
         ? counted(methods, "method")
-        : `${methods} ${methods === 1 ? "matches" : "match"} "${typed}" · ${counted(all, "method")} in all`;
+        : `${methods} ${methods === 1 ? "matches" : "match"} "${typed}", ${counted(all, "method")} in all`;
     if (fields === 0) return some;
     return methods === 0 ? counted(fields, "field") : `${counted(fields, "field")}, then ${some}`;
   }
@@ -404,11 +404,11 @@ export interface About {
   frame: string | null;
   /** The line a name is bound on, counted from 1, above the place. */
   boundOn: (name: string) => number | null;
-  /** What the note beside the statement that binds a name says after a run: `Frame · 18,412 × 11`. */
+  /** What the note beside the statement that binds a name says after a run: `Frame 18,412 × 11`. */
   note: (name: string) => string | null;
 }
 
-/** The rows and the variables a note names, `Frame · 18,412 × 11`. */
+/** The rows and the variables a note names, `Frame 18,412 × 11`. */
 function sizeIn(note: string | null): { rows: string; variables: string } | null {
   const found = /([\d,]+) × ([\d,]+)/.exec(note ?? "");
   return found === null ? null : { rows: found[1] as string, variables: found[2] as string };

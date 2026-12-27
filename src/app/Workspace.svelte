@@ -244,13 +244,13 @@
     // The window of all the project's files (open decision #403, point 3).
     {
       name: "Project: all files",
-      hint: `every file, as a tree or the one changed last first · ${openKey}`,
+      hint: `every file, as a tree or the one changed last first (${openKey})`,
       run: () => workspace.openFiles(),
     },
     // Find in project (open decision #399, the finding).
     {
       name: "Find in project",
-      hint: `every script, paper and text file · ${findKeys()}`,
+      hint: `every script, paper and text file (${findKeys()})`,
       run: () => workspace.openFind(),
     },
     // What that window's foot makes, in the window, which is opened for it.
@@ -269,7 +269,7 @@
     },
     {
       name: "Project: export",
-      hint: `the whole project as a zip, saved to this computer${exportKey === null ? "" : ` · ${exportKey}`}`,
+      hint: `the whole project as a zip, saved to this computer${exportKey === null ? "" : ` (${exportKey})`}`,
       run: () => void workspace.exportProject(),
     },
     {
@@ -329,12 +329,12 @@
     },
     {
       name: "Place: Script",
-      hint: `the script with its notes · ${keyOf("script", mac)}`,
+      hint: `the script with its notes (${keyOf("script", mac)})`,
       run: () => workspace.show(fileTab(workspace.scriptPath)),
     },
     {
       name: "Place: Data",
-      hint: `the frames of the run · ${keyOf("data", mac)}`,
+      hint: `the frames of the run (${keyOf("data", mac)})`,
       run: () => workspace.openData(),
     },
     // Frozen columns in Data (open decision #390): chosen by the pins of Columns ▾.
@@ -354,12 +354,12 @@
       : []),
     {
       name: "Place: Plots",
-      hint: `the plots of the run · ${keyOf("plots", mac)}`,
+      hint: `the plots of the run (${keyOf("plots", mac)})`,
       run: () => workspace.openPlots(),
     },
     {
       name: "Place: Paper",
-      hint: `a paper of the project, its source beside its page · ${keyOf("paper", mac)}`,
+      hint: `a paper of the project, its source beside its page (${keyOf("paper", mac)})`,
       run: () => workspace.openPaper(),
     },
     {
@@ -403,7 +403,7 @@
     paneCommand(workspace, "help", "topics"),
     {
       name: "Place: Help",
-      hint: `F1 in the script opens the page of the name at the cursor · ${keyOf("help", mac)}`,
+      hint: `F1 in the script opens the page of the name at the cursor (${keyOf("help", mac)})`,
       run: () => workspace.openHelp(),
     },
     {
@@ -413,7 +413,7 @@
     },
     {
       name: "Help: search",
-      hint: "the cursor in the search field of Help · / in Help",
+      hint: "the cursor in the search field of Help (/ in Help)",
       run: () => workspace.searchHelp(),
     },
     // Back and Forward through the pages of Help opened, where there is one to go to.
@@ -422,7 +422,7 @@
       : [
           {
             name: "Help: back",
-            hint: `to ${called(helpEarlier, workspace.helpIndex)} · ⌘[ in Help`,
+            hint: `to ${called(helpEarlier, workspace.helpIndex)} (⌘[ in Help)`,
             run: () => {
               workspace.openHelp();
               void workspace.helpBack();
@@ -434,7 +434,7 @@
       : [
           {
             name: "Help: forward",
-            hint: `to ${called(helpLater, workspace.helpIndex)} · ⌘] in Help`,
+            hint: `to ${called(helpLater, workspace.helpIndex)} (⌘] in Help)`,
             run: () => {
               workspace.openHelp();
               void workspace.helpForward();

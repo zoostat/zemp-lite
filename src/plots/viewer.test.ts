@@ -357,10 +357,10 @@ describe("the plots of every script's latest run (open decision #298)", () => {
       ["plots.zeff", 3, "10:20"],
     ]);
     expect(lines.map(lineOf)).toEqual([
-      "instruments.zeff · no plot · ran 10:16",
-      "main.zeff · 2 plots · ran 10:12",
-      "paper.zeff · not run",
-      "plots.zeff · 3 plots · ran 10:20",
+      "instruments.zeff, no plot, run at 10:16",
+      "main.zeff, 2 plots, run at 10:12",
+      "paper.zeff, not run",
+      "plots.zeff, 3 plots, run at 10:20",
     ]);
     expect([countOf(0), countOf(1), countOf(23)]).toEqual(["no plot", "1 plot", "23 plots"]);
   });

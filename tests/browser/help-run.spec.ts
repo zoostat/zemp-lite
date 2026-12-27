@@ -244,7 +244,7 @@ test("the reader's script and its results are untouched by the examples, which h
   await press(page.getByRole("button", { name: "Unfold all", exact: true }));
   expect(await printed(page)).toBe(before);
   expect(await page.getByTestId("foot-run").textContent()).not.toBe(facts);
-  await expect(page.getByTestId("foot-run")).toHaveText(/^Run 2 · /);
+  await expect(page.getByTestId("foot-run")).toHaveText(/^Run 2 at /);
   await expect(figure).toBeVisible();
   expect(await figure.getAttribute("src")).toBe(drawn);
   // The engine still holds the reader's run, whatever examples ran beside it: a figure in a
@@ -258,7 +258,7 @@ test("the reader's script and its results are untouched by the examples, which h
   await press(page.getByTestId("data").locator('button[aria-haspopup="menu"]'));
   await expect(
     page.getByRole("menu", { name: "Frames of each script's latest run" }).getByRole("menuitem"),
-  ).toHaveText([/^wages · /, /^w2010 · /]);
+  ).toHaveText(["wages", "w2010"]);
 });
 
 test("the example of an explained code is the page's illustration: it is not run, says so, and shows what the page says it prints", async ({
@@ -270,7 +270,7 @@ test("the example of an explained code is the page's illustration: it is not run
   await expect(page.getByRole("status")).toHaveText(READY);
   const one = examples(page).first();
   await expect(one).toHaveAttribute("data-phase", "kept");
-  await expect(status(one)).toHaveText("the page's illustration · not run");
+  await expect(status(one)).toHaveText("the page's illustration, not run");
   await expect(output(one)).toHaveText(
     /^error\[Z0401\]: `var` of `mean` must be a Var, but this is a Str/,
   );

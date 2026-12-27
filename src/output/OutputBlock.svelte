@@ -18,7 +18,7 @@
     workspace = null,
     last = null,
     onfold,
-    word = "edited · not run",
+    word = "edited, not run",
     name = null,
   }: {
     block: Block;
@@ -75,7 +75,7 @@
       <span class="running" data-testid="running"
         >running{block.pass === null
           ? "…"
-          : ` · pass ${block.pass.pass.toLocaleString("en-GB")}${block.pass.of === null ? "" : ` of ${block.pass.of.toLocaleString("en-GB")}`}`}</span
+          : `, pass ${block.pass.pass.toLocaleString("en-GB")}${block.pass.of === null ? "" : ` of ${block.pass.of.toLocaleString("en-GB")}`}`}</span
       >
       {#if oncancel}
         <button data-kind="tool" onclick={oncancel}>Cancel</button>
@@ -166,7 +166,7 @@
       <div class="passes" data-testid="passes">
         <p class="passes-head">
           Passes <span class="quiet"
-            >· {counted(passesOf)} pass{passesOf === 1 ? "" : "es"}{block.passes.length < passesOf
+            >{counted(passesOf)} pass{passesOf === 1 ? "" : "es"}{block.passes.length < passesOf
               ? `, ${counted(block.passes.length)} of them reported by the engine`
               : ""}</span
           >
@@ -187,7 +187,7 @@
                   >{counted(pass.pass)}{pass.of === null ? "" : ` of ${counted(pass.of)}`}</td
                 >
                 <td class="num"
-                  >{pass.ms === null ? "" : took(pass.ms)}{failed ? " · failed" : ""}</td
+                  >{pass.ms === null ? "" : took(pass.ms)}{failed ? ", failed" : ""}</td
                 >
               </tr>
             {/each}
@@ -245,10 +245,12 @@
     font-size: calc(12.5px * var(--ui-scale, 1));
     font-weight: 700;
   }
-  /* The line and the time read as one: "line 10 · 9 ms". */
+  /* The line and the time read as one: "line 10, 9 ms". */
   .line + .time::before {
-    content: "· ";
-    margin-left: -4px;
+    content: ", ";
+  }
+  .line + .time {
+    margin-left: -10px;
   }
   .block .body {
     min-width: 0;

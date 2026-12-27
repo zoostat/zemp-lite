@@ -86,7 +86,7 @@ test("each result of the example sits under the line that made it, with its time
     "warning[W0201] 6 rows with NA in wage, 1 with NA in exper and 1 with NA in hours were skipped",
   );
   await expect(page.getByTestId("foot-run")).toHaveText(
-    /^Run 1 · \d{1,2}:\d\d · 9 statements in \d/,
+    /^Run 1 at \d{1,2}:\d\d, 9 statements in \d/,
   );
   // Taken together the blocks are what `zeff run` prints, to the byte.
   expect(await printed(page)).toBe(file("tests/scripts/example/expected/stdout.txt"));
@@ -158,7 +158,7 @@ test("an error that stops a run is on its line, with its words and advice, and t
   await expect(error.getByTestId("error-help")).toContainText(
     "put the file in the project and write its path from the project folder",
   );
-  await expect(page.getByTestId("foot-run")).toHaveText(/^Run 1 · \d+:\d\d · stopped at line 3$/);
+  await expect(page.getByTestId("foot-run")).toHaveText(/^Run 1 at \d+:\d\d, stopped at line 3$/);
   await expect(page.getByTestId("foot-run")).toHaveAttribute("data-state", "failed");
   // The warning of line 2 is amber on its line, with the engine's advice.
   await press(page.getByTestId("show-warning"));
@@ -197,11 +197,11 @@ test("a refused script leaves the results of the run before, and the run's facts
   await expect(page.getByTestId("block")).toHaveCount(7);
   const before = await printed(page);
   const facts = await page.getByTestId("foot-run").textContent();
-  expect(facts).toMatch(/^Run 1 · /);
+  expect(facts).toMatch(/^Run 1 at /);
 
   await write(page, file("tests/scripts/example/scripts/main.zeff") + "let z = nosuch(3)\n");
   await press(page.getByRole("button", { name: "Run", exact: true }));
-  await expect(page.getByTestId("foot-run")).toHaveText("Not run · 1 error found by the check");
+  await expect(page.getByTestId("foot-run")).toHaveText("Not run, 1 error found by the check");
   // What the check found is on the line it names, the last of the script (#377): no block
   // more, and none of the run's results is marked as no longer the script's.
   await expect(page.getByTestId("block")).toHaveCount(7);
@@ -229,7 +229,7 @@ test("the statement that is running is marked, with Cancel beside the output's l
   );
   await press(page.getByRole("button", { name: "Run", exact: true }));
   const running = page.locator('[data-testid="block"][data-line="2"]').getByTestId("running");
-  await expect(running).toContainText(/running · pass [\d,]+ of 200,000/);
+  await expect(running).toContainText(/running, pass [\d,]+ of 200,000/);
   await expect(page.getByTestId("foot-run")).toContainText("statement 2 of 2");
   // While a run goes it is not run a second time, and its output is not cleared: Run, in
   // Script's row, reads Stop, and the command that clears the output leaves it.
@@ -256,7 +256,7 @@ test("when the script is edited the output is marked as not the script's, until 
   await press(page.getByRole("button", { name: "Run", exact: true }));
   await expect.poll(() => printed(page)).toBe("42\n");
   const block = page.getByTestId("block");
-  const mark = block.getByText("edited · not run");
+  const mark = block.getByText("edited, not run");
   await expect(mark).toHaveCount(0);
   await write(page, "print(6 * 8)\n");
   await expect(mark).toBeVisible();

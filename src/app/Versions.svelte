@@ -28,12 +28,12 @@
 <span class="versions" class:gives
   ><span class="app"
     ><span class="words" data-testid="foot-app"
-      ><span>Zemp Lite {staged(VERSION)}</span><span>&#32;·&#32;</span><span class="word"
+      ><span>Zemp Lite {staged(VERSION)}</span><span>,&#32;</span><span class="word"
         >engine&#32;</span
       ></span
     ></span
   ><span class="of-engine"
-    ><span>Zeff {engine ?? "…"}</span><span class="where">&#32;· in this browser</span></span
+    ><span>Zeff {engine ?? "…"}</span><span class="where">,&#32;in this browser</span></span
   ></span
 >
 

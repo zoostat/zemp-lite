@@ -85,7 +85,7 @@ export function methodDoc(page: MethodPage): HelpDoc {
         name: page.name,
         of: null,
         does: page.summary,
-        facts: [`method · ${page.topic}`],
+        facts: [`method, ${page.topic}`],
         line: 0,
         sections: sectionsOf([
           ["CALL", "Call", page.call === "" ? [] : [{ kind: "usage", code: page.call }]],

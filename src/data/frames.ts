@@ -9,6 +9,7 @@
 // alone; a name of that file is still matched, to the frame of that name of the script the
 // page shows first, then of any script, so that a project opened again loses nothing.
 
+import { counted } from "../margin/notes";
 import type { FrameInfo } from "../engine/messages";
 import type { Run } from "../output/run";
 import { shortName } from "../plots/viewer";
@@ -120,4 +121,32 @@ export function keptAs<T>(
 ): Record<string, T> {
   const others = Object.entries(kept).filter(([key]) => key !== frame.key && key !== frame.name);
   return Object.fromEntries(value === null ? others : [...others, [frame.key, value]]);
+}
+
+/** How many frames the project's scripts made, each in its latest run: "11 frames", "1 frame". */
+export function framesCount(groups: readonly FrameGroup[]): string {
+  const count = groups.reduce((sum, group) => sum + group.frames.length, 0);
+  return `${counted(count)} ${count === 1 ? "frame" : "frames"}`;
+}
+
+/** The line at the head of **Open frame ▾**: "11 frames from 3 scripts". */
+export const framesHead = (groups: readonly FrameGroup[]): string =>
+  `${framesCount(groups)} from ${groups.length} ${groups.length === 1 ? "script" : "scripts"}`;
+
+/**
+ * The frames of a script as **Open frame ▾** lists them (release 0.5, step 10; open decision
+ * #476, point 3): each by its name, with its size and the line that made it at its end, under
+ * the script and the time of its run.
+ */
+export function framesOffered(
+  group: FrameGroup,
+): { id: string; name: string; note: string; group: string }[] {
+  return group.frames.map((frame) => ({
+    id: frame.key,
+    name: frame.name,
+    note: `${counted(frame.rows)} × ${counted(frame.variables)}${
+      frame.line === null ? "" : `, line ${frame.line}`
+    }`,
+    group: `${group.name}, run at ${group.clock}`,
+  }));
 }

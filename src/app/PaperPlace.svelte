@@ -123,6 +123,7 @@
   import { lookForNewer, offline } from "./offline.svelte";
   import { paneOf } from "./panes";
   import Place from "./Place.svelte";
+  import PapersList from "./PapersList.svelte";
   import ShownFile from "./ShownFile.svelte";
   import Splitter from "./Splitter.svelte";
   import { PAGE_SHARE, PAGE_SIZE, pageSizeStep } from "./views";
@@ -1344,7 +1345,7 @@
             disabled={row.line === null && !pageOpen}
             title={row.line === null && !pageOpen
               ? "This is found only on the page, and the Page pane is closed"
-              : (row.figure?.caption ? `${row.figure.caption} · ` : "") +
+              : (row.figure?.caption ? `${row.figure.caption}: ` : "") +
                 (row.line === null
                   ? `Go to page ${row.page + 1}`
                   : row.from === null
@@ -1362,76 +1363,56 @@
     </ul>
   {/if}
 {/snippet}
-<Place {workspace} name="Paper" left={[outlinePane]} right={[pagePane]} bare>
-  {#if naming}
-    <form class="naming" onsubmit={make} aria-label="A new paper">
-      <label for="paper-name">The new paper's name</label>
-      <span class="in mono">{PAPERS}/</span>
-      <input
-        id="paper-name"
-        class="mono"
-        data-kind="field"
-        bind:this={field}
-        bind:value={name}
-        autocomplete="off"
-        spellcheck="false"
-        aria-describedby="paper-name-says"
-        onkeydown={(event) => {
-          if (event.key === "Escape") {
-            event.stopPropagation();
-            naming = false;
-          }
-        }}
-      />
-      <button
-        class="word strong"
-        data-kind="form"
-        type="submit"
-        disabled={making}
-        title={making ? "The paper is being made" : undefined}>Make</button
-      >
-      <button class="word" data-kind="form" type="button" onclick={() => (naming = false)}
-        >Cancel</button
-      >
-      <span class="says" id="paper-name-says" role="note" aria-live="polite">
-        {#if problem !== null}
-          <span class="problem">{problem}</span>
-        {:else if fileNamed(name) !== ""}
-          It will be <span class="mono">{PAPERS}/{fileNamed(name)}</span>.
-        {/if}
-      </span>
-    </form>
-  {/if}
-  {#if shown.kind === "none"}
-    <section class="none" aria-label="No paper is open">
-      <h2>Paper</h2>
-      <p>
-        A paper is written here as a Typst file (<span class="mono">.typ</span>): its source in the
-        middle, and at its right the page as Typst sets it. Its tables and figures are those the
-        scripts of the project write with <span class="mono">export</span>.
-      </p>
-      {#if shown.papers.length > 0}
-        <h3>The papers of this project</h3>
-        <ul>
-          {#each shown.papers as paper (paper)}
-            <li>
-              <button class="paper mono" data-kind="row" onclick={() => void workspace.open(paper)}
-                >{paper}</button
-              >
-            </li>
-          {/each}
-        </ul>
-      {:else}
-        <p>This project has no paper yet.</p>
+<!-- The new paper's name, asked over the paper that is open, or in the Start column where none is. -->
+{#snippet nameAsked()}
+  <form
+    class="naming"
+    class:column={shown.kind === "none"}
+    onsubmit={make}
+    aria-label="A new paper"
+  >
+    <label for="paper-name">The new paper's name</label>
+    <span class="in mono">{PAPERS}/</span>
+    <input
+      id="paper-name"
+      class="mono"
+      data-kind="field"
+      bind:this={field}
+      bind:value={name}
+      autocomplete="off"
+      spellcheck="false"
+      aria-describedby="paper-name-says"
+      onkeydown={(event) => {
+        if (event.key === "Escape") {
+          event.stopPropagation();
+          naming = false;
+        }
+      }}
+    />
+    <button
+      class="word strong"
+      data-kind="form"
+      type="submit"
+      disabled={making}
+      title={making ? "The paper is being made" : undefined}>Make</button
+    >
+    <button class="word" data-kind="form" type="button" onclick={() => (naming = false)}
+      >Cancel</button
+    >
+    <span class="says" id="paper-name-says" role="note" aria-live="polite">
+      {#if problem !== null}
+        <span class="problem">{problem}</span>
+      {:else if fileNamed(name) !== ""}
+        It will be <span class="mono">{PAPERS}/{fileNamed(name)}</span>.
       {/if}
-      <p>
-        <button class="word strong" data-kind="form" onclick={begin}>New paper</button>
-        <span class="quiet"
-          >made in the folder <span class="mono">{PAPERS}</span> of the project</span
-        >
-      </p>
-    </section>
+    </span>
+  </form>
+{/snippet}
+<Place {workspace} name="Paper" left={[outlinePane]} right={[pagePane]} bare>
+  {#if shown.kind === "none"}
+    <PapersList {workspace} naming={naming ? nameAsked : null} onnew={begin} />
   {:else}
+    {#if naming}{@render nameAsked()}{/if}
     <div class="sides" bind:this={sides}>
       <section class="source" aria-label="The paper's source" onpointerdowncapture={pressedDown}>
         {#if buffer?.loaded && shownBuffer?.loaded && source !== null}
@@ -2233,38 +2214,6 @@
     right: 0;
     top: 0;
   }
-  .none {
-    margin: 0 auto;
-    max-width: 640px;
-    overflow: auto;
-    padding: 36px 24px;
-  }
-  .none h2 {
-    font-family: Newsreader, Georgia, serif;
-    font-size: 26px;
-    font-weight: 500;
-    margin: 0 0 10px;
-  }
-  .none h3 {
-    color: var(--ink-2);
-    font-size: calc(12.5px * var(--ui-scale, 1));
-    font-weight: 600;
-    margin: 22px 0 6px;
-  }
-  .none p {
-    color: var(--ink-2);
-    line-height: 1.55;
-    margin: 0 0 12px;
-  }
-  .none ul {
-    list-style: none;
-    margin: 0 0 16px;
-    padding: 0;
-  }
-  /* A paper of the project: a row of the list. */
-  .paper {
-    padding: 5px 6px;
-  }
   .quiet {
     color: var(--ink-3);
     font-size: calc(13px * var(--ui-scale, 1));
@@ -2297,6 +2246,28 @@
   }
   .naming input {
     width: 220px;
+  }
+  /* In the Start column, as the projects screen asks a new project's name. */
+  .naming.column {
+    background: var(--window);
+    border: 1px solid var(--accent);
+    border-radius: var(--corner);
+    padding: 10px 12px 12px;
+  }
+  .naming.column label {
+    color: var(--ink);
+    flex-basis: 100%;
+    font-weight: 600;
+  }
+  /* The folder and the field fill a line, and the two buttons stand on the next: a name can
+     be read while it is typed. */
+  .naming.column input {
+    flex: 1 1 calc(100% - 7ch);
+    min-width: 0;
+    width: auto;
+  }
+  .naming.column .in {
+    flex: none;
   }
   .says {
     color: var(--ink-3);

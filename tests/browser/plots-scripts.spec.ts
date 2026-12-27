@@ -103,7 +103,7 @@ async function choose(page: Page, plots: Locator, press: Press, begins: string):
   await press(menuButton(plots));
   await press(
     scriptsMenu(page).getByRole("menuitem", {
-      name: new RegExp(`^${begins.replace(".", String.raw`\.`)} · `),
+      name: new RegExp(`^${begins.replace(".", String.raw`\.`)}, `),
     }),
   );
   await expect(scriptsMenu(page)).toHaveCount(0);
@@ -159,27 +159,27 @@ test("the plots of every script's latest run are kept: `main.zeff` then `plots.z
   // Two groups, in the order of the project's files, each headed by its script and its time.
   await expect(groups(plots)).toHaveCount(2);
   await expect(groups(plots).locator(".gname")).toHaveText([
-    new RegExp(`^main\\.zeff · ${CLOCK}$`),
-    new RegExp(`^plots\\.zeff · ${CLOCK}$`),
+    new RegExp(`^main\\.zeff run at ${CLOCK}$`),
+    new RegExp(`^plots\\.zeff run at ${CLOCK}$`),
   ]);
   await expect(group(plots, "main.zeff").getByRole("listitem")).toHaveCount(2);
   await expect(group(plots, "plots.zeff").getByRole("listitem")).toHaveCount(21);
   await expect(strip(plots).getByRole("listitem")).toHaveCount(23);
   // The run just made is the one looked at: the plot shown is its first.
-  await expect(heading(plots)).toHaveText(/^plots\.zeff · line 13\s/);
-  await expect(plots.getByTestId("plot-run")).toHaveText(new RegExp(`^run 2 · ${CLOCK}$`));
+  await expect(heading(plots)).toHaveText(/^plots\.zeff, line 13\s/);
+  await expect(plots.getByTestId("plot-run")).toHaveText(new RegExp(`^run 2 at ${CLOCK}$`));
   // The plots of the script that ran first are still the engine's to lay out: both of its
   // small pictures are drawn, and its plot is shown, with nothing run.
   await expect(group(plots, "main.zeff").locator("img")).toHaveCount(2, { timeout: 30_000 });
   await press(strip(plots).getByRole("button", { name: "Show the plot shape", exact: true }));
-  await expect(heading(plots)).toHaveText(/^main\.zeff · line 11\s+shape$/);
+  await expect(heading(plots)).toHaveText(/^main\.zeff, line 11\s+shape$/);
   await expect(plots.locator(".stage img")).toBeVisible();
   await expect(plots.locator(".stage img")).toHaveAttribute("alt", "Plot: shape");
   expect(await asked("run")).toBe(2);
   // The plot's pane names the script and the line, a link to it, and the run that drew it.
   const facts = plots.getByTestId("plot-facts");
   await expect(facts).toContainText(/Script\s*scripts\/main\.zeff, line 11/);
-  await expect(plots.getByTestId("plot-run")).toHaveText(new RegExp(`^run 1 · ${CLOCK}$`));
+  await expect(plots.getByTestId("plot-run")).toHaveText(new RegExp(`^run 1 at ${CLOCK}$`));
   // The Plots place says how many plots it holds, and of how many scripts.
   await expect(
     page.getByRole("navigation", { name: "Places" }).getByRole("button", { name: "Plots" }),
@@ -197,8 +197,8 @@ test("the plots of every script's latest run are kept: `main.zeff` then `plots.z
   await expect(groups(plots)).toHaveCount(2);
   await expect(group(plots, "main.zeff").getByRole("listitem")).toHaveCount(2);
   await expect(group(plots, "plots.zeff").getByRole("listitem")).toHaveCount(21);
-  await expect(heading(plots)).toHaveText(/^main\.zeff · line 11\s+shape$/);
-  await expect(plots.getByTestId("plot-run")).toHaveText(new RegExp(`^run 3 · ${CLOCK}$`));
+  await expect(heading(plots)).toHaveText(/^main\.zeff, line 11\s+shape$/);
+  await expect(plots.getByTestId("plot-run")).toHaveText(new RegExp(`^run 3 at ${CLOCK}$`));
   await expect(plots.locator(".stage img")).toBeVisible();
   // The other script's plots were not run again for it: they are shown as they were.
   await press(
@@ -206,9 +206,9 @@ test("the plots of every script's latest run are kept: `main.zeff` then `plots.z
       .getByRole("button", { name: /^Show the plot/ })
       .first(),
   );
-  await expect(heading(plots)).toHaveText(/^plots\.zeff · line 13\s/);
+  await expect(heading(plots)).toHaveText(/^plots\.zeff, line 13\s/);
   await expect(plots.locator(".stage img")).toBeVisible();
-  await expect(plots.getByTestId("plot-run")).toHaveText(new RegExp(`^run 2 · ${CLOCK}$`));
+  await expect(plots.getByTestId("plot-run")).toHaveText(new RegExp(`^run 2 at ${CLOCK}$`));
   expect(await asked("run")).toBe(3);
 });
 
@@ -241,7 +241,7 @@ test("‹ and › move the strip by its width less one picture, each fading wher
       return at.left >= room.left + (head?.width ?? 0) - 1 && at.right <= room.right + 1;
     });
   // The plot shown is the first of `plots.zeff`, past the two of `main.zeff`: in view.
-  await expect(heading(plots)).toHaveText(/^plots\.zeff · line 13\s/);
+  await expect(heading(plots)).toHaveText(/^plots\.zeff, line 13\s/);
   await expect.poll(shownInView).toBe(true);
   // At the strip's start ‹ has faded: nothing lies further that way.
   await toEnd(plots, earlier, press);
@@ -287,7 +287,7 @@ test("‹ and › move the strip by its width less one picture, each fading wher
   // The first picture of the first group shown, the strip is at its start again: its
   // group's head is beside it there, not over it.
   await press(strip(plots).getByRole("button", { name: "Show the plot shape", exact: true }));
-  await expect(heading(plots)).toHaveText(/^main\.zeff · line 11\s+shape$/);
+  await expect(heading(plots)).toHaveText(/^main\.zeff, line 11\s+shape$/);
   await expect.poll(async () => (await moved(plots)).left).toBe(0);
   await expect(earlier).toBeDisabled();
   await expect.poll(shownInView).toBe(true);
@@ -298,7 +298,7 @@ test("‹ and › move the strip by its width less one picture, each fading wher
       .last(),
   );
   const last = (await heading(plots).textContent()) ?? "";
-  expect(last).toMatch(/^plots\.zeff · line \d+\s/);
+  expect(last).toMatch(/^plots\.zeff, line \d+\s/);
   expect(last).not.toMatch(/line 13\s/);
   // The strip shown another way and back keeps the plot shown, and brings its picture into
   // view: one script alone, then every script again.
@@ -323,10 +323,10 @@ test("**Every script ▾** shows every script's plots or one script's alone, eac
   await expect(menuButton(plots)).toHaveText("Every script ▾");
   await press(menuButton(plots));
   await expect(scriptsMenu(page).getByRole("menuitem")).toHaveText([
-    "Every script · 23 plots",
-    "instruments.zeff · not run",
-    new RegExp(`^main\\.zeff · 2 plots · ran ${CLOCK}$`),
-    new RegExp(`^plots\\.zeff · 21 plots · ran ${CLOCK}$`),
+    "Every script, 23 plots",
+    "instruments.zeff, not run",
+    new RegExp(`^main\\.zeff, 2 plots, run at ${CLOCK}$`),
+    new RegExp(`^plots\\.zeff, 21 plots, run at ${CLOCK}$`),
   ]);
   // No line is cut short: the list is as wide as its longest line.
   expect(
@@ -340,10 +340,10 @@ test("**Every script ▾** shows every script's plots or one script's alone, eac
   await choose(page, plots, press, "main.zeff");
   await expect(menuButton(plots)).toHaveText("main.zeff ▾");
   await expect(groups(plots).locator(".gname")).toHaveText([
-    new RegExp(`^main\\.zeff · ${CLOCK}$`),
+    new RegExp(`^main\\.zeff run at ${CLOCK}$`),
   ]);
   await expect(strip(plots).getByRole("listitem")).toHaveCount(2);
-  await expect(heading(plots)).toHaveText(/^main\.zeff · line 11\s+shape$/);
+  await expect(heading(plots)).toHaveText(/^main\.zeff, line 11\s+shape$/);
   await expect(plots.locator(".stage img")).toBeVisible();
   // A script that has not run has no plot: the place says so, and the menu is still there.
   await choose(page, plots, press, "instruments.zeff");
@@ -363,7 +363,7 @@ test("**Every script ▾** shows every script's plots or one script's alone, eac
   await expect(none).toContainText(new RegExp(`Its latest run, at ${CLOCK}, ended in none\\.`));
   await press(menuButton(plots));
   await expect(scriptsMenu(page).getByRole("menuitem").nth(1)).toHaveText(
-    new RegExp(`^instruments\\.zeff · no plot · ran ${CLOCK}$`),
+    new RegExp(`^instruments\\.zeff, no plot, run at ${CLOCK}$`),
   );
   await page.keyboard.press("Escape");
   await press(none.getByRole("button", { name: "Show every script" }));
@@ -400,17 +400,17 @@ test("a script edited since its run has its group hatched and marked edited, and
   const other = group(plots, "plots.zeff");
   // Its group is hatched and marked; the other script's is as it was.
   await expect(main.locator(".gname")).toHaveText(
-    new RegExp(`^main\\.zeff · ${CLOCK}\\s*\\(edited\\)$`),
+    new RegExp(`^main\\.zeff run at ${CLOCK}\\s*\\(edited\\)$`),
   );
   await expect(main).toHaveClass(/stale/);
   expect(await main.evaluate((node) => getComputedStyle(node).backgroundImage)).toContain(
     "repeating-linear-gradient",
   );
-  await expect(other.locator(".gname")).toHaveText(new RegExp(`^plots\\.zeff · ${CLOCK}$`));
+  await expect(other.locator(".gname")).toHaveText(new RegExp(`^plots\\.zeff run at ${CLOCK}$`));
   await expect(other).not.toHaveClass(/stale/);
   expect(await other.evaluate((node) => getComputedStyle(node).backgroundImage)).toBe("none");
   // Its plot is still there, faded, under a line that says why, with the time of the run.
-  await expect(heading(plots)).toHaveText(/^main\.zeff · line 11\s+shape$/);
+  await expect(heading(plots)).toHaveText(/^main\.zeff, line 11\s+shape$/);
   const figure = plots.locator(".stage img");
   await expect(figure).toBeVisible();
   await expect(figure).toHaveCSS("opacity", "0.55");
@@ -421,16 +421,16 @@ test("a script edited since its run has its group hatched and marked edited, and
     ),
   );
   await expect(plots.getByTestId("plot-run")).toHaveText(
-    new RegExp(`^run 2 · ${CLOCK}\\s*· script edited since$`),
+    new RegExp(`^run 2 at ${CLOCK},\\s*script edited since$`),
   );
   // Both of its plots stay in the strip.
   await expect(main.getByRole("listitem")).toHaveCount(2);
   // A plot of the script that was not edited is whole, with no such line.
   await press(other.getByRole("button", { name: /^Show the plot/ }).first());
-  await expect(heading(plots)).toHaveText(/^plots\.zeff · line 13\s/);
+  await expect(heading(plots)).toHaveText(/^plots\.zeff, line 13\s/);
   await expect(banner).toHaveCount(0);
   await expect(figure).toHaveCSS("opacity", "1");
-  await expect(plots.getByTestId("plot-run")).toHaveText(new RegExp(`^run 1 · ${CLOCK}$`));
+  await expect(plots.getByTestId("plot-run")).toHaveText(new RegExp(`^run 1 at ${CLOCK}$`));
   // The button runs that script, as it now stands: its plots are the script's again.
   await press(strip(plots).getByRole("button", { name: "Show the plot shape", exact: true }));
   await expect(banner).toBeVisible();
@@ -438,11 +438,11 @@ test("a script edited since its run has its group hatched and marked edited, and
   await ended(page, 2);
   await expect(banner).toHaveCount(0);
   await expect(main).not.toHaveClass(/stale/);
-  await expect(main.locator(".gname")).toHaveText(new RegExp(`^main\\.zeff · ${CLOCK}$`));
-  await expect(heading(plots)).toHaveText(/^main\.zeff · line 11\s+shape$/);
+  await expect(main.locator(".gname")).toHaveText(new RegExp(`^main\\.zeff run at ${CLOCK}$`));
+  await expect(heading(plots)).toHaveText(/^main\.zeff, line 11\s+shape$/);
   await expect(figure).toBeVisible();
   await expect(figure).toHaveCSS("opacity", "1");
-  await expect(plots.getByTestId("plot-run")).toHaveText(new RegExp(`^run 3 · ${CLOCK}$`));
+  await expect(plots.getByTestId("plot-run")).toHaveText(new RegExp(`^run 3 at ${CLOCK}$`));
   await expect(other.getByRole("listitem")).toHaveCount(21);
 });
 
@@ -473,19 +473,19 @@ test("a script renamed keeps its plots under its new name, the page's frames lef
   // The group is the script's under its new name, in its new place of the order of the
   // project's files, with every plot it had.
   await expect(groups(plots).locator(".gname")).toHaveText([
-    new RegExp(`^figures\\.zeff · ${CLOCK}$`),
-    new RegExp(`^main\\.zeff · ${CLOCK}$`),
+    new RegExp(`^figures\\.zeff run at ${CLOCK}$`),
+    new RegExp(`^main\\.zeff run at ${CLOCK}$`),
   ]);
   const figures = group(plots, "figures.zeff");
   await expect(figures.getByRole("listitem")).toHaveCount(21);
   await expect(group(plots, "main.zeff").getByRole("listitem")).toHaveCount(2);
   await press(figures.getByRole("button", { name: /^Show the plot/ }).first());
-  await expect(heading(plots)).toHaveText(/^figures\.zeff · line 13\s/);
+  await expect(heading(plots)).toHaveText(/^figures\.zeff, line 13\s/);
   await expect(plots.locator(".stage img")).toBeVisible({ timeout: 30_000 });
   await expect(plots.getByTestId("plot-facts")).toContainText(
     /Script\s*scripts\/figures\.zeff, line 13/,
   );
-  await expect(plots.getByTestId("plot-run")).toHaveText(new RegExp(`^run 1 · ${CLOCK}$`));
+  await expect(plots.getByTestId("plot-run")).toHaveText(new RegExp(`^run 1 at ${CLOCK}$`));
   await expect(figures.locator("img").first()).toBeVisible({ timeout: 30_000 });
   // The engine knew the plots by the script's old name: the text of that run was run once
   // more, aside, and no more than once for all its figures.
@@ -495,7 +495,7 @@ test("a script renamed keeps its plots under its new name, the page's frames lef
   await press(
     page.getByRole("navigation", { name: "Places" }).getByRole("button", { name: "Data" }),
   );
-  await expect(page.getByTestId("frame-header")).toHaveText(/^wages: 15,571 rows × 13 variables/);
+  await expect(page.getByTestId("frame-size")).toHaveText(/^15,571 rows × 13 variables/);
   await expect(page.getByRole("grid").getByRole("row").nth(1)).toBeVisible();
   expect(await asked("run")).toBe(3);
   // Deleted, the script takes its plots with it: the other script's stay.
@@ -512,15 +512,15 @@ test("a script renamed keeps its plots under its new name, the page's frames lef
   await closeFiles(page, press);
   await toPlots(page, press);
   await expect(groups(plots).locator(".gname")).toHaveText([
-    new RegExp(`^main\\.zeff · ${CLOCK}$`),
+    new RegExp(`^main\\.zeff run at ${CLOCK}$`),
   ]);
   await expect(strip(plots).getByRole("listitem")).toHaveCount(2);
-  await expect(heading(plots)).toHaveText(/^main\.zeff · line 11\s+shape$/);
+  await expect(heading(plots)).toHaveText(/^main\.zeff, line 11\s+shape$/);
   await press(menuButton(plots));
   await expect(scriptsMenu(page).getByRole("menuitem")).toHaveText([
-    "Every script · 2 plots",
-    "instruments.zeff · not run",
-    new RegExp(`^main\\.zeff · 2 plots · ran ${CLOCK}$`),
+    "Every script, 2 plots",
+    "instruments.zeff, not run",
+    new RegExp(`^main\\.zeff, 2 plots, run at ${CLOCK}$`),
   ]);
 });
 
@@ -542,9 +542,9 @@ test("a statement run alone replaces its own plot in its script's group, and tak
   await expect(group(plots, "plots.zeff").getByRole("listitem")).toHaveCount(21);
   await expect(group(plots, "main.zeff").getByRole("listitem")).toHaveCount(2);
   // The plot shown is of the script just run, drawn by the run just made.
-  await expect(heading(plots)).toHaveText(/^plots\.zeff · line 13\s/);
+  await expect(heading(plots)).toHaveText(/^plots\.zeff, line 13\s/);
   await expect(plots.locator(".stage img")).toBeVisible({ timeout: 30_000 });
-  await expect(plots.getByTestId("plot-run")).toHaveText(new RegExp(`^run 3 · ${CLOCK}$`));
+  await expect(plots.getByTestId("plot-run")).toHaveText(new RegExp(`^run 3 at ${CLOCK}$`));
   // The script's other plots are still drawn: the one after it, and the last.
   for (const which of ["nth", "last"] as const) {
     const all = group(plots, "plots.zeff").getByRole("button", { name: /^Show the plot/ });

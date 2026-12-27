@@ -82,9 +82,7 @@ test("Home is a landing page: Zeff and Zemp Lite with their versions, and a pane
     "A language for statistics. You write a script. The engine reads the data, runs the tests, fits the models and prints tables and plots. The same script gives the same numbers on every computer, and every function is checked against R.",
   );
   await expect(page.getByTestId("help-engine")).toHaveText("0.11.0");
-  await expect(page.getByTestId("help-counts")).toHaveText(
-    "286 functions · 14 packages · 175 codes",
-  );
+  await expect(page.getByTestId("help-counts")).toHaveText("286 functions, 14 packages, 175 codes");
   // Zemp Lite: its version is the app's own, and its stage.
   await expect(page.getByTestId("help-app")).toHaveText(VERSION);
   const zemp = home(page).getByRole("region", { name: /^Zemp Lite/ });
@@ -165,7 +163,7 @@ test("each topic's panel opens its page, and a package's link its package", asyn
     // "1 function", of `measure`, where a package has one.
     PACKAGES.map(
       ([name, count]) =>
-        new RegExp(`^${name}\\s*${count} ${count === 1 ? "function" : "functions"} · tier \\d$`),
+        new RegExp(`^${name}\\s*${count} ${count === 1 ? "function" : "functions"}, tier \\d$`),
     ),
   );
   await press(home(page).getByRole("button", { name: "stats", exact: true }));

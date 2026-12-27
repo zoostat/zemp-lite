@@ -302,7 +302,7 @@ test("Accept writes the statement as an edit is written, for yes / no after its 
     (await row(page, name).getByRole("cell").allInnerTexts()).map((text) =>
       text.replace(/\s+/g, " ").trim(),
     );
-  expect((await cells("female")).slice(2, 4)).toEqual(["Int · labels", "0 man · 1 woman"]);
+  expect((await cells("female")).slice(2, 4)).toEqual(["Int, labels", "0 man, 1 woman"]);
   expect((await cells("industry")).slice(2, 4)).toEqual(["Category", "12 levels"]);
   expect((await cells("worker"))[5]).toContain("panel unit");
   expect((await cells("year"))[5]).toContain("panel time");

@@ -114,7 +114,7 @@ test("the page: the mark, the name, the two lines, the bar with its line, Start,
   // The foot: the versions with alpha, the licence and what is counted, centred.
   const foot = page.getByRole("contentinfo");
   await expect(page.getByTestId("start-versions")).toHaveText(
-    `Zemp Lite ${SHOWN} alpha · engine Zeff 0.11.0`,
+    `Zemp Lite ${SHOWN} alpha, engine Zeff 0.11.0`,
   );
   await expect(foot).toContainText("Apache 2.0 licence");
   await expect(foot.getByRole("link", { name: "What is counted" })).toHaveAttribute(

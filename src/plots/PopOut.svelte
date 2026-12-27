@@ -30,7 +30,7 @@
 <main>
   {#if now !== null}
     <h1>
-      <span class="mono">{now.script.split("/").at(-1)} · line {now.line}</span>
+      <span class="mono">{now.script.split("/").at(-1)}, line {now.line}</span>
       {now.title}
     </h1>
     <Figure

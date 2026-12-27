@@ -26,7 +26,7 @@ The icons down the left of the window are the places of the app. Point at one, o
 
 ## Change something
 
-Change a number in the script. The statement you changed is marked `edited · not run`, and the results under it `stale`, until the script is run again. The foot of the window turns amber and says that the results are out of date, with **Run** beside the words. **Smaller code text** and **Larger code text**, the two letters A in the row over the script, set the size of the script and of its output. Nothing you do in an example project can be lost for good: **Fresh copy**, in its row among the example projects, adds the study again as it was published.
+Change a number in the script. The statement you changed is marked `edited, not run`, and the results under it `stale`, until the script is run again. The foot of the window turns amber and says that the results are out of date, with **Run** beside the words. **Smaller code text** and **Larger code text**, the two letters A in the row over the script, set the size of the script and of its output. Nothing you do in an example project can be lost for good: **Fresh copy**, in its row among the example projects, adds the study again as it was published.
 
 ## Writing a statement
 

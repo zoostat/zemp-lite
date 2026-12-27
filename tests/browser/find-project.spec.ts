@@ -172,7 +172,7 @@ test("the three ways of matching; an expression that cannot be read is said plai
   await page.keyboard.press("ControlOrMeta+k");
   await page.getByRole("combobox", { name: "Type a command" }).fill("find in");
   const command = page.getByRole("option", { name: /^Find in project/ });
-  await expect(command).toContainText(/every script, paper and text file · (⇧⌘F|Ctrl ⇧ F)$/);
+  await expect(command).toContainText(/every script, paper and text file \((⇧⌘F|Ctrl ⇧ F)\)$/);
   await page.keyboard.press("Enter");
   await expect(find(page)).toBeVisible();
   await expect(field(page)).toBeFocused();

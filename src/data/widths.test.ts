@@ -18,13 +18,13 @@ describe("what stands under a column's name", () => {
       expect(isNumberWord(kind)).toBe(false);
       expect(headFacts(kind, 0)).toEqual({ kind, missing: "" });
     }
-    expect(headLine("category", 12)).toBe("category · 12 NA");
-    expect(headLine("labelled", 1234)).toBe("labelled · 1,234 NA");
+    expect(headLine("category", 12)).toBe("category, 12 NA");
+    expect(headLine("labelled", 1234)).toBe("labelled, 1,234 NA");
   });
 
   it("says a number's type first in the head's tooltip, then its label or what a press does", () => {
-    expect(headTitle("wage", "decimal", "Hourly wage")).toBe("decimal · Hourly wage");
-    expect(headTitle("age", "whole number", "")).toBe("whole number · age: press for its card");
+    expect(headTitle("wage", "decimal", "Hourly wage")).toBe("decimal, Hourly wage");
+    expect(headTitle("age", "whole number", "")).toBe("whole number, age: press for its card");
     expect(headTitle("industry", "category", "Industry")).toBe("Industry");
     expect(headTitle("firm", "text", "")).toBe("firm: press for its card");
   });
@@ -44,7 +44,7 @@ describe("the width of a column", () => {
   });
 
   it("is the line under the name's where that is the widest: a kind and its missing values", () => {
-    expect(columnWidth("u", "labelled · 1,234 NA", ["no", "yes"])).toBe(19 * 7 + 52);
+    expect(columnWidth("u", "labelled, 1,234 NA", ["no", "yes"])).toBe(18 * 7 + 52);
   });
 
   it("no longer counts a number's type: a column of small numbers is as narrow as its name", () => {

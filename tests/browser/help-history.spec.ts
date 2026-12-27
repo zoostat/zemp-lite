@@ -20,7 +20,10 @@ const bar = (page: Page) => page.getByRole("toolbar", { name: "Help: its panes a
 const moving = (page: Page) => bar(page).getByRole("group", { name: "Moving through Help" });
 const back = (page: Page) => moving(page).getByRole("button", { name: "Back" });
 const forward = (page: Page) => moving(page).getByRole("button", { name: "Forward" });
-const home = (page: Page) => moving(page).getByRole("button", { name: "Home" });
+const home = (page: Page) =>
+  page
+    .getByRole("toolbar", { name: "Help: its panes and its controls" })
+    .getByRole("button", { name: "Home", exact: true });
 const title = (page: Page) => page.getByTestId("help-title");
 const field = (page: Page) => page.getByRole("combobox", { name: /^Search Help/ });
 const trail = (page: Page) => bar(page).getByRole("navigation", { name: "Where this page stands" });
@@ -48,6 +51,12 @@ test("Help opens on Home, and Back and Forward go through the pages opened, grey
   await press(places(page).getByRole("button", { name: "Help" }));
   // Home, lit; nothing was opened, so there is nowhere to go.
   await isHome(page);
+  // Home is a button of its own, first after the panes' words and before Back and Forward
+  // (release 0.5, step 10; open decision #476, point 5), and keeps its place on every page.
+  await expect(home(page)).toHaveText("Home");
+  await expect(moving(page).getByRole("button")).toHaveCount(2);
+  const stands = await home(page).boundingBox();
+  expect(stands!.x + stands!.width).toBeLessThanOrEqual((await back(page).boundingBox())!.x);
   await expect(back(page)).toBeDisabled();
   await expect(forward(page)).toBeDisabled();
 
@@ -59,14 +68,14 @@ test("Help opens on Home, and Back and Forward go through the pages opened, grey
   await expect(forward(page)).toBeDisabled();
   // `summary` names two functions (#215): the chooser of the two is a page of the history,
   // and so is the one chosen from it.
-  await press(page.getByTestId("help-page").getByRole("button", { name: "summary · of a result" }));
+  await press(page.getByTestId("help-page").getByRole("button", { name: "summary of a result" }));
   await expect(title(page)).toHaveText("of a result");
   await expect(back(page)).toHaveAttribute("title", "Back: summary");
   await press(
     page.getByTestId("help-page").getByRole("button", { name: "reg", exact: true }).first(),
   );
   await expect(title(page)).toHaveText("reg");
-  await expect(back(page)).toHaveAttribute("title", "Back: summary · of a result");
+  await expect(back(page)).toHaveAttribute("title", "Back: summary of a result");
   await ask(page, "W0201");
 
   // Back through them, to Home; each button says where it goes.
@@ -80,7 +89,7 @@ test("Help opens on Home, and Back and Forward go through the pages opened, grey
   await expect(forward(page)).toHaveAttribute("title", "Forward: reg");
   await press(back(page));
   await expect(title(page)).toHaveText("summary");
-  await expect(forward(page)).toHaveAttribute("title", "Forward: summary · of a result");
+  await expect(forward(page)).toHaveAttribute("title", "Forward: summary of a result");
   await press(back(page));
   await isHome(page);
   await expect(back(page)).toBeDisabled();
@@ -222,19 +231,19 @@ test("⌘[ and ⌘] go back and forward through Help, from the keyboard alone, a
   await home(page).focus();
   await page.keyboard.press("Enter");
   await isHome(page);
-  await page.keyboard.press(tabBack);
+  await page.keyboard.press(tab);
   await expect(back(page)).toBeFocused();
   await page.keyboard.press("Space");
   await expect(title(page)).toHaveText("reg");
-  // Forward was greyed, so it was passed over; now it is a stop between Back and Home.
-  await page.keyboard.press(tabBack);
-  await page.keyboard.press(tab);
+  // Forward was greyed, so it would have been passed over; now it is the stop after Back.
   await expect(back(page)).toBeFocused();
   await page.keyboard.press(tab);
   await expect(forward(page)).toBeFocused();
   await page.keyboard.press("Enter");
   await isHome(page);
-  await page.keyboard.press(tab);
+  // And back the way they came, to Home, the first of the three.
+  await back(page).focus();
+  await page.keyboard.press(tabBack);
   await expect(home(page)).toBeFocused();
 });
 

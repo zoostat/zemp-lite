@@ -24,7 +24,7 @@ import {
 } from "./support";
 
 const READY = "engine Zeff 0.11.0 ready";
-const SET = /^Typst 0\.15\.1 · set in \d+ ms$/;
+const SET = /^Typst 0\.15\.1, set in \d+ ms$/;
 /** The sample paper's PDF with no time in it, as the module's own tests hold it. */
 const PDF = "a2e5b6c5164776d33d0d30c495c610d9c9ab4ae5a3540db167b33d291eada422";
 /** The height of a page over its width: A4, and US Letter. */

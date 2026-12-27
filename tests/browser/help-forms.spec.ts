@@ -56,10 +56,11 @@ const sections = (page: Page) => onThisPage(page).getByRole("list").getByRole("b
 const reads = async (page: Page) =>
   (await trail(page).getByRole("listitem").allInnerTexts())
     .map((one) => one.replace(/\s+/g, " ").trim())
-    .join(" ");
+    .join(" ")
+    .replaceAll(" , ", ", ");
 /** A row of the chooser, or of a package's page: the function of a name called on something. */
 const row = (page: Page, name: string, which: string) =>
-  shown(page).getByRole("button", { name: `${name} · ${which}`, exact: true });
+  shown(page).getByRole("button", { name: `${name} ${which}`, exact: true });
 
 async function ask(page: Page, name: string) {
   await field(page).fill(name);
@@ -122,7 +123,7 @@ test("the bare name opens a chooser of the two functions, each with its usage an
   await press(row(page, "histogram", "of a frame"));
   await expect(title(page)).toHaveText("of a frame");
   await expect(shown(page).getByRole("heading", { level: 3 })).toHaveText(
-    /^histogram\s*· of a frame$/,
+    /^histogram\s*of a frame$/,
   );
   await expect(shown(page).getByRole("heading", { level: 3 })).toHaveCount(1);
   await expect(shown(page)).toContainText(
@@ -147,7 +148,7 @@ test("the bare name opens a chooser of the two functions, each with its usage an
   await press(row(page, "histogram", "of a plot"));
   await expect(title(page)).toHaveText("of a plot");
   await expect(shown(page).getByRole("heading", { level: 3 })).toHaveText(
-    /^histogram\s*· of a plot$/,
+    /^histogram\s*of a plot$/,
   );
   await expect(shown(page)).toContainText("A histogram layer: the rows counted in bins");
   await expect(back(page)).toHaveAttribute("title", "Back: histogram");
@@ -173,7 +174,7 @@ test("the bare name opens a chooser of the two functions, each with its usage an
   await press(row(page, "plot", "of a causal graph"));
   await expect(title(page)).toHaveText("of a causal graph");
   await expect(shown(page).getByRole("heading", { level: 3 })).toHaveText(
-    /^plot\s*· of a causal graph$/,
+    /^plot\s*of a causal graph$/,
   );
   await expect(shown(page)).toContainText("A causal graph drawn as a figure");
   expect(await reads(page)).toBe("Packages › identify › plot › of a causal graph");
@@ -195,7 +196,7 @@ test("each of the nine names with more than one function has its chooser and a p
       await press(row(page, name, which));
       await expect(title(page)).toHaveText(which);
       await expect(shown(page).getByRole("heading", { level: 3 })).toHaveCount(1);
-      await expect(shown(page).getByRole("heading", { level: 3 })).toContainText(`· ${which}`);
+      await expect(shown(page).getByRole("heading", { level: 3 })).toContainText(`${which}`);
       await expect(shown(page).getByRole("heading", { level: 4, name: "Usage" })).toHaveCount(1);
       const listed = await sections(page).allInnerTexts();
       expect(new Set(listed).size, `${name} ${which}`).toBe(listed.length);
@@ -248,7 +249,7 @@ test("search, Topics and a package's page list the two functions apart", async (
   await expect(title(page)).toHaveText("of a frame");
   // A name two packages have: each package lists its own, and the function stands in its own.
   await ask(page, "min");
-  expect(await reads(page)).toBe("Packages › core · data › min");
+  expect(await reads(page)).toBe("Packages › core, data › min");
   await press(row(page, "min", "of values"));
   await expect(title(page)).toHaveText("of values");
   expect(await reads(page)).toBe("Packages › core › min › of values");
@@ -284,7 +285,7 @@ test("F1 in the script opens the function the call would run, not the chooser", 
   await from(4, 1, "of values", "Smallest of two or more values, row by row");
   await from(5, 3, "of a frame", "Smallest non-missing value");
   // Opened directly: the chooser is not a page of the history before it.
-  await expect(back(page)).toHaveAttribute("title", "Back: min · of values");
+  await expect(back(page)).toHaveAttribute("title", "Back: min of values");
 });
 
 for (const theme of ["light", "dark"] as const) {

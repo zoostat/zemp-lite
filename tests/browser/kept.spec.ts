@@ -176,7 +176,7 @@ test("a browser that holds the Scratch project of Zemp Lite 0.4 finds it an ordi
   await expect(
     page
       .getByRole("region", { name: "No paper is open" })
-      .getByRole("button", { name: "paper/paper.typ", exact: true }),
+      .getByRole("button", { name: "paper/paper.typ" }),
   ).toBeVisible();
   // Opened, run and looked at in Paper, every file is still as it was, to the byte.
   await press(page.getByRole("button", { name: "All projects" }));
@@ -832,7 +832,7 @@ test("the script whose plots the Plots place shows alone is kept with the projec
   // A project opens on every script's plots (open decision #298, point 3).
   await expect(which).toHaveText("Every script ▾");
   await press(which);
-  await press(menu.getByRole("menuitem", { name: /^main\.zeff · 2 plots · ran / }));
+  await press(menu.getByRole("menuitem", { name: /^main\.zeff, 2 plots, run at / }));
   await expect(which).toHaveText("main.zeff ▾");
   await page.waitForTimeout(1500);
 
@@ -851,7 +851,7 @@ test("the script whose plots the Plots place shows alone is kept with the projec
   ).toHaveCount(2);
   // Every script again, and that is kept in its turn.
   await press(which);
-  await press(menu.getByRole("menuitem", { name: /^Every script · 2 plots$/ }));
+  await press(menu.getByRole("menuitem", { name: /^Every script, 2 plots$/ }));
   await expect(which).toHaveText("Every script ▾");
   await page.waitForTimeout(1500);
   await page.reload();
@@ -1418,7 +1418,7 @@ test("a paper is saved as it is typed and found again: after Close, and after th
   await expect(page.getByTestId("shown-file")).toHaveText("paper.typ saved");
   // Closed, the paper is listed among the papers of the project, and opens as it was left.
   await paperChoose(page, press, "Paper", "Close paper");
-  await expect(none).toContainText("The papers of this project");
+  await expect(none).toContainText("1 paper. Press its row to open it.");
   await expect(page.getByTestId("shown-file")).toHaveCount(0);
   await press(none.getByRole("button", { name: "paper/paper.typ" }));
   await expect.poll(sourceText).toContain("The mean wage was 27.37.");

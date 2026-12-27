@@ -68,7 +68,7 @@ test("a run of the script is remembered for its project: clean, with its warning
   const stopped = (await ran(page))["sandbox"]!.at;
   await write(page, "print(nosuch)\n");
   await press(run(page));
-  await expect(sync(page)).toHaveText("Not run · 1 error found by the check");
+  await expect(sync(page)).toHaveText("Not run, 1 error found by the check");
   kept = await ran(page);
   expect(kept["sandbox"]).toMatchObject({ errors: 1, warnings: 0 });
   expect(kept["sandbox"]!.at).toBeGreaterThan(stopped);

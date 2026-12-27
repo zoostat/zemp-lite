@@ -62,8 +62,8 @@ export function reminderOf(
 ): string | null {
   const last =
     times.exported === null ? "not exported yet" : `exported ${ago(times.exported, now)}`;
-  if (keeping === "none") return `this browser keeps no project after the tab is closed · ${last}`;
-  if (keeping === "may-clear") return `the browser may clear this project · ${last}`;
+  if (keeping === "none") return `this browser keeps no project after the tab is closed, ${last}`;
+  if (keeping === "may-clear") return `the browser may clear this project, ${last}`;
   if (times.exported !== null) {
     return now - times.exported >= REMIND_AFTER
       ? `not exported for ${Math.floor((now - times.exported) / DAY)} days`

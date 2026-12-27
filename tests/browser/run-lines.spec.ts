@@ -69,7 +69,7 @@ test("a run's warnings are amber on their lines and the error that stopped it re
   await page.setViewportSize({ width: 1280, height: 2400 });
   await scratch(page, press);
   await ran(page, press);
-  await expect(foot(page)).toHaveText(/^Run 1 · \d+:\d\d · stopped at line 15$/);
+  await expect(foot(page)).toHaveText(/^Run 1 at \d+:\d\d, stopped at line 15$/);
   // Line 11, the graph's check, and line 14, the division, are amber; line 15 is red.
   await expect(amber(page)).toHaveCount(2);
   await expect(amber(page).first()).toContainText("m.check(g, exposure: training)");
@@ -138,7 +138,7 @@ test("a run stopped by Z0715 at its third line: the line red, what ran before it
 }) => {
   await scratch(page, press);
   await ran(page, press, 'print("a")\nprint(1 / 0)\nlet w = import("data/none.csv")\nprint("b")\n');
-  await expect(foot(page)).toHaveText(/^Run 1 · \d+:\d\d · stopped at line 3$/);
+  await expect(foot(page)).toHaveText(/^Run 1 at \d+:\d\d, stopped at line 3$/);
   await expect(red(page)).toHaveCount(1);
   await expect(page.locator(".cm-lineNumbers .cm-zemp-error-gutter")).toHaveText("3");
   await expect(page.locator(".cm-lineNumbers .cm-zemp-warning-gutter")).toHaveText("2");
@@ -235,7 +235,7 @@ test("a Run refused while errors remain says that nothing was run, and the foot 
     "let a = 1\nprint(a)\nlet z = nosuch(3)\nlet d = dataset(wages)\nd.discribe()\n",
   );
   // The run names the first error it met; the check of the lines finds both (as in step 12).
-  await expect(foot(page)).toHaveText("Not run · 1 error found by the check");
+  await expect(foot(page)).toHaveText("Not run, 1 error found by the check");
   await expect(foot(page)).toHaveAttribute("data-state", "refused");
   await expect(red(page)).toHaveCount(2);
   await expect(count(page)).toHaveText("2 errors ›");

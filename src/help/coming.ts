@@ -183,7 +183,7 @@ export function unknownWords(unknown: Unknown[], engine: string): string {
 
 /** What a row's link opens, in words: the function, and which it is where its name has two. */
 export const calledOf = (one: ComingFunction): string =>
-  one.of === null ? one.name : `${one.name} · ${one.of}`;
+  one.of === null ? one.name : `${one.name} ${one.of}`;
 
 /** How many rows, functions and packages the page has: its facts under the title. */
 export function factsOf(coming: ComingFrom): string[] {

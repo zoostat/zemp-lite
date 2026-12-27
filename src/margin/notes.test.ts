@@ -91,7 +91,7 @@ describe("a note", () => {
     end(run, outcome([info(1, { name: "a", type: "Int" })]), 3);
     expect(notesOf(run)[0]).toMatchObject({ main: "a", sub: "Int", state: "fresh" });
     expect(notesOf(run, new Map([[1, { mark: "edited" as const }]]))[0]!.tags).toEqual([
-      { text: "edited · not run", kind: "state" },
+      { text: "edited, not run", kind: "state" },
     ]);
     expect(notesOf(run, new Map([[1, { mark: "stale" as const }]]))[0]!.tags).toEqual([
       { text: "stale", kind: "state" },
@@ -117,7 +117,7 @@ describe("a note", () => {
     );
     const notes = notesOf(run);
     expect(notes.map((note) => [note.main, note.sub])).toEqual([
-      ["reg", "RegFit · log(wage) ~ educ"],
+      ["reg", "RegFit, log(wage) ~ educ"],
       ["2.5", "Float"],
       ["", ""],
     ]);
@@ -152,10 +152,10 @@ describe("a note", () => {
       3,
     );
     expect(notesOf(run).map((note) => `${note.main} ${note.sub}`)).toEqual([
-      "wages Frame · 15,571 × 13",
-      "m3 RegFit · N 15,366",
-      "roc TestResult · N 18,390",
-      "by_year Table · 8 × 1,200",
+      "wages Frame 15,571 × 13",
+      "m3 RegFit, N 15,366",
+      "roc TestResult, N 18,390",
+      "by_year Table 8 × 1,200",
       "ages Column",
       "share Float",
     ]);

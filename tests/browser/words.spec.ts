@@ -164,7 +164,7 @@ test("alpha is said after the version and nowhere else; the name is Zemp Lite in
     };
   });
   expect(said).toEqual({ all: 2, afterTheVersion: 2 });
-  await expect(page.getByTestId("foot-engine")).toContainText(/^Zemp Lite \S+ alpha · /);
+  await expect(page.getByTestId("foot-engine")).toContainText(/^Zemp Lite \S+ alpha, /);
   // The name: two plain words in the bar's heading, in the heading's own face and colour.
   const name = page.getByRole("banner").locator("[data-name]");
   await expect(name).toHaveText("Zemp Lite");
@@ -178,10 +178,10 @@ test("Run and the search field hold no key sign: each key is in its tooltip", as
   await scratch(page, press);
   const run = page.getByRole("button", { name: "Run", exact: true });
   await expect(run).toHaveText("Run");
-  await expect(run).toHaveAttribute("title", /^Run the script · (⌘⇧↵|Ctrl ⇧ ↵)$/);
+  await expect(run).toHaveAttribute("title", /^Run the script \((⌘⇧↵|Ctrl ⇧ ↵)\)$/);
   const search = page.getByRole("banner").getByRole("button", { name: "Commands" });
   await expect(search).toHaveText("Search or run a command");
-  await expect(search).toHaveAttribute("title", /^Every command of the window · (⌘K|Ctrl K)$/);
+  await expect(search).toHaveAttribute("title", /^Every command of the window \((⌘K|Ctrl K)\)$/);
   // The key still opens it.
   await page.keyboard.press("ControlOrMeta+k");
   await expect(page.getByRole("dialog", { name: "Commands" })).toBeVisible();

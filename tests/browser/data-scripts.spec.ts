@@ -70,8 +70,8 @@ test("each head holds the variable's name, its kind where it is not a number's, 
   await scratch(page, press);
   await run(page, press);
   await toData(page, press);
-  await expect(framesButton(page)).toHaveText("wages ▾");
-  await expect(page.getByTestId("frame-line")).toHaveText(/^· main\.zeff, line \d+$/);
+  await expect(page.getByTestId("frame-header")).toHaveText("wages");
+  await expect(page.getByTestId("frame-line")).toHaveText(/^made by main\.zeff, line \d+$/);
   const words = async (name: string) =>
     (await head(page, name).getByRole("button").first().innerText()).replace(/\s+/g, " ").trim();
   // As the engine counts them: wage misses 188 values, exper 17, hours 30; educ none.
@@ -82,11 +82,11 @@ test("each head holds the variable's name, its kind where it is not a number's, 
   expect(await words("hours")).toBe("hours 30 NA");
   expect(await words("educ")).toBe("educ");
   const title = (name: string) => head(page, name).getByRole("button").first();
-  await expect(title("wage")).toHaveAttribute("title", /^decimal · /);
-  await expect(title("exper")).toHaveAttribute("title", /^whole number · /);
-  await expect(title("hours")).toHaveAttribute("title", /^decimal · /);
-  await expect(title("educ")).toHaveAttribute("title", /^whole number · /);
-  await expect(title("female")).not.toHaveAttribute("title", /^(whole number|decimal|labelled) · /);
+  await expect(title("wage")).toHaveAttribute("title", /^decimal, /);
+  await expect(title("exper")).toHaveAttribute("title", /^whole number, /);
+  await expect(title("hours")).toHaveAttribute("title", /^decimal, /);
+  await expect(title("educ")).toHaveAttribute("title", /^whole number, /);
+  await expect(title("female")).not.toHaveAttribute("title", /^(whole number|decimal|labelled), /);
   expect(await words("female")).toBe("female labelled");
   expect(await words("industry")).toBe("industry category");
   await expect(head(page, "educ").getByTestId("head-missing")).toHaveCount(0);
@@ -108,7 +108,7 @@ test("each head holds the variable's name, its kind where it is not a number's, 
   expect(label).not.toMatch(/press for its card/);
   // The line under the grid.
   await expect(page.getByTestId("data-foot")).toHaveText(
-    /^15,571 rows\s*· 13 of 13 columns\s*Press a column's head for its card$/,
+    /^15,571 rows × 13 variables, panel worker × year\s*13 of 13 columns shown\s*made by main\.zeff, line \d+\s*Press a column's head for its card$/,
   );
 });
 
@@ -131,7 +131,7 @@ test("a head pressed chooses the column and opens the variable's card at the rig
   await expect(page.getByTestId("data-foot")).not.toContainText("Press a column's head");
   // Columns ▾: every variable with its type in words; one unticked leaves the grid.
   const columns = page.getByTestId("columns-button");
-  await expect(columns).toHaveText("Columns 13 of 13 ▾");
+  await expect(columns).toHaveText("Columns ▾");
   await press(columns);
   const list = page.getByRole("dialog", { name: "Columns shown" });
   await expect(list.getByRole("checkbox")).toHaveCount(13);
@@ -140,7 +140,7 @@ test("a head pressed chooses the column and opens the variable's card at the rig
   ).toContainText("labelled");
   await list.getByRole("checkbox", { name: "Show hours in the grid" }).uncheck();
   await expect(head(page, "hours")).toHaveCount(0);
-  await expect(columns).toHaveText("Columns 12 of 13 ▾");
+  await expect(columns).toHaveAccessibleName("Columns, 12 of 13 shown");
   await page.keyboard.press("Escape");
   await expect(list).toHaveCount(0);
   await expect(page.getByTestId("data-foot")).toContainText("12 of 13 columns");
@@ -161,52 +161,59 @@ test("the menu of frames holds every script's latest run, grouped by script with
   expect(await asked("run")).toBe(2);
   await toData(page, press);
   // The frame shown is the page's script's: main.zeff's wages.
-  await expect(page.getByTestId("frame-header")).toContainText("15,571 rows × 13 variables");
-  await expect(page.getByTestId("frame-line")).toHaveText(/^· main\.zeff, line \d+$/);
+  await expect(page.getByTestId("frame-size")).toContainText("15,571 rows × 13 variables");
+  await expect(page.getByTestId("frame-line")).toHaveText(/^made by main\.zeff, line \d+$/);
   await press(framesButton(page));
   const menu = framesMenu(page);
   const groups = menu.getByTestId("menu-group");
   await expect(groups).toHaveCount(2);
   // In the order of the project's files, each headed by its script and the time of its run.
-  await expect(groups.nth(0)).toHaveAttribute("aria-label", new RegExp(`^main\\.zeff · ${CLOCK}$`));
+  await expect(groups.nth(0)).toHaveAttribute(
+    "aria-label",
+    new RegExp(`^main\\.zeff, run at ${CLOCK}$`),
+  );
   await expect(groups.nth(1)).toHaveAttribute(
     "aria-label",
-    new RegExp(`^plots\\.zeff · ${CLOCK}$`),
+    new RegExp(`^plots\\.zeff, run at ${CLOCK}$`),
   );
-  await expect(groups.nth(0).getByRole("menuitem").first()).toHaveText(
-    /^wages · 15,571 × 13 · line \d+$/,
+  await expect(groups.nth(0).getByRole("menuitem").first()).toHaveAccessibleName(
+    /^wages, 15,571 × 13, line \d+$/,
   );
-  await expect(groups.nth(1).getByRole("menuitem").first()).toHaveText(
-    /^wages · 18,201 × 12 · line \d+$/,
+  await expect(groups.nth(1).getByRole("menuitem").first()).toHaveAccessibleName(
+    /^wages, 18,201 × 12, line \d+$/,
   );
-  await expect(groups.nth(1).getByRole("menuitem", { name: /^firms · / })).toHaveCount(1);
+  // At the menu's head, how many frames there are and of how many scripts, as the bar counts.
+  const count = await menu.getByRole("menuitem").count();
+  await expect(menu).toContainText(`${count} frames from 2 scripts`);
+  await expect(page.getByTestId("frame-count")).toHaveText(`${count} frames`);
+  await expect(groups.nth(1).getByRole("menuitem", { name: /^firms, / })).toHaveCount(1);
   // plots.zeff's wages: the worker holds main.zeff's frames, so plots.zeff is run once more,
   // aside, and its wages shown; the window's count of runs does not move.
   await press(groups.nth(1).getByRole("menuitem").first());
-  await expect(page.getByTestId("frame-header")).toContainText("18,201 rows × 12 variables", {
+  await expect(page.getByTestId("frame-size")).toContainText("18,201 rows × 12 variables", {
     timeout: 45_000,
   });
-  await expect(page.getByTestId("frame-line")).toHaveText(/^· plots\.zeff, line \d+$/);
-  await expect(framesButton(page)).toHaveText("wages ▾");
+  await expect(page.getByTestId("frame-line")).toHaveText(/^made by plots\.zeff, line \d+$/);
+  await expect(page.getByTestId("frame-header")).toHaveText("wages");
   await expect(grid(page).getByTestId("data-row").first()).toBeVisible();
   await expect(head(page, "wage").getByRole("button").first()).toHaveText(/^wage$/);
   await expect(head(page, "wage").getByRole("button").first()).toHaveAttribute(
     "title",
-    /^decimal · /,
+    /^decimal, /,
   );
   await expect(head(page, "exper").getByRole("button").first()).toHaveText(/^exper\s*22 NA$/);
   expect(await runs(page)).toBe(2);
   expect(await asked("run")).toBe(3);
   // Another of plots.zeff's frames needs no run more.
   await press(framesButton(page));
-  await press(framesMenu(page).getByRole("menuitem", { name: /^firms · / }));
-  await expect(framesButton(page)).toHaveText("firms ▾");
+  await press(framesMenu(page).getByRole("menuitem", { name: /^firms, / }));
+  await expect(page.getByTestId("frame-header")).toHaveText("firms");
   await expect(grid(page).getByTestId("data-row").first()).toBeVisible();
   expect(await asked("run")).toBe(3);
   // Back to main.zeff's wages: made again in its turn.
   await press(framesButton(page));
   await press(framesMenu(page).getByTestId("menu-group").nth(0).getByRole("menuitem").first());
-  await expect(page.getByTestId("frame-header")).toContainText("15,571 rows × 13 variables", {
+  await expect(page.getByTestId("frame-size")).toContainText("15,571 rows × 13 variables", {
     timeout: 45_000,
   });
   await expect(head(page, "wage").getByRole("button").first()).toHaveText(/^wage\s*188 NA$/);
@@ -239,7 +246,9 @@ test("Keep rows where keeps the rows; the line under the grid counts them and gi
   // Cleared, the line counts the frame's rows again.
   await press(bar(page).getByRole("button", { name: "Clear", exact: true }));
   await expect(page.getByTestId("kept-count")).toHaveCount(0);
-  await expect(foot).toHaveText(/^15,571 rows\s*· 13 of 13 columns/);
+  await expect(foot).toHaveText(
+    /^15,571 rows × 13 variables, panel worker × year\s*13 of 13 columns shown/,
+  );
 });
 
 test("a script edited since its run has its group of frames hatched and marked edited", async ({
@@ -260,13 +269,51 @@ test("a script edited since its run has its group of frames hatched and marked e
   const groups = framesMenu(page).getByTestId("menu-group");
   await expect(groups.nth(0)).toHaveAttribute(
     "aria-label",
-    new RegExp(`^main\\.zeff · ${CLOCK}, edited since its run$`),
+    new RegExp(`^main\\.zeff, run at ${CLOCK}, edited since its run$`),
   );
   await expect(groups.nth(0).locator(".ghead")).toHaveClass(/stale/);
   await expect(groups.nth(0).locator(".ghead")).toHaveText(
-    new RegExp(`^main\\.zeff · ${CLOCK}\\s*\\(edited\\)$`),
+    new RegExp(`^main\\.zeff, run at ${CLOCK}\\s*\\(edited\\)$`),
   );
   await expect(groups.nth(1).locator(".ghead")).not.toHaveClass(/stale/);
   // The frames of the edited script are still listed and shown.
-  await expect(groups.nth(0).getByRole("menuitem").first()).toHaveText(/^wages · 15,571 × 13/);
+  await expect(groups.nth(0).getByRole("menuitem").first()).toHaveAccessibleName(
+    /^wages, 15,571 × 13/,
+  );
+});
+
+test("the script and the line at the grid's foot are a link: it opens that script at that line, by a press and by the keyboard", async ({
+  page,
+  press,
+}) => {
+  // Release 0.5, step 10 (open decision #476, point 3).
+  test.setTimeout(150_000);
+  await scratch(page, press);
+  await open(page, "plots.zeff");
+  await run(page, press);
+  await open(page, "main.zeff");
+  await run(page, press);
+  const at = page.locator(".cm-lineNumbers .cm-activeLineGutter");
+  const shown = page.getByRole("toolbar", { name: "Script: its panes and its controls" });
+  for (const [script, way] of [
+    ["plots.zeff", "press"],
+    ["main.zeff", "keyboard"],
+  ] as const) {
+    // The first frame of that script's last run, while the other script is the one open.
+    await toData(page, press);
+    await press(framesButton(page));
+    const listed = framesMenu(page).getByRole("group", { name: new RegExp(`^${script}`) });
+    await press(listed.getByRole("menuitem").first());
+    const link = page.getByTestId("frame-line").getByRole("button");
+    await expect(link).toHaveText(new RegExp(`^${script.replace(".", "\\.")}, line \\d+$`));
+    const line = /line (\d+)$/.exec((await link.textContent()) ?? "")![1]!;
+    if (way === "press") await press(link);
+    else {
+      await link.focus();
+      await page.keyboard.press("Enter");
+    }
+    await expect(shown.getByTestId("shown-file")).toContainText(script);
+    await expect(at).toHaveText(line);
+    await expect(editor(page)).toBeFocused();
+  }
 });

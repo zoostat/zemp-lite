@@ -140,7 +140,7 @@ test("a page of Using Zemp Lite opens from Topics, set in type, every word its f
     "↵",
     "↵",
   ]);
-  await expect(shown(page).locator("code")).toHaveText(["edited · not run", "stale"]);
+  await expect(shown(page).locator("code")).toHaveText(["edited, not run", "stale"]);
   // Every letter of the page is its file's, in its order, and nothing more (the spaces apart,
   // which the marks of the file and the type of the page set differently).
   const seen = (await shown(page).innerText()).replace(/\s+/g, "");

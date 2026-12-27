@@ -25,7 +25,7 @@ const count = (page: Page) => page.getByTestId("foot-count");
 const rerun = (page: Page) => page.getByTestId("foot-rerun");
 const engine = (page: Page) => page.getByTestId("foot-engine");
 /** The versions at the foot, in a window wide enough for all the words. */
-const VERSIONS = `Zemp Lite ${SHOWN} alpha · engine Zeff 0.11.0 · in this browser`;
+const VERSIONS = `Zemp Lite ${SHOWN} alpha, engine Zeff 0.11.0, in this browser`;
 const places = (page: Page) => page.getByRole("navigation", { name: "Places" });
 const row = (page: Page, place: string) =>
   page.getByRole("toolbar", { name: `${place}: its panes and its controls` });
@@ -88,7 +88,8 @@ async function parts(page: Page) {
         words: drawn
           .map((one) => (one.textContent ?? "").trim())
           .filter((text) => text !== "")
-          .join(" "),
+          .join(" ")
+          .replaceAll(" , ", ", "),
         left: Math.round(box.left),
         top: Math.round(box.top),
         height: Math.round(box.height),
@@ -115,7 +116,7 @@ test("the foot is one bar of parts set off by hairlines: the console, the run, i
   await press(run(page));
   await expect(ran(page)).toHaveAttribute("data-state", "in sync");
   // In sync: one sentence, its first words in bold.
-  await expect(ran(page)).toHaveText(/^Run 1 · \d+:\d\d · 9 statements in (\d+ ms|\d+\.\d\d s)$/);
+  await expect(ran(page)).toHaveText(/^Run 1 at \d+:\d\d, 9 statements in (\d+ ms|\d+\.\d\d s)$/);
   await expect(ran(page).locator("strong")).toHaveText("Run 1");
   await expect(count(page)).toHaveText("1 warning ›");
   // "done" has left the bar: it is not drawn, and a screen reader is still told the run ended.
@@ -155,7 +156,7 @@ test("the foot is one bar of parts set off by hairlines: the console, the run, i
     expect(await engine(page).locator(".where").isVisible()).toBe(size.width >= 1100);
     expect(await engine(page).locator(".word").isVisible()).toBe(size.width >= 1100);
     expect(((await engine(page).innerText()) ?? "").replace(/\s+/g, " ").trim()).toBe(
-      size.width >= 1100 ? VERSIONS : `Zemp Lite ${SHOWN} alpha · Zeff 0.11.0`,
+      size.width >= 1100 ? VERSIONS : `Zemp Lite ${SHOWN} alpha, Zeff 0.11.0`,
     );
     // The engine's version is drawn at each of these sizes, after a run with a warning, and
     // Zemp Lite's beside it wherever the bar has room: from 1,280 pixels it always has.
@@ -189,7 +190,7 @@ test("while a run goes the bar says the statement it is at; stopped, it says how
     'print("started")\nfor i in 1..2000000 {\n    let rows = dataset(wages).where(year == 2015).n_rows()\n}\n',
   );
   await press(run(page));
-  await expect(ran(page)).toHaveText("Running · statement 2 of 2");
+  await expect(ran(page)).toHaveText("Running, statement 2 of 2");
   await expect(ran(page)).toHaveAttribute("data-state", "running");
   await expect(ran(page).locator("strong")).toHaveText("Running");
   // No light, and nothing moving beside the words.
@@ -197,7 +198,7 @@ test("while a run goes the bar says the statement it is at; stopped, it says how
   await expect(count(page)).toHaveCount(0);
   await expect(rerun(page)).toHaveCount(0);
   await press(row(page, "Script").getByRole("button", { name: "Stop", exact: true }));
-  await expect(ran(page)).toHaveText(/^Run 1 · \d+:\d\d · cancelled after 2 statements$/, {
+  await expect(ran(page)).toHaveText(/^Run 1 at \d+:\d\d, cancelled after 2 statements$/, {
     timeout: 20_000,
   });
   await expect(ran(page)).toHaveAttribute("data-state", "stopped");
@@ -230,7 +231,7 @@ test("a run's warnings are counted by a button, which opens the first of them in
   // A run that says none has no such button.
   await write(page, "let a = 1\nprint(a)\n");
   await press(run(page));
-  await expect(ran(page)).toHaveText(/^Run 2 · \d+:\d\d · 2 statements in /);
+  await expect(ran(page)).toHaveText(/^Run 2 at \d+:\d\d, 2 statements in /);
   await expect(count(page)).toHaveCount(0);
 });
 
@@ -242,7 +243,7 @@ test("a run stopped at an error says the line, and its count opens the error; so
   // An error the engine meets as it runs: the third statement asks for what a list has not.
   await write(page, "let xs = [1, 2, 3]\nprint(xs[1])\nprint(xs[9])\nprint(2)\n");
   await press(run(page));
-  await expect(ran(page)).toHaveText(/^Run 1 · \d+:\d\d · stopped at line 3$/);
+  await expect(ran(page)).toHaveText(/^Run 1 at \d+:\d\d, stopped at line 3$/);
   await expect(ran(page)).toHaveAttribute("data-state", "failed");
   await expect(count(page)).toHaveText("1 error ›");
   expect(await count(page).evaluate((one) => getComputedStyle(one).color)).toBe(
@@ -262,7 +263,7 @@ test("a run stopped at an error says the line, and its count opens the error; so
   // count goes to the first.
   await write(page, "let a = 1\nprint(a)\nlet z = nosuch(3)\n");
   await press(run(page));
-  await expect(ran(page)).toHaveText("Not run · 1 error found by the check");
+  await expect(ran(page)).toHaveText("Not run, 1 error found by the check");
   await expect(ran(page)).toHaveAttribute("data-state", "refused");
   await expect(count(page)).toHaveText("1 error ›");
   await page.getByRole("textbox", { name: "The script", exact: true }).focus();
@@ -289,12 +290,12 @@ test("a script edited since its run says the results are out of date, and has Ru
   await editor.focus();
   await page.keyboard.press("ControlOrMeta+End");
   await page.keyboard.type("print(1)");
-  await expect(ran(page)).toHaveText(/^Edited since run 1 · \d+:\d\d · results out of date$/);
+  await expect(ran(page)).toHaveText(/^Edited since run 1 at \d+:\d\d, results out of date$/);
   await expect(ran(page)).toHaveAttribute("data-state", "edited");
   // Run stands straight after the words, its keys in its tooltip; the warnings of the old
   // text are gone.
   await expect(rerun(page)).toHaveText("Run");
-  await expect(rerun(page)).toHaveAttribute("title", /^Run the script · (⌘⇧↵|Ctrl ⇧ ↵)$/);
+  await expect(rerun(page)).toHaveAttribute("title", /^Run the script \((⌘⇧↵|Ctrl ⇧ ↵)\)$/);
   await expect(rerun(page)).toHaveAccessibleName("Run the script");
   // The run's warning stands on a line not edited since: still counted (release 0.4, step 13).
   await expect(count(page)).toHaveText("1 warning ›");
@@ -308,7 +309,7 @@ test("a script edited since its run says the results are out of date, and has Ru
     await expect(rerun(page)).toBeVisible();
   }
   await press(rerun(page));
-  await expect(ran(page)).toHaveText(/^Run 2 · \d+:\d\d · 10 statements in /);
+  await expect(ran(page)).toHaveText(/^Run 2 at \d+:\d\d, 10 statements in /);
   await expect(ran(page)).toHaveAttribute("data-state", "in sync");
   await expect(rerun(page)).toHaveCount(0);
   await expect(row(page, "Data")).toBeVisible();
@@ -322,7 +323,7 @@ test("the bar is the same in every place, and nothing on a screen is said twice"
   await press(run(page));
   await expect(ran(page)).toHaveAttribute("data-state", "in sync");
   const sentence = ((await ran(page).textContent()) ?? "").trim();
-  expect(sentence).toMatch(/^Run 1 · \d+:\d\d · 9 statements in /);
+  expect(sentence).toMatch(/^Run 1 at \d+:\d\d, 9 statements in /);
   const inScript = (await parts(page)).map((part) => `${part.name}: ${part.words}`);
   expect(inScript).toEqual([
     "console: ›",

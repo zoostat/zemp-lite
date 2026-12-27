@@ -525,7 +525,7 @@ test("a paper's files are kept as they are first fetched, each by its digest, an
     const field = page.getByRole("textbox", { name: "The new paper's name" });
     await field.fill(name);
     await field.press("Enter");
-    await expect(set).toHaveText(/^Typst 0\.15\.1 · set in \d+ ms$/, { timeout: 60_000 });
+    await expect(set).toHaveText(/^Typst 0\.15\.1, set in \d+ ms$/, { timeout: 60_000 });
   };
   // The first paper: Typst, its fonts and the pictures of the notation are asked of the host,
   // through the keeper. Not the word lists of Spelling (step 23), which a paper does not ask
@@ -852,7 +852,7 @@ test("the host's own counting line, set in a page as it is sent, does not stop t
 test.describe("a file the host does not have, in a browser saving data, where a paper's files are not fetched until a paper is opened", () => {
   test.use({ saveData: true });
 
-  const SET = /^Typst 0\.15\.1 · set in \d+ ms$/;
+  const SET = /^Typst 0\.15\.1, set in \d+ ms$/;
   const GONE =
     "Zemp Lite was updated while this window was open, and the server no longer has this window's Typst.";
   /** What Paper says of a newer release: in a browser that keeps projects, and in one that does not. */

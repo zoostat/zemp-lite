@@ -259,7 +259,7 @@ export function readOf(text: string): string {
 const counted = (count: number) => count.toLocaleString("en-GB");
 
 /**
- * The length of the paper, as the bar says it: "60 words · 1 table · 1 figure". The tables
+ * The length of the paper, as the bar says it: "60 words, 1 table, 1 figure". The tables
  * and figures are those Typst numbered as it last set the paper: a figure of tables is a
  * table, and one of any other kind a figure. A count of none is left out.
  */
@@ -272,7 +272,7 @@ export function lengthWords(words: number, figures: readonly Pick<Figure, "kind"
     ...some(words, "word", "words"),
     ...some(tables, "table", "tables"),
     ...some(others, "figure", "figures"),
-  ].join(" · ");
+  ].join(", ");
 }
 
 // ---------------------------------------------------------------------------------------

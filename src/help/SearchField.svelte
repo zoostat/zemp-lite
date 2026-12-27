@@ -187,7 +187,7 @@
             <!-- A function of a name that has two says which it is, before its package (#215). -->
             {#if one.of !== undefined}<span class="form">{one.of}</span>{/if}
             {#if one.packages.length > 0}
-              <span class="of"><Named text={one.packages.join(" · ")} /></span>
+              <span class="of"><Named text={one.packages.join(", ")} /></span>
             {/if}
             <span class="words">{before}<b>{word}</b>{after}</span>
             {#if one.why}

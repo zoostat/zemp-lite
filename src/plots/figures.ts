@@ -38,7 +38,7 @@ export interface PlotStatement {
    * plot bound with `let` the name it is bound to.
    */
   source: string;
-  /** What the plot is, as the engine's summary heads it: "w2010 · log(wage) against educ". */
+  /** What the plot is, as the engine's summary heads it: "w2010, log(wage) against educ". */
   title: string;
   /** Its kind: the marks of its layers, as the engine's table of what it drew names them. */
   kind: string;

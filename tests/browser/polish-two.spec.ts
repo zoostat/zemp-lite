@@ -210,7 +210,7 @@ test.describe("with the sample paper", () => {
     await expect(page.getByTestId("paper-page").first()).toBeVisible({ timeout: 90_000 });
     await page.keyboard.press("ControlOrMeta+Shift+Enter");
     await expect(page.getByTestId("foot-run")).toHaveText(
-      /^Run 1 · \d+:\d\d · \d+ statements in /,
+      /^Run 1 at \d+:\d\d, \d+ statements in /,
       {
         timeout: 60_000,
       },
@@ -247,7 +247,7 @@ test("the whole label of a note cut short is shown while the pointer rests on it
   await long.hover();
   await expect(tip).toBeVisible();
   await expect(tip).toHaveText(
-    /^reg RegFit · log\(wage\) ~ educ \+ exper \+ female \+ union \+ hours/,
+    /^reg RegFit, log\(wage\) ~ educ \+ exper \+ female \+ union \+ hours/,
   );
   await expect(tip).toHaveAttribute("role", "tooltip");
   // Inside the window, near the note, and read at 12.5 pixels and 4.5 to 1.

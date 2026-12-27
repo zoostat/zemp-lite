@@ -219,7 +219,7 @@ test("⇧⌘E exports the project from every place, and is shown in Projects ▾
   await page.keyboard.press("ControlOrMeta+k");
   await page.getByRole("combobox", { name: "Type a command" }).fill("project: export");
   await expect(page.getByRole("option").first()).toHaveText(
-    `Project: export the whole project as a zip, saved to this computer · ${keys}`,
+    `Project: export the whole project as a zip, saved to this computer (${keys})`,
   );
   await page.keyboard.press("Escape");
 

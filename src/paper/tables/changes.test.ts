@@ -584,10 +584,10 @@ describe("the table's lines", () => {
 
 describe("the words the bar begins with", () => {
   it("name the table by its number, and the cursor's cell by its row under the headings and its column", () => {
-    expect(whereWords(inCell(BASE, "a"), 1)).toBe("Table 1 · row 1, column 1");
-    expect(whereWords(inCell(BASE, "f"), 12)).toBe("Table 12 · row 2, column 3");
+    expect(whereWords(inCell(BASE, "a"), 1)).toBe("Table 1, row 1, column 1");
+    expect(whereWords(inCell(BASE, "f"), 12)).toBe("Table 12, row 2, column 3");
     // A heading is not counted with the rows.
-    expect(whereWords(inCell(BASE, "H2"), 3)).toBe("Table 3 · heading, column 2");
+    expect(whereWords(inCell(BASE, "H2"), 3)).toBe("Table 3, heading, column 2");
   });
 
   it("number the headings where a table has rows of them", () => {
@@ -600,20 +600,20 @@ describe("the words the bar begins with", () => {
         "[a], [b], [c],",
       ]),
     );
-    expect(whereWords(inCell(two, "H3"), 1)).toBe("Table 1 · heading 1, column 3");
-    expect(whereWords(inCell(two, "G1"), 1)).toBe("Table 1 · heading 2, column 1");
-    expect(whereWords(inCell(two, "c"), 1)).toBe("Table 1 · row 1, column 3");
+    expect(whereWords(inCell(two, "H3"), 1)).toBe("Table 1, heading 1, column 3");
+    expect(whereWords(inCell(two, "G1"), 1)).toBe("Table 1, heading 2, column 1");
+    expect(whereWords(inCell(two, "c"), 1)).toBe("Table 1, row 1, column 3");
   });
 
   it("count every row where a table has no headings of its own", () => {
     const plain = paper(table(["[a], [b], [c],", "[d], [e], [f],"]));
-    expect(whereWords(inCell(plain, "b"), 2)).toBe("Table 2 · row 1, column 2");
-    expect(whereWords(inCell(plain, "d"), 2)).toBe("Table 2 · row 2, column 1");
+    expect(whereWords(inCell(plain, "b"), 2)).toBe("Table 2, row 1, column 2");
+    expect(whereWords(inCell(plain, "d"), 2)).toBe("Table 2, row 2, column 1");
   });
 
   it("say how many cells are chosen, and name a merged cell by its first row and column", () => {
-    expect(whereWords(inCell(BASE, "a", "e"), 1)).toBe("Table 1 · 4 cells");
-    expect(whereWords(inCell(BASE, "b", "c"), 1)).toBe("Table 1 · 2 cells");
+    expect(whereWords(inCell(BASE, "a", "e"), 1)).toBe("Table 1, 4 cells");
+    expect(whereWords(inCell(BASE, "b", "c"), 1)).toBe("Table 1, 2 cells");
     const merged = paper(
       table([
         "table.header([H1], [H2], [H3]),",
@@ -621,7 +621,7 @@ describe("the words the bar begins with", () => {
         "[d], [e], [f],",
       ]),
     );
-    expect(whereWords(inCell(merged, "b"), 1)).toBe("Table 1 · row 1, column 2");
+    expect(whereWords(inCell(merged, "b"), 1)).toBe("Table 1, row 1, column 2");
   });
 
   it("name the table alone where the cursor is in none of its cells, or Typst has not numbered it yet", () => {
@@ -631,7 +631,7 @@ describe("the words the bar begins with", () => {
     expect(caption.cell).toBeNull();
     expect(whereWords(caption, 4)).toBe("Table 4");
     expect(whereWords(caption, null)).toBe("Table");
-    expect(whereWords(inCell(BASE, "a"), null)).toBe("Table · row 1, column 1");
+    expect(whereWords(inCell(BASE, "a"), null)).toBe("Table, row 1, column 1");
   });
 });
 

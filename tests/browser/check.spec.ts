@@ -22,7 +22,7 @@ test("Check says what `zeff check` says of a script with no problems, and runs n
 }) => {
   await scratch(page, press);
   await press(page.getByRole("button", { name: "Check" }));
-  await expect(page.getByTestId("foot-run")).toHaveText("Checked · scripts/main.zeff: no problems");
+  await expect(page.getByTestId("foot-run")).toHaveText("Checked, scripts/main.zeff: no problems");
   await expect(page.getByTestId("block")).toHaveCount(0);
   // Once the script is edited, what the check said is no longer of it.
   await write(page, file("tests/scripts/example/scripts/main.zeff") + "print(1)\n");
@@ -46,7 +46,7 @@ test("what Check finds turns its line red and opens nothing, and the results of 
 
   await write(page, file("tests/scripts/example/scripts/main.zeff") + "let z = nosuch(3)\n");
   await press(page.getByRole("button", { name: "Check" }));
-  await expect(page.getByTestId("foot-run")).toHaveText("Not run · 1 error found by the check");
+  await expect(page.getByTestId("foot-run")).toHaveText("Not run, 1 error found by the check");
   // What the check found is on the line it names, the last of the script: no block more opens
   // by itself, and **Show error** says it under the line.
   await expect(page.getByTestId("block")).toHaveCount(7);
@@ -70,7 +70,7 @@ test("a script Check refuses before any run shows what it found on its line", as
   await press(page.getByRole("button", { name: "Check" }));
   // With no results on the page to keep, the status gives the engine's own last line.
   await expect(page.getByTestId("foot-run")).toHaveText(
-    "Checked · scripts/main.zeff: 1 error, 0 warnings",
+    "Checked, scripts/main.zeff: 1 error, 0 warnings",
   );
   await expect(page.getByTestId("block")).toHaveCount(0);
   await expect(page.locator(".cm-line.cm-zemp-error-line")).toHaveCount(1);
@@ -85,5 +85,5 @@ test("Check is in ⌘K", async ({ page, press }) => {
   await page.keyboard.press("ControlOrMeta+k");
   await page.keyboard.type("check");
   await page.keyboard.press("Enter");
-  await expect(page.getByTestId("foot-run")).toHaveText("Checked · scripts/main.zeff: no problems");
+  await expect(page.getByTestId("foot-run")).toHaveText("Checked, scripts/main.zeff: no problems");
 });

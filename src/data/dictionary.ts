@@ -72,7 +72,7 @@ export function sharesOf(
   const said = shares.slice(0, 3).map((row) => `${row.value} ${row.share}%`);
   if (shares.length > 3) said.push(`and ${shares.length - 3} more`);
   said.push(missing === null ? "no NA" : `${missing} NA`);
-  return { shares, missing, line: said.join(" · ") };
+  return { shares, missing, line: said.join(", ") };
 }
 
 /**

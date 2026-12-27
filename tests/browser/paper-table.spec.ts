@@ -19,7 +19,7 @@ import {
 } from "./support";
 
 const READY = "engine Zeff 0.11.0 ready";
-const SET = /^Typst 0\.15\.1 · set in \d+ ms$/;
+const SET = /^Typst 0\.15\.1, set in \d+ ms$/;
 
 type Press = (target: Locator) => Promise<void>;
 
@@ -255,7 +255,7 @@ test.describe("in the sample project", () => {
     await expect(shaded(page).first()).toBeVisible();
     await expect(shaded(page)).toHaveCount(0, { timeout: 5_000 });
     // Typst counts it: a table of the paper, whose caption is four words of its writing.
-    await expect(length(page)).toHaveText("15 words · 1 table", { timeout: 30_000 });
+    await expect(length(page)).toHaveText("15 words, 1 table", { timeout: 30_000 });
     await expect(foot(page)).toHaveText(SET);
     await expect(page.getByTestId("paper-problem")).toHaveCount(0);
 
@@ -268,7 +268,7 @@ test.describe("in the sample project", () => {
         after(TWO_BY_THREE.replace("table.header([], [], [])", "table.header([Group], [], [])")),
       );
     // The cells of a table are no words of the paper's length.
-    await expect(length(page)).toHaveText("15 words · 1 table");
+    await expect(length(page)).toHaveText("15 words, 1 table");
 
     // ⌘Z takes back the heading, and once more the table: the click was one edit.
     await page.keyboard.press("ControlOrMeta+z");
@@ -290,7 +290,7 @@ test.describe("in the sample project", () => {
       '#figure(\n  kind: table,\n  include "../output/returns.typ",\n  caption: [From a script.],\n) <tbl-returns>';
     const paper = `= Wages\n\nA paragraph of words.\n\n${fromScript}`;
     await typed(page, paper);
-    await expect(length(page)).toHaveText("8 words · 1 table", { timeout: 30_000 });
+    await expect(length(page)).toHaveText("8 words, 1 table", { timeout: 30_000 });
     const crossed = (name: RegExp) =>
       menu(page).getByRole("menu", { name: "Cross-reference" }).getByRole("menuitem", { name });
 
@@ -308,7 +308,7 @@ test.describe("in the sample project", () => {
     await press(size(page, "2 rows by 2 columns"));
     const withTyped = paper.replace("words.\n\n", `words.\n\n${twoByTwo("tbl-1")}\n\n`);
     await expect.poll(() => shownText(page)).toBe(withTyped);
-    await expect(length(page)).toHaveText("12 words · 2 tables", { timeout: 30_000 });
+    await expect(length(page)).toHaveText("12 words, 2 tables", { timeout: 30_000 });
     await cursorAt(page, PARAGRAPH, BEFORE_STOP);
     await press(insert(page));
     await pointAt(item(page, /^Cross-reference/), mouseWorks);
@@ -323,7 +323,7 @@ test.describe("in the sample project", () => {
     await expect(menu(page)).toHaveCount(0);
     const referred = withTyped.replace("words.", "words @tbl-1.");
     await expect.poll(() => shownText(page)).toBe(referred);
-    await expect(length(page)).toHaveText("13 words · 2 tables", { timeout: 30_000 });
+    await expect(length(page)).toHaveText("13 words, 2 tables", { timeout: 30_000 });
     await expect(foot(page)).toHaveText(SET);
     await expect(page.getByTestId("paper-problem")).toHaveCount(0);
 
@@ -333,7 +333,7 @@ test.describe("in the sample project", () => {
     await openTable(page, press, mouseWorks);
     await press(size(page, "2 rows by 2 columns"));
     await expect.poll(() => shownText(page)).toBe(`${referred}\n\n${twoByTwo("tbl-2")}`);
-    await expect(length(page)).toHaveText("17 words · 3 tables", { timeout: 30_000 });
+    await expect(length(page)).toHaveText("17 words, 3 tables", { timeout: 30_000 });
     await cursorAt(page, PARAGRAPH, BEFORE_STOP);
     await press(insert(page));
     await pointAt(item(page, /^Cross-reference/), mouseWorks);

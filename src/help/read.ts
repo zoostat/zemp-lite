@@ -604,7 +604,7 @@ export function wordsOfPrint(page: string): string[] {
 
 /** A place of a page the outline goes to: a function, where the page has several, or a section. */
 export interface OutlineItem {
-  /** `Usage`, or `summary · data` for a function of a page that holds several of a name. */
+  /** `Usage`, or `summary, data` for a function of a page that holds several of a name. */
   title: string;
   /** The line of the page it stands on, counted from 0. */
   line: number;
@@ -617,7 +617,13 @@ export function outlineOf(doc: HelpDoc): OutlineItem[] {
   const several = doc.entries.length > 1;
   return doc.entries.flatMap((entry): OutlineItem[] => [
     ...(several
-      ? [{ title: `${entry.name} · ${entry.facts[0] ?? ""}`, line: entry.line, entry: true }]
+      ? [
+          {
+            title: [entry.name, entry.facts[0] ?? ""].filter((part) => part !== "").join(", "),
+            line: entry.line,
+            entry: true,
+          },
+        ]
       : []),
     ...entry.sections.map((section) => ({
       title: section.title,

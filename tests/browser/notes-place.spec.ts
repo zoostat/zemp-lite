@@ -34,20 +34,22 @@ test("a frame's note opens that frame in Data, by a press and by the keyboard", 
   // The two frames of the example: each note is a button named for what it does.
   const wages = note(page, 4);
   const w2010 = note(page, 5);
-  await expect(wages).toHaveAccessibleName("wages, Frame · 18,412 × 11. Open in Data");
+  await expect(wages).toHaveAccessibleName("wages, Frame 18,412 × 11. Open in Data");
   await expect(wages).toHaveAttribute("title", "Open wages in Data");
   await expect(wages).not.toHaveAttribute("aria-expanded");
   await expect(arrow(page, 4)).toHaveCount(0);
   // The second frame, not the first of the run: Data opens on the frame of the note pressed.
   await press(w2010);
   await expect(shown(page, "Data")).toBeVisible();
-  await expect(shown(page, "Data")).toContainText(/^.*w2010: [\d,]+ rows × 11 variables/);
+  await expect(page.getByTestId("frame-header")).toHaveText("w2010");
+  await expect(page.getByTestId("frame-size")).toHaveText(/^[\d,]+ rows × 11 variables/);
   // Back in Script, the other by the keyboard: Enter on the note.
   await page.keyboard.press("ControlOrMeta+1");
   await wages.focus();
   await page.keyboard.press("Enter");
   await expect(shown(page, "Data")).toBeVisible();
-  await expect(shown(page, "Data")).toContainText("wages: 18,412 rows × 11 variables");
+  await expect(page.getByTestId("frame-header")).toHaveText("wages");
+  await expect(page.getByTestId("frame-size")).toHaveText(/^18,412 rows × 11 variables/);
 });
 
 test("a plot's note folds and unfolds its figure, and the arrow at its end opens that plot in Plots", async ({
@@ -80,7 +82,7 @@ test("a plot's note folds and unfolds its figure, and the arrow at its end opens
   await expect(shown(page, "Plots")).toBeVisible();
   const title = page
     .locator('[data-place="Plots"] h2')
-    .filter({ hasText: /^main\.zeff · line \d+/ })
+    .filter({ hasText: /^main\.zeff, line \d+/ })
     .first();
   await expect(title).toContainText("line 21");
   await page.keyboard.press("ControlOrMeta+1");
@@ -117,7 +119,7 @@ test("a table's and a fit's note fold and unfold their result, with no arrow; a 
   // A number bound by a `let` prints nothing and has no place of its own: its note is words.
   await write(page, "let half = 1 / 2\n");
   await press(page.getByRole("button", { name: "Run", exact: true }));
-  await expect(page.getByTestId("foot-run")).toHaveText(/^Run 3 · /);
+  await expect(page.getByTestId("foot-run")).toHaveText(/^Run 3 at /);
   await expect(page.getByRole("status")).toHaveText("done");
   expect(await note(page, 1).evaluate((node) => node.tagName)).toBe("SPAN");
   await expect(note(page, 1)).toHaveAttribute("aria-label", /^line 1: half, /);

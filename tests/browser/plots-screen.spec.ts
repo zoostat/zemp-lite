@@ -115,7 +115,7 @@ test("the plots of the tests' own project's first script are shown in `screen`, 
   await expect(page.getByTestId("draw-time")).toHaveText(/^laid out by the engine in \d/);
   expect(await asked("run")).toBe(runs);
   expect(await asked("plotSvg")).toBeGreaterThan(laid);
-  await expect(page.getByTestId("foot-run")).toHaveText(/^Run 1 · /);
+  await expect(page.getByTestId("foot-run")).toHaveText(/^Run 1 at /);
 
   // Under their statements in Script, in the dark form too.
   await press(
@@ -316,12 +316,12 @@ test("after a statement run alone the figures are in `screen` still, drawn by on
   await scratch(page, press);
   await useExample(page);
   await run(page, press);
-  await expect(page.getByTestId("foot-run")).toHaveText(/^Run 1 · /);
+  await expect(page.getByTestId("foot-run")).toHaveText(/^Run 1 at /);
   const ran = await asked("run");
   // The statement of line 17 alone: the page then shows results of two runs of the engine's.
   await cursorTo(page, 17);
   await page.keyboard.press("ControlOrMeta+Enter");
-  await expect(page.getByTestId("foot-run")).toHaveText(/^Run 2 · /);
+  await expect(page.getByTestId("foot-run")).toHaveText(/^Run 2 at /);
   await expect(page.getByRole("status")).toHaveText("done");
   // One run of the script, made by the interface for the figures under the Script place's
   // statements, brings the engine its plots. (Waited for, so that the test reads the same on

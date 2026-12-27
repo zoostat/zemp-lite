@@ -77,7 +77,7 @@ export function scriptHtml(input: Scripted): string {
   out.push("<header>");
   out.push(`<h1>${escaped(input.script)}</h1>`);
   out.push(
-    `<p class="about">${escaped(`Project ${input.project} · Zeff ${input.engine} · ${standingLine(input)}`)}</p>`,
+    `<p class="about">${escaped(`Project ${input.project}, Zeff ${input.engine}, ${standingLine(input)}`)}</p>`,
   );
   out.push("</header>");
   out.push("<main>");
@@ -135,7 +135,7 @@ export function scriptHtml(input: Scripted): string {
   out.push("</main>");
   // The run's sentence, as the foot of the window has it; a script not run says so.
   const sentence = run === null ? null : runSentence(run);
-  const foot = sentence === null ? "Not run yet" : `${sentence.head} · ${sentence.rest}`;
+  const foot = sentence === null ? "Not run yet" : `${sentence.head}${sentence.rest}`;
   out.push(`<footer><p>${escaped(foot)}</p></footer>`);
   out.push("</body>");
   out.push("</html>");

@@ -229,8 +229,8 @@
       {/if}
       <p class="keys">
         {rows.length.toLocaleString("en-GB")} of {workspace.ranList.length.toLocaleString("en-GB")}
-        {workspace.ranList.length === 1 ? "statement" : "statements"} run · ↑↓ · ↵ to the line ·
-        {mac ? "⌘↵" : "Ctrl ↵"} into the script · Esc
+        {workspace.ranList.length === 1 ? "statement" : "statements"} run, ↑↓ to choose, ↵ to the line,
+        {mac ? "⌘↵" : "Ctrl ↵"} into the script, Esc to close
       </p>
     </div>
   {/if}
@@ -319,8 +319,7 @@
     <!-- The run: one sentence. Pressed, where there is a run, its facts. -->
     {#if workspace.lastRun === null}
       <span class="part run" data-testid="foot-run" data-state={run.state}>
-        <strong>{run.head}</strong>{#if run.rest !== ""}<span class="rest">{` · ${run.rest}`}</span
-          >{/if}
+        <strong>{run.head}</strong>{#if run.rest !== ""}<span class="rest">{run.rest}</span>{/if}
       </span>
     {:else}
       <button
@@ -332,7 +331,7 @@
         aria-haspopup="dialog"
         title="The run's facts: the engine, the seed, where the time and the memory went"
         onclick={() => (workspace.panel = workspace.panel === "facts" ? null : "facts")}
-        ><strong>{run.head}</strong>{#if run.rest !== ""}<span class="rest">{` · ${run.rest}`}</span
+        ><strong>{run.head}</strong>{#if run.rest !== ""}<span class="rest">{run.rest}</span
           >{/if}</button
       >
     {/if}
@@ -346,7 +345,7 @@
         aria-label="Run the script"
         disabled={!workspace.ready}
         title={workspace.ready
-          ? `Run the script · ${mac ? "⌘⇧↵" : "Ctrl ⇧ ↵"}`
+          ? `Run the script (${mac ? "⌘⇧↵" : "Ctrl ⇧ ↵"})`
           : "The engine is still starting"}
         onclick={() => void workspace.run()}>Run</button
       >
@@ -358,7 +357,7 @@
         data-kind="tool"
         data-fit
         data-testid="foot-count"
-        title="Open the next error or warning in turn, in Script · F8 (⇧F8 the one before)"
+        title="Open the next error or warning in turn, in Script (F8, and ⇧F8 the one before)"
         onclick={() => void workspace.nextProblem()}>{count.words} ›</button
       >
     {/if}

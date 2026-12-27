@@ -14,7 +14,7 @@
   import { tick, untrack } from "svelte";
   import { textSize } from "../theme/textsize.svelte";
   import { decimalsIn, withDecimals } from "./decimals";
-  import { frameKey, type KeptFrame } from "./frames";
+  import { frameKey, framesCount, framesHead, framesOffered, type KeptFrame } from "./frames";
   import { frozenOf, frozenWith, laidOut, refusedSaid } from "./frozen";
   import {
     byShares,
@@ -57,7 +57,7 @@
   import type { Workspace } from "../app/workspace-state.svelte";
   import type { Bars, Rows, Variable } from "../engine/messages";
   import { counted } from "../margin/notes";
-  import { AFTER_NAME, afterName } from "../output/printed-head";
+  import { afterName } from "../output/printed-head";
   import Place from "../app/Place.svelte";
   import RowMenu, { type RowAction } from "../app/RowMenu.svelte";
   import {
@@ -103,13 +103,12 @@
   // the time of its run, an edited script's group hatched (#298, points 4 and 6).
   const framesMenu = $derived<RowAction[]>(
     groups.flatMap((group) =>
-      group.frames.map((one) => ({
-        name: `${one.name} · ${counted(one.rows)} × ${counted(one.variables)}${
-          one.line === null ? "" : ` · line ${one.line}`
-        }`,
-        group: `${group.name} · ${group.clock}`,
+      framesOffered(group).map((one) => ({
+        ...one,
+        mono: true,
         stale: workspace.editedSince(group.script),
-        run: () => workspace.showFrame(one.key),
+        on: one.id === frame?.key,
+        run: () => workspace.showFrame(one.id),
       })),
     ),
   );
@@ -120,14 +119,13 @@
   // What the place shows: the grid, or the variables of the frame in its place.
   const variablesShown = $derived(workspace.views.panes.data.variables);
   /**
-   * The header of the frame as the engine writes it, in two parts: its name with the dot
-   * after it, which the menu's button already says and the row does not draw again, and the
-   * rest, its size and what it is a panel of.
+   * The frame's size, and what it is a panel of, as the engine writes them after its name in
+   * the frame's header: said once, at the grid's foot (release 0.5, step 10; open decision
+   * #476, point 3). The bar has the name.
    */
   const facts = $derived.by(() => {
-    const header = first?.header ?? chosen ?? "";
-    const rest = chosen === null ? null : afterName(header, chosen);
-    return rest !== null ? { name: `${chosen}${AFTER_NAME}`, rest } : { name: "", rest: header };
+    const header = first?.header ?? "";
+    return (chosen === null ? null : afterName(header, chosen)) ?? header;
   });
 
   // The pages fetched of the frame shown, by their number; the frame's header and variables.
@@ -223,12 +221,12 @@
   const panel = $derived(panelOf(first?.header ?? ""));
   const roleOf = (name: string) =>
     panel?.unit === name ? "panel unit" : panel?.time === name ? "panel time" : "";
-  /** The type as the engine names it, with `· labels` where its values carry labels. */
-  const typeShown = (one: Variable) => `${one.type}${hasLabels(one) ? " · labels" : ""}`;
+  /** The type as the engine names it, with `labels` where its values carry labels. */
+  const typeShown = (one: Variable) => `${one.type}${hasLabels(one) ? ", labels" : ""}`;
   /** The values column: a labelled variable's codes and labels, a category's count of levels. */
   function valuesOf(one: Variable): string {
     if (hasLabels(one))
-      return (one.codes ?? []).map((code) => `${code.code} ${code.shown}`).join(" · ");
+      return (one.codes ?? []).map((code) => `${code.code} ${code.shown}`).join(", ");
     if (/^Category\b/.test(one.type) && one.bars?.levels !== undefined)
       return `${counted(one.bars.levels.length)} levels`;
     return "";
@@ -929,7 +927,7 @@
   );
   function copyView(): void {
     if (statement === null) return;
-    const searched = view.search === "" ? "" : " · the search is the viewer's and is not in it";
+    const searched = view.search === "" ? "" : ", without the search, which is the viewer's alone";
     void copy(statement, `copied ${statement}${searched}`);
   }
 
@@ -1008,9 +1006,7 @@
   // The small distribution in a chart: a bar for each bin or value, as high as its count.
   function described(bars: Bars): string {
     if (bars.levels !== undefined) {
-      return bars.levels
-        .map((level, at) => `${level} ${counted(bars.counts[at] ?? 0)}`)
-        .join(" · ");
+      return bars.levels.map((level, at) => `${level} ${counted(bars.counts[at] ?? 0)}`).join(", ");
     }
     return `${bars.counts.length} bins of the engine's histogram`;
   }
@@ -1118,7 +1114,7 @@
   <span class="vname">{variable.name}</span>{#if facts.kind !== "" || facts.missing !== ""}<span
       class="vfacts"
       >{facts.kind}{#if facts.missing !== ""}<span class="miss" data-testid="head-missing"
-          >{facts.kind === "" ? "" : "\u00a0· "}{facts.missing}</span
+          >{facts.kind === "" ? "" : ", "}{facts.missing}</span
         >{/if}</span
     >{/if}
 {/snippet}
@@ -1212,8 +1208,7 @@
                       onclick={() => begin(variable, "label")}
                       >{#if variable.label === ""}<span class="dash">no label</span
                         >{:else}{lb}{#if lm !== ""}<mark>{lm}</mark>{/if}{la}{/if}</button
-                    >{#if variable.unit !== ""}<span class="u">
-                        &nbsp;· {variable.unit}</span
+                    >{#if variable.unit !== ""}<span class="u">{`, ${variable.unit}`}</span
                       >{/if}</span
                   >
                 </td>
@@ -1337,10 +1332,12 @@
 {/snippet}
 
 {#snippet foot()}
-  <!-- The line under the grid (open decision #266): the rows, and while rows are kept the
-   statement that keeps them; the columns shown; and, until a head is pressed, how
-   a variable's card is opened. In the Variables tab too, under the list. -->
-  {#if first !== null}
+  <!-- The line under the grid (open decision #266; release 0.5, step 10, #476, point 3): the
+   frame's size, and while rows are kept how many and the statement that keeps them; the
+   columns shown; the script and the line that made the frame, a link to that line; and,
+   until a head is pressed, how a variable's card is opened. In the Variables tab too, under
+   the list. The parts are spaced, with no sign between them. -->
+  {#if first !== null && frame !== null}
     <p class="foot" data-testid="data-foot">
       {#if first.kept !== first.total || view.where !== "" || view.search !== ""}
         <span
@@ -1352,9 +1349,18 @@
           <span class="mono kept-by" data-testid="kept-by">{statement}</span>
         {/if}
       {:else}
-        <span>{counted(first.total)} rows</span>
+        <b data-testid="frame-size">{facts}</b>
       {/if}
-      <span>· {counted(shown.length)} of {counted(first.variables.length)} columns</span>
+      <span>{counted(shown.length)} of {counted(first.variables.length)} columns shown</span>
+      <span class="made" data-testid="frame-line"
+        >made by {#if frame.line === null}{scriptName}{:else}{@const { script, line } =
+            frame}<button
+            class="line-link"
+            data-kind="link"
+            title="Open {scriptName} at line {line}, which made {frame.name}"
+            onclick={() => void workspace.goTo(script, line)}>{scriptName}, line {line}</button
+          >{/if}</span
+      >
       {#if inspected === null && !variablesShown && first.kept === first.total && view.where === ""}
         <span class="quiet-words">Press a column's head for its card</span>
       {/if}
@@ -1559,7 +1565,7 @@
   {/if}
   <dl class="facts" data-testid="variable-facts">
     <dt>Type</dt>
-    <dd class="mono">{inspected.type}{inspected.ordered ? " · ordered" : ""}</dd>
+    <dd class="mono">{inspected.type}{inspected.ordered ? ", ordered" : ""}</dd>
     {#if inspected.unit !== ""}
       <dt>Unit</dt>
       <dd>{inspected.unit}</dd>
@@ -1574,7 +1580,7 @@
     <dd class="mono" class:na={absent !== null && absent.share !== null}>
       {#if absent === null}…{:else}{absent.missing}{absent.share === null
           ? ""
-          : ` · ${absent.share} %`}{/if}
+          : `, ${absent.share} %`}{/if}
     </dd>
   </dl>
   {#if editing === null && kinds !== null}
@@ -1817,26 +1823,25 @@
 {/snippet}
 
 {#snippet row()}
-  <!-- The row of Data (open decision #245; from release 0.4, #266 and #298): the frame,
-       chosen from a menu of every script's latest run, with its size, its script and the line
-       that made it; what the place shows; the two fields; Columns; and Copy as Zeff. -->
+  <!-- The row of Data (open decision #245; from release 0.4, #266 and #298; from 0.5, #476,
+       point 3): the frame's name; **Open frame ▾**, every frame of every script's latest run;
+       how many there are; what the place shows; the two fields; Columns; and Copy as Zeff.
+       The frame's size and what made it stand at the grid's foot. -->
   {#if frame === null}
     <h2 class="mono" data-testid="frame-header">No frame</h2>
   {:else}
+    <h2 class="mono" data-testid="frame-header" title={first?.header ?? frame.name}>
+      {frame.name}
+    </h2>
     <RowMenu
       label="Frames of each script's latest run"
-      words="{frame.name} ▾"
+      words="Open frame ▾"
+      head={framesHead(groups)}
       actions={framesMenu}
       wide
     />
-    <h2 class="facts" data-testid="frame-header" title={first?.header ?? frame.name}>
-      <span class="said-apart">{facts.name}</span>{facts.rest}
-    </h2>
-    <span
-      class="about line"
-      data-testid="frame-line"
-      title="{scriptName}{frame.line === null ? '' : `, line ${frame.line}`}"
-      >· {scriptName}{frame.line === null ? "" : `, line ${frame.line}`}</span
+    <span class="about" class:gives={textSize.size !== "standard"} data-testid="frame-count"
+      >{framesCount(groups)}</span
     >
   {/if}
   <span class="shows" role="group" aria-label="What the place shows">
@@ -1863,8 +1868,8 @@
         type="text"
         spellcheck="false"
         placeholder={textSize.size === "standard"
-          ? "year >= 2010"
-          : "Keep rows where: year >= 2010"}
+          ? "a condition, such as x > 0"
+          : "Keep rows where: such as x > 0"}
         aria-label="Keep rows where"
         bind:value={condition}
         onkeydown={(event) => {
@@ -1905,10 +1910,7 @@
           event.stopPropagation();
           if (columnsOpen) columnsOpen = false;
           else openColumns();
-        }}
-        >{textSize.size === "standard"
-          ? `Columns ${counted(shown.length)} of ${counted(first.variables.length)} ▾`
-          : "Columns ▾"}</button
+        }}>Columns ▾</button
       >
     {/if}
     <button
@@ -1950,7 +1952,6 @@
       >
       <span class="gap"></span>
       <button data-kind="tool" onclick={() => hideAll(false)}>Show all</button>
-      <span class="about" aria-hidden="true">·</span>
       <button data-kind="tool" onclick={() => hideAll(true)}>Hide all</button>
     </div>
     <ul>
@@ -2224,37 +2225,25 @@
     font-weight: 500;
     margin: 0;
   }
-  /* The frame's size and what it is a panel of, beside the menu that names it. The name is
-     in the heading for a screen reader, and is not drawn a second time. */
-  h2.facts {
-    color: var(--ink-3);
-    flex: 0 1000 auto;
-    font-size: calc(12.5px * var(--ui-scale, 1));
-    font-weight: 400;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .said-apart {
-    clip-path: inset(50%);
-    height: 1px;
-    overflow: hidden;
-    position: absolute;
-    white-space: nowrap;
-    width: 1px;
-  }
-  /* The script and line that made the frame give way after the frame's facts, where the row
-     is short of room (the interface's larger text sizes, release 0.4, step 16): its whole is
-     in its title. */
-  .about.line {
-    display: inline;
+  /* The frame's name, first in the row: cut short only where the row has no room for it. */
+  [data-testid="frame-header"] {
     flex: 0 1 auto;
-    margin-left: -8px;
-    min-width: 5.5em;
+    font-weight: 600;
+    min-width: 4em;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+  [data-testid="frame-count"] {
+    flex: none;
+    white-space: nowrap;
+  }
+  /* With the interface's text larger, a window of 1,024 pixels has no room for the count: the
+     head of the menu beside it has it. */
+  @media (max-width: 1099px) {
+    [data-testid="frame-count"].gives {
+      display: none;
+    }
   }
   /* What the place shows: Data, the rows of the frame, or Variables. Two views side by side,
      with no box round them (release 0.4.1, step 2; open decision #425, point 3): the one shown
@@ -2501,7 +2490,7 @@
   .where {
     align-items: center;
     display: flex;
-    flex: 1.3 1 200px;
+    flex: 2 1 290px;
     gap: 6px;
     min-width: 170px;
     white-space: nowrap;
@@ -2516,6 +2505,9 @@
     outline: 2px solid var(--accent);
     outline-offset: -2px;
   }
+  .where input::placeholder {
+    font-family: "Atkinson Hyperlegible Next", sans-serif;
+  }
   .where input {
     background: transparent;
     border: 0;
@@ -2526,7 +2518,7 @@
     padding: 0;
   }
   .search {
-    flex: 1 1 130px;
+    flex: 1 1 120px;
     min-width: 64px;
   }
   .said {
@@ -2610,7 +2602,7 @@
     flex: none;
     flex-wrap: wrap;
     font-size: calc(12.5px * var(--ui-scale, 1));
-    gap: 4px 10px;
+    gap: 4px 18px;
     margin: 0;
     padding: 6px 14px;
   }
@@ -2623,7 +2615,7 @@
   }
   .foot .quiet-words {
     color: var(--ink-3);
-    margin-left: 12px;
+    margin-left: auto;
   }
   /* Columns ▾: the variables of the frame, each shown in the grid or not. The sheet of the
      controls draws its box, as it draws a menu's. */

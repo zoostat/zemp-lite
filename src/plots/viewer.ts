@@ -171,10 +171,10 @@ export function listed(scripts: string[], runs: Record<string, Run>): Listed[] {
   });
 }
 
-/** A line of the menu in words: "main.zeff · 2 plots · ran 10:12", "· no plot · ran 10:16", "· not run". */
+/** A line of the menu in words: "main.zeff, 2 plots, run at 10:12", ", no plot, run at 10:16", ", not run". */
 export function lineOf(one: Listed): string {
-  if (one.plots === null) return `${one.name} · not run`;
-  return `${one.name} · ${countOf(one.plots)} · ran ${one.clock}`;
+  if (one.plots === null) return `${one.name}, not run`;
+  return `${one.name}, ${countOf(one.plots)}, run at ${one.clock}`;
 }
 
 /** A count of plots in words: "no plot", "1 plot", "21 plots". */

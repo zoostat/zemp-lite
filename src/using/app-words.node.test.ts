@@ -12,9 +12,6 @@
 // prose, and is passed over.
 //
 // What is left out, by name, each for its reason:
-// - the raised dot between facts (`wages · 18,412 rows`). The engine's own headings are
-//   written so until Zeff 0.11.0, and the app's lines of facts stand beside them. They change
-//   together at Zemp Lite 0.5, so that the two never differ (#386, "The work");
 // - what the console says as `zeff repl` of the engine says it, word for word (an `error:`
 //   line, `unknown console command`, and the console's help in `app/console.ts`). The browser
 //   tests hold these to the engine's own stored output, so they change when the engine's do;
@@ -191,7 +188,6 @@ export function slipsOfApp(text: string): Slip[] {
   const engines = /^((error|warning|note)(\[[A-Z]\d{4}\])?: |unknown console command )/.test(text);
   return slipsIn([text]).filter(
     (slip) =>
-      slip.rule !== "a raised dot" &&
       !(engines && (slip.rule === "a second colon" || slip.rule === "a semicolon between clauses")),
   );
 }
@@ -246,14 +242,37 @@ describe("the words the app shows, in the house style (#386, point 3; release 0.
     expect(rules("Open its page →")).toEqual(["an arrow"]);
     expect(rules("Zeff value, carried by this release.")).toEqual(['the word "carried"']);
     expect(rules("To write: one thing: another.")).toEqual(["a second colon"]);
-    // The raised dot between facts stays until the engine's headings change.
-    expect(rules("Run value · value · value statements")).toEqual([]);
+    expect(rules("Run value · value · value statements")).toEqual(["a raised dot"]);
     // What the console says as the engine's own console says it is left as the engine has it.
     expect(rules("error[Z0707]: cannot write `value`: it is outside the project")).toEqual([]);
     expect(rules("error: `value` already exists. `:save` writes only a new file")).toEqual([]);
     expect(rules("unknown console command `:value`. :help lists the commands")).toEqual([]);
     // Its other words are not let off.
     expect(rules("error: the files were mended")).toEqual(['the word "mended"']);
+  });
+
+  it("finds no raised dot in the source of any screen: the parts of a line are spaced, or parted by commas", () => {
+    // The rule of #476, point 3 (release 0.5, step 10), held to the letter: a part of a line
+    // may be a sign alone, or drawn by a style, which the check of prose passes over. So every
+    // file is read whole, its comments apart, those that write a script's document among them.
+    const LEFT: Record<string, string> = {
+      // A key a project stores, never shown: the second plot of one name, pinned by 0.3.2.
+      "plots/figures.ts": "`${plot.source} · ${count}`",
+      // The rule itself, and the signs it takes out of a link's words.
+      "using/style.ts": "",
+    };
+    const found: string[] = [];
+    for (const path of [...APP, ...NOT_WORDS]) {
+      const source = readFileSync(join(SRC, path), "utf8")
+        .replace(/<!--[\s\S]*?-->|\/\*[\s\S]*?\*\//g, "")
+        .replace(/(^|[^:"'`\w])\/\/.*$/gm, "$1");
+      for (const line of source.split("\n")) {
+        const left = LEFT[path];
+        if (!/·|&middot;|\\u00b7/i.test(line)) continue;
+        if (left === undefined || !line.includes(left)) found.push(`${path}: ${line.trim()}`);
+      }
+    }
+    expect(found).toEqual([]);
   });
 
   it("has the app to read: its components and its code", () => {

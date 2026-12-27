@@ -3,6 +3,9 @@ import {
   chosenFrame,
   frameGroups,
   frameKey,
+  framesCount,
+  framesHead,
+  framesOffered,
   keptAs,
   keptFor,
   ofFrameKey,
@@ -166,5 +169,52 @@ describe("a variable's type in words (open decision #266)", () => {
     expect(of("Str")).toBe("text");
     expect(of("Bool")).toBe("true or false");
     expect(of("Duration")).toBe("Duration");
+  });
+});
+
+describe("Open frame ▾, and the count beside it (release 0.5, step 10; open decision #476, point 3)", () => {
+  it("lists each frame by its name, with its size and its line at its end, under its script and the time of its run", () => {
+    const groups = frameGroups(scripts, kept());
+    expect(groups.flatMap(framesOffered)).toEqual([
+      {
+        id: frameKey(MAIN, "wages"),
+        name: "wages",
+        note: "15,571 × 13, line 5",
+        group: "main.zeff, run at 10:12",
+      },
+      {
+        id: frameKey(MAIN, "y2019"),
+        name: "y2019",
+        note: "1,518 × 13, line 9",
+        group: "main.zeff, run at 10:12",
+      },
+      {
+        id: frameKey(PLOTS, "wages"),
+        name: "wages",
+        note: "18,201 × 12, line 6",
+        group: "plots.zeff, run at 10:20",
+      },
+      {
+        id: frameKey(PLOTS, "firms"),
+        name: "firms",
+        note: "400 × 4, line 20",
+        group: "plots.zeff, run at 10:20",
+      },
+    ]);
+  });
+
+  it("leaves the line out where the run does not say it", () => {
+    const of = kept()[MAIN]!;
+    of.run.info = [];
+    expect(framesOffered(frameGroups([MAIN], { [MAIN]: of })[0]!)[0]!.note).toBe("15,571 × 13");
+  });
+
+  it("counts the frames of every script, and says of how many scripts", () => {
+    const groups = frameGroups(scripts, kept());
+    expect(framesCount(groups)).toBe("4 frames");
+    expect(framesHead(groups)).toBe("4 frames from 2 scripts");
+    const one = [{ ...groups[0]!, frames: groups[0]!.frames.slice(0, 1) }];
+    expect(framesCount(one)).toBe("1 frame");
+    expect(framesHead(one)).toBe("1 frame from 1 script");
   });
 });

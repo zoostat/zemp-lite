@@ -4074,11 +4074,11 @@ export class Workspace {
   get sync(): string {
     if (this.running) return this.status === "checking" ? "checking" : "running";
     const errors = this.refusedErrors;
-    if (errors > 0) return `not run · ${errors} error${errors === 1 ? "" : "s"} found by the check`;
+    if (errors > 0) return `not run, ${errors} error${errors === 1 ? "" : "s"} found by the check`;
     const checked = this.checkedSummary;
     if (checked !== null) return checked;
     if (this.lastRun === null) return "not run yet";
-    return this.edited ? "edited · not run" : "in sync";
+    return this.edited ? "edited, not run" : "in sync";
   }
 
   /** What the last Check said, while the script is as it was checked; `null` once it is not. */

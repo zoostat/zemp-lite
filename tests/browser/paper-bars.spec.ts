@@ -31,7 +31,7 @@ test.use({ outlineButtons: true });
 test.use({ samplePaper: true });
 
 const READY = "engine Zeff 0.11.0 ready";
-const SET = /^Typst 0\.15\.1 · set in \d+ ms$/;
+const SET = /^Typst 0\.15\.1, set in \d+ ms$/;
 const LAST =
   "The page shows the paper as it last set. This bar goes when the problem is put right.";
 
@@ -128,7 +128,7 @@ test("two rows stand above a paper's text at 1,024 × 768: the top bar and the b
   expect(Math.abs(beside.height - bar.height)).toBeLessThanOrEqual(1);
   // The line at the window's foot: the length and Typst, whole; where the tables come from
   // is said in a wide window, and is the length's title in a narrow one.
-  await expect(length(page)).toHaveText("130 words · 1 table · 1 figure");
+  await expect(length(page)).toHaveText("130 words, 1 table, 1 figure");
   await expect(length(page)).toHaveAttribute(
     "title",
     "The text of the paper: headings, paragraphs and captions. The code, the equations and the tables are not counted. Its table and figure from scripts/paper.zeff",
@@ -415,7 +415,7 @@ test("a problem in the paper, in its settings or in its references raises a bar 
   await expect(problem(page)).toHaveCount(0, { timeout: 30_000 });
   await paperChoose(page, press, "Paper", "Writing");
   await expect(typst(page)).toHaveText(SET);
-  await expect(length(page)).toHaveText("130 words · 1 table · 1 figure");
+  await expect(length(page)).toHaveText("130 words, 1 table, 1 figure");
 });
 
 test("three problems are shown in turn, what Typst refuses first, and the nearest name is one press away", async ({

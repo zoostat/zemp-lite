@@ -36,7 +36,8 @@ const home = (page: Page) => bar(page).getByRole("button", { name: "Home" });
 const reads = async (page: Page) =>
   (await trail(page).getByRole("listitem").allInnerTexts())
     .map((text) => text.replace(/\s+/g, " ").trim())
-    .join(" ");
+    .join(" ")
+    .replaceAll(" , ", ", ");
 
 async function ask(page: Page, name: string) {
   await field(page).fill(name);
@@ -86,7 +87,7 @@ test("the trail says where a page stands, and each step opens its page", async (
   await expect(shown(page).getByRole("heading", { level: 3 })).toHaveText("stats");
   await expect(
     shown(page).getByRole("list", { name: "Facts of stats" }).getByRole("listitem"),
-  ).toHaveText(["package · tier 1", "15 functions in Zeff 0.11.0"]);
+  ).toHaveText(["package, tier 1", "15 functions in Zeff 0.11.0"]);
   expect(await rows(page)).toEqual(printed("stats"));
   // A function of the list opens its page; the steps went into the history, one by one.
   await press(shown(page).getByRole("button", { name: "anova", exact: true }));
@@ -116,7 +117,7 @@ test("the trail says where a page stands, and each step opens its page", async (
 
   // A name two packages have names both, each a link to its own page.
   await ask(page, "summary");
-  await expect.poll(() => reads(page)).toBe("Packages › data · results › summary");
+  await expect.poll(() => reads(page)).toBe("Packages › data, results › summary");
   await press(step(page, "results"));
   await expect(title(page)).toHaveText("results");
   expect(await rows(page)).toEqual(printed("results"));
@@ -134,7 +135,7 @@ test("a package has a page of its own, apart from the function of its name", asy
   // three (#215; the third, of `identify`, from Zeff 0.10.0), and the chooser of the three is
   // shown; each of its two packages is a step away.
   await ask(page, "plot");
-  await expect.poll(() => reads(page)).toBe("Packages › plot · identify › plot");
+  await expect.poll(() => reads(page)).toBe("Packages › plot, identify › plot");
   await expect(shown(page)).toContainText(
     "plot is three functions. Choose one by what it is called on.",
   );
@@ -142,13 +143,13 @@ test("a package has a page of its own, apart from the function of its name", asy
   await expect.poll(() => reads(page)).toBe("Packages › identify");
   expect(await rows(page)).toEqual(printed("identify"));
   await press(back(page));
-  await expect.poll(() => reads(page)).toBe("Packages › plot · identify › plot");
+  await expect.poll(() => reads(page)).toBe("Packages › plot, identify › plot");
   // The first step of the name `plot` is the package; the last is the page itself.
   await press(trail(page).getByRole("button", { name: "plot", exact: true }).first());
   await expect.poll(() => reads(page)).toBe("Packages › plot");
   await expect(
     shown(page).getByRole("list", { name: "Facts of plot" }).getByRole("listitem"),
-  ).toHaveText(["package · tier 1", "36 functions in Zeff 0.11.0"]);
+  ).toHaveText(["package, tier 1", "36 functions in Zeff 0.11.0"]);
   const listed = await rows(page);
   expect(listed).toHaveLength(36);
   expect(listed.map(([name]) => name)).toEqual(expect.arrayContaining(["plot", "text", "points"]));
@@ -156,12 +157,12 @@ test("a package has a page of its own, apart from the function of its name", asy
   expect(new Set(listed.map(([name]) => name)).size).toBe(32);
   expect(listed.filter(([name]) => name === "plot")).toHaveLength(2);
   // One of the two functions from its package's page, and back: pages of the history.
-  await press(shown(page).getByRole("button", { name: "plot · of a frame", exact: true }));
+  await press(shown(page).getByRole("button", { name: "plot of a frame", exact: true }));
   await expect.poll(() => reads(page)).toBe("Packages › plot › plot › of a frame");
   await press(back(page));
   await expect.poll(() => reads(page)).toBe("Packages › plot");
   await press(back(page));
-  await expect.poll(() => reads(page)).toBe("Packages › plot · identify › plot");
+  await expect.poll(() => reads(page)).toBe("Packages › plot, identify › plot");
 
   // A name that is a package's alone opens the package's page from the field.
   await ask(page, "regress");
@@ -173,7 +174,7 @@ test("a package has a page of its own, apart from the function of its name", asy
   await press(step(page, "datasets"));
   await expect(
     shown(page).getByRole("list", { name: "Facts of datasets" }).getByRole("listitem"),
-  ).toHaveText(["package · tier 1", "2 functions in Zeff 0.11.0", "5 datasets"]);
+  ).toHaveText(["package, tier 1", "2 functions in Zeff 0.11.0", "5 datasets"]);
   const parts = shown(page).locator("section");
   expect((await rows(page, parts.nth(0))).map(([name]) => name)).toEqual(["dataset", "datasets"]);
   await expect(parts.nth(1).getByRole("heading", { level: 4 })).toHaveText("Datasets");
@@ -297,8 +298,8 @@ for (const theme of ["light", "dark"] as const) {
     // key and answer to Enter. (Safari gives a button the Tab key with Option held.)
     const tab = browserName === "webkit" ? "Alt+Tab" : "Tab";
     await ask(page, "t_test");
-    // Home, and after it the first step of the trail.
-    await home(page).focus();
+    // Forward has nowhere to go, so Back is the last stop before the first step of the trail.
+    await back(page).focus();
     await page.keyboard.press(tab);
     await expect(step(page, "Packages")).toBeFocused();
     await page.keyboard.press(tab);
@@ -313,7 +314,7 @@ for (const theme of ["light", "dark"] as const) {
   });
 }
 
-test("the bar of Help: Topics, Back, Forward, Home and the trail; the search field is under it, at the top of the index", async ({
+test("the bar of Help: Topics, Home, Back, Forward and the trail; the search field is under it, at the top of the index", async ({
   page,
   press,
 }) => {
@@ -325,9 +326,9 @@ test("the bar of Help: Topics, Back, Forward, Home and the trail; the search fie
   const order = async (index: boolean) => {
     const parts = [
       bar(page).getByRole("button", { name: "Topics", exact: true }),
+      home(page),
       back(page),
       bar(page).getByRole("button", { name: "Forward" }),
-      home(page),
       ...((await trail(page).count()) > 0 ? [trail(page)] : []),
     ];
     const boxes = [];

@@ -348,8 +348,8 @@ test("the Plots place: the plots of the run as a strip of its row, the plot in t
   await expect(list).toBeVisible();
   // Each plot by its name, its line and its kind, as the engine's table of what it drew names it.
   await expect(list).toContainText("w2010, log(wage) against educ");
-  await expect(list).toContainText("line 17 · fit band, points, fit line");
-  await expect(list).toContainText("line 21 · histogram");
+  await expect(list).toContainText("line 17, fit band, points, fit line");
+  await expect(list).toContainText("line 21, histogram");
   // The plot's own pane: its statement as the script has it, its line, its kind and the size
   // it is saved at, which is the size it is shown at while it is drawn to fit.
   const about = page.getByRole("complementary", { name: "The plot" });

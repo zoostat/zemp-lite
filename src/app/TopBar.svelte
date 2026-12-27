@@ -201,7 +201,7 @@
     data-kind="form"
     onclick={onpalette}
     aria-label="Commands"
-    title="Every command of the window · {mac ? '⌘K' : 'Ctrl K'}"
+    title="Every command of the window ({mac ? '⌘K' : 'Ctrl K'})"
     aria-keyshortcuts="Meta+K Control+K"><span>Search or run a command</span></button
   >
   <span class="switch"><ThemeSwitch /></span>

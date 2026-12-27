@@ -149,13 +149,13 @@ describe("the list of notation", () => {
 
   it("names a piece in one line, with where it stands, what it writes and its LaTeX", () => {
     expect(saidOf(pieceNamed("Structures", "Hat"))).toBe(
-      "Hat · Structures · Accents · writes hat(x) · LaTeX \\hat{x}",
+      "Hat, Structures, Accents, writes hat(x), LaTeX \\hat{x}",
     );
     expect(saidOf(pieceNamed("Greek", "alpha"))).toBe(
-      "Alpha · Greek · Letters · writes alpha · LaTeX \\alpha",
+      "Alpha, Greek, Letters, writes alpha, LaTeX \\alpha",
     );
     expect(saidOf(pieceNamed("Sets", "perpendicular, independent"))).toBe(
-      "Perpendicular, independent · Sets and logic · writes perp · LaTeX \\perp",
+      "Perpendicular, independent, Sets and logic, writes perp, LaTeX \\perp",
     );
     expect(factsOf(pieceNamed("Structures", "Cases")).writes).toBe(
       'y = cases( 1 quad & "if" x > 0, 0 quad & "otherwise" )',

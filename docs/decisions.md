@@ -6526,3 +6526,23 @@ Eight places where the app around Zemp Lite's interface can give its own in plac
 
 **9. Two scripts of one name** in different folders are listed by their paths, as Data and Plots name them.
 
+
+## 27 December 2026: release 0.5, step 10, Data's bar and foot, Paper with no paper open, and Help's Home (#476, points 3 to 5)
+
+**1. What takes the raised dot's place.** Two facts are parted by a comma ("RegFit, N 15,366"), a figure follows its name after a space ("Frame 15,571 × 13"), a time follows "at" ("Run 2 at 8:16, 26 statements in 83 ms"), and a key stands in brackets at the end of a tooltip ("Run the script (⌘⇧↵)"). The rule is held to every line the app writes, not only the four places the decision names, and so to the script exported with its output.
+
+**2. A check reads every source file of the app,** its comments apart, and fails on a raised dot. The check of the house style had let the dot off until the engine's own headings changed, which Zeff 0.11.0 did. Two are left: the rule itself in `style.ts`, and a key in `plots/figures.ts` that a project stores for the second plot of one name and no screen shows. To change that key would lose the plots pinned by an earlier release.
+
+**3. The PDF of a script with its output has a new digest,** 3382833271f2fd4aab06bd2092e1cff498700ed50f48718adcb3afec9c0628f7, since its lines of facts lose their dots. The build for Node and both browsers give the same file.
+
+**4. A paper is told by its settings file alone,** in whatever folder it lies. The table reads the title, the template and the page's size from that file as the lines are written, without setting the paper, so that the place opens at once. A paper whose settings give no title goes by its file's name. It changed when its writing or its settings last did, and the one changed last stands first.
+
+**5. A `.typ` file of the folder `paper` with no settings file is named in a line under the table,** with where to open it, unless a script writes it. A paper made by Zemp Lite 0.3 is one, and so is a paper whose settings file was deleted. Left out in silence, it would seem lost.
+
+**6. When rows are kept, the grid's foot says "188 of 15,571 rows kept"** and the statement that keeps them, in the place of the frame's size. The columns shown and the link stay.
+
+**7. Columns ▾ tells its count to a screen reader still,** as its name, "Columns, 10 of 11 shown". On the screen the count is at the grid's foot alone.
+
+**8. The count of frames leaves the bar in one case,** a window narrower than 1,100 pixels with the interface's text larger, where the bar was 9 pixels too long. The head of the menu beside it has the count.
+
+**9. The example in Keep rows where is in the app's own type,** not the code's, and the field takes more of the row than the search beside it. In the code's type the example was cut before "x > 0" at 1,180 pixels.

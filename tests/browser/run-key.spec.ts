@@ -166,7 +166,7 @@ test("resting on the key says what it runs, naming the lines; on a statement of 
   await expect(key(page)).toHaveAttribute("aria-describedby", (await said.getAttribute("id"))!);
   // The statements it reads are asked of the engine, and named: `f` is made on line 1.
   await expect(said).toHaveText(
-    `Run this statement · ${await written(page)}Runs line 4, after the statement it reads (line 1).`,
+    `Run this statement (${await written(page)})Runs line 4, after the statement it reads (line 1).`,
     { useInnerText: false },
   );
   if (mouseWorks) {

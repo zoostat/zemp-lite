@@ -22,7 +22,7 @@ import {
 test.use({ samplePaper: true });
 
 const READY = "engine Zeff 0.11.0 ready";
-const SET = /^Typst 0\.15\.1 · set in \d+ ms$/;
+const SET = /^Typst 0\.15\.1, set in \d+ ms$/;
 
 type Press = (target: Locator) => Promise<void>;
 
@@ -151,7 +151,7 @@ test("Insert writes each of its items where the cursor is, shaded a moment, and 
   await expect.poll(() => shownText(page)).toContain("  caption: [Returns to schooling.],\n");
   // The table is set on the page: the paper has two tables now, and a table's cells are no
   // words of it.
-  await expect(length(page)).toHaveText("9 words · 2 tables", { timeout: 30_000 });
+  await expect(length(page)).toHaveText("9 words, 2 tables", { timeout: 30_000 });
 });
 
 test("Insert says why an item cannot be chosen: no table exported, no file of references, no label", async ({
@@ -194,7 +194,7 @@ test("the length of the writing is said as one types, with the tables and figure
   press,
 }) => {
   await sample(page, press);
-  await expect(length(page)).toHaveText("130 words · 1 table · 1 figure");
+  await expect(length(page)).toHaveText("130 words, 1 table, 1 figure");
   await expect(length(page)).toHaveAttribute(
     "title",
     "The text of the paper: headings, paragraphs and captions. The code, the equations and the tables are not counted. Its table and figure from scripts/paper.zeff",
@@ -202,10 +202,10 @@ test("the length of the writing is said as one types, with the tables and figure
   await box(page).focus();
   await page.keyboard.press("ControlOrMeta+End");
   await page.keyboard.type("Three more words.");
-  await expect(length(page)).toHaveText("133 words · 1 table · 1 figure");
+  await expect(length(page)).toHaveText("133 words, 1 table, 1 figure");
   // A comment is not counted.
   await page.keyboard.type(" // and these are not");
-  await expect(length(page)).toHaveText("133 words · 1 table · 1 figure");
+  await expect(length(page)).toHaveText("133 words, 1 table, 1 figure");
   await typed(page, "One word\n");
   await expect(length(page)).toHaveText("2 words", { timeout: 30_000 });
   // The length is the writing's, whichever of the paper's files is shown; Insert writes in

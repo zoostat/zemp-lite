@@ -131,9 +131,9 @@ test("a row's call opens its function's page, the one of a name that has two by 
   await expect(title(page)).toHaveText("Coming from R or Stata");
   // `summary` is two functions: the row of a result's opens that one, not the chooser.
   const row = shown(page).getByRole("button", {
-    name: "m.summary(): open the page of summary · of a result",
+    name: "m.summary(): open the page of summary of a result",
   });
-  await expect(row).toHaveAttribute("title", "Open the page of summary · of a result");
+  await expect(row).toHaveAttribute("title", "Open the page of summary of a result");
   await press(row);
   await expect(page.getByRole("navigation", { name: "Where this page stands" })).toHaveText(
     /Packages\s*›\s*results\s*›\s*summary\s*›\s*of a result/,

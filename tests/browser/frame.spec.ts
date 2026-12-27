@@ -79,11 +79,11 @@ test("by the keyboard alone: Tab stops at each entry, which says its name, what 
   const key = (figure: number) => (mac ? `⌘${figure}` : `Ctrl ${figure}`);
   // What each says under its name, after a run of the example with no paper open.
   const said: Record<string, RegExp> = {
-    Script: new RegExp(`^Script\\s*main\\.zeff · ${key(1)}$`),
-    Data: new RegExp(`^Data\\s*\\d+ frames? of the run · ${key(2)}$`),
-    Plots: new RegExp(`^Plots\\s*\\d+ plots? of the run · ${key(3)}$`),
-    Paper: new RegExp(`^Paper\\s*no paper yet · ${key(4)}$`),
-    Help: new RegExp(`^Help\\s*functions, messages, Zemp Lite · ${key(5)}$`),
+    Script: new RegExp(`^Script\\s*main\\.zeff ${key(1)}$`),
+    Data: new RegExp(`^Data\\s*\\d+ frames? of the run ${key(2)}$`),
+    Plots: new RegExp(`^Plots\\s*\\d+ plots? of the run ${key(3)}$`),
+    Paper: new RegExp(`^Paper\\s*no paper yet ${key(4)}$`),
+    Help: new RegExp(`^Help\\s*functions, messages, Zemp Lite ${key(5)}$`),
     "All projects": /^All projects\s*back to the projects of this browser$/,
   };
   // No entry's words are drawn until it is pointed at or the keyboard is on it.
@@ -169,7 +169,7 @@ test("⌘1 to ⌘5 open the places, from the script, from a field and from anoth
     await commands.getByRole("combobox").fill(`place: ${place}`);
     const first = commands.getByRole("option").first();
     await expect(first).toContainText(`Place: ${place}`);
-    await expect(first).toContainText(/(⌘|Ctrl )[1-5]$/);
+    await expect(first).toContainText(/\((⌘|Ctrl )[1-5]\)$/);
     await page.keyboard.press("Enter");
     await expect(shown(page, place), place).toBeVisible();
   }

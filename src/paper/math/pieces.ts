@@ -591,13 +591,13 @@ export function factsOf(one: Notation): {
 } {
   return {
     name: capital(one.name),
-    group: one.part === "" ? groupName(one.group) : `${groupName(one.group)} · ${one.part}`,
+    group: one.part === "" ? groupName(one.group) : `${groupName(one.group)}, ${one.part}`,
     writes: onOneLine(one.writes),
     latex: one.latex,
   };
 }
 
-/** A piece named in one line: "Hat · Structures · Accents · writes hat(x) · LaTeX \hat{x}". */
+/** A piece named in one line: "Hat, Structures, Accents, writes hat(x), LaTeX \hat{x}". */
 export function saidOf(one: Notation): string {
   const facts = factsOf(one);
   return [
@@ -605,5 +605,5 @@ export function saidOf(one: Notation): string {
     facts.group,
     `writes ${facts.writes}`,
     ...(facts.latex === "" ? [] : [`LaTeX ${facts.latex}`]),
-  ].join(" · ");
+  ].join(", ");
 }

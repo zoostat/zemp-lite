@@ -277,7 +277,7 @@
             <button
               class="mono chip"
               data-kind="link"
-              title="Open the page of {row.on === null ? row.name : `${row.name} · ${row.on}`}"
+              title="Open the page of {row.on === null ? row.name : `${row.name}, ${row.on}`}"
               onclick={() => (onuse === undefined ? onname(row.name) : onuse(row))}
               >{row.name}</button
             >{#if row.on !== null}<span class="on">{row.on}</span>{/if}
@@ -326,7 +326,7 @@
       <header data-line={entry.line}>
         <h3>
           {#if titled}<Titled text={entry.name} />{:else}<span class="mono">{entry.name}</span
-            >{/if}{#if of !== undefined}<span class="of">· {of}</span>{/if}
+            >{/if}{#if of !== undefined}<span class="of">{` ${of}`}</span>{/if}
         </h3>
         <p class="does">{entry.does}</p>
         {#if entry.facts.length > 0}
@@ -380,7 +380,7 @@
   h3 .of {
     color: var(--ink-2);
     font-weight: 400;
-    margin-left: 0.4em;
+    margin-left: 0.15em;
   }
   .does {
     color: var(--ink-2);

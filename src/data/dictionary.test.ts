@@ -107,15 +107,15 @@ describe("the five examples of a variable (open decision #265)", () => {
 describe("the shares of a variable of two values or with value labels (open decision #306)", () => {
   it("say each value's share by its label, in the order of the codes, then the missing count, every figure the engine's", () => {
     expect(byShares(female)).toBe(true);
-    expect(sharesOf(FEMALE, female)?.line).toBe("male 51.7% · female 48.3% · no NA");
+    expect(sharesOf(FEMALE, female)?.line).toBe("male 51.7%, female 48.3%, no NA");
     // Listed in the order of the codes, whatever order the print has.
     const turned = { ...female, codes: [...female.codes].reverse() };
-    expect(sharesOf(FEMALE, turned)?.line).toBe("female 48.3% · male 51.7% · no NA");
+    expect(sharesOf(FEMALE, turned)?.line).toBe("female 48.3%, male 51.7%, no NA");
   });
 
   it("say an unlabelled 0/1's shares by its values", () => {
     expect(byShares(zeroOne)).toBe(true);
-    expect(sharesOf(ZERO_ONE, zeroOne)?.line).toBe("0 51.7% · 1 48.3% · no NA");
+    expect(sharesOf(ZERO_ONE, zeroOne)?.line).toBe("0 51.7%, 1 48.3%, no NA");
   });
 
   it("count the missing values the engine counts, and say at most three values", () => {
@@ -131,7 +131,7 @@ describe("the shares of a variable of two values or with value labels (open deci
   Total    250   100.0
 `;
     expect(sharesOf(missing, { codes: null })?.line).toBe(
-      "low 40.0% · mid 32.0% · high 20.0% · and 1 more · 5 NA",
+      "low 40.0%, mid 32.0%, high 20.0%, and 1 more, 5 NA",
     );
     expect(sharesOf("not a table", female)).toBeNull();
   });

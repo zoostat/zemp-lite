@@ -304,6 +304,20 @@
 {/snippet}
 
 {#snippet controls()}
+  <!-- **Home**, a button of its own, first in the bar and in one place on every page (release
+       0.5, step 10; open decision #476, point 5): on the home page it is marked. -->
+  <button
+    class="step home"
+    data-kind="view"
+    aria-current={atHome ? "page" : undefined}
+    title="Home: where Help starts"
+    onclick={() => void workspace.showHelpHome()}
+  >
+    <svg viewBox="0 0 16 16" aria-hidden="true"
+      ><path d="M2.5 7.5 8 3l5.5 4.5M4 6.5V13h8V6.5" /></svg
+    >
+    <span>Home</span>
+  </button>
   <div class="nav" role="group" aria-label="Moving through Help">
     <button
       class="step"
@@ -331,18 +345,6 @@
     >
       <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" /></svg>
     </button>
-    <button
-      class="step home"
-      data-kind="view"
-      aria-current={atHome ? "page" : undefined}
-      title="Home: where Help starts"
-      onclick={() => void workspace.showHelpHome()}
-    >
-      <svg viewBox="0 0 16 16" aria-hidden="true"
-        ><path d="M2.5 7.5 8 3l5.5 4.5M4 6.5V13h8V6.5" /></svg
-      >
-      <span>Home</span>
-    </button>
   </div>
   <!-- Home has no trail: its button is marked as the page open. -->
   {#if trail.length > 0}
@@ -350,7 +352,9 @@
       <ol>
         {#each trail as step, at (at)}
           <li class:last={step.to === null}>
-            {#if at > 0}<span class="then" aria-hidden="true">{step.beside ? "·" : "›"}</span>{/if}
+            {#if at > 0}<span class="then" class:beside={step.beside} aria-hidden="true"
+                >{step.beside ? "," : "›"}</span
+              >{/if}
             {#if step.to !== null}
               <button
                 class:mono={step.name}
@@ -498,6 +502,10 @@
   .trail .then {
     color: var(--ink-3);
     padding: 0 6px;
+  }
+  /* The second package of a name two packages have: "data, results". */
+  .trail .then.beside {
+    padding-left: 0;
   }
   .trail .here {
     color: var(--ink);

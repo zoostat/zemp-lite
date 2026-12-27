@@ -69,7 +69,7 @@
   /** The script the menu holds alone, or `null` for every script. */
   const alone = $derived(workspace.plotsScript);
   const scriptsMenu = $derived<RowAction[]>([
-    { name: `Every script · ${countOf(kept)}`, run: () => workspace.choosePlotsScript(null) },
+    { name: `Every script, ${countOf(kept)}`, run: () => workspace.choosePlotsScript(null) },
     ...workspace.plotsMenu.map((one) => ({
       name: lineOf(one),
       run: () => workspace.choosePlotsScript(one.script),
@@ -298,7 +298,7 @@
         data-script={group.script}
       >
         <span class="gname mono" title="{group.script}, run {group.number} at {group.clock}"
-          ><b>{group.name}</b> · {group.clock}{#if edited}<span class="tag">(edited)</span
+          ><b>{group.name}</b> run at {group.clock}{#if edited}<span class="tag">(edited)</span
             >{/if}</span
         >
         <!-- Each plot is an item of the strip's list, whatever group it stands in. -->
@@ -339,7 +339,7 @@
                 <span class="about-plot"
                   ><span class="mono">line {plot.line}</span>{plot.kind === ""
                     ? ""
-                    : ` · ${plot.kind}`}</span
+                    : `, ${plot.kind}`}</span
                 >
               </button>
               <label class="pin">
@@ -416,7 +416,7 @@
       {#if shownGroup !== null}
         <dt>Drawn</dt>
         <dd data-testid="plot-run">
-          {`run ${shownGroup.number} · ${shownGroup.clock}${shownEdited ? " · " : ""}`}{#if shownEdited}<span
+          {`run ${shownGroup.number} at ${shownGroup.clock}${shownEdited ? ", " : ""}`}{#if shownEdited}<span
               class="since">script edited since</span
             >{/if}
         </dd>
@@ -504,7 +504,7 @@
                   {@const group = groups.find((one) => one.script === plot.script)}
                   <div class="cell" class:faded={workspace.editedSince(plot.script)}>
                     <h2>
-                      <span class="mono">{group?.name ?? plot.script} · line {plot.line}</span>
+                      <span class="mono">{group?.name ?? plot.script}, line {plot.line}</span>
                       {plot.title}{#if workspace.editedSince(plot.script)}<span class="tag"
                           >(edited)</span
                         >{/if}
@@ -523,7 +523,7 @@
               </div>
             {:else if shown !== null}
               <h2>
-                <span class="mono">{shownGroup?.name ?? shown.script} · line {shown.line}</span>
+                <span class="mono">{shownGroup?.name ?? shown.script}, line {shown.line}</span>
                 {shown.title}
               </h2>
               {#if shownEdited}

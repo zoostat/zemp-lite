@@ -87,7 +87,7 @@ Opened on the owner's word, planned (`docs/releases/0.4.1.md`, 22 steps, 27 with
 
 **For the owner to know.** Settings says "Kept in this browser" when the files of the start are kept; the two files follow a moment later, as Paper's do. A network cut in that moment leaves a script that uses a sample dataset saying plainly that the datasets could not be fetched. In a browser saving data they are kept only once a page or a script has wanted them.
 
-**For the owner to decide.** The two questions of step 3 stand: the raised dots of the app's own lines, and the place of **Space used** (step 6).
+**For the owner to decide.** The question of step 3 stands: the place of **Space used** (step 6).
 
 **Next.** Step 5 `[engine]`, the clock of a reader's project — model 1 · high.
 
@@ -115,7 +115,7 @@ Opened on the owner's word, planned (`docs/releases/0.4.1.md`, 22 steps, 27 with
 
 **For the owner to know.** (1) Inside a project the foot has both versions wherever there is room; at 1,024 pixels, with the long sentence of a script edited since its run, it names the engine alone, and the top bar has Zemp Lite's version at every width. (2) "alpha" now stands twice on a screen, each time after the version (#425 says it follows the version; a test had read that as "once"). (3) "Untouched" is judged strictly: every file as some earlier release gave it, to the byte, with nothing added but what the sample's own runs wrote. A Scratch project exported untouched from 0.4 and opened again is removed like the other. (4) The link's words and the two Scratch lines are in the pictures shown with this step; any of them can be reworded.
 
-**For the owner to decide.** The two questions of step 3 stand: the raised dots of the app's own lines, and the place of **Space used**.
+**For the owner to decide.** The question of step 3 stands: the place of **Space used**.
 
 **Next.** Step 7 `[engine]`, the seams for Zemp Desktop — model 1 · high.
 
@@ -130,7 +130,7 @@ Opened on the owner's word, planned (`docs/releases/0.4.1.md`, 22 steps, 27 with
 
 **For the owner to know.** Nothing to see in the app. The worker's file is another than at step 6, since its Rust gained the budget, so a browser fetches the engine again at this release, as it would have for 0.5 in any case.
 
-**For the owner to decide.** The two questions of step 3 stand: the raised dots of the app's own lines, and the place of **Space used**.
+**For the owner to decide.** The question of step 3 stands: the place of **Space used**.
 
 **Next.** Step 8 `[function]`, the theme switch of 0.4 again (#457) — model 2 · medium.
 
@@ -156,7 +156,7 @@ Opened on the owner's word, planned (`docs/releases/0.4.1.md`, 22 steps, 27 with
 
 **GitHub.** The check of the last commit (`41b0da1`) passed. This step's is to be read.
 
-**For the owner to decide.** The two questions of step 3 stand: the raised dots of the app's own lines, and the place of **Space used**.
+**For the owner to decide.** The question of step 3 stands: the place of **Space used**.
 
 **Next.** Step 9 `[function]`, the projects screen, Script's bar and the top bar (#476, points 1 and 2) — model 2 · high.
 
@@ -170,3 +170,18 @@ Opened on the owner's word, planned (`docs/releases/0.4.1.md`, 22 steps, 27 with
 **GitHub.** The check of step 8 (`9245653`) was still running when this was written.
 
 **Next.** Step 10 `[function]`, Data's bar and foot, Paper with no paper open, and Help's Home (#476, points 3 to 5) — model 2 · high.
+
+
+## 27 December 2026: release 0.5, step 10, Data's bar and foot, Paper with no paper open, and Help's Home
+
+**Done.** Points 3 to 5 of #476. Data's bar holds the frame's name, **Open frame ▾**, with every frame of each script's last run under the script and its time, and the count of frames. The frame's size, the columns shown and "made by …, line 8", a link to that line, stand once, at the grid's foot. The example in **Keep rows where** is a general one. No raised dot joins the parts of a line anywhere in the app's own words, and a check reads every source file for one. Paper with no paper open is laid out as the projects screen: **New paper** at the left, and the papers of the project as a table at the right. **Home** is a button of its own, first before Back and Forward in Help's bar. Five pages of Using Zemp Lite follow, and its 21 pictures are made again. The decisions are points 1 to 9 of the step's section.
+
+**Green.** The whole routine: 1,794 unit tests; 1,955 browser tests in both browsers and 9 skipped by design; the 12 samples and the 7 studies identical. The address checks on the built app: 18 pass and the two size checks of WebKit fail on a local copy, as always.
+
+**GitHub.** The checks of steps 8 (`9245653`) and 9 (`d8b56b1`) were still running when this was written.
+
+**For the owner to know.** A paper with no settings file, as one made by Zemp Lite 0.3, is not in the table of papers. A line under the table names it and says where to open it.
+
+**For the owner to decide.** The question of step 3 stands: the place of **Space used**.
+
+**Next.** Step 11 `[engine]`, Help built from the engine's pages as data (#388) — model 1 · high.

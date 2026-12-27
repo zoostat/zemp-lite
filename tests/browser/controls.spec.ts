@@ -128,7 +128,7 @@ test("⌘⇧↵ runs the script from Data, from Plots and from Help, and a run i
     await page.keyboard.press("ControlOrMeta+Shift+Enter");
     number += 1;
     await expect(ran, place).toHaveText(
-      new RegExp(`^Run ${number} · \\d+:\\d\\d · 9 statements in `),
+      new RegExp(`^Run ${number} at \\d+:\\d\\d, 9 statements in `),
     );
     await expect(page.getByRole("status")).toHaveText("done");
     // The place is still the one shown: the run does not take the reader to Script.
@@ -146,7 +146,7 @@ test("⌘⇧↵ runs the script from Data, from Plots and from Help, and a run i
   await expect(row(page, "Data")).toBeVisible();
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   await page.keyboard.press("ControlOrMeta+Shift+Enter");
-  await expect(ran).toHaveText("Running · statement 2 of 2");
+  await expect(ran).toHaveText("Running, statement 2 of 2");
   await page.keyboard.press("ControlOrMeta+k");
   const box = page.getByRole("combobox", { name: "Type a command" });
   await box.fill("stop the run");

@@ -11,7 +11,7 @@ import { expect, paperBar, paperMenu, test, ownPaper, ownProject } from "./suppo
 test.use({ samplePaper: true });
 
 const READY = "engine Zeff 0.11.0 ready";
-const SET = /^Typst 0\.15\.1 · set in \d+ ms$/;
+const SET = /^Typst 0\.15\.1, set in \d+ ms$/;
 
 type Press = (target: Locator) => Promise<void>;
 
@@ -122,12 +122,12 @@ test("the equation's bar comes while the cursor is in an equation and goes when 
     ["Hat", "hat(x)"],
     ["Bar", "overline(x)"],
   ] as const) {
-    await expect(inBar(page, named)).toHaveAttribute("title", new RegExp(`^${named} · `));
+    await expect(inBar(page, named)).toHaveAttribute("title", new RegExp(`^${named}, `));
     expect(await inBar(page, named).getAttribute("title")).toContain(`writes ${writes}`);
   }
   await expect(inBar(page, "Fraction")).toHaveAttribute(
     "title",
-    "Fraction · Structures · Parts · writes frac(a, b) · LaTeX \\frac{a}{b}",
+    "Fraction, Structures, Parts, writes frac(a, b), LaTeX \\frac{a}{b}",
   );
   for (const named of ["Matrix", "Cases", "Lines lined up at =", "Symbols", "Numbered"]) {
     await expect(inBar(page, named)).toBeVisible();
@@ -302,7 +302,7 @@ test("two letters typed in an equation open a list of what they may begin: ↑ �
   await expect(rows(page).first().locator(".cm-zemp-writes")).toHaveText("alpha");
   await expect(rows(page).first().locator(".cm-zemp-latex")).toHaveText("\\alpha");
   await expect(page.getByTestId("notation-foot")).toHaveText(
-    "↑ ↓ choose · Return or Tab writes it · Esc closes",
+    "↑ ↓ choose, Return or Tab writes it, Esc closes",
   );
   // Nothing is converted unseen: the letters stand as typed until a row is chosen.
   expect(await shownText(page)).toBe(with_("b x $", "b x + al $"));
@@ -382,7 +382,7 @@ test("the palette of symbols stays open while one types, says what is pointed at
   // Pointed at, a piece is named at the foot: its group, its Typst and its LaTeX.
   await symbols(page).getByRole("button", { name: "Variance", exact: true }).hover();
   await expect(about(page)).toContainText("Variance");
-  await expect(about(page)).toContainText("Statistics · Moments");
+  await expect(about(page)).toContainText("Statistics, Moments");
   await expect(about(page)).toContainText('writes op("Var")(X)');
   await expect(about(page)).toContainText("LaTeX \\operatorname{Var}(X)");
 

@@ -103,7 +103,7 @@ test("a method opens as the engine gives it, its example run in the page with th
     "The variables to hold fixed so that a regression estimates a causal effect, read from the graph.",
   );
   await expect(shown(page).getByRole("list", { name: "Facts of Adjustment sets" })).toHaveText(
-    "method · Causal graphs",
+    "method, Causal graphs",
   );
   await expect(onThisPage(page).getByRole("list").getByRole("button")).toHaveText([
     "Call",

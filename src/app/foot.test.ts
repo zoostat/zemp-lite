@@ -107,7 +107,7 @@ describe("the run's sentence, in each of the four states", () => {
     expect(footRun(at())).toEqual({
       state: "in sync",
       head: "Run 10",
-      rest: "23:39 · 4 statements in 14 ms",
+      rest: " at 23:39, 4 statements in 14 ms",
     });
   });
 
@@ -115,7 +115,7 @@ describe("the run's sentence, in each of the four states", () => {
     expect(footRun(at({ edited: true }))).toEqual({
       state: "edited",
       head: "Edited since run 10",
-      rest: "23:39 · results out of date",
+      rest: " at 23:39, results out of date",
     });
   });
 
@@ -134,7 +134,7 @@ describe("the run's sentence, in each of the four states", () => {
     expect(footRun(at({ run, running: true }))).toEqual({
       state: "running",
       head: "Running",
-      rest: "statement 2 of 4",
+      rest: ", statement 2 of 4",
     });
   });
 
@@ -146,11 +146,11 @@ describe("the run's sentence, in each of the four states", () => {
     expect(footRun(at({ run, running: true, fetching }))).toEqual({
       state: "running",
       head: "Running",
-      rest: fetching,
+      rest: `, ${fetching}`,
     });
     // Nothing is said of a fetching once nothing runs, nor while there is none.
     expect(footRun(at({ fetching })).state).toBe("in sync");
-    expect(footRun(at({ run, running: true, fetching: "" })).rest).toBe("statement 1 of 4");
+    expect(footRun(at({ run, running: true, fetching: "" })).rest).toBe(", statement 1 of 4");
   });
 
   it("stopped at an error: the line it stopped at", () => {
@@ -158,7 +158,7 @@ describe("the run's sentence, in each of the four states", () => {
     expect(footRun(at({ run }))).toEqual({
       state: "failed",
       head: "Run 11",
-      rest: "23:41 · stopped at line 5",
+      rest: " at 23:41, stopped at line 5",
     });
   });
 });
@@ -212,7 +212,7 @@ describe("whether there is something for Run to run (release 0.4.1, step 2; open
     expect(footRun(footedOf({ ...workspace, running: true, fetching }))).toEqual({
       state: "running",
       head: "Running",
-      rest: fetching,
+      rest: `, ${fetching}`,
     });
     expect(footRun(footedOf({ ...workspace, running: true })).state).toBe("in sync");
   });
@@ -232,7 +232,7 @@ describe("the states the four leave unsaid", () => {
     expect(footRun(at({ refusal }))).toEqual({
       state: "refused",
       head: "Not run",
-      rest: "2 errors found by the check",
+      rest: ", 2 errors found by the check",
     });
   });
 
@@ -240,14 +240,14 @@ describe("the states the four leave unsaid", () => {
     expect(footRun(at({ checked: "checked scripts/main.zeff: no problems" }))).toEqual({
       state: "checked",
       head: "Checked",
-      rest: "scripts/main.zeff: no problems",
+      rest: ", scripts/main.zeff: no problems",
     });
     // What it found is in its words: the count of errors and of warnings, as the engine says.
-    expect(footRun(at({ checked: "scripts/main.zeff: 0 errors, 2 warnings" })).rest).toBe(
-      "scripts/main.zeff: 0 errors, 2 warnings",
+    expect(footRun(at({ checked: "checked scripts/main.zeff: 0 errors, 2 warnings" })).rest).toBe(
+      ", scripts/main.zeff: 0 errors, 2 warnings",
     );
-    expect(footRun(at({ checked: "scripts/main.zeff: 1 error, 0 warnings" })).rest).toBe(
-      "scripts/main.zeff: 1 error, 0 warnings",
+    expect(footRun(at({ checked: "checked scripts/main.zeff: 1 error, 0 warnings" })).rest).toBe(
+      ", scripts/main.zeff: 1 error, 0 warnings",
     );
   });
 
@@ -265,12 +265,15 @@ describe("the states the four leave unsaid", () => {
     expect(footRun(at({ run }))).toEqual({
       state: "stopped",
       head: "Run 11",
-      rest: "23:41 · cancelled after 2 statements",
+      rest: " at 23:41, cancelled after 2 statements",
     });
   });
 
   it("the sentence of a run at rest is the same wherever it is written", () => {
-    expect(runSentence(tenth())).toEqual({ head: "Run 10", rest: "23:39 · 4 statements in 14 ms" });
+    expect(runSentence(tenth())).toEqual({
+      head: "Run 10",
+      rest: " at 23:39, 4 statements in 14 ms",
+    });
   });
 });
 
@@ -299,7 +302,7 @@ describe("the count beside the run (release 0.4, step 13; open decision #377, ru
 
 describe("the export, and what was last done", () => {
   it("says Not exported, in amber, where the project has not been", () => {
-    expect(footExport("the browser may clear this project · not exported yet")).toEqual({
+    expect(footExport("the browser may clear this project, not exported yet")).toEqual({
       words: "Not exported",
       amber: true,
     });
@@ -311,12 +314,12 @@ describe("the export, and what was last done", () => {
   });
 
   it("says when it was exported, quietly, once it has been", () => {
-    expect(footExport("the browser may clear this project · exported today")).toEqual({
+    expect(footExport("the browser may clear this project, exported today")).toEqual({
       words: "Exported today",
       amber: false,
     });
     expect(
-      footExport("this browser keeps no project after the tab is closed · exported 3 days ago"),
+      footExport("this browser keeps no project after the tab is closed, exported 3 days ago"),
     ).toEqual({
       words: "Exported 3 days ago",
       amber: false,

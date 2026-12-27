@@ -206,7 +206,7 @@
       keys: mac ? "⌥↵" : "Alt ↵",
       words: "Fold or unfold the output of the statement at the cursor",
     },
-    { keys: "F1 · ⇧F1", words: "Help at the function's page, or the function's card" },
+    { keys: "F1, ⇧F1", words: "Help at the function's page, or the function's card" },
     { keys: `${mod}K`, words: "The list of commands" },
     { keys: `${mod}1 to ${mod}5`, words: "Script, Data, Plots, Paper, Help" },
     { keys: `${mod},`, words: "Settings" },

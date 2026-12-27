@@ -68,7 +68,7 @@ for (const theme of ["light", "dark"] as const) {
     await ask("quantile");
     await sound("a chooser");
     // The quantile of a distribution, in the engine's words for it (Zeff 0.10.0).
-    await press(shown(page).getByRole("button", { name: "quantile · of values" }));
+    await press(shown(page).getByRole("button", { name: "quantile of values" }));
     await expect(title(page)).toHaveText("of values");
     await sound("one function of two");
     await press(bar(page).getByRole("button", { name: "Home" }));

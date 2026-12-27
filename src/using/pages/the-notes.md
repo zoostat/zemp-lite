@@ -4,7 +4,7 @@ Beside each statement a note says what it made. Press one to see what the statem
 
 ## What a note says
 
-A note names what its statement made, in the engine's words: the name it bound, the type, and its size. The size of a frame is its rows and variables, as `wages Frame · 15,571 × 13`, and that of a fit or a test the observations it used, as `m3 RegFit · N 15,366`. A statement that only prints has the head of what it printed.
+A note names what its statement made, in the engine's words: the name it bound, the type, and its size. The size of a frame is its rows and variables, as `wages Frame 15,571 × 13`, and that of a fit or a test the observations it used, as `m3 RegFit, N 15,366`. A statement that only prints has the head of what it printed.
 
 A note too long for its place is cut short: rest the pointer on it, or reach it with the Tab key, to read it whole.
 
@@ -28,7 +28,7 @@ A note with an arrow at its end leads to the place that shows what its statement
 
 A note also says how its result stands to the script as it is now:
 
-- `edited · not run`: you changed this statement since it ran.
+- `edited, not run`: you changed this statement since it ran.
 - `stale`: a statement above it changed, so this result may no longer hold.
 - `not run`: the run ended before it, or it was never run.
 - `running…` and `waiting`, while a run goes.

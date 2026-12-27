@@ -137,14 +137,14 @@ describe("what the page's pane says of Typst", () => {
       "Typst could not be fetched",
     );
     expect(typstWords({ state: "ready", typst: "0.15.1" }, null, false)).toBe(
-      "Typst 0.15.1 · setting the paper…",
+      "Typst 0.15.1, setting the paper…",
     );
     expect(typstWords({ state: "ready", typst: "0.15.1" }, 184.6, false)).toBe(
-      "Typst 0.15.1 · set in 185 ms",
+      "Typst 0.15.1, set in 185 ms",
     );
     // Never "0 ms", and a setting begun again is said after the last one's time.
     expect(typstWords({ state: "ready", typst: "0.15.1" }, 0.2, true)).toBe(
-      "Typst 0.15.1 · set in 1 ms · setting again…",
+      "Typst 0.15.1, set in 1 ms, setting again…",
     );
   });
 

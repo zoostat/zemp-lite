@@ -145,7 +145,7 @@ class KeyWidget extends WidgetType {
       head.className = "head";
       const name = document.createElement("b");
       name.textContent = "Run this statement";
-      head.append(name, ` · ${key}`);
+      head.append(name, ` (${key})`);
       what = document.createElement("span");
       what.className = "what";
       box.append(head, what);

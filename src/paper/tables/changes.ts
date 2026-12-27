@@ -609,12 +609,12 @@ export type Pick = (all: Offers) => Offer;
 export function whereWords(typed: Typed, number: number | null): string {
   const table = number === null ? "Table" : `Table ${number}`;
   const { cell, selected } = typed;
-  if (selected.length > 1) return `${table} · ${selected.length} cells`;
+  if (selected.length > 1) return `${table}, ${selected.length} cells`;
   if (cell === null) return table;
   const heads = typed.table.heads;
   const column = `column ${cell.column + 1}`;
-  if (cell.row >= heads) return `${table} · row ${cell.row - heads + 1}, ${column}`;
-  return `${table} · ${heads === 1 ? "heading" : `heading ${cell.row + 1}`}, ${column}`;
+  if (cell.row >= heads) return `${table}, row ${cell.row - heads + 1}, ${column}`;
+  return `${table}, ${heads === 1 ? "heading" : `heading ${cell.row + 1}`}, ${column}`;
 }
 
 /** Whether two tables are the same in every cell, line and setting, wherever they are written. */

@@ -46,7 +46,7 @@
       <table>
         <tbody>
           {#each group.rows as row, at (at)}
-            {@const called = row.of === undefined ? row.name : `${row.name} · ${row.of}`}
+            {@const called = row.of === undefined ? row.name : `${row.name} ${row.of}`}
             <tr>
               <th scope="row">
                 <!-- A function of a name that has two says which it is, after its name (#215). -->

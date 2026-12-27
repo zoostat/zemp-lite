@@ -59,7 +59,8 @@ const row = (page: Page, name: string) =>
   pane(page).locator(`[data-testid="dictionary-row"][data-name="${name}"]`);
 const cells = async (page: Page, name: string) =>
   (await row(page, name).getByRole("cell").allInnerTexts()).map((one) =>
-    one.replace(/\s+/g, " ").trim(),
+    // The label and its unit are two boxes that touch, which the reading parts with a space.
+    one.replace(/\s+/g, " ").replaceAll(" , ", ", ").trim(),
   );
 const card = (page: Page) => page.getByTestId("variable-card");
 const form = (page: Page) => card(page).getByTestId("variable-edit");
@@ -143,7 +144,7 @@ test("a label edited in the card: its statement shown first, added after the sta
   await expect(form(page).getByRole("status")).toHaveText("Copied");
   await expect(page.getByTestId("data-copied")).toHaveText(`copied ${written}`);
   // Nothing has changed: the frame is as the run made it.
-  expect((await cells(page, "wage"))[1]).toBe("wage editing Hourly wage · USD per hour");
+  expect((await cells(page, "wage"))[1]).toBe("wage editing Hourly wage, USD per hour");
   const ran = await runs(page);
   await add(page, press, 8, written);
   // An ordinary edit of the script: the lines before and after are as they were, and no run.
@@ -155,7 +156,7 @@ test("a label edited in the card: its statement shown first, added after the sta
   await run(page, press);
   await toVariables(page, press);
   await expect(row(page, "wage").getByRole("cell").nth(1)).toHaveText(
-    /Hourly wage, US dollars\s*·\s*USD per hour/,
+    /Hourly wage, US dollars\s*,\s*USD per hour/,
   );
   await expect(card(page).getByTestId("variable-label")).toHaveText("Hourly wage, US dollars");
   await expect(form(page)).toHaveCount(0);
@@ -271,7 +272,7 @@ test("a name, value labels, a type and a category's levels: each written by its 
   await toVariables(page, press);
   await expect(row(page, "firm")).toHaveCount(1);
   await expect(row(page, "employer")).toHaveCount(0);
-  expect((await cells(page, "female"))[3]).toBe("0 male · 1 female");
+  expect((await cells(page, "female"))[3]).toBe("0 male, 1 female");
   expect((await cells(page, "educ"))[2]).toBe("Int");
 
   // The script runs: every change is seen in Variables,
@@ -280,9 +281,9 @@ test("a name, value labels, a type and a category's levels: each written by its 
   await toVariables(page, press);
   await expect(row(page, "firm")).toHaveCount(0);
   expect((await cells(page, "employer"))[1]).toBe("employer Firm identifier");
-  expect((await cells(page, "female")).slice(2, 4)).toEqual(["Int · labels", "0 man · 1 woman"]);
+  expect((await cells(page, "female")).slice(2, 4)).toEqual(["Int, labels", "0 man, 1 woman"]);
   await expect(row(page, "female").getByTestId("dictionary-summary")).toHaveText(
-    "man 51.7% · woman 48.3% · no NA",
+    "man 51.7%, woman 48.3%, no NA",
     { timeout: 20_000 },
   );
   const educ = await cells(page, "educ");
@@ -309,7 +310,7 @@ test("a name, value labels, a type and a category's levels: each written by its 
   // The new type of `educ`, said where a number's type is said: in its head's tooltip.
   await expect(
     grid(page).getByRole("columnheader", { name: "educ", exact: true }).getByRole("button").first(),
-  ).toHaveAttribute("title", /^decimal · /);
+  ).toHaveAttribute("title", /^decimal, /);
   await expect(grid(page).getByTestId("data-row").first()).toContainText("man");
 });
 

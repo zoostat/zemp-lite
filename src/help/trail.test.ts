@@ -54,9 +54,9 @@ const families: CodeFamily[] = [
 /** A trail as it reads, with the page each step opens: `label>kind` or `label.` for the last. */
 const read = (stop: Stop, i: HelpIndex | null = index, f: CodeFamily[] | null = families) =>
   trailOf(stop, i, f)
-    .map((step) => `${step.beside ? "· " : ""}${step.label}${step.to === null ? "." : ""}`)
+    .map((step) => `${step.beside ? ", " : ""}${step.label}${step.to === null ? "." : ""}`)
     .join(" › ")
-    .replaceAll(" › · ", " · ");
+    .replaceAll(" › , ", ", ");
 
 describe("the trail of a page of Help", () => {
   it("is nothing on Home, whose own button is marked as the page open", () => {
@@ -77,7 +77,7 @@ describe("the trail of a page of Help", () => {
   });
 
   it("names both packages of a name two packages have, side by side", () => {
-    expect(read({ kind: "name", name: "summary" })).toBe("Packages › data · results › summary.");
+    expect(read({ kind: "name", name: "summary" })).toBe("Packages › data, results › summary.");
     const trail = trailOf({ kind: "name", name: "summary" }, index, families);
     expect(trail[1]).toMatchObject({ to: { kind: "package", name: "data" }, beside: false });
     expect(trail[2]).toMatchObject({ to: { kind: "package", name: "results" }, beside: true });
@@ -149,7 +149,7 @@ describe("a package's page", () => {
     const page = packagePage(index, "stats")!;
     expect(page.title).toBe("stats");
     expect(page.named).toBe(true);
-    expect(page.facts).toEqual(["package · tier 1", "1 function in Zeff 0.11.0"]);
+    expect(page.facts).toEqual(["package, tier 1", "1 function in Zeff 0.11.0"]);
     expect(page.groups).toEqual([
       {
         key: "functions",
@@ -164,7 +164,7 @@ describe("a package's page", () => {
 
   it("lists the shipped datasets under `datasets`, after its functions", () => {
     const page = packagePage(index, "datasets")!;
-    expect(page.facts).toEqual(["package · tier 1", "2 functions in Zeff 0.11.0", "2 datasets"]);
+    expect(page.facts).toEqual(["package, tier 1", "2 functions in Zeff 0.11.0", "2 datasets"]);
     expect(page.groups.map((group) => group.rows.map((row) => row.name))).toEqual([
       ["dataset", "datasets"],
       ["sleep", "wages"],
@@ -189,9 +189,9 @@ describe("Home, the landing page", () => {
     expect(functionsIn(index)).toBe(9);
     expect(codesIn(families)).toBe(3);
     expect(codesIn(null)).toBe(0);
-    expect(countsOf(index, families)).toBe("9 functions · 5 packages · 3 codes");
+    expect(countsOf(index, families)).toBe("9 functions, 5 packages, 3 codes");
     expect(countsOf({ engine: "0.11.0", packages: [index.packages[2]!], datasets: [] }, null)).toBe(
-      "1 function · 1 package · 0 codes",
+      "1 function, 1 package, 0 codes",
     );
   });
 
@@ -252,11 +252,11 @@ describe("the page of the packages", () => {
     expect(page.named).toBe(false);
     expect(page.facts).toEqual(["5 packages", "9 functions in Zeff 0.11.0"]);
     expect(page.groups[0]?.rows.map((row) => `${row.name}: ${row.words}`)).toEqual([
-      "data: 2 functions · tier 1",
-      "results: 2 functions · tier 1",
-      "stats: 1 function · tier 1",
-      "plot: 2 functions · tier 1",
-      "datasets: 2 functions · tier 1",
+      "data: 2 functions, tier 1",
+      "results: 2 functions, tier 1",
+      "stats: 1 function, tier 1",
+      "plot: 2 functions, tier 1",
+      "datasets: 2 functions, tier 1",
     ]);
     expect(page.groups[0]?.rows[2]?.to).toEqual({ kind: "package", name: "stats" });
     expect(packagesPage(null)).toBeNull();

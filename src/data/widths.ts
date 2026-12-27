@@ -18,16 +18,16 @@ export function headFacts(type: string, missing: number): { kind: string; missin
   };
 }
 
-/** The words under a name as one line, as they are measured: `category · 12 NA`. */
+/** The words under a name as one line, as they are measured: `category, 12 NA`. */
 export function headLine(type: string, missing: number): string {
   const { kind, missing: na } = headFacts(type, missing);
-  return [kind, na].filter((part) => part !== "").join(" · ");
+  return [kind, na].filter((part) => part !== "").join(", ");
 }
 
 /** What a column's head says while the pointer rests on it: a number's type first. */
 export function headTitle(name: string, type: string, label: string): string {
   const rest = label === "" ? `${name}: press for its card` : label;
-  return isNumberWord(type) ? `${type} · ${rest}` : rest;
+  return isNumberWord(type) ? `${type}, ${rest}` : rest;
 }
 
 /** The widest a column is drawn: a longer value is cut short, its whole in the card. */

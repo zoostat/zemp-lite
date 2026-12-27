@@ -59,7 +59,7 @@ async function runHere(page: Page): Promise<void> {
   await page.keyboard.press("ControlOrMeta+Enter");
   await expect(foot).not.toHaveText(before);
   await expect(foot).not.toHaveAttribute("data-state", "running");
-  await expect(foot).toHaveText(/^Run \d+ · /);
+  await expect(foot).toHaveText(/^Run \d+ at /);
 }
 
 /** Where the place stands, and where a statement and its result stand in it. */
@@ -390,7 +390,7 @@ test("under a result taller than the place the cursor's line is near the foot, i
   const sentence = (await foot.textContent()) ?? "";
   await page.keyboard.press("Enter");
   await expect(foot).not.toHaveText(sentence);
-  await expect(foot).toHaveText(/^Run \d+ · /);
+  await expect(foot).toHaveText(/^Run \d+ at /);
   await expect(active(page)).toHaveText("7");
   await expect
     .poll(async () => {

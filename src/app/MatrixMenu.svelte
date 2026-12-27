@@ -177,7 +177,7 @@
   aria-label="Matrix"
   aria-haspopup="menu"
   aria-expanded={open}
-  title="{saidOf(matrix)} · its size on a grid, and its brackets"
+  title="{saidOf(matrix)}: its size on a grid, and its brackets"
   onclick={(event) => {
     event.stopPropagation();
     if (open) close();

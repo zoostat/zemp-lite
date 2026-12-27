@@ -4,15 +4,15 @@ Look at the frames a run made: sort them, keep some rows, search them, and read 
 
 ## The frames
 
-Run the script, then open Data, the second of the icons down the left. The row over the table names the frame shown, with its size, its script and the line of the statement that made it. Press the frame's name there for the frames of each script's latest run, listed under their script and the time it ran, and press one to show it. Two scripts may each make a frame of the same name: each is listed under its own script. A script edited since its run has its heading hatched. In the script, the note of a frame opens Data on that frame.
+Run the script, then open Data, the second of the icons down the left. The row over the table names the frame shown and says how many frames the scripts made. **Open frame ▾** there lists the frames of each script's latest run, under their script and the time it ran, each with its size and the line that made it. Press one to show it. Two scripts may each make a frame of the same name: each is listed under its own script. A script edited since its run has its heading hatched. In the script, the note of a frame opens Data on that frame.
 
-![The Data place. One row over the table has the frame's name, its size, its script and the line that made it, the words Grid and Variables, the fields that keep and search rows, and Columns. Under it are the rows of a frame as a table, each column headed by its name, and a line under the table counting the rows.](the-data-place)
+![The Data place. One row over the table has the frame's name, Open frame, the count of frames, the words Grid and Variables, the fields that keep and search rows, and Columns. Under it are the rows of a frame as a table, each column headed by its name. A line under the table has the frame's size, the columns shown, and the script and the line that made the frame.](the-data-place)
 
 Each column is headed by the variable's name, and is as wide as its name and its widest value. Under the name is its kind where it is not a number: labelled, category, date or text. Where some of its values are missing, the head counts them in amber. Rest the pointer on a head for the variable's label, and for a number's type, whole number or decimal. A missing value is written `NA`, never left blank. The numbers of a column are drawn with one count of decimals, the most any of them has, so that their points stand under each other. What is copied and searched is the figure as the engine wrote it.
 
 Press a column's head to choose it. The column is tinted, and the variable's card opens at the right of the table. It gives the variable's type, its label and unit, how its values are spread, and the engine's figures of it, for a number its mean, standard deviation, least, median and greatest value. **Show in Variables**, at the top of the card, shows the same card in **Variables**. Press the head again, or the card's ×, to close the card. Until a head is pressed the table has the whole width.
 
-The line under the table counts the rows and the columns shown.
+The line under the table gives the frame's size, how many of its columns are shown, and the script and the line that made it. Press those to go to that line in the script.
 
 ## Sorting, keeping and searching
 
