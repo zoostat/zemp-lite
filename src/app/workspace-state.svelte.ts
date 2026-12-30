@@ -130,6 +130,7 @@ import {
   type Wanted,
   sizeIn,
 } from "../plots/figures";
+import { PLAIN, isPlain, type PlotView } from "../plots/view";
 import {
   compared,
   grouped,
@@ -525,6 +526,15 @@ export class Workspace {
    * and only the last few are kept: a scene holds every mark of its plot.
    */
   scenes = $state.raw<Record<string, SceneOf | null>>({});
+  /**
+   * How the reader looks at each plot in the viewer (open decision #350, points 3, 4 and 6;
+   * release 0.5, step 16): the limits a drag set and the keys of the legend switched off, by
+   * the plot's script and the line of its statement (`themeKey`). View state: it is never
+   * written into a script or kept with the project, and a new run of the script lets it go.
+   */
+  plotViews = $state.raw<Record<string, PlotView>>({});
+  /** Whether a drag over a figure moves the view (**Pan**) or sets its limits. */
+  panning = $state(false);
   /** The row of a frame that a point of a plot asked Data to show (`openRow`), until Data has. */
   rowAsked = $state<{ frame: string; row: number } | null>(null);
   /**
@@ -542,9 +552,10 @@ export class Workspace {
    * them, by a run of the script with an `export` added for each, as before.
    */
   drawnBy = $state<"engine" | "run">("engine");
-  // What is wanted is a plain list, never shown: nothing on the screen follows it.
+  // What is wanted is a plain list, never shown: nothing on the screen follows it. Each is
+  // kept with the number of places that want it: a figure is let go by the last of them.
   // eslint-disable-next-line svelte/prefer-svelte-reactivity
-  readonly #wanted = new Map<string, { script: string; wanted: Wanted }>();
+  readonly #wanted = new Map<string, { script: string; wanted: Wanted; places: number }>();
   #drawing: ReturnType<typeof setTimeout> | null = null;
 
   /** The console: what was typed there in this window, with what came of each line. */
@@ -3224,6 +3235,8 @@ export class Workspace {
     this.figures = others(this.figures);
     this.scenes = others(this.scenes);
     this.plotThemes = others(this.plotThemes);
+    // A new run draws the plot as its script makes it (#350, point 6).
+    this.plotViews = others(this.plotViews);
     for (const key of [...this.#wanted.keys()]) {
       if (ofScript(key, script)) this.#wanted.delete(key);
     }
@@ -3258,9 +3271,10 @@ export class Workspace {
    * A figure is wanted: a plot, by its script and the line its statement begins on, at the
    * size of a place on the screen or at a named page. It is drawn a moment after the last
    * thing asked for, so that a pane being resized is drawn once, when the resizing has
-   * stopped. Gives the name it is kept under.
+   * stopped. Gives the name it is kept under. `atOnce` draws it without that wait: a view
+   * the reader has just asked for, at a size that has not changed.
    */
-  want(script: string, asked: Wanted): string {
+  want(script: string, asked: Wanted, atOnce = false): string {
     const sized: Wanted =
       asked.page === undefined
         ? { line: asked.line, width: Math.round(asked.width), height: Math.round(asked.height) }
@@ -3268,25 +3282,51 @@ export class Workspace {
     const formed: Wanted = asked.form === "dark" ? { ...sized, form: "dark" } : sized;
     const wanted: Wanted = asked.view === undefined ? formed : { ...formed, view: asked.view };
     const key = figureKey(script, wanted);
-    if (!this.#wanted.has(key)) {
-      this.#wanted.set(key, { script, wanted });
-    }
-    if (this.figures[key] === undefined) this.#drawSoon();
+    const had = this.#wanted.get(key);
+    this.#wanted.set(key, { script, wanted, places: (had?.places ?? 0) + 1 });
+    if (this.figures[key] === undefined) this.#drawSoon(atOnce ? 0 : 250);
     return key;
   }
 
   /** Draw what is wanted a moment from now, once: a moment after the last thing asked for. */
-  #drawSoon(): void {
+  #drawSoon(wait = 250): void {
     if (this.#drawing !== null) clearTimeout(this.#drawing);
     this.#drawing = setTimeout(() => {
       this.#drawing = null;
       void this.#draw();
-    }, 250);
+    }, wait);
   }
 
-  /** A figure is wanted no longer: its place was resized or closed. */
+  /**
+   * A figure is wanted no longer by one of its places: it was resized or closed, or its view
+   * changed. A figure under a view is let go with the last place that wanted it: a drag
+   * asks for many, each as large as the plot.
+   */
   unwant(key: string): void {
+    const had = this.#wanted.get(key);
+    if (had === undefined) return;
+    if (had.places > 1) {
+      this.#wanted.set(key, { ...had, places: had.places - 1 });
+      return;
+    }
     this.#wanted.delete(key);
+    if (had.wanted.view !== undefined && had.wanted.view !== "{}") {
+      this.figures = Object.fromEntries(
+        Object.entries(this.figures).filter(([name]) => name !== key),
+      );
+    }
+  }
+
+  /** How the reader looks at a plot: as its script made it, until a drag or a key says otherwise. */
+  plotView(plot: { script: string; line: number }): PlotView {
+    return this.plotViews[themeKey(plot.script, plot.line)] ?? PLAIN;
+  }
+
+  /** The reader looks at a plot another way: within other limits, or without a group. */
+  setPlotView(plot: { script: string; line: number }, view: PlotView): void {
+    const key = themeKey(plot.script, plot.line);
+    const others = Object.entries(this.plotViews).filter(([name]) => name !== key);
+    this.plotViews = Object.fromEntries(isPlain(view) ? others : [...others, [key, view]]);
   }
 
   /**
@@ -3433,6 +3473,13 @@ export class Workspace {
       }
     };
     for (const { key, wanted: one } of wanted) {
+      if (!this.#wanted.has(key)) {
+        // Wanted no longer: a drag has moved on to another view while this one waited.
+        this.figures = Object.fromEntries(
+          Object.entries(this.figures).filter(([name]) => name !== key),
+        );
+        continue;
+      }
       let laid = await ask(one);
       if (gone()) return null;
       if ((laid === null || !laid.ran) && !ranAgain) {
@@ -3456,6 +3503,13 @@ export class Workspace {
         if (gone()) return null;
         laid = await ask(one);
         if (gone()) return null;
+      }
+      if (!this.#wanted.has(key)) {
+        // Let go while the engine drew it: it is kept for no place.
+        this.figures = Object.fromEntries(
+          Object.entries(this.figures).filter(([name]) => name !== key),
+        );
+        continue;
       }
       if (laid === null || !laid.held) {
         // The engine holds no plot of this statement's own (a list of plots, say): it is
@@ -5046,6 +5100,7 @@ export class Workspace {
     this.views.data.shown = keys(this.views.data.shown);
     this.figures = keys(this.figures);
     this.plotThemes = keys(this.plotThemes);
+    this.plotViews = keys(this.plotViews);
     for (const [key, one] of [...this.#wanted.entries()]) {
       const now = pathAfter(one.script, from, to);
       if (now === one.script) continue;

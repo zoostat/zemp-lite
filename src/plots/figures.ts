@@ -299,6 +299,25 @@ export function imageOf(svg: string): string {
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
 
+/** A figure of the engine with a rule of style written into it, after the tag that opens it. */
+function styled(svg: string, rule: string): string {
+  const opened = svg.indexOf(">", svg.indexOf("<svg"));
+  return opened < 0
+    ? svg
+    : `${svg.slice(0, opened + 1)}<style>${rule}</style>${svg.slice(opened + 1)}`;
+}
+
+/**
+ * A figure with its marks faded, and the marks of a figure alone, on no ground: laid one
+ * over the other, they bring a group forward while the pointer is on its key of the legend
+ * (open decision #350, point 4). The engine's figure names its groups: the marks of each
+ * panel are in `panel`, `panel-2` and so on, and the rest (the ground, the grid, the axes,
+ * the legends) in groups of other names.
+ */
+export const faded = (svg: string) => styled(svg, ':root>g[id^="panel"]{opacity:0.25}');
+export const marksAlone = (svg: string) =>
+  styled(svg, ':root>g:not([id^="panel"]){visibility:hidden}');
+
 /** The width and height an SVG of the engine gives itself, in pixels of the screen (it writes them in points). */
 export function sizeOf(svg: string): { width: number; height: number } | null {
   const found = /<svg[^>]*\swidth="([\d.]+)pt"\sheight="([\d.]+)pt"/.exec(svg);

@@ -340,7 +340,41 @@ export function hotOf(scene: Scene, frame: Frame, jitter: boolean[] | null): Hot
       }
     });
   }
-  return hots;
+  // Under a view with limits a mark may lie outside its panel, where the figure does not
+  // draw it: such a mark answers no pointer and no key, and a bar or a box cut by the edge of
+  // the panel answers where it is drawn.
+  return hots.filter((hot) => {
+    const stand = standOf(frame, hot.panel);
+    return stand === undefined || inSight(hot, stand);
+  });
+}
+
+/** Whether a mark is drawn in its panel: what of a bar or a box is outside is cut away. */
+function inSight(hot: Hot, stand: FramePanel): boolean {
+  const slack = 0.01;
+  const right = stand.left + stand.width;
+  const foot = stand.top + stand.height;
+  if (hot.box === undefined) {
+    return (
+      hot.at.left >= stand.left - slack &&
+      hot.at.left <= right + slack &&
+      hot.at.top >= stand.top - slack &&
+      hot.at.top <= foot + slack
+    );
+  }
+  const left = Math.max(hot.box.left, stand.left);
+  const top = Math.max(hot.box.top, stand.top);
+  const width = Math.min(hot.box.left + hot.box.width, right) - left;
+  const height = Math.min(hot.box.top + hot.box.height, foot) - top;
+  if (width < -slack || height < -slack) return false;
+  if (width !== hot.box.width || height !== hot.box.height) {
+    hot.box = { left, top, width: Math.max(width, 0), height: Math.max(height, 0) };
+    hot.at = {
+      left: Math.min(Math.max(hot.at.left, left), left + Math.max(width, 0)),
+      top: Math.min(Math.max(hot.at.top, top), top + Math.max(height, 0)),
+    };
+  }
+  return true;
 }
 
 /** Where a tile stands along `y`: the category in the middle of its two edges, or its two edges. */
@@ -432,7 +466,10 @@ export function atLines(scene: Scene, frame: Frame, left: number, top: number): 
   let nearest = Infinity;
   for (const layer of joined) {
     for (const value of layer.x) {
-      const away = Math.abs(across(value) - left);
+      const stood = across(value);
+      // A vertex that a view's limits put outside the panel is not drawn.
+      if (stood < stand.left - 0.01 || stood > stand.left + stand.width + 0.01) continue;
+      const away = Math.abs(stood - left);
       if (away < nearest) {
         nearest = away;
         chosen = value;
@@ -458,7 +495,11 @@ export function atLines(scene: Scene, frame: Frame, left: number, top: number): 
       const height = layer.y[at];
       rows.push([name, shown(height)]);
       const stood = height === undefined ? null : placeOf(frame, stand, value, height);
-      if (stood !== null && layer.mark !== "area") dots.push(stood);
+      const drawn =
+        stood !== null &&
+        stood.top >= stand.top - 0.01 &&
+        stood.top <= stand.top + stand.height + 0.01;
+      if (drawn && layer.mark !== "area") dots.push(stood);
     });
   }
   if (rows.length === 0) return null;

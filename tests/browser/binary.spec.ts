@@ -105,10 +105,20 @@ test("the ROC curve is drawn under its statement and stands in the Plots place, 
   await expect(large).toBeVisible({ timeout: 30_000 });
   const light = await large.getAttribute("src");
   expect(light).toMatch(/^data:image\/svg\+xml/);
-  // In the dark theme it is there as it was: a figure stays light, as its exports are.
+  // Its script names no theme, so it is drawn in `screen`: on white in the light theme, and
+  // in the dark theme laid out again on the dark ground, with nothing run (open decision
+  // #349, point 4). Until release 0.5, step 16, this test read the figure before the dark one
+  // had come, and said that it stayed light.
+  const ground = async () =>
+    /<g id="background">\s*<rect[^>]*fill="(#[0-9A-Fa-f]{6})"/.exec(
+      decodeURIComponent((await large.getAttribute("src")) ?? ""),
+    )?.[1];
+  expect(await ground()).toBe("#FFFFFF");
+  const run = await page.getByTestId("foot-run").textContent();
   await press(page.getByRole("switch", { name: "Dark" }));
+  await expect.poll(ground).toBe("#15171D");
   await expect(large).toBeVisible();
-  expect(await large.getAttribute("src")).toBe(light);
+  expect(await page.getByTestId("foot-run").textContent()).toBe(run);
 });
 
 test("the new names are the engine's in the editor: coloured, completed, their usage shown, and ⇧F1 opens the page", async ({

@@ -95,66 +95,13 @@ Opened on the owner's word, planned (`docs/releases/0.4.1.md`, 22 steps, 27 with
 **For the owner to know.** A paper with no settings file, as one made by Zemp Lite 0.3, is not in the table of papers; a line under the table names it and says where to open it.
 
 
-## 27 December 2026: release 0.5, step 11, Help built from the engine's pages as data
+## 27 December 2026: release 0.5, steps 11 to 13a (folded)
 
-**Done.** On the owner's "continue to steps 11,12,13" (#388). Every page of a function, a dataset, a code, a method and the language is set from its parts, as the engine's record of the page gives them. Nothing reads a printed page any longer: the reader of the print and its test are deleted. A function's page stands in the order of the plan's question 1: Usage, Example, Options, Result, How it works, Messages, From R and Stata, Accuracy, Next steps, More examples, References, with In brief first and See also last. An example shows at once what its page's data says the engine printed, and the reader's engine still draws each plot. The build fails where a page's parts, joined, are not the page the engine prints, or where an example prints otherwise than its page says: 661 pages and 1,663 examples, in 7 seconds. The decisions are the step's 11 points.
+**Done.** Step 11 (#388): every page of Help is set from its parts, as the engine's record of the page gives them, and nothing reads a printed page. A function's page stands in the order of the plan's question 1, with In brief first. The build fails where a page's parts are not the page the engine prints, or an example prints otherwise than its page says (661 pages, 1,663 examples). Step 12 (#387, points 1, 4 and 5): Help has no pane. Its front is the search field and five plain lists, and a page is one column with On this page and See also at its right. Step 13 (#387, point 3, and #377): F1 opens Help in a column beside the script, which follows the cursor: an error on its line first, then the function it is in with the reader's own options marked, and **Change to** where the engine gives one sure replacement. ⇧F1 opens the whole page. Step 13a (the owner's ruling): on GitHub the app is built once and its 2,000 browser tests run on four machines, a check ending in about 42 minutes against 65. The decisions are in `docs/decisions.md` under each step.
 
-**Green.** The routine: 1,816 unit tests; 37 tests of the worker under Node and 58 of its host; 92 tests of the tools; the 12 samples and the 7 studies identical; 1,964 browser tests in both browsers, 1,955 passed and 9 skipped by design. Before **Start** 3,408.9 kB; without being asked 4,037.2 kB of the 5,000 allowed. The address checks on the built app: 18 pass and the two size checks of WebKit fail on a local copy, as always. The pictures of Using Zemp Lite were made again.
+**Green.** Each step's routine, the last with 1,952 unit tests and 2,000 browser tests, and GitHub's checks and the deployment after step 13a.
 
-**How the browser run went.** The Mac ran down to 2 per cent of its battery during the run. For a few minutes WebKit's engine took over five seconds to start, and 16 tests of seven files failed on that alone, with 11 after them not run. The seven files were run again on mains power: all passed but one test of the kept view, which passed in the first run, in its whole file run again, and six times of six alone. It is the test of a pane pressed while a project is still being read (release 0.4.1, step 22), and is to be watched in GitHub's check.
-
-**GitHub.** The check of step 8 (`9245653`) passed. Those of steps 9 (`d8b56b1`), 10 (`6b169ab`) and of the ruling's note (`6098dbf`) each failed in one test, in WebKit: a test of step 9 whose title held the sign "▾", which WebKit on Linux does not take in the name of a kept profile's folder. The test is renamed with this step (point 11). Nothing of steps 9 and 10 is at the trial address until this step's check passes.
-
-**For the owner to know.** (1) The names of a page's parts are now Help's own, after the chosen drawing: Options, Result, How it works, Messages, From R and Stata, Next steps. (2) **In brief** stands first, before Usage, since the register defines it as standing before the description. The plan's order does not name it, so its place is the owner's to move. (3) The line "run by the engine in 12 ms" under an example is gone. A line stands there only where a run failed.
-
-**Next.** Step 12 `[engine]`, the Help place redesigned: the page and its front (#387, points 1, 4 and 5) — model 1 · high.
-
-
-## 27 December 2026: release 0.5, step 12, the Help place redesigned: the page and its front
-
-**Done.** Points 1, 4 and 5 of #387, after the chosen drawing. Help has no pane: the index at its left, Topics, is gone, and its row has **Home**, **Back**, **Forward**, the trail and the search field. The front is the title, the search field and five plain lists: **Start here**, **In your script** (the functions the open script calls), **Read lately** (kept for each project), **What Zeff does, by topic**, and **Reference**. A page is one column of 700 pixels with On this page and See also at its right. A page opened from the script keeps its line over the title, with **Back to the script**. A message's page opened from its line begins with the reader's own line and what the engine said of it. The list of packages is now **Functions** and the codes are **Messages**. Each topic of the methods has a page of its own. Decisions: the entry of this date, fifteen points.
-
-**Green.** The routine: 1,819 unit tests; the worker, the Paper module, the 12 samples and the 7 studies as before; 1,958 browser tests in both browsers, 1,949 passed and 9 skipped by design. The address checks on the built app: 18 pass and the two size checks of WebKit fail on a local copy, as always. The 21 pictures of Using Zemp Lite are made again.
-
-**How the browser run went.** As at step 11, the Mac ran down to 2 per cent of its battery during the run, which took 28 minutes where it takes 15. All of Chromium passed. In WebKit nine tests failed: eight because the engine took over five seconds to start, and one of this step's own, which reloaded the page in a browser that keeps no project (the reload is held in the tests of what is kept, and is taken out of this one). The four files were run again on mains power once the Mac was back to speed, and every test of them passed.
-
-**GitHub.** The check of step 11 (`1358576`) was still running after 76 minutes when this was written, which is as long as a check takes.
-
-**For the owner to know.** (1) Two things of the drawing are not built: a message's page has no line of facts and no **Near it**, since the engine's record of a page names no neighbours. (2) The front's line on F1 says that F1 opens the page, which is what F1 does until step 13 gives it the column. (3) The battery: a run of the browser tests on a nearly empty battery cannot be trusted, and has now cost two runs. With the charger in from the start a step ends some twenty minutes sooner.
-
-**Next.** Step 13 `[engine]`, the column beside the script (#387, point 3) — model 1 · high.
-
-
-## 27 December 2026: release 0.5, step 13, Help beside the script
-
-**Done.** Point 3 of #387 and the fix link of #377, after the chosen drawing. F1 in the script opens Help in a column at the right of the editor and closes it, and **Help** in Script's row does the same. The column is 450 pixels wide (360 in a window of 1,024), its edge is dragged, and its state and width are kept for each project. It follows the cursor: an error or a warning on the cursor's line first, with what the engine said, its meaning and its fix. Otherwise the function under the cursor or the one whose call the cursor is in, with its usage, its options, those the reader's call sets marked "yours" with their values, and its first example. Otherwise a word of the language or a dataset. On a blank line, what it showed last. ⇧F1 and **Open the page** open the whole page in Help, with the way back to the line. Where the engine gives one sure replacement (Z0109 at Zeff 0.11.0), **Change to** writes it into the line, as a button in the column and as a link under the line, and undo takes it back. The details are the 14 points of this step in `docs/decisions.md`.
-
-**Green.** The routine: 1,952 unit tests (133 new: the calls and options of every sample script whole and cut short, what the column shows, the fix read from the real engine, the kept width); the worker, the Paper module, the 12 samples and the 7 studies as before; 2,000 browser tests in both browsers, 1,991 passed and 9 skipped by design. The address checks on the built app: 18 pass and the two size checks of WebKit fail on a local copy, as always. The 21 pictures of Using Zemp Lite are made again.
-
-**How the browser run went.** On mains power, 16 minutes. Eight tests failed, which were four in each browser that list the buttons of Script's row and did not know **Help**. They were brought up to date and their files run again with the whole file of kept projects: 86 passed.
-
-**GitHub.** The check of step 11 (`1358576`) failed in one test of step 6, in Chromium: "Load the newest version" waits 60 seconds for the newer version, the test's own limit ended it at 30, and the page said rightly that the version was still being fetched. The test now has the time its wait asks for (point 14). The 22 tests after it did not run there. The check of step 12 (`f32a7e0`) failed in one test of step 12 itself, in Chromium: it read the lists of Help's front before they had come, and now waits for them (point 15, in a commit of its own after this step's). Both failures were of a test's wait and none of the app. The check of this step (`e94338b`) was running when this was written.
-
-**The owner's ruling, noted.** In the planning session the owner agreed that GitHub's browser tests be split over four machines, so that a check ends sooner ("Yes, split them"). It is step 13a of the checklist, unticked, placed before step 14.
-
-**For the owner to know.** (1) F1 no longer opens the page, and ⇧F1 no longer shows the card at the cursor: F1 is the column and ⇧F1 the page, as the drawing has it. The pointer's card is unchanged. (2) With Margin and Help both open the code has about 25 characters to a line in a window of 1,024 pixels and about 45 at 1,280. Switching Margin off gives the room back. Whether the margin should give way by itself is the owner's to say. (3) While a call is still open the check refuses the line, so the column shows that error until the bracket is closed, and the options then. (4) The three links the drawing has under the example are not built, since **Open the page** leads to all three.
-
-**Next.** Step 13a `[engine]`, GitHub's browser tests over four machines — model 1 · high. Then step 14 `[function]`, Help's search (#387, point 2) — model 2 · high.
-
-
-## 27 December 2026: release 0.5, step 13a, GitHub's browser tests in four parts
-
-**Done.** The owner's ruling of the same day. On GitHub the app is built once, in the first job, and that build is handed to four machines and to the deployment. Each machine runs 500 of the 2,000 browser tests: parts 1 and 2 are Chromium, parts 3 and 4 WebKit, as the test tool cuts them. A last job holds the four reports to the list of the whole, test by test, and holds the file of kept projects whole in one part for each browser. A part that fails does not stop the others and leaves the run red. What a failed page showed is kept as `browser-test-results-1` to `-4`. The routine here is unchanged. The decisions are in `docs/decisions.md` (27 December, points 1 to 13).
-
-**Green.** The routine here without the browser tests, on the last tree: 1,952 unit tests, the worker, the Paper module, the samples and the studies as before, and 9 tests of the new tool. The build compared file for file before and after the change to its set-up: the same 106 files. The browser files touched, run here in both browsers. On GitHub the fourth run (`9fea723`) is green: 500 + 500 + 500 + 500 = 2,000, 1,991 passed and 9 skipped by design, and the deployment took that build to the trial address and checked it there.
-
-**The time.** 42 minutes from start to end, against 65 for the last run on one machine. The four runs took 32 to 46 minutes. The WebKit parts are the long ones, 18 to 31 minutes by the machine GitHub gives.
-
-**What the first three runs found.** (1) On a fresh machine the preview took most of a minute to answer, since the build's set-up worked out the Paper module's figures also when only serving. It no longer does. (2) A press lost in Settings as **Space used** arrived, in `no-project.spec.ts`. (3) Two presses of undo that were one too few where a letter was typed late, in `result-stays.spec.ts`. Both tests are mended in their waits and ask the same of the app. All three were there before the split and showed on fresh or slow machines.
-
-**For the owner to know.** (1) GitHub's machines differ in speed, so a run's time swings by ten minutes. (2) Once, one machine spent 25 minutes fetching the test browsers' system libraries from GitHub's own mirror. Nothing here causes it. (3) Two more tests count undo presses after typing by keys and are left as they are (point 12).
-
-**Next.** Step 14 `[function]`, Help's search (#387, point 2) — model 2 · high. Then step 14a `[function]`, Space used keeps its place in Settings — model 2 · medium.
+**For the owner to know.** (1) The names of a page's parts are Help's own: Options, Result, How it works, Messages, From R and Stata, Next steps. (2) F1 is the column and ⇧F1 the page. (3) With Margin and Help both open the code has about 25 characters to a line in a window of 1,024 pixels. Whether the margin should give way by itself is the owner's to say. (4) A message's page has no line of facts and no **Near it**, since the engine's record names no neighbours. (5) A run of the browser tests on a nearly empty battery cannot be trusted: with the charger in from the start a step ends some twenty minutes sooner. (6) GitHub's machines differ in speed, so a check's time swings by ten minutes.
 
 
 ## 27 December 2026: release 0.5, step 14, Help's search
@@ -191,6 +138,18 @@ Opened on the owner's word, planned (`docs/releases/0.4.1.md`, 22 steps, 27 with
 
 **GitHub.** The check of the mend of 31 December (`025578c`) had waited in GitHub's queue for over an hour when this step was committed, with no job begun.
 
-**For the owner to decide.** Where the rare stall of **Load the newest version** on GitHub is looked into.
+## 31 December 2026: release 0.5, step 16, zoom, pan and the legend
 
-**Next.** Step 16 `[engine]`, zoom, pan and the legend (#350, points 3, 4 and 6) — model 1 · high.
+**Done.** #350, points 3, 4 and 6. A drag over a figure zooms: along both axes for a cloud of points, along the one axis of numbers for bars, boxes, a histogram, lines and coefficients, with the other fitted to what stays in sight. **Pan** turns a drag into a move, and a double-click, **Reset** or Escape goes back. A key of the legend clicked hides its group, double-clicked shows it alone, and under the pointer brings it forward with the rest faded. The engine lays the kept plot out again each time, with fresh breaks and nothing run. All of it is view state: the script is not touched, and a new run draws the plot as it is made. **Pan** and **Reset** stand at the top right of each figure, as the owner's drawing has them. The keyboard does the same (`+`, `-`, Shift with an arrow key, Escape). The decisions are the 15 points of the step in `docs/decisions.md`.
+
+**Green.** The whole routine: 2,027 unit tests; every browser test in Chromium (1,012) and in WebKit (1,005), with 1 and 8 skipped by design; the 12 samples and the 7 studies identical.
+
+**Measured against section 14.** A redraw of 100,000 points takes 1.4 to 2.3 s in Chromium and 2.7 to 4.1 s in WebKit, of which the engine's layout is 0.6 s. The 16 ms of section 14 holds for the plots of the samples (17 ms at 1,492 points) and not for 100,000: the figure is 20 MB of SVG. A pan of so large a figure moves the picture with the pointer and asks the engine once, at its end.
+
+**Found.** A test of release 0.4 said that the ROC curve "stays light" in the dark theme, which #349 does not have, and passed only by its timing. It now says what the app does (point 14).
+
+**GitHub.** The checks of the mend of 31 December (`025578c`) and of step 15 (`fde8d28`) have waited in GitHub's queue since they were pushed: GitHub reports a delay in starting its machines that day, for everyone. Nothing here causes it.
+
+**For the owner to decide.** (1) Whether 16 ms for 100,000 points is wanted. It would need the viewer to draw the engine's scene itself on a canvas, which #350, point 1, chose against. (2) Where the rare stall of **Load the newest version** on GitHub is looked into.
+
+**Next.** Step 17 `[engine]`, causal graphs: the card, dragging, and Copy as Zeff (#350, point 8; #193) — model 1 · high.

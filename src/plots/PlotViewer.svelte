@@ -42,6 +42,7 @@
   import Place from "../app/Place.svelte";
   import { drawersLine } from "./drawers";
   import { popOut } from "./popout";
+  import { isZoomed, whole } from "./view";
   import { MOST_PINNED, countOf, lineOf } from "./viewer";
   import { theme } from "../theme/theme.svelte";
   import RowMenu, { type RowAction } from "../app/RowMenu.svelte";
@@ -391,6 +392,36 @@
   {/if}
 {/snippet}
 
+<!-- The view of a figure, at the top right of it (open decision #350, points 3 and 6): a drag
+     over the figure sets the limits of its axes, or moves them with Pan on, and Reset goes
+     back to the whole figure. -->
+{#snippet tools(plot: PlotStatement)}
+  {@const zoomed = isZoomed(workspace.plotView(plot))}
+  <span class="tools">
+    <button
+      data-kind="tool"
+      aria-pressed={workspace.panning}
+      disabled={paged !== null}
+      title={paged !== null
+        ? "A figure at the size of a page is drawn as export writes it. Choose Fit to move its view"
+        : workspace.panning
+          ? "A drag moves the view. Press again for a drag to zoom"
+          : "Have a drag move the view, and not zoom"}
+      onclick={() => (workspace.panning = !workspace.panning)}>Pan</button
+    >
+    <button
+      data-kind="tool"
+      disabled={paged !== null || !zoomed}
+      title={paged !== null
+        ? "A figure at the size of a page is drawn as export writes it"
+        : zoomed
+          ? "Go back to the whole figure. A double-click on the figure does the same"
+          : "The whole figure is shown. Drag over it to zoom"}
+      onclick={() => workspace.setPlotView(plot, whole(workspace.plotView(plot)))}>Reset</button
+    >
+  </span>
+{/snippet}
+
 {#snippet thePlot()}
   {#if shown === null}
     <p class="none">No plot is shown.</p>
@@ -503,12 +534,15 @@
                 {#each pinned as plot (plot.id)}
                   {@const group = groups.find((one) => one.script === plot.script)}
                   <div class="cell" class:faded={workspace.editedSince(plot.script)}>
-                    <h2>
-                      <span class="mono">{group?.name ?? plot.script}, line {plot.line}</span>
-                      {plot.title}{#if workspace.editedSince(plot.script)}<span class="tag"
-                          >(edited)</span
-                        >{/if}
-                    </h2>
+                    <div class="over">
+                      <h2>
+                        <span class="mono">{group?.name ?? plot.script}, line {plot.line}</span>
+                        {plot.title}{#if workspace.editedSince(plot.script)}<span class="tag"
+                            >(edited)</span
+                          >{/if}
+                      </h2>
+                      {@render tools(plot)}
+                    </div>
                     <Figure
                       {workspace}
                       {plot}
@@ -523,10 +557,13 @@
                 {/each}
               </div>
             {:else if shown !== null}
-              <h2>
-                <span class="mono">{shownGroup?.name ?? shown.script}, line {shown.line}</span>
-                {shown.title}
-              </h2>
+              <div class="over">
+                <h2>
+                  <span class="mono">{shownGroup?.name ?? shown.script}, line {shown.line}</span>
+                  {shown.title}
+                </h2>
+                {@render tools(shown)}
+              </div>
               {#if shownEdited}
                 <!-- The script has been edited since its run (open decision #298, point 4):
                      the plot stays, faded, under a line that says so and runs the script. -->
@@ -787,11 +824,26 @@
   .cell {
     min-width: 0;
   }
+  /* Over a figure: what it is, and at the right its view's two buttons. */
+  .over {
+    align-items: center;
+    display: flex;
+    gap: 12px;
+    margin-top: 6px;
+    min-height: 26px;
+  }
+  .tools {
+    display: flex;
+    flex: none;
+    gap: 2px;
+  }
   h2 {
     color: var(--ink);
+    flex: 1;
     font-size: calc(13.5px * var(--ui-scale, 1));
     font-weight: 500;
-    margin: 10px 0 0;
+    margin: 0;
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;

@@ -6769,3 +6769,46 @@ The check of `6a1d55c`, which changed documents alone, failed in two tests. Neit
 **7. A point's row in Data.** `openRow` shows the frame of that name of the plot's script, and Data goes to the row and marks it, with a line in its foot. A row's number is its place in the frame as the run left it, so a filter, an order or a search on that frame is set aside first, and the foot says so. Where the script's run left no frame of that name, the card says so and nothing opens.
 
 **8. Cost.** A scene holds every mark, so the last four are kept, one for each plot pinned side by side, and a scene is asked for when the reader first comes to a figure. A point's card is made when it is pointed at. Step 16 measures a plot of 100,000 points.
+
+## 31 December 2026: zoom, pan and the legend in the plot viewer (release 0.5, step 16; #350, points 3, 4 and 6)
+
+**1. The engine does the work.** A view is the limits along `x` and `y` and the keys switched off. The worker hands it to the engine's own `View` (step 15), and the engine lays the kept plot out again with nothing run. Under Node, on the plots of the sandbox: the limits of the frame are those asked for, every layer has the marks it had (the bins, the boxes and the fitted line are the run's), the breaks are fresh and within the limits, and one run was made for all of it. `src/plots/view.ts` works out only what to ask for.
+
+**2. Which way a drag zooms.** #350 says "both for a cloud of points, the one for bars, boxes, a histogram, lines and coefficients". The rule built: a plot with one axis of numbers zooms along it. With two, a plot that draws points zooms along both, and any other along `x`. Along the way it does not zoom, the rectangle of the drag spans the panel, and the engine fits that axis to the marks in sight. On a cloud, a drag drawn along one way alone (under 4 points the other way) sets that axis and has the other fitted. A plot bent round a centre and a diagram have no such axis.
+
+**3. The limits are written short.** A limit is the value at the place the pointer was let go, rounded no finer than the screen shows: to a two-hundredth of the distance between the two or finer, to three digits on a log axis, to the day on an axis of dates. Step 18 writes these limits into the statement **Save** shows, so they should read as a person would write them.
+
+**4. Pan.** **Pan** turns a drag from a zoom into a move, for every figure shown. What stood under the pointer stays under it, on a log axis too, and a square-root axis stops at 0. Along the way a plot does not zoom, the engine fits the axis as the view moves.
+
+**5. Going back.** A double-click on the figure, **Reset**, and Escape with no mark shown all take the limits away. They leave the groups hidden as they are, as the owner's drawing of the viewer does: the legend shows what is hidden, and its keys bring it back.
+
+**6. The legend.** Over each key the figure draws stands a button of the key's size, named by the group. A click hides the group and shows it again, at once. A double-click shows the group alone, and again, all: the two clicks before it have hidden and shown the group, so the view is as it was. A click with Shift does the same, and so does Enter with Shift, for a reader without a mouse. A key hidden on one scale of a legend is hidden on all of them, which is the engine's rule.
+
+**7. A group brought forward.** With the pointer or the focus on a key, the engine draws that group alone within the limits of the figure shown. Its marks are laid over the figure, whose own marks are faded to a quarter. Both are the engine's drawing, cut by a rule of style on the groups its figure names (`panel`, `panel-2`), which the Node test holds to the figure as the engine writes it.
+
+**8. From the keyboard.** `+` and `-` come nearer and go further about the middle of the panel, a fifth at a time. Shift with an arrow key moves the view a tenth of what is shown. Escape goes back. The line read to a screen reader says the limits shown and the groups hidden.
+
+**9. View state.** A plot's view is kept by its script and line in the workspace, in memory alone. It is not in the project, not in the script, and not in what **Save** writes until step 18. It is the same in the viewer, side by side and popped out. A new run of the script lets it go. The cards of step 15 answer only for marks in sight: a mark outside the limits is not drawn, and a bar or a box cut by the panel's edge answers where it is drawn.
+
+**10. A redraw of 100,000 points, measured against section 14 of the Zemp Specification.** The target there is 16 ms. It is not met, and was not before this step: the figure of 100,000 points is 20 MB of SVG. Measured on this Mac on 31 December 2026, a cloud of 100,000 points at 902 pixels wide:
+
+| | Chromium | WebKit |
+| --- | --- | --- |
+| The engine's layout alone | 0.62 to 0.66 s | 0.59 to 0.62 s |
+| A zoom, from the button let go to the figure on the screen | 1.4 to 2.3 s | 2.7 to 4.1 s |
+| Back to the whole figure, which is kept | 0.8 to 1.9 s | 2.1 to 2.2 s |
+| The scene, once, when the pointer first comes | 0.24 s | 1.8 s |
+
+Under Node the engine's layout alone is 0.45 s. A figure of the sandbox's 1,492 points is laid out in 17 ms.
+
+**11. A pan of a figure of many marks.** Drawn at every place the pointer passed, a figure of 100,000 points held the drag up: ten moves took 3.3 s. So for a figure of over 2 MB the picture shown moves with the pointer, and the engine is asked once, when the button is let go. Ten moves then take 0.4 to 0.8 s, and the engine's figure follows about 3 s after. A smaller figure is drawn again at every move, and moved as a picture for the moment each drawing takes. A blob in place of the figure's address was tried for large figures and was no faster, so the address stays as it was.
+
+**12. Where the two buttons stand.** **Pan** and **Reset** stand at the top right of each figure, on the line that names it, as the owner's drawing of the viewer has them. They were first put in the row of Plots, which at 1,024 pixels with the interface's text large then had no room for its own controls: three tests of the whole page and two of the strip failed, and the buttons were moved. **Reset** acts on its own figure. **Pan** is one switch for every figure shown, and a figure popped out follows it.
+
+**13. One status on the page.** The line that reads a card out to a screen reader was a second `status` beside the run's, once the layer stayed over the figure while the next was drawn. It is now a live region without the role (`aria-live="polite"`), read out the same way, so the run's state is the page's one status.
+
+**14. A test that passed by its timing.** `binary.spec.ts` ended by saying that the ROC curve "stays light" in the dark theme. Since release 0.4, step 5, a plot whose script names no theme is laid out again in the dark form of `screen` (#349, point 4), and the test passed only because it read the figure in the quarter second before the dark one came. A figure asked for again at the size it has is now drawn at once, so WebKit saw the dark figure and the test failed. The test now says what the app does: white ground in the light theme, the dark ground in the dark one, and no run between.
+
+**15. What the workspace keeps.** A figure under a view is let go when no place wants it, and a figure asked for and passed by a drag is not drawn. Each figure a place wants is counted, so two places that show one plot do not take it from each other.
+
+**For the owner to decide.** Section 14's 16 ms for 100,000 points cannot be met by a figure the engine writes as SVG. Meeting it means the viewer drawing the scene itself on a canvas, which is a second way of drawing beside the engine's, and what #350, point 1 chose against for Plotly. It is recorded here and asked at the close of the session.

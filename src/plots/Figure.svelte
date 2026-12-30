@@ -9,15 +9,19 @@
   // as the app is, and laid out again, with nothing run, when the app's switch turns; a plot
   // whose script names a theme is drawn in that theme, on its own ground, white for a theme
   // of print (open decision #349, point 4; release 0.4, step 5).
+  import { untrack } from "svelte";
   import type { Workspace } from "../app/workspace-state.svelte";
   import { theme } from "../theme/theme.svelte";
   import Inspect from "./Inspect.svelte";
-  import type { Frame } from "./scene";
+  import { share, type Frame, type FrameKey } from "./scene";
+  import { forward, viewText } from "./view";
   import {
     GROUNDS,
     PAGES,
+    faded,
     groundOf,
     imageOf,
+    marksAlone,
     pixels,
     type Form,
     type Page,
@@ -45,7 +49,8 @@
     page?: Page | null;
     /**
      * Whether the figure answers the pointer and the keys (open decision #350): the values
-     * under the pointer, and a point's row opened in Data. The viewer's figures do.
+     * under the pointer, a point's row opened in Data, a zoom, a pan and the keys of the
+     * legend. The viewer's figures do.
      */
     live?: boolean;
   } = $props();
@@ -80,20 +85,46 @@
   let key = $state<string | null>(null);
   // The form of `screen` the app is in: a window popped out follows this window's switch.
   const form = $derived<Form>(theme.name === "dark" ? "dark" : "light");
+  // How the reader looks at the plot: view state, the same wherever the plot is shown.
+  const answers = $derived(live && page === null);
+  const view = $derived(workspace.plotView(plot));
+  const seenAs = $derived(viewText(view));
+  // The size the figure was last asked for at: a new view at that size is drawn at once,
+  // and a new size a moment after the resizing has stopped.
+  let sized = "";
+  // The view the figure under `key` was asked for under: what it is drawn under when it comes.
+  let keyView = "{}";
+  // A pan under way over a figure of many marks (open decision #350, point 3). Such a figure
+  // takes the engine and the page a moment to draw, and one drawn for every place the
+  // pointer passes would hold the drag up: the figure shown moves with the pointer, and the
+  // engine is asked once, when the button is let go.
+  const MANY = 2_000_000;
+  let held = $state(false);
+  const waits = $derived(held && untrack(() => (shown?.svg.length ?? 0) >= MANY));
   $effect(() => {
     if (page === null && (width < 120 || tall < 80)) {
       key = null;
       return;
     }
-    const mine = workspace.want(
-      plot.script,
+    if (waits) return;
+    const size = `${width}x${tall}`;
+    const script = plot.script;
+    const asked =
       page === null
         ? live
-          ? { line: plot.line, width, height: tall, form, view: "{}" }
+          ? { line: plot.line, width, height: tall, form, view: seenAs }
           : { line: plot.line, width, height: tall, form }
-        : { line: plot.line, page, form },
-    );
+        : { line: plot.line, page, form };
+    const viewed = answers;
+    // Asked for apart from what this follows: the figures the workspace keeps change as
+    // they are drawn, and none of that asks again.
+    const mine = untrack(() => {
+      const atOnce = viewed && sized === size;
+      sized = size;
+      return workspace.want(script, asked, atOnce);
+    });
     key = mine;
+    keyView = asked.view ?? "{}";
     return () => workspace.unwant(mine);
   });
 
@@ -104,12 +135,76 @@
     width: number;
     height: number;
     frame: Frame | null;
+    /** The view it was drawn under. */
+    view: string;
   } | null>(null);
   $effect(() => {
     const svg = figure?.svg;
     if (typeof svg === "string") {
-      shown = { svg, width: wide, height: tall, frame: figure?.frame ?? null };
+      shown = { svg, width: wide, height: tall, frame: figure?.frame ?? null, view: keyView };
     }
+  });
+  // The figure shown is of the view asked for, and not one that waits for the next.
+  const current = $derived(
+    shown !== null && figure?.svg === shown.svg && (!answers || shown.view === seenAs),
+  );
+
+  // The key of the legend the pointer is on (open decision #350, point 4): its group is
+  // brought forward. The engine draws the group alone on the axes of the figure shown; its
+  // marks are laid over the figure, whose own marks are faded.
+  let fore = $state<FrameKey | null>(null);
+  const foreView = $derived(
+    fore !== null && current && shown?.frame != null ? forward(view, shown.frame, fore) : null,
+  );
+  let foreKey = $state<string | null>(null);
+  $effect(() => {
+    if (foreView === null || shown === null) {
+      foreKey = null;
+      return;
+    }
+    const script = plot.script;
+    const asked = {
+      line: plot.line,
+      width: shown.width,
+      height: shown.height,
+      form,
+      view: viewText(foreView),
+    };
+    const mine = untrack(() => workspace.want(script, asked, true));
+    foreKey = mine;
+    return () => workspace.unwant(mine);
+  });
+  const front = $derived(
+    foreKey !== null && current ? (workspace.figures[foreKey]?.svg ?? null) : null,
+  );
+
+  /**
+   * While a pan waits for the engine, the figure shown is moved to where the view asked for
+   * puts it: a figure of many points takes the engine a moment, and the drag is answered at
+   * once. Along each axis, the place the lower limit asked for has in the figure shown; no
+   * move where the two views differ by more than a move (a zoom).
+   */
+  const drift = $derived.by(() => {
+    if (shown === null || shown.frame === null || current || !answers) return null;
+    const frame = shown.frame;
+    const panel = frame.panels[0];
+    if (panel === undefined) return null;
+    const flipped = frame.coord === "flip";
+    let left = 0;
+    let top = 0;
+    for (const axis of ["x", "y"] as const) {
+      const asked = view[axis];
+      const across = (axis === "x") !== flipped;
+      const scale = across ? panel.across : panel.up;
+      if (asked === null || scale === null || scale.kind === "category") continue;
+      const from = share(scale, asked[0]);
+      const to = share(scale, asked[1]);
+      if (!Number.isFinite(from) || Math.abs(to - from - 1) > 0.02) return null;
+      if (across) left = -from * panel.width;
+      else top = from * panel.height;
+    }
+    const PX = 96 / 72;
+    return left === 0 && top === 0 ? null : { left: left * PX, top: top * PX };
   });
   // The place has the ground of its figure; until the first comes, that of the app's form,
   // or white where the engine has said the plot has a theme of its script's.
@@ -133,14 +228,28 @@
   >
     {#if shown !== null}
       <img
-        src={imageOf(shown.svg)}
+        src={imageOf(front === null ? shown.svg : faded(shown.svg))}
         alt="Plot: {plot.title}"
         width={shown.width}
         height={shown.height}
         data-size="{shown.width}x{shown.height}"
+        data-view={shown.view}
+        class:moving={held}
+        style:transform={drift === null ? null : `translate(${drift.left}px, ${drift.top}px)`}
       />
+      {#if front !== null}
+        <img
+          class="front"
+          src={imageOf(marksAlone(front))}
+          alt=""
+          width={shown.width}
+          height={shown.height}
+          data-testid="figure-front"
+        />
+      {/if}
     {/if}
-    {#if live && shown !== null && shown.frame !== null && figure?.svg === shown.svg}
+    {#if answers && shown !== null && shown.frame !== null}
+      <!-- The layer stays while the next figure is on its way: a drag goes on over it. -->
       <Inspect
         {workspace}
         {plot}
@@ -148,11 +257,15 @@
         width={shown.width}
         height={shown.height}
         dark={ground !== GROUNDS.light}
+        {view}
+        stale={!current}
+        bind:fore
+        bind:held
       />
     {/if}
     {#if figure?.problem}
       <p class="problem" role="alert">{figure.problem}</p>
-    {:else if figure === undefined || figure.svg === null}
+    {:else if (figure === undefined || figure.svg === null) && !waits}
       <p class="drawing" data-testid="drawing">drawing…</p>
     {/if}
   </div>
@@ -174,6 +287,17 @@
   /* A page of a journal is shown as a sheet of paper. */
   .frame.page {
     border-radius: 0;
+  }
+  /* The marks of a group brought forward, over the figure. */
+  img.front {
+    left: 0;
+    pointer-events: none;
+    position: absolute;
+    top: 0;
+  }
+  /* Moved by a pan as a picture already drawn, and not drawn again at every place. */
+  img.moving {
+    will-change: transform;
   }
   img {
     display: block;
