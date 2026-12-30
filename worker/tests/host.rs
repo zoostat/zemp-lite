@@ -2873,3 +2873,103 @@ fn a_budget_given_to_the_host_judges_a_run_a_filter_and_a_report_alike() {
         serde_json::from_str(&host.report("scripts/main.zeff", script, "aarch64 macos")).unwrap();
     assert_eq!(report["ok"], false, "{report}");
 }
+
+#[test]
+fn a_kept_plot_is_drawn_under_a_view_with_the_frame_of_its_layout_and_gives_its_scene() {
+    // Open decision #350, points 1, 2 and 7 (Zemp Lite 0.5, step 15): the viewer reads the
+    // values under the pointer from the engine's scene and finds the mark from the frame of
+    // the layout. Nothing is run for either.
+    let text = read("tests/scripts/example/scripts/main.zeff");
+    let host = Host::new("scratch");
+    let told: RefCell<Vec<String>> = RefCell::default();
+    let script = "scripts/main.zeff";
+    host.run(script, &text, &Asked::default(), never, &|json| {
+        told.borrow_mut().push(json.to_string())
+    });
+    let events = told.borrow().len();
+    let json = |line: &str| -> Value { serde_json::from_str(line).unwrap() };
+    // Under a view that asks nothing, the figure is the figure without a view, byte for
+    // byte, and comes with its frame: the panel's place in points and its two scales.
+    let plain = json(&host.plot_shown(script, &text, 16, 150.02, 93.13, Some("light")));
+    let seen = json(&host.plot_seen(script, &text, 16, (150.02, 93.13), Some("light"), "{}"));
+    assert_eq!(seen["svg"], plain["svg"]);
+    assert!(plain.get("frame").is_none());
+    let frame = &seen["frame"];
+    assert_eq!(frame["coord"], "cartesian");
+    let panel = &frame["panels"][0];
+    assert_eq!(panel["panel"], 0);
+    for side in ["left", "top", "width", "height"] {
+        assert!(panel[side].as_f64().unwrap() > 0.0, "{side}");
+    }
+    assert_eq!(panel["across"]["scale"], "x");
+    assert_eq!(panel["up"]["scale"], "y");
+    assert_eq!(frame["limits"], serde_json::json!({"x": null, "y": null}));
+    // The scene: every mark in the units of the data, each point with the row it is drawn
+    // from, and for each layer the script wrote whether it is spread at random.
+    let scene = json(&host.plot_scene(script, &text, 16, "{}"));
+    assert_eq!(scene["type"], "scene");
+    assert_eq!(scene["held"], true);
+    let layers = scene["scene"]["panels"][0]["layers"].as_array().unwrap();
+    assert_eq!(scene["jitter"].as_array().unwrap().len(), layers.len());
+    assert!(
+        scene["jitter"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|one| one == false)
+    );
+    let points = layers
+        .iter()
+        .find(|layer| layer["mark"] == "points")
+        .unwrap();
+    assert_eq!(
+        points["x"].as_array().unwrap().len(),
+        points["rows"].as_array().unwrap().len()
+    );
+    assert!(points["data"].is_string());
+    // A histogram's bins say how many rows each is drawn from.
+    let bins = json(&host.plot_scene(script, &text, 20, "{}"));
+    let layer = &bins["scene"]["panels"][0]["layers"][0];
+    assert_eq!(layer["computed"], "bins");
+    assert_eq!(layer["values"][0]["name"], "count");
+    // A layer the script spreads at random is said to be.
+    let spread =
+        "let wages = dataset(wages)\nwages.plot(x: educ, y: wage).points(jitter: 0.3).lines()\n";
+    run_of(&host, "scripts/spread.zeff", spread, true);
+    let said = json(&host.plot_scene("scripts/spread.zeff", spread, 2, "{}"));
+    assert_eq!(said["jitter"], serde_json::json!([true, false]));
+    // What is no view is refused in the engine's words, and a statement with no plot of its
+    // own, or a text the engine did not run, is not held.
+    let no_view = json(&host.plot_scene(script, &text, 16, "{\"z\": 1}"));
+    assert_eq!(no_view["type"], "error");
+    assert!(
+        no_view["message"]
+            .as_str()
+            .unwrap()
+            .contains("`z` is no part of a view")
+    );
+    let refused = json(&host.plot_seen(script, &text, 16, (150.02, 93.13), None, "[]"));
+    assert_eq!(refused["type"], "error");
+    assert_eq!(
+        json(&host.plot_scene(script, &text, 4, "{}"))["held"],
+        false
+    );
+    let other = json(&host.plot_scene(script, "print(1)\n", 16, "{}"));
+    assert_eq!(
+        (&other["ran"], &other["held"]),
+        (&Value::Bool(false), &Value::Bool(false))
+    );
+    // A view with limits is the engine's own: the frame says the limits it set.
+    let near = json(&host.plot_seen(
+        script,
+        &text,
+        20,
+        (150.02, 93.13),
+        Some("light"),
+        "{\"x\": [2.5, 3.5], \"fit\": true}",
+    ));
+    assert_eq!(near["frame"]["limits"]["x"], serde_json::json!([2.5, 3.5]));
+    assert!(near["frame"]["limits"]["y"].is_array());
+    // Nothing was run for any of it.
+    assert_eq!(told.borrow().len(), events);
+}

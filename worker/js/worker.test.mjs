@@ -1495,3 +1495,58 @@ test("the device's clock is the wall's: the instant's count less the zone's offs
   const shown = `${at.getUTCFullYear()}-${two(at.getUTCMonth() + 1)}-${two(at.getUTCDate())}T${two(at.getUTCHours())}:${two(at.getUTCMinutes())}:${two(at.getUTCSeconds())}`;
   assert.ok(shown >= here[0] && shown <= here[1], `${here[0]} ≤ ${shown} ≤ ${here[1]}`);
 });
+
+test("a plot of the last run is drawn under a view with the frame of its layout, and gives its scene, with nothing run", async (t) => {
+  // Open decision #350 (Zemp Lite 0.5, step 15): the viewer finds the mark under the pointer
+  // from the frame, and reads its values from the engine's scene.
+  const root = path.resolve(here, "..", "..");
+  const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
+  const script = read("tests/scripts/example/scripts/main.zeff");
+  const { worker, said, next } = await opened(t, 0);
+  worker.postMessage({ type: "run", id: 1, script: "scripts/main.zeff", text: script });
+  await next("done");
+  said.length = 0;
+  const plot = { script: "scripts/main.zeff", text: script, line: 16 };
+  const sized = { ...plot, type: "plotSvg", width: 150.02, height: 93.13, screen: "light" };
+  worker.postMessage({ ...sized, id: 2 });
+  const plain = await next("plot");
+  assert.equal(plain.frame, undefined);
+  // A view that asks nothing: the same figure, byte for byte, with its frame.
+  worker.postMessage({ ...sized, id: 3, view: "{}" });
+  const seen = await next("plot");
+  assert.equal(seen.id, 3);
+  assert.equal(seen.svg, plain.svg);
+  assert.equal(seen.frame.coord, "cartesian");
+  assert.deepEqual(Object.keys(seen.frame.panels[0]), [
+    "panel",
+    "left",
+    "top",
+    "width",
+    "height",
+    "across",
+    "up",
+  ]);
+  assert.deepEqual(seen.frame.limits, { x: null, y: null });
+  // The scene of the same plot: its marks in the units of the data, each with its row.
+  worker.postMessage({ ...plot, type: "plotScene", id: 4, view: "{}" });
+  const scene = await next("scene");
+  assert.equal(scene.id, 4);
+  assert.equal(scene.held, true);
+  const layers = scene.scene.panels[0].layers;
+  assert.deepEqual(
+    scene.jitter,
+    layers.map(() => false),
+  );
+  const points = layers.find((layer) => layer.mark === "points");
+  assert.equal(points.rows.length, points.x.length);
+  assert.ok(points.rows.every((row) => Number.isInteger(row) && row >= 1));
+  // What is no view is refused in the engine's words.
+  worker.postMessage({ ...plot, type: "plotScene", id: 5, view: '{"z": 1}' });
+  const refused = await next("error");
+  assert.match(refused.message, /`z` is no part of a view/);
+  // Nothing was run for any of it.
+  assert.deepEqual(
+    said.filter((message) => ["started", "finished", "output", "ranges"].includes(message.type)),
+    [],
+  );
+});

@@ -512,6 +512,7 @@
                     <Figure
                       {workspace}
                       {plot}
+                      live
                       page={paged}
                       most={1100}
                       height={paged === null
@@ -549,6 +550,7 @@
                   <Figure
                     {workspace}
                     plot={shown}
+                    live
                     page={paged}
                     most={1100}
                     height={paged === null

@@ -145,13 +145,28 @@ export type Form = "light" | "dark";
  */
 export type Wanted = (
   { line: number; width: number; height: number; page?: undefined } | { line: number; page: Page }
-) & { form?: Form };
+) & {
+  form?: Form;
+  /**
+   * The view the plot is drawn under, as its JSON (open decision #350): limits along its
+   * axes and keys of a legend switched off, `{}` for none. A figure asked for under a view
+   * comes with the frame of its layout, which the viewer finds the mark under the pointer by.
+   */
+  view?: string;
+};
 
 /**
  * The name a figure of a script is kept under by the window: the script, then what was asked
  * for. The figures of every script's latest run are kept side by side (open decision #298).
  */
 export const figureKey = (script: string, wanted: Wanted) => `${script}\n${keyOf(wanted)}`;
+
+/** The name a plot's scene is kept under: the script, the line and the view it is seen under. */
+export const sceneKey = (script: string, line: number, view: string) =>
+  `${script}\n${line}@scene ${view}`;
+
+/** How many scenes the window keeps at once: one for each plot pinned side by side. */
+export const SCENES_KEPT = 4;
 
 /** The name the engine's word on a plot's theme is kept under: the script and the line. */
 export const themeKey = (script: string, line: number) => `${script}\n${line}`;
@@ -165,7 +180,7 @@ export const keyOf = (wanted: Wanted) =>
     wanted.page === undefined
       ? `${wanted.line}@${wanted.width}x${wanted.height}`
       : `${wanted.line}@${wanted.page}`
-  }${wanted.form === "dark" ? "@dark" : ""}`;
+  }${wanted.form === "dark" ? "@dark" : ""}${wanted.view === undefined ? "" : `@view ${wanted.view}`}`;
 
 /** The ground of each form of `screen`, as the engine paints it: what a place has until its figure comes. */
 export const GROUNDS: Record<Form, string> = { light: "#ffffff", dark: "#15171d" };

@@ -873,6 +873,45 @@
   );
   const visible = $derived(Array.from({ length: Math.max(0, to - from) }, (_, at) => from + at));
 
+  // A row that a point of a plot asked for (Zemp Specification, section 7, Inspect; open
+  // decision #350, point 2): the grid goes to it and marks it. A point's row is its place in
+  // the frame as the run left it, so a filter, an order or a search is set aside first, and
+  // the foot says so.
+  let rowShown = $state<number | null>(null);
+  let setAside = $state(false);
+  $effect(() => {
+    const asked = workspace.rowAsked;
+    if (asked === null || frame === null || frame.key !== asked.frame) return;
+    if (first === null || grid === null) return;
+    if (view.where !== "" || view.sort !== null || view.search !== "") {
+      untrack(() => {
+        setAside = true;
+        clearView();
+      });
+      return;
+    }
+    // The rows of the whole frame are there to go to: none kept back by a filter still going.
+    if (first.kept !== first.total) return;
+    const row = Math.min(Math.max(asked.row, 1), Math.max(first.total, 1)) - 1;
+    const scroller = grid;
+    untrack(() => {
+      workspace.rowAsked = null;
+      rowShown = row;
+      selection = null;
+      void tick().then(() => {
+        scroller.scrollTop = Math.max(0, row * ROW - Math.max(height - HEAD, ROW) / 2);
+      });
+    });
+  });
+  // Another frame, or a filter, an order or a search set: the row asked for is marked no longer.
+  $effect(() => {
+    void [frame?.key, view.where, view.sort?.variable, view.search];
+    if (untrack(() => workspace.rowAsked) === null) {
+      rowShown = null;
+      setAside = false;
+    }
+  });
+
   // The condition and the search as they are typed: the condition is given to the engine on
   // Enter, the search a moment after the last key.
   let condition = $state("");
@@ -1338,6 +1377,16 @@
    until a head is pressed, how a variable's card is opened. In the Variables tab too, under
    the list. The parts are spaced, with no sign between them. -->
   {#if first !== null && frame !== null}
+    {#if rowShown !== null}
+      <!-- A line of its own, above the foot: the foot's words stay as they are. -->
+      <p class="foot" data-testid="row-asked" role="status">
+        <span
+          ><b>Row {counted(rowShown + 1)}</b>, the row of the point in the plot{setAside
+            ? ". The filter, the order and the search were set aside to show it"
+            : ""}</span
+        >
+      </p>
+    {/if}
     <p class="foot" data-testid="data-foot">
       {#if first.kept !== first.total || view.where !== "" || view.search !== ""}
         <span
@@ -2114,6 +2163,7 @@
                   {@const cells = rowAt(row)}
                   <div
                     class="row"
+                    class:asked={row === rowShown}
                     role="row"
                     aria-rowindex={row + 2}
                     style:top="{HEAD + row * ROW}px"
@@ -2279,6 +2329,12 @@
     height: 25px;
     left: 0;
     position: absolute;
+  }
+  /* The row a point of a plot asked for. */
+  .row.asked {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+    z-index: 2;
   }
   .row.head {
     background: var(--window);

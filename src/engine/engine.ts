@@ -26,6 +26,7 @@ import type {
   Ranged,
   Reply,
   Reprinted,
+  SceneOf,
   Sectioned,
   Request,
   RunEvent,
@@ -733,10 +734,28 @@ export class Engine {
     width: number,
     height: number,
     screen?: ScreenForm,
+    view?: string,
   ): Promise<LaidOut> {
     const asked: Request = { type: "plotSvg", script, text, line, width, height };
     if (screen !== undefined) asked.screen = screen;
+    if (view !== undefined) asked.view = view;
     return laidOut(expect(await this.#ask(asked), "plot"));
+  }
+
+  /**
+   * The scene of the plot the statement on `line` of the last run made, under a view (open
+   * decision #350): every mark in the units of the data, with the row it is drawn from. What
+   * the viewer reads the values under the pointer from. Nothing is run.
+   */
+  async plotScene(script: string, text: string, line: number, view = "{}"): Promise<SceneOf> {
+    const said = expect(await this.#ask({ type: "plotScene", script, text, line, view }), "scene");
+    return {
+      ran: said.ran,
+      held: said.held,
+      scene: said.scene,
+      jitter: said.jitter ?? null,
+      message: said.message,
+    };
   }
 
   /** The engine's check of a text of the project, as `zeff check` makes it. */
@@ -993,6 +1012,7 @@ function laidOut(plot: Extract<Reply, { type: "plot" }>): LaidOut {
   if (plot.theme !== undefined) laid.theme = plot.theme;
   if (plot.dark !== undefined) laid.dark = plot.dark;
   if (plot.themed !== undefined) laid.themed = plot.themed;
+  if (plot.frame !== undefined) laid.frame = plot.frame;
   return laid;
 }
 

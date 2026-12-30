@@ -36,6 +36,7 @@
     <Figure
       {workspace}
       plot={now}
+      live
       most={room.width - 24}
       height={Math.max(room.height - 64, 120)}
     />

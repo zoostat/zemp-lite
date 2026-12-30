@@ -657,6 +657,52 @@ describe("rows of a frame", () => {
     });
   });
 
+  it("asks for a plot under a view, which comes with the frame of its layout, and for its scene", async () => {
+    // Open decision #350 (release 0.5, step 15): what the viewer finds a mark by, and what
+    // it reads the mark's values from.
+    const { engine: made, worker } = await opened();
+    const frame = { coord: "cartesian", panels: [], keys: [], limits: { x: null, y: null } };
+    const seen = made.plotSvg("scripts/main.zeff", "p\n", 1, 120, 80, "dark", "{}");
+    await settle();
+    expect(worker.last).toMatchObject({ type: "plotSvg", line: 1, screen: "dark", view: "{}" });
+    worker.answer({
+      type: "plot",
+      line: 1,
+      ran: true,
+      held: true,
+      svg: "<svg/>",
+      frame,
+      message: "",
+      of_size: false,
+    });
+    expect((await seen).frame).toEqual(frame);
+    const scene = made.plotScene("scripts/main.zeff", "p\n", 1);
+    await settle();
+    expect(worker.last).toMatchObject({ type: "plotScene", line: 1, view: "{}" });
+    const drawn = { scales: [], guides: { axes: [], legends: [] }, panels: [], notes: [] };
+    worker.answer({
+      type: "scene",
+      line: 1,
+      ran: true,
+      held: true,
+      scene: drawn,
+      jitter: [false],
+      message: "",
+    });
+    expect(await scene).toEqual({
+      ran: true,
+      held: true,
+      scene: drawn,
+      jitter: [false],
+      message: "",
+    });
+    // A statement with no plot of its own: no scene, and no word on its layers.
+    const none = made.plotScene("scripts/main.zeff", "p\n", 2, "{}");
+    await settle();
+    worker.answer({ type: "scene", line: 2, ran: true, held: false, scene: null, message: "" });
+    expect(await none).toEqual({ ran: true, held: false, scene: null, jitter: null, message: "" });
+  });
+
   it("asks for a plot of the run in the app's form of `screen`, or in its own theme", async () => {
     // Open decision #349, point 4: the viewer asks with the app's light or dark, and the
     // worker draws a plot whose script names no theme in `screen` in that form; what is made
@@ -681,6 +727,7 @@ describe("rows of a frame", () => {
     const own = made.plotSvg("scripts/main.zeff", "p\n", 1, 120, 80);
     await settle();
     expect(worker.last).not.toHaveProperty("screen");
+    expect(worker.last).not.toHaveProperty("view");
     worker.answer({
       type: "plot",
       line: 1,

@@ -180,4 +180,17 @@ Opened on the owner's word, planned (`docs/releases/0.4.1.md`, 22 steps, 27 with
 
 **For the owner to decide.** Where the rare stall of **Load the newest version** on GitHub is looked into.
 
-**Next.** Step 15 `[engine]`, the values under the pointer (#350, points 1, 2 and 6) — model 1 · high.
+
+## 31 December 2026: release 0.5, step 15, the values under the pointer
+
+**Done.** #350, points 1, 2 and 6. In Plots, a card beside the mark says what it shows: a point's row and values, a box's five numbers and rows, a bar's count and share, a bin's range and count, every line's value at the place under the pointer, a term's estimate, standard error, interval and p value. A point is ringed, with guides to both axes. A click, or Enter, opens its row in Data, where it is marked. The arrow keys move from mark to mark and Escape goes back. The worker gives the engine's scene and the frame of its layout for a kept plot, with nothing run. The decisions are points 1 to 8 of the step's section.
+
+**Green.** The whole routine: 1,989 unit tests; every browser test in Chromium and in WebKit (1,009 in each); the 12 samples and the 7 studies identical. Two tests of Data's foot failed on the way, since the row's line had put a space into it. The line now stands on its own above the foot, and the Data and Plots tests passed again in both browsers.
+
+**For the Zeff session (in `0.5-built.md`).** The scene gives a jittered point where it is drawn and not its row's values, so such a card gives the row alone. A plot bent round a centre answers no pointer.
+
+**GitHub.** The check of the mend of 31 December (`025578c`) had waited in GitHub's queue for over an hour when this step was committed, with no job begun.
+
+**For the owner to decide.** Where the rare stall of **Load the newest version** on GitHub is looked into.
+
+**Next.** Step 16 `[engine]`, zoom, pan and the legend (#350, points 3, 4 and 6) — model 1 · high.

@@ -37,6 +37,7 @@ use zeff_web::{default_budget, event_json};
 #[cfg(target_arch = "wasm32")]
 mod browser;
 pub mod index;
+mod seen;
 mod view;
 mod written;
 
@@ -765,6 +766,106 @@ impl Host {
         height: f64,
         screen: Option<&str>,
     ) -> String {
+        self.plot_drawn(script, text, line, (width, height), screen, None)
+    }
+
+    /// [`Host::plot_shown`] under a view (open decision #350, points 3, 4 and 7; release
+    /// 0.5, step 15): within limits along its axes, the other axis fitted where asked, and
+    /// without the groups whose keys of a legend are switched off. `view` is a JSON object
+    /// with any of `x` and `y`, each the two limits of an axis in its own units (on an axis
+    /// of dates, microseconds since 1970-01-01 00:00:00 UTC), `fit`, and `hidden`, a list
+    /// of keys, each with its `scale` and its `place` on it from 1. The limits act as
+    /// `scale_x(limits:)` and `scale_y(limits:)` do, and nothing is computed again.
+    ///
+    /// The answer of [`Host::plot_shown`], and with a figure its `frame`: where each panel
+    /// and each key of a legend stands on the page, in points from its top left corner,
+    /// the two scales of each panel with their limits, and the limits the view set
+    /// (`zeff_plot::figure::Seen::frame`). A view of `{}` gives the plot as it is, byte for
+    /// byte the figure of [`Host::plot_shown`], with its frame. A line of type `error`
+    /// where the text is no view, and a `message` in the engine's words where the plot
+    /// cannot be viewed so.
+    pub fn plot_seen(
+        &self,
+        script: &str,
+        text: &str,
+        line: u32,
+        size: (f64, f64),
+        screen: Option<&str>,
+        view: &str,
+    ) -> String {
+        match seen::view_of(view) {
+            Ok(view) => self.plot_drawn(script, text, line, size, screen, Some(&view)),
+            Err(why) => format!(
+                "{{\"type\": \"error\", \"message\": {}}}",
+                json_string(&why)
+            ),
+        }
+    }
+
+    /// The scene of the plot the statement on `line` of the last run made, under a view
+    /// ([`Host::plot_seen`]): the scales with their breaks and labels, the panels, and
+    /// every layer's marks in the units of the data, each with the row it is drawn from and
+    /// what more it stands for, as the engine's own JSON of a scene. It is what the viewer
+    /// reads the values under the pointer from (open decision #350, point 2), so that no
+    /// number it shows is worked out by the interface. A line of JSON of type `scene`:
+    /// with `scene`, and `jitter`, for each layer the script wrote whether it spreads its
+    /// marks at random, in the order of the script's layers; or with `held` false as
+    /// [`Host::plot_shown`] has it, or with `scene` null and the engine's `message`; of
+    /// type `error` where the text is no view.
+    pub fn plot_scene(&self, script: &str, text: &str, line: u32, view: &str) -> String {
+        let view = match seen::view_of(view) {
+            Ok(view) => view,
+            Err(why) => {
+                return format!(
+                    "{{\"type\": \"error\", \"message\": {}}}",
+                    json_string(&why)
+                );
+            }
+        };
+        let none = |ran: bool| {
+            format!(
+                "{{\"type\": \"scene\", \"line\": {line}, \"ran\": {ran}, \"held\": false, \"scene\": null, \"message\": \"\"}}"
+            )
+        };
+        let kept = self.plots.borrow();
+        let Some(of_script) = kept
+            .iter()
+            .find(|one| one.script == script && one.text.starts_with(text))
+        else {
+            return none(false);
+        };
+        let Some(made) = of_script.plots.iter().find(|made| made.line == line) else {
+            return none(true);
+        };
+        // Which layers the script spreads at random (`jitter:`): the scene gives a mark's
+        // place as it is drawn, so the place of such a mark is not the value of its row.
+        let jitter: Vec<String> = made
+            .plot
+            .layers
+            .iter()
+            .map(|layer| (layer.jitter > 0.0 && layer.jitter.is_finite()).to_string())
+            .collect();
+        match zeff_plot::figure::scene_seen(&made.plot, &view) {
+            Ok(scene) => format!(
+                "{{\"type\": \"scene\", \"line\": {line}, \"ran\": true, \"held\": true, \"scene\": {scene}, \"jitter\": [{}], \"message\": \"\"}}",
+                jitter.join(", ")
+            ),
+            Err(why) => format!(
+                "{{\"type\": \"scene\", \"line\": {line}, \"ran\": true, \"held\": true, \"scene\": null, \"message\": {}}}",
+                json_string(&why)
+            ),
+        }
+    }
+
+    fn plot_drawn(
+        &self,
+        script: &str,
+        text: &str,
+        line: u32,
+        (width, height): (f64, f64),
+        screen: Option<&str>,
+        view: Option<&zeff_plot::view::View>,
+    ) -> String {
         use zeff_core::value::{ThemeMode, ThemeName};
         let form = match screen {
             None => None,
@@ -812,10 +913,26 @@ impl Host {
             made.plot.themed
         );
         let points = |millimetres: f64| millimetres * 72.0 / 25.4;
-        match zeff_plot::figure::svg_at(&made.plot, points(width), points(height), theme, mode) {
-            Ok(svg) => format!(
-                "{{\"type\": \"plot\", \"line\": {line}, \"ran\": true, \"held\": true, {about}, \"svg\": {}, \"message\": \"\", \"of_size\": false}}",
-                json_string(&svg)
+        let drawn = match view {
+            None => {
+                zeff_plot::figure::svg_at(&made.plot, points(width), points(height), theme, mode)
+                    .map(|svg| (svg, None))
+            }
+            Some(view) => zeff_plot::figure::seen_at(
+                &made.plot,
+                view,
+                points(width),
+                points(height),
+                theme,
+                mode,
+            )
+            .map(|seen| (seen.svg, Some(seen.frame))),
+        };
+        match drawn {
+            Ok((svg, frame)) => format!(
+                "{{\"type\": \"plot\", \"line\": {line}, \"ran\": true, \"held\": true, {about}, \"svg\": {}{}, \"message\": \"\", \"of_size\": false}}",
+                json_string(&svg),
+                frame.map_or(String::new(), |frame| format!(", \"frame\": {frame}"))
             ),
             Err(problem) => format!(
                 "{{\"type\": \"plot\", \"line\": {line}, \"ran\": true, \"held\": true, {about}, \"svg\": null, \"message\": {}, \"of_size\": {}}}",

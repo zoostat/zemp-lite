@@ -68,7 +68,9 @@ import type {
   View,
   Reprinted,
   LaidOut,
+  SceneOf,
 } from "../engine/messages";
+import type { Frame } from "../plots/scene";
 import {
   HOME as HELP_HOME,
   after,
@@ -112,11 +114,13 @@ import {
   oneRun,
 } from "../output/run";
 import {
+  SCENES_KEPT,
   figureKey,
   keyOf,
   millimetres,
   ofScript,
   plotsOf,
+  sceneKey,
   themeKey,
   withExport,
   withExports,
@@ -512,7 +516,17 @@ export class Workspace {
    * `svg` is `null` while it is being drawn; `problem` holds the engine's words where it
    * could not be drawn.
    */
-  figures = $state<Record<string, { svg: string | null; problem: string }>>({});
+  figures = $state<Record<string, { svg: string | null; problem: string; frame?: Frame }>>({});
+  /**
+   * The scenes of the plots the viewer has been asked about (open decision #350; release 0.5,
+   * step 15), each under its script, the line of its statement and the view it is seen
+   * under (`sceneKey`): what the values under the pointer are read from. `null` while one is
+   * on its way. A scene is the engine's and is never changed here, so it is kept as it came,
+   * and only the last few are kept: a scene holds every mark of its plot.
+   */
+  scenes = $state.raw<Record<string, SceneOf | null>>({});
+  /** The row of a frame that a point of a plot asked Data to show (`openRow`), until Data has. */
+  rowAsked = $state<{ frame: string; row: number } | null>(null);
   /**
    * What the engine said of each plot it has laid out, by the plot's script and the line of
    * its statement (`themeKey`): the theme it is shown in and whether its script names a
@@ -3208,6 +3222,7 @@ export class Workspace {
     const others = <T>(kept: Record<string, T>) =>
       Object.fromEntries(Object.entries(kept).filter(([key]) => !ofScript(key, script)));
     this.figures = others(this.figures);
+    this.scenes = others(this.scenes);
     this.plotThemes = others(this.plotThemes);
     for (const key of [...this.#wanted.keys()]) {
       if (ofScript(key, script)) this.#wanted.delete(key);
@@ -3250,7 +3265,8 @@ export class Workspace {
       asked.page === undefined
         ? { line: asked.line, width: Math.round(asked.width), height: Math.round(asked.height) }
         : { line: asked.line, page: asked.page };
-    const wanted: Wanted = asked.form === "dark" ? { ...sized, form: "dark" } : sized;
+    const formed: Wanted = asked.form === "dark" ? { ...sized, form: "dark" } : sized;
+    const wanted: Wanted = asked.view === undefined ? formed : { ...formed, view: asked.view };
     const key = figureKey(script, wanted);
     if (!this.#wanted.has(key)) {
       this.#wanted.set(key, { script, wanted });
@@ -3271,6 +3287,56 @@ export class Workspace {
   /** A figure is wanted no longer: its place was resized or closed. */
   unwant(key: string): void {
     this.#wanted.delete(key);
+  }
+
+  /**
+   * The scene of a plot is wanted: by its script, the line its statement begins on and the
+   * view it is seen under. The engine gives the scene of the plot it keeps of that script's
+   * latest run, with nothing run; it is asked once the engine is free. Gives the name the
+   * scene is kept under in `scenes`.
+   */
+  wantScene(script: string, line: number, view = "{}"): string {
+    const key = sceneKey(script, line, view);
+    if (this.scenes[key] === undefined) {
+      this.scenes = { ...this.scenes, [key]: null };
+      const before = this.#busy;
+      const work = (async () => {
+        await before;
+        const run = this.runsBy[script];
+        let found: SceneOf | null = null;
+        if (run !== undefined && run.state !== "running" && !this.running) {
+          try {
+            found = await this.engine.plotScene(script, run.text, line, view);
+          } catch {
+            // The engine is not there to ask: the figure answers no pointer.
+          }
+        }
+        // Where the engine could not be asked, the figure answers no pointer until its next
+        // drawing: the scenes of a script are let go with its figures, and asked for afresh.
+        if (this.runsBy[script] !== run || found === null) return;
+        // The last few scenes are kept, this one the newest.
+        const others = Object.entries(this.scenes).filter(([name]) => name !== key);
+        this.scenes = Object.fromEntries([...others.slice(-(SCENES_KEPT - 1)), [key, found]]);
+      })();
+      this.#busy = work;
+    }
+    return key;
+  }
+
+  /**
+   * Open the row of a frame that a point of a plot is drawn from, in Data (Zemp
+   * Specification, section 7, Inspect): the frame of that name of the plot's script, with
+   * the row asked for. `false` where that script's latest run left no frame of the name, as
+   * a frame made inside the plot's own statement.
+   */
+  openRow(script: string, frame: string, row: number): boolean {
+    if (!(this.framesBy[script]?.frames ?? []).some((one) => one.name === frame)) return false;
+    const key = frameKey(script, frame);
+    Object.assign(this.views, withTab(this.views, DATA));
+    this.views.data.frame = key;
+    this.rowAsked = { frame: key, row };
+    this.#keep();
+    return true;
   }
 
   /**
@@ -3359,6 +3425,7 @@ export class Workspace {
           size.width,
           size.height,
           one.form ?? "light",
+          one.view,
         );
       } catch {
         // The engine is not there to ask.
@@ -3397,7 +3464,9 @@ export class Workspace {
       } else {
         this.figures[key] =
           laid.svg !== null
-            ? { svg: laid.svg, problem: "" }
+            ? laid.frame !== undefined
+              ? { svg: laid.svg, problem: "", frame: laid.frame }
+              : { svg: laid.svg, problem: "" }
             : { svg: null, problem: laid.message || "The engine drew no figure." };
         if (laid.theme !== undefined && laid.themed !== undefined) {
           this.plotThemes[themeKey(script, one.line)] = {

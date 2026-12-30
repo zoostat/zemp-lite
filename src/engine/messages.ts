@@ -2,6 +2,7 @@
 // and Project Specification, section 8.3, point 7), as types. The interface sends Zeff source
 // text and receives what the engine printed, the frames a run left and the files it wrote:
 // it never calls the engine in any other way (Zemp Specification, section 1, principle 2).
+import type { Frame, Scene } from "../plots/scene";
 import type { HelpRecord } from "../help/record";
 
 /** A frame a run's bindings hold, as the outcome of the run lists it. */
@@ -73,6 +74,22 @@ export interface LaidOut {
   theme?: string;
   dark?: boolean;
   themed?: boolean;
+  /** Of a figure asked for under a view: where its panels and its keys stand on the page. */
+  frame?: Frame;
+}
+
+/**
+ * The scene of a plot a statement of the last run made (open decision #350): the engine's own,
+ * and for each layer the script wrote whether its marks are spread at random. `scene` is null
+ * where the engine holds no plot for the statement (`ran` and `held` as `LaidOut` has them)
+ * or cannot view it so, which `message` then says.
+ */
+export interface SceneOf {
+  ran: boolean;
+  held: boolean;
+  scene: Scene | null;
+  jitter: boolean[] | null;
+  message: string;
 }
 
 /** A form of the theme `screen`: the app's own light or dark. */
@@ -461,7 +478,10 @@ export type Request =
       height: number;
       /** The form of `screen` a plot whose script names no theme is drawn in; none: its own theme. */
       screen?: ScreenForm;
+      /** The JSON of a view the plot is drawn under; the answer then has the layout's frame. */
+      view?: string;
     }
+  | { type: "plotScene"; script: string; text: string; line: number; view: string }
   | { type: "explain"; code: string }
   | { type: "language"; body: string }
   /**
@@ -568,8 +588,18 @@ export type Reply =
       dark?: boolean;
       themed?: boolean;
       svg: string | null;
+      frame?: Frame;
       message: string;
       of_size: boolean;
+    }
+  | {
+      type: "scene";
+      line: number;
+      ran: boolean;
+      held: boolean;
+      scene: Scene | null;
+      jitter?: boolean[];
+      message: string;
     }
   | { type: "explained"; page: ExplainedPage }
   | { type: "language"; messages: string[] }

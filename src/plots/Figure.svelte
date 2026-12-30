@@ -11,6 +11,8 @@
   // of print (open decision #349, point 4; release 0.4, step 5).
   import type { Workspace } from "../app/workspace-state.svelte";
   import { theme } from "../theme/theme.svelte";
+  import Inspect from "./Inspect.svelte";
+  import type { Frame } from "./scene";
   import {
     GROUNDS,
     PAGES,
@@ -29,6 +31,7 @@
     height = null,
     most = 760,
     page = null,
+    live = false,
   }: {
     workspace: Workspace;
     plot: PlotStatement;
@@ -40,6 +43,11 @@
     most?: number;
     /** A page of a journal or a slide to draw the figure at, in place of the size of its place. */
     page?: Page | null;
+    /**
+     * Whether the figure answers the pointer and the keys (open decision #350): the values
+     * under the pointer, and a point's row opened in Data. The viewer's figures do.
+     */
+    live?: boolean;
   } = $props();
 
   let place = $state<HTMLElement | null>(null);
@@ -80,7 +88,9 @@
     const mine = workspace.want(
       plot.script,
       page === null
-        ? { line: plot.line, width, height: tall, form }
+        ? live
+          ? { line: plot.line, width, height: tall, form, view: "{}" }
+          : { line: plot.line, width, height: tall, form }
         : { line: plot.line, page, form },
     );
     key = mine;
@@ -89,10 +99,17 @@
 
   const figure = $derived(key === null ? undefined : workspace.figures[key]);
   // The last figure drawn stays while the next is on its way.
-  let shown = $state<{ svg: string; width: number; height: number } | null>(null);
+  let shown = $state<{
+    svg: string;
+    width: number;
+    height: number;
+    frame: Frame | null;
+  } | null>(null);
   $effect(() => {
     const svg = figure?.svg;
-    if (typeof svg === "string") shown = { svg, width: wide, height: tall };
+    if (typeof svg === "string") {
+      shown = { svg, width: wide, height: tall, frame: figure?.frame ?? null };
+    }
   });
   // The place has the ground of its figure; until the first comes, that of the app's form,
   // or white where the engine has said the plot has a theme of its script's.
@@ -121,6 +138,16 @@
         width={shown.width}
         height={shown.height}
         data-size="{shown.width}x{shown.height}"
+      />
+    {/if}
+    {#if live && shown !== null && shown.frame !== null && figure?.svg === shown.svg}
+      <Inspect
+        {workspace}
+        {plot}
+        frame={shown.frame}
+        width={shown.width}
+        height={shown.height}
+        dark={ground !== GROUNDS.light}
       />
     {/if}
     {#if figure?.problem}

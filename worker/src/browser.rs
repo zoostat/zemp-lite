@@ -186,6 +186,31 @@ impl Project {
             .plot_shown(script, text, line, width, height, screen.as_deref())
     }
 
+    /// [`Engine::plot_svg`] under a view, a JSON object of limits and of keys switched off,
+    /// with the frame of the layout: where each panel and each key stands on the page (open
+    /// decision #350; `Host::plot_seen`).
+    #[allow(clippy::too_many_arguments)]
+    pub fn plot_seen(
+        &self,
+        script: &str,
+        text: &str,
+        line: u32,
+        width: f64,
+        height: f64,
+        screen: Option<String>,
+        view: &str,
+    ) -> String {
+        self.host
+            .plot_seen(script, text, line, (width, height), screen.as_deref(), view)
+    }
+
+    /// The scene of the plot a statement of the last run made, under a view: every mark in
+    /// the units of the data with the row it is drawn from, as a line of JSON
+    /// (`Host::plot_scene`).
+    pub fn plot_scene(&self, script: &str, text: &str, line: u32, view: &str) -> String {
+        self.host.plot_scene(script, text, line, view)
+    }
+
     /// What each statement of the last run printed, made again at another width without a
     /// new run, as a line of JSON; its statements are `null` where the last run was not of
     /// this text.
