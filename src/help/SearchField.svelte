@@ -22,6 +22,7 @@
   import { COMING_LINE, COMING_TITLE } from "./coming";
   import FoundPreview from "./FoundPreview.svelte";
   import { untitled } from "./history";
+  import { pointerMoved } from "./pointer";
   import { FOUND_WORDS, previewOf, severalTyped, type Detail } from "./preview";
   import {
     asTyped,
@@ -284,14 +285,10 @@
     });
   }
 
-  // The pointer chooses the match it is moved to. A list that scrolls under a pointer at rest
-  // is no move of the pointer: its place on the screen is the same.
-  let pointer = "";
-  function point(event: PointerEvent, at: number): void {
-    const now = `${event.screenX} ${event.screenY}`;
-    if (now === pointer) return;
-    pointer = now;
-    choose(at);
+  // The pointer chooses the match it is moved to. A panel that opens under a pointer at rest,
+  // or a list that scrolls under one, is no move of the pointer (`pointer.ts`).
+  function point(at: number): void {
+    if (pointerMoved()) choose(at);
   }
 
   // The panel is as high as the drawing has it, and never reaches past the end of the place.
@@ -404,7 +401,7 @@
                   data-kind="item"
                   aria-selected={at === marked}
                   onclick={() => go(one)}
-                  onpointermove={(event) => point(event, at)}
+                  onpointermove={() => point(at)}
                 >
                   <span class="first">
                     <span

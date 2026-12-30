@@ -176,4 +176,8 @@ Opened on the owner's word, planned (`docs/releases/0.4.1.md`, 22 steps, 27 with
 
 **Decided since (30 December).** The owner keeps the plan's order, so steps 37, 23 and 38 are not brought forward. The fault of the script's cursor is mended in step 38.
 
+**GitHub's check of 30 December (`6a1d55c`) failed in two tests, read on 31 December.** One was a fault of step 14: a pointer at rest where the search's panel opened chose the match under it, so Return opened the wrong page. It is mended, with a test. The other is older and rare: **Load the newest version** was still fetching after a minute in Chromium, seen once before at step 11 (decisions of 31 December, point 2).
+
+**For the owner to decide.** Where the rare stall of **Load the newest version** on GitHub is looked into.
+
 **Next.** Step 15 `[engine]`, the values under the pointer (#350, points 1, 2 and 6) — model 1 · high.

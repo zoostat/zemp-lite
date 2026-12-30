@@ -692,3 +692,50 @@ test("⌘Return copies the example of the match marked, and says so", async ({
     "histogram is several functions: choose one with ↓ to copy its example.",
   );
 });
+
+test("a pointer at rest where the panel opens chooses nothing: Return opens the first match", async ({
+  page,
+  press,
+}) => {
+  // Found by GitHub's check of 30 December 2026, in WebKit: a browser tells what newly lies
+  // under a pointer at rest of a move that was none, the row there was taken as chosen, and
+  // `reg` with Return opened another page.
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.addInitScript(() =>
+    addEventListener(
+      "pointermove",
+      (event) => ((window as unknown as { zempLast: PointerEvent }).zempLast = event),
+      true,
+    ),
+  );
+  await scratch(page, press);
+  await field(page).fill("reg");
+  await field(page).press("Enter");
+  await expect(title(page)).toHaveText("reg");
+  // The pointer is moved to where the fourth match will be, and rests there.
+  await field(page).fill("test");
+  const fourth = (await options(page).nth(3).boundingBox())!;
+  await field(page).press("Escape");
+  await field(page).fill("");
+  const at = { x: fourth.x + fourth.width / 2, y: fourth.y + fourth.height / 2 };
+  await page.mouse.move(at.x - 40, at.y);
+  await page.mouse.move(at.x, at.y);
+  await field(page).pressSequentially("test");
+  await expect(options(page).nth(3)).toBeVisible();
+  // The browser's own word of a move, where it gives one, has the time to come; and one is
+  // given here for certain, at the place the pointer already has.
+  await page.waitForTimeout(400);
+  await options(page)
+    .nth(3)
+    .evaluate((row) => {
+      const { screenX, screenY } = (window as unknown as { zempLast: PointerEvent }).zempLast;
+      row.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, screenX, screenY }));
+    });
+  await expect(field(page)).toHaveAttribute("aria-activedescendant", "help-found-0");
+  await page.keyboard.press("Enter");
+  await expect(title(page)).toHaveText("test");
+  // A pointer that does move chooses, as before.
+  await field(page).fill("test");
+  await page.mouse.move(at.x + 6, at.y + 2);
+  await expect(options(page).nth(3)).toHaveAttribute("aria-selected", "true");
+});

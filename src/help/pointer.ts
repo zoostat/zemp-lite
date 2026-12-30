@@ -1,0 +1,23 @@
+// Whether the pointer has moved (release 0.5, step 14, mended on 31 December 2026). A browser
+// tells whatever newly comes to lie under a pointer at rest of a pointer's move: a panel that
+// opens there, a list that scrolls there. That is no move of the reader's hand, and nothing
+// is to be chosen by it. So the window's last two places of the pointer are kept, from the
+// app's start: a move told of at the place the pointer already had is none. Before the
+// pointer has ever moved in the window there is nothing to hold a place against, and the
+// first word of it is taken as none too: a hand that does move is told of again at once.
+let before: string | null = null;
+let now: string | null = null;
+
+if (typeof window !== "undefined") {
+  window.addEventListener(
+    "pointermove",
+    (event) => {
+      before = now;
+      now = `${event.screenX} ${event.screenY}`;
+    },
+    { capture: true, passive: true },
+  );
+}
+
+/** Whether the pointer's move now being told of took it to another place of the screen. */
+export const pointerMoved = (): boolean => before !== null && before !== now;

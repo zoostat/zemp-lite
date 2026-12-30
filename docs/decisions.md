@@ -6743,3 +6743,11 @@ The owner's ruling of the same day: "Yes, keep it".
 **1. The order.** The owner was offered steps 37, 23 and 38 before step 15. His words: "Keep the plan's order". Step 15 stays the next step, on its recommendation, model 1 · high.
 
 **2. The script's cursor.** The fault found at step 14 (point 15 of its section) is mended in step 38, which works in the script's editor. The checklist's step says it, with its test.
+
+## 31 December 2026: GitHub's check of 30 December, and a fault of Help's search mended (release 0.5, step 14)
+
+The check of `6a1d55c`, which changed documents alone, failed in two tests. Neither came from that commit.
+
+**1. A pointer at rest chose a match.** `help.spec.ts`, in WebKit: `reg` typed and Return opened the page of a method. A browser tells whatever newly lies under a pointer at rest of a pointer's move, though the hand did not move. The panel of step 14 opened under the pointer, the row there was taken as chosen, and Return opened it. It is a fault of the app, made by step 14, and a reader would meet it. Made to happen at will in both browsers (6 of 6). The mend (`src/help/pointer.ts`): the window's last two places of the pointer are kept from the app's start, and a move told of at the place the pointer already had chooses nothing. A new test holds it in both browsers, and the old way of guarding it, which knew only the places seen inside the list, is gone.
+
+**2. Load the newest version, still fetching after a minute.** `kept.spec.ts`, in Chromium: the page said for the test's whole minute that the newer version was being fetched. The test takes 6 seconds in the three checks before, and passed 8 of 8 here. It was seen once before on GitHub, at step 11, when the test's limit was 30 seconds. So it is rare, older than this step, and not a matter of a slow machine: the browser does not hand over to the newer keeper. The app waits three minutes and then says that the kept copy does not move (`newest.svelte.ts`). Nothing is changed: the test asks what it should, and the cause is not known. It is the owner's to place.
