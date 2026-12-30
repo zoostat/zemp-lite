@@ -70,6 +70,7 @@ import type {
   LaidOut,
   SceneOf,
 } from "../engine/messages";
+import { sourceOf, type Stand } from "../plots/graph";
 import type { Frame } from "../plots/scene";
 import {
   HOME as HELP_HOME,
@@ -517,7 +518,9 @@ export class Workspace {
    * `svg` is `null` while it is being drawn; `problem` holds the engine's words where it
    * could not be drawn.
    */
-  figures = $state<Record<string, { svg: string | null; problem: string; frame?: Frame }>>({});
+  figures = $state<
+    Record<string, { svg: string | null; problem: string; frame?: Frame; graph?: Stand }>
+  >({});
   /**
    * The scenes of the plots the viewer has been asked about (open decision #350; release 0.5,
    * step 15), each under its script, the line of its statement and the view it is seen
@@ -3322,7 +3325,21 @@ export class Workspace {
     return this.plotViews[themeKey(plot.script, plot.line)] ?? PLAIN;
   }
 
-  /** The reader looks at a plot another way: within other limits, or without a group. */
+  /**
+   * The statement that makes a plot, as the script that ran has it: where the plot's own
+   * statement is a name alone, which prints a plot bound before it, the statement that bound
+   * the name. `null` where the script's run is no longer kept.
+   */
+  plotSource(plot: { script: string; line: number; last: number }): string | null {
+    const run = this.runsBy[plot.script];
+    if (run === undefined) return null;
+    return sourceOf(run.text, run.info, plot);
+  }
+
+  /**
+   * The reader looks at a plot another way: within other limits, without a group, or with
+   * the variables of a graph moved.
+   */
   setPlotView(plot: { script: string; line: number }, view: PlotView): void {
     const key = themeKey(plot.script, plot.line);
     const others = Object.entries(this.plotViews).filter(([name]) => name !== key);
@@ -3518,14 +3535,22 @@ export class Workspace {
       } else {
         this.figures[key] =
           laid.svg !== null
-            ? laid.frame !== undefined
-              ? { svg: laid.svg, problem: "", frame: laid.frame }
-              : { svg: laid.svg, problem: "" }
+            ? {
+                svg: laid.svg,
+                problem: "",
+                ...(laid.frame !== undefined ? { frame: laid.frame } : {}),
+                ...(laid.graph !== undefined ? { graph: laid.graph } : {}),
+              }
             : { svg: null, problem: laid.message || "The engine drew no figure." };
         if (laid.theme !== undefined && laid.themed !== undefined) {
-          this.plotThemes[themeKey(script, one.line)] = {
+          // A figure under a view says whether the plot draws a diagram: a thumbnail, which
+          // is drawn under none, leaves that as it was said.
+          const about = themeKey(script, one.line);
+          const diagram = laid.graph !== undefined || this.plotThemes[about]?.diagram === true;
+          this.plotThemes[about] = {
             theme: laid.theme,
             themed: laid.themed,
+            ...(diagram ? { diagram } : {}),
           };
         }
       }

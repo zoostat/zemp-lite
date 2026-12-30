@@ -676,6 +676,28 @@ describe("rows of a frame", () => {
       of_size: false,
     });
     expect((await seen).frame).toEqual(frame);
+    // A diagram comes with where its nodes and its edges stand (step 17; #350, point 8).
+    const graph = {
+      nodes: [{ left: 10, top: 10, width: 40, height: 20 }],
+      edges: [],
+      step: [60, 50],
+      at: [[0, 0]],
+      placed: false,
+    };
+    const placed = made.plotSvg("scripts/main.zeff", "p\n", 1, 120, 80, "dark", '{"at":[[0,0]]}');
+    await settle();
+    expect(worker.last).toMatchObject({ type: "plotSvg", view: '{"at":[[0,0]]}' });
+    worker.answer({
+      type: "plot",
+      line: 1,
+      ran: true,
+      held: true,
+      svg: "<svg/>",
+      graph,
+      message: "",
+      of_size: false,
+    });
+    expect((await placed).graph).toEqual(graph);
     const scene = made.plotScene("scripts/main.zeff", "p\n", 1);
     await settle();
     expect(worker.last).toMatchObject({ type: "plotScene", line: 1, view: "{}" });

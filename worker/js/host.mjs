@@ -80,7 +80,12 @@
 //                                       and without it every plot in its own theme; with
 //                                       `view`, the JSON of a view (limits along `x` and `y`,
 //                                       `fit`, the keys `hidden`; "{}" for none), the plot
-//                                       under that view, and the answer has `frame` (#350)
+//                                       under that view, and the answer has `frame` (#350);
+//                                       a view of a diagram may give `at`, a column and a
+//                                       row to each node in the graph's order, and the
+//                                       answer of a diagram has `graph`: where its nodes
+//                                       and edges stand, the step of the grid of `at:`, and
+//                                       the place of each node on it (#350, point 8)
 //   { type: "plotScene", script, text, line, view }   the scene of that plot under a view:
 //                                       every mark in the units of the data, with its row
 // Messages out:

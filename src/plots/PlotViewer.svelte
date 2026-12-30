@@ -42,7 +42,7 @@
   import Place from "../app/Place.svelte";
   import { drawersLine } from "./drawers";
   import { popOut } from "./popout";
-  import { isZoomed, whole } from "./view";
+  import { isMoved, isZoomed, whole } from "./view";
   import { MOST_PINNED, countOf, lineOf } from "./viewer";
   import { theme } from "../theme/theme.svelte";
   import RowMenu, { type RowAction } from "../app/RowMenu.svelte";
@@ -397,26 +397,34 @@
      back to the whole figure. -->
 {#snippet tools(plot: PlotStatement)}
   {@const zoomed = isZoomed(workspace.plotView(plot))}
+  {@const moved = isMoved(workspace.plotView(plot))}
+  {@const diagram = workspace.themeOf(plot)?.diagram === true}
   <span class="tools">
     <button
       data-kind="tool"
       aria-pressed={workspace.panning}
-      disabled={paged !== null}
+      disabled={paged !== null || diagram}
       title={paged !== null
         ? "A figure at the size of a page is drawn as export writes it. Choose Fit to move its view"
-        : workspace.panning
-          ? "A drag moves the view. Press again for a drag to zoom"
-          : "Have a drag move the view, and not zoom"}
+        : diagram
+          ? "A graph has no axes to move along. Drag a variable to move it"
+          : workspace.panning
+            ? "A drag moves the view. Press again for a drag to zoom"
+            : "Have a drag move the view, and not zoom"}
       onclick={() => (workspace.panning = !workspace.panning)}>Pan</button
     >
     <button
       data-kind="tool"
-      disabled={paged !== null || !zoomed}
+      disabled={paged !== null || !(zoomed || moved)}
       title={paged !== null
         ? "A figure at the size of a page is drawn as export writes it"
-        : zoomed
-          ? "Go back to the whole figure. A double-click on the figure does the same"
-          : "The whole figure is shown. Drag over it to zoom"}
+        : moved
+          ? "Put the variables back where the script has them. A double-click on the graph does the same"
+          : zoomed
+            ? "Go back to the whole figure. A double-click on the figure does the same"
+            : diagram
+              ? "The variables stand where the script has them. Drag one to move it"
+              : "The whole figure is shown. Drag over it to zoom"}
       onclick={() => workspace.setPlotView(plot, whole(workspace.plotView(plot)))}>Reset</button
     >
   </span>

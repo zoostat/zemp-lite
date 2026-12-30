@@ -1496,6 +1496,52 @@ test("the device's clock is the wall's: the instant's count less the zone's offs
   assert.ok(shown >= here[0] && shown <= here[1], `${here[0]} ≤ ${shown} ≤ ${here[1]}`);
 });
 
+test("a causal graph of the last run says where its variables stand, and is drawn with them moved, with nothing run", async (t) => {
+  // Open decisions #350, point 8, and #193 (Zemp Lite 0.5, step 17): the viewer finds the
+  // variable under the pointer from where the engine drew it, and a variable dragged is
+  // the kept plot laid out again with the places of the view.
+  const root = path.resolve(here, "..", "..");
+  const script = fs.readFileSync(path.join(root, "tests/scripts/figures/diagram.zeff"), "utf8");
+  const { worker, said, next } = await opened(t, 0);
+  worker.postMessage({ type: "run", id: 1, script: "scripts/main.zeff", text: script });
+  await next("done");
+  said.length = 0;
+  const line = script.trimEnd().split("\n").length;
+  const sized = {
+    script: "scripts/main.zeff",
+    text: script,
+    line,
+    type: "plotSvg",
+    width: 150.02,
+    height: 93.13,
+    screen: "light",
+  };
+  worker.postMessage({ ...sized, id: 2, view: "{}" });
+  const seen = await next("plot");
+  assert.deepEqual(Object.keys(seen.graph), ["nodes", "edges", "step", "at", "placed"]);
+  assert.ok(seen.graph.nodes.length > 1);
+  assert.deepEqual(Object.keys(seen.graph.nodes[0]), ["left", "top", "width", "height"]);
+  assert.equal(seen.graph.at.length, seen.graph.nodes.length);
+  assert.ok(seen.graph.step.every((step) => step > 0));
+  // The first two variables change places: the figure is another, and says so.
+  const at = seen.graph.at.map((place) => [...place]);
+  [at[0], at[1]] = [at[1], at[0]];
+  worker.postMessage({ ...sized, id: 3, view: JSON.stringify({ at }) });
+  const moved = await next("plot");
+  assert.equal(moved.id, 3);
+  assert.notEqual(moved.svg, seen.svg);
+  assert.deepEqual(moved.graph.at, at);
+  // A place for each variable, or the engine's words on what is missing.
+  worker.postMessage({ ...sized, id: 4, view: JSON.stringify({ at: at.slice(1) }) });
+  const refused = await next("error");
+  assert.match(refused.message, /places every node of the diagram/);
+  // Nothing was run for any of it.
+  assert.deepEqual(
+    said.filter((message) => ["started", "finished", "output", "ranges"].includes(message.type)),
+    [],
+  );
+});
+
 test("a plot of the last run is drawn under a view with the frame of its layout, and gives its scene, with nothing run", async (t) => {
   // Open decision #350 (Zemp Lite 0.5, step 15): the viewer finds the mark under the pointer
   // from the frame, and reads its values from the engine's scene.

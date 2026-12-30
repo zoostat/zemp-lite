@@ -1013,6 +1013,7 @@ function laidOut(plot: Extract<Reply, { type: "plot" }>): LaidOut {
   if (plot.dark !== undefined) laid.dark = plot.dark;
   if (plot.themed !== undefined) laid.themed = plot.themed;
   if (plot.frame !== undefined) laid.frame = plot.frame;
+  if (plot.graph !== undefined) laid.graph = plot.graph;
   return laid;
 }
 

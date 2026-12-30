@@ -67,6 +67,66 @@ export interface ScenePanel {
   layers: SceneLayer[];
 }
 
+/** A node of a diagram, as the scene has it. */
+export interface GraphNode {
+  /** The name of the element: `node:tenure`. */
+  name: string;
+  /** The name the script gave it. */
+  id: string;
+  kind: string;
+  shape: string;
+  label: string[];
+  role: string | null;
+}
+
+/** An edge of a diagram: the places of its two nodes in the graph's order, and its kind. */
+export interface GraphEdge {
+  name: string;
+  from: { node: number };
+  to: { node: number };
+  kind: string;
+  heads: [boolean, boolean];
+}
+
+/** A path between the exposure and the outcome of a causal graph. */
+export interface GraphPath {
+  nodes: number[];
+  edges: number[];
+  /** The path in words, with its arrows: `training ← ability → productivity`. */
+  text: string;
+  kind: "causal" | "back_door" | "other";
+  /** Whether it is open with nothing held fixed but what the data are selected on. */
+  open: boolean;
+}
+
+/** What a causal graph says of one of its variables. */
+export interface GraphVariable {
+  /** Its part in the question of the effect, where an exposure and an outcome are marked. */
+  part?: string | null;
+  /** The variables an instrument needs held fixed, by their places. */
+  given?: number[];
+  causes: number[];
+  caused_by: number[];
+}
+
+/** A diagram of a scene (`zeff_plot::graph`): a causal graph, from Zeff 0.10.0. */
+export interface SceneGraph {
+  nodes: GraphNode[];
+  edges: GraphEdge[];
+  causal?: {
+    /** Whether the figure is drawn for the effect of an exposure on an outcome. */
+    question: boolean;
+    variables: GraphVariable[];
+    /** How many variables the search for instruments did not settle within its limit. */
+    unsettled?: number;
+    paths?: GraphPath[];
+    /** Whether `paths` are all the paths between the two. */
+    complete?: boolean;
+    /** For each edge, the paths that run along it, by their places in `paths`. */
+    along?: number[][];
+  } | null;
+}
+
 export interface Scene {
   scales: SceneScale[];
   guides: {
@@ -78,8 +138,8 @@ export interface Scene {
   coord?: string;
   /** What is written over each panel of a plot parted into panels. */
   strips?: string[];
-  /** A diagram, which is no plot of data (step 17). */
-  graph?: unknown;
+  /** A diagram, which is no plot of data. */
+  graph?: SceneGraph;
 }
 
 /** A scale as a panel of the layout places its marks by it. */

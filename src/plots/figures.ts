@@ -203,6 +203,8 @@ export function groundOf(svg: string): string | null {
 export interface ThemeShown {
   theme: string;
   themed: boolean;
+  /** Whether the plot draws a diagram, as its figure under a view has said. */
+  diagram?: boolean;
 }
 
 /**

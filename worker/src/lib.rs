@@ -36,6 +36,7 @@ use zeff_web::{default_budget, event_json};
 
 #[cfg(target_arch = "wasm32")]
 mod browser;
+mod graph;
 pub mod index;
 mod seen;
 mod view;
@@ -793,8 +794,8 @@ impl Host {
         screen: Option<&str>,
         view: &str,
     ) -> String {
-        match seen::view_of(view) {
-            Ok(view) => self.plot_drawn(script, text, line, size, screen, Some(&view)),
+        match seen::asked(view) {
+            Ok(asked) => self.plot_drawn(script, text, line, size, screen, Some(&asked)),
             Err(why) => format!(
                 "{{\"type\": \"error\", \"message\": {}}}",
                 json_string(&why)
@@ -864,7 +865,7 @@ impl Host {
         line: u32,
         (width, height): (f64, f64),
         screen: Option<&str>,
-        view: Option<&zeff_plot::view::View>,
+        view: Option<&seen::Asked>,
     ) -> String {
         use zeff_core::value::{ThemeMode, ThemeName};
         let form = match screen {
@@ -913,14 +914,28 @@ impl Host {
             made.plot.themed
         );
         let points = |millimetres: f64| millimetres * 72.0 / 25.4;
+        // A diagram whose nodes the view places is the plot with those places in the room
+        // of its own (open decision #350, point 8): the engine lays it out as it lays out
+        // a script that writes them.
+        let placed = match view {
+            Some(seen::Asked { at: Some(at), .. }) => match graph::moved(&made.plot, at) {
+                Ok(placed) => Some(placed),
+                Err(why) => {
+                    return format!(
+                        "{{\"type\": \"error\", \"message\": {}}}",
+                        json_string(&why)
+                    );
+                }
+            },
+            _ => None,
+        };
+        let shown = placed.as_ref().unwrap_or(&made.plot);
         let drawn = match view {
-            None => {
-                zeff_plot::figure::svg_at(&made.plot, points(width), points(height), theme, mode)
-                    .map(|svg| (svg, None))
-            }
-            Some(view) => zeff_plot::figure::seen_at(
-                &made.plot,
-                view,
+            None => zeff_plot::figure::svg_at(shown, points(width), points(height), theme, mode)
+                .map(|svg| (svg, None)),
+            Some(asked) => zeff_plot::figure::seen_at(
+                shown,
+                &asked.view,
                 points(width),
                 points(height),
                 theme,
@@ -930,9 +945,23 @@ impl Host {
         };
         match drawn {
             Ok((svg, frame)) => format!(
-                "{{\"type\": \"plot\", \"line\": {line}, \"ran\": true, \"held\": true, {about}, \"svg\": {}{}, \"message\": \"\", \"of_size\": false}}",
+                "{{\"type\": \"plot\", \"line\": {line}, \"ran\": true, \"held\": true, {about}, \"svg\": {}{}{}, \"message\": \"\", \"of_size\": false}}",
                 json_string(&svg),
-                frame.map_or(String::new(), |frame| format!(", \"frame\": {frame}"))
+                frame
+                    .as_ref()
+                    .map_or(String::new(), |frame| format!(", \"frame\": {frame}")),
+                // Where a diagram stands on its page, for a figure that answers the pointer.
+                frame
+                    .and_then(|_| {
+                        graph::stands(
+                            &made.plot,
+                            shown,
+                            (points(width), points(height)),
+                            theme,
+                            mode,
+                        )
+                    })
+                    .map_or(String::new(), |graph| format!(", \"graph\": {graph}"))
             ),
             Err(problem) => format!(
                 "{{\"type\": \"plot\", \"line\": {line}, \"ran\": true, \"held\": true, {about}, \"svg\": null, \"message\": {}, \"of_size\": {}}}",

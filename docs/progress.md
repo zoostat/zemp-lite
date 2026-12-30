@@ -150,6 +150,16 @@ Opened on the owner's word, planned (`docs/releases/0.4.1.md`, 22 steps, 27 with
 
 **GitHub.** The checks of the mend of 31 December (`025578c`) and of step 15 (`fde8d28`) have waited in GitHub's queue since they were pushed: GitHub reports a delay in starting its machines that day, for everyone. Nothing here causes it.
 
-**For the owner to decide.** (1) Whether 16 ms for 100,000 points is wanted. It would need the viewer to draw the engine's scene itself on a canvas, which #350, point 1, chose against. (2) Where the rare stall of **Load the newest version** on GitHub is looked into.
+## 31 December 2026: release 0.5, step 17, causal graphs: the cards, dragging and Copy as Zeff
 
-**Next.** Step 17 `[engine]`, causal graphs: the card, dragging, and Copy as Zeff (#350, point 8; #193) — model 1 · high.
+**Done.** #350, point 8, and #193. In Plots, a variable of a causal graph under the pointer gives its part in the question of the effect (exposure, mediator, latent common cause, instrument and the rest), what causes it and what it causes, with a sentence on what the part means. An arrow gives the paths from the exposure to the outcome that run along it, each with what it is ("causal, carries the effect", "back-door, open"). A variable is dragged to a new place, as view state: the engine lays the kept graph out again with nothing run, and a line under the figure says "Moved by hand. The script and a saved file keep the places the script gives." **Copy as Zeff** on that line copies the plot's statement with the places in it, as `layout:` where they fall on a grid and `at:` otherwise, and shows what it copied. Pasted and run, it draws the same figure byte for byte. **Reset**, a double-click or Escape puts the variables back. The keyboard does all of it (arrow keys, Shift with an arrow key to move). The list of paths and holding fixed wait for Zeff 1.9. The decisions are the 12 points of the step in `docs/decisions.md`.
+
+**Green.** The whole routine: 2,066 unit tests; every browser test in Chromium (1,015) and in WebKit (1,008), with 1 and 8 skipped by design; the 12 samples and the 7 studies identical.
+
+**For the Zeff session (in `0.5-built.md`).** The engine gives a diagram no frame and its `View` refuses one, so the worker reads where the graph stands from the engine's drawing and gives the places to a copy of the plot.
+
+**GitHub.** The checks of the mend of 31 December (`025578c`), of step 15 (`fde8d28`) and of step 16 (`493dcda`) are still in GitHub's queue. GitHub reports a delay in starting its machines since the evening of 30 December, for everyone, and nothing here causes it. They are to be read when they have run.
+
+**For the owner to decide.** (1) Whether a dragged variable rests on the nearest half step of the grid (built, with Alt for a free drop) or wherever it is let go, as the drawing has it. (2) The cards say "adjusted for" where the engine's pages mostly say "held fixed", since the check of the app's words refuses "held". (3) Whether 16 ms for 100,000 points is wanted (step 16). It would need the viewer to draw the engine's scene itself on a canvas, which #350, point 1, chose against. (4) Where the rare stall of **Load the newest version** on GitHub is looked into.
+
+**Next.** Step 18 `[function]`, saving from the viewer (#350, point 5) — model 2 · high.

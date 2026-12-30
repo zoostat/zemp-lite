@@ -2973,3 +2973,187 @@ fn a_kept_plot_is_drawn_under_a_view_with_the_frame_of_its_layout_and_gives_its_
     // Nothing was run for any of it.
     assert_eq!(told.borrow().len(), events);
 }
+
+#[test]
+fn a_causal_graph_says_where_its_variables_stand_and_is_drawn_with_them_moved() {
+    // Open decisions #350, point 8, and #193 (Zemp Lite 0.5, step 17): a variable dragged
+    // in the viewer changes no script. The view gives every variable its place on the grid
+    // of `g.plot(at:)`, and the figure is the one a script that writes those places draws.
+    let graph = "let g = dag {\n    ability -> training -> productivity\n    ability -> productivity\n    training -> tenure -> productivity\n    [age, region] -> training\n    latent ability\n}\n";
+    let text = format!("{graph}let drawn = g.plot(exposure: training, outcome: productivity)\n");
+    let host = Host::new("scratch");
+    let script = "scripts/main.zeff";
+    host.run(script, &text, &Asked::default(), never, &|_| {});
+    let json = |line: &str| -> Value { serde_json::from_str(line).unwrap() };
+    let size = (150.02, 93.13);
+    let plain = json(&host.plot_shown(script, &text, 8, size.0, size.1, Some("light")));
+    let seen = json(&host.plot_seen(script, &text, 8, size, Some("light"), "{}"));
+    assert_eq!(seen["svg"], plain["svg"]);
+    assert!(plain.get("graph").is_none());
+    // Where the diagram stands: the outline of each variable in the order of the graph, the
+    // line of each arrow, the step of the grid and each variable's place on it.
+    let stands = &seen["graph"];
+    assert_eq!(stands["placed"], false);
+    let nodes = stands["nodes"].as_array().unwrap();
+    let scene = json(&host.plot_scene(script, &text, 8, "{}"));
+    let named: Vec<&str> = scene["scene"]["graph"]["nodes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|node| node["id"].as_str().unwrap())
+        .collect();
+    assert_eq!(nodes.len(), named.len());
+    assert_eq!(nodes.len(), 6);
+    let svg = seen["svg"].as_str().unwrap();
+    for (node, name) in nodes.iter().zip(&named) {
+        // The outline is the engine's own: the figure draws the same rectangle, or for the
+        // latent variable the ellipse that begins at the middle of its left side.
+        let (left, top) = (
+            node["left"].as_f64().unwrap(),
+            node["top"].as_f64().unwrap(),
+        );
+        let (width, height) = (
+            node["width"].as_f64().unwrap(),
+            node["height"].as_f64().unwrap(),
+        );
+        assert!(left > 0.0 && top > 0.0 && width > 0.0 && height > 0.0);
+        let group = svg
+            .split(&format!("<g id=\"node-{name}\">"))
+            .nth(1)
+            .unwrap()
+            .split("</g>")
+            .next()
+            .unwrap();
+        let drawn = if *name == "ability" {
+            format!("d=\"M{} {}", number(left), number(top + height / 2.0))
+        } else {
+            format!("x=\"{}\" y=\"{}\"", number(left), number(top))
+        };
+        assert!(group.contains(&drawn), "{name}: {drawn} in {group}");
+    }
+    let edges = stands["edges"].as_array().unwrap();
+    assert_eq!(
+        edges.len(),
+        scene["scene"]["graph"]["edges"].as_array().unwrap().len()
+    );
+    assert!(
+        edges
+            .iter()
+            .all(|edge| edge.as_str().unwrap().starts_with('M'))
+    );
+    let step = (
+        stands["step"][0].as_f64().unwrap(),
+        stands["step"][1].as_f64().unwrap(),
+    );
+    assert!(step.0 > 0.0 && step.1 > 0.0);
+    // The places the layout chose, counted from the variable furthest left and the one
+    // furthest up: a step down the page from one layer to the next.
+    let at: Vec<(f64, f64)> = stands["at"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|place| (place[0].as_f64().unwrap(), place[1].as_f64().unwrap()))
+        .collect();
+    assert_eq!(at.len(), 6);
+    assert!(at.iter().any(|place| place.0 == 0.0));
+    assert!(at.iter().any(|place| place.1 == 0.0));
+    assert!(at.iter().all(|place| place.0 >= 0.0 && place.1 >= 0.0));
+
+    // Moved: `tenure` a step and a half to the right of where it stood, every other
+    // variable where the layout put it, to the hundredth of a step the statement writes.
+    let round = |value: f64| (value * 100.0).round() / 100.0;
+    let tenure = named.iter().position(|name| *name == "tenure").unwrap();
+    let mut placed: Vec<(f64, f64)> = at
+        .iter()
+        .map(|place| (round(place.0), round(place.1)))
+        .collect();
+    placed[tenure].0 += 1.5;
+    let view = format!(
+        "{{\"at\": [{}]}}",
+        placed
+            .iter()
+            .map(|place| format!("[{}, {}]", place.0, place.1))
+            .collect::<Vec<_>>()
+            .join(", ")
+    );
+    let moved = json(&host.plot_seen(script, &text, 8, size, Some("light"), &view));
+    assert_eq!(moved["type"], "plot", "{moved}");
+    assert_ne!(moved["svg"], plain["svg"]);
+    // The places it says it shows are the places asked for, and the script still places none.
+    assert_eq!(moved["graph"]["placed"], false);
+    for (shown, asked) in moved["graph"]["at"].as_array().unwrap().iter().zip(&placed) {
+        assert_eq!(shown[0].as_f64().unwrap(), asked.0);
+        assert_eq!(shown[1].as_f64().unwrap(), asked.1);
+    }
+    // The same figure, byte for byte, as a script that writes those places in `at:`.
+    let written = format!(
+        "{graph}let drawn = g.plot(exposure: training, outcome: productivity, at: {{{}}})\n",
+        named
+            .iter()
+            .zip(&placed)
+            .map(|(name, place)| format!("{name}: [{}, {}]", place.0, place.1))
+            .collect::<Vec<_>>()
+            .join(", ")
+    );
+    let other = Host::new("scratch");
+    other.run(script, &written, &Asked::default(), never, &|_| {});
+    let by_script = json(&other.plot_seen(script, &written, 8, size, Some("light"), "{}"));
+    assert_eq!(by_script["type"], "plot", "{by_script}");
+    assert_eq!(by_script["svg"], moved["svg"]);
+    assert_eq!(by_script["graph"]["placed"], true);
+    assert_eq!(by_script["graph"]["at"], moved["graph"]["at"]);
+    assert_eq!(by_script["graph"]["nodes"], moved["graph"]["nodes"]);
+    // Nothing was run for the view, and the kept plot is as its script made it.
+    assert_eq!(
+        json(&host.plot_seen(script, &text, 8, size, Some("light"), "{}"))["svg"],
+        plain["svg"]
+    );
+
+    // What cannot be: a view that places some of the variables, and one on a plot of marks.
+    let few = json(&host.plot_seen(script, &text, 8, size, Some("light"), "{\"at\": [[0, 0]]}"));
+    assert_eq!(few["type"], "error");
+    assert_eq!(
+        few["message"],
+        "`at` of a view places every node of the diagram: this one has 6, and 1 are placed"
+    );
+    let wrong = json(&host.plot_seen(script, &text, 8, size, Some("light"), "{\"at\": [[0]]}"));
+    assert_eq!(wrong["type"], "error");
+    assert!(
+        wrong["message"]
+            .as_str()
+            .unwrap()
+            .starts_with("`at` of a view is the column and the row")
+    );
+    let marks = "let d = frame(x = [1.0, 2.0], y = [2.0, 3.0])\nlet p = d.scatter(x, y)\n";
+    host.run(
+        "scripts/marks.zeff",
+        marks,
+        &Asked::default(),
+        never,
+        &|_| {},
+    );
+    let none = json(&host.plot_seen(
+        "scripts/marks.zeff",
+        marks,
+        2,
+        size,
+        Some("light"),
+        "{\"at\": [[0, 0]]}",
+    ));
+    assert_eq!(none["type"], "error");
+    assert_eq!(
+        none["message"],
+        "this plot draws no diagram, and `at` of a view places the nodes of one"
+    );
+    assert!(
+        json(&host.plot_seen("scripts/marks.zeff", marks, 2, size, Some("light"), "{}"))
+            .get("graph")
+            .is_none()
+    );
+}
+
+/// A length as the engine's figure writes it.
+fn number(value: f64) -> String {
+    let rounded = (value * 1000.0).round() / 1000.0;
+    format!("{rounded}")
+}

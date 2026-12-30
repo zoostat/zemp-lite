@@ -20,16 +20,24 @@ export interface PlotView {
   y: [number, number] | null;
   /** The keys switched off. */
   hidden: KeyOf[];
+  /**
+   * Of a diagram: the column and the row of each of its nodes on the grid of `g.plot(at:)`,
+   * in the order of the graph, where the reader has moved one (step 17; `./graph`).
+   */
+  at?: [number, number][];
 }
 
 /** The plot as its script made it. */
 export const PLAIN: PlotView = { x: null, y: null, hidden: [] };
 
 export const isPlain = (view: PlotView) =>
-  view.x === null && view.y === null && view.hidden.length === 0;
+  view.x === null && view.y === null && view.hidden.length === 0 && view.at === undefined;
 
 /** Whether the view has limits: whether there is a whole figure to go back to. */
 export const isZoomed = (view: PlotView) => view.x !== null || view.y !== null;
+
+/** Whether the nodes of a diagram stand where the reader put them, and not where its script does. */
+export const isMoved = (view: PlotView) => view.at !== undefined;
 
 /**
  * The view as the worker reads it (`worker/src/seen.rs`). With limits along one axis alone
@@ -46,6 +54,9 @@ export function viewText(view: PlotView): string {
       .sort((a, b) => a.scale.localeCompare(b.scale) || a.place - b.place)
       .map((key) => `{"scale":"${key.scale}","place":${key.place}}`);
     parts.push(`"hidden":[${keys.join(",")}]`);
+  }
+  if (view.at !== undefined) {
+    parts.push(`"at":[${view.at.map(([column, row]) => `[${column},${row}]`).join(",")}]`);
   }
   return `{${parts.join(",")}}`;
 }
@@ -229,8 +240,11 @@ export function nearer(
   return limited(limited(view, frame, "across", across), frame, "up", up);
 }
 
-/** The view as its script made the axes: the whole figure, with the groups hidden as they are. */
-export const whole = (view: PlotView): PlotView => ({ ...view, x: null, y: null });
+/**
+ * The view as its script made the axes: the whole figure, with the groups hidden as they are,
+ * and the nodes of a diagram where its script puts them.
+ */
+export const whole = (view: PlotView): PlotView => ({ x: null, y: null, hidden: view.hidden });
 
 /** The scales whose keys the engine switches off (`zeff_plot::view`). */
 const KEYED = ["color", "fill", "shape", "linetype"];

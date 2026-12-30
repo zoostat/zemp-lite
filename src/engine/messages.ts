@@ -2,6 +2,7 @@
 // and Project Specification, section 8.3, point 7), as types. The interface sends Zeff source
 // text and receives what the engine printed, the frames a run left and the files it wrote:
 // it never calls the engine in any other way (Zemp Specification, section 1, principle 2).
+import type { Stand } from "../plots/graph";
 import type { Frame, Scene } from "../plots/scene";
 import type { HelpRecord } from "../help/record";
 
@@ -76,6 +77,8 @@ export interface LaidOut {
   themed?: boolean;
   /** Of a figure asked for under a view: where its panels and its keys stand on the page. */
   frame?: Frame;
+  /** Of a diagram asked for under a view: where its nodes and its edges stand on the page. */
+  graph?: Stand;
 }
 
 /**
@@ -589,6 +592,7 @@ export type Reply =
       themed?: boolean;
       svg: string | null;
       frame?: Frame;
+      graph?: Stand;
       message: string;
       of_size: boolean;
     }
