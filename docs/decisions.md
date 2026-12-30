@@ -6737,3 +6737,9 @@ The owner's ruling of the same day: "Yes, keep it".
 **4. Two tests press once again.** A press lost as the row arrived failed `paper-spelling.spec.ts` on 26 December and `no-project.spec.ts` on 27 December, both on GitHub in WebKit, and each was then made to press until its page had opened. The cause is gone, so each presses once, as a reader does, and passed 16 of 16 in the two browsers together.
 
 **5. The projects screen is as it was.** It says the space used where the browser gives it, and leaves it out where not. The ruling is on Settings.
+
+## 30 December 2026: the order of 0.5 kept, and the script's cursor placed in step 38
+
+**1. The order.** The owner was offered steps 37, 23 and 38 before step 15. His words: "Keep the plan's order". Step 15 stays the next step, on its recommendation, model 1 · high.
+
+**2. The script's cursor.** The fault found at step 14 (point 15 of its section) is mended in step 38, which works in the script's editor. The checklist's step says it, with its test.

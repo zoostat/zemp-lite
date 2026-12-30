@@ -163,7 +163,7 @@ Opened on the owner's word, planned (`docs/releases/0.4.1.md`, 22 steps, 27 with
 
 **Green.** Every check of the routine: 1,966 unit tests; the 12 samples and the 7 studies identical. The browser tests, Chromium and WebKit side by side: 2,000 passed, 9 skipped by design and 1 failed, a test of step 13's column whose cursor was followed to another line first (point 15). It and one beside it were mended, the app not touched, and the file then passed five times over in both browsers. The address checks on the built app: 18 pass and the two size checks of WebKit fail on a local copy, as always.
 
-**For the owner to decide.** A small fault older than this step: when the script is shown again from the side menu, its cursor goes to the line last asked for and not to where it was left (point 15). It needs a place in the checklist.
+**Found.** A small fault older than this step: when the script is shown again from the side menu, its cursor goes to the line last asked for and not to where it was left (point 15). The owner has placed it in step 38.
 
 
 ## 27 December 2026: release 0.5, step 14a, Space used keeps its place in Settings
@@ -172,6 +172,8 @@ Opened on the owner's word, planned (`docs/releases/0.4.1.md`, 22 steps, 27 with
 
 **Green.** The whole routine: 1,969 unit tests; 2,005 browser tests in both browsers and 9 skipped by design; the 12 samples and the 7 studies identical. The address checks on the built app: 18 pass and the two size checks of WebKit fail on a local copy, as always.
 
-**For the owner to decide.** The place of the small fault of the script's cursor (step 14, point 15) in the checklist, and whether steps 37, 23 and 38 are done before step 15.
+**GitHub.** The checks of steps 14 (`39b1caf`) and 14a (`377ce54`) are green in every part, and both were deployed to the trial address.
+
+**Decided since (30 December).** The owner keeps the plan's order, so steps 37, 23 and 38 are not brought forward. The fault of the script's cursor is mended in step 38.
 
 **Next.** Step 15 `[engine]`, the values under the pointer (#350, points 1, 2 and 6) — model 1 · high.
