@@ -1,0 +1,28 @@
+{
+  "exit_code": 0,
+  "stdout": "identical\n  package  sample-tests.zip, pinned to Zeff 0.11.0\n  same     scripts/main.zeff: 35 results, 0 files written and 12 messages, as in the author's run 2026-12-31T20-30-09\n",
+  "stderr": "",
+  "json": {
+    "type": "verify",
+    "package": "sample-tests.zip",
+    "verdict": "identical",
+    "exit_code": 0,
+    "pinned": "0.11.0",
+    "engine": "0.11.0",
+    "scripts": [
+      {
+        "script": "scripts/main.zeff",
+        "run": "2026-12-31T20-30-09",
+        "ran": true,
+        "results": 35,
+        "files_written": 0,
+        "messages": 12,
+        "differences": [],
+        "advice": []
+      }
+    ],
+    "unrecorded": [],
+    "external_steps": 0,
+    "without_words": false
+  }
+}

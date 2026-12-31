@@ -700,6 +700,17 @@ describe("the records of runs the projects keep", () => {
     expect(await root.read(at(two, ".zeff/cache/results.bin"))).toHaveLength(999);
     expect(await root.read(at(two, "output/table.tex"))).toHaveLength(9);
     expect(await root.read(at(one, "scripts/main.zeff"))).not.toBeNull();
+    // The records a replication package brought are its author's, no past runs of the
+    // reader's (release 0.5, step 31): they are not counted, and not cleared.
+    const note = { version: 1, file: "one.zip", runs: ["2026-12-30T09-00-00"], shown: true };
+    await root.write(at(one, ".zemp/package.json"), new TextEncoder().encode(JSON.stringify(note)));
+    await root.write(at(one, ".zeff/runs/2026-12-30T09-00-00/run.json"), bytes(300));
+    expect(await projects.pastRuns()).toEqual({ runs: 0, projects: 0, bytes: 0 });
+    await root.write(at(one, ".zeff/runs/2027-01-02T09-00-00/run.json"), bytes(40));
+    expect(await projects.pastRuns()).toEqual({ runs: 1, projects: 1, bytes: 40 });
+    expect(await projects.clearPastRuns()).toEqual({ runs: 1, bytes: 40 });
+    expect(await root.read(at(one, ".zeff/runs/2026-12-30T09-00-00/run.json"))).toHaveLength(300);
+    expect(await root.read(at(one, ".zeff/runs/2027-01-02T09-00-00/run.json"))).toBeNull();
     expect(await root.kind(at(one, ".zeff/runs/2026-12-31T09-00-00"))).toBeNull();
   });
 });

@@ -1,0 +1,181 @@
+{
+  "exit_code": 1,
+  "stdout": "differs\n  package  panel-missing.zip, pinned to Zeff 0.11.0\n  differs  scripts/main.zeff: the author's run 2026-12-31T20-30-08, then the new run\n    How the run ended: at its end (exit code 0), then stopped at line 77 (Z0715) (exit code 1).\n    data/policy.csv was read by the author's run alone.\n    data/counties.csv was read by the author's run alone.\n    `policy` (line 77) failed in the new run alone.\n    `es` (line 78) ran in the author's run alone.\n    The statement at line 79 ran in the author's run alone.\n    `counties` (line 84) ran in the author's run alone.\n    `dd` (line 85) ran in the author's run alone.\n    The statement at line 86 ran in the author's run alone.\n    The author's run alone said note at line 77: data/policy.csv read as CSV: 600 rows × 4 variables, types guessed. CSV carries no labels, value labels or categories\n    The author's run alone said note at line 77: 140 values of adopted read as NA: 140 empty cells\n    The author's run alone said note at line 84: data/counties.csv read as CSV: 160 rows × 5 variables, types guessed. CSV carries no labels, value labels or categories\n    The author's run alone said note at line 85: `treated`, `post` are absorbed by `fe: county + year` and were dropped\n    The new run alone said error[Z0715] at line 77: no file `data/policy.csv` in the project\n",
+  "stderr": "",
+  "json": {
+    "type": "verify",
+    "package": "panel-missing.zip",
+    "verdict": "differs",
+    "exit_code": 1,
+    "pinned": "0.11.0",
+    "engine": "0.11.0",
+    "scripts": [
+      {
+        "script": "scripts/main.zeff",
+        "run": "2026-12-31T20-30-08",
+        "ran": true,
+        "results": 25,
+        "files_written": 1,
+        "messages": 23,
+        "differences": [
+          {
+            "part": "ended",
+            "first": {
+              "ended": "at its end",
+              "exit_code": 0
+            },
+            "second": {
+              "ended": "stopped at line 77 (Z0715)",
+              "exit_code": 1
+            },
+            "sentence": "How the run ended: at its end (exit code 0), then stopped at line 77 (Z0715) (exit code 1)."
+          },
+          {
+            "part": "read",
+            "path": "data/policy.csv",
+            "first": {
+              "bytes": 11755,
+              "hash": "blake3:e2c6a1463f630a4cde48d7e7f84b7ff808986503d27ead5f9517ff9afe2739db"
+            },
+            "second": null,
+            "sentence": "data/policy.csv was read by the author's run alone."
+          },
+          {
+            "part": "read",
+            "path": "data/counties.csv",
+            "first": {
+              "bytes": 2891,
+              "hash": "blake3:113fe5f8fc71be6e88b2d0967780bc8be8a29d7f0722af997af106d15f294b45"
+            },
+            "second": null,
+            "sentence": "data/counties.csv was read by the author's run alone."
+          },
+          {
+            "part": "statement",
+            "name": "policy",
+            "what": "failed",
+            "first_line": 77,
+            "second_line": 77,
+            "first": false,
+            "second": true,
+            "sentence": "`policy` (line 77) failed in the new run alone."
+          },
+          {
+            "part": "statement",
+            "name": "es",
+            "what": "ran",
+            "first_line": 78,
+            "second_line": 78,
+            "first": true,
+            "second": false,
+            "sentence": "`es` (line 78) ran in the author's run alone."
+          },
+          {
+            "part": "statement",
+            "name": null,
+            "what": "ran",
+            "first_line": 79,
+            "second_line": 79,
+            "first": true,
+            "second": false,
+            "sentence": "The statement at line 79 ran in the author's run alone."
+          },
+          {
+            "part": "statement",
+            "name": "counties",
+            "what": "ran",
+            "first_line": 84,
+            "second_line": 84,
+            "first": true,
+            "second": false,
+            "sentence": "`counties` (line 84) ran in the author's run alone."
+          },
+          {
+            "part": "statement",
+            "name": "dd",
+            "what": "ran",
+            "first_line": 85,
+            "second_line": 85,
+            "first": true,
+            "second": false,
+            "sentence": "`dd` (line 85) ran in the author's run alone."
+          },
+          {
+            "part": "statement",
+            "name": null,
+            "what": "ran",
+            "first_line": 86,
+            "second_line": 86,
+            "first": true,
+            "second": false,
+            "sentence": "The statement at line 86 ran in the author's run alone."
+          },
+          {
+            "part": "message",
+            "first": {
+              "severity": "note",
+              "code": null,
+              "line": 77,
+              "message": "data/policy.csv read as CSV: 600 rows × 4 variables, types guessed. CSV carries no labels, value labels or categories",
+              "text": "note at line 77: data/policy.csv read as CSV: 600 rows × 4 variables, types guessed. CSV carries no labels, value labels or categories"
+            },
+            "second": null,
+            "sentence": "The author's run alone said note at line 77: data/policy.csv read as CSV: 600 rows × 4 variables, types guessed. CSV carries no labels, value labels or categories"
+          },
+          {
+            "part": "message",
+            "first": {
+              "severity": "note",
+              "code": null,
+              "line": 77,
+              "message": "140 values of adopted read as NA: 140 empty cells",
+              "text": "note at line 77: 140 values of adopted read as NA: 140 empty cells"
+            },
+            "second": null,
+            "sentence": "The author's run alone said note at line 77: 140 values of adopted read as NA: 140 empty cells"
+          },
+          {
+            "part": "message",
+            "first": {
+              "severity": "note",
+              "code": null,
+              "line": 84,
+              "message": "data/counties.csv read as CSV: 160 rows × 5 variables, types guessed. CSV carries no labels, value labels or categories",
+              "text": "note at line 84: data/counties.csv read as CSV: 160 rows × 5 variables, types guessed. CSV carries no labels, value labels or categories"
+            },
+            "second": null,
+            "sentence": "The author's run alone said note at line 84: data/counties.csv read as CSV: 160 rows × 5 variables, types guessed. CSV carries no labels, value labels or categories"
+          },
+          {
+            "part": "message",
+            "first": {
+              "severity": "note",
+              "code": null,
+              "line": 85,
+              "message": "`treated`, `post` are absorbed by `fe: county + year` and were dropped",
+              "text": "note at line 85: `treated`, `post` are absorbed by `fe: county + year` and were dropped"
+            },
+            "second": null,
+            "sentence": "The author's run alone said note at line 85: `treated`, `post` are absorbed by `fe: county + year` and were dropped"
+          },
+          {
+            "part": "message",
+            "first": null,
+            "second": {
+              "severity": "error",
+              "code": "Z0715",
+              "line": 77,
+              "message": "no file `data/policy.csv` in the project",
+              "text": "error[Z0715] at line 77: no file `data/policy.csv` in the project"
+            },
+            "sentence": "The new run alone said error[Z0715] at line 77: no file `data/policy.csv` in the project"
+          }
+        ],
+        "advice": []
+      }
+    ],
+    "unrecorded": [],
+    "external_steps": 0,
+    "without_words": false
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "exit_code": 0,
+  "stdout": "identical\n  package  study-cholera.zip, pinned to Zeff 0.11.0\n  same     scripts/1_houses.zeff: 15 results, 2 files written and 3 messages, as in the author's run 2026-12-31T20-30-10\n  same     scripts/2_two_epidemics.zeff: 22 results, 4 files written and 10 messages, as in the author's run 2026-12-31T20-30-10-2\n  same     scripts/3_shares.zeff: 15 results, 3 files written and 2 messages, as in the author's run 2026-12-31T20-30-10-3\n  same     scripts/4_snow_and_zeff.zeff: 5 results, 1 file written and 0 messages, as in the author's run 2026-12-31T20-30-10-4\n",
+  "stderr": "",
+  "json": {
+    "type": "verify",
+    "package": "study-cholera.zip",
+    "verdict": "identical",
+    "exit_code": 0,
+    "pinned": "0.11.0",
+    "engine": "0.11.0",
+    "scripts": [
+      {
+        "script": "scripts/1_houses.zeff",
+        "run": "2026-12-31T20-30-10",
+        "ran": true,
+        "results": 15,
+        "files_written": 2,
+        "messages": 3,
+        "differences": [],
+        "advice": []
+      },
+      {
+        "script": "scripts/2_two_epidemics.zeff",
+        "run": "2026-12-31T20-30-10-2",
+        "ran": true,
+        "results": 22,
+        "files_written": 4,
+        "messages": 10,
+        "differences": [],
+        "advice": []
+      },
+      {
+        "script": "scripts/3_shares.zeff",
+        "run": "2026-12-31T20-30-10-3",
+        "ran": true,
+        "results": 15,
+        "files_written": 3,
+        "messages": 2,
+        "differences": [],
+        "advice": []
+      },
+      {
+        "script": "scripts/4_snow_and_zeff.zeff",
+        "run": "2026-12-31T20-30-10-4",
+        "ran": true,
+        "results": 5,
+        "files_written": 1,
+        "messages": 0,
+        "differences": [],
+        "advice": []
+      }
+    ],
+    "unrecorded": [],
+    "external_steps": 0,
+    "without_words": false
+  }
+}

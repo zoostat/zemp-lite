@@ -4743,3 +4743,84 @@ fn a_package_is_unpacked_to_the_files_verify_unpacks() {
         assert!(said.contains("star.zip"), "{said}");
     }
 }
+
+/// A host with the files of a package, as the interface gives them to the engine.
+fn host_of_package(archive: &[u8]) -> (Host, Vec<String>) {
+    let host = Host::new("package");
+    let mut authors = Vec::new();
+    for (name, bytes) in zemp_worker::package_files(archive, "package.zip").unwrap() {
+        if let Some(run) = name
+            .strip_prefix(".zeff/runs/")
+            .and_then(|rest| rest.strip_suffix("/run.json"))
+        {
+            authors.push(run.to_string());
+        }
+        assert!(host.add_file(&name, &bytes), "{name}");
+    }
+    (host, authors)
+}
+
+/// **Verify** (release 0.5, step 31; open decision #117): the scripts of a package are run
+/// again from nothing and compared with their author's records, and the answer is what
+/// `zeff verify` prints, kept from the released command line in `tests/packages/verified/`.
+/// A package pinned to another engine is not run, and the answer names both engines.
+#[test]
+fn a_package_is_verified_as_zeff_verify_verifies_it() {
+    let kept = |name: &str| -> Value {
+        serde_json::from_str(&read(&format!("tests/packages/verified/{name}.json"))).unwrap()
+    };
+    for (name, archive) in [
+        (
+            "sample-panel",
+            &include_bytes!("../../tests/packages/sample-panel.zip")[..],
+        ),
+        (
+            "panel-figure",
+            &include_bytes!("../../tests/packages/more/panel-figure.zip")[..],
+        ),
+        (
+            "panel-external",
+            &include_bytes!("../../tests/packages/more/panel-external.zip")[..],
+        ),
+        (
+            "pay",
+            &include_bytes!("../../tests/packages/more/pay.zip")[..],
+        ),
+    ] {
+        let (host, authors) = host_of_package(archive);
+        let authors: Vec<&str> = authors.iter().map(String::as_str).collect();
+        let said: Value =
+            serde_json::from_str(&host.verify(&format!("{name}.zip"), &authors)).unwrap();
+        let released = kept(name);
+        assert_eq!(said["ok"], true, "{name}");
+        assert_eq!(said["text"], released["stdout"], "{name}");
+        assert_eq!(said["exit_code"], released["exit_code"], "{name}");
+        assert_eq!(said["report"], released["json"], "{name}");
+        // Nothing of the project is written by it: no run is recorded but the author's.
+        let listed: Value = serde_json::from_str(&host.runs()).unwrap();
+        assert_eq!(
+            listed["list"]["runs"].as_array().unwrap().len(),
+            authors.len(),
+            "{name}"
+        );
+    }
+    let (host, authors) =
+        host_of_package(include_bytes!("../../tests/packages/more/panel-pinned.zip"));
+    let authors: Vec<&str> = authors.iter().map(String::as_str).collect();
+    let said: Value = serde_json::from_str(&host.verify("panel-pinned.zip", &authors)).unwrap();
+    assert_eq!(said["ok"], false);
+    assert_eq!(said["pinned"], "0.10.0");
+    assert_eq!(said["engine"], "0.11.0");
+    assert_eq!(
+        said["message"],
+        "`panel-pinned.zip` is pinned to Zeff 0.10.0, and this is Zeff 0.11.0."
+    );
+    // With no record of its author's named, there is nothing to compare with.
+    let (host, _) = host_of_package(include_bytes!("../../tests/packages/sample-panel.zip"));
+    let said: Value = serde_json::from_str(&host.verify("sample-panel.zip", &[])).unwrap();
+    assert_eq!(said["ok"], false);
+    assert_eq!(
+        said["message"],
+        "`sample-panel.zip` is not a replication package: it holds no record of a whole run of a script"
+    );
+}

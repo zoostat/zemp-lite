@@ -1,0 +1,58 @@
+{
+  "exit_code": 0,
+  "stdout": "identical\n  package  study-two-drugs-for-sleep.zip, pinned to Zeff 0.11.0\n  same     scripts/1_the_trial.zeff: 8 results, 2 files written and 5 messages, as in the author's run 2026-12-31T20-30-13\n  same     scripts/2_students_test.zeff: 22 results, 2 files written and 3 messages, as in the author's run 2026-12-31T20-30-13-2\n  same     scripts/3_what_was_compared.zeff: 20 results, 2 files written and 7 messages, as in the author's run 2026-12-31T20-30-13-3\n  same     scripts/4_samples_of_four.zeff: 15 results, 2 files written and 3 messages, as in the author's run 2026-12-31T20-30-13-4\n",
+  "stderr": "",
+  "json": {
+    "type": "verify",
+    "package": "study-two-drugs-for-sleep.zip",
+    "verdict": "identical",
+    "exit_code": 0,
+    "pinned": "0.11.0",
+    "engine": "0.11.0",
+    "scripts": [
+      {
+        "script": "scripts/1_the_trial.zeff",
+        "run": "2026-12-31T20-30-13",
+        "ran": true,
+        "results": 8,
+        "files_written": 2,
+        "messages": 5,
+        "differences": [],
+        "advice": []
+      },
+      {
+        "script": "scripts/2_students_test.zeff",
+        "run": "2026-12-31T20-30-13-2",
+        "ran": true,
+        "results": 22,
+        "files_written": 2,
+        "messages": 3,
+        "differences": [],
+        "advice": []
+      },
+      {
+        "script": "scripts/3_what_was_compared.zeff",
+        "run": "2026-12-31T20-30-13-3",
+        "ran": true,
+        "results": 20,
+        "files_written": 2,
+        "messages": 7,
+        "differences": [],
+        "advice": []
+      },
+      {
+        "script": "scripts/4_samples_of_four.zeff",
+        "run": "2026-12-31T20-30-13-4",
+        "ran": true,
+        "results": 15,
+        "files_written": 2,
+        "messages": 3,
+        "differences": [],
+        "advice": []
+      }
+    ],
+    "unrecorded": [],
+    "external_steps": 0,
+    "without_words": false
+  }
+}

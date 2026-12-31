@@ -3,6 +3,7 @@
 // every control it names is looked for on the screens the page speaks of: a page that goes
 // stale, naming a button the app no longer has or has renamed, fails.
 import { readFileSync, readdirSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import type { Locator, Page } from "@playwright/test";
 import { readUsing, type Piece } from "../../src/using/read";
 import {
@@ -352,6 +353,16 @@ const SCREENS: Record<
     // Back on the screen of projects, where the project has its row, with Export at its end.
     await press(page.getByRole("button", { name: "All projects" }));
     await expect(page.getByRole("button", { name: `Actions for ${OWN}` })).toBeVisible();
+    await see();
+    // A replication package opened: its first page, which has Verify (release 0.5, step 31).
+    await page
+      .getByLabel("A project's zip to open")
+      .setInputFiles(fileURLToPath(new URL("../packages/sample-panel.zip", import.meta.url)));
+    await expect(
+      page.getByRole("dialog", { name: "Replication package" }).getByRole("button", {
+        name: "Verify",
+      }),
+    ).toBeVisible();
     await see();
   },
   "where-the-work-is-kept": async (page, press, see) => {

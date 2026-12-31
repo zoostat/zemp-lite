@@ -1,6 +1,6 @@
 // The first page of a replication package, read to be shown (`first-page.ts`).
 import { describe, expect, it } from "vitest";
-import { MOST_READ, inlineOf, readFirstPage, wordsOf } from "./first-page";
+import { MOST_READ, codeIn, inlineOf, readFirstPage, wordsOf } from "./first-page";
 
 describe("a line of a first page", () => {
   it("has its code and its stressed words set apart", () => {
@@ -27,6 +27,23 @@ describe("a line of a first page", () => {
     }
     expect(inlineOf("<b>bold</b>")).toEqual([{ kind: "text", text: "<b>bold</b>" }]);
     expect(inlineOf("2 * 3 * 4")).toEqual([{ kind: "text", text: "2 * 3 * 4" }]);
+  });
+});
+
+describe("a sentence of the engine's", () => {
+  it("has what stands between backticks set as code, and nothing of it stressed", () => {
+    expect(codeIn("The result of `es` (line 78) differs: a *b* c, then 2 * 3 * 4.")).toEqual([
+      { kind: "text", text: "The result of " },
+      { kind: "code", text: "es" },
+      { kind: "text", text: " (line 78) differs: a *b* c, then 2 * 3 * 4." },
+    ]);
+    expect(codeIn("`a` and `b`")).toEqual([
+      { kind: "code", text: "a" },
+      { kind: "text", text: " and " },
+      { kind: "code", text: "b" },
+    ]);
+    expect(codeIn("a ` alone")).toEqual([{ kind: "text", text: "a ` alone" }]);
+    expect(codeIn("")).toEqual([]);
   });
 });
 

@@ -117,6 +117,18 @@ export function readFirstPage(written: string): FirstPage {
   return { title: title ?? [], parts, cut };
 }
 
+/**
+ * The pieces of a sentence of the engine's: what it sets between backticks as code, and the
+ * rest as written. A sentence of the engine's may quote a script or a message, with a star
+ * in it, so nothing of it is stressed.
+ */
+export function codeIn(sentence: string): Inline[] {
+  return sentence
+    .split(/`([^`\n]+)`/)
+    .map((text, at): Inline => ({ kind: at % 2 === 1 ? "code" : "text", text }))
+    .filter((piece) => piece.text !== "");
+}
+
 /** The words of some pieces, without their marks. */
 export const wordsOf = (pieces: readonly Inline[]): string =>
   pieces.map((piece) => piece.text).join("");

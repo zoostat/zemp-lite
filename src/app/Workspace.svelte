@@ -724,7 +724,7 @@
   accept=".zip,application/zip"
   hidden
   onchange={zipChosen}
-  aria-label="A replication package or a project's zip to open"
+  aria-label="A replication package to open, or the zip of a project"
 />
 {#if palette}
   <Palette {commands} onclose={() => (palette = false)} />

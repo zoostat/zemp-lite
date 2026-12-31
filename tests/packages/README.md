@@ -19,6 +19,33 @@ The tests that read them:
 - `src/project/packages.node.test.ts`, under Node: each package unpacked by the interface is
   held to the files the engine's own unpacking gives, and packages made wrong are refused.
 - `tests/browser/package.spec.ts`, in both browsers: a package chosen, dropped, and opened
-  from the list of commands, with its first page.
+  from the list of commands, with its first page, and verified from that page.
+- `src/project/verify.node.test.ts`, under Node: the engine the app carries verifies each
+  package and answers what the released `zeff verify` answered, to the letter.
+- `src/project/verdict.node.test.ts`, under Node: each answer kept is read into its parts
+  with nothing taken or added.
 
 Of each package the released `zeff verify` says *identical*.
+
+## Packages of the other kinds, and the answers kept
+
+`more/` holds six packages that are not as an author made them, for the tests of **Verify**
+(release 0.5, step 31):
+
+- `panel-figure.zip`: the panel sample's package with one figure of a data file changed.
+- `panel-missing.zip`: with a data file taken out.
+- `panel-script.zip`: with a statement added to its script.
+- `panel-external.zip`: with a step made outside the engine listed in its record.
+- `panel-pinned.zip`: pinned to Zeff 0.10.0.
+- `pay.zip`: a small project whose first script reads a data root the package leaves out.
+
+`verified/` holds, of each of the twenty-five packages, what the released command line
+answered when asked `zeff verify <name>.zip`: its exit code, what it printed, what it said in
+error, and what `--format json` gave. All four verdicts are among them, and one refusal (the
+package pinned to another engine).
+
+`tools/verify-packages.mjs` makes both, by hand and with the released command line, as the
+packages above are made. The first five packages of `more/` are the bytes of
+`sample-panel.zip` changed and come out the same at every making. `pay.zip` holds the moment
+of its runs and is made again only when asked. The answers are made again whenever a package
+is, in the same commit.

@@ -1,0 +1,48 @@
+{
+  "exit_code": 0,
+  "stdout": "identical\n  package  study-orings.zip, pinned to Zeff 0.11.0\n  same     scripts/1_the_flights.zeff: 13 results, 3 files written and 2 messages, as in the author's run 2026-12-31T20-30-10\n  same     scripts/2_the_model.zeff: 20 results, 2 files written and 6 messages, as in the author's run 2026-12-31T20-30-10-2\n  same     scripts/3_the_launch.zeff: 18 results, 2 files written and 5 messages, as in the author's run 2026-12-31T20-30-10-3\n",
+  "stderr": "",
+  "json": {
+    "type": "verify",
+    "package": "study-orings.zip",
+    "verdict": "identical",
+    "exit_code": 0,
+    "pinned": "0.11.0",
+    "engine": "0.11.0",
+    "scripts": [
+      {
+        "script": "scripts/1_the_flights.zeff",
+        "run": "2026-12-31T20-30-10",
+        "ran": true,
+        "results": 13,
+        "files_written": 3,
+        "messages": 2,
+        "differences": [],
+        "advice": []
+      },
+      {
+        "script": "scripts/2_the_model.zeff",
+        "run": "2026-12-31T20-30-10-2",
+        "ran": true,
+        "results": 20,
+        "files_written": 2,
+        "messages": 6,
+        "differences": [],
+        "advice": []
+      },
+      {
+        "script": "scripts/3_the_launch.zeff",
+        "run": "2026-12-31T20-30-10-3",
+        "ran": true,
+        "results": 18,
+        "files_written": 2,
+        "messages": 5,
+        "differences": [],
+        "advice": []
+      }
+    ],
+    "unrecorded": [],
+    "external_steps": 0,
+    "without_words": false
+  }
+}

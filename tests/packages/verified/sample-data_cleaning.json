@@ -1,0 +1,28 @@
+{
+  "exit_code": 0,
+  "stdout": "identical\n  package  sample-data_cleaning.zip, pinned to Zeff 0.11.0\n  same     scripts/main.zeff: 15 results, 0 files written and 9 messages, as in the author's run 2026-12-31T20-30-08\n",
+  "stderr": "",
+  "json": {
+    "type": "verify",
+    "package": "sample-data_cleaning.zip",
+    "verdict": "identical",
+    "exit_code": 0,
+    "pinned": "0.11.0",
+    "engine": "0.11.0",
+    "scripts": [
+      {
+        "script": "scripts/main.zeff",
+        "run": "2026-12-31T20-30-08",
+        "ran": true,
+        "results": 15,
+        "files_written": 0,
+        "messages": 9,
+        "differences": [],
+        "advice": []
+      }
+    ],
+    "unrecorded": [],
+    "external_steps": 0,
+    "without_words": false
+  }
+}

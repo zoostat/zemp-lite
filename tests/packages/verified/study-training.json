@@ -1,0 +1,48 @@
+{
+  "exit_code": 0,
+  "stdout": "identical\n  package  study-training.zip, pinned to Zeff 0.11.0\n  same     scripts/1_the_offer.zeff: 12 results, 2 files written and 0 messages, as in the author's run 2026-12-31T20-30-12\n  same     scripts/2_the_tempting_answer.zeff: 12 results, 3 files written and 1 message, as in the author's run 2026-12-31T20-30-12-2\n  same     scripts/3_the_effect.zeff: 25 results, 3 files written and 1 message, as in the author's run 2026-12-31T20-30-13\n",
+  "stderr": "",
+  "json": {
+    "type": "verify",
+    "package": "study-training.zip",
+    "verdict": "identical",
+    "exit_code": 0,
+    "pinned": "0.11.0",
+    "engine": "0.11.0",
+    "scripts": [
+      {
+        "script": "scripts/1_the_offer.zeff",
+        "run": "2026-12-31T20-30-12",
+        "ran": true,
+        "results": 12,
+        "files_written": 2,
+        "messages": 0,
+        "differences": [],
+        "advice": []
+      },
+      {
+        "script": "scripts/2_the_tempting_answer.zeff",
+        "run": "2026-12-31T20-30-12-2",
+        "ran": true,
+        "results": 12,
+        "files_written": 3,
+        "messages": 1,
+        "differences": [],
+        "advice": []
+      },
+      {
+        "script": "scripts/3_the_effect.zeff",
+        "run": "2026-12-31T20-30-13",
+        "ran": true,
+        "results": 25,
+        "files_written": 3,
+        "messages": 1,
+        "differences": [],
+        "advice": []
+      }
+    ],
+    "unrecorded": [],
+    "external_steps": 0,
+    "without_words": false
+  }
+}

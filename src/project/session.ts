@@ -12,6 +12,7 @@ import type {
   LastOutput,
   Standing,
   RunsCompared,
+  Verified,
   RunsListed,
 } from "../engine/messages";
 import type { Project, TreeNode } from "./projects";
@@ -43,6 +44,7 @@ export interface Runs {
   runs(): Promise<RunsListed>;
   runShown(run: string): Promise<RunShown>;
   runsCompared(first: string, second: string): Promise<RunsCompared>;
+  verify(shown: string, runs: string[]): Promise<Verified>;
   lastOutput(script: string, kept: string | null): Promise<LastOutput>;
   standing(script: string, text: string, width: number): Promise<Standing>;
 }
@@ -201,6 +203,16 @@ export class Session {
   async runsCompared(first: string, second: string): Promise<RunsCompared> {
     await this.#syncRecords();
     return this.#engine.runsCompared(first, second);
+  }
+
+  /**
+   * Verify the replication package this project was opened from (release 0.5, step 31): the
+   * engine is brought in step with the whole project first, since it runs every script of
+   * the package on the project's files as they stand.
+   */
+  async verify(shown: string, runs: string[]): Promise<Verified> {
+    await this.sync();
+    return this.#engine.verify(shown, runs);
   }
 
   /**

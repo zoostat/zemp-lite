@@ -76,6 +76,10 @@ function engine(): Runs & { asked: string[]; project: string | null } {
       asked.push(`runs compared ${first} ${second}`);
       return Promise.resolve({ ok: false, message: "no such run" });
     },
+    verify(shown, authors) {
+      asked.push(`verify ${shown} ${authors.join(",")}`);
+      return Promise.resolve({ ok: false, message: "no package" });
+    },
   };
 }
 
@@ -262,6 +266,26 @@ describe("a session", () => {
       "dependencies scripts/main.zeff",
       "run scripts/main.zeff: 1\n2 (only 2)",
     ]);
+  });
+
+  it("gives the engine the whole project before a package is verified", async () => {
+    // Release 0.5, step 31: the engine runs every script of the package on the project's
+    // files as they stand, the data among them.
+    const { project, runs, session: made } = await session();
+    await project.addData("pay.csv", new Uint8Array(12));
+    expect(await made.verify("pay.zip", ["2026-12-31T14-03-22"])).toEqual({
+      ok: false,
+      message: "no package",
+    });
+    expect(runs.asked[0]).toBe("open demo");
+    expect(runs.asked).toContain("put data/pay.csv (12)");
+    expect(runs.asked.at(-1)).toBe("verify pay.zip 2026-12-31T14-03-22");
+    // A file changed since is given before the next verifying, and nothing else is.
+    runs.asked.length = 0;
+    await project.write("data/pay.csv", new Uint8Array(13));
+    made.changed("data/pay.csv");
+    await made.verify("pay.zip", []);
+    expect(runs.asked).toEqual(["put data/pay.csv (13)", "verify pay.zip "]);
   });
 
   it("gives the engine the records of runs and the scripts, and no other file, before the runs are listed, shown or compared", async () => {

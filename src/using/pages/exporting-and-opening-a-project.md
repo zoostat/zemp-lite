@@ -28,6 +28,17 @@ The page is the file `REPLICATION.md` of the project. In the list of commands, `
 
 A package with a file that would be written outside the project is refused in a sentence, and so is one that unpacks to more than this computer's memory allows. Nothing is made.
 
+## Verifying a package
+
+**Verify**, on the first page, runs every script of the package again from nothing, in this browser, and compares each run with its author's record. Nothing of the project is changed. The answer is the verdict `zeff verify` gives, one of four:
+
+- identical, where every result, every file written and every message is as in the author's runs.
+- identical, external steps not verified, where the author also made steps outside Zeff, which no rerun checks.
+- partly verified, data not available, where a script reads data the package leaves out and was not run.
+- differs, with each difference said in a sentence under its script.
+
+A package pinned to another Zeff than the one Zemp Lite carries is not run. The answer names that engine, and on a computer `zeff verify` chooses it.
+
 ## From one browser to another
 
 Each browser keeps its own projects. To move a project to another browser, or another computer, export it there and open the zip here.

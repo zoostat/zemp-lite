@@ -8,7 +8,7 @@ import { beginners, drawers } from "../plots/drawers";
 import { EXAMPLE_LIMIT, EngineFailed, type Engine } from "../engine/engine";
 import { Examples } from "../engine/examples";
 import { calledOf, fetchingWords, notFetched } from "../engine/files";
-import type { EngineFile } from "../engine/messages";
+import type { EngineFile, Verified } from "../engine/messages";
 import {
   SHOWN,
   callOf,
@@ -1230,6 +1230,68 @@ export class Workspace {
    */
   packagePage = $state<{ file: string; page: FirstPage | null } | null>(null);
 
+  /**
+   * **Verify** (release 0.5, step 31; open decision #117): whether the package is being
+   * verified, or what the engine answered, or `null` where it has not been asked in this
+   * visit. The answer stays while the project is open, so that the first page shown again
+   * has it.
+   */
+  packageVerified = $state<{ going: true } | { going: false; found: Verified } | null>(null);
+  #verifiesAsked = 0;
+  /** The verifying the engine is at now, by its count, or 0. */
+  #verifying = 0;
+
+  /**
+   * Verify the package this project was opened from, as `zeff verify` verifies one: the
+   * engine runs every script that has a record of its author's again from nothing, in the
+   * order the records give, on the project's files as they stand, and compares each run
+   * with that record. It waits its turn after a run that is going, and what is typed is
+   * saved first. Nothing of the project is changed by it.
+   */
+  async verifyPackage(): Promise<void> {
+    const opened = this.packageOpened;
+    if (opened === null || this.packageVerified?.going === true) return;
+    this.packageVerified = { going: true };
+    const asked = ++this.#verifiesAsked;
+    const wanted = () => this.packageVerified?.going === true && asked === this.#verifiesAsked;
+    const before = this.#busy;
+    const work = (async () => {
+      await before.catch(() => undefined);
+      await this.#saving;
+      // Cancelled before its turn came: nothing is run.
+      if (!wanted()) return;
+      this.#verifying = asked;
+      try {
+        // (The runs as a plain list: what the page keeps cannot be sent to a worker as it is.)
+        const found = await this.session.verify(opened.file || "package", [...opened.runs]);
+        if (wanted()) this.packageVerified = { going: false, found };
+      } catch (error) {
+        if (wanted()) {
+          this.packageVerified = {
+            going: false,
+            found: { ok: false, message: (error as Error).message },
+          };
+        }
+      } finally {
+        if (this.#verifying === asked) this.#verifying = 0;
+      }
+    })();
+    this.#busy = work;
+    await work;
+  }
+
+  /**
+   * Cancel the verifying that is going. The engine verifies in one long step and has no
+   * flag to stop it by, so it is stopped as a report being built is: its worker is ended,
+   * and the project is given to a new one when it is next wanted.
+   */
+  cancelVerify(): void {
+    if (this.packageVerified?.going !== true) return;
+    const going = this.#verifying === this.#verifiesAsked;
+    this.packageVerified = null;
+    if (going) this.engine.stop();
+  }
+
   /** Show the first page of the package this project was opened from. */
   async openPackagePage(): Promise<void> {
     if (this.packageOpened === null) return;
@@ -2270,7 +2332,17 @@ export class Workspace {
       }
       const records = this.project.records;
       this.#recorded ??= sizesOf(await runsKept(records));
-      await keepRecord(recorded, outcome.letGo ?? [], this.engine, records, this.#recorded);
+      await keepRecord(
+        recorded,
+        outcome.letGo ?? [],
+        this.engine,
+        records,
+        this.#recorded,
+        undefined,
+        undefined,
+        // The records a replication package brought stay: Verify compares with them.
+        this.packageOpened?.runs ?? [],
+      );
     } catch (error) {
       this.problem = `The record of the run could not be kept in the project: ${(error as Error).message}`;
     }
@@ -2284,7 +2356,16 @@ export class Workspace {
     this.#recorded = null;
     if (this.engine.project === null) return;
     try {
-      await this.engine.remove(RUNS);
+      const stay = this.packageOpened?.runs ?? [];
+      if (stay.length === 0) {
+        await this.engine.remove(RUNS);
+        return;
+      }
+      // The records a replication package brought were not cleared, and stay here too.
+      const { list } = await this.session.runs();
+      for (const run of list.runs) {
+        if (!stay.includes(run.run)) await this.engine.remove(`${RUNS}/${run.run}`);
+      }
     } catch {
       // An engine that is not there holds none: it is given the project afresh when next asked.
     }

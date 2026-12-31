@@ -29,8 +29,10 @@ test("the build carries the engine packed beside the engine, and it is the engin
   // limit itself is R4's, 5 MB packed, which `npm run measure:worker` holds. The engine of
   // Zeff 0.8.0 packed to 2,918,316 bytes and that of 0.9.0 to 3,069,812, under a line of
   // 3,100,000; that of 0.10.0, with three packages more, packs to 3,384,521 (release 0.4,
-  // step 2), and the line is moved with it.
-  expect(packed.length).toBeLessThan(3_450_000);
+  // step 2), and the line was moved with it, to 3,450,000. The steps of release 0.5 up to the
+  // thirtieth brought it to 3,436,732, and Verify (step 31), which brings the engine's own
+  // verifying into the build, to 3,454,949: the line is moved to 3,500,000.
+  expect(packed.length).toBeLessThan(3_500_000);
   // The host's function answers for the built files, and for nothing else (release 0.3, step
   // 4: every built file, where 0.2.5 gave it the engine's address alone).
   const routes = JSON.parse(readFileSync(path.join(dist, "_routes.json"), "utf8")) as {

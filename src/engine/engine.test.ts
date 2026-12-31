@@ -1740,3 +1740,100 @@ describe("the three files of the engine's build", () => {
     expect(worker.sent.filter((one) => one["type"] === "run")).toHaveLength(1);
   });
 });
+
+describe("a replication package verified", () => {
+  // Release 0.5, step 31 (open decision #117).
+  const REPORT = {
+    verdict: "identical",
+    exit_code: 0,
+    pinned: "0.11.0",
+    engine: "0.11.0",
+    scripts: [],
+    unrecorded: [],
+    external_steps: 0,
+    without_words: false,
+  };
+  const answered = (more: Record<string, unknown> = {}) => ({
+    type: "verified",
+    ok: true,
+    verdict: "identical",
+    exit_code: 0,
+    text: "identical\n",
+    report: REPORT,
+    ...more,
+  });
+
+  it("is asked of the worker by its name and its author's runs, and answered with the verdict", async () => {
+    const { engine: made, worker } = await opened();
+    const verified = made.verify("panel.zip", ["2026-12-31T20-30-08"]);
+    await settle();
+    expect(worker.last).toMatchObject({
+      type: "verify",
+      shown: "panel.zip",
+      runs: ["2026-12-31T20-30-08"],
+    });
+    worker.answer(answered());
+    expect(await verified).toEqual({
+      ok: true,
+      verdict: "identical",
+      exit_code: 0,
+      text: "identical\n",
+      report: REPORT,
+    });
+  });
+
+  it("that cannot be verified is answered with why, and with both engines where it pins another", async () => {
+    const { engine: made, worker } = await opened();
+    const pinned = made.verify("old.zip", []);
+    await settle();
+    worker.answer({
+      type: "verified",
+      ok: false,
+      message: "`old.zip` is pinned to Zeff 0.10.0, and this is Zeff 0.11.0.",
+      pinned: "0.10.0",
+      engine: "0.11.0",
+    });
+    expect(await pinned).toEqual({
+      ok: false,
+      message: "`old.zip` is pinned to Zeff 0.10.0, and this is Zeff 0.11.0.",
+      pinned: "0.10.0",
+      engine: "0.11.0",
+    });
+    const none = made.verify("none.zip", []);
+    await settle();
+    worker.answer({ type: "verified", ok: false, message: "it holds no record" });
+    expect(await none).toEqual({ ok: false, message: "it holds no record" });
+  });
+
+  it("is verified again once a file of the engine's build that a script wanted has come", async () => {
+    const { engine: made, worker, build } = await supplied();
+    const verified = made.verify("panel.zip", ["a"]);
+    await settle();
+    worker.answer(answered({ verdict: "differs", exit_code: 1, text: "differs\n", data: true }));
+    await settle();
+    // The sample datasets are fetched and given, and the package is asked of again.
+    expect(build.asked).toEqual(["zeff-data.bin"]);
+    expect(worker.last).toMatchObject({ type: "supply", which: "data" });
+    taken(worker);
+    await settle();
+    expect(worker.last).toMatchObject({ type: "verify", shown: "panel.zip", runs: ["a"] });
+    worker.answer(answered());
+    expect((await verified).ok && (await verified)).toMatchObject({ verdict: "identical" });
+    expect(worker.sent.filter((one) => one["type"] === "verify")).toHaveLength(2);
+  });
+
+  it("has no verdict where that file does not come: the answer says what is missing", async () => {
+    const { engine: made, worker } = await supplied({
+      "zeff-readers.wasm": new Error("no network"),
+    });
+    const verified = made.verify("panel.zip", ["a"]);
+    await settle();
+    worker.answer(answered({ verdict: "differs", exit_code: 1, text: "differs\n", readers: true }));
+    expect(await verified).toEqual({
+      ok: false,
+      message:
+        "The package was not verified: a script of it needs the engine's readers of data files, which could not be fetched. Try again with the network there.",
+    });
+    expect(worker.sent.filter((one) => one["type"] === "verify")).toHaveLength(1);
+  });
+});

@@ -1,0 +1,100 @@
+{
+  "exit_code": 1,
+  "stdout": "differs\n  package  panel-figure.zip, pinned to Zeff 0.11.0\n  differs  scripts/main.zeff: the author's run 2026-12-31T20-30-08, then the new run\n    data/policy.csv changed between the runs: 11.8 kB (blake3:e2c6a1463f63), then 11.8 kB (blake3:ba934d3d2509).\n    The result of `policy` (line 77) differs: Frame 600 × 4 (blake3:924bdd3ad73d), then Frame 600 × 4 (blake3:c1f6b5db1e64).\n    The result of `es` (line 78) differs: RegFit, n = 600 (blake3:9647995d804a), then RegFit, n = 600 (blake3:c233a6336b03).\n    The result of the statement at line 79 differs: RegFit, n = 600 (blake3:9647995d804a), then RegFit, n = 600 (blake3:c233a6336b03).\n    What the statement at line 79 printed differs: blake3:b3e4ff4cd89e, then blake3:3ee7067bbac5.\n",
+  "stderr": "",
+  "json": {
+    "type": "verify",
+    "package": "panel-figure.zip",
+    "verdict": "differs",
+    "exit_code": 1,
+    "pinned": "0.11.0",
+    "engine": "0.11.0",
+    "scripts": [
+      {
+        "script": "scripts/main.zeff",
+        "run": "2026-12-31T20-30-08",
+        "ran": true,
+        "results": 25,
+        "files_written": 1,
+        "messages": 23,
+        "differences": [
+          {
+            "part": "read",
+            "path": "data/policy.csv",
+            "first": {
+              "bytes": 11755,
+              "hash": "blake3:e2c6a1463f630a4cde48d7e7f84b7ff808986503d27ead5f9517ff9afe2739db"
+            },
+            "second": {
+              "bytes": 11755,
+              "hash": "blake3:ba934d3d2509b4f13c4616b2d5f07cecf1a657dc3e8b49a36f242fe2e15f47a8"
+            },
+            "sentence": "data/policy.csv changed between the runs: 11.8 kB (blake3:e2c6a1463f63), then 11.8 kB (blake3:ba934d3d2509)."
+          },
+          {
+            "part": "statement",
+            "name": "policy",
+            "what": "result",
+            "first_line": 77,
+            "second_line": 77,
+            "first": {
+              "result": "Frame 600 × 4",
+              "hash": "blake3:924bdd3ad73d7601388fc73c9b55a76cf35190b4a10f8044016491418881391d"
+            },
+            "second": {
+              "result": "Frame 600 × 4",
+              "hash": "blake3:c1f6b5db1e643136b2d155ff17fe5d2c1aca265bef182730dd169f7d9501b672"
+            },
+            "sentence": "The result of `policy` (line 77) differs: Frame 600 × 4 (blake3:924bdd3ad73d), then Frame 600 × 4 (blake3:c1f6b5db1e64)."
+          },
+          {
+            "part": "statement",
+            "name": "es",
+            "what": "result",
+            "first_line": 78,
+            "second_line": 78,
+            "first": {
+              "result": "RegFit, n = 600",
+              "hash": "blake3:9647995d804afd5f115d7c2bde84f896ba06f2a101372fdfdb35f95b041ac2e6"
+            },
+            "second": {
+              "result": "RegFit, n = 600",
+              "hash": "blake3:c233a6336b0344430465c75a51d0f45928d606b582c14de1cde38cf3557d07cb"
+            },
+            "sentence": "The result of `es` (line 78) differs: RegFit, n = 600 (blake3:9647995d804a), then RegFit, n = 600 (blake3:c233a6336b03)."
+          },
+          {
+            "part": "statement",
+            "name": null,
+            "what": "result",
+            "first_line": 79,
+            "second_line": 79,
+            "first": {
+              "result": "RegFit, n = 600",
+              "hash": "blake3:9647995d804afd5f115d7c2bde84f896ba06f2a101372fdfdb35f95b041ac2e6"
+            },
+            "second": {
+              "result": "RegFit, n = 600",
+              "hash": "blake3:c233a6336b0344430465c75a51d0f45928d606b582c14de1cde38cf3557d07cb"
+            },
+            "sentence": "The result of the statement at line 79 differs: RegFit, n = 600 (blake3:9647995d804a), then RegFit, n = 600 (blake3:c233a6336b03)."
+          },
+          {
+            "part": "statement",
+            "name": null,
+            "what": "printed",
+            "first_line": 79,
+            "second_line": 79,
+            "first": "blake3:b3e4ff4cd89e58582b8ff11437d39c311ec2ac2d507763084262b7ccbff1487c",
+            "second": "blake3:3ee7067bbac5f2c9faed603e6714e80ab6e258694aec9e66a464061fe009fec8",
+            "sentence": "What the statement at line 79 printed differs: blake3:b3e4ff4cd89e, then blake3:3ee7067bbac5."
+          }
+        ],
+        "advice": []
+      }
+    ],
+    "unrecorded": [],
+    "external_steps": 0,
+    "without_words": false
+  }
+}

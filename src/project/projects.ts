@@ -21,6 +21,7 @@ import type { Kept } from "../theme/theme";
 import { ProjectError } from "./error";
 import * as files from "./files";
 import { Inside, type Entry, type Folder } from "./folder";
+import { PACKAGE, readOpened } from "./package";
 import { clearRuns, roomOf, runsKept, type RecordIn } from "./runs-kept";
 import type { ZipFile } from "./zip";
 
@@ -595,7 +596,10 @@ export class Projects {
   async pastRuns(): Promise<{ runs: number; projects: number; bytes: number }> {
     const found = { runs: 0, projects: 0, bytes: 0 };
     for (const info of await this.list()) {
-      const runs = await runsKept(inFolder(this.#root, `${ROOT}/${info.folder}`));
+      const stay = await this.#packageRuns(info.folder);
+      const runs = (await runsKept(inFolder(this.#root, `${ROOT}/${info.folder}`))).filter(
+        (run) => !stay.includes(run.name),
+      );
       if (runs.length === 0) continue;
       found.runs += runs.length;
       found.projects += 1;
@@ -604,11 +608,24 @@ export class Projects {
     return found;
   }
 
+  /**
+   * The runs whose records a replication package brought into a project (release 0.5, step
+   * 31; `package.ts`): its author's, which are no past runs of the reader's. They are not
+   * counted among the past runs and are not cleared with them.
+   */
+  async #packageRuns(folder: string): Promise<string[]> {
+    const note = await this.#root.read(`${ROOT}/${folder}/${PACKAGE}`).catch(() => null);
+    return readOpened(note === null ? null : new TextDecoder().decode(note))?.runs ?? [];
+  }
+
   /** Let the records of every project's runs go; how many runs went and the bytes they took. */
   async clearPastRuns(): Promise<{ runs: number; bytes: number }> {
     const gone = { runs: 0, bytes: 0 };
     for (const info of await this.list()) {
-      const went = await clearRuns(inFolder(this.#root, `${ROOT}/${info.folder}`));
+      const went = await clearRuns(
+        inFolder(this.#root, `${ROOT}/${info.folder}`),
+        await this.#packageRuns(info.folder),
+      );
       gone.runs += went.runs;
       gone.bytes += went.bytes;
     }

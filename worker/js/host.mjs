@@ -58,6 +58,9 @@
 //   { type: "runShown", run }           one recorded run, as `zeff runs show` gives it
 //   { type: "runsCompared", first, second }   two recorded runs, as `zeff runs diff` compares
 //                                       them
+//   { type: "verify", shown, runs }     verify the replication package the project was opened
+//                                       from, as `zeff verify` does (release 0.5, step 31):
+//                                       `shown` its name, `runs` its author's runs
 //   { type: "lastOutput", script, kept }   the last output of a script, for its page when a
 //                                       project is opened (release 0.5, step 26); `kept` is
 //                                       the text the interface kept of the run, or null
@@ -166,6 +169,13 @@
 //                                       and `message`, the engine's reason
 //   { type: "runsCompared", ok, text, diff }   the answer to `runsCompared`: what `zeff runs
 //                                       diff` prints and gives as JSON; or ok false and why
+//   { type: "verified", ok, verdict, exit_code, text, report }   the answer to `verify`: the
+//                                       verdict's words, what `zeff verify` prints and what
+//                                       it gives as JSON; or ok false and `message`, with
+//                                       `pinned` and `engine` where the package pins another
+//                                       engine. With `readers: true` or `data: true` where a
+//                                       script stopped for want of that file of the engine's
+//                                       build, which the engine is without
 //   { type: "standing", script, checked, run, statements }   the answer to `standing`, as
 //                                       the engine gives it: each statement with its line,
 //                                       whether it stands, whether a run would read it from
@@ -444,6 +454,7 @@ export function serve(engine, port, deviceBytes, clock = deviceClock) {
         "runs",
         "runShown",
         "runsCompared",
+        "verify",
         "lastOutput",
         "standing",
       ].includes(said.type)
@@ -474,6 +485,7 @@ export function serve(engine, port, deviceBytes, clock = deviceClock) {
         runs: "the runs were asked for",
         runShown: "a run was asked for by its name",
         runsCompared: "two runs were to be compared",
+        verify: "a package was to be verified",
         lastOutput: "the last output of a script was asked for",
         standing: "it was asked which results still stand",
       }[said.type];
@@ -550,6 +562,18 @@ export function serve(engine, port, deviceBytes, clock = deviceClock) {
       case "runsCompared":
         answer(JSON.parse(project.runs_compared(String(said.first), String(said.second))));
         break;
+      case "verify": {
+        const runs = Array.isArray(said.runs) ? said.runs.map(String) : [];
+        const found = JSON.parse(project.verify(String(said.shown), runs.join("\n")));
+        // A script of the package stopped for want of a file of the engine's build that the
+        // engine is without: the interface fetches it and asks again.
+        const told = found.ok ? found.text : found.message;
+        const wants = {};
+        if (/error\[Z0723\]/.test(told) && without("readers")) wants.readers = true;
+        if (/error\[Z0721\]/.test(told) && without("data")) wants.data = true;
+        answer({ ...found, ...wants });
+        break;
+      }
       case "standing":
         answer(
           JSON.parse(

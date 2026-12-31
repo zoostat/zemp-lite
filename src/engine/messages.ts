@@ -468,6 +468,43 @@ export type RunShown =
     }
   | { ok: false; message: string };
 
+/** A script of a replication package, as `zeff verify --format json` gives it. */
+export interface VerifiedScript {
+  script: string;
+  /** The author's run it was compared with. */
+  run: string;
+  ran: boolean;
+  results?: number;
+  files_written?: number;
+  messages?: number;
+  differences?: { part: string; sentence: string }[];
+  /** Why it was not run. */
+  why?: string;
+  advice: string[];
+}
+
+/** What `zeff verify --format json` gives. */
+export interface VerifyReport {
+  verdict: string;
+  exit_code: number;
+  pinned: string;
+  engine: string;
+  scripts: VerifiedScript[];
+  unrecorded: string[];
+  external_steps: number;
+  without_words: boolean;
+}
+
+/**
+ * A replication package verified (release 0.5, step 31): the verdict's words, one of the
+ * engine's four, its exit code, what `zeff verify` prints and what it gives as JSON; or why
+ * the package cannot be verified at all, in the engine's words, with the engine it pins and
+ * the engine here where that is the reason.
+ */
+export type Verified =
+  | { ok: true; verdict: string; exit_code: number; text: string; report: VerifyReport }
+  | { ok: false; message: string; pinned?: string; engine?: string };
+
 /** Two recorded runs compared: what `zeff runs diff` prints, and whether they agree; or why not. */
 export type RunsCompared =
   | { ok: true; text: string; diff: { agree: boolean; differences: unknown[] } }
@@ -725,6 +762,7 @@ export type Request =
   | { type: "runs" }
   | { type: "runShown"; run: string }
   | { type: "runsCompared"; first: string; second: string }
+  | { type: "verify"; shown: string; runs: string[] }
   /** The last output of a script, for its page when a project is opened (step 26). */
   | { type: "lastOutput"; script: string; kept: string | null }
   | { type: "standing"; script: string; text: string; width: number }
@@ -849,6 +887,7 @@ export type Reply =
   | ({ type: "runs" } & RunsListed)
   | ({ type: "runShown" } & RunShown)
   | ({ type: "runsCompared" } & RunsCompared)
+  | ({ type: "verified"; readers?: boolean; data?: boolean } & Verified)
   | ({ type: "lastOutput" } & LastOutput)
   | ({ type: "standing"; script: string } & Standing)
   | { type: "frame"; name: string; bytes: Uint8Array }

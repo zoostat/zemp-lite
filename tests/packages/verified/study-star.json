@@ -1,0 +1,58 @@
+{
+  "exit_code": 0,
+  "stdout": "identical\n  package  study-star.zip, pinned to Zeff 0.11.0\n  same     scripts/1_the_experiment.zeff: 20 results, 2 files written and 21 messages, as in the author's run 2026-12-31T20-30-11\n  same     scripts/2_the_scores.zeff: 24 results, 5 files written and 21 messages, as in the author's run 2026-12-31T20-30-11-2\n  same     scripts/3_class_size.zeff: 18 results, 3 files written and 22 messages, as in the author's run 2026-12-31T20-30-11-3\n  same     scripts/4_afterwards.zeff: 21 results, 4 files written and 25 messages, as in the author's run 2026-12-31T20-30-12\n",
+  "stderr": "",
+  "json": {
+    "type": "verify",
+    "package": "study-star.zip",
+    "verdict": "identical",
+    "exit_code": 0,
+    "pinned": "0.11.0",
+    "engine": "0.11.0",
+    "scripts": [
+      {
+        "script": "scripts/1_the_experiment.zeff",
+        "run": "2026-12-31T20-30-11",
+        "ran": true,
+        "results": 20,
+        "files_written": 2,
+        "messages": 21,
+        "differences": [],
+        "advice": []
+      },
+      {
+        "script": "scripts/2_the_scores.zeff",
+        "run": "2026-12-31T20-30-11-2",
+        "ran": true,
+        "results": 24,
+        "files_written": 5,
+        "messages": 21,
+        "differences": [],
+        "advice": []
+      },
+      {
+        "script": "scripts/3_class_size.zeff",
+        "run": "2026-12-31T20-30-11-3",
+        "ran": true,
+        "results": 18,
+        "files_written": 3,
+        "messages": 22,
+        "differences": [],
+        "advice": []
+      },
+      {
+        "script": "scripts/4_afterwards.zeff",
+        "run": "2026-12-31T20-30-12",
+        "ran": true,
+        "results": 21,
+        "files_written": 4,
+        "messages": 25,
+        "differences": [],
+        "advice": []
+      }
+    ],
+    "unrecorded": [],
+    "external_steps": 0,
+    "without_words": false
+  }
+}

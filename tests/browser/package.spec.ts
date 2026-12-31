@@ -334,3 +334,192 @@ test("a zip that is a plain exported project opens as it did, with no first page
   await page.getByRole("combobox", { name: "Type a command" }).fill("replication package");
   await expect(page.getByRole("option")).toHaveText([/^Open a replication package/]);
 });
+
+// Verify (release 0.5, step 31; open decision #117): the button on the package's first page
+// has the engine run every script of the package again from nothing, and the answer is what
+// the released `zeff verify` said of the same package (`tests/packages/verified/`).
+
+/** What the released command line printed of a package. */
+const releasedOf = (name: string) =>
+  (
+    JSON.parse(readFileSync(join(PACKAGES, "verified", `${name}.json`), "utf8")) as {
+      stdout: string;
+    }
+  ).stdout;
+
+/** Open a package from the screen of projects, to its first page with the engine ready. */
+async function openPackage(page: Page, path: string): Promise<Locator> {
+  await page.goto("/");
+  await chooser(page).setInputFiles(path);
+  const shown = firstPage(page);
+  await expect(shown).toBeVisible();
+  await expect(page.getByRole("status")).toHaveText(READY);
+  return shown;
+}
+
+/** The answer on the page, as the command line prints it: the verdict, then each line under its word. */
+async function answered(shown: Locator): Promise<string> {
+  const answer = shown.getByTestId("verdict");
+  await expect(answer).toBeVisible({ timeout: 150_000 });
+  return answer.evaluate((shown) => {
+    // What the page sets as code is what the engine wrote between backticks.
+    const node = shown.cloneNode(true) as Element;
+    for (const code of node.querySelectorAll("code")) code.textContent = `\`${code.textContent}\``;
+    const words = (one: Element | null) => (one?.textContent ?? "").replace(/\s+/g, " ").trim();
+    const lines = [words(node.querySelector("[data-testid=verdict-words]"))];
+    for (const entry of node.querySelectorAll(".lines > li")) {
+      const word = words(entry.querySelector(".word"));
+      lines.push(`  ${word.padEnd(9)}${words(entry.querySelector(".said"))}`);
+      for (const under of entry.querySelectorAll(".under > li")) lines.push(`    ${words(under)}`);
+    }
+    return `${lines.join("\n")}\n`;
+  });
+}
+
+test("Verify answers identical for a package as its author made it, in the words of `zeff verify`", async ({
+  page,
+  press,
+}) => {
+  test.setTimeout(180_000);
+  const shown = await openPackage(page, packageOf("sample-panel"));
+  await expect(shown.getByTestId("verify")).toHaveText("Verify");
+  await expect(shown.getByTestId("verdict")).toHaveCount(0);
+  await press(shown.getByTestId("verify"));
+  expect(await answered(shown)).toBe(releasedOf("sample-panel"));
+  await expect(shown.getByTestId("verdict-words")).toHaveText("identical");
+  await expect(shown.getByTestId("verdict")).toContainText(
+    "Run again in this browser by Zeff 0.11.0, with no network.",
+  );
+  // Nothing of the project was changed: no run is recorded but the author's, and the foot
+  // still says that nothing was run here.
+  await expect(shown.getByTestId("verify")).toHaveText("Verify again");
+  await press(shown.getByRole("button", { name: "Close" }));
+  await expect(page.getByTestId("foot-run")).toHaveText("Not run yet");
+  await page.keyboard.press("ControlOrMeta+k");
+  await page.getByRole("combobox", { name: "Type a command" }).fill("Past runs");
+  await page.keyboard.press("Enter");
+  const past = page.getByRole("dialog", { name: "Past runs" });
+  await expect(past.getByText("scripts/main.zeff")).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  // The answer is still on the first page when it is shown again, and the project runs.
+  await page.keyboard.press("ControlOrMeta+k");
+  await page.getByRole("combobox", { name: "Type a command" }).fill("first page");
+  await page.keyboard.press("Enter");
+  await expect(firstPage(page).getByTestId("verdict-words")).toHaveText("identical");
+  await press(firstPage(page).getByRole("button", { name: "Close" }));
+  await press(page.getByRole("button", { name: "Run", exact: true }));
+  await expect(page.getByTestId("foot-run")).toHaveText(/^Run 1 at /, { timeout: 60_000 });
+  await expect(page.getByRole("status")).toHaveText("done");
+});
+
+test("Verify names each difference of a package with a figure changed, and of a script the reader changes", async ({
+  page,
+  press,
+}) => {
+  test.setTimeout(240_000);
+  const shown = await openPackage(page, join(PACKAGES, "more", "panel-figure.zip"));
+  await press(shown.getByTestId("verify"));
+  expect(await answered(shown)).toBe(releasedOf("panel-figure"));
+  await expect(shown.getByTestId("verdict-words")).toHaveText("differs");
+  await expect(shown.locator(".under > li")).toHaveCount(5);
+  await expect(shown.locator(".under > li").first()).toHaveText(
+    /^data\/policy\.csv changed between the runs: 11\.8 kB \(blake3:e2c6a1463f63\), then 11\.8 kB \(blake3:ba934d3d2509\)\.$/,
+  );
+  // A name of the script is set as code, as the engine marks it.
+  await expect(shown.locator(".under code").first()).toHaveText("policy");
+
+  // A package as its author made it, whose reader changes its script and runs it: Verify
+  // compares the script as it stands with the author's run, not with the reader's own.
+  const whole = await openPackage(page, packageOf("sample-panel"));
+  await press(whole.getByRole("button", { name: "Close" }));
+  await editor(page).focus();
+  await page.keyboard.press("ControlOrMeta+End");
+  await page.keyboard.insertText("\nprint(1 + 1)\n");
+  await press(page.getByRole("button", { name: "Run", exact: true }));
+  await expect(page.getByTestId("foot-run")).toHaveText(/^Run 1 at /, { timeout: 60_000 });
+  await page.keyboard.press("ControlOrMeta+k");
+  await page.getByRole("combobox", { name: "Type a command" }).fill("first page");
+  await page.keyboard.press("Enter");
+  await press(firstPage(page).getByTestId("verify"));
+  const said = await answered(firstPage(page));
+  expect(said).toMatch(
+    /^differs\n {2}package {2}sample-panel\.zip, pinned to Zeff 0\.11\.0\n {2}differs {2}scripts\/main\.zeff: the author's run 2026-12-31T20-30-08, then the new run\n {4}The script's text changed: /,
+  );
+  expect(said).toContain("is in the package's script alone.");
+});
+
+test("Verify does not run a package pinned to another engine: the answer names it, and says that `zeff verify` chooses it", async ({
+  page,
+  press,
+}) => {
+  test.setTimeout(120_000);
+  await page.goto("/");
+  await chooser(page).setInputFiles(join(PACKAGES, "more", "panel-pinned.zip"));
+  const shown = firstPage(page);
+  await expect(shown).toBeVisible();
+  await press(shown.getByTestId("verify"));
+  await expect(shown.getByTestId("verdict-words")).toHaveText("none: the package was not verified");
+  await expect(shown.getByTestId("verify-refusal")).toHaveText(
+    "This package is pinned to Zeff 0.10.0, and Zemp Lite carries Zeff 0.11.0, so nothing was run. On a computer, zeff verify chooses the engine a package pins, and verifies this one with Zeff 0.10.0.",
+  );
+  await expect(shown.locator(".lines")).toHaveCount(0);
+});
+
+test("Verify says what was not verified: a script on data the package leaves out, and a step made outside the engine", async ({
+  page,
+  press,
+}) => {
+  test.setTimeout(240_000);
+  const pay = await openPackage(page, join(PACKAGES, "more", "pay.zip"));
+  await press(pay.getByTestId("verify"));
+  expect(await answered(pay)).toBe(releasedOf("pay"));
+  await expect(pay.getByTestId("verdict-words")).toHaveText("partly verified, data not available");
+  await expect(pay.locator(".lines > li .word")).toHaveText([
+    "package",
+    "not run",
+    "not run",
+    "same",
+  ]);
+  // External steps are not run, and the answer says so.
+  const external = await openPackage(page, join(PACKAGES, "more", "panel-external.zip"));
+  await press(external.getByTestId("verify"));
+  expect(await answered(external)).toBe(releasedOf("panel-external"));
+  await expect(external.getByTestId("verdict-words")).toHaveText(
+    "identical, external steps not verified",
+  );
+  await expect(external.locator(".lines > li").last()).toHaveText(
+    /^external\s+1 step was made outside the engine, which no rerun verifies\s*$/,
+  );
+});
+
+test("Verify can be cancelled, and the project then runs and is verified as before", async ({
+  page,
+  press,
+}) => {
+  test.setTimeout(300_000);
+  const shown = await openPackage(page, packageOf("study-star"));
+  await press(shown.getByTestId("verify"));
+  await expect(shown.getByTestId("verify-going")).toContainText("Verifying.");
+  await press(shown.getByTestId("verify-cancel"));
+  await expect(shown.getByTestId("verify-going")).toHaveCount(0);
+  await expect(shown.getByTestId("verdict")).toHaveCount(0);
+  await expect(shown.getByTestId("verify")).toHaveText("Verify");
+  // Asked again, the four scripts are run, in the order their records give, and are the same.
+  await press(shown.getByTestId("verify"));
+  expect(await answered(shown)).toBe(releasedOf("study-star"));
+  await expect(shown.locator(".lines > li .word")).toHaveText([
+    "package",
+    "same",
+    "same",
+    "same",
+    "same",
+  ]);
+  // The window shut while a package is being verified stops the verifying too.
+  await press(shown.getByTestId("verify"));
+  await expect(shown.getByTestId("verify-cancel")).toBeVisible();
+  await press(shown.getByRole("button", { name: "Close" }));
+  await expect(firstPage(page)).toHaveCount(0);
+  await press(page.getByRole("button", { name: "Run", exact: true }));
+  await expect(page.getByTestId("foot-run")).toHaveText(/^Run 1 at /, { timeout: 120_000 });
+  await expect(page.getByRole("status")).toHaveText("done");
+});

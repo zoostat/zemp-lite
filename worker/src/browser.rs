@@ -182,6 +182,14 @@ impl Project {
         self.host.runs_compared(first, second)
     }
 
+    /// The replication package this project was opened from, verified as `zeff verify`
+    /// verifies one, as a line of JSON (release 0.5, step 31): `shown` is the package's name,
+    /// `authors` the runs whose records came in it, one to a line.
+    pub fn verify(&self, shown: &str, authors: &str) -> String {
+        let authors: Vec<&str> = authors.lines().filter(|run| !run.is_empty()).collect();
+        self.host.verify(shown, &authors)
+    }
+
     /// The bug report of a script's failure, as `zeff report-bug` builds it, built in the
     /// worker and sent nowhere, as a line of JSON; the platform is named as the browser.
     pub fn report(&self, script: &str, text: &str) -> String {

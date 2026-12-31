@@ -1,0 +1,277 @@
+{
+  "exit_code": 1,
+  "stdout": "differs\n  package  panel-script.zip, pinned to Zeff 0.11.0\n  differs  scripts/main.zeff: the author's run 2026-12-31T20-30-08, then the new run\n    The script's text changed: blake3:812c70db64a4, then blake3:779ce48cb958.\n    What the statement at line 33, then 18 printed differs: nothing, then blake3:b9a1a3183dd3.\n    What the statement at line 34 printed differs: blake3:55cec27ea39d, then nothing.\n    The result of the statement at line 48, then 35 differs: Table 5 × 7 (blake3:8712186d50ce), then Frame 5 × 5 (blake3:6e83cdb7023a).\n    What the statement at line 48, then 35 printed differs: blake3:07912ead4a54, then blake3:55cec27ea39d.\n    The result of the statement at line 56, then 49 differs: Frame 5 × 7 (blake3:18d5b457164c), then Table 5 × 7 (blake3:8712186d50ce).\n    What the statement at line 56, then 49 printed differs: blake3:ab801d25ece0, then blake3:07912ead4a54.\n    The result of the statement at line 57 differs: Table 12 × 8 (blake3:bebafe759c00), then Frame 5 × 7 (blake3:18d5b457164c).\n    What the statement at line 57 printed differs: blake3:4cfd6e29f600, then blake3:ab801d25ece0.\n    The result of the statement at line 66, then 58 differs: RegFit, n = 18,179 (blake3:fe1cfb54c50e), then Table 12 × 8 (blake3:bebafe759c00).\n    What the statement at line 66, then 58 printed differs: blake3:0e72d6272a63, then blake3:4cfd6e29f600.\n    The result of the statement at line 67 differs: Record of 4 (blake3:7b3586b71ffb), then RegFit, n = 18,179 (blake3:fe1cfb54c50e).\n    What the statement at line 67 printed differs: blake3:cdc457c2daa0, then blake3:0e72d6272a63.\n    The result of the statement at line 68 differs: Table 17 × 4 (blake3:ab2196a9cb9c), then Record of 4 (blake3:7b3586b71ffb).\n    What the statement at line 68 printed differs: blake3:22f175939307, then blake3:cdc457c2daa0.\n    The result of the statement at line 79, then 69 differs: RegFit, n = 600 (blake3:9647995d804a), then Table 17 × 4 (blake3:ab2196a9cb9c).\n    What the statement at line 79, then 69 printed differs: blake3:b3e4ff4cd89e, then blake3:22f175939307.\n    The result of the statement at line 86, then 80 differs: RegFit, n = 160 (blake3:58dfe1f76143), then RegFit, n = 600 (blake3:9647995d804a).\n    What the statement at line 86, then 80 printed differs: blake3:5a24be3ba717, then blake3:b3e4ff4cd89e.\n    The statement at line 87 is in the package's script alone.\n",
+  "stderr": "",
+  "json": {
+    "type": "verify",
+    "package": "panel-script.zip",
+    "verdict": "differs",
+    "exit_code": 1,
+    "pinned": "0.11.0",
+    "engine": "0.11.0",
+    "scripts": [
+      {
+        "script": "scripts/main.zeff",
+        "run": "2026-12-31T20-30-08",
+        "ran": true,
+        "results": 25,
+        "files_written": 1,
+        "messages": 23,
+        "differences": [
+          {
+            "part": "script",
+            "what": "text",
+            "first": "blake3:812c70db64a45c9ca15deb3a96d1be77d2c4b9402a1f0d53bb8ec59c8d6f9d24",
+            "second": "blake3:779ce48cb958cdcf130822341138a6ca874e464040d48ea3813e45bb46020090",
+            "sentence": "The script's text changed: blake3:812c70db64a4, then blake3:779ce48cb958."
+          },
+          {
+            "part": "statement",
+            "name": null,
+            "what": "printed",
+            "first_line": 33,
+            "second_line": 18,
+            "first": null,
+            "second": "blake3:b9a1a3183dd350f0e896d0f4b59c87e7bda8b1ed3a1af76afc86c1cb8f7cbbde",
+            "sentence": "What the statement at line 33, then 18 printed differs: nothing, then blake3:b9a1a3183dd3."
+          },
+          {
+            "part": "statement",
+            "name": null,
+            "what": "printed",
+            "first_line": 34,
+            "second_line": 34,
+            "first": "blake3:55cec27ea39df84175517e6f8be5c13a84bc981d3c0e6533cfe88f82b6fbaee0",
+            "second": null,
+            "sentence": "What the statement at line 34 printed differs: blake3:55cec27ea39d, then nothing."
+          },
+          {
+            "part": "statement",
+            "name": null,
+            "what": "result",
+            "first_line": 48,
+            "second_line": 35,
+            "first": {
+              "result": "Table 5 × 7",
+              "hash": "blake3:8712186d50ce53042a7957c863bd68a5aeefbaa8f15181ef0f56c3058df04972"
+            },
+            "second": {
+              "result": "Frame 5 × 5",
+              "hash": "blake3:6e83cdb7023a65cd2ea75af87063772720095d1c698b00b01f95e68da8340971"
+            },
+            "sentence": "The result of the statement at line 48, then 35 differs: Table 5 × 7 (blake3:8712186d50ce), then Frame 5 × 5 (blake3:6e83cdb7023a)."
+          },
+          {
+            "part": "statement",
+            "name": null,
+            "what": "printed",
+            "first_line": 48,
+            "second_line": 35,
+            "first": "blake3:07912ead4a54e8b05aa1044a736dd34f2eec08adec74f948106d5acf89bc3f80",
+            "second": "blake3:55cec27ea39df84175517e6f8be5c13a84bc981d3c0e6533cfe88f82b6fbaee0",
+            "sentence": "What the statement at line 48, then 35 printed differs: blake3:07912ead4a54, then blake3:55cec27ea39d."
+          },
+          {
+            "part": "statement",
+            "name": null,
+            "what": "result",
+            "first_line": 56,
+            "second_line": 49,
+            "first": {
+              "result": "Frame 5 × 7",
+              "hash": "blake3:18d5b457164cae240dd6f14932dedb060ee297a8f537e63969787e09e054a76e"
+            },
+            "second": {
+              "result": "Table 5 × 7",
+              "hash": "blake3:8712186d50ce53042a7957c863bd68a5aeefbaa8f15181ef0f56c3058df04972"
+            },
+            "sentence": "The result of the statement at line 56, then 49 differs: Frame 5 × 7 (blake3:18d5b457164c), then Table 5 × 7 (blake3:8712186d50ce)."
+          },
+          {
+            "part": "statement",
+            "name": null,
+            "what": "printed",
+            "first_line": 56,
+            "second_line": 49,
+            "first": "blake3:ab801d25ece0d24c321dead2fc37f8f55b0508c3bc7a1c29a8257b3af76e0d4c",
+            "second": "blake3:07912ead4a54e8b05aa1044a736dd34f2eec08adec74f948106d5acf89bc3f80",
+            "sentence": "What the statement at line 56, then 49 printed differs: blake3:ab801d25ece0, then blake3:07912ead4a54."
+          },
+          {
+            "part": "statement",
+            "name": null,
+            "what": "result",
+            "first_line": 57,
+            "second_line": 57,
+            "first": {
+              "result": "Table 12 × 8",
+              "hash": "blake3:bebafe759c0060f4243160e28714e74e4e16449f59a0dc5b631104fbcba7c19b"
+            },
+            "second": {
+              "result": "Frame 5 × 7",
+              "hash": "blake3:18d5b457164cae240dd6f14932dedb060ee297a8f537e63969787e09e054a76e"
+            },
+            "sentence": "The result of the statement at line 57 differs: Table 12 × 8 (blake3:bebafe759c00), then Frame 5 × 7 (blake3:18d5b457164c)."
+          },
+          {
+            "part": "statement",
+            "name": null,
+            "what": "printed",
+            "first_line": 57,
+            "second_line": 57,
+            "first": "blake3:4cfd6e29f60014ba82f4e22e58e7339d0c464888587190f066228b3f6d998d0d",
+            "second": "blake3:ab801d25ece0d24c321dead2fc37f8f55b0508c3bc7a1c29a8257b3af76e0d4c",
+            "sentence": "What the statement at line 57 printed differs: blake3:4cfd6e29f600, then blake3:ab801d25ece0."
+          },
+          {
+            "part": "statement",
+            "name": null,
+            "what": "result",
+            "first_line": 66,
+            "second_line": 58,
+            "first": {
+              "result": "RegFit, n = 18,179",
+              "hash": "blake3:fe1cfb54c50e8d532f83aa7c074999a1b2c097eab56c9ee0c2d802da43f165de"
+            },
+            "second": {
+              "result": "Table 12 × 8",
+              "hash": "blake3:bebafe759c0060f4243160e28714e74e4e16449f59a0dc5b631104fbcba7c19b"
+            },
+            "sentence": "The result of the statement at line 66, then 58 differs: RegFit, n = 18,179 (blake3:fe1cfb54c50e), then Table 12 × 8 (blake3:bebafe759c00)."
+          },
+          {
+            "part": "statement",
+            "name": null,
+            "what": "printed",
+            "first_line": 66,
+            "second_line": 58,
+            "first": "blake3:0e72d6272a639af7b7fac51e0ccead5d8da8015bf2158adb4ecf0c546524f4aa",
+            "second": "blake3:4cfd6e29f60014ba82f4e22e58e7339d0c464888587190f066228b3f6d998d0d",
+            "sentence": "What the statement at line 66, then 58 printed differs: blake3:0e72d6272a63, then blake3:4cfd6e29f600."
+          },
+          {
+            "part": "statement",
+            "name": null,
+            "what": "result",
+            "first_line": 67,
+            "second_line": 67,
+            "first": {
+              "result": "Record of 4",
+              "hash": "blake3:7b3586b71ffba184aed756130680dad57394d105d2c145a3d7098254fe8f6411"
+            },
+            "second": {
+              "result": "RegFit, n = 18,179",
+              "hash": "blake3:fe1cfb54c50e8d532f83aa7c074999a1b2c097eab56c9ee0c2d802da43f165de"
+            },
+            "sentence": "The result of the statement at line 67 differs: Record of 4 (blake3:7b3586b71ffb), then RegFit, n = 18,179 (blake3:fe1cfb54c50e)."
+          },
+          {
+            "part": "statement",
+            "name": null,
+            "what": "printed",
+            "first_line": 67,
+            "second_line": 67,
+            "first": "blake3:cdc457c2daa0fbf436c6dc8e7203ab8c25939f4a3fb2f9ffca7796dd2dd6e298",
+            "second": "blake3:0e72d6272a639af7b7fac51e0ccead5d8da8015bf2158adb4ecf0c546524f4aa",
+            "sentence": "What the statement at line 67 printed differs: blake3:cdc457c2daa0, then blake3:0e72d6272a63."
+          },
+          {
+            "part": "statement",
+            "name": null,
+            "what": "result",
+            "first_line": 68,
+            "second_line": 68,
+            "first": {
+              "result": "Table 17 × 4",
+              "hash": "blake3:ab2196a9cb9c45e4c067c20dbdfa46d03f191668866531a4511359c918f4b657"
+            },
+            "second": {
+              "result": "Record of 4",
+              "hash": "blake3:7b3586b71ffba184aed756130680dad57394d105d2c145a3d7098254fe8f6411"
+            },
+            "sentence": "The result of the statement at line 68 differs: Table 17 × 4 (blake3:ab2196a9cb9c), then Record of 4 (blake3:7b3586b71ffb)."
+          },
+          {
+            "part": "statement",
+            "name": null,
+            "what": "printed",
+            "first_line": 68,
+            "second_line": 68,
+            "first": "blake3:22f17593930745bb71f225e9cb3c93fd862f8b1d951380420359224ffd31a8b1",
+            "second": "blake3:cdc457c2daa0fbf436c6dc8e7203ab8c25939f4a3fb2f9ffca7796dd2dd6e298",
+            "sentence": "What the statement at line 68 printed differs: blake3:22f175939307, then blake3:cdc457c2daa0."
+          },
+          {
+            "part": "statement",
+            "name": null,
+            "what": "result",
+            "first_line": 79,
+            "second_line": 69,
+            "first": {
+              "result": "RegFit, n = 600",
+              "hash": "blake3:9647995d804afd5f115d7c2bde84f896ba06f2a101372fdfdb35f95b041ac2e6"
+            },
+            "second": {
+              "result": "Table 17 × 4",
+              "hash": "blake3:ab2196a9cb9c45e4c067c20dbdfa46d03f191668866531a4511359c918f4b657"
+            },
+            "sentence": "The result of the statement at line 79, then 69 differs: RegFit, n = 600 (blake3:9647995d804a), then Table 17 × 4 (blake3:ab2196a9cb9c)."
+          },
+          {
+            "part": "statement",
+            "name": null,
+            "what": "printed",
+            "first_line": 79,
+            "second_line": 69,
+            "first": "blake3:b3e4ff4cd89e58582b8ff11437d39c311ec2ac2d507763084262b7ccbff1487c",
+            "second": "blake3:22f17593930745bb71f225e9cb3c93fd862f8b1d951380420359224ffd31a8b1",
+            "sentence": "What the statement at line 79, then 69 printed differs: blake3:b3e4ff4cd89e, then blake3:22f175939307."
+          },
+          {
+            "part": "statement",
+            "name": null,
+            "what": "result",
+            "first_line": 86,
+            "second_line": 80,
+            "first": {
+              "result": "RegFit, n = 160",
+              "hash": "blake3:58dfe1f7614305678dbe4c9444f14ef0a3c6ba31cc0ae506aa43a5a6c3c20f6d"
+            },
+            "second": {
+              "result": "RegFit, n = 600",
+              "hash": "blake3:9647995d804afd5f115d7c2bde84f896ba06f2a101372fdfdb35f95b041ac2e6"
+            },
+            "sentence": "The result of the statement at line 86, then 80 differs: RegFit, n = 160 (blake3:58dfe1f76143), then RegFit, n = 600 (blake3:9647995d804a)."
+          },
+          {
+            "part": "statement",
+            "name": null,
+            "what": "printed",
+            "first_line": 86,
+            "second_line": 80,
+            "first": "blake3:5a24be3ba7179a56c45481aa95525fcb841637f5c99cf858c28cf5cdb3012813",
+            "second": "blake3:b3e4ff4cd89e58582b8ff11437d39c311ec2ac2d507763084262b7ccbff1487c",
+            "sentence": "What the statement at line 86, then 80 printed differs: blake3:5a24be3ba717, then blake3:b3e4ff4cd89e."
+          },
+          {
+            "part": "statement",
+            "name": null,
+            "what": "only",
+            "first_line": null,
+            "second_line": 87,
+            "first": null,
+            "second": {
+              "result": "RegFit, n = 160",
+              "hash": "blake3:58dfe1f7614305678dbe4c9444f14ef0a3c6ba31cc0ae506aa43a5a6c3c20f6d"
+            },
+            "sentence": "The statement at line 87 is in the package's script alone."
+          }
+        ],
+        "advice": []
+      }
+    ],
+    "unrecorded": [],
+    "external_steps": 0,
+    "without_words": false
+  }
+}

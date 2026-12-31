@@ -2132,6 +2132,128 @@ impl Host {
         }
     }
 
+    /// Verify the replication package this project was opened from, as `zeff verify` verifies
+    /// a folder a package was unpacked into (release 0.5, step 31; open decision #117; the
+    /// engine's `verify`): every script that has a record of its author's is run again from
+    /// nothing, in the order the records give, and each new run is compared with that record.
+    /// `shown` is the package as the reader named it, the zip's name; `authors` are the runs
+    /// whose records came in the package.
+    ///
+    /// The engine takes the latest record of each script as its author's. A reader's own runs
+    /// in the project have records too, so the package is laid out afresh for the engine, in a
+    /// store of its own: the project's files as they stand, and of the engine's folder the
+    /// data manifest, the files of the data roots, and the records of `authors` alone. The
+    /// engine unpacks that into a working folder beside it and runs there, so nothing of the
+    /// project is written, and no frame, print or plot of the last run is touched.
+    ///
+    /// As a line of JSON of type `verified`: `ok` true with the verdict's words, its exit
+    /// code, `text`, what `zeff verify` prints, and `report`, what `--format json` gives; or
+    /// `ok` false with `message`, the engine's reasons, one to a line, where the package
+    /// cannot be verified at all, and `pinned` and `engine` where the reason is that the
+    /// package pins another engine than this one, which is then not run.
+    pub fn verify(&self, shown: &str, authors: &[&str]) -> String {
+        let refused = |message: &str, pin: Option<(&str, &str)>| {
+            format!(
+                "{{\"type\": \"verified\", \"ok\": false, \"message\": {}{}}}",
+                json_string(message),
+                match pin {
+                    Some((pinned, engine)) => format!(
+                        ", \"pinned\": {}, \"engine\": {}",
+                        json_string(pinned),
+                        json_string(engine)
+                    ),
+                    None => String::new(),
+                }
+            )
+        };
+        // The engine a package pins is asked first, of the project file as it stands, so that
+        // the answer can name both engines; the engine's own sentence names its command line.
+        if let Ok(project) = self.opened()
+            && project.manifest.zeff != engine_version()
+        {
+            return refused(
+                &format!(
+                    "`{shown}` is pinned to Zeff {}, and this is Zeff {}.",
+                    project.manifest.zeff,
+                    engine_version()
+                ),
+                Some((&project.manifest.zeff, engine_version())),
+            );
+        }
+        let laid = zeff_engine::fs::MemoryFileSystem::new();
+        if let Some(now) = self.fs.now() {
+            laid.set_clock(now);
+        }
+        let package = Path::new("/package");
+        let work = Path::new("/work");
+        laid.add_dir(package);
+        laid.add_dir(work);
+        fn walk(fs: &dyn FileSystem, folder: &Path, name: &str, found: &mut Vec<String>) {
+            let mut entries = fs.list(folder).unwrap_or_default();
+            entries.sort();
+            for entry in entries {
+                let path = folder.join(&entry);
+                let named = match name {
+                    "" => entry.clone(),
+                    _ => format!("{name}/{entry}"),
+                };
+                if fs.is_dir(&path) {
+                    walk(fs, &path, &named, found);
+                } else {
+                    found.push(named);
+                }
+            }
+        }
+        let mut found = Vec::new();
+        walk(&self.fs, Path::new(ROOT), "", &mut found);
+        let record = format!("/{}", zeff_engine::run_record::FILE);
+        for name in found {
+            let taken = match name.strip_prefix(".zeff/") {
+                // The interface's own folder is no part of a package.
+                None => !name.starts_with(".zemp/"),
+                Some(rest) => {
+                    name == zeff_engine::data_manifest::FILE
+                        || rest.starts_with("roots/")
+                        || rest
+                            .strip_prefix("runs/")
+                            .and_then(|run| run.strip_suffix(&record))
+                            .is_some_and(|run| authors.contains(&run))
+                }
+            };
+            if !taken {
+                continue;
+            }
+            let mut from = PathBuf::from(ROOT);
+            let mut to = package.to_path_buf();
+            for part in name.split('/') {
+                from.push(part);
+                to.push(part);
+            }
+            match self.fs.map(&from) {
+                Ok(bytes) => laid.add_file(&to, &bytes[..]),
+                Err(error) => return refused(&format!("cannot read `{name}`: {error}"), None),
+            }
+        }
+        let asked = zeff_engine::verify::Asked {
+            source: package,
+            shown,
+            work,
+            data: &[],
+            any_engine: false,
+            build: zeff_web::build(),
+        };
+        match zeff_engine::verify::verify(&laid, &asked) {
+            Ok(report) => format!(
+                "{{\"type\": \"verified\", \"ok\": true, \"verdict\": {}, \"exit_code\": {}, \"text\": {}, \"report\": {}}}",
+                json_string(report.verdict.words()),
+                report.verdict.exit_code(),
+                json_string(&zeff_engine::verify::text(&report, shown)),
+                zeff_engine::verify::json(&report, shown)
+            ),
+            Err(reasons) => refused(&reasons.join("\n"), None),
+        }
+    }
+
     /// The bug report of a script's failure, as `zeff report-bug` builds it (Language Reference,
     /// section 11.1; the Zemp Specification, section 5, "Report a problem"): the engine runs
     /// the script, keeps the failing statement and only the statements it needs, runs them

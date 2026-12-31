@@ -12,6 +12,7 @@ import type {
   LastOutput,
   Standing,
   RunsCompared,
+  Verified,
   RunsListed,
   Rows,
   Filtered,
@@ -992,6 +993,50 @@ export class Engine {
     return found.ok
       ? { ok: true, text: found.text, diff: found.diff }
       : { ok: false, message: found.message };
+  }
+
+  /**
+   * Verify the replication package the project was opened from, as `zeff verify` verifies
+   * one (release 0.5, step 31): `shown` is the package's name, `runs` its author's runs.
+   * Where a script of it stopped for want of a file of the engine's build (its sample
+   * datasets, its readers), the file is fetched and the package verified again, once; where
+   * the file does not come, the answer says so and gives no verdict, since a verdict then
+   * would be of the fetching and not of the package.
+   */
+  async verify(shown: string, runs: string[]): Promise<Verified> {
+    const ask = async () => expect(await this.#ask({ type: "verify", shown, runs }), "verified");
+    let found = await ask();
+    const wanted = (["data", "readers"] as const).filter(
+      (which) => found[which] === true && this.without(which),
+    );
+    if (wanted.length > 0) {
+      for (const which of wanted) {
+        const came = await this.bring(which).catch(() => false);
+        if (!came) {
+          return {
+            ok: false,
+            message: `The package was not verified: a script of it needs the engine's ${
+              which === "data" ? "sample datasets" : "readers of data files"
+            }, which could not be fetched. Try again with the network there.`,
+          };
+        }
+      }
+      found = await ask();
+    }
+    if (!found.ok) {
+      return {
+        ok: false,
+        message: found.message,
+        ...(found.pinned === undefined ? {} : { pinned: found.pinned, engine: found.engine }),
+      };
+    }
+    return {
+      ok: true,
+      verdict: found.verdict,
+      exit_code: found.exit_code,
+      text: found.text,
+      report: found.report,
+    };
   }
 
   /** The bug report of a script's failure, as `zeff report-bug` builds it: built in the worker and sent nowhere. */

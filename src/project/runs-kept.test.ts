@@ -15,6 +15,7 @@ import {
   roomOf,
   runOf,
   runsKept,
+  sizesOf,
   toLetGo,
   type KeptRun,
   type RecordFrom,
@@ -168,6 +169,33 @@ describe("the bound on a project's records", () => {
     ]);
   });
 
+  it("never lets go the records a replication package brought, which are the oldest of its project", () => {
+    // Release 0.5, step 31: Verify compares with them, however many runs a reader makes.
+    const runs = [
+      run("2026-12-19T10-00-00", 400),
+      run("2026-12-19T10-00-00-2", 300),
+      run("2027-01-02T10-00-00", 200),
+      run("2027-01-03T10-00-00", 100),
+      run("2027-01-04T10-00-00", 100),
+    ];
+    const stay = ["2026-12-19T10-00-00", "2026-12-19T10-00-00-2"];
+    expect(toLetGo(runs, "2027-01-04T10-00-00", 3, MOST_BYTES, stay)).toEqual([
+      "2027-01-02T10-00-00",
+      "2027-01-03T10-00-00",
+    ]);
+    // They take their room of the bound: for the room, the reader's own oldest go.
+    expect(toLetGo(runs, "2027-01-04T10-00-00", 200, 900, stay)).toEqual(["2027-01-02T10-00-00"]);
+    // Where they alone are over the bound, every other run but the latest goes, and they stay.
+    expect(toLetGo(runs, "2027-01-04T10-00-00", 1, MOST_BYTES, stay)).toEqual([
+      "2027-01-02T10-00-00",
+      "2027-01-03T10-00-00",
+    ]);
+    expect(toLetGo(runs, "2027-01-04T10-00-00", 3)).toEqual([
+      "2026-12-19T10-00-00",
+      "2026-12-19T10-00-00-2",
+    ]);
+  });
+
   it("never lets go the run just recorded, though it is larger than the bound or stands first", () => {
     // Larger than the bound by itself: every other run goes, and it stays.
     const large = [run("2026-12-19T10-00-00", 10), run("2026-12-20T10-00-00", 5_000)];
@@ -242,6 +270,16 @@ describe("the runs a folder keeps", () => {
     ]);
     expect(await clearRuns(folder)).toEqual({ runs: 0, bytes: 0 });
   });
+
+  it("are cleared but for the records a replication package brought", async () => {
+    const folder = new MemoryFolder();
+    await folder.write(".zeff/runs/2026-12-19T10-00-00/run.json", bytes(100));
+    await folder.write(".zeff/runs/2026-12-20T10-00-00/run.json", bytes(300));
+    await folder.write(".zeff/runs/2026-12-20T10-00-00/output.json", bytes(200));
+    expect(await clearRuns(folder, ["2026-12-19T10-00-00"])).toEqual({ runs: 1, bytes: 500 });
+    expect(await all(folder)).toEqual([".zeff/runs/2026-12-19T10-00-00/run.json"]);
+    expect(await clearRuns(folder, ["2026-12-19T10-00-00"])).toEqual({ runs: 0, bytes: 0 });
+  });
 });
 
 describe("keeping the record of a run", () => {
@@ -308,6 +346,26 @@ describe("keeping the record of a run", () => {
       "2026-12-21T10-00-00",
     ]);
     expect(await all(project)).toEqual([`${fourth}/run.json`]);
+  });
+
+  it("lets the reader's oldest runs go for the bound, and never a record a package brought", async () => {
+    const inEngine = new MemoryFolder();
+    const project = new MemoryFolder();
+    const engine = engineOf(inEngine);
+    // The author's record came with the package: it is in the project and in the engine.
+    for (const folder of [project, inEngine]) await folder.write(`${first}/run.json`, bytes(100));
+    const kept = sizesOf(await runsKept(project));
+    const stay = ["2026-12-19T10-00-00"];
+    const went: string[][] = [];
+    for (const folder of [second, third]) {
+      await inEngine.write(`${folder}/run.json`, bytes(100));
+      went.push(
+        await keepRecord([`${folder}/run.json`], [], engine, project, kept, 2, undefined, stay),
+      );
+    }
+    expect(went).toEqual([[], ["2026-12-20T10-00-00"]]);
+    expect(await all(project)).toEqual([`${first}/run.json`, `${third}/run.json`]);
+    expect(await all(inEngine)).toEqual([`${first}/run.json`, `${third}/run.json`]);
   });
 
   it("passes over a path that is no file of a run's own, and never writes or removes it", async () => {

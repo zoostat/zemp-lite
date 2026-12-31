@@ -124,35 +124,11 @@ Opened on the owner's word, planned (`docs/releases/0.4.1.md`, 22 steps, 27 with
 
 **For the owner to decide, none of which stops a step.** (1) A dragged variable of a causal graph rests on the nearest half step, with Alt for a free drop. (2) The cards say "adjusted for" where the engine's pages mostly say "held fixed". (3) Whether 16 ms for 100,000 points is wanted. (4) **OK** in the import preview writes the statement even where the file could not be read. (5) Which further options of `import` the preview should offer, `skip:` first. (6) **Export project** leaves the run records out, as Git does. (7) A paper's font files are not hashed, and it is noted for 0.7 with #401's second part.
 
-## 31 December 2026: release 0.5, step 25, Past runs
+## 31 December 2026: release 0.5, steps 25 to 27 (folded)
 
-**Done.** #247, K7. **Past runs**, in **Projects ▾**, among the commands and from the run's facts, lists the runs recorded in the project, the latest first: when each began, its script, its statements, warnings and errors, how long it took and the engine. Of the run chosen, **Its record** shows the record as `zeff runs show` words it, **Open its output** what it printed under its statements, and **Compare with the run before** what differs from the run before it of the same script, as `zeff runs diff` words it. The worker's list, run and comparison equal the released command line's byte for byte (`tests/records/`). The guide has a page for it, its twenty-second. The decisions are points 1 to 11 of the step's section.
+**Done.** Step 25 (#247, K7): **Past runs** lists the runs recorded in the project, with each run's record, its output and a comparison of two. Step 26 (#179): a project opens with each script's last output under its statements, and nothing is run. Step 27 (#424): a run reads from the engine's cache what is as it was, and the stale marks are the engine's word.
 
-**Green.** The whole routine: 2,214 unit tests, 1,043 tests in Chromium and 1,036 in WebKit, the samples and the studies as they were. One older test still looked for the sentence of the run's facts that promised run records, and now looks for the one that leads to Past runs.
-
-**For the owner to know.** An earlier run of a script has its record and not what it printed: the engine keeps the output of a script's last run alone. It is passed to the Zeff session in `0.5-built.md`.
-
-**Next.** Step 26, below.
-
-## 31 December 2026: release 0.5, step 26, the last output on opening
-
-**Done.** #179, option A. A project opens with each script's last output under its statements, laid out from the engine's record of the script's last run. Nothing is run. Each block says when it ran (`ran 31 December at 14:03:22`). A statement edited since that run is marked `edited, not run` and each result below it `stale`, by the rules of an edit after a run. The warnings and the error of that run stand on the lines. The foot says **Last run on** with the day and the time, or **Edited since the run of**, with **Run** beside it. A run of the script in this visit takes its place, and so does **Output: clear**. The guide's page **Past runs** has a section on it. The engine is given the run records and the scripts alone for it, so no data file is read by opening.
-
-**Green.** The whole routine: 2,245 unit tests, 1,046 tests in Chromium and 1,039 in WebKit, the samples and the studies as they were. An older test, which looked for an empty page after a reload, now looks for the last output. GitHub's check of step 25 is green.
-
-**For the owner to know.** (1) A plot of the earlier run shows its printed text and no picture, and Data has no frame of it, until the script is run: the engine keeps what was printed. (2) After a run that the check refused, the next visit opens with no output, since the engine lets the earlier output go. Both are passed to the Zeff session in `0.5-built.md`.
-
-**Next.** Step 27, below.
-
-## 31 December 2026: release 0.5, step 27, the result cache put to use
-
-**Done.** #424, option A. A run reads from the engine's cache each binding that printed nothing and is as it was, and runs again each statement that prints or draws. The run's facts name the lines read. The stale marks are now the engine's word, with the reason on resting over the mark: a result below an edit that does not rest on it stays fresh, and a data file that changes marks what read it, with **Out of date since run N** at the foot. **Run from a fresh session**, in the list of commands, computes everything again. The guide's pages on running a script, the notes and the commands say so, and the picture of the ways to run was taken again.
-
-**Green.** The whole routine: 2,289 unit tests, 1,050 tests in Chromium and 1,043 in WebKit. Every sample and every study prints on a second run what it prints on a first, to the byte. The largest study, `star`, ran in 0.34 s the second time against 1.82 s the first. GitHub's check of step 26 is green in every part.
-
-**For the owner to know.** (1) The cache lasts for a visit: a project opened again computes everything once. (2) A pane made wider or narrower computes everything once more, since the engine keeps results by the width they were printed at. (3) After an edit, a statement run alone is marked by the older rule (everything below the edit), until the whole script is run. All three are passed to the Zeff session in `0.5-built.md`.
-
-**Next.** Step 28, below.
+**Green.** Each step's whole routine, the last with 2,289 unit tests, 1,050 browser tests in Chromium and 1,043 in WebKit, and GitHub's checks. What the owner should know of each (an earlier run keeps its record and not its print, the cache lasts for a visit) is in `0.5-built.md` for the Zeff session.
 
 ## 31 December 2026: release 0.5, step 28, a run's own rows
 
@@ -187,3 +163,13 @@ Opened on the owner's word, planned (`docs/releases/0.4.1.md`, 22 steps, 27 with
 **For the owner to know.** Past runs lists the author's runs among the project's and does not say whose they are. **Export project** of a project that came from a package writes a plain project's zip, without the author's records.
 
 **Next.** Step 31 `[engine]`, Verify (#117) — model 1 · high.
+
+## 31 December 2026: release 0.5, step 31, Verify
+
+**Done.** #117. **Verify**, on the first page of a replication package, has the engine run every script of the package again from nothing, in this browser, and compare each run with its author's record. The answer is what `zeff verify` prints, to the letter: the verdict, one of the four, then each script under `same`, `differs` or `not run`, with every difference in a sentence. Nothing of the project is changed. A package pinned to another Zeff is not run: the window names that engine and says that `zeff verify` chooses it. **Cancel** stops it. The author's records are now never let go, and **Clear past runs** leaves them. The decisions are under "Verify" in `decisions.md`.
+
+**Green.** The whole routine: 2,405 unit tests, 1,069 tests in Chromium and 1,062 in WebKit, the worker's 11 and 87 under Rust. The app's answer is the released command line's on all 25 packages kept. GitHub's check of step 30: green in every part.
+
+**For the owner to know.** (1) Verify compares the project as it stands, so a reader's own edit of a script shows as a difference. (2) A package that leaves a data root out is partly verified: a browser has no folder to name. (3) The answer lasts for the visit and is not written into the project.
+
+**Next.** Step 32 `[function]`, the console as a pane, one (#435, #477) — model 2 · high.

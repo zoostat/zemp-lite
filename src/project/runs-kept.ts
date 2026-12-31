@@ -90,13 +90,17 @@ export const roomOf = (runs: readonly KeptRun[]): number =>
  * The runs to let go so that the project keeps no more than `most` runs and `bytes` bytes of
  * records: the oldest first, by the engine's order, as many as it takes. The run just
  * recorded, `latest`, is never among them, though the device's clock was set back and it
- * stands before others, or it alone is larger than the bound.
+ * stands before others, or it alone is larger than the bound. Nor are the runs of `stay`:
+ * the records a replication package brought are its author's, which **Verify** compares
+ * with, and they are the oldest of the project (release 0.5, step 31). They take their room
+ * of the bound all the same.
  */
 export function toLetGo(
   runs: readonly KeptRun[],
   latest: string | null,
   most = MOST_RUNS,
   bytes = MOST_BYTES,
+  stay: readonly string[] = [],
 ): string[] {
   const ordered = inOrder(runs);
   let count = ordered.length;
@@ -104,7 +108,7 @@ export function toLetGo(
   const going: string[] = [];
   for (const run of ordered) {
     if (count <= most && room <= bytes) break;
-    if (run.name === latest) continue;
+    if (run.name === latest || stay.includes(run.name)) continue;
     going.push(run.name);
     count -= 1;
     room -= run.bytes;
@@ -157,9 +161,15 @@ export async function letRunGo(files: RunsIn, name: string): Promise<void> {
   if ((await files.list(folder)).length === 0) await files.remove(folder);
 }
 
-/** Let every run of a folder go; how many went and the bytes they took. */
-export async function clearRuns(files: RunsIn): Promise<{ runs: number; bytes: number }> {
-  const runs = await runsKept(files);
+/**
+ * Let every run of a folder go, but those of `stay` (a package's own records); how many
+ * went and the bytes they took.
+ */
+export async function clearRuns(
+  files: RunsIn,
+  stay: readonly string[] = [],
+): Promise<{ runs: number; bytes: number }> {
+  const runs = (await runsKept(files)).filter((run) => !stay.includes(run.name));
   for (const run of runs) await letRunGo(files, run.name);
   return { runs: runs.length, bytes: roomOf(runs) };
 }
@@ -204,6 +214,7 @@ export async function keepRecord(
   kept: Map<string, number>,
   most = MOST_RUNS,
   bytes = MOST_BYTES,
+  stay: readonly string[] = [],
 ): Promise<string[]> {
   const touched = new Set<string>();
   let latest: string | null = null;
@@ -232,6 +243,7 @@ export async function keepRecord(
     latest,
     most,
     bytes,
+    stay,
   );
   for (const name of going) {
     await letRunGo(project, name);

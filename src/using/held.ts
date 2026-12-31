@@ -96,6 +96,10 @@ export const HELD: Record<string, Record<string, Held>> = {
       by: "word",
       why: "the command line of Zeff, which the app does not run (the packages of `tests/packages/` are made by it)",
     },
+    "zeff verify": {
+      by: "word",
+      why: "the command line of Zeff, which the app does not run (the test under Node of Verify holds the app's answer to what it prints)",
+    },
     "Open a replication package": command,
     "REPLICATION.md": {
       by: "word",

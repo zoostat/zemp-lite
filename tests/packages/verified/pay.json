@@ -1,0 +1,42 @@
+{
+  "exit_code": 6,
+  "stdout": "partly verified, data not available\n  package  pay.zip, pinned to Zeff 0.11.0\n  not run  scripts/1_pay.zeff: it reads `lfs:staff.csv`, and the files of the data root `lfs` are not here. With the files at hand, name their folder, as in `--data lfs=<folder>`\n  not run  scripts/2_tables.zeff: it reads `output/paid.csv`, which `scripts/1_pay.zeff` writes, and `scripts/1_pay.zeff` was not run\n  same     scripts/3_wages.zeff: 2 results, 0 files written and 1 message, as in the author's run 2026-12-31T21-06-06-3\n",
+  "stderr": "",
+  "json": {
+    "type": "verify",
+    "package": "pay.zip",
+    "verdict": "partly verified, data not available",
+    "exit_code": 6,
+    "pinned": "0.11.0",
+    "engine": "0.11.0",
+    "scripts": [
+      {
+        "script": "scripts/1_pay.zeff",
+        "run": "2026-12-31T21-06-06",
+        "ran": false,
+        "why": "it reads `lfs:staff.csv`, and the files of the data root `lfs` are not here. With the files at hand, name their folder, as in `--data lfs=<folder>`",
+        "advice": []
+      },
+      {
+        "script": "scripts/2_tables.zeff",
+        "run": "2026-12-31T21-06-06-2",
+        "ran": false,
+        "why": "it reads `output/paid.csv`, which `scripts/1_pay.zeff` writes, and `scripts/1_pay.zeff` was not run",
+        "advice": []
+      },
+      {
+        "script": "scripts/3_wages.zeff",
+        "run": "2026-12-31T21-06-06-3",
+        "ran": true,
+        "results": 2,
+        "files_written": 0,
+        "messages": 1,
+        "differences": [],
+        "advice": []
+      }
+    ],
+    "unrecorded": [],
+    "external_steps": 0,
+    "without_words": false
+  }
+}

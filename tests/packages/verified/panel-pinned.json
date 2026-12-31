@@ -1,0 +1,6 @@
+{
+  "exit_code": 1,
+  "stdout": "",
+  "stderr": "error: `panel-pinned.zip` is pinned to Zeff 0.10.0, and this is Zeff 0.11.0. Verify it with Zeff 0.10.0. To see whether its results stand on this engine, write `zeff verify panel-pinned.zip --engine 0.11.0`\n",
+  "json": null
+}
