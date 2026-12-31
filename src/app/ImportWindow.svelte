@@ -11,7 +11,9 @@
   // place of a separator. The engine a browser is sent is without the reader of workbooks,
   // which is fetched the first time one is read, and the window says so. The columns of a
   // Parquet or an Arrow file can be chosen, and what a Stata file carries for a variable
-  // stands under its name (step 21).
+  // stands under its name (step 21). Of a zip archive one file is chosen, of a JSON file the
+  // array its records lie in, and the fields of a fixed-width text are marked on its first
+  // lines (step 22).
   //
   // The reader's words are the engine's, and so is every cell: the window asks for the
   // `import(…)` it shows and draws what comes back.
@@ -19,13 +21,20 @@
   import {
     AS_READ,
     SEPARATORS,
+    isFixed,
+    markedAt,
     nameFor,
     nameRefusal,
     readerOf,
     readerSaid,
     rowsShown,
     statementOf,
+    stretches,
+    turned,
+    unready,
+    widthsOf,
     type Choices,
+    type Fields,
   } from "../data/importing";
   import type { Previewed } from "../engine/messages";
   import type { TreeNode } from "../project/projects";
@@ -34,7 +43,7 @@
 
   let { workspace }: { workspace: Workspace } = $props();
 
-  /** How long the typing of a range pauses before the cells are read, in milliseconds. */
+  /** How long the typing of a range or of fields pauses before the file is read, in milliseconds. */
   const RANGE_PAUSE = 300;
 
   const asked = $derived(workspace.importing);
@@ -52,6 +61,14 @@
   /** The columns a Parquet or an Arrow file has, once it was read whole, and their list open. */
   let fields = $state<string[]>([]);
   let choosing = $state(false);
+  /** The files of a zip archive, the arrays of records of a JSON file, and the first lines of a
+      text with the characters of its longest: what there is to choose from (step 22). */
+  let members = $state<string[]>([]);
+  let arrays = $state<string[]>([]);
+  let lines = $state<string[]>([]);
+  let longest = $state(0);
+  /** The file these are of: the one chosen of an archive, or empty; `null` before any. */
+  let seen: string | null = null;
   /** The engine stopped on the file, and was started again: it is not asked for it again. */
   let stopped = $state(false);
   /** The readers of workbooks did not come: **Try again** asks for them again. */
@@ -63,6 +80,28 @@
   let judged = $state<string | null>(null);
   let problem = $state("");
 
+  /** Nothing known yet of the file to be read. */
+  function afresh(): void {
+    read = null;
+    sheets = [];
+    fields = [];
+    arrays = [];
+    lines = [];
+    longest = 0;
+    seen = null;
+    choosing = false;
+    stopped = false;
+    unfetched = false;
+    typedRead = typedIn(AS_READ);
+  }
+
+  /** Another file of the archive: its own choices, and its own name for the frame. */
+  function choose(member: string): void {
+    choices = { ...AS_READ, member, several: members.length > 1 };
+    if (!typed) name = nameFor(member);
+    afresh();
+  }
+
   // A preview opened: the file as it stands, and the name its own gives it.
   let opened = 0;
   $effect(() => {
@@ -71,13 +110,8 @@
     choices = { ...AS_READ };
     name = nameFor(asked.path);
     typed = false;
-    read = null;
-    sheets = [];
-    fields = [];
-    choosing = false;
-    stopped = false;
-    unfetched = false;
-    rangeRead = "";
+    members = [];
+    afresh();
     refused = null;
     judged = null;
     problem = "";
@@ -90,25 +124,52 @@
   });
 
   // The file is read again with each choice. An answer overtaken by a later choice is dropped.
-  // A range is read once its typing has paused, so that half of one is not said to be none.
+  // What is typed is read once the typing has paused, so that half of it is not said to be none.
   let reads = 0;
-  let rangeRead = "";
+  const typedIn = (of: Choices) => JSON.stringify([of.range, of.fields, of.fieldNames]);
+  let typedRead = typedIn(AS_READ);
   $effect(() => {
     if (asked === null) return;
     const { path, script } = asked;
     const now: Choices = { ...choices };
     void again;
-    // With no column chosen there is nothing to read, and a file the engine stopped on
-    // would stop it again.
-    if (now.columns?.length === 0 || untrack(() => stopped)) return;
     const mine = ++reads;
+    // A file the engine stopped on would stop it again, and with no column chosen or no
+    // field given there is nothing to read; but what there is to choose from is asked once.
+    const member = now.member ?? "";
+    const known = seen === member;
+    if (untrack(() => stopped) || (known && unready(path, now) !== null)) {
+      reading = false;
+      return;
+    }
     reading = true;
     const ask = async () => {
       if (mine !== reads) return;
-      rangeRead = now.range;
-      const wanted = readerOf(path) === "book" && untrack(() => sheets.length === 0);
+      typedRead = typedIn(now);
+      const book = readerOf(path, now.member) === "book";
+      const wanted = !known || (book && untrack(() => sheets.length === 0));
       const found = await workspace.importRead(path, script, now, wanted);
       if (mine !== reads) return;
+      if (wanted) {
+        seen = member;
+        arrays = found.arrays ?? arrays;
+        lines = found.lines ?? lines;
+        longest = found.longest ?? longest;
+        // An archive is read by one of its files, and an object by one of its arrays: the
+        // first the preview knows how to read is chosen, and shown as chosen.
+        if (now.member === null && found.members !== undefined) {
+          members = found.members;
+          const first = members.find((one) => readerOf(path, one) !== null) ?? members[0];
+          if (first !== undefined) {
+            choose(first);
+            return;
+          }
+        }
+        if (now.records === null && arrays.length > 0) {
+          choices.records = arrays[0] ?? null;
+          return;
+        }
+      }
       read = found;
       unfetched = found.unfetched;
       stopped = found.stopped;
@@ -118,7 +179,7 @@
       if (found.sheets.length > 0) sheets = found.sheets;
       reading = false;
     };
-    if (now.range === rangeRead) {
+    if (typedIn(now) === typedRead) {
       void ask();
       return;
     }
@@ -166,15 +227,40 @@
   }
   const bytes = $derived(asked === null ? null : sizeOf(workspace.tree, asked.path));
   const file = $derived(asked === null ? "" : asked.path.slice(asked.path.lastIndexOf("/") + 1));
-  const reader = $derived(asked === null ? null : readerOf(asked.path));
+  const reader = $derived(asked === null ? null : readerOf(asked.path, choices.member));
+  /** Whether the file is read as fixed-width text, and whether it is still to be said where. */
+  const fixed = $derived(asked !== null && isFixed(asked.path, choices));
+  const separated = $derived(reader === "text" || (reader === "plain" && !fixed));
   /** Why the statement is not written, whatever its name; `null` where it can be. */
   const unread = $derived(
     stopped
       ? "The engine stopped on this file, so no statement can read it"
-      : choices.columns?.length === 0
-        ? "Choose a column to read first"
-        : null,
+      : asked === null
+        ? null
+        : unready(asked.path, choices),
   );
+
+  /** The characters of the lines that are shown, and the count of them over the lines. */
+  const across = $derived(Math.max(10, ...lines.map((line) => [...line].length)));
+  const ruler = $derived(
+    Array.from({ length: Math.floor(across / 10) }, (_, at) =>
+      String((at + 1) * 10).padStart(10, "----+-----"),
+    ).join("") + "----+----".slice(0, across % 10),
+  );
+  let ruled = $state<HTMLElement | null>(null);
+  /** A press in the lines: a field begins at the nearest place between two characters. */
+  function mark(event: MouseEvent): void {
+    if (ruled === null || choices.fieldsBy !== "widths") return;
+    const box = ruled.getBoundingClientRect();
+    const at = Math.round((event.clientX - box.left) / (box.width / across));
+    const now = widthsOf(choices.fields);
+    if (now === null || at < 1 || at >= Math.max(longest, across)) return;
+    choices.fields = markedAt(now, longest, at).join(", ");
+  }
+  function giveBy(by: Fields): void {
+    choices.fields = turned(choices.fields, by);
+    choices.fieldsBy = by;
+  }
   /** A column ticked or unticked: all of them ticked is the file as it stands. */
   function pick(column: string, ticked: boolean): void {
     const now = choices.columns ?? fields;
@@ -244,6 +330,86 @@
     </p>
 
     <div class="choices">
+      {#if members.length > 1}
+        <label for="import-member">File</label>
+        <select
+          id="import-member"
+          class="wide"
+          data-kind="field"
+          data-testid="import-member"
+          value={choices.member}
+          onchange={(event) => choose(event.currentTarget.value)}
+        >
+          {#each members as member, at (at)}
+            <option value={member}>{member}</option>
+          {/each}
+        </select>
+      {/if}
+      {#if reader === "plain"}
+        <label for="import-layout">Values</label>
+        <select
+          id="import-layout"
+          data-kind="field"
+          data-testid="import-layout"
+          value={choices.fixed ? "fixed" : "separated"}
+          onchange={(event) => (choices.fixed = event.currentTarget.value === "fixed")}
+        >
+          <option value="separated">Separated by a character</option>
+          <option value="fixed">In columns of fixed width</option>
+        </select>
+      {/if}
+      {#if arrays.length > 0}
+        <label for="import-records">Records</label>
+        <select
+          id="import-records"
+          class="wide"
+          data-kind="field"
+          data-testid="import-records"
+          bind:value={choices.records}
+        >
+          {#each arrays as array, at (at)}
+            <option value={array}>{array}</option>
+          {/each}
+        </select>
+      {/if}
+      {#if fixed}
+        <label for="import-fields-by">Fields by</label>
+        <select
+          id="import-fields-by"
+          data-kind="field"
+          data-testid="import-fields-by"
+          value={choices.fieldsBy}
+          onchange={(event) => giveBy(event.currentTarget.value as Fields)}
+        >
+          <option value="widths">Widths</option>
+          <option value="positions">Positions</option>
+        </select>
+        <input
+          class="mono places"
+          data-kind="field"
+          data-testid="import-fields-at"
+          aria-label={choices.fieldsBy === "widths"
+            ? "The width of each field"
+            : "The first and the last character of each field"}
+          placeholder={choices.fieldsBy === "widths" ? "5, 2, -3, 8" : "1-5, 6-7, 11-18"}
+          spellcheck="false"
+          autocomplete="off"
+          bind:value={choices.fields}
+        />
+        <span class="pair">
+          <label for="import-field-names">Their names</label>
+          <input
+            id="import-field-names"
+            class="mono places"
+            data-kind="field"
+            data-testid="import-field-names"
+            placeholder="v1, v2, v3"
+            spellcheck="false"
+            autocomplete="off"
+            bind:value={choices.fieldNames}
+          />
+        </span>
+      {/if}
       {#if reader === "book"}
         <label for="import-sheet">Sheet</label>
         <select
@@ -292,7 +458,7 @@
               : `All ${count(fields.length)}`
             : `${count(choices.columns.length)} of ${count(fields.length)}`}</button
         >
-      {:else if reader === "text"}
+      {:else if separated}
         <label for="import-separator">Separator</label>
         <select
           id="import-separator"
@@ -317,22 +483,24 @@
           />
         {/if}
       {/if}
-      {#if reader === "text" || reader === "book"}
+      {#if separated || reader === "book"}
         <label class="check"
           ><input type="checkbox" data-testid="import-header" bind:checked={choices.header} /> The first
           row has the names</label
         >
       {/if}
-      <label for="import-names">Names</label>
-      <select
-        id="import-names"
-        data-kind="field"
-        data-testid="import-names"
-        bind:value={choices.names}
-      >
-        <option value="keep">As the file has them</option>
-        <option value="snake">Made snake_case</option>
-      </select>
+      {#if !fixed}
+        <label for="import-names">Names</label>
+        <select
+          id="import-names"
+          data-kind="field"
+          data-testid="import-names"
+          bind:value={choices.names}
+        >
+          <option value="keep">As the file has them</option>
+          <option value="snake">Made snake_case</option>
+        </select>
+      {/if}
     </div>
 
     {#if choosing}
@@ -356,6 +524,32 @@
       </div>
     {/if}
 
+    {#if fixed && lines.length > 0}
+      <!-- A press marks a field; the widths can be typed as well, so nothing is by the mouse alone. -->
+      <div
+        class="lines mono"
+        class:marks={choices.fieldsBy === "widths"}
+        role="presentation"
+        data-testid="import-lines"
+        onclick={mark}
+      >
+        <pre class="ruler" aria-hidden="true"><span bind:this={ruled}>{ruler}</span></pre>
+        {#each lines as line, at (at)}
+          {@const letters = [...line]}
+          <pre>{#each stretches(choices, letters.length) as part (part.from)}<span
+                class:field={part.field !== null}
+                class:odd={part.field !== null && part.field % 2 === 1}
+                class:begins={part.from > 0}>{letters.slice(part.from, part.to).join("")}</span
+              >{/each}</pre>
+        {/each}
+      </div>
+      <p class="about" data-testid="import-fields-hint">
+        {choices.fieldsBy === "widths"
+          ? "Press between two characters to begin a field there, and again to take it back. A negative width passes over that many characters."
+          : "The first and the last character of each field, counted from 1, as a codebook lists them."}
+      </p>
+    {/if}
+
     {#if workspace.importFetching !== ""}
       <p class="about" role="status" data-testid="import-fetching">
         {workspace.importFetching.charAt(0).toUpperCase() + workspace.importFetching.slice(1)}.
@@ -365,7 +559,9 @@
         The engine is reading the file{workspace.running ? ", once the run under way is done" : ""}.
       </p>
     {/if}
-    {#if read !== null}
+    {#if fixed && unread !== null && !stopped}
+      <p class="about" role="status" data-testid="import-waits">{unread}.</p>
+    {:else if read !== null}
       {#if read.ok}
         <div class="rows" class:stale={reading} data-testid="import-rows">
           <table aria-label="The first rows of {file}">
@@ -507,7 +703,7 @@
     max-width: 94vw;
     outline: none;
     overflow-y: auto;
-    padding: 14px 18px 16px;
+    padding: 14px 18px 0;
     position: fixed;
     top: 5vh;
     transform: translateX(-50%);
@@ -525,7 +721,7 @@
   footer {
     background: var(--window);
     bottom: 0;
-    padding: 6px 0;
+    padding: 6px 0 16px;
     position: sticky;
     z-index: 1;
   }
@@ -566,6 +762,53 @@
   }
   .range {
     width: 11em;
+  }
+  /* A field with its label, which no end of a line parts. */
+  .pair {
+    align-items: center;
+    display: inline-flex;
+    gap: 10px;
+  }
+  .places {
+    width: 14em;
+  }
+  .wide {
+    max-width: 18em;
+  }
+  /* The first lines of a fixed-width text, its fields shaded in turn. What marks a field takes
+     no room, so that the characters stay under their count. */
+  .lines {
+    border: 1px solid var(--line);
+    border-radius: var(--corner);
+    flex: none;
+    font-size: calc(13px * var(--ui-scale, 1));
+    line-height: 1.5;
+    overflow-x: auto;
+    padding: 4px 0 6px;
+  }
+  .lines.marks {
+    cursor: col-resize;
+  }
+  .lines pre {
+    font: inherit;
+    margin: 0;
+    padding: 0 10px;
+    tab-size: 1;
+    width: max-content;
+  }
+  .lines .ruler,
+  .lines span {
+    color: var(--ink-2);
+  }
+  .lines .field {
+    background: var(--soft);
+    color: var(--ink);
+  }
+  .lines .odd {
+    background: var(--accent-soft);
+  }
+  .lines .begins {
+    box-shadow: inset 1px 0 0 var(--line-strong);
   }
   .fields {
     border: 1px solid var(--line);

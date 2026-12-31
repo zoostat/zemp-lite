@@ -371,6 +371,13 @@ export interface Previewed {
   variables: PreviewedVariable[];
   rows: (string | null)[][];
   said: string;
+  /** The files of a zip archive, by their paths in it, where it was looked into (step 22). */
+  members?: string[];
+  /** The arrays of records of a JSON file that is not one itself, each by its path. */
+  arrays?: string[];
+  /** The first lines of a text that may be of fixed width, and the characters of its longest. */
+  lines?: string[];
+  longest?: number;
   /** The names of a workbook's sheets, in its order, where they were asked for (step 20). */
   sheets: string[];
 }
@@ -544,7 +551,14 @@ export type Request =
     }
   | { type: "filter"; name: string; condition: string }
   /** Read a data file by the statement that binds `call`, apart from the runs of the page. */
-  | { type: "importPreview"; script: string; call: string; rows: number; book?: string }
+  | {
+      type: "importPreview";
+      script: string;
+      call: string;
+      rows: number;
+      look?: string;
+      member?: string;
+    }
   | { type: "vars"; script: string; text: string }
   | { type: "report"; script: string; text: string }
   | { type: "dependencies"; script: string; text: string }

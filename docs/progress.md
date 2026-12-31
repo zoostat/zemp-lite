@@ -154,4 +154,12 @@ Opened on the owner's word, planned (`docs/releases/0.4.1.md`, 22 steps, 27 with
 
 **Green.** The whole routine: 2,162 unit tests, 1,028 tests in Chromium and 1,021 in WebKit, the samples and the studies as they were. One older test, which adds a Stata and a Parquet file, met the preview and was brought in line.
 
-**Next.** Step 22 `[function]`, JSON, fixed width, packed files and one file of a zip — model 2 · high.
+## 31 December 2026: release 0.5, step 22, JSON, fixed width, packed files and one file of a zip
+
+**Done.** #394, point 2. JSON, JSON Lines, fixed-width text, `.gz` and `.zip` open the import preview. One file of an archive is chosen, and the array the records of a JSON file lie in. The fields of a fixed-width text are marked on its first lines, or typed as widths or positions, with their names. A `.txt` or a `.dat` reaches the preview by **Import** in its menu. The decisions are points 1 to 6 of the step's section.
+
+**Green.** The whole routine: 2,173 unit tests, 1,031 tests in Chromium and 1,024 in WebKit, the samples and the studies as they were. The time limit on the examples of Help was missed twice while other programs filled the Mac, and held when run again. The processor time of the examples is that of the build before.
+
+**Next.** Step 23 `[function]`, suggested kinds from the engine — model 2 · medium.
+
+**For the owner.** Which further options of `import` the preview is to offer one day, asked at step 19: `skip:` is wanted most by a fixed-width file with a line of names at its top.

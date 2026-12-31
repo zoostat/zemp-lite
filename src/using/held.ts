@@ -278,6 +278,30 @@ export const HELD: Record<string, Record<string, Held>> = {
       by: "word",
       why: "an ending the import preview opens for (`readerOf` in `src/data/importing.ts`, with its unit test)",
     },
+    ".json": {
+      by: "word",
+      why: "an ending the import preview opens for (`previews` in `src/data/importing.ts`, with its unit test)",
+    },
+    ".jsonl": {
+      by: "word",
+      why: "an ending the import preview opens for (`previews` in `src/data/importing.ts`, with its unit test)",
+    },
+    ".fwf": {
+      by: "word",
+      why: "an ending the import preview opens for (`previews` in `src/data/importing.ts`, with its unit test)",
+    },
+    ".gz": {
+      by: "word",
+      why: "an ending the import preview opens for (`previews` in `src/data/importing.ts`, with its unit test)",
+    },
+    ".zip": {
+      by: "word",
+      why: "an ending the import preview opens for (`previews` in `src/data/importing.ts`, with its unit test)",
+    },
+    ".dat": {
+      by: "word",
+      why: "an ending the import preview opens for (`previews` in `src/data/importing.ts`, with its unit test)",
+    },
     ".xlsx": {
       by: "word",
       why: "an ending of a workbook the import preview opens for (`readerOf` in `src/data/importing.ts`, with its unit test)",

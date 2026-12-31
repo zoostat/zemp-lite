@@ -78,6 +78,7 @@
       context: itemsOf(row, {
         opens: row.kind === "file" && closed === null,
         ...(closed === null ? {} : { closed }),
+        imports: workspace.imports(row.path),
         copied: workspace.copiedFile,
       }).map((item) => ({
         id: `${item.deed}:${row.path}`,

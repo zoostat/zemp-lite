@@ -18,3 +18,5 @@ examples/**/*.yml
 tests/sandbox/**/*.yml
 # The Scratch project's files as earlier releases gave them, held byte for byte.
 tests/scratch-of-old/
+# The data files of the import tests, copied as they are (`SOURCES.md` beside them).
+tests/data-files/*.json

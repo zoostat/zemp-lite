@@ -6942,3 +6942,17 @@ The checks of `025578c`, `fde8d28`, `493dcda` and `0cb2e2c` ran late, when GitHu
 **7. Found: a refusal shown as a figure.** The engine's `n_distinct` and `is_missing` take no period and no list (Zeff 0.11.0). For a variable of Stata's quarters, months or years, the Summary column of Variables showed the engine's error as a count. Neither is asked of such a variable now. Its summary is a dash, and its card has the missing count that comes with the grid.
 
 **8. The test files** are copied unchanged into `tests/data-files` from the tests of Zeff 0.11.0, with their sources (`SOURCES.md`). The damaged file is made in the tests, by one byte.
+
+## 31 December 2026: the import preview of JSON, fixed-width and packed files (release 0.5, step 22; #394, point 2)
+
+**1. A packed file is previewed as the file inside it.** The name inside chooses the reader and its choices, as the engine does. The worker asks the engine's own functions what there is to choose from (`packed::members`, `json_read::parse`), and reads nothing out of a message. It unpacks no more than the engine would, a fifth of the memory budget.
+
+**2. The first file of an archive is chosen at once**, as the first sheet of a workbook is: the first that the preview has a reader for. `file:` is written where the archive holds several. The frame is offered the name of the file chosen.
+
+**3. The records of a JSON file** that lie in an object are looked for by the engine. The first array it finds is chosen and written as `records:`, and **Records** lists the others.
+
+**4. The fields of a fixed-width text** are given by their widths or by their positions, as the page of `import` has both, and a change from one to the other keeps them. Its first eight lines stand under a count of the characters, the fields shaded in turn. A press between two characters begins a field there, and a second press takes it back. The widths are a field to type in too, so that nothing needs a mouse. A field is passed over by typing its width with a minus sign. The names are typed in a list. Until a field is given nothing is read, and **OK** is greyed and says so.
+
+**5. `.txt` and `.dat`.** **Open** shows them as text, as before. **Import** in the menu of the file, in every place that menu is, opens the preview, which then asks whether the values are separated by a character or stand in columns of fixed width. It is offered for these alone, since **Open** does the same for every other data file.
+
+**6. Not offered:** `skip:`, for a fixed-width file with a line of names at its top, and `encoding:`. Neither is in the step, and both are with the question of which further options the preview is to offer one day (step 19).

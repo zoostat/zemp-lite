@@ -9,7 +9,15 @@ import { EXAMPLE_LIMIT, EngineFailed, type Engine } from "../engine/engine";
 import { Examples } from "../engine/examples";
 import { calledOf, fetchingWords, notFetched } from "../engine/files";
 import type { EngineFile } from "../engine/messages";
-import { SHOWN, callOf, firstError, previews, stoppedOn, type Choices } from "../data/importing";
+import {
+  SHOWN,
+  callOf,
+  firstError,
+  isPlainText,
+  previews,
+  stoppedOn,
+  type Choices,
+} from "../data/importing";
 import type { Drawn, ExampleRuns } from "../help/runs.svelte";
 import type { Papers } from "../paper/lazy";
 import { offersOf, type Offer } from "../paper/bar";
@@ -1440,7 +1448,12 @@ export class Workspace {
    */
   importFetching = $state("");
 
-  /** Whether **Open** on a file opens the import preview: a delimited file or a workbook, not the engine's own. */
+  /** Whether a file reaches the import preview by **Import** in its menu, **Open** showing its text. */
+  imports(path: string): boolean {
+    return isPlainText(path) && !own(path);
+  }
+
+  /** Whether **Open** on a file opens the import preview: a data file, not the engine's own. */
   previewed(path: string): boolean {
     return previews(path) && !own(path);
   }
@@ -1469,8 +1482,8 @@ export class Workspace {
   /**
    * The file of the preview read with the choices made: the engine runs the `import(…)` that
    * would be written, apart from the runs of the page, once it is free. Where the engine is
-   * not there to ask, what went wrong is given as what it said. With `sheets` the names of a
-   * workbook's sheets are asked for too. Where the readers of workbooks could not be fetched
+   * not there to ask, what went wrong is given as what it said. With `look` what there is to choose
+   * from in the file is asked for too. Where the readers of workbooks could not be fetched
    * the answer is `unfetched`, and asking again fetches them again. Where the engine itself
    * stopped on the file it is started again and given the project's files, and the answer is
    * `stopped`: the file is refused, and not asked for again.
@@ -1479,7 +1492,7 @@ export class Workspace {
     path: string,
     script: string,
     choices: Choices,
-    sheets = false,
+    look = false,
   ): Promise<Previewed & { unfetched: boolean; stopped: boolean }> {
     const before = this.#busy;
     let read: Previewed = { ok: false, total: 0, variables: [], rows: [], said: "", sheets: [] };
@@ -1496,12 +1509,13 @@ export class Workspace {
           script,
           callOf(path, choices),
           SHOWN,
-          sheets ? path : "",
+          look ? path : "",
           () => {
             fetching = true;
             const travels = (which: EngineFile) => this.engine.travels(which);
             this.importFetching = fetchingWords(["readers"], travels, "file");
           },
+          choices.member ?? "",
         );
       } catch (error) {
         if (error instanceof EngineFailed) {
@@ -5161,6 +5175,9 @@ export class Workspace {
       case "open":
         if (row.kind === "folder") this.toggleFolder(row.path);
         else void this.openFile(row.path);
+        break;
+      case "import":
+        this.previewImport(row.path);
         break;
       case "new-script":
         this.make("script", row.path === "" ? "scripts" : row.path);

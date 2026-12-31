@@ -27,7 +27,7 @@ interface Project {
   add_file(path: string, bytes: Uint8Array): void;
   run(script: string, text: string, deviceBytes: number): string;
   check(script: string, text: string): string;
-  preview(script: string, call: string, rows: number, book: string): string;
+  preview(script: string, call: string, rows: number, look: string, member: string): string;
   rows(
     name: string,
     offset: number,
@@ -81,7 +81,7 @@ function project(): Project {
 }
 
 const preview = (made: Project, call: string, rows = SHOWN): Previewed =>
-  JSON.parse(made.preview(SCRIPT, call, rows, "")) as Previewed;
+  JSON.parse(made.preview(SCRIPT, call, rows, "", "")) as Previewed;
 
 /** What the engine said, message by message, without the place and the excerpt of the script. */
 const words = (text: string) =>
@@ -290,7 +290,7 @@ describe("the import preview of a workbook on the engine", () => {
   const read = (book: string, some: Partial<Choices> = {}): Previewed => {
     const path = `data/${book}`;
     const call = callOf(path, { ...AS_READ, ...some });
-    return JSON.parse(holding(book).preview(SCRIPT, call, SHOWN, path)) as Previewed;
+    return JSON.parse(holding(book).preview(SCRIPT, call, SHOWN, path, "")) as Previewed;
   };
 
   it("shows, for every sheet and choice of every workbook, what the statement written then reads", () => {
@@ -457,5 +457,122 @@ describe("the import preview of Parquet, Arrow and Stata files on the engine", (
         /^`data\/.* is not a whole (Stata|Arrow|Parquet) file$/,
       );
     }
+  });
+});
+
+describe("the import preview of JSON, fixed-width and packed files on the engine", () => {
+  // Release 0.5, step 22; the files are the engine's own (`tests/data-files/SOURCES.md`).
+  const bytesOf = (file: string) =>
+    new Uint8Array(readFileSync(new URL(`../../tests/data-files/${file}`, import.meta.url)));
+  const holding = (file: string): Project => {
+    const made = new (engine().Project)("demo");
+    made.add_file(`data/${file}`, bytesOf(file));
+    return made;
+  };
+  const looked = (file: string, choices: Choices): Previewed =>
+    JSON.parse(
+      holding(file).preview(
+        SCRIPT,
+        callOf(`data/${file}`, choices),
+        SHOWN,
+        `data/${file}`,
+        choices.member ?? "",
+      ),
+    ) as Previewed;
+
+  /** Each file with choices the window makes of it, and the variables it is then read as. */
+  const READ: [file: string, choices: Partial<Choices>, names: string[]][] = [
+    ["records.json", {}, []],
+    ["lines.jsonl", {}, ["id", "text", "place.x", "place.y", "tags"]],
+    ["path.json", { records: "data.items" }, []],
+    ["path.json", { records: "data.items", names: "snake" }, []],
+    ["people.fwf", { fields: "5, 3" }, ["v1", "v2"]],
+    ["people.fwf", { fields: "5, 3, -4", fieldNames: "id, age" }, ["id", "age"]],
+    [
+      "positions.fwf",
+      { fieldsBy: "positions", fields: "1-10, 11-14, 1-4", fieldNames: "day, code, year" },
+      ["day", "code", "year"],
+    ],
+    ["people.csv.gz", {}, ["id", "name", "wage", "start"]],
+    ["folder.zip", { member: "data/people.csv" }, ["id", "name", "wage", "start"]],
+    ["several.zip", { member: "people.csv", several: true }, []],
+    ["several.zip", { member: "scores.json", several: true }, []],
+    [
+      "several.zip",
+      { member: "notes.txt", several: true, fixed: true, fields: "3, 4" },
+      ["v1", "v2"],
+    ],
+  ];
+
+  it("shows, for each file and choice, what the statement written then reads", () => {
+    engine();
+    for (const [file, some, names] of READ) {
+      const choices: Choices = { ...AS_READ, ...some };
+      const statement = statementOf("pay", `data/${file}`, choices);
+      const shown = looked(file, choices);
+      const ran = holding(file);
+      const done = JSON.parse(ran.run(SCRIPT, `${statement}\n`, 0)) as {
+        exit_code: number;
+        stderr: string;
+      };
+      expect([shown.ok, done.exit_code], `${statement}\n${shown.said}`).toEqual([true, 0]);
+      expect(words(shown.said), statement).toEqual(words(done.stderr));
+      const page = JSON.parse(ran.rows("pay", 0, SHOWN, "", false, false, "")) as Page;
+      expect(shown.total, statement).toBe(page.total);
+      expect(
+        shown.variables.map((one) => [one.name, one.type, one.missing, one.right]),
+        statement,
+      ).toEqual(page.variables.map((one) => [one.name, one.type, one.missing, one.right]));
+      expect(
+        shown.rows.map((row) => row.map((cell) => cell ?? "NA")),
+        statement,
+      ).toEqual(page.rows);
+      if (names.length > 0) expect(shown.variables.map((one) => one.name)).toEqual(names);
+    }
+  });
+
+  it("names what there is to choose from: the files of an archive, the arrays, the lines", () => {
+    engine();
+    const several = looked("several.zip", AS_READ);
+    expect(several.members).toEqual(["firms.csv", "people.csv", "scores.json", "notes.txt"]);
+    expect(several.ok).toBe(false);
+    // The Mac's own folder beside the files is no file of the archive.
+    expect(looked("folder.zip", AS_READ).members).toEqual(["data/people.csv"]);
+    const path = looked("path.json", AS_READ);
+    expect([path.ok, path.arrays]).toEqual([false, ["data.items"]]);
+    expect(looked("records.json", AS_READ)).not.toHaveProperty("arrays");
+    const text = new TextDecoder().decode(bytesOf("people.fwf"));
+    const lines = text.split("\n").filter((line) => line.trim() !== "");
+    const people = looked("people.fwf", AS_READ);
+    expect(people.lines).toEqual(lines.slice(0, SHOWN));
+    expect(people.longest).toBe(Math.max(...lines.map((line) => line.length)));
+  });
+
+  it("refuses a damaged file of each in the engine's words", () => {
+    engine();
+    const refused = (file: string, bytes: Uint8Array, some: Partial<Choices> = {}): Previewed => {
+      const made = new (engine().Project)("demo");
+      const at = `data/${file}`;
+      made.add_file(at, bytes);
+      const call = callOf(at, { ...AS_READ, ...some });
+      return JSON.parse(made.preview(SCRIPT, call, SHOWN, at, some.member ?? "")) as Previewed;
+    };
+    const cut = (file: string, to: number) => bytesOf(file).slice(0, to);
+    for (const [file, bytes] of [
+      ["records.json", cut("records.json", 100)],
+      ["lines.jsonl", cut("lines.jsonl", 40)],
+      ["several.zip", cut("several.zip", 300)],
+      ["cut.csv.gz", bytesOf("cut.csv.gz")],
+    ] as const) {
+      const read = refused(file, bytes);
+      expect(read.ok, file).toBe(false);
+      expect(
+        readerSaid(read.said).map((one) => one.code),
+        file,
+      ).toEqual(["Z0612"]);
+    }
+    // A width the engine does not take is its own to refuse.
+    const none = refused("people.fwf", bytesOf("people.fwf"), { fields: "5, 0" });
+    expect(readerSaid(none.said)[0]?.code).toBe("Z0401");
   });
 });

@@ -254,6 +254,7 @@
     return itemsOf(node, {
       opens: node.kind === "file" && closed === null,
       ...(closed === null ? {} : { closed }),
+      imports: workspace.imports(node.path),
       copied: workspace.copiedFile,
     }).map((item) => ({
       name: item.name,

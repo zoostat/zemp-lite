@@ -1720,7 +1720,7 @@ test("a workbook's preview says it wants the readers, and then has the names of 
   worker.postMessage({ type: "file", id: 1, path, bytes: new Uint8Array(book) });
   assert.equal((await next("filed")).readers, true);
   const call = 'import("data/made.xlsx")';
-  const asked = { type: "importPreview", script: "scripts/main.zeff", call, rows: 2, book: path };
+  const asked = { type: "importPreview", script: "scripts/main.zeff", call, rows: 2, look: path };
   worker.postMessage({ ...asked, id: 2 });
   const stopped = await next("preview");
   assert.equal(stopped.ok, false);

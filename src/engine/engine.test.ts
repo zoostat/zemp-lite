@@ -1211,14 +1211,14 @@ describe("the three files of the engine's build", () => {
     const read = { ...none, ok: true, said: "note: read\n", sheets: ["kinds", "Wave 2"] };
     const first = ask();
     await settle();
-    expect(worker.last).toMatchObject({ type: "importPreview", call, book: "data/pay.xlsx" });
+    expect(worker.last).toMatchObject({ type: "importPreview", call, look: "data/pay.xlsx" });
     expect([build.asked, waits]).toEqual([[], 0]);
     worker.answer(stopped);
     await settle();
     expect([build.asked, waits]).toEqual([["zeff-readers.wasm"], 1]);
     taken(worker);
     await settle();
-    expect(worker.last).toMatchObject({ type: "importPreview", call, book: "data/pay.xlsx" });
+    expect(worker.last).toMatchObject({ type: "importPreview", call, look: "data/pay.xlsx" });
     worker.answer(read);
     expect(await first).toEqual({
       ok: true,

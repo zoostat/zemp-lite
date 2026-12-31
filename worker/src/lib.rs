@@ -428,13 +428,54 @@ fn missing_codes(column: &zeff_columns::Column) -> String {
         })
 }
 
+/// How many lines of a text the import preview shows for its fields to be marked on, and how
+/// many characters of each.
+const LINES_SHOWN: usize = 8;
+const LINE_SHOWN: usize = 400;
+
+/// What there is to choose from in a data file, for the import preview ([`Host::looked`]).
+#[derive(Default)]
+struct Found {
+    sheets: Vec<String>,
+    members: Vec<String>,
+    arrays: Vec<String>,
+    lines: Vec<String>,
+    /// The characters of the longest line of the whole file, where `lines` has any.
+    longest: usize,
+}
+
+/// A file's extension in small letters, without its point; empty where it has none.
+fn extension_of(path: &str) -> String {
+    Path::new(path)
+        .extension()
+        .and_then(|one| one.to_str())
+        .unwrap_or("")
+        .to_ascii_lowercase()
+}
+
+/// The names of a workbook's sheets, in its order, from the engine's own reader; none for one
+/// it cannot open. The reader is asked for sheet 0: sheets are counted from 1, so it reads the
+/// cells of none and names them all.
+fn sheets(bytes: &[u8], kind: zeff_columns::workbook::Kind) -> Vec<String> {
+    use zeff_columns::workbook::{self, Ask, Sheet, WorkbookError};
+    let ask = Ask {
+        sheet: Some(Sheet::Number(0)),
+        range: None,
+        header: true,
+        na: Vec::new(),
+    };
+    match workbook::read(bytes, kind, &ask) {
+        Err(WorkbookError::NoSheet { sheets, .. }) => sheets,
+        _ => Vec::new(),
+    }
+}
+
 /// The kind of workbook a file is, as the engine's reader tells them apart: the old format of
 /// Excel by its first bytes, an OpenDocument spreadsheet by its name, and any other file named
 /// as an Excel workbook. `None` for a file that is not named as a workbook.
 fn workbook_kind(path: &str, bytes: &[u8]) -> Option<zeff_columns::workbook::Kind> {
     use zeff_columns::workbook::Kind;
-    let extension = Path::new(path).extension()?.to_str()?.to_ascii_lowercase();
-    match extension.as_str() {
+    match extension_of(path).as_str() {
         "ods" => Some(Kind::Ods),
         "xlsx" | "xlsm" | "xls" => {
             Some(if bytes.starts_with(b"\xD0\xCF\x11\xE0\xA1\xB1\x1A\xE1") {
@@ -1318,50 +1359,123 @@ impl Host {
     /// prints it and `null` where it is missing; and all the engine said of the statement
     /// (the reader's notes and warnings, or the error that stopped it) as it wrote it.
     ///
-    /// Where `book` is the path of a workbook, the answer has the names of its sheets too, in
-    /// the workbook's order (`sheets`, release 0.5, step 20); it is empty for any other file.
-    pub fn preview(&self, script: &str, call: &str, rows: usize, book: &str) -> String {
+    /// Where `look` is the path of the file, the answer has what there is to choose from in it
+    /// too, and in the file `member` of a zip archive: the names of a workbook's `sheets`, in
+    /// its order (release 0.5, step 20), and, each only where there is any, the `members` of an
+    /// archive, the `arrays` of records of a JSON file, and the first `lines` of a text with
+    /// the characters of its `longest` (step 22).
+    pub fn preview(
+        &self,
+        script: &str,
+        call: &str,
+        rows: usize,
+        look: &str,
+        member: &str,
+    ) -> String {
         let mut said = self.previewed(script, call, rows);
+        let found = if look.is_empty() {
+            Found::default()
+        } else {
+            self.looked(look, member, &said)
+        };
+        let listed = |some: &[String]| -> String {
+            let some: Vec<String> = some.iter().map(|one| json_string(one)).collect();
+            some.join(", ")
+        };
+        said.truncate(said.len() - 1);
+        said += &format!(", \"sheets\": [{}]", listed(&found.sheets));
+        for (name, some) in [
+            ("members", &found.members),
+            ("arrays", &found.arrays),
+            ("lines", &found.lines),
+        ] {
+            if !some.is_empty() {
+                said += &format!(", \"{name}\": [{}]", listed(some));
+            }
+        }
+        if found.longest > 0 {
+            said += &format!(", \"longest\": {}", found.longest);
+        }
+        said + "}"
+    }
+
+    /// What there is to choose from in a data file, by the engine's own readers: the files of
+    /// a zip archive, and of the file itself, or of the one packed in it, the sheets of a
+    /// workbook, the arrays of records of a JSON file read without one named, and the first
+    /// lines of a text that may be of fixed width. `said` is the engine's answer for the file.
+    fn looked(&self, path: &str, member: &str, said: &str) -> Found {
+        use zeff_columns::{json_read, packed};
+        let mut found = Found::default();
+        let Some(mut bytes) = self.file(path) else {
+            return found;
+        };
+        let refused = |code: &str| said.contains(&format!("error[{code}]"));
+        // The engine unpacks to a fifth of the memory budget, and no more is unpacked here.
+        let limit = self.budget(None) / 5;
+        let mut name = path.to_string();
+        if packed::is_gzip(&bytes) {
+            let lower = path.to_ascii_lowercase();
+            if let Some(ending) = [".gz", ".gzip"].iter().find(|one| lower.ends_with(**one)) {
+                name.truncate(path.len() - ending.len());
+            }
+            let Ok(inside) = packed::gunzip(&bytes, limit) else {
+                return found;
+            };
+            bytes = inside;
+        } else if extension_of(path) == "zip" {
+            let members = packed::members(&bytes).unwrap_or_default();
+            found.members = members.iter().map(|one| one.name.clone()).collect();
+            let chosen = match (member, members.as_slice()) {
+                ("", [only]) => Some(only),
+                _ => members.iter().find(|one| one.name == member),
+            };
+            let Some(chosen) = chosen else {
+                return found;
+            };
+            name.clone_from(&chosen.name);
+            let Ok(inside) = packed::unzip(&bytes, chosen.index, limit) else {
+                return found;
+            };
+            bytes = inside;
+        }
         // A workbook the engine would not open is not opened for its sheets either: one of
         // another kind or with a password (Z0612), one that unpacks to more than the memory
         // allows (Z0704), and any while the engine is without its readers (Z0723).
-        let closed = ["Z0612", "Z0704", "Z0723"]
-            .iter()
-            .any(|code| said.contains(&format!("error[{code}]")));
-        let sheets = if book.is_empty() || closed {
-            Vec::new()
-        } else {
-            self.sheets(book)
-        };
-        let sheets: Vec<String> = sheets.iter().map(|name| json_string(name)).collect();
-        said.truncate(said.len() - 1);
-        format!("{said}, \"sheets\": [{}]}}", sheets.join(", "))
-    }
-
-    /// The names of a workbook's sheets, in its order, from the engine's own reader; none for
-    /// a file that is no workbook, or not one it can open. The reader is asked for sheet 0:
-    /// sheets are counted from 1, so it reads the cells of none and names them all.
-    fn sheets(&self, path: &str) -> Vec<String> {
-        use zeff_columns::workbook::{self, Ask, Sheet, WorkbookError};
-        let Some(bytes) = self.file(path) else {
-            return Vec::new();
-        };
-        let Some(kind) = workbook_kind(path, &bytes) else {
-            return Vec::new();
-        };
-        let ask = Ask {
-            sheet: Some(Sheet::Number(0)),
-            range: None,
-            header: true,
-            na: Vec::new(),
-        };
-        match workbook::read(&bytes, kind, &ask) {
-            Err(WorkbookError::NoSheet { sheets, .. }) => sheets,
-            _ => Vec::new(),
+        if let Some(kind) = workbook_kind(&name, &bytes) {
+            if !["Z0612", "Z0704", "Z0723"].into_iter().any(refused) {
+                found.sheets = sheets(&bytes, kind);
+            }
+            return found;
         }
+        match extension_of(&name).as_str() {
+            "json" if refused("Z0612") => {
+                let text = String::from_utf8_lossy(&bytes);
+                let ask = json_read::Ask::default();
+                if let Err(json_read::JsonError::NoRecords { arrays, .. }) =
+                    json_read::parse(&text, &ask)
+                {
+                    found.arrays = arrays;
+                }
+            }
+            "fwf" | "txt" | "dat" => {
+                let text = String::from_utf8_lossy(&bytes);
+                let lines = text
+                    .trim_start_matches('\u{FEFF}')
+                    .lines()
+                    .filter(|line| !line.trim().is_empty());
+                for line in lines {
+                    if found.lines.len() < LINES_SHOWN {
+                        found.lines.push(line.chars().take(LINE_SHOWN).collect());
+                    }
+                    found.longest = found.longest.max(line.chars().count());
+                }
+            }
+            _ => {}
+        }
+        found
     }
 
-    /// [`Host::preview`] without the sheets of a workbook.
+    /// [`Host::preview`] without what there is to choose from.
     fn previewed(&self, script: &str, call: &str, rows: usize) -> String {
         let answer = |ok: bool, total: usize, variables: &str, cells: &str, said: &str| {
             format!(
@@ -2011,7 +2125,7 @@ mod tests {
             "import(\"data/plain.csv\", header: false, names: snake)",
             "import(\"data/none.csv\")",
         ] {
-            host.preview("scripts/main.zeff", call, 8, "");
+            host.preview("scripts/main.zeff", call, 8, "", "");
         }
         let mut after = Vec::new();
         files_under(&host.fs, Path::new(ROOT), &mut after);

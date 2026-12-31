@@ -14,6 +14,7 @@ import { isMac } from "./mac";
 /** What is done with a row. */
 export type Deed =
   | "open"
+  | "import"
   | "new-script"
   | "new-paper"
   | "new-text"
@@ -142,11 +143,12 @@ export function refusal(deed: Deed, row: Row): string | null {
 
 /**
  * The items of a row's menu, in order. `opens` says whether the app opens the file, and
- * `closed` why not where it does not; `copied` is what ⌘C last took, if anything.
+ * `closed` why not where it does not; `imports` whether **Import** opens it in the import
+ * preview, for a text that **Open** shows in Script (release 0.5, step 22); `copied` is what ⌘C last took, if anything.
  */
 export function itemsOf(
   row: Row,
-  has: { opens: boolean; closed?: string; copied: string | null },
+  has: { opens: boolean; closed?: string; imports?: boolean; copied: string | null },
   mac: boolean = isMac(),
 ): Item[] {
   const item = (deed: Deed, name: string, more: Partial<Item> = {}): Item => {
@@ -179,6 +181,7 @@ export function itemsOf(
         "Open",
         has.opens ? {} : { why: has.closed ?? "It is not a file the app opens." },
       ),
+      ...(has.imports === true ? [item("import", "Import")] : []),
       ...ruled([...changing, item("save", "Save a copy")]),
     ];
   }

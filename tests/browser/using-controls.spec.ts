@@ -142,6 +142,15 @@ const SCREENS: Record<
     await expect(importPreview(page)).toBeVisible();
     await see();
     await cancelPreview(page, press);
+    // A plain text added, whose menu has Import (release 0.5, step 22).
+    await window.getByLabel("Data files to add").setInputFiles({
+      name: "census.txt",
+      mimeType: "text/plain",
+      buffer: Buffer.from("  1 34\n  2 41\n"),
+    });
+    await press(page.getByRole("button", { name: "Actions for data/census.txt" }));
+    await see();
+    await page.keyboard.press("Escape");
     // A script of the reader's own, whose menu has every item (the main script keeps its place).
     await press(window.getByRole("button", { name: "New script", exact: true }));
     await page.getByRole("textbox", { name: "The name of the new script" }).fill("second");

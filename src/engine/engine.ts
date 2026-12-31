@@ -961,17 +961,22 @@ export class Engine {
    * runs the one statement that binds `call`, the `import(…)` to be written, as it would run
    * it in `script`, and gives the first `rows` rows. It is run apart from the runs of the
    * page: the last run's frames, prints and plots stay as they are, and so does a filter.
-   * `book` is the path of a workbook whose sheets are to be named in the answer.
+   * With `look`, the path of the file, the answer has what there is to choose from in it, and
+   * with `member` in that file of a zip archive.
    */
   async importPreview(
     script: string,
     call: string,
     rows: number,
-    book = "",
+    look = "",
     waits: () => void = () => {},
+    member = "",
   ): Promise<Previewed> {
     const ask = async () =>
-      expect(await this.#ask({ type: "importPreview", script, call, rows, book }), "preview");
+      expect(
+        await this.#ask({ type: "importPreview", script, call, rows, look, member }),
+        "preview",
+      );
     let found = await ask();
     // The file wants the readers' file (a workbook), which the engine is without: it is
     // fetched, `waits` told first, and the file asked for again (release 0.5, step 20).
@@ -980,13 +985,19 @@ export class Engine {
       waits();
       if (await this.bring("readers")) found = await ask();
     }
+    const { ok, total, variables, rows: cells, said, sheets } = found;
+    const { members, arrays, lines, longest } = found;
     return {
-      ok: found.ok,
-      total: found.total,
-      variables: found.variables,
-      rows: found.rows,
-      said: found.said,
-      sheets: found.sheets,
+      ok,
+      total,
+      variables,
+      rows: cells,
+      said,
+      sheets,
+      ...(members === undefined ? {} : { members }),
+      ...(arrays === undefined ? {} : { arrays }),
+      ...(lines === undefined ? {} : { lines }),
+      ...(longest === undefined ? {} : { longest }),
     };
   }
 

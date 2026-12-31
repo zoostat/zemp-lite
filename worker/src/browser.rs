@@ -150,10 +150,10 @@ impl Project {
     }
 
     /// A data file read for the import preview by the one statement that binds `call`, apart
-    /// from the runs of the page, as a line of JSON (`Host::preview`); with the names of its
-    /// sheets where `book` is the path of a workbook.
-    pub fn preview(&self, script: &str, call: &str, rows: u32, book: &str) -> String {
-        self.host.preview(script, call, rows as usize, book)
+    /// from the runs of the page, as a line of JSON (`Host::preview`); with what there is to
+    /// choose from in the file `look`, and in its file `member` where it is a zip archive.
+    pub fn preview(&self, script: &str, call: &str, rows: u32, look: &str, member: &str) -> String {
+        self.host.preview(script, call, rows as usize, look, member)
     }
 
     /// The help page of a name in this project, as the engine's record of it (open decision

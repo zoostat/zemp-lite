@@ -86,6 +86,16 @@ describe("the keys of a row of the project's files", () => {
 });
 
 describe("the menu of a row", () => {
+  it("has Import after Open for a text the import preview can read (release 0.5, step 22)", () => {
+    const has = { opens: true, imports: true, copied: null };
+    const items = itemsOf(file("data/census.txt"), has, true);
+    expect(items.slice(0, 3).map((item) => [item.name, item.rule === true])).toEqual([
+      ["Open", false],
+      ["Import", false],
+      ["Rename", true],
+    ]);
+  });
+
   it("begins with Open for a file, then what changes it, then Save a copy", () => {
     expect(names(file("scripts/clean.zeff"))).toEqual([
       "Open",
