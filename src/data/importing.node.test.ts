@@ -7,6 +7,7 @@
 // the same words of the reader. A preview leaves the last run's frames and results as they
 // were. A file that cannot be read is said in the engine's words, which are those the run of
 // the statement gives. And a name the language keeps is refused in the engine's sentence.
+import { readFileSync } from "node:fs";
 import { beforeAll, describe, expect, it } from "vitest";
 import { wholeEngine } from "../../tools/engine-lib.mjs";
 import type { Previewed } from "../engine/messages";
@@ -26,7 +27,7 @@ interface Project {
   add_file(path: string, bytes: Uint8Array): void;
   run(script: string, text: string, deviceBytes: number): string;
   check(script: string, text: string): string;
-  preview(script: string, call: string, rows: number): string;
+  preview(script: string, call: string, rows: number, book: string): string;
   rows(
     name: string,
     offset: number,
@@ -80,7 +81,7 @@ function project(): Project {
 }
 
 const preview = (made: Project, call: string, rows = SHOWN): Previewed =>
-  JSON.parse(made.preview(SCRIPT, call, rows)) as Previewed;
+  JSON.parse(made.preview(SCRIPT, call, rows, "")) as Previewed;
 
 /** What the engine said, message by message, without the place and the excerpt of the script. */
 const words = (text: string) =>
@@ -95,6 +96,7 @@ describe("the import preview on the engine", () => {
     const choices: Choices[] = SEPARATORS.flatMap((one) =>
       [true, false].flatMap((header) =>
         (["keep", "snake"] as const).map((names) => ({
+          ...AS_READ,
           separator: one.is,
           other: "|",
           header,
@@ -257,5 +259,114 @@ describe("the import preview on the engine", () => {
     expect(refusal("model_data")).toBeNull();
     for (const path of Object.keys(FILES)) expect(refusal(nameFor(path)), path).toBeNull();
     expect(refusal(nameFor("data/2024 pay (final).csv"))).toBeNull();
+  });
+});
+
+/** The engine's own test workbooks (`tests/workbooks/SOURCES.md`): release 0.5, step 20. */
+const BOOKS = [
+  "made.xlsx",
+  "made_1904.xlsx",
+  "cached.xlsx",
+  "deaths.xlsx",
+  "deaths.xls",
+  "book.ods",
+];
+
+describe("the import preview of a workbook on the engine", () => {
+  const kept = new Map<string, Uint8Array>();
+  beforeAll(() => {
+    engine();
+    for (const book of BOOKS) {
+      const at = new URL(`../../tests/workbooks/${book}`, import.meta.url);
+      kept.set(book, new Uint8Array(readFileSync(at)));
+    }
+  });
+
+  const holding = (book: string): Project => {
+    const made = new (engine().Project)("demo");
+    made.add_file(`data/${book}`, kept.get(book)!);
+    return made;
+  };
+  const read = (book: string, some: Partial<Choices> = {}): Previewed => {
+    const path = `data/${book}`;
+    const call = callOf(path, { ...AS_READ, ...some });
+    return JSON.parse(holding(book).preview(SCRIPT, call, SHOWN, path)) as Previewed;
+  };
+
+  it("shows, for every sheet and choice of every workbook, what the statement written then reads", () => {
+    let whole = 0;
+    for (const book of BOOKS) {
+      const path = `data/${book}`;
+      const { sheets } = read(book);
+      expect(sheets.length, book).toBeGreaterThan(0);
+      for (const sheet of [null, ...sheets]) {
+        for (const range of ["", "A2:C4", "B2", "zz"]) {
+          for (const header of [true, false]) {
+            for (const names of ["keep", "snake"] as const) {
+              const chosen: Choices = { ...AS_READ, sheet, range, header, names };
+              const statement = statementOf("pay", path, chosen);
+              const shown = read(book, chosen);
+              const ran = holding(book);
+              const done = JSON.parse(ran.run(SCRIPT, `${statement}\n`, 0)) as {
+                exit_code: number;
+                stderr: string;
+              };
+              expect(shown.ok, statement).toBe(done.exit_code === 0);
+              expect(words(shown.said), statement).toEqual(words(done.stderr));
+              expect(shown.sheets, statement).toEqual(sheets);
+              if (range === "zz") expect(shown.ok, statement).toBe(false);
+              if (!shown.ok) continue;
+              whole += 1;
+              const page = JSON.parse(ran.rows("pay", 0, SHOWN, "", false, false, "")) as Page;
+              expect(shown.total, statement).toBe(page.total);
+              expect(shown.variables, statement).toEqual(
+                page.variables.map(({ name, type, missing, right }) => ({
+                  name,
+                  type,
+                  missing,
+                  right,
+                })),
+              );
+              expect(
+                shown.rows.map((row) => row.map((cell) => cell ?? "NA")),
+                statement,
+              ).toEqual(page.rows);
+            }
+          }
+        }
+      }
+    }
+    // Most of the choices read cells: the test is not of refusals alone.
+    expect(whole).toBeGreaterThan(100);
+  });
+
+  it("reads dates by the workbook's own calendar, and passes on the reader's notes", () => {
+    const day = (book: string) => {
+      const shown = read(book);
+      const at = shown.variables.findIndex((one) => one.name === "day");
+      expect(shown.variables[at]?.type, book).toBe("Date");
+      return shown.rows[0]?.[at];
+    };
+    // The same numbers in the cells, counted from 1900 and from 1904.
+    expect(day("made.xlsx")).toBe("1900-03-01");
+    expect(day("made_1904.xlsx")).toBe("1904-03-02");
+    expect(day("book.ods")).toBe("2023-03-15");
+    expect(read("made_1904.xlsx").said).toContain("its dates counted from 1904");
+    for (const book of ["deaths.xlsx", "deaths.xls"]) {
+      const { said } = read(book);
+      expect(said, book).toContain("10 formulas are read as the values the spreadsheet saved");
+      expect(said, book).toContain("1 merged area (B4:E4) read as the value of its first cell");
+    }
+    // The table of that sheet, by its cells.
+    const table = read("deaths.xls", { range: "A5:F15" });
+    expect(table.variables.map((one) => one.name)).toEqual([
+      "Name",
+      "Profession",
+      "Age",
+      "Has kids",
+      "Date of birth",
+      "Date of death",
+    ]);
+    expect(table.total).toBe(10);
   });
 });

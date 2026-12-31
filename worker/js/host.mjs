@@ -46,9 +46,11 @@
 //                                       repl`'s `:vars` lists them
 //   { type: "filter", name, condition } keep the viewer's frame to the rows of a condition,
 //                                       as `name.where(condition)` keeps them
-//   { type: "importPreview", script, call, rows }   read a data file for the import preview,
-//                                       by the one statement that binds `call`, apart from
-//                                       the runs of the page (release 0.5, step 19)
+//   { type: "importPreview", script, call, rows, book? }   read a data file for the import
+//                                       preview, by the one statement that binds `call`, apart
+//                                       from the runs of the page (release 0.5, step 19);
+//                                       `book`, the path of a workbook whose sheets are to be
+//                                       named too (step 20)
 //   { type: "help", name, script? }     the help page of a name, as the engine's record of it
 //                                       (`zeff help <name> --format json`); with `script`
 //                                       ({ path, text }), a function that script defines first
@@ -124,11 +126,13 @@
 //   { type: "rows", name, header, total, kept, offset, variables, rows }   the answer to
 //                                       `rows`: each variable with its header's distribution
 //   { type: "filter", ok, rows, said }  the answer to `filter`
-//   { type: "preview", ok, total, variables, rows, said }   the answer to `importPreview`:
+//   { type: "preview", ok, total, variables, rows, said, sheets }   the answer to `importPreview`:
 //                                       whether the file was read, how many rows it has, each
 //                                       variable's name, type and count of missing values, its
-//                                       first rows (`null` for a missing value), and all the
-//                                       engine said of the statement
+//                                       first rows (`null` for a missing value), all the
+//                                       engine said of the statement, and the names of the
+//                                       sheets of `book`; with `readers: true` where the
+//                                       engine is without the readers' file the data file wants
 //   { type: "vars", printed, said }     the answer to `vars`
 //   { type: "report", ok, kind, code, name, text, kept, of, reduced }   the answer to
 //                                       `report`; where there is nothing to report, ok is
@@ -473,17 +477,21 @@ export function serve(engine, port, deviceBytes, clock = deviceClock) {
       case "filter":
         answer(JSON.parse(project.filter(String(said.name), String(said.condition ?? ""))));
         break;
-      case "importPreview":
-        answer(
-          JSON.parse(
-            project.preview(
-              String(said.script),
-              String(said.call ?? ""),
-              Math.max(0, Math.trunc(Number(said.rows) || 0)),
-            ),
+      case "importPreview": {
+        const read = JSON.parse(
+          project.preview(
+            String(said.script),
+            String(said.call ?? ""),
+            Math.max(0, Math.trunc(Number(said.rows) || 0)),
+            String(said.book ?? ""),
           ),
         );
+        // Stopped for want of the readers' file, as a run is (`wanting`): the interface
+        // fetches it and asks again.
+        const wants = /^error\[Z0723\]/m.test(read.said) && without("readers");
+        answer(wants ? { ...read, readers: true } : read);
         break;
+      }
       case "help":
         answer(
           JSON.parse(

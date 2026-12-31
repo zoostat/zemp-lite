@@ -138,4 +138,14 @@ Opened on the owner's word, planned (`docs/releases/0.4.1.md`, 22 steps, 27 with
 
 **For the owner to decide.** (1) **OK** writes the statement even where the file could not be read, with the engine's error shown, since the reader may need an option the window does not offer. He may prefer it greyed. (2) Which further options of `import` the window should offer one day (`encoding:`, `skip:`, `decimal:`, `na_values:`, `types:`). The four matters of the folded entry above stand. None holds the next step up.
 
-**Next.** Step 20 `[function]`, Excel and OpenDocument — model 2 · high.
+## 31 December 2026: release 0.5, step 20, Excel and OpenDocument
+
+**Done.** #394, point 2. A workbook (`.xlsx`, `.xlsm`, `.xls`, `.ods`) opens the import preview, by **Open** or when it is added or dropped. The sheet is chosen from the workbook's own list, and the cells can be typed, as `A5:F15`. Dates are read by the workbook's own calendar, and the reader's notes on formulas and merged cells are shown. The reader of workbooks (1.6 MB) is fetched the first time, and the window says so, with **Try again** where it does not come. **OK** and **Cancel** stay in sight in a small window. The decisions are points 1 to 8 of the step's section.
+
+**Green.** The whole routine: 2,154 unit tests; every browser test in Chromium (1,025) and in WebKit (1,018), with 1 and 8 skipped by design; the 12 samples and the 7 studies identical.
+
+**For the Zeff session (in `0.5-built.md`).** The engine has no way to name a workbook's sheets without asking for one it does not have.
+
+**For the owner to decide.** The matters of step 19's entry and of the folded entry stand. None holds the next step up.
+
+**Next.** Step 21 `[function]`, Parquet, Arrow and Stata — model 2 · high.

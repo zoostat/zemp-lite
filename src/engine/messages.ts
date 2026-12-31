@@ -355,6 +355,8 @@ export interface Previewed {
   variables: { name: string; type: string; missing: number; right: boolean }[];
   rows: (string | null)[][];
   said: string;
+  /** The names of a workbook's sheets, in its order, where they were asked for (step 20). */
+  sheets: string[];
 }
 
 /**
@@ -526,7 +528,7 @@ export type Request =
     }
   | { type: "filter"; name: string; condition: string }
   /** Read a data file by the statement that binds `call`, apart from the runs of the page. */
-  | { type: "importPreview"; script: string; call: string; rows: number }
+  | { type: "importPreview"; script: string; call: string; rows: number; book?: string }
   | { type: "vars"; script: string; text: string }
   | { type: "report"; script: string; text: string }
   | { type: "dependencies"; script: string; text: string }
@@ -641,7 +643,7 @@ export type Reply =
   | { type: "languagePage"; page: LanguagePage }
   | ({ type: "rows" } & Omit<Rows, "filter">)
   | ({ type: "filter" } & Filtered)
-  | ({ type: "preview" } & Previewed)
+  | ({ type: "preview"; readers?: boolean } & Previewed)
   | { type: "vars"; printed: string; said: string }
   | ({ type: "report" } & Report)
   | { type: "frame"; name: string; bytes: Uint8Array }

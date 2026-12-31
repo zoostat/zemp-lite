@@ -6906,3 +6906,21 @@ The checks of `025578c`, `fde8d28`, `493dcda` and `0cb2e2c` ran late, when GitHu
 **13. The specification.** Section 8 of the Zemp Specification still says that the preview is read-only and that the user writes the `import()` call. The plan the owner approved, and his drawing, write it on **OK**. The text is frozen, so the sentence is noted for it in `docs/releases/0.5-built.md`.
 
 **14. Older tests brought in line.** Six browser tests add a CSV and now leave the preview it opens, by Cancel or Escape. Two of them opened a CSV in Script by Open, and now do so by **Open as text**. The page of Using Zemp Lite on files says the same.
+
+## 31 December 2026: the import preview of Excel and OpenDocument workbooks (release 0.5, step 20; #394, point 2)
+
+**1. The same preview, with the choices of the other reader.** A workbook (`.xlsx`, `.xlsm`, `.xls`, `.ods`) opens the window of step 19, wherever that opens. In place of the separator it has **Sheet** and **Cells**. The statement writes `header:`, `sheet:`, `range:` and `names:`, in the order of the function's page, and only those that differ from the reader's own. The test under Node holds the preview to the run of the written statement for every sheet of six of the engine's own test workbooks, with four ranges, with and without a row of names, and with the names kept or made snake_case.
+
+**2. The list of sheets is the engine's.** The reader's note names only the sheet it read, so the worker asks the engine's own reader of workbooks. The reader is asked for sheet 0, which no workbook has, since sheets are counted from 1: it reads no cell and answers with every sheet's name. The app reads no workbook itself and takes no name from a sentence. The list is asked for until it is known and no more, since a workbook is unpacked each time. A workbook the engine refuses to open (another kind, a password, too large for the memory) is not opened for its sheets either.
+
+**3. A sheet is written by its name, and the first is not written.** A name still finds its sheet after another is put before it, where a number does not. The first sheet is what the reader takes by itself.
+
+**4. The range is the engine's to judge**, as another separator is. What is typed is written as it was typed, apart from spaces at its ends. The cells are read once the typing has paused for 0.3 seconds, so that half a range is not called an error at each key. The statement follows each key.
+
+**5. The readers' file.** The engine a browser is sent is without the reader of workbooks (1.6 MB, #384). A preview stopped for want of it has it fetched and is made again, as a run is. The window says what is being fetched, why and how large it is, in the words the app already has. Where it does not come, the window says why in those words, with **Try again**.
+
+**6. Dates, formulas and merged cells** are the reader's: both calendars of Excel, and its notes, shown as it writes them. The test reads the same workbook counted from 1900 and from 1904.
+
+**7. OK and Cancel stay in sight.** The notes of a workbook can be many, and at 1,180 × 640 they would have pushed the two buttons out of the window. The foot now stays at the bottom while what is above it scrolls.
+
+**8. The test workbooks** are copied unchanged into `tests/workbooks` from the tests of Zeff 0.11.0, with their sources and terms beside them (`SOURCES.md`). Two are the example workbooks of R's `readxl` (MIT). They are used in tests only, and no part of the app.

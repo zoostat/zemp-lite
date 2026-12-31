@@ -3298,7 +3298,7 @@ fn an_import_preview_is_what_the_statement_reads() {
     host.add_file("data/semi.txt", b"a;b\n1;2\n3;4\n");
     host.add_file("data/spaced.csv", b"a b c\n1 2 3\n4 5 6\n");
     let preview = |call: &str| -> Value {
-        serde_json::from_str(&host.preview("scripts/main.zeff", call, 8)).unwrap()
+        serde_json::from_str(&host.preview("scripts/main.zeff", call, 8, "")).unwrap()
     };
     let plain = preview("import(\"data/people.csv\")");
     assert_eq!(plain["type"], "preview");
@@ -3341,9 +3341,13 @@ fn an_import_preview_is_what_the_statement_reads() {
     );
     assert!(said.contains("1 value of wage read as NA"), "{said}");
     // Only as many rows as asked for.
-    let two: Value =
-        serde_json::from_str(&host.preview("scripts/main.zeff", "import(\"data/people.csv\")", 2))
-            .unwrap();
+    let two: Value = serde_json::from_str(&host.preview(
+        "scripts/main.zeff",
+        "import(\"data/people.csv\")",
+        2,
+        "",
+    ))
+    .unwrap();
     assert_eq!(two["rows"].as_array().unwrap().len(), 2);
     assert_eq!(two["total"], 3);
 
@@ -3453,7 +3457,7 @@ fn an_import_preview_leaves_the_last_run_as_it_was() {
         "import(\"data/plain.csv\", delim: \";\", header: false)",
         "import(\"data/none.csv\")",
     ] {
-        host.preview("scripts/main.zeff", call, 8);
+        host.preview("scripts/main.zeff", call, 8, "");
     }
     assert_eq!(page(&host), before);
     // The frame the preview read is no frame of the page.
@@ -3463,9 +3467,13 @@ fn an_import_preview_leaves_the_last_run_as_it_was() {
     // A preview before any run reads the file all the same.
     let fresh = Host::new("demo");
     fresh.add_file("data/plain.csv", b"id,wage\n1,10.5\n2,NA\n");
-    let read: Value =
-        serde_json::from_str(&fresh.preview("scripts/main.zeff", "import(\"data/plain.csv\")", 8))
-            .unwrap();
+    let read: Value = serde_json::from_str(&fresh.preview(
+        "scripts/main.zeff",
+        "import(\"data/plain.csv\")",
+        8,
+        "",
+    ))
+    .unwrap();
     assert_eq!(read["ok"], true);
     assert_eq!(read["total"], 2);
 }
@@ -3477,7 +3485,7 @@ fn a_file_the_reader_cannot_read_is_said_in_the_engines_words() {
     host.add_file("data/ragged.csv", b"a,b\n1,2\n3,4,5\n");
     host.add_file("data/latin.csv", b"name\nJos\xe9\n");
     let preview = |call: &str| -> Value {
-        serde_json::from_str(&host.preview("scripts/main.zeff", call, 8)).unwrap()
+        serde_json::from_str(&host.preview("scripts/main.zeff", call, 8, "")).unwrap()
     };
     for (call, code) in [
         ("import(\"data/empty.csv\")", "error[Z0605]"),
@@ -3505,4 +3513,64 @@ fn a_file_the_reader_cannot_read_is_said_in_the_engines_words() {
     let two = preview("import(\"data/ragged.csv\")\nlet x = 1");
     assert_eq!(two["ok"], false);
     assert_eq!(two["said"], "error: an import is one line\n");
+}
+
+#[test]
+fn an_import_preview_names_the_sheets_of_a_workbook() {
+    // Release 0.5, step 20: the list the sheet is chosen from is the workbook's own.
+    let host = Host::new("demo");
+    for (path, bytes) in [
+        (
+            "data/made.xlsx",
+            &include_bytes!("../../tests/workbooks/made.xlsx")[..],
+        ),
+        (
+            "data/deaths.xls",
+            &include_bytes!("../../tests/workbooks/deaths.xls")[..],
+        ),
+        (
+            "data/book.ods",
+            &include_bytes!("../../tests/workbooks/book.ods")[..],
+        ),
+        ("data/broken.xlsx", b"PK not a workbook"),
+        ("data/pay.csv", b"id\n1\n"),
+    ] {
+        host.add_file(path, bytes);
+    }
+    let preview = |options: &str, path: &str| -> Value {
+        let call = format!("import(\"{path}\"{options})");
+        serde_json::from_str(&host.preview("scripts/main.zeff", &call, 8, path)).unwrap()
+    };
+    for (path, first, count) in [
+        ("data/made.xlsx", "kinds", 3),
+        ("data/deaths.xls", "arts", 2),
+        ("data/book.ods", "Sheet1", 2),
+    ] {
+        let read = preview("", path);
+        assert_eq!(read["ok"], true, "{read}");
+        let sheets = read["sheets"].as_array().unwrap();
+        assert_eq!(sheets.len(), count, "{path}");
+        assert_eq!(sheets[0], first);
+        // Each name of the list is one the statement takes.
+        for sheet in sheets {
+            let one = preview(&format!(", sheet: {sheet}"), path);
+            let said = one["said"].as_str().unwrap();
+            assert!(!said.contains("error[Z0101]"), "{path}, {sheet}: {said}");
+            assert!(said.contains(sheet.as_str().unwrap()), "{path}: {said}");
+        }
+        // The list is there where the cells asked for are none, so that a choice can be mended.
+        let refused = preview(", range: \"zz\"", path);
+        assert_eq!(refused["ok"], false);
+        assert_eq!(refused["sheets"], read["sheets"]);
+    }
+    // A file that is no workbook has no sheets, and neither has one nobody asked them of.
+    assert_eq!(preview("", "data/pay.csv")["sheets"], serde_json::json!([]));
+    assert_eq!(
+        preview("", "data/broken.xlsx")["sheets"],
+        serde_json::json!([])
+    );
+    assert_eq!(preview("", "data/broken.xlsx")["ok"], false);
+    let unasked = host.preview("scripts/main.zeff", "import(\"data/made.xlsx\")", 8, "");
+    let unasked: Value = serde_json::from_str(&unasked).unwrap();
+    assert_eq!(unasked["sheets"], serde_json::json!([]));
 }

@@ -768,6 +768,7 @@ describe("rows of a frame", () => {
       variables: [{ name: "v1", type: "Str", missing: 1, right: false }],
       rows: [["id"], [null]],
       said: "note: data/pay.csv read as CSV (line 1)\n",
+      sheets: [],
     };
     worker.answer({ type: "preview", ...read });
     expect(await asked).toEqual(read);
@@ -1196,6 +1197,43 @@ describe("the three files of the engine's build", () => {
     await next;
     expect(build.asked).toHaveLength(2);
     expect(told).toHaveLength(2);
+  });
+
+  it("fetches the readers a workbook's preview wants, says so, and asks for it again", async () => {
+    // Release 0.5, step 20.
+    const { engine: made, worker, build } = await supplied();
+    let waits = 0;
+    const call = 'import("data/pay.xlsx")';
+    const ask = () =>
+      made.importPreview("scripts/main.zeff", call, 8, "data/pay.xlsx", () => waits++);
+    const none = { type: "preview", ok: false, total: 0, variables: [], rows: [], sheets: [] };
+    const stopped = { ...none, said: "error[Z0723]: not yet\n", readers: true };
+    const read = { ...none, ok: true, said: "note: read\n", sheets: ["kinds", "Wave 2"] };
+    const first = ask();
+    await settle();
+    expect(worker.last).toMatchObject({ type: "importPreview", call, book: "data/pay.xlsx" });
+    expect([build.asked, waits]).toEqual([[], 0]);
+    worker.answer(stopped);
+    await settle();
+    expect([build.asked, waits]).toEqual([["zeff-readers.wasm"], 1]);
+    taken(worker);
+    await settle();
+    expect(worker.last).toMatchObject({ type: "importPreview", call, book: "data/pay.xlsx" });
+    worker.answer(read);
+    expect(await first).toEqual({
+      ok: true,
+      total: 0,
+      variables: [],
+      rows: [],
+      said: "note: read\n",
+      sheets: ["kinds", "Wave 2"],
+    });
+    // The next one finds them there.
+    const next = ask();
+    await settle();
+    worker.answer(read);
+    await next;
+    expect([build.asked.length, waits]).toEqual([1, 1]);
   });
 
   it("makes a run again, once, when it stopped for want of a file its text did not name", async () => {

@@ -6,6 +6,9 @@
 // the cursor on **OK**. Only what differs from the reader's own defaults is written, so a
 // file read as it stands is `import("data/pay.csv")` and nothing more.
 //
+// A workbook (step 20) has the choices of the workbook reader in place of a separator: the
+// sheet, from the workbook's own list, and the cells of it.
+//
 // The reader's words are the engine's: nothing here says what a file is or why it cannot be
 // read.
 import { count } from "../app/format";
@@ -28,25 +31,39 @@ export const SEPARATORS: readonly { is: Separator; name: string }[] = [
   { is: "other", name: "Another character" },
 ];
 
-/** The choices of the delimited reader the preview offers. */
+/** The choices of the readers the preview offers: each kind of file writes its own. */
 export interface Choices {
   separator: Separator;
   /** The character typed, where the separator is another one. */
   other: string;
-  /** Whether the first row of the file has the names of the columns. */
+  /** The sheet of a workbook, by its name; `null` for the first, which the reader takes. */
+  sheet: string | null;
+  /** The cells of the sheet, as they were typed; empty for all that hold a value. */
+  range: string;
+  /** Whether the first row of the file, or of the cells read, has the names of the columns. */
   header: boolean;
   /** The names as the file has them, or made snake_case. */
   names: "keep" | "snake";
 }
 
 /** The file read as it stands: every choice the reader's own. */
-export const AS_READ: Choices = { separator: "found", other: "", header: true, names: "keep" };
+export const AS_READ: Choices = {
+  separator: "found",
+  other: "",
+  sheet: null,
+  range: "",
+  header: true,
+  names: "keep",
+};
+
+/** Whether a file is a workbook by its name: Excel's `.xlsx`, `.xlsm` and `.xls`, or `.ods`. */
+export const isWorkbook = (path: string): boolean => /\.(xlsx|xlsm|xls|ods)$/i.test(path);
 
 /**
  * Whether **Open** on a file opens the import preview: a delimited file by its name, `.csv`
- * or `.tsv`. A `.txt` is a text opened in Script, as before.
+ * or `.tsv`, or a workbook. A `.txt` is a text opened in Script, as before.
  */
-export const previews = (path: string): boolean => /\.(csv|tsv)$/i.test(path);
+export const previews = (path: string): boolean => /\.(csv|tsv)$/i.test(path) || isWorkbook(path);
 
 /** The character a choice of separator names; `null` where the reader finds its own. */
 function delimiter(choices: Choices): string | null {
@@ -69,14 +86,19 @@ function delimiter(choices: Choices): string | null {
 /**
  * The `import(…)` that reads a file with the choices made: the path, then each choice that
  * is not the reader's own, in the order of the function's page (`delim:`, `header:`,
- * `names:`). What another character is, is the engine's to judge: one it does not take is
- * written all the same, and the engine says why it is none.
+ * `sheet:`, `range:`, `names:`). A separator is written for delimited text alone, a sheet and
+ * its cells for a workbook alone. What another character or a range is, is the engine's to
+ * judge: one it does not take is written all the same, and the engine says why it is none.
  */
 export function callOf(path: string, choices: Choices): string {
   const options: string[] = [];
-  const delim = delimiter(choices);
+  const book = isWorkbook(path);
+  const delim = book ? null : delimiter(choices);
   if (delim !== null) options.push(`delim: ${quoted(delim)}`);
   if (!choices.header) options.push("header: false");
+  if (book && choices.sheet !== null) options.push(`sheet: ${quoted(choices.sheet)}`);
+  const range = choices.range.trim();
+  if (book && range !== "") options.push(`range: ${quoted(range)}`);
   if (choices.names === "snake") options.push("names: snake");
   return `import(${[quoted(path), ...options].join(", ")})`;
 }

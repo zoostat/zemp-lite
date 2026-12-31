@@ -7,11 +7,17 @@
   // only on **OK**. **Cancel** writes nothing. Nothing is sent anywhere, and the file is read
   // into the project's results only when the script runs.
   //
+  // A workbook (step 20) has its sheets, by the engine's own list, and the cells to read in
+  // place of a separator. The engine a browser is sent is without the reader of workbooks,
+  // which is fetched the first time one is read, and the window says so.
+  //
   // The reader's words are the engine's, and so is every cell: the window asks for the
   // `import(…)` it shows and draws what comes back.
+  import { untrack } from "svelte";
   import {
     AS_READ,
     SEPARATORS,
+    isWorkbook,
     nameFor,
     nameRefusal,
     readerSaid,
@@ -26,6 +32,9 @@
 
   let { workspace }: { workspace: Workspace } = $props();
 
+  /** How long the typing of a range pauses before the cells are read, in milliseconds. */
+  const RANGE_PAUSE = 300;
+
   const asked = $derived(workspace.importing);
   let dialog = $state<HTMLElement | null>(null);
 
@@ -36,6 +45,11 @@
   /** What the engine read with the choices now made; `null` until it first answers. */
   let read = $state<Previewed | null>(null);
   let reading = $state(false);
+  /** The names of a workbook's sheets, once the engine has said them (step 20). */
+  let sheets = $state<string[]>([]);
+  /** The readers of workbooks did not come: **Try again** asks for them again. */
+  let unfetched = $state(false);
+  let again = $state(0);
   /** Why the engine does not take the name; `null` where it does, or has not answered. */
   let refused = $state<string | null>(null);
   /** The name the engine was last asked about, and has answered for. */
@@ -51,6 +65,9 @@
     name = nameFor(asked.path);
     typed = false;
     read = null;
+    sheets = [];
+    unfetched = false;
+    rangeRead = "";
     refused = null;
     judged = null;
     problem = "";
@@ -61,18 +78,33 @@
   });
 
   // The file is read again with each choice. An answer overtaken by a later choice is dropped.
+  // A range is read once its typing has paused, so that half of one is not said to be none.
   let reads = 0;
+  let rangeRead = "";
   $effect(() => {
     if (asked === null) return;
     const { path, script } = asked;
     const now: Choices = { ...choices };
+    void again;
     const mine = ++reads;
     reading = true;
-    void workspace.importRead(path, script, now).then((found) => {
+    const ask = async () => {
+      if (mine !== reads) return;
+      rangeRead = now.range;
+      const wanted = isWorkbook(path) && untrack(() => sheets.length === 0);
+      const found = await workspace.importRead(path, script, now, wanted);
       if (mine !== reads) return;
       read = found;
+      unfetched = found.unfetched;
+      if (found.sheets.length > 0) sheets = found.sheets;
       reading = false;
-    });
+    };
+    if (now.range === rangeRead) {
+      void ask();
+      return;
+    }
+    const pause = setTimeout(() => void ask(), RANGE_PAUSE);
+    return () => clearTimeout(pause);
   });
 
   // The name is the engine's to judge once its form is a name's: a word the language keeps
@@ -115,6 +147,7 @@
   }
   const bytes = $derived(asked === null ? null : sizeOf(workspace.tree, asked.path));
   const file = $derived(asked === null ? "" : asked.path.slice(asked.path.lastIndexOf("/") + 1));
+  const book = $derived(asked !== null && isWorkbook(asked.path));
   const asText = $derived(asked !== null && workspace.readable[asked.path] === true);
 
   async function ok(): Promise<void> {
@@ -170,28 +203,61 @@
     </p>
 
     <div class="choices">
-      <label for="import-separator">Separator</label>
-      <select
-        id="import-separator"
-        data-kind="field"
-        data-testid="import-separator"
-        bind:value={choices.separator}
-      >
-        {#each SEPARATORS as one (one.is)}
-          <option value={one.is}>{one.name}</option>
-        {/each}
-      </select>
-      {#if choices.separator === "other"}
-        <input
-          class="mono other"
+      {#if book}
+        <label for="import-sheet">Sheet</label>
+        <select
+          id="import-sheet"
           data-kind="field"
-          data-testid="import-other"
-          aria-label="The character between the values"
-          maxlength="4"
+          data-testid="import-sheet"
+          disabled={sheets.length === 0}
+          title={sheets.length === 0
+            ? "The sheets are listed once the workbook is read"
+            : undefined}
+          value={choices.sheet ?? sheets[0] ?? ""}
+          onchange={(event) => {
+            const chosen = event.currentTarget.value;
+            choices.sheet = chosen === sheets[0] ? null : chosen;
+          }}
+        >
+          {#each sheets as sheet (sheet)}
+            <option value={sheet}>{sheet}</option>
+          {/each}
+        </select>
+        <label for="import-range">Cells</label>
+        <input
+          id="import-range"
+          class="mono range"
+          data-kind="field"
+          data-testid="import-range"
+          placeholder="all, or A2:F500"
           spellcheck="false"
           autocomplete="off"
-          bind:value={choices.other}
+          bind:value={choices.range}
         />
+      {:else}
+        <label for="import-separator">Separator</label>
+        <select
+          id="import-separator"
+          data-kind="field"
+          data-testid="import-separator"
+          bind:value={choices.separator}
+        >
+          {#each SEPARATORS as one (one.is)}
+            <option value={one.is}>{one.name}</option>
+          {/each}
+        </select>
+        {#if choices.separator === "other"}
+          <input
+            class="mono other"
+            data-kind="field"
+            data-testid="import-other"
+            aria-label="The character between the values"
+            maxlength="4"
+            spellcheck="false"
+            autocomplete="off"
+            bind:value={choices.other}
+          />
+        {/if}
       {/if}
       <label class="check"
         ><input type="checkbox" data-testid="import-header" bind:checked={choices.header} /> The first
@@ -209,11 +275,16 @@
       </select>
     </div>
 
-    {#if read === null}
+    {#if workspace.importFetching !== ""}
+      <p class="about" role="status" data-testid="import-fetching">
+        {workspace.importFetching.charAt(0).toUpperCase() + workspace.importFetching.slice(1)}.
+      </p>
+    {:else if read === null}
       <p class="about" role="status" data-testid="import-reading">
         The engine is reading the file{workspace.running ? ", once the run under way is done" : ""}.
       </p>
-    {:else}
+    {/if}
+    {#if read !== null}
       {#if read.ok}
         <div class="rows" class:stale={reading} data-testid="import-rows">
           <table aria-label="The first rows of {file}">
@@ -260,6 +331,16 @@
             {/each}
           </div>
         {/each}
+        {#if unfetched}
+          <button
+            data-kind="form"
+            class="again"
+            data-testid="import-again"
+            disabled={reading}
+            title={reading ? "The readers are being fetched now" : undefined}
+            onclick={() => (again += 1)}>Try again</button
+          >
+        {/if}
       </div>
     {/if}
 
@@ -346,8 +427,19 @@
     gap: 12px;
     justify-content: space-between;
   }
+  /* OK and Cancel stay in sight where a small window scrolls what is above them. */
+  footer {
+    background: var(--window);
+    bottom: 0;
+    padding: 6px 0;
+    position: sticky;
+    z-index: 1;
+  }
   footer .about {
     flex: 1;
+  }
+  .again {
+    align-self: flex-start;
   }
   h2 {
     font-size: calc(15px * var(--ui-scale, 1));
@@ -377,6 +469,9 @@
   }
   .other {
     width: 4em;
+  }
+  .range {
+    width: 11em;
   }
   .naming input {
     width: 16em;

@@ -955,15 +955,32 @@ export class Engine {
    * runs the one statement that binds `call`, the `import(…)` to be written, as it would run
    * it in `script`, and gives the first `rows` rows. It is run apart from the runs of the
    * page: the last run's frames, prints and plots stay as they are, and so does a filter.
+   * `book` is the path of a workbook whose sheets are to be named in the answer.
    */
-  async importPreview(script: string, call: string, rows: number): Promise<Previewed> {
-    const found = expect(await this.#ask({ type: "importPreview", script, call, rows }), "preview");
+  async importPreview(
+    script: string,
+    call: string,
+    rows: number,
+    book = "",
+    waits: () => void = () => {},
+  ): Promise<Previewed> {
+    const ask = async () =>
+      expect(await this.#ask({ type: "importPreview", script, call, rows, book }), "preview");
+    let found = await ask();
+    // The file wants the readers' file (a workbook), which the engine is without: it is
+    // fetched, `waits` told first, and the file asked for again (release 0.5, step 20).
+    // Rejects where it did not come.
+    if (found.readers === true) {
+      waits();
+      if (await this.bring("readers")) found = await ask();
+    }
     return {
       ok: found.ok,
       total: found.total,
       variables: found.variables,
       rows: found.rows,
       said: found.said,
+      sheets: found.sheets,
     };
   }
 

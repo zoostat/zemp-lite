@@ -266,6 +266,22 @@ export const HELD: Record<string, Record<string, Held>> = {
       by: "word",
       why: "the other ending the import preview opens for (the same function and its unit test)",
     },
+    ".xlsx": {
+      by: "word",
+      why: "an ending of a workbook the import preview opens for (`isWorkbook` in `src/data/importing.ts`, with its unit test)",
+    },
+    ".xlsm": {
+      by: "word",
+      why: "an ending of a workbook the import preview opens for (`isWorkbook` in `src/data/importing.ts`, with its unit test)",
+    },
+    ".xls": {
+      by: "word",
+      why: "an ending of a workbook the import preview opens for (`isWorkbook` in `src/data/importing.ts`, with its unit test)",
+    },
+    ".ods": {
+      by: "word",
+      why: "an ending of a workbook the import preview opens for (`isWorkbook` in `src/data/importing.ts`, with its unit test)",
+    },
   },
   "reporting-a-problem": {
     "Report a problem": command,

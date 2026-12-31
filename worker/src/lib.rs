@@ -397,6 +397,25 @@ fn another_engine(project: &Project) -> Option<String> {
     Some(diagnostic.render(&sources))
 }
 
+/// The kind of workbook a file is, as the engine's reader tells them apart: the old format of
+/// Excel by its first bytes, an OpenDocument spreadsheet by its name, and any other file named
+/// as an Excel workbook. `None` for a file that is not named as a workbook.
+fn workbook_kind(path: &str, bytes: &[u8]) -> Option<zeff_columns::workbook::Kind> {
+    use zeff_columns::workbook::Kind;
+    let extension = Path::new(path).extension()?.to_str()?.to_ascii_lowercase();
+    match extension.as_str() {
+        "ods" => Some(Kind::Ods),
+        "xlsx" | "xlsm" | "xls" => {
+            Some(if bytes.starts_with(b"\xD0\xCF\x11\xE0\xA1\xB1\x1A\xE1") {
+                Kind::Xls
+            } else {
+                Kind::Xlsx
+            })
+        }
+        _ => None,
+    }
+}
+
 /// The first line of what the engine said: the message itself, without its place and help.
 fn first_line(said: &str) -> &str {
     said.lines().next().unwrap_or(said)
@@ -1266,7 +1285,52 @@ impl Host {
     /// count of missing values and side, and the first `rows` rows, each cell as the engine
     /// prints it and `null` where it is missing; and all the engine said of the statement
     /// (the reader's notes and warnings, or the error that stopped it) as it wrote it.
-    pub fn preview(&self, script: &str, call: &str, rows: usize) -> String {
+    ///
+    /// Where `book` is the path of a workbook, the answer has the names of its sheets too, in
+    /// the workbook's order (`sheets`, release 0.5, step 20); it is empty for any other file.
+    pub fn preview(&self, script: &str, call: &str, rows: usize, book: &str) -> String {
+        let mut said = self.previewed(script, call, rows);
+        // A workbook the engine would not open is not opened for its sheets either: one of
+        // another kind or with a password (Z0612), one that unpacks to more than the memory
+        // allows (Z0704), and any while the engine is without its readers (Z0723).
+        let closed = ["Z0612", "Z0704", "Z0723"]
+            .iter()
+            .any(|code| said.contains(&format!("error[{code}]")));
+        let sheets = if book.is_empty() || closed {
+            Vec::new()
+        } else {
+            self.sheets(book)
+        };
+        let sheets: Vec<String> = sheets.iter().map(|name| json_string(name)).collect();
+        said.truncate(said.len() - 1);
+        format!("{said}, \"sheets\": [{}]}}", sheets.join(", "))
+    }
+
+    /// The names of a workbook's sheets, in its order, from the engine's own reader; none for
+    /// a file that is no workbook, or not one it can open. The reader is asked for sheet 0:
+    /// sheets are counted from 1, so it reads the cells of none and names them all.
+    fn sheets(&self, path: &str) -> Vec<String> {
+        use zeff_columns::workbook::{self, Ask, Sheet, WorkbookError};
+        let Some(bytes) = self.file(path) else {
+            return Vec::new();
+        };
+        let Some(kind) = workbook_kind(path, &bytes) else {
+            return Vec::new();
+        };
+        let ask = Ask {
+            sheet: Some(Sheet::Number(0)),
+            range: None,
+            header: true,
+            na: Vec::new(),
+        };
+        match workbook::read(&bytes, kind, &ask) {
+            Err(WorkbookError::NoSheet { sheets, .. }) => sheets,
+            _ => Vec::new(),
+        }
+    }
+
+    /// [`Host::preview`] without the sheets of a workbook.
+    fn previewed(&self, script: &str, call: &str, rows: usize) -> String {
         let answer = |ok: bool, total: usize, variables: &str, cells: &str, said: &str| {
             format!(
                 "{{\"type\": \"preview\", \"ok\": {ok}, \"total\": {total}, \"variables\": [{variables}], \"rows\": [{cells}], \"said\": {}}}",
@@ -1906,7 +1970,7 @@ mod tests {
             "import(\"data/plain.csv\", header: false, names: snake)",
             "import(\"data/none.csv\")",
         ] {
-            host.preview("scripts/main.zeff", call, 8);
+            host.preview("scripts/main.zeff", call, 8, "");
         }
         let mut after = Vec::new();
         files_under(&host.fs, Path::new(ROOT), &mut after);

@@ -6,6 +6,7 @@ import {
   SEPARATORS,
   callOf,
   firstError,
+  isWorkbook,
   nameFor,
   nameRefusal,
   previews,
@@ -46,6 +47,24 @@ describe("the statement of an import", () => {
     // A character typed is not the separator while another choice is made.
     expect(callOf("d.csv", chosen({ separator: "comma", other: "|" }))).toBe(
       'import("d.csv", delim: ",")',
+    );
+  });
+
+  it("names the sheet and the cells of a workbook, in the order of the function's page", () => {
+    // Release 0.5, step 20.
+    const of = (some: Partial<Choices>) => callOf("data/pay.xlsx", chosen(some));
+    expect(of({})).toBe('import("data/pay.xlsx")');
+    expect(of({ sheet: "Wave 2" })).toBe('import("data/pay.xlsx", sheet: "Wave 2")');
+    expect(of({ sheet: 'The "best"' })).toBe('import("data/pay.xlsx", sheet: "The \\"best\\"")');
+    expect(of({ range: " A3:F500 " })).toBe('import("data/pay.xlsx", range: "A3:F500")');
+    expect(of({ range: "  " })).toBe('import("data/pay.xlsx")');
+    expect(of({ sheet: "Wave 2", range: "B3", header: false, names: "snake" })).toBe(
+      'import("data/pay.xlsx", header: false, sheet: "Wave 2", range: "B3", names: snake)',
+    );
+    // Each kind of file has its own choices: none of the other kind is written.
+    expect(of({ separator: "comma" })).toBe('import("data/pay.xlsx")');
+    expect(callOf("data/pay.csv", chosen({ sheet: "Wave 2", range: "B3" }))).toBe(
+      'import("data/pay.csv")',
     );
   });
 
@@ -96,17 +115,19 @@ describe("the name a file's frame is offered", () => {
 });
 
 describe("the files the preview opens for", () => {
-  it("are the delimited files by their names", () => {
+  it("are the delimited files and the workbooks by their names", () => {
     expect(["data/pay.csv", "data/PAY.CSV", "data/pay.tsv"].map(previews)).toEqual([
       true,
       true,
       true,
     ]);
     expect(
-      ["data/notes.txt", "data/pay.xlsx", "data/pay.csv.gz", "scripts/main.zeff", "csv"].map(
-        previews,
-      ),
+      ["data/notes.txt", "data/pay.csv.gz", "scripts/main.zeff", "csv", "xlsx"].map(previews),
     ).toEqual([false, false, false, false, false]);
+    const books = ["data/pay.xlsx", "data/PAY.XLSX", "data/pay.xlsm", "data/pay.xls", "pay.ods"];
+    expect(books.map(previews)).toEqual([true, true, true, true, true]);
+    expect(books.map(isWorkbook)).toEqual([true, true, true, true, true]);
+    expect(isWorkbook("data/pay.csv")).toBe(false);
   });
 });
 

@@ -1680,6 +1680,7 @@ test("a data file is read for the import preview apart from the runs, and one th
         ["south", null],
       ],
       said: "",
+      sheets: [],
     },
   );
   assert.match(
@@ -1709,4 +1710,29 @@ test("a preview of a data file is not asked for before a project is opened", asy
     (await next("error")).message,
     "a preview of a data file was asked for before a project was opened",
   );
+});
+
+test("a workbook's preview says it wants the readers, and then has the names of the sheets", async (t) => {
+  // Release 0.5, step 20: the engine as a browser is sent it, without its readers.
+  const { worker, next } = await opened(t, 0);
+  const path = "data/made.xlsx";
+  const book = fs.readFileSync(new URL("../../tests/workbooks/made.xlsx", import.meta.url));
+  worker.postMessage({ type: "file", id: 1, path, bytes: new Uint8Array(book) });
+  assert.equal((await next("filed")).readers, true);
+  const call = 'import("data/made.xlsx")';
+  const asked = { type: "importPreview", script: "scripts/main.zeff", call, rows: 2, book: path };
+  worker.postMessage({ ...asked, id: 2 });
+  const stopped = await next("preview");
+  assert.equal(stopped.ok, false);
+  assert.equal(stopped.readers, true);
+  assert.deepEqual(stopped.sheets, []);
+  assert.match(stopped.said, /^error\[Z0723\]: /);
+  await given({ worker, next }, ["readers"]);
+  worker.postMessage({ ...asked, id: 3 });
+  const read = await next("preview");
+  assert.equal(read.ok, true, read.said);
+  assert.equal(read.readers, undefined);
+  assert.equal(read.sheets.length, 3);
+  assert.equal(read.sheets[0], "kinds");
+  assert.equal(read.rows.length, 2);
 });

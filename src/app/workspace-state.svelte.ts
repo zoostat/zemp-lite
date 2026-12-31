@@ -1434,7 +1434,13 @@ export class Workspace {
   importing = $state<{ path: string; script: string; count: number } | null>(null);
   #previews = 0;
 
-  /** Whether **Open** on a file opens the import preview: a delimited data file, not the engine's own. */
+  /**
+   * What the preview waits for while the readers of workbooks are fetched (release 0.5, step
+   * 20), as the app says it of any file of the engine's build; empty where nothing is.
+   */
+  importFetching = $state("");
+
+  /** Whether **Open** on a file opens the import preview: a delimited file or a workbook, not the engine's own. */
   previewed(path: string): boolean {
     return previews(path) && !own(path);
   }
@@ -1463,25 +1469,50 @@ export class Workspace {
   /**
    * The file of the preview read with the choices made: the engine runs the `import(…)` that
    * would be written, apart from the runs of the page, once it is free. Where the engine is
-   * not there to ask, what went wrong is given as what it said.
+   * not there to ask, what went wrong is given as what it said. With `sheets` the names of a
+   * workbook's sheets are asked for too. Where the readers of workbooks could not be fetched
+   * the answer is `unfetched`, and asking again fetches them again.
    */
-  async importRead(path: string, script: string, choices: Choices): Promise<Previewed> {
+  async importRead(
+    path: string,
+    script: string,
+    choices: Choices,
+    sheets = false,
+  ): Promise<Previewed & { unfetched: boolean }> {
     const before = this.#busy;
-    let read: Previewed = { ok: false, total: 0, variables: [], rows: [], said: "" };
+    let read: Previewed = { ok: false, total: 0, variables: [], rows: [], said: "", sheets: [] };
+    let fetching = false;
+    let unfetched = false;
     const work = (async () => {
       await before;
       await this.#saving;
       try {
         await this.engine.start();
         await this.session.sync();
-        read = await this.engine.importPreview(script, callOf(path, choices), SHOWN);
+        read = await this.engine.importPreview(
+          script,
+          callOf(path, choices),
+          SHOWN,
+          sheets ? path : "",
+          () => {
+            fetching = true;
+            const travels = (which: EngineFile) => this.engine.travels(which);
+            this.importFetching = fetchingWords(["readers"], travels, "file");
+          },
+        );
       } catch (error) {
-        read = { ...read, said: `error: ${(error as Error).message}\n` };
+        unfetched = fetching;
+        const why = fetching
+          ? `${notFetched(calledOf(["readers"]), error)}.`
+          : (error as Error).message;
+        read = { ...read, said: `error: ${why}\n` };
+      } finally {
+        if (fetching) this.importFetching = "";
       }
     })();
     this.#busy = work;
     await work;
-    return read;
+    return { ...read, unfetched };
   }
 
   /**
