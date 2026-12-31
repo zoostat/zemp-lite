@@ -1137,6 +1137,45 @@ test("a run is cancelled between two steps through the flag the two sides share"
   assert.equal(again.stdout, "2\n");
 });
 
+test("a filter keeps rows of the frame the run left, and is stopped through the flag", async (t) => {
+  // Release 0.5, step 28: the script draws at random and sets no seed, so a second run of it
+  // would draw other numbers. The filter's rows are among those the run left.
+  const { worker, next, flag } = await opened(t, 0);
+  worker.postMessage({
+    type: "run",
+    script: "scripts/main.zeff",
+    text: "let d = frame(x = dist.normal(0, 1).draw(300))\nprint(d.n_rows())\n",
+  });
+  const done = await next("done");
+  assert.equal(done.exit_code, 0, done.stderr);
+  const rows = async (filtered) => {
+    worker.postMessage({ type: "rows", id: 7, name: "d", offset: 0, limit: 300, filtered });
+    return (await next("rows")).rows.map((row) => row[0]);
+  };
+  const drawn = await rows(false);
+  assert.equal(drawn.length, 300);
+  const positive = drawn.filter((cell) => Number(cell) > 0);
+  // Stopped: the flag is set before the worker comes to it.
+  Atomics.store(flag, 0, 1);
+  worker.postMessage({ type: "filter", id: 8, name: "d", condition: "x > 0" });
+  assert.deepEqual(await next("filter"), {
+    type: "filter",
+    id: 8,
+    ok: false,
+    rows: 0,
+    said: "",
+    stopped: true,
+  });
+  // The flag is the interface's: cleared, the filter keeps its rows, which are the run's.
+  Atomics.store(flag, 0, 0);
+  worker.postMessage({ type: "filter", id: 9, name: "d", condition: "x > 0" });
+  const kept = await next("filter");
+  assert.equal(kept.ok, true, kept.said);
+  assert.equal(kept.stopped, false);
+  assert.equal(kept.rows, positive.length);
+  assert.deepEqual(await rows(true), positive);
+});
+
 test("the window has a memory budget by default, and the project's own comes first", async (t) => {
   const script = 'let w = import("zeff:wages.csv")\nprint(w.n_rows())\n';
   const small = await opened(t, 4_000_000);
@@ -1179,7 +1218,16 @@ test("a budget the app around the engine gives is the project's, for a run and a
     refused.stderr,
     /error\[Z0704\]: this statement may need .* more than the budget of 2\.0 MB/,
   );
-  // A filter of the rows runs that text again, and is judged against the same.
+  // A filter keeps rows of the frame a run left (release 0.5, step 28), and is judged
+  // against the same budget. The dataset is bound within it, and counting its rows is not.
+  worker.postMessage({
+    type: "run",
+    script: "scripts/main.zeff",
+    text: "let w = dataset(wages)\nprint(w.n_rows())\n",
+  });
+  const bound = await next("done");
+  assert.equal(bound.exit_code, 1);
+  assert.deepEqual(bound.frames, [{ name: "w", rows: 18412, variables: 11 }]);
   worker.postMessage({ type: "filter", name: "w", condition: "year >= 2010", id: 41 });
   const filtered = await next("filter");
   assert.equal(filtered.ok, false);

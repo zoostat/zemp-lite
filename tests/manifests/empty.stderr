@@ -1,0 +1,7 @@
+error[Z0713]: zeff.toml needs a [project] table
+ --> zeff.toml:1:1
+  |
+1 | 
+  | ^ no [project]
+  |
+  = help: start the file with `[project]`, `name = "..."`, `zeff = "0.11.0"` and `edition = "preview"`

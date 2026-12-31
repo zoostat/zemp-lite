@@ -17,7 +17,7 @@ The line under the table gives the frame's size, how many of its columns are sho
 ## Sorting, keeping and searching
 
 - Press the arrows in a column's head to sort the rows by it, and again to turn the order.
-- **Keep rows where** takes a condition, as `year == 2012`, and keeps the rows it holds for. The line under the table then says how many rows are kept, and the statement that keeps them.
+- **Keep rows where** takes a condition, as `year == 2012`, and keeps the rows it holds for. The line under the table then says how many rows are kept, and the statement that keeps them. The rows are the run's own, and nothing is run again. A condition can name the frame's variables, another frame of the run and a function of the project, and no other name of the script. While the engine keeps the rows of a large frame, **Cancel** stops it, and every row stays.
 - **Search the cells** keeps the rows with a cell that holds what you type.
 
 Nothing here changes the frame or the script: the view is yours alone. **Copy as Zeff** puts on the clipboard the statement that gives what you see, to paste into the script if you want to keep it.

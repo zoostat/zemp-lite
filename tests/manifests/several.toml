@@ -1,0 +1,5 @@
+[project]
+zeff = "0.11.0"
+edition = "2031"
+memory = "lots"
+colour = "blue"

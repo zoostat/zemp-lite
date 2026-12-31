@@ -1059,7 +1059,7 @@ fn a_filtered_view_is_what_data_where_gives() {
         0,
     );
     let filtered: Value =
-        serde_json::from_str(&host.filter("wages", "year >= 2010 && female == 1")).unwrap();
+        serde_json::from_str(&host.filter("wages", "year >= 2010 && female == 1", never)).unwrap();
     assert_eq!(filtered["type"], "filter");
     assert_eq!(filtered["ok"], true, "{filtered}");
     let shown = Shown {
@@ -1080,7 +1080,7 @@ fn a_filtered_view_is_what_data_where_gives() {
 
     // What the engine says of the statement comes with it: the note of the rows dropped
     // where the condition was NA, and the error of a condition it cannot run.
-    let noted: Value = serde_json::from_str(&host.filter("wages", "exper > 10")).unwrap();
+    let noted: Value = serde_json::from_str(&host.filter("wages", "exper > 10", never)).unwrap();
     assert_eq!(noted["ok"], true);
     assert!(
         noted["said"].as_str().unwrap().starts_with("note"),
@@ -1096,14 +1096,14 @@ fn a_filtered_view_is_what_data_where_gives() {
     );
     let (_, made) = every_row(&host, "older", &Shown::default());
     assert_eq!(viewed, made);
-    let refused: Value = serde_json::from_str(&host.filter("wages", "yaer > 1")).unwrap();
+    let refused: Value = serde_json::from_str(&host.filter("wages", "yaer > 1", never)).unwrap();
     assert_eq!(refused["ok"], false);
     assert!(
         refused["said"].as_str().unwrap().starts_with("error"),
         "{refused}"
     );
     // An empty condition keeps every row.
-    let cleared: Value = serde_json::from_str(&host.filter("wages", "")).unwrap();
+    let cleared: Value = serde_json::from_str(&host.filter("wages", "", never)).unwrap();
     assert_eq!(cleared["ok"], true);
 }
 
@@ -1170,7 +1170,7 @@ fn each_statement_copy_as_zeff_writes_gives_what_the_view_showed() {
                 assert_eq!(done["exit_code"], 0, "{statement}: {done}");
                 let condition = case["where"].as_str().unwrap();
                 let filtered: Value =
-                    serde_json::from_str(&host.filter("wages", condition)).unwrap();
+                    serde_json::from_str(&host.filter("wages", condition, never)).unwrap();
                 assert_eq!(filtered["ok"], true, "{filtered}");
                 let sort = case["sort"]["variable"]
                     .as_str()
@@ -2820,7 +2820,7 @@ fn a_budget_given_to_the_host_judges_a_run_a_filter_and_a_report_alike() {
     // Nothing given: the browser's default, in which the dataset is read.
     let (_, done) = run(&host, script);
     assert_eq!(exit(&done), 0, "{done}");
-    let filtered: Value = serde_json::from_str(&host.filter("w", "year >= 2010")).unwrap();
+    let filtered: Value = serde_json::from_str(&host.filter("w", "year >= 2010", never)).unwrap();
     assert_eq!(filtered["ok"], true, "{filtered}");
 
     // Two megabytes given: the run is refused in the engine's words, with the budget named.
@@ -2833,8 +2833,9 @@ fn a_budget_given_to_the_host_judges_a_run_a_filter_and_a_report_alike() {
             && said["stderr"].as_str().unwrap().contains(refused),
         "{done}"
     );
-    // The filter runs the text of the last run again, under the same budget, and is refused.
-    let filtered: Value = serde_json::from_str(&host.filter("w", "year >= 2010")).unwrap();
+    // The filter keeps rows of the frame that run left (release 0.5, step 28), under the
+    // same budget, and is refused.
+    let filtered: Value = serde_json::from_str(&host.filter("w", "year >= 2010", never)).unwrap();
     assert_eq!(filtered["ok"], false, "{filtered}");
     assert!(
         filtered["said"].as_str().unwrap().contains("Z0704"),
@@ -2858,7 +2859,7 @@ fn a_budget_given_to_the_host_judges_a_run_a_filter_and_a_report_alike() {
     assert!(host.add_file("zeff.toml", manifest.as_bytes()));
     let (_, done) = run(&host, script);
     assert_eq!(exit(&done), 0, "{done}");
-    let filtered: Value = serde_json::from_str(&host.filter("w", "year >= 2010")).unwrap();
+    let filtered: Value = serde_json::from_str(&host.filter("w", "year >= 2010", never)).unwrap();
     assert_eq!(filtered["ok"], true, "{filtered}");
 
     // Taken back, with no `memory` in the project: the browser's default again.
@@ -3432,7 +3433,7 @@ fn an_import_preview_leaves_the_last_run_as_it_was() {
     let text = "let wages = dataset(wages)\nlet few = wages.head(4)\nfew\nfew.plot(x: exper, y: wage).points()\n";
     let done = run_at(&host, text, 0);
     assert_eq!(done["exit_code"], 0);
-    host.filter("wages", "year >= 2010");
+    host.filter("wages", "year >= 2010", never);
     let page = |host: &Host| {
         let filtered = Shown {
             filtered: true,
@@ -4401,4 +4402,306 @@ fn a_frame_bound_inside_a_function_is_not_listed_among_the_frames_of_a_run() {
     assert_eq!(rows["total"], 5, "{rows}");
     let inner: Value = serde_json::from_str(&host.rows("inner", 0, 10, &Shown::default())).unwrap();
     assert_ne!(inner["total"], 3, "{inner}");
+}
+
+/// The first cell of each row of a frame as the viewer shows it, filtered or not.
+fn first_cells(host: &Host, name: &str, filtered: bool) -> Vec<String> {
+    let shown = Shown {
+        filtered,
+        ..Shown::default()
+    };
+    every_row(host, name, &shown)
+        .1
+        .iter()
+        .map(|row| row[0].as_str().unwrap().to_string())
+        .collect()
+}
+
+#[test]
+fn a_filter_keeps_rows_of_the_frame_the_run_left_and_draws_nothing_again() {
+    // Release 0.5, step 28 (Zemp Desktop's point 15, case a): a script that draws at random
+    // and sets no seed. Until this step a filter ran the script again, which drew again,
+    // and the viewer showed rows of another draw under the run's heading.
+    let host = Host::new("demo");
+    let text = "let d = frame(x = dist.normal(0, 1).draw(400))\nprint(d.n_rows())\n";
+    let done = run_at(&host, text, 0);
+    assert_eq!(done["exit_code"], 0, "{done}");
+    let drawn = first_cells(&host, "d", false);
+    assert_eq!(drawn.len(), 400);
+    let positive: Vec<String> = drawn
+        .iter()
+        .filter(|cell| cell.parse::<f64>().unwrap() > 0.0)
+        .cloned()
+        .collect();
+    assert!(
+        positive.len() > 100 && positive.len() < 300,
+        "{}",
+        positive.len()
+    );
+    for _ in 0..3 {
+        let kept: Value = serde_json::from_str(&host.filter("d", "x > 0", never)).unwrap();
+        assert_eq!(kept["ok"], true, "{kept}");
+        assert_eq!(kept["stopped"], false);
+        assert_eq!(kept["rows"].as_u64().unwrap() as usize, positive.len());
+        // The rows kept are the run's own, in its order.
+        assert_eq!(first_cells(&host, "d", true), positive);
+    }
+    // And a second run of the script does draw again: the test would pass for no reason
+    // if the engine gave the same numbers each time.
+    run_at(&host, text, 0);
+    assert_ne!(first_cells(&host, "d", false), drawn);
+}
+
+#[test]
+fn a_filtered_frame_has_all_that_its_frame_has_but_the_rows_left_out() {
+    // The kept frame goes to the filter as an Arrow file of a scratch project and comes
+    // back from it (release 0.5, step 28). What a frame has beside its cells must make the
+    // journey too: each variable's kind and scale, its label and value labels, the order of
+    // an ordered category, a contrast, the panel. A condition true of every row leaves the
+    // frame whole, so the page of the filtered view is the page of the frame, to the letter.
+    let host = Host::new("demo");
+    let index: Value = serde_json::from_str(&help_index()).unwrap();
+    let shipped: Vec<String> = index["datasets"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|one| one["name"].as_str().unwrap().to_string())
+        .collect();
+    assert!(shipped.len() >= 5, "{shipped:?}");
+    let mut text = String::from(
+        "let dressed = dataset(wages).add(industry2 = category(industry, contrast: sum), edu = category(educ.to(Str), ordered: true)).label(female, [0 => \"male\", 1 => \"female\"]).label(wage, \"Hourly wage\").panel(unit: worker, time: year)\n",
+    );
+    for (at, name) in shipped.iter().enumerate() {
+        text.push_str(&format!("let s{at} = dataset({name})\n"));
+    }
+    let done = run_at(&host, &text, 0);
+    assert_eq!(done["exit_code"], 0, "{done}");
+    let frames: Vec<String> = done["frames"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|one| one["name"].as_str().unwrap().to_string())
+        .collect();
+    assert_eq!(frames.len(), shipped.len() + 1, "{frames:?}");
+    // The distribution drawn in each header is of the rows shown, and is made for the
+    // filtered view apart: it is the one member left out of the comparison.
+    let bare = |mut page: Value| -> Value {
+        for variable in page["variables"].as_array_mut().unwrap() {
+            variable.as_object_mut().unwrap().remove("bars");
+        }
+        page.as_object_mut().unwrap().remove("kept");
+        page
+    };
+    for frame in &frames {
+        let whole: Value =
+            serde_json::from_str(&host.rows(frame, 0, 60, &Shown::default())).unwrap();
+        assert_eq!(whole["type"], "rows", "{frame}: {whole}");
+        let first = whole["variables"][0]["name"].as_str().unwrap().to_string();
+        let condition = format!("is_missing({first}) || !is_missing({first})");
+        let kept: Value = serde_json::from_str(&host.filter(frame, &condition, never)).unwrap();
+        assert_eq!(kept["ok"], true, "{frame}: {kept}");
+        assert_eq!(kept["rows"], whole["total"], "{frame}");
+        let shown = Shown {
+            filtered: true,
+            ..Shown::default()
+        };
+        let filtered: Value = serde_json::from_str(&host.rows(frame, 0, 60, &shown)).unwrap();
+        // The test has something to lose: the dressed frame's page does say its label, its
+        // value labels and its panel.
+        if frame == "dressed" {
+            let said = filtered.to_string();
+            for word in ["Hourly wage", "female", "worker"] {
+                assert!(said.contains(word), "{word}: {said}");
+            }
+        }
+        assert_eq!(bare(filtered), bare(whole), "{frame}");
+    }
+}
+
+#[test]
+fn a_filter_reads_neither_the_clock_nor_a_file_again() {
+    // Cases of the same point: a script that reads the clock, and one whose data file has
+    // changed since the run. The rows are those the run read.
+    let host = Host::new("demo");
+    host.read_clock_from(ticking);
+    assert!(host.add_file("data/pay.csv", b"id,pay\n1,10\n2,20\n3,30\n"));
+    let text = "let pay = import(\"data/pay.csv\").add(at = now())\nprint(pay.n_rows())\n";
+    let done = run_at(&host, text, 0);
+    assert_eq!(done["exit_code"], 0, "{done}");
+    let (_, ran) = every_row(&host, "pay", &Shown::default());
+    assert_eq!(ran.len(), 3);
+    // The file gains a row, and the clock goes on.
+    assert!(host.add_file("data/pay.csv", b"id,pay\n1,10\n2,20\n3,30\n4,40\n"));
+    let kept: Value = serde_json::from_str(&host.filter("pay", "pay >= 20", never)).unwrap();
+    assert_eq!(kept["ok"], true, "{kept}");
+    assert_eq!(kept["rows"], 2);
+    let shown = Shown {
+        filtered: true,
+        ..Shown::default()
+    };
+    let (_, viewed) = every_row(&host, "pay", &shown);
+    // Each row kept is a row of the run, with the time the run read.
+    assert_eq!(viewed, ran[1..].to_vec());
+    // The filter left the reader's project as it was: nothing written, and no file of its own.
+    assert_eq!(host.file("data/1.arrow"), None);
+    assert_eq!(host.file("scripts/rows.zeff"), None);
+}
+
+#[test]
+fn a_condition_sees_the_other_frames_of_the_run_and_the_projects_functions_and_no_other_value() {
+    let host = Host::new("demo");
+    assert!(host.add_file(
+        "functions/half.zeff",
+        b"/// Half of a number.\n///\n/// Divides the number by two.\n///\n/// x: The number.\n/// returns: Its half.\n///\n/// > half(3.0)\n/// 1.5\nfn half(x: Float) -> Float {\n    x / 2.0\n}\n"
+    ));
+    let text = "use functions::half\n\
+                let a = frame(id = [1.0, 2.0, 3.0, 4.0])\n\
+                let b = frame(id = [7.0, 8.0])\n\
+                let cut = 3.0\n\
+                print(a.where(id > half(cut * 2.0)).n_rows())\n";
+    let done = run_at(&host, text, 0);
+    assert_eq!(done["exit_code"], 0, "{done}");
+    assert_eq!(done["stdout"], "1\n");
+    // Another frame of the run, by its name.
+    let by_frame: Value =
+        serde_json::from_str(&host.filter("a", "id > b.n_rows()", never)).unwrap();
+    assert_eq!(by_frame["ok"], true, "{by_frame}");
+    assert_eq!(by_frame["rows"], 2);
+    assert_eq!(first_cells(&host, "a", true), ["3", "4"]);
+    // A function of the project's own, which the script brought in.
+    let by_function: Value =
+        serde_json::from_str(&host.filter("a", "id > half(3.0)", never)).unwrap();
+    assert_eq!(by_function["ok"], true, "{by_function}");
+    assert_eq!(by_function["rows"], 3);
+    // A number the script bound is not a frame, and the run's frames are all the engine
+    // gives: the engine says the name is not known, and every row stays.
+    let by_number: Value = serde_json::from_str(&host.filter("a", "id > cut", never)).unwrap();
+    assert_eq!(by_number["ok"], false, "{by_number}");
+    assert!(
+        by_number["said"].as_str().unwrap().starts_with("error")
+            && by_number["said"].as_str().unwrap().contains("cut"),
+        "{by_number}"
+    );
+}
+
+fn always() -> bool {
+    true
+}
+
+#[test]
+fn a_filter_that_is_cancelled_says_so_and_leaves_the_filter_before_it() {
+    let host = Host::new("demo");
+    run_at(&host, "let wages = dataset(wages)\n", 0);
+    let kept: Value = serde_json::from_str(&host.filter("wages", "exper > 30", never)).unwrap();
+    assert_eq!(kept["ok"], true, "{kept}");
+    let before = first_cells(&host, "wages", true).len();
+    let stopped: Value = serde_json::from_str(&host.filter("wages", "exper > 10", always)).unwrap();
+    assert_eq!(stopped["ok"], false, "{stopped}");
+    assert_eq!(stopped["stopped"], true);
+    assert_eq!(stopped["said"], "");
+    // The rows kept before are still the viewer's.
+    assert_eq!(first_cells(&host, "wages", true).len(), before);
+    assert_eq!(kept["rows"].as_u64().unwrap() as usize, before);
+}
+
+#[test]
+fn the_last_runs_frames_are_let_go_when_the_next_run_begins() {
+    // Release 0.5, step 28 (Zemp Desktop's point 16). Until then the host kept them until
+    // the next run had ended, so two runs' worth was held at the peak.
+    let host = Host::new("demo");
+    let text = "let w = dataset(wages)\nprint(w.n_rows())\n";
+    run_at(&host, text, 0);
+    assert!(host.frame("w").is_some());
+    assert!(
+        serde_json::from_str::<Value>(&host.filter("w", "year >= 2010", never)).unwrap()["ok"]
+            == true
+    );
+    // What the host holds of the last run, each time the engine tells of the next.
+    let held = std::cell::RefCell::new(Vec::new());
+    let done = host.run("scripts/main.zeff", text, &Asked::default(), never, &|_| {
+        held.borrow_mut().push(host.frame("w").is_some())
+    });
+    let done: Value = serde_json::from_str(&done).unwrap();
+    assert_eq!(done["exit_code"], 0, "{done}");
+    assert!(!held.borrow().is_empty());
+    assert!(held.borrow().iter().all(|there| !there), "{held:?}");
+    // When it has ended, its own frames are there.
+    assert!(host.frame("w").is_some());
+    // A run made aside lets nothing go while it runs.
+    let aside = Asked {
+        aside: true,
+        ..Asked::default()
+    };
+    let held = std::cell::RefCell::new(Vec::new());
+    host.run("scripts/main.zeff", "print(1)\n", &aside, never, &|_| {
+        held.borrow_mut().push(host.frame("w").is_some())
+    });
+    assert!(!held.borrow().is_empty());
+    assert!(held.borrow().iter().all(|there| *there), "{held:?}");
+}
+
+#[test]
+fn a_project_file_that_cannot_be_read_is_said_as_the_command_line_says_it() {
+    // Release 0.5, step 28 (Zemp Desktop's point 14). Each file of `tests/manifests/` with
+    // what the released command line wrote of it (`zeff run` in a folder that held it) and
+    // the exit code it ended with.
+    for (kind, exit_code, code) in [
+        ("empty", 1, "Z0713"),
+        ("not-toml", 1, "Z0712"),
+        ("edition", 4, "Z0706"),
+        ("memory", 1, "Z0713"),
+        ("several", 4, "Z0713"),
+    ] {
+        let host = Host::new("demo");
+        run_at(&host, "let w = dataset(wages).head(5)\n", 0);
+        assert!(host.add_file(
+            "zeff.toml",
+            read(&format!("tests/manifests/{kind}.toml")).as_bytes()
+        ));
+        let said = read(&format!("tests/manifests/{kind}.stderr"));
+        assert!(
+            said.starts_with(&format!("error[{code}]: ")),
+            "{kind}: {said}"
+        );
+        // A run: what the engine says is told as it goes and is the run's, with its code.
+        let told = std::cell::RefCell::new(String::new());
+        let done = host.run(
+            "scripts/main.zeff",
+            "print(1)\n",
+            &Asked::default(),
+            never,
+            &|json| {
+                let event: Value = serde_json::from_str(json).unwrap();
+                told.borrow_mut()
+                    .push_str(event["stderr"].as_str().unwrap_or(""));
+            },
+        );
+        let done: Value = serde_json::from_str(&done).unwrap();
+        assert_eq!(done["exit_code"], exit_code, "{kind}: {done}");
+        assert_eq!(done["stderr"].as_str().unwrap(), said, "{kind}");
+        assert_eq!(*told.borrow(), said, "{kind}");
+        assert_eq!(done["stdout"], "");
+        // A check says the same, with the same code.
+        let checked: Value =
+            serde_json::from_str(&host.check("scripts/main.zeff", "print(1)\n")).unwrap();
+        assert_eq!(checked["exit_code"], exit_code, "{kind}");
+        assert_eq!(checked["said"].as_str().unwrap(), said, "{kind}");
+        // The answers of one line give its first line.
+        let first = said.lines().next().unwrap();
+        let report: Value =
+            serde_json::from_str(&host.report("scripts/main.zeff", "print(1)\n", "test")).unwrap();
+        assert_eq!(report["ok"], false);
+        assert_eq!(report["message"], first, "{kind}");
+        let vars: Value =
+            serde_json::from_str(&host.vars("scripts/main.zeff", "let a = 1\n")).unwrap();
+        assert_eq!(vars["said"].as_str().unwrap(), said, "{kind}");
+    }
+    // A file that is there and is no text: the command line's sentence, the file by its name.
+    let host = Host::new("demo");
+    assert!(host.add_file("zeff.toml", b"[project]\nname = \"caf\xe9\"\n"));
+    let done = run_at(&host, "print(1)\n", 0);
+    assert_eq!(done["exit_code"], 1, "{done}");
+    let said = done["stderr"].as_str().unwrap();
+    assert!(said.starts_with("error: cannot read zeff.toml: "), "{said}");
+    assert!(said.ends_with('\n') && said.lines().count() == 1, "{said}");
 }

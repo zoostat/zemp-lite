@@ -152,4 +152,18 @@ Opened on the owner's word, planned (`docs/releases/0.4.1.md`, 22 steps, 27 with
 
 **For the owner to know.** (1) The cache lasts for a visit: a project opened again computes everything once. (2) A pane made wider or narrower computes everything once more, since the engine keeps results by the width they were printed at. (3) After an edit, a statement run alone is marked by the older rule (everything below the edit), until the whole script is run. All three are passed to the Zeff session in `0.5-built.md`.
 
-**Next.** Step 28 `[engine]`, a run's own rows — model 1 · high.
+**Next.** Step 28, below.
+
+## 31 December 2026: release 0.5, step 28, a run's own rows
+
+**Done.** A filter in Data keeps rows of the frame the run left, and runs nothing again: the worker hands the engine the frame as an Arrow file in a scratch project of its own. A filter that takes a while says so and has **Cancel**. A run begins by letting the last run's frames go, so two runs hold no more than one. A `zeff.toml` that cannot be read is said in the engine's words and with its exit code, held to what the released command line writes for five kinds of fault. **Not done, and it cannot be with Zeff 0.11.0:** a report is still built by running the script again, since the engine builds it so. Its **Cancel** is there, and ends the engine's worker.
+
+**Green.** The whole routine: 2,307 unit tests, 1,054 tests in Chromium and 1,047 in WebKit, the worker's 11 and 85 under Rust.
+
+**GitHub's check of step 27 failed, in two tests of some 2,100, and both are mended in this step** (the decisions of the step, point 13). One was the test's: it looked for a stale mark that step 27's own rule takes away a moment later. The other was the app's: a run asked for in the instant the run before had ended was passed over without a word. It now follows that run.
+
+**For the owner to know.** (1) A condition no longer sees a number the script bound, as `wage > cutoff`: the engine says the name is not known. It sees the frame's variables, the run's other frames and the project's functions. (2) A filter takes more memory for a moment than before, four to five times the frame. (3) Cancelling a report ends the engine, which starts afresh at the next run.
+
+**For the owner to decide.** The statistics of a variable and the summary column of the Variables list still run the script again, so for a script that draws with no seed they are of another draw than the rows. The filter's means would serve them too. Whether to add that as a step of 0.5 (recommended, on model 1 at high effort) or leave it.
+
+**Next.** Step 29 `[engine]`, the view's changes gathered in one place — model 1 · medium.

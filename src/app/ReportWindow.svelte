@@ -70,6 +70,17 @@
         The engine is building the report: it runs the script, then the failing statement with only
         the statements it needs.
       </p>
+      <footer>
+        <button
+          data-kind="tool"
+          data-testid="report-cancel"
+          title="Stop building the report"
+          onclick={() => {
+            saved = "";
+            workspace.cancelReport();
+          }}>Cancel</button
+        >
+      </footer>
     {:else if !report.ok}
       <p class="about" data-testid="report-none">{report.message}</p>
     {:else}

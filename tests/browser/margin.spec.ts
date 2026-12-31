@@ -409,9 +409,15 @@ test("⌘↵ runs the statement at the cursor with what it needs, and leaves the
   await expect(note(1)).not.toContainText("edited");
   await expect(note(3)).not.toContainText("stale");
   await expect(page.locator('[data-testid="block"][data-line="3"]')).toContainText("70");
-  // Line 4 was not run: its result is the run before's, and it stands below a change, so it
-  // stays marked.
-  await expect(note(4)).toContainText("stale");
+  // Line 4 was not run: its result is the run before's. It reads `b`, which nothing has
+  // changed, so by the engine's word it still stands and is not marked (release 0.5, step
+  // 27). Until that step it was marked for standing below a change, and it is still marked
+  // so for the moment before the engine has answered; the test of step 27 looked for the
+  // mark, found it only in that moment, and so failed where the engine answered sooner.
+  await expect(note(4)).not.toContainText("stale");
+  await expect(note(4)).toHaveClass(/cm-zemp-note-fresh/);
+  await expect(note(1)).not.toContainText("edited");
+  await expect(note(3)).not.toContainText("stale");
   expect(await scriptText(page)).toBe("let a = 10\nlet b = 2\nprint(a * 7)\nprint(b)\n");
 });
 

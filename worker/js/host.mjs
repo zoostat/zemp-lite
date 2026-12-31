@@ -143,7 +143,8 @@
 //                                       messages, in order
 //   { type: "rows", name, header, total, kept, offset, variables, rows }   the answer to
 //                                       `rows`: each variable with its header's distribution
-//   { type: "filter", ok, rows, said }  the answer to `filter`
+//   { type: "filter", ok, rows, said, stopped }  the answer to `filter`: `stopped` where the
+//                                       flag was set before the engine's next step
 //   { type: "preview", ok, total, variables, rows, said, sheets }   the answer to `importPreview`:
 //                                       whether the file was read, how many rows it has, each
 //                                       variable's name, type and count of missing values, its
@@ -227,7 +228,9 @@
 //
 // A run is cancelled by the interface writing 1 into the flag: a worker that is computing
 // reads no message, so the engine reads the flag before each step. The flag is the
-// interface's: it clears it before it asks for a run, and the worker never writes it.
+// interface's: it clears it before it asks for a run, and the worker never writes it. A
+// filter of rows is cancelled by the same flag (release 0.5, step 28), which the interface
+// clears before it asks for one, and it asks for none while a run is going.
 
 import { readersOf } from "./readers.mjs";
 

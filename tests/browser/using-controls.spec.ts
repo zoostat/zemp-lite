@@ -402,12 +402,32 @@ const SCREENS: Record<
     await expect(page.getByRole("menuitem", { name: "Report a problem" })).toBeVisible();
     await see();
     await page.keyboard.press("Escape");
+    // A script that takes some seconds and then fails: its report is as long in the
+    // building, and the window has Cancel meanwhile (release 0.5, step 28).
+    await write(
+      page,
+      'let w = dataset(wages)\nfor i in 1..30000 {\n    let rows = w.where(year == 2015).n_rows()\n}\nlet none = import("data/none.csv")\n',
+    );
+    await press(page.getByRole("button", { name: "Run", exact: true }));
+    await expect(page.getByRole("status")).toHaveText(/^ended with exit code \d$/, {
+      timeout: 90_000,
+    });
+    await page.keyboard.press("ControlOrMeta+k");
+    await page.getByRole("combobox", { name: "Type a command" }).fill("report a problem");
+    await page.keyboard.press("Enter");
+    const building = page.getByRole("dialog", { name: "Report a problem" });
+    await expect(building.getByRole("button", { name: "Cancel" })).toBeVisible();
+    await see();
+    await press(building.getByRole("button", { name: "Cancel" }));
+    await expect(building).toHaveCount(0);
     // A script that fails, and its report.
     await write(
       page,
       readFileSync(new URL("../scripts/report/error.zeff", import.meta.url), "utf8"),
     );
     await press(page.getByRole("button", { name: "Run", exact: true }));
+    // The run before ended with the same words, so the foot's run number says this one has.
+    await expect(page.getByTestId("foot-run")).toHaveText(/^Run 3 at /);
     await expect(page.getByRole("status")).toHaveText(/^ended with exit code \d$/);
     await page.keyboard.press("ControlOrMeta+k");
     await page.getByRole("combobox", { name: "Type a command" }).fill("report a problem");

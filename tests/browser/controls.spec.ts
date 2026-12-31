@@ -113,6 +113,48 @@ test("the top bar is the same in every place, and Check and Run stand only in Sc
   await expect(page.getByRole("group", { name: "Code text size" })).toHaveCount(0);
 });
 
+test("a run asked for in the instant the run before has ended follows it, and is not passed over", async ({
+  page,
+  press,
+}) => {
+  // Release 0.5, step 28, seen on GitHub at step 27. A run that has ended in the engine
+  // still keeps its files and its record for a moment, and the foot says it has ended from
+  // the first of that moment. The keys pressed then ran nothing. Here they are pressed by
+  // the page itself, at the very change of the foot, which no press from outside can time.
+  await scratch(page, press);
+  const ran = page.getByTestId("foot-run");
+  await expect(ran).toHaveText("Not run yet");
+  await page.evaluate(() => {
+    const watch = new MutationObserver(() => {
+      const foot = document.querySelector('[data-testid="foot-run"]');
+      if (!/^\s*Run 1 at /.test(foot?.textContent ?? "")) return;
+      watch.disconnect();
+      document.body.dataset.pressedAsItEnded = "yes";
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "Enter",
+          ctrlKey: true,
+          shiftKey: true,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+    });
+    watch.observe(document.body, {
+      attributes: true,
+      childList: true,
+      characterData: true,
+      subtree: true,
+    });
+  });
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await page.keyboard.press("ControlOrMeta+Shift+Enter");
+  await expect(ran).toHaveText(/^Run 2 at \d+:\d\d, 9 statements in /);
+  await expect(page.getByRole("status")).toHaveText("done");
+  // The keys were pressed, by the page, as the first run ended.
+  await expect(page.locator("body")).toHaveAttribute("data-pressed-as-it-ended", "yes");
+});
+
 test("⌘⇧↵ runs the script from Data, from Plots and from Help, and a run is stopped from ⌘K where there is no Run", async ({
   page,
   press,

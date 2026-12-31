@@ -140,6 +140,20 @@
   let problem = $state("");
   // Each fetch of the pages afresh: an answer to an earlier one is not shown.
   let generation = 0;
+  // Whether the last filter asked for was cancelled, until a condition is kept again or
+  // another frame is shown.
+  let stopped = $state(false);
+  // A filter the engine has been making for a moment: said, with the control that stops it.
+  // One that is made at once is not said, so that the line does not flicker.
+  let filterGoing = $state(false);
+  $effect(() => {
+    if (workspace.filtering === 0) {
+      filterGoing = false;
+      return;
+    }
+    const timer = setTimeout(() => (filterGoing = true), 200);
+    return () => clearTimeout(timer);
+  });
 
   // How the frame is shown: the view state, kept with the project.
   const view = $derived(
@@ -153,6 +167,13 @@
     try {
       const found = await workspace.rows(of, page * PAGE, PAGE);
       if (of.key !== shownFor?.key || asking !== generation) return;
+      if (found.filter?.stopped === true) {
+        // The filter was stopped and not by the control here, which sets the condition
+        // aside itself: every row stays, and the condition is set aside.
+        stopped = true;
+        workspace.setView(of, { where: "" });
+        return;
+      }
       pages = { ...pages, [page]: found.rows };
       if (page === 0) first = found;
     } catch (error) {
@@ -918,6 +939,7 @@
       typedFor = chosen;
       condition = view.where;
       searching = view.search;
+      stopped = false;
     }
   });
   let searchTimer: ReturnType<typeof setTimeout> | undefined;
@@ -928,7 +950,17 @@
       if (frame !== null) workspace.setView(frame, { search: searching });
     }, 250);
   }
+  /**
+   * Cancel the filter the engine is making (release 0.5, step 28): every row stays, and the
+   * condition is set aside. It stays typed in its field, where Keep asks for it again.
+   */
+  function cancelFilter(): void {
+    workspace.cancelFilter();
+    stopped = true;
+    if (frame !== null) workspace.setView(frame, { where: "" });
+  }
   function keep(): void {
+    stopped = false;
     if (frame !== null) workspace.setView(frame, { where: condition.trim() });
   }
   function clearView(): void {
@@ -2073,6 +2105,18 @@
             {first.filter.said}
           </p>
         {/if}
+        {#if filterGoing}
+          <p class="said going" aria-live="polite" data-testid="filter-going">
+            <span>The engine is keeping the rows of the condition</span>
+            <button data-kind="tool" title="Stop keeping the rows" onclick={cancelFilter}
+              >Cancel</button
+            >
+          </p>
+        {:else if stopped}
+          <p class="said" aria-live="polite" data-testid="filter-stopped">
+            The filter was cancelled, and every row is shown.
+          </p>
+        {/if}
         {#if copied}<p class="said" data-testid="data-copied">{copied}</p>{/if}
         {#if !variablesShown && laid.refused.length > 0}
           <p class="said" data-testid="frozen-said">{refusedSaid(laid.refused)}</p>
@@ -2575,6 +2619,11 @@
     margin: 0;
     padding: 4px 14px;
     white-space: pre-wrap;
+  }
+  .said.going {
+    align-items: center;
+    display: flex;
+    gap: 10px;
   }
   .said.problem {
     color: var(--error);

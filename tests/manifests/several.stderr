@@ -1,0 +1,31 @@
+error[Z0713]: [project] needs `name`
+ --> zeff.toml:1:2
+  |
+1 | [project]
+  |  ^^^^^^^ `name` is missing
+  |
+  = help: add `name = "schooling"`
+
+error[Z0706]: `2031` is not an edition this Zeff knows
+ --> zeff.toml:3:11
+  |
+3 | edition = "2031"
+  |           ^^^^^^ unknown edition
+  |
+  = help: before Zeff 1.0.0 the only edition is `"preview"`
+
+error[Z0713]: `memory = "lots"` is not a size
+ --> zeff.toml:4:10
+  |
+4 | memory = "lots"
+  |          ^^^^^^ expected a number and KB, MB or GB
+  |
+  = help: write a size such as `memory = "3.5GB"`
+
+error[Z0713]: unknown key `colour` in [project]
+ --> zeff.toml:5:1
+  |
+5 | colour = "blue"
+  | ^^^^^^ not a setting of Zeff
+  |
+  = help: [project] takes: name, zeff, edition, memory, cache, network, writable

@@ -410,6 +410,10 @@ fn another_engine(project: &Project) -> Option<String> {
     Some(diagnostic.render(&sources))
 }
 
+/// The script the rows of a frame are kept to a condition in: a script of the scratch project
+/// a filter is run in (see [`Host::filter`]), which no reader's project holds.
+const FILTER_SCRIPT: &str = "scripts/rows.zeff";
+
 /// The value labels a variable carries, each value with its label, as a further member of its
 /// record, `labels`; empty where it carries none. A decimal variable may carry them too, as
 /// one R's `haven` wrote does (release 0.5, step 21).
@@ -554,6 +558,36 @@ impl Host {
             host.fs.add_file(format!("{ROOT}/data/{name}"), bytes);
         }
         host
+    }
+
+    /// The project as the engine opens it; or, where its `zeff.toml` cannot be read, what the
+    /// engine says of it, as the command line writes it, with the exit code the command line
+    /// ends with (release 0.5, step 28; Zemp Desktop's point 14): a file that is not there
+    /// (Z0709), one that is no TOML (Z0712), one without what a project file needs (Z0713),
+    /// an edition this engine does not know (Z0706, exit code 4), each with the place in the
+    /// file the engine means and what to do. Until then the host said one sentence of its
+    /// own for all of them.
+    fn opened(&self) -> Result<Project, (String, i32)> {
+        use zeff_engine::project::{MANIFEST, OpenError, exit_code, not_in_project};
+        match Project::open(&self.fs, Path::new(ROOT)) {
+            Ok(project) => Ok(project),
+            Err(OpenError::NotInProject) => {
+                let said = not_in_project();
+                Err((said.render(&Sources::new()), exit_code(&[&said])))
+            }
+            // The file is there and is no text: the command line's sentence, with the file
+            // by its name in the project and not by its place on a disk.
+            Err(OpenError::Unreadable { message, .. }) => {
+                Err((format!("error: cannot read {MANIFEST}: {message}\n"), 1))
+            }
+            Err(OpenError::Invalid { text, diagnostics }) => {
+                let mut sources = Sources::new();
+                sources.add(Source::new(MANIFEST, text));
+                let all: Vec<&Diagnostic> = diagnostics.iter().collect();
+                let said: Vec<String> = all.iter().map(|one| one.render(&sources)).collect();
+                Err((said.join("\n"), exit_code(&all)))
+            }
+        }
     }
 
     /// Read the time from `source` whenever a run asks for it: microseconds since 1970-01-01
@@ -820,6 +854,19 @@ impl Host {
         let recorded = record && !aside && chosen.is_none();
         // What this run writes is noted from here (see [`Recording`]).
         self.fs.begin();
+        // The last run is let go as this one begins (release 0.5, step 28; Zemp Desktop's
+        // point 16): its frames, what it printed, the viewer's filter and the plots of this
+        // script's run before. Until then they were kept until this run had ended, so a
+        // script within the budget, run twice, came to two runs' worth at its peak. A run
+        // made aside leaves all of it as it was.
+        if !aside {
+            self.frames.borrow_mut().clear();
+            self.prints.borrow_mut().clear();
+            self.filtered.borrow_mut().take();
+            self.kept.borrow_mut().take();
+            self.bars.borrow_mut().take();
+            self.plots.borrow_mut().retain(|kept| kept.script != script);
+        }
         // A run of chosen statements runs the text with the others blanked (see [`only`]).
         let blanked;
         let text = match chosen {
@@ -829,29 +876,19 @@ impl Host {
             }
             None => text,
         };
-        let project = match Project::open(&self.fs, Path::new(ROOT)) {
+        let project = match self.opened() {
             Ok(project) => project,
-            Err(_) => {
-                if !aside {
-                    self.frames.borrow_mut().clear();
-                    self.prints.borrow_mut().clear();
-                }
+            Err((said, exit_code)) => {
                 self.plots.borrow_mut().retain(|kept| kept.script != script);
-                return self.done(
-                    script,
-                    aside,
-                    1,
-                    "",
-                    "error[Z0709]: the project's `zeff.toml` could not be read\n",
-                    "[]",
-                );
+                // Told as what the engine's check says before the first statement is told.
+                tell(&format!(
+                    "{{\"type\": \"output\", \"stdout\": \"\", \"stderr\": {}}}",
+                    json_string(&said)
+                ));
+                return self.done(script, aside, exit_code, "", &said, "[]");
             }
         };
         if let Some(said) = another_engine(&project) {
-            if !aside {
-                self.frames.borrow_mut().clear();
-                self.prints.borrow_mut().clear();
-            }
             self.plots.borrow_mut().retain(|kept| kept.script != script);
             // Told as the engine tells what its check says before the first statement, so
             // that the interface has it as a run the engine refused.
@@ -918,9 +955,6 @@ impl Host {
                 .map(|(statement, shown)| (statement.line, statement.stdout.clone(), shown))
                 .collect();
             *self.last.borrow_mut() = Some((script.to_string(), text.to_string()));
-            self.filtered.borrow_mut().take();
-            self.kept.borrow_mut().take();
-            self.bars.borrow_mut().take();
         }
         self.done(
             script,
@@ -1457,17 +1491,32 @@ impl Host {
         )
     }
 
-    /// Keep the viewer's frame `name` to the rows of `condition` (#75), by running, as the
-    /// engine runs it, the statement `name.where(condition)` after the text of the last run,
-    /// with only the statements it needs: what the view then shows is what that statement,
-    /// pasted into the script, gives. An empty condition keeps every row. As a line of JSON of
-    /// type `filter`: whether it ran, how many rows it kept, and what the engine said of the
+    /// Keep the viewer's frame `name` to the rows of `condition` (#75): the rows of the frame
+    /// the last run left, kept as `name.where(condition)` keeps them. As a line of JSON of
+    /// type `filter`: whether it ran, how many rows it kept, what the engine said of the
     /// statement (a note of rows dropped where the condition was `NA`, or the error that
-    /// stopped it), each diagnostic by its first line.
-    pub fn filter(&self, name: &str, condition: &str) -> String {
-        let answer = |ok: bool, rows: usize, said: &str| {
+    /// stopped it), each diagnostic by its first line, and whether it was stopped. An empty
+    /// condition keeps every row.
+    ///
+    /// From release 0.5, step 28 (Zemp Desktop's point 15), the rows are the run's own. Until
+    /// then the host ran the last run's script again with the statement after it, and that
+    /// second run was not always the run: a script that draws at random and sets no seed
+    /// drew again, one that reads the clock read it again, and a file changed since was read
+    /// as it had become, so the viewer showed other rows under the run's heading. Now the
+    /// frame the run left is written as an Arrow file, which holds every type and all a
+    /// frame carries (Language Reference, section 6.1), into a project of its own in
+    /// memory, and the engine runs there the two statements that read it and keep its rows.
+    /// Nothing of the reader's project is run, read or written.
+    ///
+    /// The condition sees the frame's variables, the other frames the run left, by their
+    /// names, and the project's own functions, with the `use` lines of the script that ran.
+    /// It does not see a number or a list the script bound: the engine gives a host the
+    /// frames of a run and no other value. The filter is stopped between two of its steps
+    /// where `cancelled` says so.
+    pub fn filter(&self, name: &str, condition: &str, cancelled: fn() -> bool) -> String {
+        let answer = |ok: bool, rows: usize, said: &str, stopped: bool| {
             format!(
-                "{{\"type\": \"filter\", \"ok\": {ok}, \"rows\": {rows}, \"said\": {}}}",
+                "{{\"type\": \"filter\", \"ok\": {ok}, \"rows\": {rows}, \"said\": {}, \"stopped\": {stopped}}}",
                 json_string(said)
             )
         };
@@ -1475,28 +1524,92 @@ impl Host {
         let condition = condition.trim();
         if condition.is_empty() {
             self.filtered.borrow_mut().take();
-            return answer(true, 0, "");
+            return answer(true, 0, "", false);
         }
         if condition.contains(['\n', '\r']) {
-            return answer(false, 0, "a condition is one line");
+            return answer(false, 0, "a condition is one line", false);
         }
-        let Some((script, text)) = self.last.borrow().clone() else {
-            return answer(false, 0, "run the script first");
+        let frames = self.frames.borrow();
+        let Some((_, frame)) = frames.iter().rev().find(|(bound, _)| bound == name) else {
+            return answer(false, 0, "run the script first", false);
         };
-        let mut composed = text.clone();
-        if !composed.is_empty() && !composed.ends_with('\n') {
-            composed.push('\n');
-        }
-        let line = u32::try_from(composed.lines().count() + 1).unwrap_or(u32::MAX);
-        composed.push_str(&format!("let {FILTERED} = {name}.where({condition})\n"));
-        let Ok(project) = Project::open(&self.fs, Path::new(ROOT)) else {
-            return answer(false, 0, "the project's `zeff.toml` could not be read");
+        let project = match self.opened() {
+            Ok(project) => project,
+            Err((said, _)) => return answer(false, 0, first_line(&said), false),
         };
         if let Some(said) = another_engine(&project) {
-            return answer(false, 0, first_line(&said));
+            return answer(false, 0, first_line(&said), false);
         }
-        let needs = self.needed(&project, &script, &composed, line);
-        let text = only(&script, &composed, &needs);
+        // The scratch project: the reader's project file, its own functions, and the clock
+        // as it stands now.
+        let scratch = zeff_engine::fs::MemoryFileSystem::new();
+        let root = Path::new(ROOT);
+        scratch.add_file(
+            root.join(zeff_engine::project::MANIFEST),
+            &project.manifest_text,
+        );
+        if let Some(now) = self.fs.now() {
+            scratch.set_clock(now);
+        }
+        for file in zeff_engine::project::script_files(&self.fs, &project, &["functions"])
+            .unwrap_or_default()
+        {
+            if let Ok(bytes) = self.fs.read(&root.join(&file)) {
+                scratch.add_file(root.join(&file), bytes);
+            }
+        }
+        let mut text = String::new();
+        if let Some((_, ran)) = self.last.borrow().as_ref() {
+            for item in zeff_engine::session::split_statements(ran).unwrap_or_default() {
+                if item.split_whitespace().next() == Some("use") {
+                    text.push_str(&item);
+                    text.push('\n');
+                }
+            }
+        }
+        // The frame, and each other frame of the run the condition names that is no
+        // variable of the frame: each written as the engine's own file, and read back.
+        let named = |word: &str| {
+            condition
+                .split(|c: char| !(c.is_alphanumeric() || c == '_'))
+                .any(|one| one == word)
+        };
+        let mut given: Vec<&str> = Vec::new();
+        for (bound, other) in frames.iter().rev() {
+            let wanted = bound == name || (named(bound) && frame.table.column(bound).is_none());
+            if !wanted || given.contains(&bound.as_str()) {
+                continue;
+            }
+            if cancelled() {
+                return answer(false, 0, "", true);
+            }
+            let file = format!("data/{}.arrow", given.len() + 1);
+            match zeff_columns::write_arrow_file(&other.table) {
+                Ok(bytes) => scratch.add_file(root.join(&file), bytes),
+                Err(error) => {
+                    return answer(
+                        false,
+                        0,
+                        &format!(
+                            "the frame `{bound}` could not be set out to be filtered: {error}"
+                        ),
+                        false,
+                    );
+                }
+            }
+            text.push_str(&format!("let {bound} = import(\"{file}\")\n"));
+            given.push(bound);
+        }
+        let line = u32::try_from(text.lines().count() + 1).unwrap_or(u32::MAX);
+        text.push_str(&format!("let {FILTERED} = {name}.where({condition})\n"));
+        let Ok(apart) = Project::open(&scratch, root) else {
+            return answer(
+                false,
+                0,
+                "the project's `zeff.toml` could not be read",
+                false,
+            );
+        };
         let options = RunOptions {
             memory: match project.manifest.memory {
                 Some(_) => None,
@@ -1504,15 +1617,29 @@ impl Host {
             },
             ..RunOptions::default()
         };
-        let control = Control::asking(never);
-        let (outcome, frames) =
-            run_script_keeping(&self.fs, &project, &script, &text, &options, &control, None);
+        let control = Control::asking(cancelled);
+        let (outcome, kept) = run_script_keeping(
+            &scratch,
+            &apart,
+            FILTER_SCRIPT,
+            &text,
+            &options,
+            &control,
+            None,
+        );
+        drop(frames);
+        let kept = kept.into_iter().find(|(bound, _)| bound == FILTERED);
+        // What the engine said of the statement that keeps the rows; where it kept none and
+        // said nothing of that statement, what it said of the run, which stopped before it
+        // (a frame it had no room to read back, say).
         let said = outcome
             .output
             .statements
             .iter()
             .find(|one| one.line == line)
-            .map_or(outcome.output.stderr.as_str(), |one| one.stderr.as_str());
+            .map(|one| one.stderr.as_str())
+            .filter(|said| kept.is_some() || !said.is_empty())
+            .unwrap_or(outcome.output.stderr.as_str());
         let headlines: Vec<&str> = said
             .lines()
             .filter(|line| {
@@ -1522,14 +1649,15 @@ impl Host {
             })
             .collect();
         let said = headlines.join("\n");
-        match frames.into_iter().find(|(bound, _)| bound == FILTERED) {
+        match kept {
             Some((_, frame)) => {
                 let rows = frame.table.rows();
                 *self.filtered.borrow_mut() =
                     Some((name.to_string(), condition.to_string(), frame));
-                answer(true, rows, &said)
+                answer(true, rows, &said, false)
             }
-            None => answer(false, 0, &said),
+            None if cancelled() => answer(false, 0, "", true),
+            None => answer(false, 0, &said, false),
         }
     }
 
@@ -1676,8 +1804,9 @@ impl Host {
         if call.is_empty() || call.contains(['\n', '\r']) {
             return none("error: an import is one line\n");
         }
-        let Ok(project) = Project::open(&self.fs, Path::new(ROOT)) else {
-            return none("error: the project's `zeff.toml` could not be read\n");
+        let project = match self.opened() {
+            Ok(project) => project,
+            Err((said, _)) => return none(&said),
         };
         if let Some(said) = another_engine(&project) {
             return none(&said);
@@ -1980,8 +2109,9 @@ impl Host {
                 json_string(message)
             )
         };
-        let Ok(project) = Project::open(&self.fs, Path::new(ROOT)) else {
-            return none("the project's `zeff.toml` could not be read");
+        let project = match self.opened() {
+            Ok(project) => project,
+            Err((said, _)) => return none(first_line(&said)),
         };
         if let Some(said) = another_engine(&project) {
             return none(first_line(&said));
@@ -2037,8 +2167,9 @@ impl Host {
             )
         };
         let none = "no bindings yet: `let name = ...` makes one\n";
-        let Ok(project) = Project::open(&self.fs, Path::new(ROOT)) else {
-            return answer("", "error: the project's `zeff.toml` could not be read\n");
+        let project = match self.opened() {
+            Ok(project) => project,
+            Err((said, _)) => return answer("", &said),
         };
         if let Some(said) = another_engine(&project) {
             return answer("", &said);
@@ -2071,28 +2202,6 @@ impl Host {
             .map(|binding| format!("{:width$}  {}\n", binding.name, binding.ty))
             .collect();
         answer(&printed, "")
-    }
-
-    /// The lines of every statement the statement on `line` needs to run as it would, itself
-    /// included, from the engine's dependency graph.
-    fn needed(&self, project: &Project, script: &str, text: &str, line: u32) -> Vec<u32> {
-        let Ok(registry) = zeff_engine::registry::registry() else {
-            return vec![line];
-        };
-        let program = check_in_project(&self.fs, project, script, text, registry)
-            .checked
-            .program;
-        let graph = graph(&program, script);
-        let line_of = |index: usize| position(text, graph.statements[index].span.start).line + 1;
-        match (0..graph.statements.len()).find(|&index| line_of(index) == line) {
-            Some(index) => graph
-                .needed_by(index)
-                .statements
-                .iter()
-                .map(|&index| line_of(index))
-                .collect(),
-            None => vec![line],
-        }
     }
 
     /// The help page of a name inside this project, as `zeff help <name> --format json` gives it
@@ -2162,12 +2271,12 @@ impl Host {
     /// and that in two parts, what it found (`found`) and its last line (`summary`); and each
     /// finding as the engine's JSON record (`findings`).
     pub fn check(&self, script: &str, text: &str) -> String {
-        let project = match Project::open(&self.fs, Path::new(ROOT)) {
+        let project = match self.opened() {
             Ok(project) => project,
-            Err(_) => {
+            Err((said, exit_code)) => {
                 return format!(
-                    "{{\"type\": \"checked\", \"exit_code\": 1, \"said\": {0}, \"found\": {0}, \"summary\": \"\", \"findings\": [], \"ranges\": []}}",
-                    json_string("error[Z0709]: the project's `zeff.toml` could not be read\n")
+                    "{{\"type\": \"checked\", \"exit_code\": {exit_code}, \"said\": {0}, \"found\": {0}, \"summary\": \"\", \"findings\": [], \"ranges\": []}}",
+                    json_string(&said)
                 );
             }
         };

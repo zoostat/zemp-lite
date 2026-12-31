@@ -1,0 +1,4 @@
+[project]
+name = "demo"
+zeff = "0.11.0"
+edition = "2031"

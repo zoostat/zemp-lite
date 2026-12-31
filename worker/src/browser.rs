@@ -195,9 +195,10 @@ impl Project {
     }
 
     /// Keep the viewer's frame to the rows of a condition, as `name.where(condition)` keeps
-    /// them, as a line of JSON.
+    /// them, as a line of JSON: the rows of the frame the last run left, stopped before its
+    /// next step where the interface has set the flag (release 0.5, step 28).
     pub fn filter(&self, name: &str, condition: &str) -> String {
-        self.host.filter(name, condition)
+        self.host.filter(name, condition, cancelled)
     }
 
     /// A data file read for the import preview by the one statement that binds `call`, apart

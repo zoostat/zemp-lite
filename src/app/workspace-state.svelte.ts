@@ -1927,6 +1927,9 @@ export class Workspace {
     const work = (async () => {
       await before;
       await this.#saving;
+      // Closed or cancelled before its turn came: nothing is built.
+      if (!wanted()) return;
+      this.#reportBuilding = asked;
       try {
         const built = await this.engine.report(script, text);
         if (wanted()) this.report = { building: false, script, ...built };
@@ -1934,6 +1937,8 @@ export class Workspace {
         if (wanted()) {
           this.report = { building: false, script, ok: false, message: (error as Error).message };
         }
+      } finally {
+        if (this.#reportBuilding === asked) this.#reportBuilding = 0;
       }
     })();
     this.#busy = work;
@@ -1941,6 +1946,22 @@ export class Workspace {
   }
 
   #reportsAsked = 0;
+  /** The report the engine is building now, by its count, or 0. */
+  #reportBuilding = 0;
+
+  /**
+   * Cancel the report that is being built (release 0.5, step 28): the window is shut and
+   * the engine stops. The engine builds a report by running the script, and Zeff 0.11.0
+   * gives that building no flag to stop it by, so it is stopped as a run inside one long
+   * step is: its worker is ended. The project is given to a new one when it is next
+   * wanted. A report whose turn has not come is not built.
+   */
+  cancelReport(): void {
+    if (this.report?.building !== true) return;
+    const building = this.#reportBuilding === this.#reportsAsked;
+    this.report = null;
+    if (building) this.engine.stop();
+  }
 
   /** Past runs: the window as it stands, or `null` while it is shut (release 0.5, step 25). */
   pastRuns = $state<PastRunsWindow | null>(null);
@@ -2374,6 +2395,11 @@ export class Workspace {
    * 0.3). `script` names the script to run where it is not the one shown.
    */
   async run(script?: string, fresh = false): Promise<void> {
+    // The run before has ended in the engine and is keeping its files and its record: the
+    // run asked for now follows it. Until release 0.5, step 28, it was passed over without
+    // a word, though the foot already said that the run before had ended (seen on GitHub,
+    // where the keeping is slower: ⌘⇧↵ pressed in Help ran nothing).
+    if (this.running && this.#finishing) await this.#busy.catch(() => undefined);
     if (this.running) {
       return;
     }
@@ -2396,6 +2422,12 @@ export class Workspace {
    */
   #readying = false;
   #stopAsked = false;
+  /**
+   * Whether the run that is going has ended in the engine and is only keeping what it left
+   * (the files it wrote, its record, the text it ran): nothing is left to stop, and the next
+   * run may be asked for.
+   */
+  #finishing = false;
 
   #makeReady(): void {
     this.#readying = true;
@@ -2646,6 +2678,7 @@ export class Workspace {
         this.status = "stopped";
         return;
       }
+      this.#finishing = true;
       if (!shown) {
         end(fresh, outcome, performance.now());
         if (refused(fresh)) this.refusal = fresh;
@@ -2695,6 +2728,7 @@ export class Workspace {
     } finally {
       this.running = false;
       this.#readying = false;
+      this.#finishing = false;
     }
   }
 
@@ -2843,6 +2877,8 @@ export class Workspace {
     line: number,
     last = line,
   ): Promise<void> {
+    // As for a whole run: one asked for while the run before keeps what it left follows it.
+    if (this.running && this.#finishing) await this.#busy.catch(() => undefined);
     if (this.running) return;
     this.running = true;
     this.#makeReady();
@@ -2935,6 +2971,7 @@ export class Workspace {
         this.status = "stopped";
         return;
       }
+      this.#finishing = true;
       end(fresh, outcome, performance.now());
       // The statements asked for, into the history (#302); those they needed are not.
       this.#remember(
@@ -2979,6 +3016,7 @@ export class Workspace {
     } finally {
       this.running = false;
       this.#readying = false;
+      this.#finishing = false;
     }
   }
 
@@ -4624,7 +4662,32 @@ export class Workspace {
   /** Rows of a frame of the last run as the data viewer shows it, each cell as the engine prints it. */
   async rows(frame: KeptFrame, offset: number, limit: number): Promise<Rows> {
     await this.#holdFramesOf(frame.script);
-    return this.engine.rows(frame.name, offset, limit, this.viewOf(frame));
+    const view = this.viewOf(frame);
+    // Rows that wait for a filter to be made say so, and the filter can be cancelled.
+    const waits = view.where.trim() !== "" && !this.engine.hasFilter(frame.name, view.where);
+    if (!waits) return this.engine.rows(frame.name, offset, limit, view);
+    this.filtering += 1;
+    let counted = true;
+    const over = () => {
+      if (counted) this.filtering -= 1;
+      counted = false;
+    };
+    try {
+      return await this.engine.rows(frame.name, offset, limit, view, over);
+    } finally {
+      over();
+    }
+  }
+
+  /** How many askings for rows wait for a filter the engine is making (release 0.5, step 28). */
+  filtering = $state(0);
+
+  /**
+   * Stop the filter of rows that is going, before the engine's next step. The rows asked for
+   * come as the whole frame's, with the word that the filter was stopped.
+   */
+  cancelFilter(): void {
+    this.engine.cancelFilter();
   }
 
   /**
@@ -5382,6 +5445,9 @@ export class Workspace {
       this.#stopAsked = true;
       return;
     }
+    // A run that has ended in the engine and is keeping what it left has nothing to stop.
+    // (Stop pressed in that moment ended the engine's worker, with its frames and its cache.)
+    if (this.#finishing) return;
     if (!this.engine.cancel()) this.engine.stop();
   }
 

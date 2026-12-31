@@ -894,12 +894,14 @@ export class Engine {
    * `name.where(…)` keeps them, sorted as `data.sort` sorts, and kept to the rows a search
    * finds. The worker holds a filter until the next run, so one is run again where a run has
    * been made since; a filter the engine cannot run leaves every row, with what it said.
+   * `filtered` is told once the filter is over, before the rows are asked for.
    */
   async rows(
     name: string,
     offset: number,
     limit: number,
     view: View = { where: "", sort: null, search: "" },
+    filtered: () => void = () => {},
   ): Promise<Rows> {
     const where = view.where.trim();
     // A run that comes between the filter and the rows takes the worker's filter with it, and
@@ -918,6 +920,8 @@ export class Engine {
             ? held.answer
             : await this.filter(name, where);
       }
+      // The filter is over, kept or stopped: what is still waited for is the rows.
+      filtered();
       const asked: Request = {
         type: "rows",
         name,
@@ -1013,13 +1017,104 @@ export class Engine {
     return { printed: found.printed, said: found.said };
   }
 
-  /** Keep a frame of the last run to the rows of a condition, as `name.where(condition)` keeps them. */
+  /**
+   * Keep a frame of the last run to the rows of a condition, as `name.where(condition)` keeps
+   * them: the rows of the frame the run left, with no second run of its script (release 0.5,
+   * step 28).
+   *
+   * A filter can be cancelled ([`cancelFilter`]), by the flag a run is cancelled by. So that
+   * the flag is one thing's at a time, a filter waits for a run that is going and for the
+   * filter before it, and the flag is cleared as it is asked for. A run can still begin
+   * while the worker filters, and that run's cancel then stops the filter too: a filter
+   * stopped that nobody asked to stop is asked again, after the run.
+   */
   async filter(name: string, condition: string): Promise<Filtered> {
-    const runs = this.#runs;
-    const found = expect(await this.#ask({ type: "filter", name, condition }), "filter");
-    const answer = { ok: found.ok, rows: found.rows, said: found.said };
-    this.#filter = { name, condition, runs, answer };
-    return answer;
+    const before = this.#filtered;
+    let done: () => void = () => {};
+    this.#filtered = new Promise<void>((resolve) => (done = resolve));
+    // `stop` is called where the filter is asked to stop, so that one that waits is woken.
+    let stop: () => void = () => {};
+    const asked = new Promise<void>((resolve) => (stop = resolve));
+    const mine = { asked: false, posted: false, stop };
+    this.#filters.add(mine);
+    const stopped: Filtered = { ok: false, rows: 0, said: "", stopped: true };
+    try {
+      await Promise.race([before, asked]);
+      for (let tries = 0; ; tries += 1) {
+        while (this.#running !== null && !mine.asked) await Promise.race([this.#idle, asked]);
+        // Asked to stop while it waited its turn: the worker is not asked at all.
+        if (mine.asked) return stopped;
+        const runs = this.#runs;
+        let found;
+        mine.posted = true;
+        try {
+          if (condition.trim() !== "") this.#flag?.lower();
+          found = expect(await this.#ask({ type: "filter", name, condition }), "filter");
+        } finally {
+          mine.posted = false;
+        }
+        // Asked to stop: stopped, whatever the worker had come to meanwhile.
+        if (mine.asked) {
+          this.#filter = null;
+          return stopped;
+        }
+        if (found.stopped === true && tries < 4) continue;
+        const answer: Filtered = { ok: found.ok, rows: found.rows, said: found.said };
+        if (found.stopped === true) answer.stopped = true;
+        this.#filter = { name, condition, runs, answer };
+        return answer;
+      }
+    } finally {
+      this.#filters.delete(mine);
+      done();
+    }
+  }
+
+  /** Resolves when the filter that is going has ended; resolved where none is. */
+  #filtered: Promise<void> = Promise.resolve();
+  /**
+   * The filters asked for and not yet answered: whether each was asked to stop, and whether
+   * the worker has been asked for it.
+   */
+  #filters = new Set<{ asked: boolean; posted: boolean; stop: () => void }>();
+
+  /** Whether a filter of rows is going, or waits its turn. */
+  get filtering(): boolean {
+    return this.#filters.size > 0;
+  }
+
+  /**
+   * Whether the rows of this condition are already kept in the worker, for the frames it
+   * holds: asking for them then waits for no filter.
+   */
+  hasFilter(name: string, condition: string): boolean {
+    const held = this.#filter;
+    return (
+      held !== null &&
+      held.name === name &&
+      held.condition === condition.trim() &&
+      held.runs === this.#runs
+    );
+  }
+
+  /**
+   * Ask the filter that is going to end before its next step (release 0.5, step 28), and
+   * every filter that waits its turn not to begin. The answer of each is then that it was
+   * stopped, and every row of the frame stays. `false` where no filter is going. Where the
+   * worker shares no memory to ask through, the filter runs to its end and its rows are let
+   * go.
+   */
+  cancelFilter(): boolean {
+    if (this.#filters.size === 0) return false;
+    let posted = false;
+    for (const one of this.#filters) {
+      one.asked = true;
+      posted ||= one.posted;
+      one.stop();
+    }
+    // The flag is a run's while one goes: the filter is then stopped by its answer alone.
+    if (posted && this.#running === null) this.#flag?.raise();
+    return true;
   }
 
   /**

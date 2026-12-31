@@ -708,6 +708,102 @@ describe("rows of a frame", () => {
     expect(found.filter).toEqual({ ok: true, rows: 2, said: "" });
   });
 
+  it("cancels a filter by the flag, and its answer is that it was stopped", async () => {
+    // Release 0.5, step 28.
+    const { engine: made, worker } = await opened();
+    const flag = new Int32Array(worker.sent[0]!["cancel"] as SharedArrayBuffer);
+    expect(made.cancelFilter()).toBe(false);
+    flag[0] = 1;
+    const asked = made.filter("pay", "id > 1");
+    expect(made.filtering).toBe(true);
+    await settle();
+    // The flag is cleared as the filter is asked for: an asking of before is not its own.
+    expect(worker.last).toMatchObject({ type: "filter", name: "pay", condition: "id > 1" });
+    expect(flag[0]).toBe(0);
+    expect(made.cancelFilter()).toBe(true);
+    expect(flag[0]).toBe(1);
+    worker.answer({ type: "filter", ok: false, rows: 0, said: "", stopped: true });
+    expect(await asked).toEqual({ ok: false, rows: 0, said: "", stopped: true });
+    expect(made.filtering).toBe(false);
+    expect(made.hasFilter("pay", "id > 1")).toBe(false);
+    // Asked to stop too late for the worker, which had kept the rows: stopped all the same.
+    const late = made.filter("pay", "id > 1");
+    await settle();
+    made.cancelFilter();
+    worker.answer({ type: "filter", ok: true, rows: 2, said: "" });
+    expect((await late).stopped).toBe(true);
+    expect(made.hasFilter("pay", "id > 1")).toBe(false);
+    // Not cancelled, the rows kept are held until the next run.
+    const kept = made.filter("pay", "id > 1");
+    await settle();
+    expect(flag[0]).toBe(0);
+    worker.answer({ type: "filter", ok: true, rows: 2, said: "" });
+    expect(await kept).toEqual({ ok: true, rows: 2, said: "" });
+    expect(made.hasFilter("pay", " id > 1 ")).toBe(true);
+    expect(made.hasFilter("pay", "id > 2")).toBe(false);
+  });
+
+  it("asks for no filter while a run goes, and lets one that waits be cancelled", async () => {
+    const { engine: made, worker } = await opened();
+    const flag = new Int32Array(worker.sent[0]!["cancel"] as SharedArrayBuffer);
+    const done = { type: "done", exit_code: 0, stdout: "", stderr: "", statements: [], frames: [] };
+    const ran = made.run("scripts/main.zeff", "let pay = 1\n");
+    await settle();
+    const run = worker.last;
+    const waiting = made.filter("pay", "id > 1");
+    await settle();
+    // The flag is the run's while it goes: the worker is not asked for the filter.
+    expect(worker.last).toBe(run);
+    expect(made.cancelFilter()).toBe(true);
+    expect(flag[0]).toBe(0);
+    expect(await waiting).toEqual({ ok: false, rows: 0, said: "", stopped: true });
+    expect(worker.last).toBe(run);
+    // One that is not cancelled is asked for when the run has ended.
+    const next = made.filter("pay", "id > 1");
+    await settle();
+    expect(worker.last).toBe(run);
+    worker.say({ ...done, id: run["id"] });
+    await ran;
+    await settle();
+    expect(worker.last).toMatchObject({ type: "filter", condition: "id > 1" });
+    worker.answer({ type: "filter", ok: true, rows: 2, said: "" });
+    expect((await next).ok).toBe(true);
+  });
+
+  it("asks again for a filter that a run's cancel stopped", async () => {
+    const { engine: made, worker } = await opened();
+    const flag = new Int32Array(worker.sent[0]!["cancel"] as SharedArrayBuffer);
+    const asked = made.filter("pay", "id > 1");
+    await settle();
+    const first = worker.last;
+    // A run begins while the worker filters, and is cancelled: the flag is one flag.
+    const ran = made.run("scripts/main.zeff", "for i in 1..9 { }\n");
+    await settle();
+    const run = worker.last;
+    expect(made.cancel()).toBe(true);
+    expect(flag[0]).toBe(1);
+    worker.say({ type: "filter", ok: false, rows: 0, said: "", stopped: true, id: first["id"] });
+    await settle();
+    // Nobody asked the filter to stop: it waits for the run, and is asked for again.
+    expect(worker.last).toBe(run);
+    worker.say({
+      type: "done",
+      exit_code: 1,
+      stdout: "",
+      stderr: "error[Z0705]: the run was cancelled before pass 4 of this loop\n",
+      statements: [],
+      frames: [],
+      id: run["id"],
+    });
+    await ran;
+    await settle();
+    expect(worker.last).toMatchObject({ type: "filter", condition: "id > 1" });
+    expect(worker.last).not.toBe(first);
+    expect(flag[0]).toBe(0);
+    worker.answer({ type: "filter", ok: true, rows: 2, said: "" });
+    expect(await asked).toEqual({ ok: true, rows: 2, said: "" });
+  });
+
   it("runs an example of Help with no project open, and hears its steps apart from a run's", async () => {
     const { engine: made, workers } = engine();
     const heard: RunEvent[] = [];

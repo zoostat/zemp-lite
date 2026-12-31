@@ -350,6 +350,8 @@ export interface Filtered {
   ok: boolean;
   rows: number;
   said: string;
+  /** Whether the filter was stopped before it had kept its rows (release 0.5, step 28). */
+  stopped?: boolean;
 }
 
 /** A column of a data file, as the import preview shows it. */
