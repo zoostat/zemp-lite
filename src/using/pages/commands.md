@@ -16,7 +16,7 @@ Press <kbd>⌘K</kbd> (<kbd>Ctrl K</kbd> on Windows and Linux), or the field **S
 - To move: `Place: Data` and the other places, `Open file:` with each file of the project, `Help: home` and `Keyboard shortcuts`.
 - To find: `Find in project`, in every script, paper and text file.
 - The panes: each is shown and hidden by its command, as `Script: show Outline`.
-- The project: `Project: all files`, `Project: new script`, `Project: new folder`, `Project: add files` and `Project: export`.
+- The project: `Project: all files`, `Project: new script`, `Project: new folder`, `Project: add files` and `Project: export`. `Past runs` lists the runs recorded in it.
 - A paper, while one is open: `Paper: export PDF`, `Paper: find in the source`, `Paper: show in page`, and one for each thing Insert writes.
 - The settings: `Settings`, and each of them by its name, as `Settings: Bars`.
 - The window: `Theme: dark`, `Code text: larger`, `Close brackets and quotes as typed`, `Format the script`, `Output: clear`.

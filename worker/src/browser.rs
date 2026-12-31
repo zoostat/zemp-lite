@@ -134,6 +134,22 @@ impl Project {
             .rows(name, offset as usize, limit as usize, &shown)
     }
 
+    /// The runs recorded in the project, the latest first, as `zeff runs list` gives them,
+    /// as a line of JSON (release 0.5, step 25).
+    pub fn runs(&self) -> String {
+        self.host.runs()
+    }
+
+    /// One recorded run, as `zeff runs show` gives it, as a line of JSON.
+    pub fn run_shown(&self, run: &str) -> String {
+        self.host.run_shown(run)
+    }
+
+    /// Two recorded runs compared, as `zeff runs diff` compares them, as a line of JSON.
+    pub fn runs_compared(&self, first: &str, second: &str) -> String {
+        self.host.runs_compared(first, second)
+    }
+
     /// The bug report of a script's failure, as `zeff report-bug` builds it, built in the
     /// worker and sent nowhere, as a line of JSON; the platform is named as the browser.
     pub fn report(&self, script: &str, text: &str) -> String {

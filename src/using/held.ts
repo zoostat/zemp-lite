@@ -74,6 +74,7 @@ export const HELD: Record<string, Record<string, Held>> = {
       "Close brackets and quotes as typed",
       "Format the script",
       "Output: clear",
+      "Past runs",
       "Report a problem",
     ].map((name): [string, Held] => [name, command]),
     // The three that are listed only while a run goes, or once there is one.
@@ -321,6 +322,9 @@ export const HELD: Record<string, Record<string, Held>> = {
   },
   "reporting-a-problem": {
     "Report a problem": command,
+  },
+  "past-runs": {
+    "Past runs": command,
   },
   "running-a-script": {
     "not run": screen("a run that fails"),

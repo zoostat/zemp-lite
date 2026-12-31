@@ -3,7 +3,15 @@
 // session keeps the second in step with the first: before a run it gives the engine every
 // file once, and afterwards only the files changed since, and has it forget those that are
 // gone from the project.
-import type { Checked, Needs, Outcome, RunEvent } from "../engine/messages";
+import type {
+  Checked,
+  Needs,
+  Outcome,
+  RunEvent,
+  RunShown,
+  RunsCompared,
+  RunsListed,
+} from "../engine/messages";
 import type { Project } from "./projects";
 
 /** As much of the engine as a session uses. */
@@ -23,6 +31,9 @@ export interface Runs {
   ): Promise<Outcome>;
   check(script: string, text: string): Promise<Checked>;
   dependencies(script: string, text: string): Promise<Needs[]>;
+  runs(): Promise<RunsListed>;
+  runShown(run: string): Promise<RunShown>;
+  runsCompared(first: string, second: string): Promise<RunsCompared>;
 }
 
 /**
@@ -115,6 +126,28 @@ export class Session {
   async dependencies(script: string, text: string): Promise<Needs[]> {
     await this.sync();
     return this.#engine.dependencies(script, text);
+  }
+
+  /**
+   * The runs recorded in the project, as `zeff runs list` gives them (release 0.5, step 25).
+   * The records are files of the project, so the engine is first brought in step: in a visit
+   * that has run nothing yet it has none of them.
+   */
+  async runs(): Promise<RunsListed> {
+    await this.sync();
+    return this.#engine.runs();
+  }
+
+  /** One recorded run, as `zeff runs show` gives it. */
+  async runShown(run: string): Promise<RunShown> {
+    await this.sync();
+    return this.#engine.runShown(run);
+  }
+
+  /** Two recorded runs compared, as `zeff runs diff` compares them. */
+  async runsCompared(first: string, second: string): Promise<RunsCompared> {
+    await this.sync();
+    return this.#engine.runsCompared(first, second);
   }
 
   /** Bring the engine in step with the project's files. */

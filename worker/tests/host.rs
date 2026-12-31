@@ -3811,3 +3811,152 @@ fn a_record_given_back_is_read_as_the_last_output_and_a_run_with_no_clock_is_und
     );
     assert_eq!(paths(&next, "let_go"), [".zeff/runs/undated/output.json"]);
 }
+
+#[test]
+fn the_runs_recorded_are_listed_shown_and_compared_as_the_command_line_does() {
+    // Release 0.5, step 25: Past runs reads the records as `zeff runs list`, `show` and
+    // `diff` read them, and adds nothing of its own to what they say.
+    let recorded = Asked {
+        record: true,
+        ..Asked::default()
+    };
+    let host = Host::new("demo");
+    let none: Value = serde_json::from_str(&host.runs()).unwrap();
+    assert_eq!(
+        none["text"],
+        "this project has no recorded run: `zeff run` records each run\n"
+    );
+    assert_eq!(none["list"]["runs"], serde_json::json!([]));
+    assert_eq!(none["more"], serde_json::json!([]));
+    let no_run: Value = serde_json::from_str(&host.run_shown("last")).unwrap();
+    assert_eq!(no_run["ok"], false);
+    assert_eq!(
+        no_run["message"],
+        "this project has no recorded run: `zeff run` records each run"
+    );
+
+    // Three runs: a script, the same script with another seed and a warning, and one that
+    // ends at an error.
+    host.set_clock(1_798_725_802_000_000);
+    let first = "seed(1)\nlet u = dist.normal(0, 1).draw(3)\nprint(u)\n";
+    let second = "seed(2)\nlet u = dist.normal(0, 1).draw(3)\nprint(u)\nwarn(\"take care\")\n";
+    run_recorded(&host, first, recorded);
+    host.set_clock(1_798_725_803_000_000);
+    run_recorded(&host, second, recorded);
+    host.set_clock(1_798_725_804_000_000);
+    serde_json::from_str::<Value>(&host.run(
+        "scripts/other.zeff",
+        "print(nothing_of_that_name)\n",
+        &recorded,
+        never,
+        &|_| {},
+    ))
+    .unwrap();
+
+    let listed: Value = serde_json::from_str(&host.runs()).unwrap();
+    assert_eq!(listed["type"], "runs");
+    let text = listed["text"].as_str().unwrap();
+    assert!(
+        text.starts_with("3 runs of this project, the latest first\n\n"),
+        "{text}"
+    );
+    let runs = listed["list"]["runs"].as_array().unwrap();
+    let names: Vec<&str> = runs
+        .iter()
+        .map(|run| run["run"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        names,
+        [
+            "2026-12-31T14-03-24",
+            "2026-12-31T14-03-23",
+            "2026-12-31T14-03-22"
+        ]
+    );
+    assert_eq!(runs[0]["script"], "scripts/other.zeff");
+    assert_eq!(runs[0]["exit_code"], 1);
+    assert_eq!(runs[1]["script"], "scripts/main.zeff");
+    assert_eq!(runs[1]["statements"], 4);
+    // What the list says besides, in the same order: the second run gave a warning, the
+    // third an error; the first run's output went when the second replaced it.
+    assert_eq!(
+        listed["more"],
+        serde_json::json!([
+            {"run": "2026-12-31T14-03-24", "began": "31 December at 14:03:24", "warnings": 0, "errors": 1, "output": true},
+            {"run": "2026-12-31T14-03-23", "began": "31 December at 14:03:23", "warnings": 1, "errors": 0, "output": true},
+            {"run": "2026-12-31T14-03-22", "began": "31 December at 14:03:22", "warnings": 0, "errors": 0, "output": false},
+        ])
+    );
+
+    // One run, in the engine's words, with its record and what it printed.
+    let shown: Value = serde_json::from_str(&host.run_shown("2026-12-31T14-03-23")).unwrap();
+    assert_eq!(shown["ok"], true);
+    let text = shown["text"].as_str().unwrap();
+    assert!(
+        text.starts_with(
+            "run 2026-12-31T14-03-23 of scripts/main.zeff\n  began    31 December at 14:03:23"
+        ),
+        "{text}"
+    );
+    assert!(text.contains("\nseeds (1 seed)\n  2 from statement 1, set by the script\n"));
+    assert!(text.contains("warning at line 4: take care"));
+    assert_eq!(shown["record"]["id"], "2026-12-31T14-03-23");
+    assert_eq!(shown["record"]["seeds"][0]["seed"], 2);
+    assert!(
+        shown["output"]["statements"][2]["stdout"]
+            .as_str()
+            .is_some_and(|printed| !printed.is_empty()),
+        "{shown}"
+    );
+    // A run is of the text it is given, and the file is the interface's to put. With no
+    // file of that text, the run comes without its script's text.
+    assert_eq!(shown["script_text"], Value::Null);
+    // The file put as the second run had it: its text comes with that run.
+    assert!(host.add_file("scripts/main.zeff", second.as_bytes()));
+    let shown: Value = serde_json::from_str(&host.run_shown("2026-12-31T14-03-23")).unwrap();
+    assert_eq!(shown["script_text"], second);
+    // The run before it: its record is there, what it printed is not, and the script has
+    // changed since.
+    assert_eq!(
+        serde_json::from_str::<Value>(&host.run_shown("2026-12-31T14-03-22")).unwrap()["script_text"],
+        Value::Null
+    );
+    let before: Value = serde_json::from_str(&host.run_shown("2026-12-31T14-03-22")).unwrap();
+    assert_eq!(before["record"]["seeds"][0]["seed"], 1);
+    assert_eq!(before["output"], Value::Null);
+    // `last`, and the beginning of a name, as the command line takes them.
+    let last: Value = serde_json::from_str(&host.run_shown("last")).unwrap();
+    assert_eq!(last["run"], "2026-12-31T14-03-24");
+    let missing: Value = serde_json::from_str(&host.run_shown("2025")).unwrap();
+    assert_eq!(missing["ok"], false);
+    assert!(missing["message"].as_str().unwrap().contains("2025"));
+
+    // Two runs compared.
+    let compared: Value =
+        serde_json::from_str(&host.runs_compared("2026-12-31T14-03-22", "2026-12-31T14-03-23"))
+            .unwrap();
+    assert_eq!(compared["ok"], true);
+    let text = compared["text"].as_str().unwrap();
+    assert!(
+        text.starts_with(
+            "run 2026-12-31T14-03-22 against run 2026-12-31T14-03-23, both of scripts/main.zeff\n"
+        ),
+        "{text}"
+    );
+    assert!(text.contains("\nseeds\n"), "{text}");
+    assert_eq!(compared["diff"]["type"], "runs_diff");
+    assert_eq!(compared["diff"]["agree"], false);
+    // A run is not compared with itself: the engine says why.
+    let same: Value =
+        serde_json::from_str(&host.runs_compared("2026-12-31T14-03-23", "2026-12-31T14-03-23"))
+            .unwrap();
+    assert_eq!(same["ok"], false, "{same}");
+    assert_eq!(
+        same["message"],
+        "`2026-12-31T14-03-23` and `2026-12-31T14-03-23` name the same run, `2026-12-31T14-03-23`"
+    );
+    let refused: Value =
+        serde_json::from_str(&host.runs_compared("2026-12-31T14-03-23", "nothing")).unwrap();
+    assert_eq!(refused["ok"], false);
+    assert!(refused["message"].as_str().unwrap().contains("nothing"));
+}

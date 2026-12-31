@@ -151,7 +151,7 @@ test("the front of Help in a project: the search field, Start here, the script's
     "Functions 286, in 14 packages",
     "Messages 175 codes, each with its fix",
     "The language 18 pages",
-    "Using Zemp Lite the places, step by step, in 21 pages",
+    "Using Zemp Lite the places, step by step, in 22 pages",
   ]);
   // The script changed: the list follows it when Help is next shown.
   await press(places(page).getByRole("button", { name: "Script" }));

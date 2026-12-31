@@ -196,6 +196,7 @@ test("Projects ▾ lists what is done with the project as a whole, and each entr
     "New folder",
     "Add files",
     "All projects",
+    "Past runs",
     "Export project",
     "Rename project",
     "Report a problem",

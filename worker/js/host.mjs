@@ -44,6 +44,11 @@
 //                                       report-bug` builds it; written nowhere, sent nowhere
 //   { type: "vars", script, text }      the bindings of a text with their types, as `zeff
 //                                       repl`'s `:vars` lists them
+//   { type: "runs" }                    the runs recorded in the project, as `zeff runs list`
+//                                       gives them (release 0.5, step 25)
+//   { type: "runShown", run }           one recorded run, as `zeff runs show` gives it
+//   { type: "runsCompared", first, second }   two recorded runs, as `zeff runs diff` compares
+//                                       them
 //   { type: "filter", name, condition } keep the viewer's frame to the rows of a condition,
 //                                       as `name.where(condition)` keeps them
 //   { type: "importPreview", script, call, rows, look?, member? }   read a data file for the import
@@ -139,6 +144,15 @@
 //                                       its `longest`; with `readers: true` where the
 //                                       engine is without the readers' file the data file wants
 //   { type: "vars", printed, said }     the answer to `vars`
+//   { type: "runs", text, list, more }  the answer to `runs`: what `zeff runs list` prints,
+//                                       what it gives as JSON, and for each run its warnings,
+//                                       its errors and whether what it printed is still kept
+//   { type: "runShown", ok, run, text, record, output }   the answer to `runShown`: what `zeff
+//                                       runs show` prints, the record, and what the run's
+//                                       statements printed (null once let go); or ok false
+//                                       and `message`, the engine's reason
+//   { type: "runsCompared", ok, text, diff }   the answer to `runsCompared`: what `zeff runs
+//                                       diff` prints and gives as JSON; or ok false and why
 //   { type: "report", ok, kind, code, name, text, kept, of, reduced }   the answer to
 //                                       `report`; where there is nothing to report, ok is
 //                                       false and `message` says why
@@ -398,6 +412,9 @@ export function serve(engine, port, deviceBytes, clock = deviceClock) {
         "importPreview",
         "vars",
         "report",
+        "runs",
+        "runShown",
+        "runsCompared",
       ].includes(said.type)
     ) {
       refuse(`no such message: ${String(said.type)}`);
@@ -423,6 +440,9 @@ export function serve(engine, port, deviceBytes, clock = deviceClock) {
         importPreview: "a preview of a data file was asked for",
         vars: "the bindings were asked for",
         report: "a report was asked for",
+        runs: "the runs were asked for",
+        runShown: "a run was asked for by its name",
+        runsCompared: "two runs were to be compared",
       }[said.type];
       refuse(`${what} before a project was opened`);
       return;
@@ -486,6 +506,15 @@ export function serve(engine, port, deviceBytes, clock = deviceClock) {
         break;
       case "vars":
         answer(JSON.parse(project.vars(String(said.script), String(said.text))));
+        break;
+      case "runs":
+        answer(JSON.parse(project.runs()));
+        break;
+      case "runShown":
+        answer(JSON.parse(project.run_shown(String(said.run))));
+        break;
+      case "runsCompared":
+        answer(JSON.parse(project.runs_compared(String(said.first), String(said.second))));
         break;
       case "filter":
         answer(JSON.parse(project.filter(String(said.name), String(said.condition ?? ""))));

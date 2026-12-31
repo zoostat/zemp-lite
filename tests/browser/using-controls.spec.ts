@@ -211,6 +211,26 @@ const SCREENS: Record<
     await expect(page.getByTestId("show-error")).toHaveText("Fold");
     await see();
   },
+  "past-runs": async (page, press, see) => {
+    await scratch(page, press);
+    await run(page, press);
+    // In the list that Projects opens, its window with a run's record open, and Clear past
+    // runs in Settings.
+    await press(page.getByRole("button", { name: /^Projects/ }));
+    await expect(page.getByRole("menuitem", { name: "Past runs" })).toBeVisible();
+    await see();
+    await press(page.getByRole("menuitem", { name: "Past runs" }));
+    const past = page.getByRole("dialog", { name: "Past runs" });
+    await expect(past.getByTestId("past-list")).toBeVisible();
+    await see();
+    await press(past.getByRole("button", { name: "Its record", exact: true }));
+    await expect(past.getByTestId("past-text")).toBeVisible();
+    await see();
+    await press(past.getByRole("button", { name: "Close", exact: true }));
+    await press(page.getByRole("button", { name: "Settings", exact: true }));
+    await expect(page.getByRole("button", { name: "Clear past runs" })).toBeVisible();
+    await see();
+  },
   "the-notes": async (page, press, see) => {
     await scratch(page, press);
     await run(page, press);

@@ -21,3 +21,10 @@ the repository), the same test runs it again and holds what it prints to these t
 
 To make the files again after a change of the engine: run the test, which says where the record
 differs; copy the record it made over `kept/`; and run the two commands above in such a folder.
+
+Release 0.5, step 25, Past runs: `listed-two.txt`, `shown-second.txt` and `compared.txt` are what the
+same command line printed for `zeff runs list`, `zeff runs show 2026-12-31T14-04-27` and `zeff runs
+diff 2026-12-31T14-03-22 2026-12-31T14-04-27` of two records the worker made: the run above, and a
+second run 65 seconds later of the script with the seed 1909 and without its warning. The worker's own
+list, run and comparison are held to these files byte for byte (`src/project/runs-read.node.test.ts`),
+and where the command line is on the machine the test asks it again.

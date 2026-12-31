@@ -38,6 +38,11 @@ export const USING: UsingPage[] = [
     line: "Run the whole script, one statement, or a part of it, and see how the run went.",
   },
   {
+    slug: "past-runs",
+    title: "Past runs",
+    line: "Each run of a whole script leaves a record in its project: read it, see what the run printed, and compare the run with the one before.",
+  },
+  {
     slug: "the-notes",
     title: "The notes beside each statement",
     line: "Beside each statement a note says what it made. Press one to see what the statement printed.",

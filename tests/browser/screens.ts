@@ -278,6 +278,23 @@ export const SCREENS: Record<string, (page: Page, press: Press) => Promise<void>
       page.getByRole("dialog", { name: "Report a problem" }).getByTestId("report-text"),
     ).toBeVisible();
   },
+  "Past runs, the list of the runs": async (page, press) => {
+    await ran(page, press);
+    await page.keyboard.press("ControlOrMeta+k");
+    await page.getByRole("combobox", { name: "Type a command" }).fill("past runs");
+    await page.keyboard.press("Enter");
+    await expect(
+      page.getByRole("dialog", { name: "Past runs" }).getByTestId("past-list"),
+    ).toBeVisible();
+  },
+  "Past runs, the record of a run": async (page, press) => {
+    await ran(page, press);
+    await press(page.getByRole("button", { name: "Projects ▾" }));
+    await press(page.getByRole("menuitem", { name: "Past runs" }));
+    const past = page.getByRole("dialog", { name: "Past runs" });
+    await press(past.getByRole("button", { name: "Its record", exact: true }));
+    await expect(past.getByTestId("past-text")).toBeVisible();
+  },
   "Data, a frame as a grid": async (page, press) => {
     await ran(page, press);
     await press(places(page).getByRole("button", { name: "Data" }));

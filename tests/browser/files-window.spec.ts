@@ -319,6 +319,7 @@ test("Projects ▾ opens with Files, whose list is the project's tree: a folder 
     "New folder",
     "Add files",
     "All projects",
+    "Past runs",
     "Export project",
     "Rename project",
     "Report a problem",

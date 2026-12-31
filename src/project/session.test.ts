@@ -56,6 +56,18 @@ function engine(): Runs & { asked: string[]; project: string | null } {
       asked.push(`dependencies ${script}`);
       return Promise.resolve([]);
     },
+    runs() {
+      asked.push("runs");
+      return Promise.resolve({ text: "", list: { runs: [] }, more: [] });
+    },
+    runShown(run) {
+      asked.push(`run shown ${run}`);
+      return Promise.resolve({ ok: false, message: "no such run" });
+    },
+    runsCompared(first, second) {
+      asked.push(`runs compared ${first} ${second}`);
+      return Promise.resolve({ ok: false, message: "no such run" });
+    },
   };
 }
 
@@ -155,6 +167,21 @@ describe("a session", () => {
       "dependencies scripts/main.zeff",
       "run scripts/main.zeff: 1\n2 (only 2)",
     ]);
+  });
+
+  it("gives the engine the project, its records of runs with it, before the runs are listed, shown or compared", async () => {
+    // Release 0.5, step 25: in a visit that has run nothing the engine holds no file yet,
+    // and the records of earlier visits are files of the project.
+    const { project, runs, session: made } = await session();
+    await project.write(".zeff/runs/2026-12-31T14-03-22/run.json", new Uint8Array(7));
+    await made.runs();
+    expect(runs.asked[0]).toBe("open demo");
+    expect(runs.asked).toContain("put .zeff/runs/2026-12-31T14-03-22/run.json (7)");
+    expect(runs.asked.at(-1)).toBe("runs");
+    await made.runShown("last");
+    await made.runsCompared("a", "b");
+    expect(runs.asked.slice(-2)).toEqual(["run shown last", "runs compared a b"]);
+    expect(runs.asked.filter((one) => one.startsWith("open"))).toHaveLength(1);
   });
 
   it("does not begin a run that was stopped while the engine was brought in step, and asks at the last instant", async () => {

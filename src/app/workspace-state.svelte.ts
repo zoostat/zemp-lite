@@ -62,6 +62,13 @@ import { carried, errorsOf, type LineError } from "../editor/errors";
 import { runProblems } from "../output/problems";
 import { HISTORY, ranIn, readHistory, remembered, writtenHistory } from "./ranlist";
 import { filesOf, readers } from "./all-files";
+import {
+  pastRunsOf,
+  printedParts,
+  type PastRun,
+  type PastRunsWindow,
+  type PastView,
+} from "./past-runs";
 import { LARGEST, searched, type Ways } from "./find-project";
 import type {
   Checked,
@@ -1731,6 +1738,99 @@ export class Workspace {
   }
 
   #reportsAsked = 0;
+
+  /** Past runs: the window as it stands, or `null` while it is shut (release 0.5, step 25). */
+  pastRuns = $state<PastRunsWindow | null>(null);
+  #pastAsked = 0;
+
+  /**
+   * Past runs (open decision #247, K7): the runs the engine has recorded in the project, the
+   * latest first, read by the engine as `zeff runs list` reads them. Nothing is run. The
+   * list waits for a run that is going, whose record is still to come.
+   */
+  async openPastRuns(): Promise<void> {
+    this.pastRuns = {
+      reading: true,
+      runs: [],
+      chosen: null,
+      view: null,
+      asking: false,
+      problem: "",
+    };
+    await this.#askPast(async (shown) => {
+      const runs = pastRunsOf(await this.session.runs());
+      shown.runs = runs;
+      shown.chosen = runs[0]?.name ?? null;
+      shown.reading = false;
+    });
+  }
+
+  /** Ask the engine something for the window of Past runs, after what is already going. */
+  async #askPast(ask: (shown: PastRunsWindow) => Promise<void>): Promise<void> {
+    const asked = ++this.#pastAsked;
+    // A window shut while the engine was being asked stays shut, as the report's does.
+    const wanted = () => (asked === this.#pastAsked ? this.pastRuns : null);
+    const before = this.#busy;
+    const work = (async () => {
+      await before;
+      await this.#saving;
+      const shown = wanted();
+      if (shown === null) return;
+      shown.asking = true;
+      shown.problem = "";
+      try {
+        await ask(shown);
+      } catch (error) {
+        const still = wanted();
+        if (still !== null) still.problem = (error as Error).message;
+      }
+      const still = wanted();
+      if (still !== null) {
+        still.asking = false;
+        still.reading = false;
+      }
+    })();
+    this.#busy = work;
+    await work;
+  }
+
+  /** The run chosen in the window of Past runs, or `null`. */
+  get pastRunChosen(): PastRun | null {
+    const shown = this.pastRuns;
+    return shown?.runs.find((run) => run.name === shown.chosen) ?? null;
+  }
+
+  /**
+   * Open something of the run chosen over the list: its record, as `zeff runs show` gives
+   * it; what it printed, under the statements that printed it; or the run compared with the
+   * run before it of the same script, as `zeff runs diff` compares the two.
+   */
+  async openPastRun(kind: PastView["kind"]): Promise<void> {
+    const run = this.pastRunChosen;
+    if (run === null) return;
+    await this.#askPast(async (shown) => {
+      if (kind === "compared") {
+        const first = shown.runs.find((one) => one.name === run.before);
+        if (first === undefined) return;
+        const compared = await this.session.runsCompared(first.name, run.name);
+        if (!compared.ok) throw new Error(compared.message);
+        shown.view = { kind, first, second: run, text: compared.text };
+        return;
+      }
+      const found = await this.session.runShown(run.name);
+      if (!found.ok) throw new Error(found.message);
+      shown.view =
+        kind === "record"
+          ? { kind, run, text: found.text }
+          : { kind, run, parts: printedParts(found), whole: found.script_text !== null };
+    });
+  }
+
+  /** Shut the window of Past runs. */
+  closePastRuns(): void {
+    this.#pastAsked += 1;
+    this.pastRuns = null;
+  }
 
   /** A statement for the script's editor to put in at the cursor, until it is put in. */
   inserting = $state<{ path: string; text: string; count: number; after?: number } | null>(null);

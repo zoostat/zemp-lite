@@ -8,6 +8,9 @@ import type { HelpFound } from "../help/record";
 import type {
   EngineFile,
   Report,
+  RunShown,
+  RunsCompared,
+  RunsListed,
   Rows,
   Filtered,
   View,
@@ -926,6 +929,34 @@ export class Engine {
       rows: found.rows,
       filter,
     };
+  }
+
+  /** The runs recorded in the project, the latest first, as `zeff runs list` gives them. */
+  async runs(): Promise<RunsListed> {
+    const found = expect(await this.#ask({ type: "runs" }), "runs");
+    return { text: found.text, list: found.list, more: found.more };
+  }
+
+  /** One recorded run, as `zeff runs show` gives it; a run is named as that command names it. */
+  async runShown(run: string): Promise<RunShown> {
+    const found = expect(await this.#ask({ type: "runShown", run }), "runShown");
+    return found.ok
+      ? {
+          ok: true,
+          run: found.run,
+          text: found.text,
+          output: found.output,
+          script_text: found.script_text,
+        }
+      : { ok: false, message: found.message };
+  }
+
+  /** Two recorded runs compared, as `zeff runs diff` compares them. */
+  async runsCompared(first: string, second: string): Promise<RunsCompared> {
+    const found = expect(await this.#ask({ type: "runsCompared", first, second }), "runsCompared");
+    return found.ok
+      ? { ok: true, text: found.text, diff: found.diff }
+      : { ok: false, message: found.message };
   }
 
   /** The bug report of a script's failure, as `zeff report-bug` builds it: built in the worker and sent nowhere. */

@@ -36,6 +36,7 @@
     onexport,
     onrename,
     onreport,
+    onpastruns,
     onnew,
     onadd,
     ondeed,
@@ -48,6 +49,8 @@
     /** Rename the project, or `null` where there is none to rename (no project open). */
     onrename: (() => void) | null;
     onreport: () => void;
+    /** Past runs: the runs recorded in the project (release 0.5, step 25). */
+    onpastruns: () => void;
     /** Name a new script or folder, in its row of the window of all the files. */
     onnew: (kind: "script" | "folder") => void;
     /** Add files from the computer to the project's data. */
@@ -162,6 +165,7 @@
     { name: "New folder", run: () => onnew("folder") },
     { name: "Add files", run: () => onadd() },
     { name: "All projects", rule: true, run: () => onclose() },
+    { name: "Past runs", run: () => onpastruns() },
     { name: "Export project", run: () => onexport(), ...(keys === null ? {} : { keys }) },
     ...(onrename === null ? [] : [{ name: "Rename project", run: onrename }]),
     { name: "Report a problem", run: () => onreport() },

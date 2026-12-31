@@ -159,7 +159,17 @@
     {/if}
     <p class="quiet small">
       The times are measured by <Name /> between the engine's messages. The bytes are the engine's count.
-      Full run records, with the inputs and outputs of every run, come with Zeff 0.11.0.
+      A run of the whole script leaves a record in the project, with its seeds, its warnings and the files
+      it read and wrote.
+      <button
+        data-kind="link"
+        data-testid="facts-past-runs"
+        onclick={() => {
+          onclose();
+          void workspace.openPastRuns();
+        }}>Past runs</button
+      >
+      lists them.
     </p>
   {:else}
     {#if messages.length === 0}

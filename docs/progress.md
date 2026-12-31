@@ -116,72 +116,20 @@ Opened on the owner's word, planned (`docs/releases/0.4.1.md`, 22 steps, 27 with
 
 **For the owner to decide.** (1) Whether a dragged variable rests on the nearest half step of the grid (built, with Alt for a free drop) or wherever it is let go. (2) The cards say "adjusted for" where the engine's pages mostly say "held fixed", since the check of the app's words refuses "held". (3) Whether 16 ms for 100,000 points is wanted. It would need the viewer to draw the engine's scene itself on a canvas, which #350, point 1, chose against. (4) Where the rare stall of **Load the newest version** on GitHub is looked into.
 
-## 31 December 2026: release 0.5, step 18, saving from the viewer
+## 31 December 2026: release 0.5, steps 18 to 24 (folded)
 
-**First, GitHub's checks of steps 14 to 17.** All four had failed in the browser tests, with the routine green here. Three tests of Help's search failed in WebKit, through a fault of the mend of 31 December that shows only on GitHub's machines. Two tests that read a time of day failed because the check ran across midnight. Both are mended (`6da9219`; the decisions of that day).
+**Done.** Step 18 (#350, point 5): **Save** in the plot viewer writes the figure as shown and the statement that makes the same file. Steps 19 to 22 (#394, point 2): the import preview, for CSV and TSV, then workbooks, then Parquet, Arrow and Stata (a damaged Arrow file that ends the engine is refused, #454), then JSON, fixed-width text, packed files and one file of a zip. Step 23 (#305): the suggested kinds of Variables are the engine's own table. Step 24: a run of a whole script leaves its record in the project the browser stores, a project keeps its last 200 runs up to 10 MB, and Settings has **Clear past runs**. Step 41a was added on the owner's ruling, for the rare stall of **Load the newest version** on GitHub.
 
-**Done.** #350, point 5. **Save** in the plot viewer writes the figure as shown, in SVG, PNG or PDF, and shows the statement that makes the same file. A zoom is written as the limits of the axes. A hidden group is written as a `where` on the plot's frame, with the axes and the colours kept as they are on the screen. Where a line or bins are worked out again from the rows that stay, the pane says so. A plot made from models has no rows to leave out, so its file has every group, and the pane says so. A graph moved by hand is saved with its variables where the script has them, and the pane says that too. A zoom and a hidden group now hold at the sizes of a page. Found and mended on the way: after a save the keys of a legend lost their names until the next run. The decisions are the 13 points of the step in `docs/decisions.md`.
+**Green.** Each step's whole routine, the last with 2,200 unit tests, 1,034 browser tests in Chromium and 1,027 in WebKit, the samples and the studies as they were. GitHub's checks of steps 18 to 24 are green, that of step 22 after one part was run again.
 
-**Green.** The whole routine: 2,132 unit tests; every browser test in Chromium (1,018) and in WebKit (1,011), with 1 and 8 skipped by design; the 12 samples and the 7 studies identical. The unit tests were run again after one failure: the time limit of an example in Help (1.7 s where 1.5 s is allowed) was passed while another session was compiling on the same Mac. It takes about 1 s in the whole run with or without this step's tests, and the limit is as it was.
+**For the owner to decide, none of which stops a step.** (1) A dragged variable of a causal graph rests on the nearest half step, with Alt for a free drop. (2) The cards say "adjusted for" where the engine's pages mostly say "held fixed". (3) Whether 16 ms for 100,000 points is wanted. (4) **OK** in the import preview writes the statement even where the file could not be read. (5) Which further options of `import` the preview should offer, `skip:` first. (6) **Export project** leaves the run records out, as Git does. (7) A paper's font files are not hashed, and it is noted for 0.7 with #401's second part.
 
-**For the Zeff session (in `0.5-built.md`).** `scale` cannot set types of line, and no statement leaves a group undrawn without computing the plot again. In a plot of several models' coefficients a hidden model keeps its intervals.
+## 31 December 2026: release 0.5, step 25, Past runs
 
-**For the owner to decide.** The four matters of the entry above stand. None holds the next step up.
+**Done.** #247, K7. **Past runs**, in **Projects ▾**, among the commands and from the run's facts, lists the runs recorded in the project, the latest first: when each began, its script, its statements, warnings and errors, how long it took and the engine. Of the run chosen, **Its record** shows the record as `zeff runs show` words it, **Open its output** what it printed under its statements, and **Compare with the run before** what differs from the run before it of the same script, as `zeff runs diff` words it. The worker's list, run and comparison equal the released command line's byte for byte (`tests/records/`). The guide has a page for it, its twenty-second. The decisions are points 1 to 11 of the step's section.
 
-## 31 December 2026: release 0.5, step 19, the import preview
+**Green.** The whole routine: 2,214 unit tests, 1,043 tests in Chromium and 1,036 in WebKit, the samples and the studies as they were. One older test still looked for the sentence of the run's facts that promised run records, and now looks for the one that leads to Past runs.
 
-**Done.** #394, point 2, its data half, and section 8 of the Zemp Specification. **Open** on a `.csv` or `.tsv` file, or adding or dropping one, opens the import preview. The engine reads the file apart from the runs of the page, and the window shows its first 8 rows, each column's name, type and count of missing values, and what the reader says of it. Three choices change what is read: the separator, whether the first row has the names, and the names made snake_case. The statement is shown as it will be written, with the name the script will know the data by. **OK** writes it into the script at the cursor, as one step of ⌘Z, and nothing is run. **Cancel** writes nothing. **Open as text** shows the file's own text, as before. The decisions are points 1 to 14 of the step's section.
+**For the owner to know.** An earlier run of a script has its record and not what it printed: the engine keeps the output of a script's last run alone. It is passed to the Zeff session in `0.5-built.md`.
 
-**Green.** The whole routine: 2,150 unit tests; every browser test in Chromium (1,023) and in WebKit (1,016), with 1 and 8 skipped by design; the 12 samples and the 7 studies identical. Ten older browser tests add or drop a CSV and met the preview: each now leaves it by Cancel or Escape, and two read the file's text by **Open as text**. The last four of them were mended after the whole run and run again, in both browsers, on the same build.
-
-**For the Zeff session (in `0.5-built.md`).** `import` cannot stop after some rows, so a preview reads the whole file. The host cannot ask what the reader detected without reading.
-
-**For the owner to decide.** (1) **OK** writes the statement even where the file could not be read, with the engine's error shown, since the reader may need an option the window does not offer. He may prefer it greyed. (2) Which further options of `import` the window should offer one day (`encoding:`, `skip:`, `decimal:`, `na_values:`, `types:`). The four matters of the folded entry above stand. None holds the next step up.
-
-## 31 December 2026: release 0.5, step 20, Excel and OpenDocument
-
-**Done.** #394, point 2. A workbook (`.xlsx`, `.xlsm`, `.xls`, `.ods`) opens the import preview, by **Open** or when it is added or dropped. The sheet is chosen from the workbook's own list, and the cells can be typed, as `A5:F15`. Dates are read by the workbook's own calendar, and the reader's notes on formulas and merged cells are shown. The reader of workbooks (1.6 MB) is fetched the first time, and the window says so, with **Try again** where it does not come. **OK** and **Cancel** stay in sight in a small window. The decisions are points 1 to 8 of the step's section.
-
-**Green.** The whole routine: 2,154 unit tests; every browser test in Chromium (1,025) and in WebKit (1,018), with 1 and 8 skipped by design; the 12 samples and the 7 studies identical.
-
-**For the Zeff session (in `0.5-built.md`).** The engine has no way to name a workbook's sheets without asking for one it does not have.
-
-**For the owner to decide.** The matters of step 19's entry and of the folded entry stand. None holds the next step up.
-
-## 31 December 2026: release 0.5, step 21, Parquet, Arrow and Stata
-
-**Done.** #394, point 2. Parquet, Arrow and Stata files open the import preview. The columns of a Parquet or an Arrow file are ticked in a list. A Stata file shows its labels, value labels and missing codes under the names of its variables, and Variables has them after the run, the value labels now for decimals too, as R's `haven` writes them. A damaged Arrow file that ends the browser's engine (#454) is refused in one sentence: the engine is started again with the project as it was. **Cancel** gives the keyboard back to where the reader was. Found on the way and mended: Variables showed an error for the summary of a period, such as a quarter. The decisions are points 1 to 8 of the step's section.
-
-**Green.** The whole routine: 2,162 unit tests, 1,028 tests in Chromium and 1,021 in WebKit, the samples and the studies as they were. One older test, which adds a Stata and a Parquet file, met the preview and was brought in line.
-
-## 31 December 2026: release 0.5, step 22, JSON, fixed width, packed files and one file of a zip
-
-**Done.** #394, point 2. JSON, JSON Lines, fixed-width text, `.gz` and `.zip` open the import preview. One file of an archive is chosen, and the array the records of a JSON file lie in. The fields of a fixed-width text are marked on its first lines, or typed as widths or positions, with their names. A `.txt` or a `.dat` reaches the preview by **Import** in its menu. The decisions are points 1 to 6 of the step's section.
-
-**Green.** The whole routine: 2,173 unit tests, 1,031 tests in Chromium and 1,024 in WebKit, the samples and the studies as they were. The time limit on the examples of Help was missed twice while other programs filled the Mac, and held when run again. The processor time of the examples is that of the build before.
-
-**For the owner.** Which further options of `import` the preview is to offer one day, asked at step 19: `skip:` is wanted most by a fixed-width file with a line of names at its top.
-
-## 31 December 2026: GitHub's check of step 22, and a step for the stall of Load the newest version
-
-**Done.** GitHub's checks of steps 20 and 21 were green. That of step 22 failed in one test, **Load the newest version** with something newer at the host, in WebKit, and was green when the part was run again. It is the third time in this release, and step 22 changes nothing there. The owner ruled "Add the step": it is step 41a of the checklist, the first of the closing part, at model 1 · high. Nothing of it is started and no code is changed. The matter (4) of the entry of steps 14 to 17 is settled by it.
-
-**Next.** Step 23 `[function]`, suggested kinds from the engine — model 2 · medium.
-
-## 31 December 2026: release 0.5, step 23, suggested kinds from the engine
-
-**Done.** #305. The suggested kinds of Variables are the engine's own table, `suggest_kinds`, and the app's counting of 0.4 is gone, so the app and the command line say the same. The decisions are points 1 to 5 of the step's section. A code of two values other than 0 and 1 is read as a measurement until Zeff 0.12.0 (#438), which is placed among the known issues of the notes (step 43).
-
-**Green.** The whole routine: 2,178 unit tests, 1,032 tests in Chromium and 1,024 in WebKit, the samples and the studies as they were. One older test missed its wait of five seconds in WebKit while other programs filled the Mac: the card of Help it waits for had opened when the picture of the failure was taken. It passed 16 of 16 in each browser when run again.
-
-**Next.** Step 24 `[engine]`, the engine's records kept between visits — model 1 · high.
-
-## 31 December 2026: release 0.5, step 24, the engine's records kept between visits
-
-**Done.** A run of a whole script leaves its record in the project the browser stores, at `.zeff/runs/`, as `zeff run` leaves one, with what its statements printed beside it. It is there when the project is opened again, and the engine is given it back. A project keeps its last 200 runs, up to 10 MB, the oldest going first. Settings shows the room and has **Clear past runs**. The seven studies' records take 1.59 MB for 25 runs. The released command line reads the worker's record (`tests/records/`). The decisions are points 1 to 10 of the step's section.
-
-**Green.** The whole routine: 2,200 unit tests, 1,034 tests in Chromium and 1,027 in WebKit, the samples and the studies as they were. One older test compared every file of a project after a run, and its helper now leaves the engine's own folder out, as it leaves the app's. GitHub's check of step 23 was green.
-
-**For the owner.** (1) **Export project** leaves the records out, as Git does: say if an exported zip should have them. (2) A paper's font files are not hashed: the record of Zeff 0.11.0 has no place for a paper's inputs. It is noted for 0.7, with #401's second part, unless he places it otherwise.
-
-**Next.** Step 25 `[engine]`, Past runs — model 1 · high.
+**Next.** Step 26 `[engine]`, the last run's output on opening — model 1 · high.

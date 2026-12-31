@@ -1717,6 +1717,24 @@ test("a whole run leaves its record in the project, and it is there when the pag
   await expect(page.getByRole("status")).toHaveText(READY);
   expect((await kept(page, "runs-kept")).own).toEqual(first.own);
 
+  // Past runs lists it before anything is run in this visit (step 25): the engine is given
+  // the project's records for the list, and reads the run as its own.
+  await page.keyboard.press("ControlOrMeta+k");
+  await page.getByRole("combobox", { name: "Type a command" }).fill("past runs");
+  await page.keyboard.press("Enter");
+  const past = page.getByRole("dialog", { name: "Past runs" });
+  await expect(past.getByTestId("past-list").getByRole("button")).toHaveCount(1);
+  await expect(past.getByTestId("past-list").locator(".went")).toHaveText(
+    "3 statements, 1 warning",
+  );
+  await press(past.getByRole("button", { name: "Its record", exact: true }));
+  await expect(past.getByTestId("past-text")).toContainText(`run ${name} of scripts/main.zeff`);
+  await expect(past.getByTestId("past-text")).toContainText(
+    "warning at line 3: kept between visits",
+  );
+  await press(past.getByRole("button", { name: "Close", exact: true }));
+  await expect(past).toHaveCount(0);
+
   // The engine was given it back: the next run of the script lets go what the first
   // printed, which it could not had it not known the first run. The first's record stays.
   await runWhole(page, press);

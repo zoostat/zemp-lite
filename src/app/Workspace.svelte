@@ -29,6 +29,7 @@
   import { exportKeys, findKeys, isExportKey, isFindKey, isOpenKey, openKeys } from "./keys";
   import { keyOf, placeOfKey } from "./sidemenu";
   import { paneCommand } from "./panes";
+  import PastRuns from "./PastRuns.svelte";
   import ReportWindow from "./ReportWindow.svelte";
   import TopBar from "./TopBar.svelte";
   import { SETTINGS, fileTab } from "./views";
@@ -324,6 +325,11 @@
       },
     })),
     {
+      name: "Past runs",
+      hint: "the runs recorded in this project, each with its record",
+      run: () => void workspace.openPastRuns(),
+    },
+    {
       name: "Report a problem",
       hint: "a bug report built here, nothing sent",
       run: () => void workspace.reportProblem(),
@@ -613,6 +619,7 @@
   onexport={() => void workspace.exportProject()}
   onrename={() => asking("rename")}
   onreport={() => void workspace.reportProblem()}
+  onpastruns={() => void workspace.openPastRuns()}
   onnew={make}
   onadd={add}
   ondeed={deed}
@@ -640,6 +647,7 @@
 {/if}
 
 <ReportWindow {workspace} />
+<PastRuns {workspace} />
 <ImportWindow {workspace} />
 {#if workspace.filesOpen}
   <FilesWindow {workspace} />

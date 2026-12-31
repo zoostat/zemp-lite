@@ -1005,7 +1005,11 @@ test("the run's facts give the engine, the seed, and where the time and the memo
   await expect(record.getByTestId("times").locator("li")).toHaveCount(9);
   await expect(record.getByTestId("memory").locator("li")).toHaveCount(2);
   await expect(record.getByTestId("memory")).toContainText("wages");
-  await expect(record).toContainText("come with Zeff 0.11.0");
+  // The run records are here since 0.5 (step 25): the facts say so and lead to Past runs.
+  await expect(record).toContainText(
+    "A run of the whole script leaves a record in the project, with its seeds, its warnings and the files it read and wrote.",
+  );
+  await expect(record.getByRole("button", { name: "Past runs", exact: true })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(record).toHaveCount(0);
 });

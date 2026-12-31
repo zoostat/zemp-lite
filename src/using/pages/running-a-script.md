@@ -51,3 +51,5 @@ The foot of the window says how the last run went, in every place, in one senten
 Press the sentence for the run's facts: the engine, the seed, and where the time and the memory went. Beside it the foot counts the errors and warnings on the script's lines: press the count, as <kbd>F8</kbd> does, to open the next of them in turn. A Run that the check refuses runs nothing, and the sentence says so: `Not run`, with the number of errors found. At its right end the foot names the engine and says that it runs in this browser.
 
 A warning does not stop a run, but an error does. An error that Zeff raises in another file of the project has no line in this script. It is shown under the statement that called it, with the line and what to do, and the way to the page of its code.
+
+Each run of the whole script leaves a record in the project. [Past runs](past-runs) lists them.

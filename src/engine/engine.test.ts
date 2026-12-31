@@ -487,6 +487,44 @@ describe("the codes by family", () => {
   });
 });
 
+describe("the runs recorded in a project", () => {
+  it("are asked for as a list, one by its name and two to be compared, and given in the engine's words", async () => {
+    const { engine: made, worker } = await opened();
+    const listed = made.runs();
+    await settle();
+    expect(worker.last).toMatchObject({ type: "runs" });
+    const runs = { text: "1 run of this project\n", list: { runs: [] }, more: [] };
+    worker.answer({ type: "runs", ...runs });
+    expect(await listed).toEqual(runs);
+
+    const shown = made.runShown("last");
+    await settle();
+    expect(worker.last).toMatchObject({ type: "runShown", run: "last" });
+    worker.answer({
+      type: "runShown",
+      ok: true,
+      run: "2026-12-31T14-03-22",
+      text: "run 2026-12-31T14-03-22 of scripts/main.zeff\n",
+      record: { zeff_run: 1 },
+      output: null,
+      script_text: null,
+    });
+    expect(await shown).toEqual({
+      ok: true,
+      run: "2026-12-31T14-03-22",
+      text: "run 2026-12-31T14-03-22 of scripts/main.zeff\n",
+      output: null,
+      script_text: null,
+    });
+
+    const compared = made.runsCompared("a", "b");
+    await settle();
+    expect(worker.last).toMatchObject({ type: "runsCompared", first: "a", second: "b" });
+    worker.answer({ type: "runsCompared", ok: false, message: "no run is named `a`" });
+    expect(await compared).toEqual({ ok: false, message: "no run is named `a`" });
+  });
+});
+
 describe("rows of a frame", () => {
   const page = {
     name: "pay",

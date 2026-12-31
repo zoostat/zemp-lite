@@ -400,6 +400,72 @@ export type Report =
     }
   | { ok: false; message: string };
 
+/**
+ * A run recorded in the project, as `zeff runs list --format json` gives it (release 0.5,
+ * step 25): its name, which is its folder's; its script; the day and the time it began, none
+ * for a run with no clock; the engine's version; how it ended, in the engine's words; how many
+ * statements its script had and how many ran; and how long it took, in microseconds.
+ */
+export interface RunListed {
+  run: string;
+  script: string;
+  on: string | null;
+  at: string | null;
+  engine: string;
+  exit_code: number;
+  ended: string;
+  statements: number | null;
+  ran: number | null;
+  duration_us: number | null;
+}
+
+/** What the worker adds for a list in an interface: when the run began, its warnings and errors, and whether what it printed is kept. */
+export interface RunMore {
+  run: string;
+  /** When it began, in the engine's words for a day; `null` for a run with no clock. */
+  began: string | null;
+  warnings: number;
+  errors: number;
+  output: boolean;
+}
+
+/** The runs recorded in a project, the latest first: what `zeff runs list` prints, and the same as data. */
+export interface RunsListed {
+  text: string;
+  list: { runs: RunListed[] };
+  more: RunMore[];
+}
+
+/** A statement of a recorded run as its output file has it: its lines, and what it printed and said. */
+export interface StatementKept {
+  line: number;
+  end_line: number;
+  ran: boolean;
+  stdout: string;
+  stderr: string;
+}
+
+/**
+ * One recorded run: what `zeff runs show` prints of it; what its statements printed and said,
+ * `null` once the engine has let that go; and the script's text, where the file stands as it
+ * stood at the run, `null` where it has changed since. Or the engine's reason where there is
+ * no such run.
+ */
+export type RunShown =
+  | {
+      ok: true;
+      run: string;
+      text: string;
+      output: { statements: StatementKept[] } | null;
+      script_text: string | null;
+    }
+  | { ok: false; message: string };
+
+/** Two recorded runs compared: what `zeff runs diff` prints, and whether they agree; or why not. */
+export type RunsCompared =
+  | { ok: true; text: string; diff: { agree: boolean; differences: unknown[] } }
+  | { ok: false; message: string };
+
 /** How the data viewer shows a frame: kept to the rows of a condition, sorted, searched. */
 export interface View {
   where: string;
@@ -564,6 +630,10 @@ export type Request =
     }
   | { type: "vars"; script: string; text: string }
   | { type: "report"; script: string; text: string }
+  /** The runs recorded in the project, one of them, and two of them compared (step 25). */
+  | { type: "runs" }
+  | { type: "runShown"; run: string }
+  | { type: "runsCompared"; first: string; second: string }
   | { type: "dependencies"; script: string; text: string }
   /** The statements of a text as the engine reads them, without running it. */
   | { type: "statements"; script: string; text: string }
@@ -682,6 +752,9 @@ export type Reply =
   | ({ type: "preview"; readers?: boolean } & Previewed)
   | { type: "vars"; printed: string; said: string }
   | ({ type: "report" } & Report)
+  | ({ type: "runs" } & RunsListed)
+  | ({ type: "runShown" } & RunShown)
+  | ({ type: "runsCompared" } & RunsCompared)
   | { type: "frame"; name: string; bytes: Uint8Array }
   | { type: "read"; path: string; bytes: Uint8Array | null }
   | { type: "error"; message: string };

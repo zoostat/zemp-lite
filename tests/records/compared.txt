@@ -1,0 +1,17 @@
+run 2026-12-31T14-03-22 against run 2026-12-31T14-04-27, both of scripts/main.zeff
+
+6 differences
+
+script
+  The script's text changed: blake3:1c4c4439f769, then blake3:7f63eb45cfd1.
+
+seeds
+  The seeds were 1908 (set at statement 1), then 1909 (set at statement 1).
+
+statements
+  The result of `noise` (line 6) differs: Column of 4 (blake3:258f1c4efc58), then Column of 4 (blake3:ae93e0a6d787).
+  What the statement at line 7 printed differs: blake3:045d79cb857c, then blake3:512570737ddc.
+  The statement at line 8 is in the first run's script alone.
+
+messages
+  The first run alone said warning at line 8: the sample is small

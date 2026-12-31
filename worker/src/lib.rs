@@ -1592,6 +1592,143 @@ impl Host {
         )
     }
 
+    /// The runs recorded in the project, the latest first, as `zeff runs list` gives them
+    /// (release 0.5, step 25; open decision #247, K7): a line of JSON of type `runs`, with
+    /// `text`, what `zeff runs list` prints; `list`, what `zeff runs list --format json`
+    /// gives; and `more`, for each run in the same order, what a list in an interface says
+    /// besides: when it began, in the words `zeff runs show` has for a day (the year left
+    /// out of a day of this year), or null for a run with no clock; how many warnings and
+    /// errors the run gave; and whether what it printed is still kept (the engine keeps one
+    /// output a script, the last). Nothing is run.
+    pub fn runs(&self) -> String {
+        let root = Path::new(ROOT);
+        let runs = zeff_engine::runs_read::all(&self.fs, root);
+        let this_year = self.this_year();
+        let more: Vec<String> = runs
+            .iter()
+            .rev()
+            .map(|run| {
+                let count = |severity: &str| match &run.kept {
+                    zeff_engine::runs_read::Kept::Record(record) => record
+                        .messages
+                        .iter()
+                        .filter(|message| message.severity == severity)
+                        .count(),
+                    zeff_engine::runs_read::Kept::Early(_) => 0,
+                };
+                let (on, at) = match &run.kept {
+                    zeff_engine::runs_read::Kept::Record(record) => {
+                        (record.on.as_deref(), record.at.as_deref())
+                    }
+                    zeff_engine::runs_read::Kept::Early(early) => {
+                        (early.on.as_deref(), early.at.as_deref())
+                    }
+                };
+                let began = match (on, at) {
+                    (Some(on), Some(at)) => json_string(&format!(
+                        "{} at {at}",
+                        zeff_engine::audit::day_said(on, this_year.as_deref())
+                    )),
+                    _ => "null".to_string(),
+                };
+                format!(
+                    "{{\"run\": {}, \"began\": {began}, \"warnings\": {}, \"errors\": {}, \"output\": {}}}",
+                    json_string(&run.name),
+                    count("warning"),
+                    count("error"),
+                    self.output_of(&run.name).is_some()
+                )
+            })
+            .collect();
+        format!(
+            "{{\"type\": \"runs\", \"text\": {}, \"list\": {}, \"more\": [{}]}}",
+            json_string(&zeff_engine::runs_read::list_text(&runs, None)),
+            zeff_engine::runs_read::list_json(&runs, None),
+            more.join(", ")
+        )
+    }
+
+    /// What the statements of a recorded run printed and said, as the engine keeps it beside
+    /// the record (`output.json`), where it is still kept.
+    fn output_of(&self, run: &str) -> Option<String> {
+        let file = Path::new(ROOT)
+            .join(zeff_engine::runs::FOLDER)
+            .join(run)
+            .join(zeff_engine::run_output::FILE);
+        let text = self.fs.read_to_string(&file).ok()?;
+        // Only what reads as JSON is passed on as JSON.
+        zeff_engine::result_schema::json::Json::parse(&text)?;
+        Some(text)
+    }
+
+    /// The text of a recorded run's script, where the file stands as it stood at the run.
+    fn as_it_ran(&self, run: &zeff_engine::runs_read::Run) -> Option<String> {
+        let zeff_engine::runs_read::Kept::Record(record) = &run.kept else {
+            return None;
+        };
+        let text = self
+            .fs
+            .read_to_string(&Path::new(ROOT).join(&record.script))
+            .ok()?;
+        (zeff_engine::run_record::hash_of(text.as_bytes()) == record.script_hash).then_some(text)
+    }
+
+    /// The year by the project's clock, which `zeff runs show` leaves out of a day of this
+    /// year; none where there is no clock.
+    fn this_year(&self) -> Option<String> {
+        let (day, _) = zeff_engine::runs::day_and_time(self.fs.now()?);
+        day.get(..4).map(str::to_string)
+    }
+
+    /// One recorded run, as `zeff runs show` gives it: a line of JSON of type `runShown`,
+    /// with `text`, what `zeff runs show <run>` prints; `record`, the record itself, as
+    /// `--format json` gives it; `output`, what its statements printed and said, or null
+    /// where the engine has let that go; and `script_text`, the script's text where the
+    /// file stands as it stood at the run (its hash is the record's), or null where it has
+    /// changed since or is gone. A run is named as `zeff runs show` names it.
+    /// Where there is no such run, `ok` is false and `message` is the engine's reason.
+    pub fn run_shown(&self, run: &str) -> String {
+        let runs = zeff_engine::runs_read::all(&self.fs, Path::new(ROOT));
+        match zeff_engine::runs_read::find(&runs, run) {
+            Ok(found) => format!(
+                "{{\"type\": \"runShown\", \"ok\": true, \"run\": {}, \"text\": {}, \"record\": {}, \"output\": {}, \"script_text\": {}}}",
+                json_string(&found.name),
+                json_string(&zeff_engine::runs_read::show_text(
+                    found,
+                    self.this_year().as_deref()
+                )),
+                zeff_engine::runs_read::show_json(found),
+                self.output_of(&found.name)
+                    .unwrap_or_else(|| "null".to_string()),
+                self.as_it_ran(found)
+                    .map_or("null".to_string(), |text| json_string(&text))
+            ),
+            Err(message) => format!(
+                "{{\"type\": \"runShown\", \"ok\": false, \"message\": {}}}",
+                json_string(&message)
+            ),
+        }
+    }
+
+    /// Two recorded runs compared, as `zeff runs diff <first> <second>` compares them: a
+    /// line of JSON of type `runsCompared`, with `text`, what it prints, and `diff`, what
+    /// `--format json` gives. Where a run is not found or cannot be compared, `ok` is false
+    /// and `message` is the engine's reason.
+    pub fn runs_compared(&self, first: &str, second: &str) -> String {
+        let runs = zeff_engine::runs_read::all(&self.fs, Path::new(ROOT));
+        match zeff_engine::runs_diff::pair(&runs, &[first, second]) {
+            Ok((first, second)) => format!(
+                "{{\"type\": \"runsCompared\", \"ok\": true, \"text\": {}, \"diff\": {}}}",
+                json_string(&zeff_engine::runs_diff::diff_text(first, second)),
+                zeff_engine::runs_diff::diff_json(first, second)
+            ),
+            Err(message) => format!(
+                "{{\"type\": \"runsCompared\", \"ok\": false, \"message\": {}}}",
+                json_string(&message)
+            ),
+        }
+    }
+
     /// The bug report of a script's failure, as `zeff report-bug` builds it (Language Reference,
     /// section 11.1; the Zemp Specification, section 5, "Report a problem"): the engine runs
     /// the script, keeps the failing statement and only the statements it needs, runs them

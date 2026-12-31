@@ -210,6 +210,7 @@
   onexport={() => {}}
   onrename={null}
   onreport={() => {}}
+  onpastruns={() => {}}
   onnew={() => {}}
   onadd={() => {}}
   ondeed={() => {}}

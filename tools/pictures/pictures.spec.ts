@@ -184,6 +184,18 @@ const SCENES: Record<string, (page: Page, press: Press) => Promise<void>> = {
     await page.getByRole("combobox", { name: "Type a command" }).fill("run");
     await expect(page.getByRole("dialog", { name: "Commands" })).toBeVisible();
   },
+  // Past runs: two runs of the script, in the window that lists them.
+  "past-runs": async (page, press) => {
+    await ran(page, press);
+    await press(page.getByRole("button", { name: "Run", exact: true }));
+    await expect(page.getByTestId("foot-run")).toHaveText(/^\s*Run 2\b/);
+    await expect(page.getByRole("status")).toHaveText("done");
+    await press(page.getByRole("button", { name: "Projects ▾" }));
+    await press(page.getByRole("menuitem", { name: "Past runs" }));
+    await expect(
+      page.getByRole("dialog", { name: "Past runs" }).getByTestId("past-list").getByRole("button"),
+    ).toHaveCount(2);
+  },
   // The notes: a run, and every output folded, so that the notes alone are beside the script.
   "the-notes": async (page, press) => {
     await ran(page, press);
