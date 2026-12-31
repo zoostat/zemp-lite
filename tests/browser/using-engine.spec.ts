@@ -128,6 +128,11 @@ const SCENES: Record<
         .getByRole("group", { name: "Delete pay.csv?" })
         .getByRole("button", { name: "Delete", exact: true }),
     );
+    // It is gone before another of its name is added: until then the name is taken.
+    await expect(page.getByRole("status")).toHaveText("deleted pay.csv");
+    await expect(
+      files.getByRole("button", { name: "Actions for data/pay.csv", exact: true }),
+    ).toHaveCount(0);
     await add("pay\n1\n2\n3\n");
     await closeFiles(page, press);
     return (quoted) => shown(page, quoted);
@@ -228,6 +233,11 @@ const SCENES: Record<
     await ownProject(page, press, true);
     await expect(page.getByRole("status")).toHaveText(READY);
     await ownPaper(page, press);
+    // The paper's page is set: until then Typst is being fetched and started, and the
+    // commands of the page are not listed.
+    await expect(page.getByRole("button", { name: "Show in page", exact: true })).toBeEnabled({
+      timeout: 20_000,
+    });
     await page.keyboard.press("ControlOrMeta+k");
     // (A command of a paper may end with the name of the file it is of.)
     return async (quoted) => {

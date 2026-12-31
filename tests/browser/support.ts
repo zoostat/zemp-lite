@@ -203,6 +203,11 @@ export const test = base.extend<Each, Shared>({
   },
   page: async ({ context }, use) => {
     const page = context.pages()[0] ?? (await context.newPage());
+    // A file chooser is heard from the page's start. The browser is told to give its choosers
+    // to the test when the first listener is set, and is not waited for: a test that set one
+    // as it pressed Return lost the chooser on GitHub's machine, where the press came first
+    // (release 0.5, step 31, `package.spec.ts`).
+    page.on("filechooser", () => {});
     // The WebKit of GitHub's Linux machines at times never ends the load of a page it has
     // only just been given (seen at 0.1, at 0.2 and twice in one run at 0.2.1; never on a
     // Mac, never in Chromium): the test then waits out its thirty seconds on a page that is
