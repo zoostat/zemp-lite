@@ -166,4 +166,12 @@ Opened on the owner's word, planned (`docs/releases/0.4.1.md`, 22 steps, 27 with
 
 **For the owner to decide.** The statistics of a variable and the summary column of the Variables list still run the script again, so for a script that draws with no seed they are of another draw than the rows. The filter's means would serve them too. Whether to add that as a step of 0.5 (recommended, on model 1 at high effort) or leave it.
 
-**Next.** Step 29 `[engine]`, the view's changes gathered in one place — model 1 · medium.
+**Next.** Step 29, below.
+
+## 31 December 2026: release 0.5, step 29, the view's changes gathered in one place
+
+**Done.** A reader's change of a pane, a width, the page's share, a folder's fold or the listing of the files now comes to the view through one place. One made while the project is still being opened stands once it is opened, and a page left in that moment notes the changes themselves, which the next opening lays over the kept view. The two cases the notes of 0.4.1 left are closed. Done at high effort, on the owner's words, where the plan says medium.
+
+**Green.** The whole routine: 2,318 unit tests, 1,057 tests in Chromium and 1,050 in WebKit. GitHub's check of step 28 was still running when this was written, its routine and two of its four browser parts green; its end is in the next entry.
+
+**Next.** Step 30 `[engine]`, open a replication package (#117) — model 1 · high.

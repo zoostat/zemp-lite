@@ -1259,6 +1259,166 @@ test("a pane closed while the project's script is still being read, and the page
   await expect(notes).toHaveAttribute("aria-pressed", "false");
 });
 
+// Release 0.5, step 29: every change of the view made in that moment, not a pane's press
+// alone. Before the project's kept view is read the reader closes the notes, opens Outline
+// and drags its edge, opens Help beside the script, and has the files listed as a
+// tree. (That is all the screen offers in that moment: the left pane's is the one edge
+// drawn before the script is. Help's topics and their folds, which the plan names, left the
+// view at step 12 of this release; a folder's fold is tested with the other kinds under
+// `src/app/early.test.ts`, no folder being on the screen before the reading.)
+const LEFT_EDGE = "The width of the left pane";
+
+/** Returns the width the left pane was dragged to. */
+async function changedEarly(
+  page: Page,
+  press: (target: Locator) => Promise<void>,
+  notes: Locator,
+): Promise<string> {
+  const bar = page.getByRole("toolbar", { name: "Script: its panes and its controls" });
+  await press(notes);
+  await expect(notes).toHaveAttribute("aria-pressed", "false");
+  await press(bar.getByRole("button", { name: "Outline", exact: true }));
+  const edge = page.getByRole("separator", { name: LEFT_EDGE });
+  await expect(edge).toHaveAttribute("aria-valuenow", "268");
+  await edge.focus();
+  for (let step = 0; step < 3; step++) await page.keyboard.press("ArrowRight");
+  await expect(edge).not.toHaveAttribute("aria-valuenow", "268");
+  const width = (await edge.getAttribute("aria-valuenow")) ?? "";
+  expect(Number(width)).toBeGreaterThan(268);
+  await press(bar.getByRole("button", { name: "Help", exact: true }));
+  await expect(bar.getByRole("button", { name: "Help", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await page.keyboard.press("ControlOrMeta+o");
+  const files = page.getByTestId("files");
+  // The files are listed the latest first in a project that has not said otherwise.
+  await expect(files.getByRole("button", { name: "Latest first" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await press(files.getByRole("button", { name: "Tree" }));
+  await expect(files.getByRole("button", { name: "Tree" })).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("Escape");
+  await expect(files).toHaveCount(0);
+  return width;
+}
+
+/** The view as `changedEarly` left it: on the screen, and in the project's own file. */
+async function standsChanged(
+  page: Page,
+  notes: Locator,
+  folder: string,
+  width: string,
+): Promise<void> {
+  const bar = page.getByRole("toolbar", { name: "Script: its panes and its controls" });
+  await expect(notes).toHaveAttribute("aria-pressed", "false");
+  await expect(bar.getByRole("button", { name: "Outline", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(page.getByRole("separator", { name: LEFT_EDGE })).toHaveAttribute(
+    "aria-valuenow",
+    width,
+  );
+  await expect(page.getByTestId("help-beside")).toBeVisible();
+  await page.keyboard.press("ControlOrMeta+o");
+  const files = page.getByTestId("files");
+  await expect(files.getByRole("button", { name: "Tree" })).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("Escape");
+  await expect(files).toHaveCount(0);
+  await expect
+    .poll(() =>
+      page.evaluate(async (name) => {
+        try {
+          let at = await navigator.storage.getDirectory();
+          for (const part of ["projects", name, ".zemp"]) at = await at.getDirectoryHandle(part);
+          const text = await (await (await at.getFileHandle("views.json")).getFile()).text();
+          const views = JSON.parse(text) as {
+            panes: { script: Record<string, boolean> };
+            left: { width: number };
+            files: string;
+          };
+          const script = views.panes.script;
+          return `${script["notes"]} ${script["outline"]} ${script["help"]} ${views.left.width} ${views.files}`;
+        } catch {
+          return "not written";
+        }
+      }, folder),
+    )
+    .toBe(`false true true ${width} tree`);
+}
+
+test("a pane, a width and a listing changed before the project's kept view is read all stand, and are kept", async ({
+  page,
+  press,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const notes = await reopenedHeld(page, press, "Changed early", "zeff.toml");
+  const width = await changedEarly(page, press, notes);
+  await page.evaluate(() => {
+    sessionStorage.removeItem("zemp-test-hold");
+    for (const go of (window as unknown as Held).waiting.splice(0)) go();
+  });
+  // The view is read, and the project opened: each change is as the reader made it.
+  await expect(page.getByRole("button", { name: "Check", exact: true })).toBeEnabled();
+  await standsChanged(page, notes, "changed-early", width);
+  await expect(page.getByText("saving")).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole("status")).toHaveText(READY);
+  await expect(page.getByRole("button", { name: "Check", exact: true })).toBeEnabled();
+  await standsChanged(page, notes, "changed-early", width);
+});
+
+test("a pane, a width and a listing changed and the page left, all before the project's kept view is read, are kept", async ({
+  page,
+  press,
+}) => {
+  // The first of the two cases the notes of 0.4.1 left. The reading is never let go: the
+  // page is left with the kept view unread, so there is no view to note, only the changes.
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const notes = await reopenedHeld(page, press, "Gone early", "zeff.toml");
+  const width = await changedEarly(page, press, notes);
+  await page.evaluate(() => sessionStorage.removeItem("zemp-test-hold"));
+  await page.reload();
+  await expect(page.getByRole("status")).toHaveText(READY);
+  await expect(page.getByRole("button", { name: "Check", exact: true })).toBeEnabled();
+  await standsChanged(page, notes, "gone-early", width);
+  // The note was taken up once: the browser's record keeps none of it.
+  expect(await page.evaluate(() => localStorage.getItem("zemp-views-early") ?? "{}")).toBe("{}");
+});
+
+test("changes made on two pages in a row, each left before the kept view is read, are all kept", async ({
+  page,
+  press,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const notes = await reopenedHeld(page, press, "Twice early", "zeff.toml");
+  await press(notes);
+  await expect(notes).toHaveAttribute("aria-pressed", "false");
+  // Left with the reading still kept back, and the next page's reading kept back too.
+  await page.reload();
+  await expect(page.getByRole("status")).toHaveText(READY);
+  await expect.poll(() => page.evaluate(() => (window as unknown as Held).waiting.length)).toBe(1);
+  // This page shows the usual view, the notes open: it has read nothing of the project yet.
+  await expect(notes).toHaveAttribute("aria-pressed", "true");
+  const bar = page.getByRole("toolbar", { name: "Script: its panes and its controls" });
+  await press(bar.getByRole("button", { name: "Outline", exact: true }));
+  await expect(bar.getByRole("button", { name: "Outline", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await page.evaluate(() => sessionStorage.removeItem("zemp-test-hold"));
+  await page.reload();
+  await expect(page.getByRole("status")).toHaveText(READY);
+  await expect(page.getByRole("button", { name: "Check", exact: true })).toBeEnabled();
+  await expect(notes).toHaveAttribute("aria-pressed", "false");
+  await expect(bar.getByRole("button", { name: "Outline", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+});
+
 test("Help beside the script is open, at the width it was given, after the page is loaded again, and closed where it was closed", async ({
   page,
   press,

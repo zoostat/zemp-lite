@@ -192,10 +192,6 @@ import {
   PLOTS,
   fileTab,
   firstScript,
-  leftWidth,
-  pageShare,
-  besideWidth,
-  rightWidth,
   readViews,
   startedAt,
   tabPath,
@@ -216,6 +212,7 @@ import { fixed, fixedWhy, own, placeOf, topmost } from "../project/files";
 import { READ_LIMIT, isText } from "../project/text";
 import { reminderOf, type Keeping } from "../project/keeping";
 import { noteLeft, takeLeft } from "./left";
+import { lay, noteEarly, takeEarly, type Early } from "./early";
 import { lookForNewer } from "./offline.svelte";
 import type { Kept } from "../theme/theme";
 import { saveToComputer } from "./save";
@@ -650,13 +647,25 @@ export class Workspace {
   /** Whether the project's kept view has been read and is the view shown. */
   #viewRead = false;
   /**
-   * The panes the reader opened or closed before the project's kept view was read, in the
-   * order of the presses (release 0.4.1, step 22). The engine may be ready, and the bars there
-   * to press, while the project is still being read. A pane pressed then showed the press, and
-   * was put back as the project kept it a moment later, the press undone. Each is pressed
-   * again on the view once it is read, so that it stands and is kept.
+   * The changes the reader made to the view before the project's kept view was read, in the
+   * order they were made (`early.ts`; release 0.5, step 29, and for the panes release 0.4.1,
+   * step 22). The engine may be ready, and the bars there to press, while the project is
+   * still being read. A change made then showed, and was put back as the project kept the
+   * view a moment later. Each is laid over the view once it is read, so that it stands and
+   * is kept, and a page left before the reading notes them (`leave`).
    */
-  #early: (() => void)[] = [];
+  #early: Early[] = [];
+
+  /**
+   * A reader's change of a pane, a width, the page's share, a folder's fold or the list of
+   * the files: the one place such a change comes to the view, so that none made before the
+   * kept view is read is lost.
+   */
+  #change(change: Early): void {
+    lay(this.views, change);
+    if (!this.#viewRead) this.#early.push(change);
+    this.#keep();
+  }
 
   /** The engine's language server, in a worker of its own; `null` where the window has none. */
   readonly language: Language | null;
@@ -1182,7 +1191,14 @@ export class Workspace {
     // reader back to the Script place.
     this.views = startedAt(views, this.views.active);
     this.#viewRead = true;
-    for (const press of this.#early.splice(0)) press();
+    // What the reader changed before this reading is laid over the view read: first what a
+    // page left in that moment noted, then what was changed on this page (step 29).
+    const early = [
+      ...(this.#record === null ? [] : takeEarly(this.#record, this.project.info.folder)),
+      ...this.#early.splice(0),
+    ];
+    for (const change of early) lay(this.views, change);
+    if (early.length > 0) this.#keep();
     await this.refresh();
     for (const tab of tabs) {
       const path = tabPath(tab);
@@ -1534,26 +1550,21 @@ export class Workspace {
 
   /** Open or close a pane of a place (#203); kept with the project. */
   setPane<P extends PlaceName>(place: P, pane: PaneName<P>, open: boolean): void {
-    this.views.panes[place] = { ...this.views.panes[place], [pane]: open };
-    if (!this.#viewRead) this.#early.push(() => this.setPane(place, pane, open));
-    this.#keep();
+    this.#change({ kind: "pane", place, pane: pane as string, open });
   }
 
   /** The width of the right pane of the places, within its limits. */
   setRightWidth(width: number): void {
-    this.views.right.width = rightWidth(width);
-    this.#keep();
+    this.#change({ kind: "width", of: "right", width });
   }
 
   /** The width of the column of Help beside the script, within its limits (release 0.5, step 13). */
   setBesideWidth(width: number): void {
-    this.views.beside.width = besideWidth(width);
-    this.#keep();
+    this.#change({ kind: "width", of: "beside", width });
   }
 
   setLeftWidth(width: number): void {
-    this.views.left.width = leftWidth(width);
-    this.#keep();
+    this.#change({ kind: "width", of: "left", width });
   }
 
   /**
@@ -1841,15 +1852,11 @@ export class Workspace {
 
   /** How that window lists the files, kept with the project. */
   setFilesView(view: FilesView): void {
-    this.views.files = view;
-    this.#keep();
+    this.#change({ kind: "files", view });
   }
 
   toggleFolder(path: string): void {
-    this.views.folded = this.views.folded.includes(path)
-      ? this.views.folded.filter((one) => one !== path)
-      : [...this.views.folded, path];
-    this.#keep();
+    this.#change({ kind: "fold", path, folded: !this.views.folded.includes(path) });
   }
 
   /**
@@ -2302,14 +2309,17 @@ export class Workspace {
 
   /**
    * The page is being left: the view state is noted in the browser's own record, which is
-   * written at once, and what waits to be written is begun. A project whose kept view is not
-   * yet read has no view state of its own, and notes nothing. One whose view is read notes it,
-   * though its scripts are still being read (release 0.4.1, step 22): until then a pane pressed
-   * in that moment, and the page left at once, was forgotten.
+   * written at once, and what waits to be written is begun. A project whose view is read notes
+   * it, though its scripts are still being read (release 0.4.1, step 22): until then a pane
+   * pressed in that moment, and the page left at once, was forgotten. A project whose kept
+   * view is not yet read has no view state of its own to note: it notes the changes the
+   * reader made, which the next opening lays over the kept view (release 0.5, step 29).
    */
   leave(): void {
     if (this.#viewRead && this.#record !== null) {
       noteLeft(this.#record, this.project.info.folder, writeViews($state.snapshot(this.views)));
+    } else if (this.#record !== null) {
+      noteEarly(this.#record, this.project.info.folder, this.#early.splice(0));
     }
     void this.settle();
   }
@@ -4865,8 +4875,7 @@ export class Workspace {
 
   /** The page's share of the Paper place, within its limits; kept with the project. */
   setPageShare(share: number): void {
-    this.views.paper = { ...this.views.paper, share: pageShare(share) };
-    this.#keep();
+    this.#change({ kind: "share", share });
   }
 
   /**
