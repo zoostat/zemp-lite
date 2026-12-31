@@ -1254,6 +1254,22 @@ export async function openFiles(
   return window;
 }
 
+/** The import preview (release 0.5, step 19), which a delimited data file added or opened opens. */
+export const importPreview = (page: Page): Locator => page.getByTestId("import-preview");
+
+/**
+ * Leave the import preview that a data file added has opened, by its Cancel: nothing is
+ * written into a script, and the reader is where the file was added from.
+ */
+export async function cancelPreview(
+  page: Page,
+  press: (target: Locator) => Promise<void>,
+): Promise<void> {
+  await expect(importPreview(page)).toBeVisible();
+  await press(importPreview(page).getByRole("button", { name: "Cancel", exact: true }));
+  await expect(importPreview(page)).toHaveCount(0);
+}
+
 /** Close that window, if it is open, by its own button. */
 export async function closeFiles(
   page: Page,

@@ -327,7 +327,7 @@
     clear();
     began = node.path;
     if (node.kind === "folder") workspace.toggleFolder(node.path);
-    else if (opens(node.path)) void workspace.open(node.path);
+    else if (opens(node.path)) void workspace.openFile(node.path);
   }
 
   function askTogether(what: "move" | "delete"): void {

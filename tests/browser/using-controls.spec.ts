@@ -18,6 +18,8 @@ import {
   write,
   ownProject,
   studyProject,
+  cancelPreview,
+  importPreview,
 } from "./support";
 
 const READY = "engine Zeff 0.11.0 ready";
@@ -131,6 +133,15 @@ const SCREENS: Record<
     await page.keyboard.press("Escape");
     const window = await openFiles(page, press);
     await see();
+    // A data file added: the import preview, with OK, Cancel and Open as text.
+    await window.getByLabel("Data files to add").setInputFiles({
+      name: "pay.csv",
+      mimeType: "text/csv",
+      buffer: Buffer.from("id,wage\n1,23.5\n"),
+    });
+    await expect(importPreview(page)).toBeVisible();
+    await see();
+    await cancelPreview(page, press);
     // A script of the reader's own, whose menu has every item (the main script keeps its place).
     await press(window.getByRole("button", { name: "New script", exact: true }));
     await page.getByRole("textbox", { name: "The name of the new script" }).fill("second");

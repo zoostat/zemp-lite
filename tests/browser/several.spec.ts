@@ -4,7 +4,15 @@
 // ⌘-click choose several rows, which are moved together, all or none, and deleted together
 // after one question that counts them.
 import type { Locator, Page } from "@playwright/test";
-import { expect, filesWindow, openFiles, test, ownProject } from "./support";
+import {
+  cancelPreview,
+  expect,
+  filesWindow,
+  importPreview,
+  openFiles,
+  test,
+  ownProject,
+} from "./support";
 
 const READY = "engine Zeff 0.11.0 ready";
 type Press = (target: Locator) => Promise<void>;
@@ -142,11 +150,18 @@ test("a file or a folder dragged onto a folder moves there, and files dragged fr
   ]);
   await expect(line(page, "old/extra.csv")).toBeVisible();
   await expect(line(page, "old/more.csv")).toBeVisible();
+  // Data files dropped open the import preview (release 0.5, step 19), on the first of them.
+  await expect(importPreview(page)).toHaveAccessibleName("Import extra.csv");
+  await expect(page.getByTestId("import-statement")).toHaveText(
+    'let extra = import("old/extra.csv")',
+  );
+  await cancelPreview(page, press);
   // On a folder that is folded: it unfolds to show what came.
   await press(row(page, "scripts"));
   await expect(line(page, "scripts/main.zeff")).toHaveCount(0);
   await dropFiles(page, line(page, "scripts"), [{ name: "notes.csv", text: "a\n1\n" }]);
   await expect(line(page, "scripts/notes.csv")).toBeVisible();
+  await cancelPreview(page, press);
   // A second of that name is refused in a sentence, and the first is kept.
   await dropFiles(page, line(page, "scripts"), [{ name: "NOTES.csv", text: "b\n2\n" }]);
   await expect(window.getByRole("alert")).toContainText("differs from that name only in capitals");
@@ -405,6 +420,7 @@ test("where scripts name files that are moved together, one note lists every lin
     { name: "b.csv", text: "x\n2\n" },
   ]);
   await expect(line(page, "old/b.csv")).toBeVisible();
+  await cancelPreview(page, press);
   await press(row(page, "scripts/main.zeff"));
   await page.locator(".cm-content").click();
   await page.keyboard.press("ControlOrMeta+a");

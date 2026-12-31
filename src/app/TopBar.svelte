@@ -126,7 +126,7 @@
           on:
             workspace.views.active === fileTab(node.path) ||
             (workspace.views.active === PAPER && workspace.views.paper.open === node.path),
-          run: () => void workspace.open(node.path),
+          run: () => void workspace.openFile(node.path),
           ...(closed === null ? {} : { why: closed }),
           ...own({ path: node.path, kind: "file" }),
         },

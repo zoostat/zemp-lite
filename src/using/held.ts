@@ -258,6 +258,14 @@ export const HELD: Record<string, Record<string, Held>> = {
       by: "word",
       why: "the other ending a text file may have (the browser test of the files' actions makes notes.md)",
     },
+    ".csv": {
+      by: "word",
+      why: "an ending of a file the import preview opens for (`previews` in `src/data/importing.ts`, with its unit test; the browser test of the preview adds pay.csv)",
+    },
+    ".tsv": {
+      by: "word",
+      why: "the other ending the import preview opens for (the same function and its unit test)",
+    },
   },
   "reporting-a-problem": {
     "Report a problem": command,

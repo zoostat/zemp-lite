@@ -46,6 +46,9 @@
 //                                       repl`'s `:vars` lists them
 //   { type: "filter", name, condition } keep the viewer's frame to the rows of a condition,
 //                                       as `name.where(condition)` keeps them
+//   { type: "importPreview", script, call, rows }   read a data file for the import preview,
+//                                       by the one statement that binds `call`, apart from
+//                                       the runs of the page (release 0.5, step 19)
 //   { type: "help", name, script? }     the help page of a name, as the engine's record of it
 //                                       (`zeff help <name> --format json`); with `script`
 //                                       ({ path, text }), a function that script defines first
@@ -121,6 +124,11 @@
 //   { type: "rows", name, header, total, kept, offset, variables, rows }   the answer to
 //                                       `rows`: each variable with its header's distribution
 //   { type: "filter", ok, rows, said }  the answer to `filter`
+//   { type: "preview", ok, total, variables, rows, said }   the answer to `importPreview`:
+//                                       whether the file was read, how many rows it has, each
+//                                       variable's name, type and count of missing values, its
+//                                       first rows (`null` for a missing value), and all the
+//                                       engine said of the statement
 //   { type: "vars", printed, said }     the answer to `vars`
 //   { type: "report", ok, kind, code, name, text, kept, of, reduced }   the answer to
 //                                       `report`; where there is nothing to report, ok is
@@ -378,6 +386,7 @@ export function serve(engine, port, deviceBytes, clock = deviceClock) {
         "help",
         "rows",
         "filter",
+        "importPreview",
         "vars",
         "report",
       ].includes(said.type)
@@ -402,6 +411,7 @@ export function serve(engine, port, deviceBytes, clock = deviceClock) {
         help: "a help page was asked for",
         rows: "rows of a frame were asked for",
         filter: "a filter was asked for",
+        importPreview: "a preview of a data file was asked for",
         vars: "the bindings were asked for",
         report: "a report was asked for",
       }[said.type];
@@ -462,6 +472,17 @@ export function serve(engine, port, deviceBytes, clock = deviceClock) {
         break;
       case "filter":
         answer(JSON.parse(project.filter(String(said.name), String(said.condition ?? ""))));
+        break;
+      case "importPreview":
+        answer(
+          JSON.parse(
+            project.preview(
+              String(said.script),
+              String(said.call ?? ""),
+              Math.max(0, Math.trunc(Number(said.rows) || 0)),
+            ),
+          ),
+        );
         break;
       case "help":
         answer(

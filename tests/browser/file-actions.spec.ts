@@ -5,7 +5,17 @@
 // its settings file beside it; a deletion asked first; and what the engine and Zemp open by
 // name left as it is.
 import type { Locator, Page } from "@playwright/test";
-import { closeFiles, expect, filesWindow, openFiles, test, ownProject, OWN } from "./support";
+import {
+  cancelPreview,
+  closeFiles,
+  expect,
+  filesWindow,
+  importPreview,
+  openFiles,
+  test,
+  ownProject,
+  OWN,
+} from "./support";
 
 const READY = "engine Zeff 0.11.0 ready";
 type Press = (target: Locator) => Promise<void>;
@@ -569,6 +579,8 @@ test("Open shows a file in its place: a script and a text in Script, a paper in 
     },
   ]);
   await expect(line(page, "data/blob.bin")).toBeVisible();
+  // The delimited file among them opens the import preview (release 0.5, step 19), which is left.
+  await cancelPreview(page, press);
   const picture = page.getByTestId("picture");
   const plotsPlace = places(page).getByRole("button", { name: "Plots", exact: true });
 
@@ -598,10 +610,15 @@ test("Open shows a file in its place: a script and a text in Script, a paper in 
   await expect(page.getByTestId("plots")).toBeVisible();
   await expect(picture).toHaveCount(0);
 
-  // A data file that is text is read in Script.
+  // A delimited data file opens in the import preview (release 0.5, step 19), which shows
+  // the statement that reads it; its own text is read in Script, by Open as text there.
   await openFiles(page, press);
   await rightPress(line(page, "data/pay.csv"), mouseWorks);
   await press(item(page, "data/pay.csv", "Open"));
+  await expect(importPreview(page)).toBeVisible();
+  await expect(page.getByTestId("import-statement")).toHaveText('let pay = import("data/pay.csv")');
+  await press(importPreview(page).getByRole("button", { name: "Open as text", exact: true }));
+  await expect(importPreview(page)).toHaveCount(0);
   await expect(shownFile(page)).toHaveText("pay.csv read only");
   await expect(page.locator(".cm-content")).toContainText("id,wage");
 

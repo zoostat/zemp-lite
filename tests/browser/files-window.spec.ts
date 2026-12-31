@@ -13,6 +13,7 @@ import {
   test,
   write,
   ownProject,
+  cancelPreview,
 } from "./support";
 
 const READY = "engine Zeff 0.11.0 ready";
@@ -451,6 +452,8 @@ test("a script and a folder are made, and files added, from Projects ▾ and fro
   await press(projects(page));
   await press(list(page).getByRole("menuitem", { name: "Add files", exact: true }));
   await (await choosing).setFiles(table);
+  // A delimited file added opens the import preview (release 0.5, step 19), which is left.
+  await cancelPreview(page, press);
   await expect(window).toBeVisible();
   await press(window.getByRole("button", { name: "Latest first", exact: true }));
   await expect(files(page).first()).toHaveText("extra.csv");

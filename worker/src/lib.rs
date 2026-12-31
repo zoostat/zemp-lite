@@ -322,6 +322,10 @@ pub struct Shown<'a> {
 /// copied is written with the frame's own name.
 const FILTERED: &str = "zemp_viewer_rows";
 
+/// The binding the import preview reads a file into; the user never sees it, since the
+/// statement written has the name the user gave.
+const PREVIEWED: &str = "zemp_import_preview";
+
 /// Never cancelled: a filter is short, and runs only the statements it needs.
 fn never() -> bool {
     false
@@ -1249,6 +1253,89 @@ impl Host {
         }
     }
 
+    /// A data file of the project read for the import preview (the Zemp Specification, section
+    /// 8, "Importing data"; release 0.5, step 19): the engine runs the one statement
+    /// `let … = call`, where `call` is the `import(…)` the interface will write, as it would
+    /// run it in `script`, so that what the preview shows is what the statement reads. It is
+    /// run apart from the runs of the page: the frames, the prints and the plots of the last
+    /// run, its text, the viewer's filter and the note of what a run wrote are left as they
+    /// are, and no file of the project is written (the engine keeps its note of the file's
+    /// columns in its own folder, as a check of the statement does, which is no file of the
+    /// project and is never given to the interface). As a line of JSON of type `preview`:
+    /// whether the file was read; then how many rows it has, each variable's name, type,
+    /// count of missing values and side, and the first `rows` rows, each cell as the engine
+    /// prints it and `null` where it is missing; and all the engine said of the statement
+    /// (the reader's notes and warnings, or the error that stopped it) as it wrote it.
+    pub fn preview(&self, script: &str, call: &str, rows: usize) -> String {
+        let answer = |ok: bool, total: usize, variables: &str, cells: &str, said: &str| {
+            format!(
+                "{{\"type\": \"preview\", \"ok\": {ok}, \"total\": {total}, \"variables\": [{variables}], \"rows\": [{cells}], \"said\": {}}}",
+                json_string(said)
+            )
+        };
+        let none = |said: &str| answer(false, 0, "", "", said);
+        let call = call.trim();
+        if call.is_empty() || call.contains(['\n', '\r']) {
+            return none("error: an import is one line\n");
+        }
+        let Ok(project) = Project::open(&self.fs, Path::new(ROOT)) else {
+            return none("error: the project's `zeff.toml` could not be read\n");
+        };
+        if let Some(said) = another_engine(&project) {
+            return none(&said);
+        }
+        let text = format!("let {PREVIEWED} = {call}\n");
+        let options = RunOptions {
+            memory: match project.manifest.memory {
+                Some(_) => None,
+                None => Some(self.budget(None)),
+            },
+            ..RunOptions::default()
+        };
+        let control = Control::asking(never);
+        let (outcome, frames) =
+            run_script_keeping(&self.fs, &project, script, &text, &options, &control, None);
+        let said = outcome.output.stderr.as_str();
+        let Some((_, frame)) = frames.into_iter().find(|(bound, _)| bound == PREVIEWED) else {
+            return none(said);
+        };
+        let table = &frame.table;
+        let mut variables = Vec::new();
+        let mut columns = Vec::new();
+        for (variable, column) in table.columns() {
+            let right = matches!(
+                zeff_core::display::column_alignment(column),
+                zeff_core::value::Align::Right
+            );
+            variables.push(format!(
+                "{{\"name\": {}, \"type\": {}, \"missing\": {}, \"right\": {right}}}",
+                json_string(variable),
+                json_string(column.ty().name()),
+                column.n_missing(),
+            ));
+            columns.push(column);
+        }
+        let cells: Vec<String> = (0..table.rows().min(rows))
+            .map(|row| {
+                let cells: Vec<String> = columns
+                    .iter()
+                    .map(|column| match column.get(row) {
+                        None | Some(zeff_columns::Value::Na) => "null".to_string(),
+                        Some(_) => json_string(&zeff_core::display::labelled_cell(column, row)),
+                    })
+                    .collect();
+                format!("[{}]", cells.join(", "))
+            })
+            .collect();
+        answer(
+            true,
+            table.rows(),
+            &variables.join(", "),
+            &cells.join(", "),
+            said,
+        )
+    }
+
     /// The bug report of a script's failure, as `zeff report-bug` builds it (Language Reference,
     /// section 11.1; the Zemp Specification, section 5, "Report a problem"): the engine runs
     /// the script, keeps the failing statement and only the statements it needs, runs them
@@ -1764,5 +1851,69 @@ fn help_answer(found: Result<String, String>) -> String {
             "{{\"type\": \"help\", \"record\": null, \"message\": {}}}",
             json_string(&message)
         ),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Every file under a folder of the store, by its path, in order.
+    fn files_under(fs: &Recording, folder: &Path, found: &mut Vec<String>) {
+        let mut names = fs.list(folder).unwrap_or_default();
+        names.sort();
+        for name in names {
+            let path = folder.join(&name);
+            if fs.is_dir(&path) {
+                // The engine's own folder is its own: its note of a file's columns
+                // (`.zeff/schemas/`), which a check of the statement makes too, is no file of
+                // the project and is never given to the interface.
+                if name != ".zeff" {
+                    files_under(fs, &path, found);
+                }
+            } else {
+                found.push(path.display().to_string());
+            }
+        }
+    }
+
+    #[test]
+    fn an_import_preview_writes_no_file_and_notes_none_as_a_runs() {
+        let host = Host::new("demo");
+        host.add_file("data/plain.csv", b"id,wage\n1,10.5\n2,NA\n");
+        let asked = Asked::default();
+        host.run(
+            "scripts/main.zeff",
+            "dataset(wages).head(3).save(\"output/three.csv\")\n",
+            &asked,
+            never,
+            &|_| {},
+        );
+        let mut before = Vec::new();
+        files_under(&host.fs, Path::new(ROOT), &mut before);
+        // What a run's outcome names of the files written: none of the engine's own folder.
+        let noted = |host: &Host| -> Vec<PathBuf> {
+            host.fs
+                .written()
+                .into_iter()
+                .filter(|path| !path.starts_with(Path::new(ROOT).join(".zeff")))
+                .collect()
+        };
+        let wrote = noted(&host);
+        assert_eq!(wrote.len(), 1, "the run wrote its one file: {wrote:?}");
+        for call in [
+            "import(\"data/plain.csv\")",
+            "import(\"data/plain.csv\", header: false, names: snake)",
+            "import(\"data/none.csv\")",
+        ] {
+            host.preview("scripts/main.zeff", call, 8);
+        }
+        let mut after = Vec::new();
+        files_under(&host.fs, Path::new(ROOT), &mut after);
+        assert_eq!(
+            before, after,
+            "a preview leaves the project's files as they were"
+        );
+        assert_eq!(noted(&host), wrote, "and what the last run wrote");
     }
 }

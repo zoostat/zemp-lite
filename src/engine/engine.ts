@@ -24,6 +24,7 @@ import type {
   LaidOut,
   Needs,
   Outcome,
+  Previewed,
   Ranged,
   Reply,
   Reprinted,
@@ -947,6 +948,23 @@ export class Engine {
     const answer = { ok: found.ok, rows: found.rows, said: found.said };
     this.#filter = { name, condition, runs, answer };
     return answer;
+  }
+
+  /**
+   * A data file of the project read for the import preview (release 0.5, step 19): the engine
+   * runs the one statement that binds `call`, the `import(…)` to be written, as it would run
+   * it in `script`, and gives the first `rows` rows. It is run apart from the runs of the
+   * page: the last run's frames, prints and plots stay as they are, and so does a filter.
+   */
+  async importPreview(script: string, call: string, rows: number): Promise<Previewed> {
+    const found = expect(await this.#ask({ type: "importPreview", script, call, rows }), "preview");
+    return {
+      ok: found.ok,
+      total: found.total,
+      variables: found.variables,
+      rows: found.rows,
+      said: found.said,
+    };
   }
 
   /** A frame of the last run, by the name of its binding, as the bytes of an Arrow stream. */

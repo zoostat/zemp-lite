@@ -750,6 +750,29 @@ describe("rows of a frame", () => {
     }
   });
 
+  it("asks for a data file read by the statement to be written, apart from the runs", async () => {
+    // Release 0.5, step 19: the import preview.
+    const { engine: made, worker } = await opened();
+    const call = 'import("data/pay.csv", header: false)';
+    const asked = made.importPreview("scripts/main.zeff", call, 8);
+    await settle();
+    expect(worker.last).toMatchObject({
+      type: "importPreview",
+      script: "scripts/main.zeff",
+      call,
+      rows: 8,
+    });
+    const read = {
+      ok: true,
+      total: 2,
+      variables: [{ name: "v1", type: "Str", missing: 1, right: false }],
+      rows: [["id"], [null]],
+      said: "note: data/pay.csv read as CSV (line 1)\n",
+    };
+    worker.answer({ type: "preview", ...read });
+    expect(await asked).toEqual(read);
+  });
+
   it("asks for a plot of the run in the app's form of `screen`, or in its own theme", async () => {
     // Open decision #349, point 4: the viewer asks with the app's light or dark, and the
     // worker draws a plot whose script names no theme in `screen` in that form; what is made

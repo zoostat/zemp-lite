@@ -12,6 +12,8 @@ import {
   openFiles,
   closeFiles,
   ownProject,
+  cancelPreview,
+  importPreview,
 } from "./support";
 
 const READY = "engine Zeff 0.11.0 ready";
@@ -90,7 +92,7 @@ test("a table a script exported for LaTeX is opened and read: its text, that it 
   await expect(page.getByRole("textbox", { name: "The script", exact: true })).toBeVisible();
 });
 
-test("a data file that is text opens to be read; one that is not text stays a row with no action", async ({
+test("a data file that is text is opened to be read, from its preview where it is delimited; one that is not text stays a row with no action", async ({
   page,
   press,
 }) => {
@@ -116,7 +118,12 @@ test("a data file that is text opens to be read; one that is not text stays a ro
       tree(page).getByRole("button", { name: new RegExp(`^${name.replace(".", "\\.")}`) }),
     ).toHaveCount(0);
   }
+  // The delimited file added opened the import preview (release 0.5, step 19), and Open on
+  // its row opens it again: its own text is read in Script by Open as text there.
+  await cancelPreview(page, press);
   await press(csv);
+  await press(importPreview(page).getByRole("button", { name: "Open as text", exact: true }));
+  await expect(importPreview(page)).toHaveCount(0);
   await expect.poll(() => textOf(page)).toBe("id,wage\n1,23.5\n2,31.0\n");
   await expect(note(page)).toHaveText(
     "Read only: this file is shown to be read, and is not changed here.",

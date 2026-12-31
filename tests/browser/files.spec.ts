@@ -16,6 +16,8 @@ import {
   openFiles,
   closeFiles,
   ownProject,
+  cancelPreview,
+  importPreview,
 } from "./support";
 
 const READY = "engine Zeff 0.11.0 ready";
@@ -309,7 +311,11 @@ test("by the keyboard alone a folder is made and files are added into it, which 
     tree(page).getByRole("button", { name: "Actions for survey/notes.txt" }),
   ).toBeVisible();
   await expect(tree(page).getByRole("button", { name: "Actions for data/pay.csv" })).toHaveCount(0);
-  // Adding writes no `import`: the script is as it was, and the reader writes it.
+  // The delimited file added opens the import preview (release 0.5, step 19), which Escape
+  // leaves. Adding writes no `import`: the script is as it was, and the reader writes it.
+  await expect(importPreview(page)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(importPreview(page)).toHaveCount(0);
   await hide(page, press);
   await write(page, 'print(import("survey/pay.csv").mean(wage))\n');
   await press(page.getByRole("button", { name: "Run", exact: true }));
@@ -516,6 +522,7 @@ test("a data file is moved to another folder: the line of a script that names it
       mimeType: "text/csv",
       buffer: Buffer.from("id,wage\n1,23.5\n2,19\n3,31.25\n"),
     });
+  await cancelPreview(page, press);
   const script =
     '// The pay of three workers.\n\nlet pay = import("data/pay.csv")\nprint(pay.mean(wage))\n';
   await hide(page, press);
@@ -569,6 +576,7 @@ test("a data file is moved to another folder: the line of a script that names it
   await tree(page)
     .getByLabel("Data files to add")
     .setInputFiles({ name: "pay.csv", mimeType: "text/csv", buffer: Buffer.from("other\n") });
+  await cancelPreview(page, press);
   await press(more(page, "survey/pay.csv"));
   await press(menu(page, "survey/pay.csv").getByRole("menuitem", { name: "Move to" }));
   await where.selectOption("data");
@@ -663,6 +671,7 @@ test("a data file a script names is deleted: the script is said, with its line, 
       mimeType: "text/csv",
       buffer: Buffer.from("id,wage\n1,23.5\n2,19\n"),
     });
+  await cancelPreview(page, press);
   const script = 'let pay = import("data/pay.csv")\nprint(pay.n_rows())\n';
   await hide(page, press);
   await write(page, script);

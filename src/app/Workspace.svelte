@@ -19,6 +19,7 @@
   import ConsoleLine from "./ConsoleLine.svelte";
   import FilesWindow from "./FilesWindow.svelte";
   import FindWindow from "./FindWindow.svelte";
+  import ImportWindow from "./ImportWindow.svelte";
   import MarginPane from "./MarginPane.svelte";
   import RunPanel from "../margin/RunPanel.svelte";
   import EngineLine from "./EngineLine.svelte";
@@ -540,7 +541,7 @@
     { name: "Open the plot viewer", run: () => workspace.openPlots() },
     ...files(workspace.tree).map((path) => ({
       name: `Open file: ${path}`,
-      run: () => void workspace.open(path),
+      run: () => void workspace.openFile(path),
     })),
     { name: "New project", run: () => void close().then(() => (window.location.hash = "#/new")) },
     { name: "Projects: back to the projects of this browser", run: () => void close() },
@@ -639,6 +640,7 @@
 {/if}
 
 <ReportWindow {workspace} />
+<ImportWindow {workspace} />
 {#if workspace.filesOpen}
   <FilesWindow {workspace} />
 {/if}

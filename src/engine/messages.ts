@@ -344,6 +344,20 @@ export interface Filtered {
 }
 
 /**
+ * A data file read for the import preview (release 0.5, step 19): whether the engine read it
+ * with the choices of the statement; then how many rows it has, each variable with its type,
+ * its count of missing values and its side, and its first rows, each cell as the engine prints
+ * it and `null` where it is missing; and all the engine said of the statement, as it wrote it.
+ */
+export interface Previewed {
+  ok: boolean;
+  total: number;
+  variables: { name: string; type: string; missing: number; right: boolean }[];
+  rows: (string | null)[][];
+  said: string;
+}
+
+/**
  * A bug report of a script's failure, as `zeff report-bug` builds it, or why there is none:
  * the file's name, the report, its kind (`error`, `internal error`) and code, and how many
  * statements it keeps of how many.
@@ -511,6 +525,8 @@ export type Request =
       search?: string;
     }
   | { type: "filter"; name: string; condition: string }
+  /** Read a data file by the statement that binds `call`, apart from the runs of the page. */
+  | { type: "importPreview"; script: string; call: string; rows: number }
   | { type: "vars"; script: string; text: string }
   | { type: "report"; script: string; text: string }
   | { type: "dependencies"; script: string; text: string }
@@ -625,6 +641,7 @@ export type Reply =
   | { type: "languagePage"; page: LanguagePage }
   | ({ type: "rows" } & Omit<Rows, "filter">)
   | ({ type: "filter" } & Filtered)
+  | ({ type: "preview" } & Previewed)
   | { type: "vars"; printed: string; said: string }
   | ({ type: "report" } & Report)
   | { type: "frame"; name: string; bytes: Uint8Array }

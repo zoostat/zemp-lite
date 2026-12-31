@@ -104,65 +104,17 @@ Opened on the owner's word, planned (`docs/releases/0.4.1.md`, 22 steps, 27 with
 **For the owner to know.** (1) The names of a page's parts are Help's own: Options, Result, How it works, Messages, From R and Stata, Next steps. (2) F1 is the column and ⇧F1 the page. (3) With Margin and Help both open the code has about 25 characters to a line in a window of 1,024 pixels. Whether the margin should give way by itself is the owner's to say. (4) A message's page has no line of facts and no **Near it**, since the engine's record names no neighbours. (5) A run of the browser tests on a nearly empty battery cannot be trusted: with the charger in from the start a step ends some twenty minutes sooner. (6) GitHub's machines differ in speed, so a check's time swings by ten minutes.
 
 
-## 27 December 2026: release 0.5, step 14, Help's search
+## 27 to 31 December 2026: release 0.5, steps 14 to 17 (folded)
 
-**Done.** #387, point 2. What a search finds opens as a panel under the field: the kinds as words with their counts, the list, a preview of the match marked, and the keys at the foot. ↑ and ↓ move, Return opens the page, ⌘Return copies the example, Esc closes. The list holds every match. The page Finding help, its picture and the page of the keys follow. The decisions are points 1 to 15 of the step's section.
+**Done.** Step 14 (#387, point 2): what Help's search finds opens as a panel under the field, with the kinds and their counts, a preview of the match, and the keys at the foot. Step 14a (the owner's ruling): **Space used** keeps its place in Settings from the first drawing. Step 15 (#350, points 1, 2 and 6): a card beside the mark under the pointer says what it shows, a click opens a point's row in Data, and the arrow keys move from mark to mark. Step 16 (#350, points 3, 4 and 6): a drag zooms, **Pan** moves, **Reset** goes back, and a key of the legend hides its group or shows it alone, all as view state, laid out again by the engine with nothing run. Step 17 (#350, point 8, and #193): a causal graph's variables and arrows have their cards, a variable is dragged to a new place, and **Copy as Zeff** copies the statement with the places.
 
-**Green.** Every check of the routine: 1,966 unit tests; the 12 samples and the 7 studies identical. The browser tests, Chromium and WebKit side by side: 2,000 passed, 9 skipped by design and 1 failed, a test of step 13's column whose cursor was followed to another line first (point 15). It and one beside it were mended, the app not touched, and the file then passed five times over in both browsers. The address checks on the built app: 18 pass and the two size checks of WebKit fail on a local copy, as always.
+**Green.** Each step's whole routine, the last with 2,066 unit tests and every browser test in both browsers. GitHub's checks of these steps failed once, in tests of Help's search that failed in WebKit on GitHub's machines alone and in two tests that read a time of day across midnight. Both were mended (`6da9219`) and the checks are green.
 
-**Found.** A small fault older than this step: when the script is shown again from the side menu, its cursor goes to the line last asked for and not to where it was left (point 15). The owner has placed it in step 38.
+**Measured against section 14.** A redraw of 100,000 points takes 1.4 to 2.3 s in Chromium and 2.7 to 4.1 s in WebKit. The 16 ms holds for the plots of the samples and not for 100,000.
 
+**Decided (30 December).** The owner keeps the plan's order, so steps 37, 23 and 38 are not brought forward. The fault of the script's cursor (it goes to the line last asked for when the script is shown again) is mended in step 38.
 
-## 27 December 2026: release 0.5, step 14a, Space used keeps its place in Settings
-
-**Done.** The owner's ruling of the same day. The row **Space used** stands from the first drawing and says "being measured", then the figure, or "this browser does not say". Nothing under it moves. The two tests that had lost a press as the row arrived press once again. The decisions are points 1 to 5 of the step's section.
-
-**Green.** The whole routine: 1,969 unit tests; 2,005 browser tests in both browsers and 9 skipped by design; the 12 samples and the 7 studies identical. The address checks on the built app: 18 pass and the two size checks of WebKit fail on a local copy, as always.
-
-**GitHub.** The checks of steps 14 (`39b1caf`) and 14a (`377ce54`) are green in every part, and both were deployed to the trial address.
-
-**Decided since (30 December).** The owner keeps the plan's order, so steps 37, 23 and 38 are not brought forward. The fault of the script's cursor is mended in step 38.
-
-**GitHub's check of 30 December (`6a1d55c`) failed in two tests, read on 31 December.** One was a fault of step 14: a pointer at rest where the search's panel opened chose the match under it, so Return opened the wrong page. It is mended, with a test. The other is older and rare: **Load the newest version** was still fetching after a minute in Chromium, seen once before at step 11 (decisions of 31 December, point 2).
-
-**For the owner to decide.** Where the rare stall of **Load the newest version** on GitHub is looked into.
-
-
-## 31 December 2026: release 0.5, step 15, the values under the pointer
-
-**Done.** #350, points 1, 2 and 6. In Plots, a card beside the mark says what it shows: a point's row and values, a box's five numbers and rows, a bar's count and share, a bin's range and count, every line's value at the place under the pointer, a term's estimate, standard error, interval and p value. A point is ringed, with guides to both axes. A click, or Enter, opens its row in Data, where it is marked. The arrow keys move from mark to mark and Escape goes back. The worker gives the engine's scene and the frame of its layout for a kept plot, with nothing run. The decisions are points 1 to 8 of the step's section.
-
-**Green.** The whole routine: 1,989 unit tests; every browser test in Chromium and in WebKit (1,009 in each); the 12 samples and the 7 studies identical. Two tests of Data's foot failed on the way, since the row's line had put a space into it. The line now stands on its own above the foot, and the Data and Plots tests passed again in both browsers.
-
-**For the Zeff session (in `0.5-built.md`).** The scene gives a jittered point where it is drawn and not its row's values, so such a card gives the row alone. A plot bent round a centre answers no pointer.
-
-**GitHub.** The check of the mend of 31 December (`025578c`) had waited in GitHub's queue for over an hour when this step was committed, with no job begun.
-
-## 31 December 2026: release 0.5, step 16, zoom, pan and the legend
-
-**Done.** #350, points 3, 4 and 6. A drag over a figure zooms: along both axes for a cloud of points, along the one axis of numbers for bars, boxes, a histogram, lines and coefficients, with the other fitted to what stays in sight. **Pan** turns a drag into a move, and a double-click, **Reset** or Escape goes back. A key of the legend clicked hides its group, double-clicked shows it alone, and under the pointer brings it forward with the rest faded. The engine lays the kept plot out again each time, with fresh breaks and nothing run. All of it is view state: the script is not touched, and a new run draws the plot as it is made. **Pan** and **Reset** stand at the top right of each figure, as the owner's drawing has them. The keyboard does the same (`+`, `-`, Shift with an arrow key, Escape). The decisions are the 15 points of the step in `docs/decisions.md`.
-
-**Green.** The whole routine: 2,027 unit tests; every browser test in Chromium (1,012) and in WebKit (1,005), with 1 and 8 skipped by design; the 12 samples and the 7 studies identical.
-
-**Measured against section 14.** A redraw of 100,000 points takes 1.4 to 2.3 s in Chromium and 2.7 to 4.1 s in WebKit, of which the engine's layout is 0.6 s. The 16 ms of section 14 holds for the plots of the samples (17 ms at 1,492 points) and not for 100,000: the figure is 20 MB of SVG. A pan of so large a figure moves the picture with the pointer and asks the engine once, at its end.
-
-**Found.** A test of release 0.4 said that the ROC curve "stays light" in the dark theme, which #349 does not have, and passed only by its timing. It now says what the app does (point 14).
-
-**GitHub.** The checks of the mend of 31 December (`025578c`) and of step 15 (`fde8d28`) have waited in GitHub's queue since they were pushed: GitHub reports a delay in starting its machines that day, for everyone. Nothing here causes it.
-
-## 31 December 2026: release 0.5, step 17, causal graphs: the cards, dragging and Copy as Zeff
-
-**Done.** #350, point 8, and #193. In Plots, a variable of a causal graph under the pointer gives its part in the question of the effect (exposure, mediator, latent common cause, instrument and the rest), what causes it and what it causes, with a sentence on what the part means. An arrow gives the paths from the exposure to the outcome that run along it, each with what it is ("causal, carries the effect", "back-door, open"). A variable is dragged to a new place, as view state: the engine lays the kept graph out again with nothing run, and a line under the figure says "Moved by hand. The script and a saved file keep the places the script gives." **Copy as Zeff** on that line copies the plot's statement with the places in it, as `layout:` where they fall on a grid and `at:` otherwise, and shows what it copied. Pasted and run, it draws the same figure byte for byte. **Reset**, a double-click or Escape puts the variables back. The keyboard does all of it (arrow keys, Shift with an arrow key to move). The list of paths and holding fixed wait for Zeff 1.9. The decisions are the 12 points of the step in `docs/decisions.md`.
-
-**Green.** The whole routine: 2,066 unit tests; every browser test in Chromium (1,015) and in WebKit (1,008), with 1 and 8 skipped by design; the 12 samples and the 7 studies identical.
-
-**For the Zeff session (in `0.5-built.md`).** The engine gives a diagram no frame and its `View` refuses one, so the worker reads where the graph stands from the engine's drawing and gives the places to a copy of the plot.
-
-**GitHub.** The checks of the mend of 31 December (`025578c`), of step 15 (`fde8d28`) and of step 16 (`493dcda`) are still in GitHub's queue. GitHub reports a delay in starting its machines since the evening of 30 December, for everyone, and nothing here causes it. They are to be read when they have run. (Read since: the entry below.)
-
-**For the owner to decide.** (1) Whether a dragged variable rests on the nearest half step of the grid (built, with Alt for a free drop) or wherever it is let go, as the drawing has it. (2) The cards say "adjusted for" where the engine's pages mostly say "held fixed", since the check of the app's words refuses "held". (3) Whether 16 ms for 100,000 points is wanted (step 16). It would need the viewer to draw the engine's scene itself on a canvas, which #350, point 1, chose against. (4) Where the rare stall of **Load the newest version** on GitHub is looked into.
-
-**Next.** Step 18 `[function]`, saving from the viewer (#350, point 5) — model 2 · high.
+**For the owner to decide.** (1) Whether a dragged variable rests on the nearest half step of the grid (built, with Alt for a free drop) or wherever it is let go. (2) The cards say "adjusted for" where the engine's pages mostly say "held fixed", since the check of the app's words refuses "held". (3) Whether 16 ms for 100,000 points is wanted. It would need the viewer to draw the engine's scene itself on a canvas, which #350, point 1, chose against. (4) Where the rare stall of **Load the newest version** on GitHub is looked into.
 
 ## 31 December 2026: release 0.5, step 18, saving from the viewer
 
@@ -176,4 +128,14 @@ Opened on the owner's word, planned (`docs/releases/0.4.1.md`, 22 steps, 27 with
 
 **For the owner to decide.** The four matters of the entry above stand. None holds the next step up.
 
-**Next.** Step 19 `[engine]`, the import preview — model 1 · high.
+## 31 December 2026: release 0.5, step 19, the import preview
+
+**Done.** #394, point 2, its data half, and section 8 of the Zemp Specification. **Open** on a `.csv` or `.tsv` file, or adding or dropping one, opens the import preview. The engine reads the file apart from the runs of the page, and the window shows its first 8 rows, each column's name, type and count of missing values, and what the reader says of it. Three choices change what is read: the separator, whether the first row has the names, and the names made snake_case. The statement is shown as it will be written, with the name the script will know the data by. **OK** writes it into the script at the cursor, as one step of ⌘Z, and nothing is run. **Cancel** writes nothing. **Open as text** shows the file's own text, as before. The decisions are points 1 to 14 of the step's section.
+
+**Green.** The whole routine: 2,150 unit tests; every browser test in Chromium (1,023) and in WebKit (1,016), with 1 and 8 skipped by design; the 12 samples and the 7 studies identical. Ten older browser tests add or drop a CSV and met the preview: each now leaves it by Cancel or Escape, and two read the file's text by **Open as text**. The last four of them were mended after the whole run and run again, in both browsers, on the same build.
+
+**For the Zeff session (in `0.5-built.md`).** `import` cannot stop after some rows, so a preview reads the whole file. The host cannot ask what the reader detected without reading.
+
+**For the owner to decide.** (1) **OK** writes the statement even where the file could not be read, with the engine's error shown, since the reader may need an option the window does not offer. He may prefer it greyed. (2) Which further options of `import` the window should offer one day (`encoding:`, `skip:`, `decimal:`, `na_values:`, `types:`). The four matters of the folded entry above stand. None holds the next step up.
+
+**Next.** Step 20 `[function]`, Excel and OpenDocument — model 2 · high.

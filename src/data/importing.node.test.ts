@@ -1,0 +1,261 @@
+// A test that runs the engine itself, under Node, so it is named `.node.test.ts` and
+// type-checked with the tools; it needs the worker built (`npm run build:worker`).
+//
+// The import preview on the engine (release 0.5, step 19). For every choice the window
+// offers, on files delimited each way, the statement the window writes is run, and the frame
+// it reads is the one the preview showed: the same names, the same types, the same cells, and
+// the same words of the reader. A preview leaves the last run's frames and results as they
+// were. A file that cannot be read is said in the engine's words, which are those the run of
+// the statement gives. And a name the language keeps is refused in the engine's sentence.
+import { beforeAll, describe, expect, it } from "vitest";
+import { wholeEngine } from "../../tools/engine-lib.mjs";
+import type { Previewed } from "../engine/messages";
+import {
+  AS_READ,
+  SEPARATORS,
+  SHOWN,
+  callOf,
+  firstError,
+  nameFor,
+  readerSaid,
+  statementOf,
+  type Choices,
+} from "./importing";
+
+interface Project {
+  add_file(path: string, bytes: Uint8Array): void;
+  run(script: string, text: string, deviceBytes: number): string;
+  check(script: string, text: string): string;
+  preview(script: string, call: string, rows: number): string;
+  rows(
+    name: string,
+    offset: number,
+    limit: number,
+    sort: string,
+    desc: boolean,
+    filtered: boolean,
+    search: string,
+  ): string;
+  printed_at(script: string, text: string, width: number): string;
+  vars(script: string, text: string): string;
+}
+const engine = () => wholeEngine<{ Project: new (name: string) => Project }>();
+
+const SCRIPT = "scripts/main.zeff";
+const bytes = (text: string) => new TextEncoder().encode(text);
+
+/** A small table written with a separator: a name of two words, a missing value, a date. */
+const table = (separator: string): string =>
+  [
+    ["Worker ID", "Region Name", "hired", "wage"],
+    ["1001", "north", "2019-03-04", "23.5"],
+    ["1002", "south", "2020-11-16", "NA"],
+    ["1003", "north", "2018-07-02", "31.25"],
+  ]
+    .map((row) => row.join(separator))
+    .join("\n") + "\n";
+
+const FILES: Record<string, string> = {
+  "data/comma.csv": table(","),
+  "data/semicolon.csv": table(";"),
+  "data/tab.tsv": table("\t"),
+  "data/bar.csv": table("|"),
+  "data/long.csv": `id,x\n${Array.from({ length: 30 }, (_, at) => `${at + 1},${at / 4}`).join("\n")}\n`,
+  "data/empty.csv": "",
+  "data/ragged.csv": "a,b\n1,2\n3,4,5\n",
+};
+
+interface Page {
+  variables: { name: string; type: string; missing: number; right: boolean }[];
+  rows: string[][];
+  total: number;
+}
+
+function project(): Project {
+  const made = new (engine().Project)("demo");
+  for (const [path, text] of Object.entries(FILES)) made.add_file(path, bytes(text));
+  // A file in Latin-1, which is not UTF-8.
+  made.add_file("data/latin.csv", new Uint8Array([110, 10, 74, 111, 115, 0xe9, 10]));
+  return made;
+}
+
+const preview = (made: Project, call: string, rows = SHOWN): Previewed =>
+  JSON.parse(made.preview(SCRIPT, call, rows)) as Previewed;
+
+/** What the engine said, message by message, without the place and the excerpt of the script. */
+const words = (text: string) =>
+  readerSaid(text).map((one) => [one.kind, one.code, one.sentence, one.help]);
+
+describe("the import preview on the engine", () => {
+  beforeAll(() => {
+    engine();
+  });
+
+  it("shows, for every choice on every file, what the statement written then reads", () => {
+    const choices: Choices[] = SEPARATORS.flatMap((one) =>
+      [true, false].flatMap((header) =>
+        (["keep", "snake"] as const).map((names) => ({
+          separator: one.is,
+          other: "|",
+          header,
+          names,
+        })),
+      ),
+    );
+    expect(choices).toHaveLength(24);
+    let read = 0;
+    const unread: string[] = [];
+    for (const path of ["data/comma.csv", "data/semicolon.csv", "data/tab.tsv", "data/bar.csv"]) {
+      for (const chosen of choices) {
+        const call = callOf(path, chosen);
+        const shown = preview(project(), call);
+        // The statement, run in a project of its own.
+        const ran = project();
+        const statement = statementOf("pay", path, chosen);
+        expect(statement).toBe(`let pay = ${call}`);
+        const done = JSON.parse(ran.run(SCRIPT, `${statement}\n`, 0)) as {
+          exit_code: number;
+          stderr: string;
+        };
+        expect(shown.ok, call).toBe(done.exit_code === 0);
+        expect(words(shown.said), call).toEqual(words(done.stderr));
+        if (!shown.ok) {
+          unread.push(call);
+          continue;
+        }
+        read += 1;
+        const page = JSON.parse(ran.rows("pay", 0, SHOWN, "", false, false, "")) as Page;
+        expect(shown.total, call).toBe(page.total);
+        expect(shown.variables, call).toEqual(
+          page.variables.map(({ name, type, missing, right }) => ({ name, type, missing, right })),
+        );
+        expect(
+          shown.rows.map((row) => row.map((cell) => cell ?? "NA")),
+          call,
+        ).toEqual(page.rows);
+      }
+    }
+    // A separator that is not the file's gives one column, and the file is read all the
+    // same. A space is the one that cannot read these files: the names in their first row
+    // hold spaces, so that row has more fields than the others, and the engine refuses it
+    // in the preview as in the run.
+    expect(read).toBe(4 * 20);
+    expect(unread).toHaveLength(4 * 4);
+    expect(unread.every((call) => call.includes('delim: " "'))).toBe(true);
+  });
+
+  it("reads each file as it stands by the path alone, and tells a missing value from a text", () => {
+    for (const path of ["data/comma.csv", "data/semicolon.csv", "data/tab.tsv"]) {
+      const shown = preview(project(), callOf(path, AS_READ));
+      expect(shown.variables, path).toEqual([
+        { name: "Worker ID", type: "Int", missing: 0, right: true },
+        { name: "Region Name", type: "Str", missing: 0, right: false },
+        { name: "hired", type: "Date", missing: 0, right: false },
+        { name: "wage", type: "Float", missing: 1, right: true },
+      ]);
+      expect(shown.rows[1], path).toEqual(["1002", "south", "2020-11-16", null]);
+    }
+    // No more rows than the window shows, of however many the file has.
+    const long = preview(project(), callOf("data/long.csv", AS_READ));
+    expect([long.rows.length, long.total]).toEqual([SHOWN, 30]);
+    // The choices that make the file its columns again, where the reader does not find them.
+    const bar = { ...AS_READ, separator: "other", other: "|" } as const;
+    expect(preview(project(), callOf("data/bar.csv", AS_READ)).variables).toHaveLength(1);
+    expect(preview(project(), callOf("data/bar.csv", bar)).variables).toHaveLength(4);
+    const snake = preview(project(), callOf("data/comma.csv", { ...AS_READ, names: "snake" }));
+    expect(snake.variables.map((one) => one.name)).toEqual([
+      "worker_id",
+      "region_name",
+      "hired",
+      "wage",
+    ]);
+    const headless = preview(project(), callOf("data/comma.csv", { ...AS_READ, header: false }));
+    expect(headless.variables.map((one) => one.name)).toEqual(["v1", "v2", "v3", "v4"]);
+    expect(headless.total).toBe(4);
+  });
+
+  it("leaves the last run's frames and results as they were", () => {
+    const made = project();
+    const text =
+      'let pay = import("data/comma.csv")\nlet few = pay.head(2)\nfew\nprint(pay.mean(wage))\n';
+    const done = JSON.parse(made.run(SCRIPT, text, 0)) as { exit_code: number };
+    expect(done.exit_code).toBe(0);
+    const page = () => [
+      made.rows("pay", 0, 50, "", false, false, ""),
+      made.rows("few", 0, 50, "wage", true, false, "north"),
+      made.printed_at(SCRIPT, text, 80),
+      made.vars(SCRIPT, text),
+    ];
+    const before = page();
+    expect(before[0]).toContain('"total": 3');
+    for (const call of [
+      callOf("data/semicolon.csv", AS_READ),
+      callOf("data/comma.csv", { ...AS_READ, header: false, names: "snake" }),
+      callOf("data/empty.csv", AS_READ),
+      callOf("data/none.csv", AS_READ),
+    ]) {
+      preview(made, call);
+    }
+    expect(page()).toEqual(before);
+    // The frame a preview read is no frame of the page.
+    expect(made.rows("zemp_import_preview", 0, 5, "", false, false, "")).toContain('"error"');
+  });
+
+  it("says a file that cannot be read in the engine's words, which the statement's run gives too", () => {
+    const codes: Record<string, string> = {
+      "data/empty.csv": "Z0605",
+      "data/ragged.csv": "Z0607",
+      "data/latin.csv": "Z0608",
+      "data/none.csv": "Z0715",
+    };
+    for (const [path, code] of Object.entries(codes)) {
+      const call = callOf(path, AS_READ);
+      const shown = preview(project(), call);
+      expect([shown.ok, shown.total, shown.variables, shown.rows], path).toEqual([
+        false,
+        0,
+        [],
+        [],
+      ]);
+      const said = readerSaid(shown.said);
+      expect(
+        said.map((one) => [one.kind, one.code]),
+        path,
+      ).toEqual([["error", code]]);
+      expect(said[0]?.sentence, path).toMatch(/\S/);
+      const done = JSON.parse(project().run(SCRIPT, `let pay = ${call}\n`, 0)) as {
+        exit_code: number;
+        stderr: string;
+      };
+      expect(done.exit_code).not.toBe(0);
+      expect(words(shown.said), path).toEqual(words(done.stderr));
+    }
+    // The engine's advice comes with it: the next choice to make.
+    const empty = readerSaid(preview(project(), callOf("data/empty.csv", AS_READ)).said);
+    expect(empty[0]?.help.join(" ")).toContain("header: false");
+    // A separator the engine does not take is the engine's to refuse.
+    const two = { ...AS_READ, separator: "other", other: "ab" } as const;
+    const refused = readerSaid(preview(project(), callOf("data/comma.csv", two)).said);
+    expect(refused.map((one) => [one.code, one.sentence])).toEqual([
+      ["Z0401", '`delim:` takes one character, not "ab"'],
+    ]);
+  });
+
+  it("asks the engine whether a name can be written, and offers names that can", () => {
+    const made = project();
+    const refusal = (name: string): string | null => {
+      const checked = JSON.parse(made.check(SCRIPT, `let ${name} = 0\n`)) as {
+        exit_code: number;
+        said: string;
+      };
+      return checked.exit_code === 0 ? null : firstError(checked.said);
+    };
+    expect(refusal("log")).toBe("`log` is a name of `core` and cannot be rebound");
+    expect(refusal("model")).toBe("`model` is a reserved word and cannot be a name");
+    // What the window then offers in its place is taken.
+    expect(refusal("log_data")).toBeNull();
+    expect(refusal("model_data")).toBeNull();
+    for (const path of Object.keys(FILES)) expect(refusal(nameFor(path)), path).toBeNull();
+    expect(refusal(nameFor("data/2024 pay (final).csv"))).toBeNull();
+  });
+});

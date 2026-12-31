@@ -3280,3 +3280,229 @@ fn a_view_of_a_kept_plot_is_written_as_a_script_writes_it() {
     let bad: Value = serde_json::from_str(&host.plot_writes(script, text, 8, "[]")).unwrap();
     assert_eq!(bad["type"], "error");
 }
+
+/// The first rows of a kept frame as the viewer has them, cell by cell.
+fn first_rows(host: &Host, name: &str, rows: usize) -> Value {
+    let page: Value = serde_json::from_str(&host.rows(name, 0, rows, &Shown::default())).unwrap();
+    page["rows"].clone()
+}
+
+#[test]
+fn an_import_preview_is_what_the_statement_reads() {
+    // Release 0.5, step 19: the preview runs the statement the interface will write.
+    let host = Host::new("demo");
+    host.add_file(
+        "data/people.csv",
+        b"First Name,wage,born\nAda,10.5,1990-01-02\nBo,NA,1985-03-04\nCy,7,2001-12-31\n",
+    );
+    host.add_file("data/semi.txt", b"a;b\n1;2\n3;4\n");
+    host.add_file("data/spaced.csv", b"a b c\n1 2 3\n4 5 6\n");
+    let preview = |call: &str| -> Value {
+        serde_json::from_str(&host.preview("scripts/main.zeff", call, 8)).unwrap()
+    };
+    let plain = preview("import(\"data/people.csv\")");
+    assert_eq!(plain["type"], "preview");
+    assert_eq!(plain["ok"], true, "{plain}");
+    assert_eq!(plain["total"], 3);
+    let variables: Vec<(&str, &str, u64, bool)> = plain["variables"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|one| {
+            (
+                one["name"].as_str().unwrap(),
+                one["type"].as_str().unwrap(),
+                one["missing"].as_u64().unwrap(),
+                one["right"].as_bool().unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        variables,
+        [
+            ("First Name", "Str", 0, false),
+            ("wage", "Float", 1, true),
+            ("born", "Date", 0, false),
+        ]
+    );
+    // A missing value is told apart from a text that reads "NA".
+    assert_eq!(
+        plain["rows"],
+        serde_json::json!([
+            ["Ada", "10.5", "1990-01-02"],
+            ["Bo", null, "1985-03-04"],
+            ["Cy", "7", "2001-12-31"],
+        ])
+    );
+    let said = plain["said"].as_str().unwrap();
+    assert!(
+        said.contains("note: data/people.csv read as CSV: 3 rows × 3 variables, types guessed"),
+        "{said}"
+    );
+    assert!(said.contains("1 value of wage read as NA"), "{said}");
+    // Only as many rows as asked for.
+    let two: Value =
+        serde_json::from_str(&host.preview("scripts/main.zeff", "import(\"data/people.csv\")", 2))
+            .unwrap();
+    assert_eq!(two["rows"].as_array().unwrap().len(), 2);
+    assert_eq!(two["total"], 3);
+
+    // Each choice of the delimited reader, read as the statement with it reads.
+    let names = |answer: &Value| -> Vec<String> {
+        answer["variables"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|one| one["name"].as_str().unwrap().to_string())
+            .collect()
+    };
+    let snake = preview("import(\"data/people.csv\", names: snake)");
+    assert_eq!(names(&snake), ["first_name", "wage", "born"]);
+    assert!(
+        snake["said"]
+            .as_str()
+            .unwrap()
+            .contains("`names: snake` renamed 1 column"),
+        "{snake}"
+    );
+    let headless = preview("import(\"data/people.csv\", header: false)");
+    assert_eq!(names(&headless), ["v1", "v2", "v3"]);
+    assert_eq!(headless["total"], 4);
+    let semi = preview("import(\"data/semi.txt\")");
+    assert_eq!(names(&semi), ["a", "b"]);
+    assert!(
+        semi["said"]
+            .as_str()
+            .unwrap()
+            .contains("delimiter `;` detected from the first line"),
+        "{semi}"
+    );
+    let one_column = preview("import(\"data/spaced.csv\")");
+    assert_eq!(names(&one_column), ["a b c"]);
+    assert!(
+        one_column["said"]
+            .as_str()
+            .unwrap()
+            .contains("warning[W0603]")
+    );
+    let spaced = preview("import(\"data/spaced.csv\", delim: \" \")");
+    assert_eq!(names(&spaced), ["a", "b", "c"]);
+
+    // And the frame a run of the written statement gives has these rows.
+    for call in [
+        "import(\"data/people.csv\")",
+        "import(\"data/people.csv\", header: false, names: snake)",
+        "import(\"data/spaced.csv\", delim: \" \")",
+    ] {
+        let shown = preview(call);
+        let ran = Host::new("demo");
+        ran.add_file(
+            "data/people.csv",
+            b"First Name,wage,born\nAda,10.5,1990-01-02\nBo,NA,1985-03-04\nCy,7,2001-12-31\n",
+        );
+        ran.add_file("data/spaced.csv", b"a b c\n1 2 3\n4 5 6\n");
+        let done = run_at(&ran, &format!("let people = {call}\n"), 0);
+        assert_eq!(done["exit_code"], 0, "{done}");
+        let read = first_rows(&ran, "people", 8);
+        let cells: Vec<Vec<String>> = shown["rows"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|row| {
+                row.as_array()
+                    .unwrap()
+                    .iter()
+                    .map(|cell| cell.as_str().unwrap_or("NA").to_string())
+                    .collect()
+            })
+            .collect();
+        assert_eq!(serde_json::json!(cells), read, "{call}");
+    }
+}
+
+#[test]
+fn an_import_preview_leaves_the_last_run_as_it_was() {
+    let host = Host::new("demo");
+    host.add_file("data/plain.csv", b"id,wage\n1,10.5\n2,NA\n");
+    let text = "let wages = dataset(wages)\nlet few = wages.head(4)\nfew\nfew.plot(x: exper, y: wage).points()\n";
+    let done = run_at(&host, text, 0);
+    assert_eq!(done["exit_code"], 0);
+    host.filter("wages", "year >= 2010");
+    let page = |host: &Host| {
+        let filtered = Shown {
+            filtered: true,
+            ..Shown::default()
+        };
+        (
+            host.rows("wages", 0, 20, &filtered),
+            host.rows("few", 0, 20, &Shown::default()),
+            host.frame("few"),
+            host.printed_at("scripts/main.zeff", text, 80),
+            host.plot_svg("scripts/main.zeff", text, 4, 600.0, 400.0),
+            host.plots_kept(),
+            host.vars("scripts/main.zeff", text),
+        )
+    };
+    let before = page(&host);
+    assert!(before.0.contains("\"kept\": "), "{}", before.0);
+    assert!(before.2.is_some());
+    assert!(before.4.contains("<svg"), "{}", before.4);
+    assert_eq!(before.5.len(), 1);
+    for call in [
+        "import(\"data/plain.csv\")",
+        "import(\"data/plain.csv\", delim: \";\", header: false)",
+        "import(\"data/none.csv\")",
+    ] {
+        host.preview("scripts/main.zeff", call, 8);
+    }
+    assert_eq!(page(&host), before);
+    // The frame the preview read is no frame of the page.
+    let none: Value =
+        serde_json::from_str(&host.rows("zemp_import_preview", 0, 5, &Shown::default())).unwrap();
+    assert_eq!(none["type"], "error");
+    // A preview before any run reads the file all the same.
+    let fresh = Host::new("demo");
+    fresh.add_file("data/plain.csv", b"id,wage\n1,10.5\n2,NA\n");
+    let read: Value =
+        serde_json::from_str(&fresh.preview("scripts/main.zeff", "import(\"data/plain.csv\")", 8))
+            .unwrap();
+    assert_eq!(read["ok"], true);
+    assert_eq!(read["total"], 2);
+}
+
+#[test]
+fn a_file_the_reader_cannot_read_is_said_in_the_engines_words() {
+    let host = Host::new("demo");
+    host.add_file("data/empty.csv", b"");
+    host.add_file("data/ragged.csv", b"a,b\n1,2\n3,4,5\n");
+    host.add_file("data/latin.csv", b"name\nJos\xe9\n");
+    let preview = |call: &str| -> Value {
+        serde_json::from_str(&host.preview("scripts/main.zeff", call, 8)).unwrap()
+    };
+    for (call, code) in [
+        ("import(\"data/empty.csv\")", "error[Z0605]"),
+        ("import(\"data/ragged.csv\")", "error[Z0607]"),
+        ("import(\"data/latin.csv\")", "error[Z0608]"),
+        ("import(\"data/none.csv\")", "error[Z0715]"),
+        ("import(\"data/ragged.csv\", delim: \"ab\")", "error[Z0401]"),
+    ] {
+        let refused = preview(call);
+        assert_eq!(refused["type"], "preview");
+        assert_eq!(refused["ok"], false, "{call}");
+        assert_eq!(refused["total"], 0);
+        assert_eq!(refused["variables"], serde_json::json!([]));
+        assert_eq!(refused["rows"], serde_json::json!([]));
+        let said = refused["said"].as_str().unwrap();
+        assert!(said.starts_with(code), "{call}: {said}");
+    }
+    // The engine's help is in what it said: the next choice to try.
+    let empty = preview("import(\"data/empty.csv\")");
+    assert!(
+        empty["said"].as_str().unwrap().contains("= help:"),
+        "{empty}"
+    );
+    // A call of more than a line is not run.
+    let two = preview("import(\"data/ragged.csv\")\nlet x = 1");
+    assert_eq!(two["ok"], false);
+    assert_eq!(two["said"], "error: an import is one line\n");
+}

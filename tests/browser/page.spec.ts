@@ -14,6 +14,7 @@ import {
   openFiles,
   closeFiles,
   ownProject,
+  cancelPreview,
 } from "./support";
 
 const example = (file: string) =>
@@ -134,6 +135,9 @@ test("a data file chosen from the computer is added under data/, read by a run, 
   await expect(project.getByRole("listitem").filter({ hasText: "pay.csv" }).last()).toContainText(
     "28 B",
   );
+  // The file added opens the import preview (release 0.5, step 19). Cancel leaves it, and no
+  // script is changed.
+  await cancelPreview(page, press);
   await expect.poll(() => scriptText(page)).toBe(example("scripts/main.zeff"));
   await closeFiles(page, press);
   await write(page, 'print(import("data/pay.csv").n_rows())\n');

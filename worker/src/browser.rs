@@ -149,6 +149,12 @@ impl Project {
         self.host.filter(name, condition)
     }
 
+    /// A data file read for the import preview by the one statement that binds `call`, apart
+    /// from the runs of the page, as a line of JSON (`Host::preview`).
+    pub fn preview(&self, script: &str, call: &str, rows: u32) -> String {
+        self.host.preview(script, call, rows as usize)
+    }
+
     /// The help page of a name in this project, as the engine's record of it (open decision
     /// #388), as a line of JSON.
     pub fn help(&self, name: &str) -> String {

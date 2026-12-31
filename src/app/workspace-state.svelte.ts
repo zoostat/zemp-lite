@@ -9,6 +9,7 @@ import { EXAMPLE_LIMIT, type Engine } from "../engine/engine";
 import { Examples } from "../engine/examples";
 import { calledOf, fetchingWords, notFetched } from "../engine/files";
 import type { EngineFile } from "../engine/messages";
+import { SHOWN, callOf, firstError, previews, type Choices } from "../data/importing";
 import type { Drawn, ExampleRuns } from "../help/runs.svelte";
 import type { Papers } from "../paper/lazy";
 import { offersOf, type Offer } from "../paper/bar";
@@ -62,6 +63,7 @@ import type {
   LanguageIndex,
   MethodsIndex,
   Outcome,
+  Previewed,
   Ranged,
   Report,
   Rows,
@@ -1406,6 +1408,7 @@ export class Workspace {
    */
   opens(path: string): boolean {
     return (
+      this.previewed(path) ||
       editable(path) ||
       isPaper(path) ||
       (pictureKind(path) !== null && !own(path)) ||
@@ -1419,6 +1422,122 @@ export class Workspace {
     return own(path)
       ? "A file of the engine's own, which is not opened"
       : "Not text, a paper or a picture, so it is not opened. A script reads data with import";
+  }
+
+  /**
+   * The import preview (the Zemp Specification, section 8, "Importing data"; release 0.5,
+   * step 19; open decision #394, point 2, its data half): the data file it is open on and
+   * the script its statement is to be written into; `null` where it is closed. The window
+   * reads the file through the engine apart from the runs of the page, and writes nothing
+   * until **OK**.
+   */
+  importing = $state<{ path: string; script: string; count: number } | null>(null);
+  #previews = 0;
+
+  /** Whether **Open** on a file opens the import preview: a delimited data file, not the engine's own. */
+  previewed(path: string): boolean {
+    return previews(path) && !own(path);
+  }
+
+  /**
+   * Open a file as **Open** does, in the window of all the files, the list of the files and
+   * the palette: a delimited data file in the import preview, any other file in its place.
+   */
+  async openFile(path: string): Promise<void> {
+    if (this.previewed(path)) this.previewImport(path);
+    else await this.open(path);
+  }
+
+  /** Open the import preview on a data file of the project. */
+  previewImport(path: string): void {
+    this.problem = "";
+    this.#previews += 1;
+    this.importing = { path, script: this.scriptPath, count: this.#previews };
+  }
+
+  /** Close the import preview: nothing was written. */
+  closeImport(): void {
+    this.importing = null;
+  }
+
+  /**
+   * The file of the preview read with the choices made: the engine runs the `import(…)` that
+   * would be written, apart from the runs of the page, once it is free. Where the engine is
+   * not there to ask, what went wrong is given as what it said.
+   */
+  async importRead(path: string, script: string, choices: Choices): Promise<Previewed> {
+    const before = this.#busy;
+    let read: Previewed = { ok: false, total: 0, variables: [], rows: [], said: "" };
+    const work = (async () => {
+      await before;
+      await this.#saving;
+      try {
+        await this.engine.start();
+        await this.session.sync();
+        read = await this.engine.importPreview(script, callOf(path, choices), SHOWN);
+      } catch (error) {
+        read = { ...read, said: `error: ${(error as Error).message}\n` };
+      }
+    })();
+    this.#busy = work;
+    await work;
+    return read;
+  }
+
+  /**
+   * Why the engine does not take a name for a frame, as its one sentence (a word the language
+   * keeps, a name of `core`); `null` where it takes it, or is not there to ask: the name is
+   * then judged when the script runs.
+   */
+  async importNameRefused(script: string, name: string): Promise<string | null> {
+    const before = this.#busy;
+    let refused: string | null = null;
+    const work = (async () => {
+      await before;
+      try {
+        await this.engine.start();
+        const checked = await this.engine.check(script, `let ${name} = 0\n`);
+        if (checked.exitCode !== 0) refused = firstError(checked.said);
+      } catch {
+        // The engine is not there to ask.
+      }
+    })();
+    this.#busy = work;
+    await work;
+    return refused;
+  }
+
+  /**
+   * **OK** in the import preview: the statement written into the script at the cursor, as one
+   * edit that undo takes back, and the script shown. Where the cursor stands inside a
+   * statement of several lines, the statement is written under that statement's last line,
+   * so that it never parts one. Nothing is run: the file is read when the script next runs.
+   * Gives the reason, as a sentence, where the script cannot be written to.
+   */
+  async writeImport(statement: string): Promise<string | null> {
+    const asked = this.importing;
+    if (asked === null) return null;
+    const path = asked.script;
+    await this.#load(path);
+    const buffer = this.buffers[path];
+    if (buffer === undefined || !buffer.loaded || buffer.readOnly === true) {
+      return `\`${path}\` is not there to write into.`;
+    }
+    const line = this.cursor?.path === path ? this.cursor.line : null;
+    const within =
+      line === null
+        ? undefined
+        : (await this.statementsNow(path))?.find((one) => one.line <= line && line < one.end);
+    this.importing = null;
+    await this.open(path);
+    this.#insertions += 1;
+    this.inserting = {
+      path,
+      text: statement,
+      count: this.#insertions,
+      ...(within === undefined ? {} : { after: within.end }),
+    };
+    return null;
   }
 
   /**
@@ -4848,6 +4967,7 @@ export class Workspace {
    */
   async addFiles(files: Iterable<File>, folder = "data"): Promise<void> {
     this.problem = "";
+    const added: string[] = [];
     for (const file of files) {
       try {
         const bytes = new Uint8Array(await file.arrayBuffer());
@@ -4857,11 +4977,16 @@ export class Workspace {
             : await this.project.add(folder, file.name, bytes);
         this.session.changed(path);
         this.language?.changed(path);
+        added.push(path);
       } catch (error) {
         this.problem = error instanceof ProjectError ? error.message : String(error);
       }
     }
     await this.refresh();
+    // A data file added or dropped opens the import preview (release 0.5, step 19): the
+    // first of them where several came, since the preview is of one file.
+    const data = added.find((path) => this.previewed(path));
+    if (data !== undefined && this.problem === "") this.previewImport(data);
   }
 
   /**
@@ -4992,7 +5117,7 @@ export class Workspace {
     switch (deed) {
       case "open":
         if (row.kind === "folder") this.toggleFolder(row.path);
-        else void this.open(row.path);
+        else void this.openFile(row.path);
         break;
       case "new-script":
         this.make("script", row.path === "" ? "scripts" : row.path);

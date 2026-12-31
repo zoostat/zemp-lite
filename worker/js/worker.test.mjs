@@ -1636,3 +1636,77 @@ test("what a view of a plot of the last run writes into its statement is told wi
     [],
   );
 });
+
+test("a data file is read for the import preview apart from the runs, and one that cannot be read is said in the engine's words", async (t) => {
+  // Release 0.5, step 19.
+  const { worker, said, next } = await opened(t, 0);
+  const put = async (path, some) => {
+    worker.postMessage({ type: "file", id: 1, path, bytes: bytes(some) });
+    await next("filed");
+  };
+  await put("data/pay.csv", "Region Name;wage\nnorth;23.5\nsouth;NA\nnorth;31.25\n");
+  await put("data/empty.csv", "");
+  const text = "let pay = frame(id = [1, 2, 3])\npay\n";
+  worker.postMessage({ type: "run", script: "scripts/main.zeff", text });
+  await next("done");
+  const page = async () => {
+    worker.postMessage({ type: "rows", name: "pay", offset: 0, limit: 10 });
+    const rows = await next("rows");
+    worker.postMessage({ type: "printedAt", script: "scripts/main.zeff", text, width: 80 });
+    return [rows, await next("printed")];
+  };
+  const before = await page();
+  const steps = () =>
+    said.filter((message) =>
+      ["started", "finished", "output", "ranges", "done"].includes(message.type),
+    ).length;
+  const told = steps();
+  const asked = { type: "importPreview", script: "scripts/main.zeff", rows: 2 };
+  worker.postMessage({ ...asked, id: 7, call: 'import("data/pay.csv", names: snake)' });
+  const read = await next("preview");
+  assert.deepEqual(
+    { ...read, said: "" },
+    {
+      type: "preview",
+      id: 7,
+      ok: true,
+      total: 3,
+      variables: [
+        { name: "region_name", type: "Str", missing: 0, right: false },
+        { name: "wage", type: "Float", missing: 1, right: true },
+      ],
+      rows: [
+        ["north", "23.5"],
+        ["south", null],
+      ],
+      said: "",
+    },
+  );
+  assert.match(
+    read.said,
+    /^note: data\/pay\.csv read as text delimited by `;`: 3 rows × 2 variables/,
+  );
+  assert.match(read.said, /note: delimiter `;` detected from the first line/);
+  assert.match(read.said, /note: `names: snake` renamed 1 column: `Region Name` to `region_name`/);
+  // A file the reader cannot read: the engine's error and its help, and no rows.
+  worker.postMessage({ ...asked, id: 8, call: 'import("data/empty.csv")' });
+  const refused = await next("preview");
+  assert.deepEqual(
+    [refused.ok, refused.total, refused.variables, refused.rows],
+    [false, 0, [], []],
+  );
+  assert.match(refused.said, /^error\[Z0605\]: /);
+  assert.match(refused.said, /= help: /);
+  // The page's frame and prints are as the run left them, and no step of a run was told.
+  assert.deepEqual(await page(), before);
+  assert.equal(steps(), told);
+});
+
+test("a preview of a data file is not asked for before a project is opened", async (t) => {
+  const { worker, next } = await begun(t, 0);
+  worker.postMessage({ type: "importPreview", id: 1, script: "s.zeff", call: "", rows: 8 });
+  assert.equal(
+    (await next("error")).message,
+    "a preview of a data file was asked for before a project was opened",
+  );
+});
