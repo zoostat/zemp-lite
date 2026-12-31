@@ -6840,3 +6840,11 @@ Under Node the engine's layout alone is 0.45 s. A figure of the sandbox's 1,492 
 **12. What is not built.** The list of paths, **Paths** and holding a variable fixed wait for Zeff 1.9, as the plan has it.
 
 **For the owner to decide.** Whether a dragged variable should rest on the half step (built, with Alt for a free drop) or wherever it is let go, as the drawing has it. On the half step a graph tidied by hand often falls on a grid, and the statement is then the short `layout:`. Dropped freely, it is always `at:` with two decimals to each variable.
+
+## 31 December 2026: GitHub's checks of steps 14 to 17 read, and the pointer in Help's search mended again (release 0.5)
+
+The checks of `025578c`, `fde8d28`, `493dcda` and `0cb2e2c` ran late, when GitHub's machines came back. The routine was green in all four. The browser tests failed in two ways.
+
+**1. In WebKit on GitHub's machines the pointer chose no match in Help's search.** Three tests of `help-search.spec.ts`, the same three in all four checks. It is a fault of the mend of 31 December for a pointer at rest, which told a move by the pointer's place on the screen. WebKit on a Linux machine with no screen gives one and the same place on the screen for every move, so no move was ever seen. Made to happen here in both browsers, with the same failure, by giving every move one place on the screen. The place in the window is now read, which every browser gives (`src/help/pointer.ts`). The test of a pointer at rest gives every move one place on the screen from now on, so that this is seen on any machine.
+
+**2. Two tests that read a time of day failed because the check passed midnight.** One in `files-window.spec.ts` (`025578c`) read "yesterday" where it asks for a time, and one in `script-bar.spec.ts` (`0cb2e2c`) looked for a run "at 23:59" after midnight. The app was right in both. The pages of these two files are given a time zone in which it is about midday (`midday` in `tests/browser/support.ts`), and what the tests ask is as it was.

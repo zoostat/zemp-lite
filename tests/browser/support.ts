@@ -1439,3 +1439,14 @@ export async function wholePaperText(page: Page): Promise<string> {
   await page.setViewportSize(size);
   return lines.join("\n");
 }
+
+/**
+ * A time zone in which it is about midday now. A test that reads a time of day off the page
+ * ("run at 13:07") would read another word where the run passes midnight ("yesterday"), as
+ * two did on GitHub on 31 December 2026: the page is given this zone, and midnight is far.
+ */
+export function midday(now = new Date()): string {
+  const ahead = 12 - now.getUTCHours();
+  // The names of these zones count westward: five hours ahead of Greenwich is Etc/GMT-5.
+  return ahead === 0 ? "Etc/GMT" : `Etc/GMT${ahead > 0 ? "-" : "+"}${Math.abs(ahead)}`;
+}

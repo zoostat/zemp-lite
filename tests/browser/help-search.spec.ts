@@ -701,13 +701,17 @@ test("a pointer at rest where the panel opens chooses nothing: Return opens the 
   // under a pointer at rest of a move that was none, the row there was taken as chosen, and
   // `reg` with Return opened another page.
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.addInitScript(() =>
+  await page.addInitScript(() => {
     addEventListener(
       "pointermove",
       (event) => ((window as unknown as { zempLast: PointerEvent }).zempLast = event),
       true,
-    ),
-  );
+    );
+    // GitHub's WebKit gives every move one and the same place on the screen, so nothing may
+    // be read from that place: here no browser gives one (its checks of 31 December 2026).
+    for (const of of ["screenX", "screenY"])
+      Object.defineProperty(MouseEvent.prototype, of, { get: () => 0 });
+  });
   await scratch(page, press);
   await field(page).fill("reg");
   await field(page).press("Enter");
@@ -728,8 +732,8 @@ test("a pointer at rest where the panel opens chooses nothing: Return opens the 
   await options(page)
     .nth(3)
     .evaluate((row) => {
-      const { screenX, screenY } = (window as unknown as { zempLast: PointerEvent }).zempLast;
-      row.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, screenX, screenY }));
+      const { clientX, clientY } = (window as unknown as { zempLast: PointerEvent }).zempLast;
+      row.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, clientX, clientY }));
     });
   await expect(field(page)).toHaveAttribute("aria-activedescendant", "help-found-0");
   await page.keyboard.press("Enter");

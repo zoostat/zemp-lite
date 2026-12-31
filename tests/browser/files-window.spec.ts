@@ -7,6 +7,7 @@ import {
   closeFiles,
   expect,
   filesWindow,
+  midday,
   openFiles,
   scriptText,
   test,
@@ -15,6 +16,8 @@ import {
 } from "./support";
 
 const READY = "engine Zeff 0.11.0 ready";
+// The window gives the time of today's changes.
+test.use({ timezoneId: midday() });
 type Press = (target: Locator) => Promise<void>;
 
 const places = (page: Page) => page.getByRole("navigation", { name: "Places" });

@@ -4,7 +4,9 @@
 // is to be chosen by it. So the window's last two places of the pointer are kept, from the
 // app's start: a move told of at the place the pointer already had is none. Before the
 // pointer has ever moved in the window there is nothing to hold a place against, and the
-// first word of it is taken as none too: a hand that does move is told of again at once.
+// first word of it is taken as none too: a hand that does move is told of again at once. The
+// place is the one in the window, which every browser gives: WebKit on a Linux machine with no
+// screen gives one and the same place on the screen for every move.
 let before: string | null = null;
 let now: string | null = null;
 
@@ -13,11 +15,11 @@ if (typeof window !== "undefined") {
     "pointermove",
     (event) => {
       before = now;
-      now = `${event.screenX} ${event.screenY}`;
+      now = `${event.clientX} ${event.clientY}`;
     },
     { capture: true, passive: true },
   );
 }
 
-/** Whether the pointer's move now being told of took it to another place of the screen. */
+/** Whether the pointer's move now being told of took it to another place in the window. */
 export const pointerMoved = (): boolean => before !== null && before !== now;

@@ -4,9 +4,11 @@
 // own bar names what it shows, and the top bar names the project alone. The order of the
 // buttons is held in `panes.spec.ts` and `controls.spec.ts`, their switches in `bars.spec.ts`.
 import type { Locator, Page } from "@playwright/test";
-import { expect, ownPaper, ownProject, scriptText, test, write } from "./support";
+import { expect, midday, ownPaper, ownProject, scriptText, test, write } from "./support";
 
 const READY = "engine Zeff 0.11.0 ready";
+// The menu gives the time of today's runs.
+test.use({ timezoneId: midday() });
 type Press = (target: Locator) => Promise<void>;
 
 const places = (page: Page) => page.getByRole("navigation", { name: "Places" });
