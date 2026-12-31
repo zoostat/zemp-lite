@@ -249,6 +249,8 @@ import { exportFolder, exportProject } from "../project/export";
 import { fixed, fixedWhy, own, placeOf, topmost } from "../project/files";
 import { NotKept, type Deleted } from "../project/deleted";
 import { besideWords, deletedStatus } from "./deleted-words";
+import { namingIn, reads, type Moved, type Naming, type Why } from "./naming";
+import { changedStatus, sinceWords, undoneStatus } from "./naming-words";
 import { READ_LIMIT, isText } from "../project/text";
 import { reminderOf, type Keeping } from "../project/keeping";
 import { noteLeft, takeLeft } from "./left";
@@ -282,6 +284,13 @@ const NO_RUN = -1;
 const MAIN = "scripts/main.zeff";
 
 /** A file open in the editor. */
+/** A line that names a path, as the note lists it: its place, and why it is left where it is. */
+const placed = (one: Naming): { script: string; line: number; why?: Why } => ({
+  script: one.file,
+  line: one.line,
+  ...(one.now === null && one.why !== null ? { why: one.why } : {}),
+});
+
 export interface Buffer {
   text: string;
   /** Whether the file has been read. */
@@ -6604,17 +6613,44 @@ export class Workspace {
   }
 
   /**
-   * Where the scripts of the project name a path that is no longer there (renamed, moved or
-   * deleted). The scripts are not changed: no control of Zemp Lite writes a statement, and a
-   * renamed file is not a reason to rewrite a reader's script. The reader is told, and goes
-   * to each place himself.
+   * Where the scripts, the papers and the settings files of the project name a path that is no
+   * longer there (renamed, moved or deleted). Nothing is changed unasked: the reader is told,
+   * and goes to each place himself, or after a rename or a move has the lines changed with
+   * **Change these lines too** (release 0.5, step 35; open decision #394, point 8).
    */
   named = $state<{
     was: string;
     /** The other paths no longer there, where several were moved or deleted at once. */
     also?: string[];
-    where: { script: string; line: number }[];
+    where: { script: string; line: number; why?: Why }[];
+    /** What moved, after a rename or a move: what the lines may be changed to follow. */
+    moves?: Moved[];
+    /** How many of the lines can be changed. */
+    sure?: number;
   } | null>(null);
+
+  /**
+   * The lines as **Change these lines too** would change them, shown before they are: each
+   * file's text as it was read and as it would stand, the lines changed and the lines left.
+   */
+  linesShown = $state<{
+    files: { file: string; before: string; after: string }[];
+    lines: Naming[];
+  } | null>(null);
+
+  /** The lines changed, until the note is dismissed: what **Undo** puts back. */
+  linesChanged = $state<{
+    files: { file: string; before: string; after: string }[];
+    count: number;
+    /** What is said of files edited between the showing and the change. */
+    since: string;
+  } | null>(null);
+
+  /**
+   * The last change **Change these lines too** made in each file, by its path: where the file
+   * is opened afterwards and is still as the change left it, undo puts it back.
+   */
+  lineChanges = $state<Record<string, { before: string; after: string }>>({});
 
   /** The folders of the project, each by its path; `""` is the project's own. */
   get folders(): string[] {
@@ -6645,22 +6681,156 @@ export class Workspace {
     return found;
   }
 
+  /** A file's text as it stands: in the editor where it is open, else in the project. */
+  async #textOf(file: string): Promise<string> {
+    const buffer = this.buffers[file];
+    return buffer?.loaded ? buffer.text : ((await this.project.readText(file)) ?? "");
+  }
+
   /**
-   * Where the project's scripts name a path, as text: each script, as it stands in the editor
-   * or in the project, and each line of it that holds the path (a folder's with the `/` that
-   * follows it). At most twenty places.
+   * Where the project's scripts, papers and settings files name paths that moved or are gone:
+   * each line that names one, as it stands and as it would stand (`naming.ts`).
    */
-  async #naming(path: string, folder: boolean): Promise<{ script: string; line: number }[]> {
-    const sought = folder ? `${path}/` : path;
-    const found: { script: string; line: number }[] = [];
-    for (const script of this.#under("").filter((one) => one.endsWith(".zeff"))) {
-      const buffer = this.buffers[script];
-      const text = buffer?.loaded ? buffer.text : ((await this.project.readText(script)) ?? "");
-      for (const [at, line] of text.split("\n").entries()) {
-        if (line.includes(sought) && found.length < 20) found.push({ script, line: at + 1 });
-      }
+  async #naming(moved: readonly Moved[]): Promise<Naming[]> {
+    const found: Naming[] = [];
+    for (const file of this.#under("").filter((one) => reads(one) && !own(one))) {
+      found.push(...namingIn(file, await this.#textOf(file), moved).lines);
     }
     return found;
+  }
+
+  /** The note of the lines that name what moved; `null` where none does. */
+  async #namedAfter(was: readonly string[], moves: Moved[]): Promise<Workspace["named"]> {
+    const lines = await this.#naming(moves);
+    const [first, ...rest] = was;
+    if (lines.length === 0 || first === undefined) return null;
+    return {
+      was: first,
+      ...(rest.length === 0 ? {} : { also: rest }),
+      where: lines.map(placed),
+      moves,
+      sure: lines.filter((one) => one.now !== null).length,
+    };
+  }
+
+  /** Write a file's text: as an edit where it is open, else into the project. */
+  async #writeText(file: string, text: string): Promise<void> {
+    const buffer = this.buffers[file];
+    if (buffer?.loaded && !buffer.readOnly) {
+      this.edit(file, text);
+      return;
+    }
+    await this.project.writeText(file, text);
+    this.session.changed(file);
+    this.language?.changed(file);
+    this.paperLive?.wrote([file]);
+  }
+
+  /**
+   * **Change these lines too**: the lines read afresh and shown as they would stand. Nothing
+   * is changed yet.
+   */
+  async showLines(): Promise<void> {
+    const moves = this.named?.moves;
+    if (moves === undefined) return;
+    await this.settle();
+    const files: { file: string; before: string; after: string }[] = [];
+    const lines: Naming[] = [];
+    for (const file of this.#under("").filter((one) => reads(one) && !own(one))) {
+      const before = await this.#textOf(file);
+      const read = namingIn(file, before, moves);
+      lines.push(...read.lines);
+      if (read.text !== before) files.push({ file, before, after: read.text });
+    }
+    if (files.length === 0) {
+      // The lines were edited since the note was written: it is written again.
+      const named = this.named;
+      this.named =
+        named === null ? null : await this.#namedAfter([named.was, ...(named.also ?? [])], moves);
+      this.status = "no line names it now in a way that can be changed";
+      return;
+    }
+    this.linesChanged = null;
+    this.linesShown = { files, lines };
+  }
+
+  /** The lines are left as they are: the note lists them as before. */
+  leaveLines(): void {
+    this.linesShown = null;
+  }
+
+  /**
+   * The changes shown are made: each file written as it was shown, where it is still as it
+   * was read. A file edited meanwhile is left and said. Each file's change is one step of
+   * undo in its editor, and **Undo** in the note puts them all back.
+   */
+  async changeLines(): Promise<void> {
+    const shown = this.linesShown;
+    if (shown === null) return;
+    await this.settle();
+    const done: { file: string; before: string; after: string }[] = [];
+    const since: string[] = [];
+    for (const one of shown.files) {
+      if ((await this.#textOf(one.file)) !== one.before) {
+        since.push(one.file);
+        continue;
+      }
+      await this.#writeText(one.file, one.after);
+      this.lineChanges[one.file] = { before: one.before, after: one.after };
+      done.push(one);
+    }
+    await this.settle();
+    const count = shown.lines.filter(
+      (line) => line.now !== null && done.some((one) => one.file === line.file),
+    ).length;
+    this.linesShown = null;
+    this.linesChanged = { files: done, count, since: sinceWords(since) };
+    const named = this.named;
+    if (named?.moves !== undefined) {
+      const left = await this.#naming(named.moves);
+      this.named = {
+        ...named,
+        where: left.map(placed),
+        sure: left.filter((one) => one.now !== null).length,
+      };
+    }
+    if (done.length > 0) this.status = changedStatus(count, done.length);
+    await this.refresh();
+  }
+
+  /**
+   * **Undo** in the note: each file changed is put back as it was, where it is still as the
+   * change left it. One edited since is left and said.
+   */
+  async undoLines(): Promise<void> {
+    const changed = this.linesChanged;
+    if (changed === null) return;
+    await this.settle();
+    const since: string[] = [];
+    for (const one of changed.files) {
+      const now = await this.#textOf(one.file);
+      if (now === one.after) await this.#writeText(one.file, one.before);
+      else if (now !== one.before) since.push(one.file);
+      this.lineChanges = Object.fromEntries(
+        Object.entries(this.lineChanges).filter(([path]) => path !== one.file),
+      );
+    }
+    await this.settle();
+    this.linesChanged = null;
+    const named = this.named;
+    if (named?.moves !== undefined) {
+      this.named =
+        (await this.#namedAfter([named.was, ...(named.also ?? [])], named.moves)) ?? null;
+    }
+    this.status = since.length === 0 ? undoneStatus(changed.count) : sinceWords(since);
+    await this.refresh();
+  }
+
+  /** The note is dismissed, with what it showed. */
+  dismissNamed(): void {
+    this.named = null;
+    this.linesShown = null;
+    this.linesChanged = null;
   }
 
   /**
@@ -6794,6 +6964,9 @@ export class Workspace {
     this.#keep();
   }
 
+  /** What the last rename or move moved: the file or the folder, and a paper's settings file with it. */
+  #moved: Moved[] = [];
+
   /**
    * Give a file or a folder another path in the project: a new name where it stands, or
    * another folder (open decision #208). What is typed is saved first; what is open follows,
@@ -6802,11 +6975,12 @@ export class Workspace {
    * Gives the reason, as a sentence, where it cannot be done, and `null` where it was.
    */
   async moveTo(from: string, to: string): Promise<string | null> {
+    this.#moved = [];
     if (from === to) return null;
     try {
       await this.settle();
       const folder = (await this.project.kind(from)) === "folder";
-      const naming = await this.#naming(from, folder);
+      const moves: Moved[] = [{ from, to, folder }];
       await this.project.move(from, to);
       this.#repath(from, to);
       this.session.gone(from);
@@ -6820,6 +6994,7 @@ export class Workspace {
           this.#repath(was, now);
           this.session.gone(was);
           this.session.changed(now);
+          moves.push({ from: was, to: now, folder: false });
         }
       }
       await this.refresh();
@@ -6830,14 +7005,11 @@ export class Workspace {
         const buffer = this.buffers[path];
         if (buffer?.loaded) void this.#tell(path, buffer.text);
       }
-      const at = (script: string) =>
-        script === from || script.startsWith(`${from}/`)
-          ? `${to}${script.slice(from.length)}`
-          : script;
-      this.named =
-        naming.length === 0
-          ? null
-          : { was: from, where: naming.map((one) => ({ script: at(one.script), line: one.line })) };
+      // The lines that name the old path are read where the files now stand.
+      this.linesShown = null;
+      this.linesChanged = null;
+      this.#moved = moves;
+      this.named = await this.#namedAfter([from], moves);
       this.status =
         placeOf(from).parent === placeOf(to).parent
           ? `renamed to ${placeOf(to).name}`
@@ -6858,6 +7030,7 @@ export class Workspace {
   async moveSeveral(paths: readonly string[], folder: string): Promise<string | null> {
     this.problem = "";
     const notes: NonNullable<Workspace["named"]>[] = [];
+    const moves: Moved[] = [];
     try {
       await this.settle();
       const made = await this.project.moveAll(paths, folder, async (from, to) => {
@@ -6867,25 +7040,25 @@ export class Workspace {
         }
         const refusal = await this.moveTo(from, to);
         if (refusal !== null) throw new ProjectError(refusal);
+        moves.push(...this.#moved);
         if (this.named !== null) notes.push(this.named);
       });
       this.unfoldFolder(folder);
-      const [first, ...rest] = notes;
+      // The lines are read once more with all that moved, as they stand after the last move.
       this.named =
-        first === undefined
+        notes.length === 0
           ? null
-          : {
-              was: first.was,
-              ...(rest.length === 0 ? {} : { also: rest.map((one) => one.was) }),
-              where: notes.flatMap((one) => one.where),
-            };
+          : await this.#namedAfter(
+              notes.map((one) => one.was),
+              moves,
+            );
       if (made.length > 1) {
         this.status = `moved ${made.length} into ${folder === "" ? "the project's own folder" : folder}`;
       }
       return null;
     } catch (error) {
       // What was moved was moved back: no script names a path that is gone.
-      this.named = null;
+      this.dismissNamed();
       await this.refresh();
       return error instanceof ProjectError ? error.message : String(error);
     }
@@ -7022,9 +7195,11 @@ export class Workspace {
     try {
       await this.settle();
       const folder = (await this.project.kind(path)) === "folder";
-      const naming = (await this.#naming(path, folder)).filter(
-        (one) => one.script !== path && !one.script.startsWith(`${path}/`),
-      );
+      const naming = (await this.#naming([{ from: path, to: null, folder }]))
+        .filter((one) => one.file !== path && !one.file.startsWith(`${path}/`))
+        .map((one) => ({ script: one.file, line: one.line }));
+      this.linesShown = null;
+      this.linesChanged = null;
       const kept = keep ? await this.project.keepDeleted(path, Date.now()) : null;
       const gone = kept === null ? await this.project.remove(path) : kept.files;
       this.#repath(path, null);
@@ -7092,7 +7267,7 @@ export class Workspace {
     }
     this.deletedSaid = said.join(" ");
     // The lines that named what was deleted name it again.
-    this.named = null;
+    this.dismissNamed();
     if (taken.length > 1) this.status = `put back ${taken.length} files and folders`;
     return null;
   }

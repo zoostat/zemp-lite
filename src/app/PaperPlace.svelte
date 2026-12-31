@@ -1524,6 +1524,7 @@
                   : "The paper's references"}
               language={coloursOf(source, true)}
               wrap={editing.wrap}
+              undoable={workspace.lineChanges[source] ?? null}
               findable
               notation={source === path}
               onselect={selected}

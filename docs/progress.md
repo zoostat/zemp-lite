@@ -149,3 +149,13 @@ Opened on the owner's word, planned (`docs/releases/0.4.1.md`, 22 steps, 27 with
 **For the owner to know.** (1) A delete frees no room in the browser until the 30 days are over or the thing is deleted for good. (2) Settings has the room and **Empty**, and no list: a thing is put back in its own project's window. (3) A project deleted from the screen of projects is still gone for good.
 
 **Next.** Step 35 `[engine]`, Change these lines too (#394, point 8) — model 1 · high.
+
+## 1 January 2027: release 0.5, step 35, Change these lines too
+
+**Done.** #394, point 8. After a rename or a move the note lists the lines of the scripts, the papers and the settings files that name the old path, and offers **Change these lines too**. The lines are shown as they would stand before anything is changed. A path is changed where it is a whole text in quotes in code, and nothing else on its line. A comment, a longer text and a path built from parts are listed with the reason, and left. Each file's change is one step of its undo, and the note has **Undo**.
+
+**Green.** The whole routine: 2519 unit tests, 1118 tests in Chromium and 1109 in WebKit. Under Node the seven study projects and the tests' own run to the same bytes after their files are moved. GitHub's check of step 34 is green.
+
+**For the owner to know.** (1) A commented-out statement is listed and left. (2) A paper moved alone, away from the files it names, is not mended. (3) **Undo** in the note is an addition to the ruling.
+
+**Next.** Step 36 `[engine]`, earlier versions of a file (#400) — model 1 · high.

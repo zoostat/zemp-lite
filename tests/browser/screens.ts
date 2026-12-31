@@ -31,6 +31,22 @@ export async function scratch(page: Page, press: Press, paper = false): Promise<
   await expect(page.getByRole("status")).toHaveText(READY);
 }
 
+/**
+ * The sample paper's table renamed in the window of the files: the script that writes it and
+ * the paper that includes it name the old path. Gives the window, with its note.
+ */
+async function renamedTable(page: Page, press: Press): Promise<Locator> {
+  await scratch(page, press, true);
+  const window = await openFiles(page, press, "Tree");
+  await press(window.getByRole("button", { name: "Actions for output/returns.typ" }));
+  await press(page.getByRole("menuitem", { name: "Rename", exact: true }));
+  const field = window.getByRole("textbox", { name: "The new name of returns.typ" });
+  await field.fill("table.typ");
+  await field.press("Enter");
+  await expect(window.getByTestId("named")).toBeVisible();
+  return window;
+}
+
 export async function ran(page: Page, press: Press, paper = false): Promise<void> {
   await scratch(page, press, paper);
   await press(page.getByRole("button", { name: "Run", exact: true }));
@@ -218,6 +234,25 @@ export const SCREENS: Record<string, (page: Page, press: Press) => Promise<void>
     const window = await openFiles(page, press, "Tree");
     await press(window.getByRole("button", { name: "Recently deleted", exact: true }));
     await expect(window.getByTestId("deleted-room")).toBeVisible();
+  },
+  // Change these lines too (release 0.5, step 35): the note, the lines as they would stand,
+  // and what is said once they are changed.
+  "the files' window after a rename, with the lines that name the old path": async (
+    page,
+    press,
+  ) => {
+    await renamedTable(page, press);
+  },
+  "the files' window, the lines shown as they would stand": async (page, press) => {
+    const window = await renamedTable(page, press);
+    await press(window.getByRole("button", { name: "Change these lines too", exact: true }));
+    await expect(window.getByTestId("lines-shown")).toBeVisible();
+  },
+  "the files' window, the lines changed, with Undo": async (page, press) => {
+    const window = await renamedTable(page, press);
+    await press(window.getByRole("button", { name: "Change these lines too", exact: true }));
+    await press(window.getByRole("button", { name: "Change 2 lines", exact: true }));
+    await expect(window.getByTestId("lines-changed")).toBeVisible();
   },
   "the files' window, two rows chosen": async (page, press) => {
     await scratch(page, press);

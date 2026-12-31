@@ -698,6 +698,7 @@
                 oncursor={(line) => (workspace.cursor = { path, line })}
                 reveal={workspace.reveal?.path === path ? workspace.reveal : null}
                 inserting={workspace.inserting?.path === path ? workspace.inserting : null}
+                undoable={workspace.lineChanges[path] ?? null}
                 oninserted={(count) => workspace.inserted(count)}
                 takingback={workspace.takingBack?.path === path ? workspace.takingBack : null}
                 diagnostics={underlined}

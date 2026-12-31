@@ -7302,3 +7302,29 @@ What the owner decided is point 7 of #394. How it is built, and what the point l
 **12. What is not kept.** A project deleted from the screen of projects: #394 is of the files and folders of a project, and that question still says it cannot be brought back. A file a run writes over, and a file saved over, which is step 36's.
 
 **13. What tests changed.** The words of the question in `files.spec.ts`, `several.spec.ts` and `file-actions.spec.ts`, and the list of the buttons at the window's foot in two of them, which has **Recently deleted** as its sixth.
+
+## 1 January 2027: Change these lines too (release 0.5, step 35; #394, point 8)
+
+What the owner decided is point 8 of #394: after a rename or a move, the note offers **Change these lines too**, so that `import("data/x.csv")` follows the file. How it is built, and what the point left open:
+
+**1. Which files are read** (`src/app/naming.ts`). The project's scripts, its papers, the settings files of its papers and `zeff.toml`, as they stand in the editor or in the project. Not the interface's and the engine's own folders. Until this step the note read the scripts alone.
+
+**2. Where the app is sure, and changes the line.** Where the path stands whole as a text in quotes in the code of a script or of a paper, and where a paper's settings name a file (`bibliography`, `font-files`). The path is changed and nothing else on its line, in the quotes it was written in. A script writes a path from the project's folder. A bare name in `save` and `export` is a file of `output/`, as the engine reads it, and stays bare where the file stays there. A paper and its settings file write a path from where they stand, or from the project's folder after a `/`, and the new path is written the same way. Under a folder that moved, every path follows.
+
+**3. Where it is not sure, and the line is listed and left**, each with its reason in a few words: the path in a comment; the path as part of a longer text; a name with no folder and no ending, which may be a word of the text; the file's name alone, which may be joined to a folder from parts; a path in a paper's prose; a setting that names no file; a line of `save` or `export` whose file went where no script may write; a `use` line, which names a module by its file; a line of `zeff.toml`. A commented-out statement is a comment, and is left: the reader sees it in the list.
+
+**4. What is neither changed nor listed.** A name that is part of another name: `data/pay.csv` in `mydata/pay.csv`, in `data/pay.csv.bak` or in `data/pay.csv/part`. Until this step the note listed such a line, since it looked for the letters alone.
+
+**5. A reading of the text, and no run.** The texts and the comments are told apart as the editor's colours tell them. A text with a backslash in it is not read for what it means. Whether the engine gives a statement's paths was looked at: it says only that a statement reads or writes a file, so nothing is asked of it.
+
+**6. A file that moved is read from where it stood.** A paper moved with the files it names, in one folder, still names them rightly, and nothing is changed. A paper moved alone, whose own paths to files that did not move are now wrong, is not mended by this step: the note is of the lines that name what moved.
+
+**7. Shown before it is made.** **Change these lines too** reads the lines afresh and shows each as it is and as it would stand, the path marked in both, and under them the lines that are left with their reasons. **Change 3 lines** makes the changes, and **Leave them** makes none. A file edited between the showing and the change is left, and said. The note lists at most twenty places and counts the rest. The showing lists every line.
+
+**8. One step of undo for each file.** A file open in the editor takes the change as one edit, which its undo takes back and its redo makes again. A file not open is written in the project, and where it is opened later in the same visit, still as the change left it, its editor begins with the change as its one step of undo. **Undo** in the note puts back every file that is still as the change left it. This button is not in the ruling: it is added because a reader would otherwise open each file to undo.
+
+**9. The editor takes a text changed from outside as one small change** (`src/editor/between.ts`): what the old and the new text share at their beginnings and ends is left, so the cursor and the view stay where they were. Until this step the whole text was replaced.
+
+**10. A delete uses the same reading**, and offers nothing: the lines that name what was deleted are listed as before, now from papers and settings files too, and without the lines of 4.
+
+**11. The words.** The note says "of the project's files" where it said "of the project's scripts". Three browser tests had the old words.

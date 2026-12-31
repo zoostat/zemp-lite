@@ -555,7 +555,7 @@ test("a data file is moved to another folder: the line of a script that names it
   // is not rewritten.
   const named = page.getByTestId("named");
   await expect(named).toContainText(
-    "data/pay.csv is named in a line of the project's scripts, which is not changed:",
+    "data/pay.csv is named in a line of the project's files, which is not changed:",
   );
   await press(named.getByRole("button", { name: "scripts/main.zeff, line 3" }));
   await expect(page.locator(".cm-lineNumbers .cm-activeLineGutter")).toHaveText("3");
@@ -699,7 +699,7 @@ test("a data file a script names is deleted: the script is said, with its line, 
   // The script that names it is said and gone to, and is as it was; its results stay, being
   // what the run before printed.
   const named = page.getByTestId("named");
-  await expect(named).toContainText("data/pay.csv is named in a line of the project's scripts");
+  await expect(named).toContainText("data/pay.csv is named in a line of the project's files");
   await expect(named.getByRole("button", { name: "scripts/main.zeff, line 1" })).toBeVisible();
   await expect.poll(() => scriptText(page)).toBe(script);
   await expect(page.getByTestId("printed")).toHaveText("2\n");

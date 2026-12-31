@@ -3,7 +3,14 @@
   // code coloured. It is given a file's text and tells each change of it; it keeps no file.
   // The language server's part (completion, hover, live diagnostics, formatting) comes with
   // the alpha.
-  import { defaultKeymap, history, historyKeymap, indentWithTab, undo } from "@codemirror/commands";
+  import {
+    defaultKeymap,
+    history,
+    historyKeymap,
+    indentWithTab,
+    isolateHistory,
+    undo,
+  } from "@codemirror/commands";
   import { bracketMatching, indentUnit } from "@codemirror/language";
   import { closeBrackets, closeBracketsKeymap, closeCompletion } from "@codemirror/autocomplete";
   import { setDiagnostics, type Diagnostic as Marked } from "@codemirror/lint";
@@ -27,6 +34,7 @@
   import type { Shown } from "../help/hover";
   import { showUsage, usageOfCalls, type Usage } from "./signature";
   import { functionAt, wordAt } from "./at";
+  import { between } from "./between";
   import { wrappedComments } from "./comments";
   import { completionOf } from "./completion";
   import { listLook } from "./list-look";
@@ -78,6 +86,7 @@
     reveal = null,
     inserting = null,
     takingback = null,
+    undoable = null,
     oninserted,
     diagnostics = [],
     errors = null,
@@ -147,6 +156,13 @@
     inserting?: { text: string; count: number; after?: number; on?: number } | null;
     /** **Undo** in the console: the last edit is taken back, to the text that was there before. */
     takingback?: { count: number; before: string } | null;
+    /**
+     * A change made to the file while it was not open here (**Change these lines too**, release
+     * 0.5, step 35): where the text is still as that change left it, the editor begins with the
+     * change as the one step of its undo, so that undo puts back the text that was there before
+     * and redo makes the change again.
+     */
+    undoable?: { before: string; after: string } | null;
     oninserted?: (count: number) => void;
     /** What the language server says of the text, as it says it: underlined where it says. */
     diagnostics?: Diagnostic[];
@@ -665,10 +681,12 @@
       onrun();
       return true;
     };
+    // A change made while the file was not open is this editor's first step of undo.
+    const first = !readOnly && undoable !== null && undoable.after === text ? undoable : null;
     view = new EditorView({
       parent: host,
       state: EditorState.create({
-        doc: text,
+        doc: first?.before ?? text,
         extensions: [
           added ?? [],
           lineNumbers(),
@@ -861,6 +879,12 @@
         ],
       }),
     });
+    if (first !== null) {
+      view.dispatch({
+        changes: between(first.before, first.after),
+        annotations: isolateHistory.of("full"),
+      });
+    }
     // The cursor begins at the top of the text.
     onselect?.(0, 0);
     onplace?.(0, 0);
@@ -873,8 +897,9 @@
   // The file's text changed from outside the editor (it was read, or another tab wrote it).
   $effect(() => {
     const now = text;
+    // Only what differs is replaced, so that the cursor and the view stay where they were.
     if (view !== null && view.state.doc.toString() !== now) {
-      view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: now } });
+      view.dispatch({ changes: between(view.state.doc.toString(), now) });
     }
   });
 

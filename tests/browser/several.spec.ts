@@ -438,7 +438,7 @@ test("where scripts name files that are moved together, one note lists every lin
   // The note is the one a single move gives, for both paths.
   const note = window.getByTestId("named");
   await expect(note).toContainText(
-    "old/a.csv, old/b.csv are named in 2 lines of the project's scripts, which are not changed:",
+    "old/a.csv, old/b.csv are named in 2 lines of the project's files, which are not changed:",
   );
   await expect(note.getByRole("button", { name: /^scripts\/main\.zeff, line / })).toHaveText([
     "scripts/main.zeff, line 1",

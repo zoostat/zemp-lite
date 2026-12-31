@@ -26,6 +26,15 @@
   import { changedAt, filesOf, find, latestFirst, type Found } from "./all-files";
   import { deedOfKey, itemsOf, refusal, type Deed } from "./file-actions";
   import { noteOf, roomWords, whatOf, whenOf } from "./deleted-words";
+  import {
+    WHY,
+    changeName,
+    changedWords,
+    leftWords,
+    linesWords,
+    pieces,
+    wouldWords,
+  } from "./naming-words";
   import { size } from "./format";
   import { isMac } from "./mac";
   import { ROWS, carried, dropped, question, rangeOf, takes, toggled } from "./several";
@@ -34,6 +43,9 @@
   import type { Making, Workspace } from "./workspace-state.svelte";
 
   let { workspace }: { workspace: Workspace } = $props();
+
+  /** How many of the lines that name a path the note lists before it counts the rest. */
+  const LISTED = 20;
 
   /** A file or a folder as a row has it: enough to name it and to say what can be done with it. */
   interface Listed {
@@ -1174,39 +1186,126 @@
           {@render coded(workspace.deletedSaid)}
         </p>
       {/if}
-      {#if workspace.named !== null}
-        <!-- Scripts that name a path no longer there: said, each a way to its place, none rewritten. -->
+      {#if workspace.named !== null || workspace.linesChanged !== null}
+        <!-- Lines that name a path no longer there: said, each a way to its place; changed
+             only where the reader asks, after he has seen the lines as they would stand. -->
         <div
           class="named"
+          class:showing={workspace.linesShown !== null}
           role="group"
-          aria-label="Scripts that name what is no longer there"
+          aria-label="Lines that name what is no longer there"
           aria-live="polite"
           data-testid="named"
         >
-          <p>
-            <span class="mono">{workspace.named.was}</span
-            >{#each workspace.named.also ?? [] as other (other)}, <span class="mono">{other}</span
-              >{/each}
-            {(workspace.named.also ?? []).length === 0 ? "is" : "are"} named in
-            {workspace.named.where.length === 1
-              ? "a line"
-              : `${workspace.named.where.length} lines`} of the project's scripts, which {workspace
-              .named.where.length === 1
-              ? "is"
-              : "are"} not changed:
-          </p>
-          <ul>
-            {#each workspace.named.where as place (`${place.script}:${place.line}`)}
-              <li>
+          {#if workspace.linesChanged !== null}
+            {@const done = workspace.linesChanged}
+            <div class="done">
+              <p data-testid="lines-changed">
+                {#if done.count > 0}{@render coded(
+                    changedWords(
+                      done.count,
+                      done.files.map((one) => one.file),
+                    ),
+                  )}{/if}
+                {@render coded(done.since)}
+              </p>
+              {#if done.files.length > 0}
                 <button
-                  data-kind="link"
-                  onclick={() => void workspace.goTo(place.script, place.line)}
-                  >{place.script}, line {place.line}</button
+                  data-kind="tool"
+                  title="Put the lines back as they were"
+                  onclick={() => void workspace.undoLines()}>Undo</button
                 >
-              </li>
-            {/each}
-          </ul>
-          <button data-kind="tool" onclick={() => (workspace.named = null)}>Dismiss</button>
+              {/if}
+            </div>
+          {/if}
+          {#if workspace.linesShown !== null}
+            {@const changes = workspace.linesShown.lines.filter((one) => one.now !== null)}
+            {@const left = workspace.linesShown.lines.filter((one) => one.now === null)}
+            <p>{wouldWords(changes.length)}</p>
+            <ul class="changes" data-testid="lines-shown">
+              {#each changes as one (`${one.file}:${one.line}`)}
+                <li data-line={`${one.file}:${one.line}`}>
+                  <span class="place">{one.file}, line {one.line}</span>
+                  <del class="mono"
+                    >{#each pieces(one.was, one.marks.was) as piece, at (at)}{#if piece.marked}<mark
+                          >{piece.text}</mark
+                        >{:else}{piece.text}{/if}{/each}</del
+                  >
+                  <ins class="mono"
+                    >{#each pieces(one.now ?? "", one.marks.now) as piece, at (at)}{#if piece.marked}<mark
+                          >{piece.text}</mark
+                        >{:else}{piece.text}{/if}{/each}</ins
+                  >
+                </li>
+              {/each}
+            </ul>
+            {#if left.length > 0}
+              <p>{leftWords(left.length)}</p>
+              <ul data-testid="lines-left">
+                {#each left as one (`${one.file}:${one.line}`)}
+                  <li>
+                    <button data-kind="link" onclick={() => void workspace.goTo(one.file, one.line)}
+                      >{one.file}, line {one.line}</button
+                    >{#if one.why !== null}<span class="why">: {@render coded(WHY[one.why])}</span
+                      >{/if}
+                  </li>
+                {/each}
+              </ul>
+            {/if}
+            <div class="pair">
+              <button data-kind="tool" onclick={() => void workspace.changeLines()}
+                >{changeName(changes.length)}</button
+              >
+              <button data-kind="tool" onclick={() => workspace.leaveLines()}>Leave them</button>
+            </div>
+          {:else if workspace.named !== null}
+            {@const named = workspace.named}
+            {@const after = workspace.linesChanged !== null}
+            {#if named.where.length > 0}
+              {#if after}
+                <p>{leftWords(named.where.length)}</p>
+              {:else}
+                <p>
+                  <span class="mono">{named.was}</span>{#each named.also ?? [] as other (other)}, <span
+                      class="mono">{other}</span
+                    >{/each}
+                  {(named.also ?? []).length === 0 ? "is" : "are"} named in
+                  {linesWords(named.where.length)} of the project's files, which {named.where
+                    .length === 1
+                    ? "is"
+                    : "are"} not changed:
+                </p>
+              {/if}
+              <ul data-testid="lines-named">
+                {#each named.where.slice(0, LISTED) as place (`${place.script}:${place.line}`)}
+                  <li>
+                    <button
+                      data-kind="link"
+                      onclick={() => void workspace.goTo(place.script, place.line)}
+                      >{place.script}, line {place.line}</button
+                    >{#if after && place.why !== undefined}<span class="why"
+                        >: {@render coded(WHY[place.why])}</span
+                      >{/if}
+                  </li>
+                {/each}
+                {#if named.where.length > LISTED}
+                  <li class="more">and {named.where.length - LISTED} more</li>
+                {/if}
+              </ul>
+            {/if}
+            <div class="pair">
+              {#if (named.sure ?? 0) > 0}
+                <button data-kind="tool" onclick={() => void workspace.showLines()}
+                  >Change these lines too</button
+                >
+              {/if}
+              <button data-kind="tool" onclick={() => workspace.dismissNamed()}>Dismiss</button>
+            </div>
+          {:else}
+            <div class="pair">
+              <button data-kind="tool" onclick={() => workspace.dismissNamed()}>Dismiss</button>
+            </div>
+          {/if}
         </div>
       {/if}
       <RowMenu
@@ -1372,6 +1471,77 @@
   .named li button {
     overflow-wrap: anywhere;
     text-align: left;
+  }
+  .named .why,
+  .named .more {
+    color: var(--ink-2);
+  }
+  /* The lines as they would stand take more of the window, and their buttons stay in view. */
+  .named.showing {
+    max-height: 62%;
+    padding-bottom: 0;
+  }
+  .named .pair {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 6px;
+  }
+  .named.showing .pair {
+    background: var(--window);
+    border-top: 1px solid var(--line);
+    bottom: 0;
+    margin: 0 -16px;
+    padding: 6px 10px;
+    position: sticky;
+  }
+  .named .done {
+    align-items: center;
+    color: var(--ink);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 6px;
+    margin: 0 0 6px;
+  }
+  .named .done p {
+    flex: 1 1 240px;
+    margin: 0;
+  }
+  /* Each line as it is and as it would stand, the path marked in both. */
+  .changes {
+    list-style: none;
+    margin: 0 0 6px;
+    padding: 0;
+  }
+  .changes li {
+    display: grid;
+    margin: 0 0 6px;
+  }
+  .changes del,
+  .changes ins {
+    color: var(--ink);
+    font-size: calc(12.5px * var(--ui-scale, 1));
+    overflow-wrap: anywhere;
+    padding: 1px 6px;
+    text-decoration: none;
+    white-space: pre-wrap;
+  }
+  .changes del {
+    color: var(--ink-2);
+  }
+  .changes ins {
+    background: color-mix(in srgb, var(--accent) 7%, transparent);
+  }
+  .changes mark {
+    background: none;
+    color: inherit;
+  }
+  .changes del mark {
+    text-decoration: line-through;
+  }
+  .changes ins mark {
+    background: color-mix(in srgb, var(--accent) 18%, transparent);
+    border-radius: 2px;
+    font-weight: 600;
   }
   /* The note after a delete, and what could not be kept: a sentence and its buttons. */
   .took {
