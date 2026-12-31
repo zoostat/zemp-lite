@@ -247,6 +247,8 @@ import { pasteInto, refusal, type Deed, type Row } from "./file-actions";
 import type { Section } from "../editor/sections";
 import { exportFolder, exportProject } from "../project/export";
 import { fixed, fixedWhy, own, placeOf, topmost } from "../project/files";
+import { NotKept, type Deleted } from "../project/deleted";
+import { besideWords, deletedStatus } from "./deleted-words";
 import { READ_LIMIT, isText } from "../project/text";
 import { reminderOf, type Keeping } from "../project/keeping";
 import { noteLeft, takeLeft } from "./left";
@@ -1807,6 +1809,8 @@ export class Workspace {
     for (const change of early) lay(this.views, change);
     if (early.length > 0) this.#keep();
     await this.refresh();
+    // What has had its 30 days in Recently deleted goes now, and the rest is counted (step 34).
+    void this.countDeleted();
     for (const tab of tabs) {
       const path = tabPath(tab);
       if (path !== null) await this.#load(path);
@@ -2284,6 +2288,10 @@ export class Workspace {
     this.filesOpen = false;
     this.asking = null;
     this.making = null;
+    this.justDeleted = null;
+    this.unkept = null;
+    this.deletedShown = false;
+    this.deletedSaid = "";
   }
 
   /**
@@ -6896,9 +6904,13 @@ export class Workspace {
     const kept = each.find((path) => fixed(path));
     if (kept !== undefined) return `Nothing was deleted. ${fixedWhy(kept, "deleted")}`;
     const notes: NonNullable<Workspace["named"]>[] = [];
+    const taken: Deleted[] = [];
     let gone = 0;
     for (const path of each) {
       const refusal = await this.deleteAt(path);
+      // **Undo** takes back all that this one delete took, the first of them too.
+      if (this.justDeleted !== null) taken.push(...this.justDeleted);
+      if (taken.length > 0) this.justDeleted = [...taken];
       if (refusal !== null) {
         return gone === 0
           ? refusal
@@ -6946,20 +6958,75 @@ export class Workspace {
   }
 
   /**
-   * Delete a file, or a folder with all it holds (open decision #208). It cannot be brought
-   * back: the browser's storage has no bin, and the reader has confirmed it in the row. What
-   * was open of it leaves the editor, the results of a script deleted go with it, the engine
-   * and the language engine forget it, and where a script names it the reader is told which.
-   * Gives the reason, as a sentence, where it cannot be done, and `null` where it was.
+   * What is in Recently deleted, the last deleted first (release 0.5, step 34; open decision
+   * #394, point 7): each file or folder deleted in the last 30 days.
    */
-  async deleteAt(path: string): Promise<string | null> {
+  recentlyDeleted = $state<Deleted[]>([]);
+  /** What the delete just made took, which **Undo** in its note puts back. */
+  justDeleted = $state<Deleted[] | null>(null);
+  /** A file or a folder that could not be kept in Recently deleted: it may be deleted for good. */
+  unkept = $state<string | null>(null);
+  /** Whether the window of all the files shows Recently deleted in place of the files. */
+  deletedShown = $state(false);
+  /** What was last done in Recently deleted, as a sentence. */
+  deletedSaid = $state("");
+
+  /** Read Recently deleted again; what has had its 30 days goes first. */
+  async countDeleted(): Promise<void> {
+    try {
+      this.recentlyDeleted = await this.project.deleted(Date.now());
+    } catch {
+      this.recentlyDeleted = [];
+    }
+    const there = this.recentlyDeleted.map((one) => one.id);
+    if (this.justDeleted?.some((one) => !there.includes(one.id)) === true) this.justDeleted = null;
+  }
+
+  /** Show Recently deleted in the window of all the files, which opens for it. */
+  async showDeleted(): Promise<void> {
+    this.problem = "";
+    this.asking = null;
+    this.making = null;
+    this.deletedSaid = "";
+    await this.countDeleted();
+    this.deletedShown = true;
+    this.openFiles();
+  }
+
+  /**
+   * Delete a file, or a folder with all it holds (open decision #208), into Recently deleted
+   * (#394, point 7), where it is kept for 30 days. What was open of it leaves the editor, the
+   * results of a script deleted go with it, the engine and the language engine forget it,
+   * and where a script names it the reader is told which. Gives the reason, as a sentence,
+   * where it cannot be done, and `null` where it was. Where it could not be kept, it is where
+   * it was, and the reader may delete it for good (`unkept`).
+   */
+  deleteAt(path: string): Promise<string | null> {
+    return this.#delete(path, true);
+  }
+
+  /** Delete for good what could not be kept in Recently deleted: it cannot be brought back. */
+  async deleteUnkept(): Promise<string | null> {
+    const path = this.unkept;
+    if (path === null) return null;
+    this.unkept = null;
+    this.problem = "";
+    const refusal = await this.#delete(path, false);
+    if (refusal !== null) this.problem = refusal;
+    return refusal;
+  }
+
+  async #delete(path: string, keep: boolean): Promise<string | null> {
+    this.unkept = null;
+    this.justDeleted = null;
     try {
       await this.settle();
       const folder = (await this.project.kind(path)) === "folder";
       const naming = (await this.#naming(path, folder)).filter(
         (one) => one.script !== path && !one.script.startsWith(`${path}/`),
       );
-      const gone = await this.project.remove(path);
+      const kept = keep ? await this.project.keepDeleted(path, Date.now()) : null;
+      const gone = kept === null ? await this.project.remove(path) : kept.files;
       this.#repath(path, null);
       this.session.gone(path);
       this.language?.gone(path);
@@ -6971,10 +7038,90 @@ export class Workspace {
       this.status = folder
         ? `deleted ${placeOf(path).name} and the ${gone === 1 ? "file" : `${gone} files`} in it`
         : `deleted ${placeOf(path).name}`;
+      await this.countDeleted();
+      this.justDeleted = kept === null ? null : [kept];
       return null;
     } catch (error) {
+      if (error instanceof NotKept) this.unkept = error.path;
       return error instanceof ProjectError ? error.message : String(error);
     }
+  }
+
+  /**
+   * Put a file or a folder back from Recently deleted: to its place, or beside what has
+   * taken its name. The engine and the language engine are given its files again. Gives the
+   * reason where it cannot be done, and `null` where it was.
+   */
+  async putBack(id: string): Promise<string | null> {
+    this.problem = "";
+    try {
+      await this.settle();
+      const put = await this.project.putBack(id);
+      await this.refresh();
+      for (const file of this.#under(put.path)) {
+        this.session.changed(file);
+        this.language?.changed(file);
+      }
+      this.unfoldFolder(placeOf(put.path).parent);
+      await this.countDeleted();
+      this.deletedSaid = besideWords(put);
+      this.status = deletedStatus(put);
+      return null;
+    } catch (error) {
+      await this.countDeleted();
+      return error instanceof ProjectError ? error.message : String(error);
+    }
+  }
+
+  /**
+   * **Undo** in the note after a delete: all it took is put back, the last taken first, so
+   * that a file lies in its folder again. Gives the reason where one cannot be put back.
+   */
+  async undoDelete(): Promise<string | null> {
+    const taken = this.justDeleted;
+    if (taken === null) return null;
+    this.justDeleted = null;
+    const said: string[] = [];
+    for (const one of [...taken].reverse()) {
+      const refusal = await this.putBack(one.id);
+      if (refusal !== null) {
+        this.problem = refusal;
+        return refusal;
+      }
+      if (this.deletedSaid !== "") said.push(this.deletedSaid);
+    }
+    this.deletedSaid = said.join(" ");
+    // The lines that named what was deleted name it again.
+    this.named = null;
+    if (taken.length > 1) this.status = `put back ${taken.length} files and folders`;
+    return null;
+  }
+
+  /** Delete one thing of Recently deleted for good: it cannot be brought back. */
+  async deleteForGood(id: string): Promise<void> {
+    this.problem = "";
+    try {
+      const went = await this.project.deleteForGood(id);
+      this.deletedSaid = went === null ? "" : `${placeOf(went.path).name} was deleted for good.`;
+    } catch (error) {
+      this.problem = error instanceof Error ? error.message : String(error);
+    }
+    await this.countDeleted();
+  }
+
+  /** **Empty**: everything in Recently deleted goes for good. */
+  async emptyDeleted(): Promise<void> {
+    this.problem = "";
+    try {
+      const went = await this.project.emptyDeleted();
+      this.deletedSaid =
+        went.items === 0
+          ? ""
+          : `Recently deleted was emptied: ${went.items === 1 ? "1 file or folder" : `${went.items} files and folders`} deleted for good.`;
+    } catch (error) {
+      this.problem = error instanceof Error ? error.message : String(error);
+    }
+    await this.countDeleted();
   }
 
   /** Show what a folder holds, where it is folded away. */

@@ -714,3 +714,51 @@ describe("the records of runs the projects keep", () => {
     expect(await root.kind(at(one, ".zeff/runs/2026-12-31T09-00-00"))).toBeNull();
   });
 });
+
+describe("what the projects keep in Recently deleted", () => {
+  it("is counted over every project, emptied from every project with no other file, and not copied with a project", async () => {
+    // Release 0.5, step 34 (open decision #394, point 7).
+    const { projects, root } = empty();
+    const one = await projects.create("One");
+    const two = await projects.create("Two");
+    await projects.create("Three");
+    const at = (info: { folder: string }, path: string) => `projects/${info.folder}/${path}`;
+    await root.write(at(one, "data/pay.csv"), new Uint8Array(300));
+    await root.write(at(one, "drafts/a.txt"), new Uint8Array(40));
+    await root.write(at(one, "drafts/b.txt"), new Uint8Array(60));
+    await root.write(at(two, "notes.md"), new Uint8Array(7));
+    expect(await projects.recentlyDeleted()).toEqual({ items: 0, projects: 0, bytes: 0 });
+    const first = await projects.open(one.folder);
+    const second = await projects.open(two.folder);
+    await first!.keepDeleted("data/pay.csv", 1_000);
+    await first!.keepDeleted("drafts", 2_000);
+    await second!.keepDeleted("notes.md", 3_000);
+    expect(await projects.recentlyDeleted()).toEqual({ items: 3, projects: 2, bytes: 407 });
+    // The project's own list, the last deleted first; its tree and its engine's files hold none.
+    expect((await first!.deleted(4_000)).map((each) => each.path)).toEqual([
+      "drafts",
+      "data/pay.csv",
+    ]);
+    expect((await first!.files()).map((file) => file.path).sort()).toEqual([
+      "scripts/main.zeff",
+      "zeff.toml",
+    ]);
+    expect(await projects.count(one.folder)).toBe(2);
+    // A copy of the project takes nothing deleted with it: nothing was deleted from the copy.
+    const copy = await projects.duplicate(one.folder, "One again");
+    expect(await root.kind(at(copy, ".zemp/kept"))).toBeNull();
+    expect(await (await projects.open(copy.folder))!.deleted(4_000)).toEqual([]);
+    expect(await projects.recentlyDeleted()).toEqual({ items: 3, projects: 2, bytes: 407 });
+    // Put back in one project, emptied in all.
+    expect(await first!.putBack((await first!.deleted(4_000))[1]!.id)).toMatchObject({
+      path: "data/pay.csv",
+      beside: false,
+    });
+    expect(await projects.emptyDeleted()).toEqual({ items: 2, bytes: 107 });
+    expect(await projects.recentlyDeleted()).toEqual({ items: 0, projects: 0, bytes: 0 });
+    expect(await root.read(at(one, "data/pay.csv"))).toHaveLength(300);
+    expect(await root.kind(at(one, "drafts"))).toBeNull();
+    expect(await root.read(at(one, "scripts/main.zeff"))).not.toBeNull();
+    expect(await root.read(at(two, "zeff.toml"))).not.toBeNull();
+  });
+});

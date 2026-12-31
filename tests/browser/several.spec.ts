@@ -339,7 +339,7 @@ test("several rows are deleted together after one question that counts them; by 
   await press(bar(page).getByRole("button", { name: "Delete", exact: true }));
   const asked = bar(page).getByRole("group", { name: "Delete the 3 chosen?" });
   await expect(asked).toContainText(
-    "Delete 2 files and 1 folder, which is empty? They cannot be brought back.",
+    "Delete 2 files and 1 folder, which is empty? They go to Recently deleted for 30 days.",
   );
   await expect(asked.getByRole("button", { name: "Keep" })).toBeFocused();
   // Keep keeps them all, and they stay chosen.
@@ -353,7 +353,7 @@ test("several rows are deleted together after one question that counts them; by 
   await expect(bar(page).getByRole("status")).toHaveText("3 chosen");
   await press(bar(page).getByRole("button", { name: "Delete", exact: true }));
   await expect(asked).toContainText(
-    "Delete 1 folder with the 2 files in it? It cannot be brought back.",
+    "Delete 1 folder with the 2 files in it? It goes to Recently deleted for 30 days.",
   );
   await page.keyboard.press("Escape");
   await expect(asked).toHaveCount(0);
@@ -374,7 +374,7 @@ test("several rows are deleted together after one question that counts them; by 
   // Delete on one of them asks of them all, once; the answer that deletes takes them all.
   await page.keyboard.press("Delete");
   const two = bar(page).getByRole("group", { name: "Delete the 2 chosen?" });
-  await expect(two).toContainText("Delete 2 files? They cannot be brought back.");
+  await expect(two).toContainText("Delete 2 files? They go to Recently deleted for 30 days.");
   await expect(two.getByRole("button", { name: "Keep" })).toBeFocused();
   await expect(line(page, "old/instruments.zeff")).toBeVisible();
   await two.getByRole("button", { name: "Delete" }).focus();

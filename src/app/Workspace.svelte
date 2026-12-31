@@ -327,6 +327,12 @@
       hint: `every file, as a tree or the one changed last first (${openKey})`,
       run: () => workspace.openFiles(),
     },
+    // Recently deleted, in that window (release 0.5, step 34; open decision #394, point 7).
+    {
+      name: "Project: recently deleted",
+      hint: "what was deleted in the last 30 days, to put back or delete for good",
+      run: () => void workspace.showDeleted(),
+    },
     // Find in project (open decision #399, the finding).
     {
       name: "Find in project",

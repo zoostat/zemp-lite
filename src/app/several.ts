@@ -48,7 +48,7 @@ export function question(rows: readonly Counted[]): string {
         : `${name} with the ${held === 1 ? "file" : `${held} files`} in ${many ? "them" : "it"}`,
     );
   }
-  return `Delete ${parts.join(" and ")}? ${rows.length === 1 ? "It" : "They"} cannot be brought back.`;
+  return `Delete ${parts.join(" and ")}? ${rows.length === 1 ? "It goes" : "They go"} to Recently deleted for 30 days.`;
 }
 
 /** The kind of thing a drag of rows carries, as a browser knows it. */

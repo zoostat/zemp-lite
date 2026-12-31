@@ -191,6 +191,34 @@ export const SCREENS: Record<string, (page: Page, press: Press) => Promise<void>
     await press(window.getByRole("button", { name: "New script", exact: true }));
     await expect(window.getByRole("textbox", { name: "The name of the new script" })).toBeVisible();
   },
+  // Recently deleted (release 0.5, step 34): the note after a delete, and the list.
+  "the files' window after a delete, with Undo in its note": async (page, press) => {
+    await scratch(page, press);
+    const window = await openFiles(page, press, "Tree");
+    await press(window.getByRole("button", { name: "Actions for scripts/plots.zeff" }));
+    await press(page.getByRole("menuitem", { name: "Delete", exact: true }));
+    await press(window.getByRole("button", { name: "Delete", exact: true }));
+    await expect(window.getByTestId("deleted-note")).toBeVisible();
+  },
+  "Recently deleted, a thing asked whether it goes for good": async (page, press) => {
+    await scratch(page, press);
+    const window = await openFiles(page, press, "Tree");
+    for (const name of ["plots", "instruments"]) {
+      await press(window.getByRole("button", { name: `Actions for scripts/${name}.zeff` }));
+      await press(page.getByRole("menuitem", { name: "Delete", exact: true }));
+      await press(window.getByRole("button", { name: "Delete", exact: true }));
+      await expect(window.locator(`[data-row="scripts/${name}.zeff"]`)).toHaveCount(0);
+    }
+    await press(window.getByRole("button", { name: "Recently deleted", exact: true }));
+    await press(window.getByRole("button", { name: "Delete scripts/plots.zeff for good" }));
+    await expect(window.getByRole("group", { name: /for good\?$/ })).toBeVisible();
+  },
+  "Recently deleted with nothing in it": async (page, press) => {
+    await scratch(page, press);
+    const window = await openFiles(page, press, "Tree");
+    await press(window.getByRole("button", { name: "Recently deleted", exact: true }));
+    await expect(window.getByTestId("deleted-room")).toBeVisible();
+  },
   "the files' window, two rows chosen": async (page, press) => {
     await scratch(page, press);
     const window = await openFiles(page, press, "Tree");

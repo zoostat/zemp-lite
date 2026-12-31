@@ -18,6 +18,8 @@ import {
   type ScratchJudged,
 } from "./scratch-old";
 import type { Kept } from "../theme/theme";
+import * as deleted from "./deleted";
+import { KEPT } from "./deleted";
 import { ProjectError } from "./error";
 import * as files from "./files";
 import { Inside, type Entry, type Folder } from "./folder";
@@ -567,6 +569,8 @@ export class Projects {
       if (entries.length === 0) await this.#root.make(`${to}${path}`);
       for (const entry of entries) {
         const at = `${path}/${entry.name}`;
+        // What the original keeps for a while is not the copy's: nothing was deleted from it.
+        if (at === `/${KEPT}`) continue;
         if (entry.kind === "folder") {
           await copy(at);
         } else {
@@ -627,6 +631,35 @@ export class Projects {
         await this.#packageRuns(info.folder),
       );
       gone.runs += went.runs;
+      gone.bytes += went.bytes;
+    }
+    return gone;
+  }
+
+  /**
+   * What the projects of this browser keep in Recently deleted (release 0.5, step 34): how
+   * many files and folders, in how many projects, and the bytes they take.
+   */
+  async recentlyDeleted(): Promise<{ items: number; projects: number; bytes: number }> {
+    const found = { items: 0, projects: 0, bytes: 0 };
+    for (const info of await this.list()) {
+      const room = deleted.roomOf(
+        await deleted.deletedIn(new Inside(this.#root, `${ROOT}/${info.folder}`)),
+      );
+      if (room.items === 0) continue;
+      found.items += room.items;
+      found.projects += 1;
+      found.bytes += room.bytes;
+    }
+    return found;
+  }
+
+  /** Empty Recently deleted in every project; how many went and the bytes they took. */
+  async emptyDeleted(): Promise<{ items: number; bytes: number }> {
+    const gone = { items: 0, bytes: 0 };
+    for (const info of await this.list()) {
+      const went = await deleted.empty(new Inside(this.#root, `${ROOT}/${info.folder}`));
+      gone.items += went.items;
       gone.bytes += went.bytes;
     }
     return gone;
@@ -836,6 +869,35 @@ export class Project {
   /** Delete a file, or a folder with all it holds; how many files went. */
   remove(path: string): Promise<number> {
     return files.remove(this.#files, path);
+  }
+
+  /**
+   * Delete a file, or a folder with all it holds, into Recently deleted (release 0.5, step
+   * 34; open decision #394, point 7; `deleted.ts`), at the moment `at`; what was kept.
+   */
+  keepDeleted(path: string, at: number): Promise<deleted.Deleted> {
+    return deleted.keep(this.#files, path, at);
+  }
+
+  /** What is in Recently deleted at `now`, the last deleted first; what has had its 30 days goes first. */
+  async deleted(now: number): Promise<deleted.Deleted[]> {
+    await deleted.tidy(this.#files, now);
+    return deleted.deletedIn(this.#files);
+  }
+
+  /** Put a thing back from Recently deleted: to its place, or beside what has taken its name. */
+  putBack(id: string): Promise<deleted.PutBack> {
+    return deleted.putBack(this.#files, id);
+  }
+
+  /** Delete one thing of Recently deleted for good; what it was. */
+  deleteForGood(id: string): Promise<deleted.Deleted | null> {
+    return deleted.forGood(this.#files, id);
+  }
+
+  /** Empty Recently deleted; how many went, and their bytes. */
+  emptyDeleted(): Promise<{ items: number; bytes: number }> {
+    return deleted.empty(this.#files);
   }
 
   /**

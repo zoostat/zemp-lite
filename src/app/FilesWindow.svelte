@@ -25,6 +25,7 @@
   import { fixed, inside, own, placeOf, topmost } from "../project/files";
   import { changedAt, filesOf, find, latestFirst, type Found } from "./all-files";
   import { deedOfKey, itemsOf, refusal, type Deed } from "./file-actions";
+  import { noteOf, roomWords, whatOf, whenOf } from "./deleted-words";
   import { size } from "./format";
   import { isMac } from "./mac";
   import { ROWS, carried, dropped, question, rangeOf, takes, toggled } from "./several";
@@ -49,7 +50,11 @@
   /** The moment the window opened: what "today" and "yesterday" are counted from. */
   const now = Date.now();
   // The files are read again as the window opens: a run may have written some since.
-  onMount(() => void workspace.refresh());
+  // What is in Recently deleted is counted again too: a thing may have had its 30 days.
+  onMount(() => {
+    void workspace.refresh();
+    void workspace.countDeleted();
+  });
 
   // What had the keyboard before the window opened has it again when the window closes, where
   // it is still there and nothing else has taken it.
@@ -119,6 +124,50 @@
 
   function close(): void {
     workspace.closeFiles();
+  }
+
+  // Recently deleted (release 0.5, step 34; open decision #394, point 7): the window shows
+  // it in place of the files, each thing with **Put back** and **Delete for good**.
+  /** The thing of Recently deleted asked whether it is to go for good, by its folder's name. */
+  let goingForGood = $state<string | null>(null);
+  /** Whether **Empty** has been pressed and is asked once more. */
+  let emptying = $state(false);
+  /** Why a thing could not be put back, as a sentence. */
+  let notBack = $state("");
+
+  function backToFiles(): void {
+    workspace.deletedShown = false;
+    workspace.deletedSaid = "";
+    goingForGood = null;
+    emptying = false;
+    notBack = "";
+  }
+
+  async function putBack(id: string): Promise<void> {
+    goingForGood = null;
+    emptying = false;
+    notBack = (await workspace.putBack(id)) ?? "";
+  }
+
+  async function forGood(id: string): Promise<void> {
+    goingForGood = null;
+    notBack = "";
+    await workspace.deleteForGood(id);
+  }
+
+  async function emptyAll(): Promise<void> {
+    emptying = false;
+    notBack = "";
+    await workspace.emptyDeleted();
+  }
+
+  /** Escape in a question of Recently deleted gives the question up. */
+  function leaveDeleted(event: KeyboardEvent): void {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      goingForGood = null;
+      emptying = false;
+    }
   }
 
   /** The naming ended, made or given up: the next begins with an empty field. */
@@ -523,8 +572,10 @@
     const target = event.target as HTMLElement;
     if (event.key === "Escape") {
       event.preventDefault();
-      close();
-    } else if (target.closest("form, [role='menu'], .confirm") !== null) {
+      // Escape closes one thing at a time: Recently deleted, then the window.
+      if (workspace.deletedShown) backToFiles();
+      else close();
+    } else if (workspace.deletedShown || target.closest("form, [role='menu'], .confirm") !== null) {
       return;
     } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
@@ -676,7 +727,7 @@
     </form>
     {#if problem}<p class="refused" role="alert">{problem}</p>{/if}
   {:else if asking !== null && asking.path === node.path}
-    <!-- A deletion is asked once, in the row: what goes, and that it cannot be brought back. -->
+    <!-- A deletion is asked once, in the row: what goes, and where it is kept (step 34). -->
     {@const files = workspace.filesAt(node.path)}
     <div
       class="confirm"
@@ -689,7 +740,7 @@
           ? ""
           : files === 1
             ? " and the file in it"
-            : ` and the ${files} files in it`}? It cannot be brought back.
+            : ` and the ${files} files in it`}? It goes to Recently deleted for 30 days.
       </p>
       <button data-kind="form" data-danger onkeydown={leave} onclick={() => void deleted(node.path)}
         >Delete</button
@@ -700,6 +751,12 @@
     </div>
     {#if problem}<p class="refused" role="alert">{problem}</p>{/if}
   {/if}
+{/snippet}
+
+<!-- A sentence with its paths set as code, where it writes them between backticks. -->
+{#snippet coded(text: string)}
+  {#each text.split("`") as part, at (at)}{#if at % 2 === 1}<span class="mono">{part}</span
+      >{:else}{part}{/if}{/each}
 {/snippet}
 
 <!-- That a row is one of those chosen together, for a screen reader: the eye has its ground. -->
@@ -832,207 +889,364 @@
     ondragover={dropBeside}
     ondrop={dropBeside}
   >
-    <header>
-      <h2 title={project}>{project}</h2>
-      <span class="views" role="group" aria-label="How the files are listed">
-        <button
-          data-kind="view"
-          aria-pressed={listing === "tree"}
-          title="The files in their folders"
-          onclick={() => workspace.setFilesView("tree")}>Tree</button
-        >
-        <button
-          data-kind="view"
-          aria-pressed={listing === "latest"}
-          title="Every file in one list, the one changed last at the top"
-          onclick={() => workspace.setFilesView("latest")}>Latest first</button
-        >
-      </span>
-      <span class="gap"></span>
-      <input
-        class="find"
-        data-kind="field"
-        bind:this={field}
-        bind:value={typed}
-        use:focus
-        oninput={() => (moved = null)}
-        placeholder="Find a file"
-        aria-label="Find a file"
-        aria-controls="files-list"
-        title="A part of a file's name, in any folder"
-        autocomplete="off"
-        spellcheck="false"
-      />
-      <button data-kind="tool" onclick={close}>Close</button>
-    </header>
-    <!-- svelte-ignore a11y_no_static_element_interactions -->
-    <div
-      class="list"
-      id="files-list"
-      bind:this={list}
-      data-view={flat === null ? "tree" : "list"}
-      onfocusin={onto}
-      oncontextmenu={menuOfAll}
-    >
-      {#if flat === null}
-        {@render rows(workspace.tree, 0, "")}
-      {:else}
+    {#if workspace.deletedShown}
+      <header>
+        <h2>Recently deleted</h2>
+        <span class="gap"></span>
+        <button data-kind="tool" use:focus onclick={backToFiles}>Back to the files</button>
+        <button data-kind="tool" onclick={close}>Close</button>
+      </header>
+      <div class="list deleted" data-testid="deleted-list">
+        <p class="room" data-testid="deleted-room">{roomWords(workspace.recentlyDeleted)}</p>
         <ul>
-          {#if naming !== null}
-            {@render namingRow(0)}
-          {/if}
-          {#each flat as found (found.row.path)}
-            {@const row = found.row}
-            {@const node = { path: row.path, name: row.name, kind: "file" as const }}
-            <li>
-              <!-- svelte-ignore a11y_no_static_element_interactions -->
-              <div class="line" data-row={row.path} oncontextmenu={(event) => menuAt(event, node)}>
-                {#if opens(row.path)}
-                  <button
-                    class="row file flat"
-                    data-kind="row"
-                    data-on={shown(row.path) ? "" : undefined}
-                    data-at={at === row.path ? "" : undefined}
-                    data-chosen={several.includes(row.path) ? "" : undefined}
-                    onclick={(event) => pressed(event, node)}
-                  >
-                    {@render words(found)}
-                    {@render heard(row.path)}
-                  </button>
-                {:else}
-                  <!-- svelte-ignore a11y_click_events_have_key_events -->
-                  <div
-                    class="row file plain flat"
-                    tabindex="-1"
-                    title={workspace.closedWhy(row.path)}
-                    data-at={at === row.path ? "" : undefined}
-                    data-chosen={several.includes(row.path) ? "" : undefined}
-                    onclick={(event) => pressed(event, node)}
-                  >
-                    {@render words(found)}
-                    {@render heard(row.path)}
-                  </div>
-                {/if}
-                <RowMenu label="Actions for {row.path}" actions={actionsOf(node)} />
+          {#each workspace.recentlyDeleted as one (one.id)}
+            <li data-deleted={one.path}>
+              <div class="line was">
+                <span class="about">
+                  <span class="name mono" title={one.path}>{one.path}</span>
+                  <span class="facts"><em>{whatOf(one)}</em>, <em>{whenOf(one, now)}</em></span>
+                </span>
+                <button
+                  data-kind="tool"
+                  aria-label="Put back {one.path}"
+                  title="To where it was, or beside what has its name now"
+                  onclick={() => void putBack(one.id)}>Put back</button
+                >
+                <button
+                  data-kind="tool"
+                  aria-label="Delete {one.path} for good"
+                  onclick={() => {
+                    emptying = false;
+                    goingForGood = one.id;
+                  }}>Delete for good</button
+                >
               </div>
-              {@render askingRow(node, 0)}
-            </li>
-          {:else}
-            <li class="none" role="status">
-              {#if typed.trim() === ""}
-                The project has no files yet.
-              {:else}
-                No file has <span class="mono">{typed.trim()}</span> in its name.
+              {#if goingForGood === one.id}
+                <div class="confirm" role="group" aria-label="Delete {one.path} for good?">
+                  <p>
+                    Delete <span class="mono">{one.path}</span> for good? It cannot be brought back.
+                  </p>
+                  <button
+                    data-kind="form"
+                    data-danger
+                    onkeydown={leaveDeleted}
+                    onclick={() => void forGood(one.id)}>Delete for good</button
+                  >
+                  <button
+                    data-kind="form"
+                    use:focus
+                    onkeydown={leaveDeleted}
+                    onclick={() => (goingForGood = null)}>Keep</button
+                  >
+                </div>
               {/if}
             </li>
           {/each}
         </ul>
+      </div>
+      {#if workspace.deletedSaid !== ""}
+        <p class="said" aria-live="polite" data-testid="deleted-said">
+          {@render coded(workspace.deletedSaid)}
+        </p>
       {/if}
-    </div>
-    {#if several.length > 1}
-      <!-- The rows chosen together: how many, and what is done with them all. -->
-      <div class="several" role="group" aria-label="The rows chosen" data-testid="several">
-        {#if together === "move"}
-          <form class="naming" onsubmit={moveTogether}>
-            <select
-              data-kind="field"
-              bind:value={into2}
-              use:focus
-              aria-label="The folder to move the {several.length} chosen into"
-              onkeydown={leaveTogether}
-              onchange={() => (unable = "")}
-            >
-              {#each targets as folder (folder)}
-                <option value={folder}>{folder === "" ? "the project's own folder" : folder}</option
-                >
-              {/each}
-            </select>
-            <button data-kind="form" type="submit" disabled={targets.length === 0}>Move</button>
-            <button data-kind="form" type="button" onclick={() => (together = null)}>Cancel</button>
-          </form>
-        {:else if together === "delete"}
-          <div class="confirm" role="group" aria-label="Delete the {several.length} chosen?">
-            <p>{question(counted)}</p>
+      {#if notBack}<p class="problem" role="alert">{notBack}</p>{/if}
+      {#if workspace.problem}<p class="problem" role="alert">{workspace.problem}</p>{/if}
+      <footer>
+        {#if emptying}
+          <div class="confirm" role="group" aria-label="Empty Recently deleted?">
+            <p>
+              Delete {workspace.recentlyDeleted.length === 1
+                ? "the 1 file or folder"
+                : `all ${workspace.recentlyDeleted.length} files and folders`} in Recently deleted for
+              good? {workspace.recentlyDeleted.length === 1 ? "It" : "They"} cannot be brought back.
+            </p>
             <button
               data-kind="form"
               data-danger
-              onkeydown={leaveTogether}
-              onclick={() => void deleteTogether()}>Delete</button
+              onkeydown={leaveDeleted}
+              onclick={() => void emptyAll()}>Empty</button
             >
             <button
               data-kind="form"
               use:focus
-              onkeydown={leaveTogether}
-              onclick={() => (together = null)}>Keep</button
+              onkeydown={leaveDeleted}
+              onclick={() => (emptying = false)}>Keep</button
             >
           </div>
         {:else}
-          <span class="count" role="status">{several.length} chosen</span>
-          <button data-kind="tool" onclick={() => askTogether("move")}>Move to</button>
-          <button data-kind="tool" onclick={() => askTogether("delete")}>Delete</button>
-          <button data-kind="tool" onclick={clear}>Clear</button>
+          <button
+            data-kind="tool"
+            title={workspace.recentlyDeleted.length === 0
+              ? "Nothing is in Recently deleted"
+              : "Delete for good all that is in Recently deleted"}
+            disabled={workspace.recentlyDeleted.length === 0}
+            onclick={() => {
+              goingForGood = null;
+              emptying = true;
+            }}>Empty</button
+          >
+        {/if}
+      </footer>
+    {:else}
+      <header>
+        <h2 title={project}>{project}</h2>
+        <span class="views" role="group" aria-label="How the files are listed">
+          <button
+            data-kind="view"
+            aria-pressed={listing === "tree"}
+            title="The files in their folders"
+            onclick={() => workspace.setFilesView("tree")}>Tree</button
+          >
+          <button
+            data-kind="view"
+            aria-pressed={listing === "latest"}
+            title="Every file in one list, the one changed last at the top"
+            onclick={() => workspace.setFilesView("latest")}>Latest first</button
+          >
+        </span>
+        <span class="gap"></span>
+        <input
+          class="find"
+          data-kind="field"
+          bind:this={field}
+          bind:value={typed}
+          use:focus
+          oninput={() => (moved = null)}
+          placeholder="Find a file"
+          aria-label="Find a file"
+          aria-controls="files-list"
+          title="A part of a file's name, in any folder"
+          autocomplete="off"
+          spellcheck="false"
+        />
+        <button data-kind="tool" onclick={close}>Close</button>
+      </header>
+      <!-- svelte-ignore a11y_no_static_element_interactions -->
+      <div
+        class="list"
+        id="files-list"
+        bind:this={list}
+        data-view={flat === null ? "tree" : "list"}
+        onfocusin={onto}
+        oncontextmenu={menuOfAll}
+      >
+        {#if flat === null}
+          {@render rows(workspace.tree, 0, "")}
+        {:else}
+          <ul>
+            {#if naming !== null}
+              {@render namingRow(0)}
+            {/if}
+            {#each flat as found (found.row.path)}
+              {@const row = found.row}
+              {@const node = { path: row.path, name: row.name, kind: "file" as const }}
+              <li>
+                <!-- svelte-ignore a11y_no_static_element_interactions -->
+                <div
+                  class="line"
+                  data-row={row.path}
+                  oncontextmenu={(event) => menuAt(event, node)}
+                >
+                  {#if opens(row.path)}
+                    <button
+                      class="row file flat"
+                      data-kind="row"
+                      data-on={shown(row.path) ? "" : undefined}
+                      data-at={at === row.path ? "" : undefined}
+                      data-chosen={several.includes(row.path) ? "" : undefined}
+                      onclick={(event) => pressed(event, node)}
+                    >
+                      {@render words(found)}
+                      {@render heard(row.path)}
+                    </button>
+                  {:else}
+                    <!-- svelte-ignore a11y_click_events_have_key_events -->
+                    <div
+                      class="row file plain flat"
+                      tabindex="-1"
+                      title={workspace.closedWhy(row.path)}
+                      data-at={at === row.path ? "" : undefined}
+                      data-chosen={several.includes(row.path) ? "" : undefined}
+                      onclick={(event) => pressed(event, node)}
+                    >
+                      {@render words(found)}
+                      {@render heard(row.path)}
+                    </div>
+                  {/if}
+                  <RowMenu label="Actions for {row.path}" actions={actionsOf(node)} />
+                </div>
+                {@render askingRow(node, 0)}
+              </li>
+            {:else}
+              <li class="none" role="status">
+                {#if typed.trim() === ""}
+                  The project has no files yet.
+                {:else}
+                  No file has <span class="mono">{typed.trim()}</span> in its name.
+                {/if}
+              </li>
+            {/each}
+          </ul>
         {/if}
       </div>
-      {#if unable}<p class="problem" role="alert">{unable}</p>{/if}
-    {/if}
-    {#if workspace.problem}<p class="problem" role="alert">{workspace.problem}</p>{/if}
-    {#if workspace.named !== null}
-      <!-- Scripts that name a path no longer there: said, each a way to its place, none rewritten. -->
-      <div
-        class="named"
-        role="group"
-        aria-label="Scripts that name what is no longer there"
-        aria-live="polite"
-        data-testid="named"
-      >
-        <p>
-          <span class="mono">{workspace.named.was}</span
-          >{#each workspace.named.also ?? [] as other (other)}, <span class="mono">{other}</span
-            >{/each}
-          {(workspace.named.also ?? []).length === 0 ? "is" : "are"} named in
-          {workspace.named.where.length === 1 ? "a line" : `${workspace.named.where.length} lines`} of
-          the project's scripts, which {workspace.named.where.length === 1 ? "is" : "are"} not changed:
-        </p>
-        <ul>
-          {#each workspace.named.where as place (`${place.script}:${place.line}`)}
-            <li>
-              <button data-kind="link" onclick={() => void workspace.goTo(place.script, place.line)}
-                >{place.script}, line {place.line}</button
+      {#if several.length > 1}
+        <!-- The rows chosen together: how many, and what is done with them all. -->
+        <div class="several" role="group" aria-label="The rows chosen" data-testid="several">
+          {#if together === "move"}
+            <form class="naming" onsubmit={moveTogether}>
+              <select
+                data-kind="field"
+                bind:value={into2}
+                use:focus
+                aria-label="The folder to move the {several.length} chosen into"
+                onkeydown={leaveTogether}
+                onchange={() => (unable = "")}
               >
-            </li>
-          {/each}
-        </ul>
-        <button data-kind="tool" onclick={() => (workspace.named = null)}>Dismiss</button>
-      </div>
-    {/if}
-    <RowMenu
-      bare
-      bind:this={pointer}
-      label={pointedSeveral
-        ? `Actions for the ${several.length} chosen`
-        : pointed === null || pointed.path === ""
-          ? "Actions for the project's files"
-          : `Actions for ${pointed.path}`}
-      actions={pointedSeveral ? togetherActions : pointed === null ? [] : actionsOf(pointed)}
-    />
-    <footer>
-      {#each actionsOf(whole).filter((action) => action.name !== "Paste") as action (action.name)}
-        <button data-kind="tool" onclick={action.run}>{action.name}</button>
-      {/each}
-      {#if workspace.copiedFile !== null}
-        <span class="copied" role="status" data-testid="copied-file"
-          ><span class="mono">{placeOf(workspace.copiedFile).name}</span> is copied</span
-        >
+                {#each targets as folder (folder)}
+                  <option value={folder}
+                    >{folder === "" ? "the project's own folder" : folder}</option
+                  >
+                {/each}
+              </select>
+              <button data-kind="form" type="submit" disabled={targets.length === 0}>Move</button>
+              <button data-kind="form" type="button" onclick={() => (together = null)}
+                >Cancel</button
+              >
+            </form>
+          {:else if together === "delete"}
+            <div class="confirm" role="group" aria-label="Delete the {several.length} chosen?">
+              <p>{question(counted)}</p>
+              <button
+                data-kind="form"
+                data-danger
+                onkeydown={leaveTogether}
+                onclick={() => void deleteTogether()}>Delete</button
+              >
+              <button
+                data-kind="form"
+                use:focus
+                onkeydown={leaveTogether}
+                onclick={() => (together = null)}>Keep</button
+              >
+            </div>
+          {:else}
+            <span class="count" role="status">{several.length} chosen</span>
+            <button data-kind="tool" onclick={() => askTogether("move")}>Move to</button>
+            <button data-kind="tool" onclick={() => askTogether("delete")}>Delete</button>
+            <button data-kind="tool" onclick={clear}>Clear</button>
+          {/if}
+        </div>
+        {#if unable}<p class="problem" role="alert">{unable}</p>{/if}
       {/if}
-      <input
-        bind:this={chooser}
-        type="file"
-        multiple
-        hidden
-        onchange={chosen}
-        aria-label="Data files to add"
+      {#if workspace.problem}<p class="problem" role="alert">{workspace.problem}</p>{/if}
+      {#if workspace.unkept !== null}
+        <!-- What could not be kept for 30 days is where it was: it may still be deleted. -->
+        <div
+          class="took"
+          role="group"
+          aria-label="Delete it without keeping it"
+          data-testid="unkept"
+        >
+          <p>
+            Delete <span class="mono">{workspace.unkept}</span> for good instead? It then cannot be brought
+            back.
+          </p>
+          <button data-kind="form" data-danger onclick={() => void workspace.deleteUnkept()}
+            >Delete for good</button
+          >
+          <button data-kind="form" onclick={() => (workspace.unkept = null)}>Keep</button>
+        </div>
+      {/if}
+      {#if workspace.justDeleted !== null}
+        <!-- The delete just made: where what went is, and the way to take it back (step 34). -->
+        <div
+          class="took"
+          role="group"
+          aria-label="The delete just made"
+          aria-live="polite"
+          data-testid="deleted-note"
+        >
+          <p>{@render coded(noteOf(workspace.justDeleted))}</p>
+          <button data-kind="tool" onclick={() => void workspace.undoDelete()}>Undo</button>
+        </div>
+      {:else if workspace.deletedSaid !== ""}
+        <p class="said" aria-live="polite" data-testid="deleted-said">
+          {@render coded(workspace.deletedSaid)}
+        </p>
+      {/if}
+      {#if workspace.named !== null}
+        <!-- Scripts that name a path no longer there: said, each a way to its place, none rewritten. -->
+        <div
+          class="named"
+          role="group"
+          aria-label="Scripts that name what is no longer there"
+          aria-live="polite"
+          data-testid="named"
+        >
+          <p>
+            <span class="mono">{workspace.named.was}</span
+            >{#each workspace.named.also ?? [] as other (other)}, <span class="mono">{other}</span
+              >{/each}
+            {(workspace.named.also ?? []).length === 0 ? "is" : "are"} named in
+            {workspace.named.where.length === 1
+              ? "a line"
+              : `${workspace.named.where.length} lines`} of the project's scripts, which {workspace
+              .named.where.length === 1
+              ? "is"
+              : "are"} not changed:
+          </p>
+          <ul>
+            {#each workspace.named.where as place (`${place.script}:${place.line}`)}
+              <li>
+                <button
+                  data-kind="link"
+                  onclick={() => void workspace.goTo(place.script, place.line)}
+                  >{place.script}, line {place.line}</button
+                >
+              </li>
+            {/each}
+          </ul>
+          <button data-kind="tool" onclick={() => (workspace.named = null)}>Dismiss</button>
+        </div>
+      {/if}
+      <RowMenu
+        bare
+        bind:this={pointer}
+        label={pointedSeveral
+          ? `Actions for the ${several.length} chosen`
+          : pointed === null || pointed.path === ""
+            ? "Actions for the project's files"
+            : `Actions for ${pointed.path}`}
+        actions={pointedSeveral ? togetherActions : pointed === null ? [] : actionsOf(pointed)}
       />
-    </footer>
+      <footer>
+        {#each actionsOf(whole).filter((action) => action.name !== "Paste") as action (action.name)}
+          <button data-kind="tool" onclick={action.run}>{action.name}</button>
+        {/each}
+        {#if workspace.copiedFile !== null}
+          <span class="copied" role="status" data-testid="copied-file"
+            ><span class="mono">{placeOf(workspace.copiedFile).name}</span> is copied</span
+          >
+        {/if}
+        <span class="gap"></span>
+        <button
+          data-kind="tool"
+          data-testid="recently-deleted"
+          title={workspace.recentlyDeleted.length === 0
+            ? "Files and folders deleted in the last 30 days: none now"
+            : `Files and folders deleted in the last 30 days: ${workspace.recentlyDeleted.length} now`}
+          onclick={() => void workspace.showDeleted()}>Recently deleted</button
+        >
+        <input
+          bind:this={chooser}
+          type="file"
+          multiple
+          hidden
+          onchange={chosen}
+          aria-label="Data files to add"
+        />
+      </footer>
+    {/if}
   </div>
 </div>
 
@@ -1158,6 +1372,70 @@
   .named li button {
     overflow-wrap: anywhere;
     text-align: left;
+  }
+  /* The note after a delete, and what could not be kept: a sentence and its buttons. */
+  .took {
+    align-items: center;
+    border-top: 1px solid var(--line);
+    color: var(--ink);
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    font-size: calc(13px * var(--ui-scale, 1));
+    gap: 2px 6px;
+    line-height: 1.45;
+    padding: 6px 10px 6px 16px;
+  }
+  .took p {
+    flex: 1 1 240px;
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  .said {
+    border-top: 1px solid var(--line);
+    color: var(--ink-2);
+    flex: none;
+    font-size: calc(13px * var(--ui-scale, 1));
+    line-height: 1.45;
+    margin: 0;
+    overflow-wrap: anywhere;
+    padding: 8px 16px;
+  }
+  /* Recently deleted: its room, then a row for each thing with what it was and its buttons. */
+  .room {
+    color: var(--ink-2);
+    margin: 0;
+    padding: 8px 10px 6px;
+  }
+  .was {
+    gap: 2px 4px;
+    padding: 4px 0 4px 10px;
+  }
+  .about {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .was .name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .facts {
+    color: var(--ink-2);
+    font-size: calc(12.5px * var(--ui-scale, 1));
+  }
+  .facts em {
+    font-style: normal;
+  }
+  .deleted .confirm {
+    padding-left: 10px;
+  }
+  footer .confirm {
+    flex: 1;
+    margin: 0;
+    padding-left: 10px;
   }
   .refused {
     color: var(--warning);

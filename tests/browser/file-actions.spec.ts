@@ -280,7 +280,7 @@ test("each item of the right-click menu does what it says: Open, Rename, Duplica
   await rightPress(line(page, "drafts/figures copy.zeff"), mouseWorks);
   await press(item(page, "drafts/figures copy.zeff", "Delete"));
   const asked = window.getByRole("group", { name: "Delete figures copy.zeff?" });
-  await expect(asked).toContainText("It cannot be brought back.");
+  await expect(asked).toContainText("It goes to Recently deleted for 30 days.");
   await expect(asked.getByRole("button", { name: "Keep" })).toBeFocused();
   await expect(line(page, "drafts/figures copy.zeff")).toBeVisible();
   await press(asked.getByRole("button", { name: "Keep" }));
@@ -475,6 +475,7 @@ test("New paper makes a paper with its settings file and opens it in Paper; New 
     "New text file",
     "New folder",
     "Add files",
+    "Recently deleted",
   ]);
 
   // A paper, named in a row of the window: `.typ` is added, and it opens in Paper.

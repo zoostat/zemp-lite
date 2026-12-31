@@ -7272,3 +7272,33 @@ What the owner decided is points 3, 5 and 7 to 9 of #435. How it is built, and w
 **13. Beside the script** there is no room for a statement's buttons at its end: they stand under its answer, and for an answer that is not the last they show over what stands next, while the pointer or the keyboard is there.
 
 **14. Tests that held only at some times.** The released command line names the year of a run made in another year than the computer's. Two tests compared its words with what it wrote in 2026 and failed on 1 January. They now read its words without that year. A third expected two digits for the hour, and failed after midnight, when the app writes "0:09".
+
+## 1 January 2027: a delete undone, and Recently deleted (release 0.5, step 34; #394, point 7)
+
+What the owner decided is point 7 of #394. How it is built, and what the point left open:
+
+**1. Where a deleted thing is kept** (`src/project/deleted.ts`). In the project's own folder in the browser, under the interface's own `.zemp/kept/deleted/`: one folder for each thing deleted, named by the moment of the delete, with a note of what it was and where (`about.json`) and the file or the folder itself (`it`). The engine is not given `.zemp/`, the window of the files does not list it, and **Export project** leaves it out. So nothing deleted is run, listed or shared. A copy of a project takes nothing deleted with it, and a project deleted takes its own. Step 36 keeps its versions beside it, in `.zemp/kept/`.
+
+**2. A delete is a copy that is checked, and then the removal.** The browser's storage cannot move a file. The note is written first and says that the copy is not whole. The copy is then made and each file read back and compared, byte for byte. Its count of files and its size are compared with the original's. Only then does the note say whole, and only then is the original removed. Whatever stops on the way leaves the original where it was. A tab closed between the copy and the removal leaves both: the file in its place, and a copy in Recently deleted, which harms nothing.
+
+**3. What cannot be kept is not deleted.** A delete now frees no room until the 30 days are over, or the thing is deleted for good. Where the copy cannot be made, as in a browser with no room left, nothing is deleted. The window says why, and offers **Delete for good** for that one thing, after the words that it then cannot be brought back.
+
+**4. The question before a delete stays** (#394, point 5), and its last sentence is now "It goes to Recently deleted for 30 days."
+
+**5. The note and Undo.** After a delete the window of the files says "`pay.csv` is in Recently deleted for 30 days." with **Undo**. Several rows deleted together have one note, and **Undo** puts back all of them. The note stays until the window is closed or another delete is made. After that the thing is put back from Recently deleted. ⌘Z is not given to it: in that window ⌘Z is the key of the field one types in.
+
+**6. Put back.** To the path it had, its folders made again where they are gone. Where a file or a folder now has its name there, or a name that differs only in capitals, it is put back beside it as `pay restored.csv`, then `pay restored 2.csv`, and the window says so. A reader is not asked which: neither file is changed, and either can be renamed. A folder above it that is now written with other capitals is the folder it goes into. Where a folder above it is now a file, it is not put back, the sentence says to rename that file, and it stays in Recently deleted. A put back is the same checked copy as a delete, the other way.
+
+**7. A script put back is not opened again.** It is in the list of the files and of **Open script ▾**, and the engine has it. The results of its last run are not on the page until it is run, or the project is opened again, when they come from its record (step 26).
+
+**8. The 30 days** are counted from the moment of the delete. What has had them is let go when the project is opened, when the window of the files is opened and when the list is. The list counts them down: "30 days left" on the day, "1 day left" on the last. What a copy never finished left behind is let go an hour later, never sooner, since a younger one may be a copy on its way.
+
+**9. The list.** **Recently deleted** is at the right of the foot of the window of the files, its title saying how many there are. It takes the place of the files in the window: the room it takes, then each thing with the path it had, what it was, when it was deleted and the days it has left, the last deleted first. Each has **Put back** and **Delete for good**, which asks once in the row, with the keyboard on **Keep**. **Empty**, at the foot, asks once and counts what goes. Esc closes one thing at a time: a question, then the list, then the window. The command `Project: recently deleted` opens it.
+
+**10. Settings** (This browser) has the row **Recently deleted**, with what every project keeps there and its room, and **Empty**, which asks once and empties every project's. It has no list: a thing is put back in the window of its own project's files, which a project not open does not have. The plan's words "in the files window and in Settings, from where it is put back" are read so, and the owner may rule otherwise.
+
+**11. What is protected stays so** (#394, point 9): `zeff.toml`, the folders `scripts`, `functions` and `data`, the main script, and the interface's and the engine's own folders have no **Delete**, and the store refuses them by itself too.
+
+**12. What is not kept.** A project deleted from the screen of projects: #394 is of the files and folders of a project, and that question still says it cannot be brought back. A file a run writes over, and a file saved over, which is step 36's.
+
+**13. What tests changed.** The words of the question in `files.spec.ts`, `several.spec.ts` and `file-actions.spec.ts`, and the list of the buttons at the window's foot in two of them, which has **Recently deleted** as its sixth.

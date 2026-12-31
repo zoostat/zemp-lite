@@ -200,6 +200,7 @@ test("a script and a folder are made from the foot of the files' window, each na
     "New text file",
     "New folder",
     "Add files",
+    "Recently deleted",
   ]);
   await press(foot(page, "New script"));
   const name = tree(page).getByRole("textbox", { name: "The name of the new script" });
@@ -622,7 +623,9 @@ test("a file is duplicated beside itself, and deleted after one question in its 
   await press(more(page, "scripts/main copy.zeff"));
   await press(menu(page, "scripts/main copy.zeff").getByRole("menuitem", { name: "Delete" }));
   const asked = tree(page).getByRole("group", { name: "Delete main copy.zeff?" });
-  await expect(asked).toContainText("Delete main copy.zeff? It cannot be brought back.");
+  await expect(asked).toContainText(
+    "Delete main copy.zeff? It goes to Recently deleted for 30 days.",
+  );
   await expect(asked.getByRole("button")).toHaveText(["Delete", "Keep"]);
   // The safe answer has the focus; Keep, and Escape, delete nothing.
   await expect(asked.getByRole("button", { name: "Keep" })).toBeFocused();
@@ -809,7 +812,7 @@ test("a folder is renamed, moved, duplicated and deleted with all it holds, and 
   await press(more(page, "sketches copy/old"));
   await press(item("sketches copy/old", "Delete"));
   await expect(tree(page).getByRole("group", { name: "Delete old?" })).toContainText(
-    "Delete old? It cannot be brought back.",
+    "Delete old? It goes to Recently deleted for 30 days.",
   );
   await press(
     tree(page).getByRole("group", { name: "Delete old?" }).getByRole("button", { name: "Keep" }),
@@ -818,7 +821,7 @@ test("a folder is renamed, moved, duplicated and deleted with all it holds, and 
   await press(item("sketches copy", "Delete"));
   const asked = tree(page).getByRole("group", { name: "Delete sketches copy?" });
   await expect(asked).toContainText(
-    "Delete sketches copy and the 3 files in it? It cannot be brought back.",
+    "Delete sketches copy and the 3 files in it? It goes to Recently deleted for 30 days.",
   );
   await press(asked.getByRole("button", { name: "Delete" }));
   await expect(page.getByRole("status")).toHaveText("deleted sketches copy and the 3 files in it");

@@ -46,30 +46,32 @@ describe("the one question before several are deleted", () => {
   const folder = (files: number) => ({ kind: "folder" as const, files });
 
   it("counts the files", () => {
-    expect(question([file, file])).toBe("Delete 2 files? They cannot be brought back.");
-    expect(question([file, file, file])).toBe("Delete 3 files? They cannot be brought back.");
+    expect(question([file, file])).toBe("Delete 2 files? They go to Recently deleted for 30 days.");
+    expect(question([file, file, file])).toBe(
+      "Delete 3 files? They go to Recently deleted for 30 days.",
+    );
   });
 
   it("counts the folders, and the files in them", () => {
     expect(question([file, folder(4)])).toBe(
-      "Delete 1 file and 1 folder with the 4 files in it? They cannot be brought back.",
+      "Delete 1 file and 1 folder with the 4 files in it? They go to Recently deleted for 30 days.",
     );
     expect(question([file, file, folder(1)])).toBe(
-      "Delete 2 files and 1 folder with the file in it? They cannot be brought back.",
+      "Delete 2 files and 1 folder with the file in it? They go to Recently deleted for 30 days.",
     );
     expect(question([folder(2), folder(3)])).toBe(
-      "Delete 2 folders with the 5 files in them? They cannot be brought back.",
+      "Delete 2 folders with the 5 files in them? They go to Recently deleted for 30 days.",
     );
     expect(question([file, folder(0)])).toBe(
-      "Delete 1 file and 1 folder, which is empty? They cannot be brought back.",
+      "Delete 1 file and 1 folder, which is empty? They go to Recently deleted for 30 days.",
     );
     expect(question([folder(0), folder(0)])).toBe(
-      "Delete 2 folders, which are empty? They cannot be brought back.",
+      "Delete 2 folders, which are empty? They go to Recently deleted for 30 days.",
     );
   });
 
   it("says It of one", () => {
-    expect(question([file])).toBe("Delete 1 file? It cannot be brought back.");
+    expect(question([file])).toBe("Delete 1 file? It goes to Recently deleted for 30 days.");
   });
 });
 

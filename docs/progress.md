@@ -130,68 +130,22 @@ Opened on the owner's word, planned (`docs/releases/0.4.1.md`, 22 steps, 27 with
 
 **Green.** Each step's whole routine, the last with 2,289 unit tests, 1,050 browser tests in Chromium and 1,043 in WebKit, and GitHub's checks. What the owner should know of each (an earlier run keeps its record and not its print, the cache lasts for a visit) is in `0.5-built.md` for the Zeff session.
 
-## 31 December 2026: release 0.5, step 28, a run's own rows
+## 31 December 2026 to 1 January 2027: release 0.5, steps 28 to 33 (folded)
 
-**Done.** A filter in Data keeps rows of the frame the run left, and runs nothing again: the worker hands the engine the frame as an Arrow file in a scratch project of its own. A filter that takes a while says so and has **Cancel**. A run begins by letting the last run's frames go, so two runs hold no more than one. A `zeff.toml` that cannot be read is said in the engine's words and with its exit code, held to what the released command line writes for five kinds of fault. **Not done, and it cannot be with Zeff 0.11.0:** a report is still built by running the script again, since the engine builds it so. Its **Cancel** is there, and ends the engine's worker.
+**Done.** Step 28: a filter in Data keeps rows of the frame the run left, and runs nothing again. Step 29: a reader's change of the view comes through one place, and one made while the project opens stands. Step 30 (#117): a replication package is opened as a project, its first page shown once. Step 31 (#117): **Verify** runs a package's scripts afresh and gives what `zeff verify` prints. Steps 32 and 33 (#435, #477): the console is a pane, with the answer before ↵, **Into the script**, answers kept in view and **Ask them again**. A fault mended at step 33: a statement run alone (⌘↵) left out earlier random draws.
 
-**Green.** The whole routine: 2,307 unit tests, 1,054 tests in Chromium and 1,047 in WebKit, the worker's 11 and 85 under Rust.
+**Green.** Each step's whole routine, the last with 2436 unit tests, 1089 browser tests in Chromium and 1081 in WebKit. GitHub's checks are green, those of steps 27, 28 and 31 after one test of each was mended.
 
-**GitHub's check of step 27 failed, in two tests of some 2,100, and both are mended in this step** (the decisions of the step, point 13). One was the test's: it looked for a stale mark that step 27's own rule takes away a moment later. The other was the app's: a run asked for in the instant the run before had ended was passed over without a word. It now follows that run.
+**For the owner to know.** (1) A condition in Data no longer sees a number the script bound. (2) Verify compares the project as it stands, and a package that leaves a data root out is partly verified. (3) The console asks after the script as it last ran, and beside the script it needs a window of 1,280 pixels. (4) Folding a statement's output is ⌥⇧↵, since ⌥↵ is the console's.
 
-**For the owner to know.** (1) A condition no longer sees a number the script bound, as `wage > cutoff`: the engine says the name is not known. It sees the frame's variables, the run's other frames and the project's functions. (2) A filter takes more memory for a moment than before, four to five times the frame. (3) Cancelling a report ends the engine, which starts afresh at the next run.
+**For the owner to decide.** The statistics of a variable and the summary column of the Variables list still run the script again, so for a script that draws with no seed they are of another draw than the rows. Whether to add a step of 0.5 for it (recommended, on model 1 at high effort) or leave it.
 
-**For the owner to decide.** The statistics of a variable and the summary column of the Variables list still run the script again, so for a script that draws with no seed they are of another draw than the rows. The filter's means would serve them too. Whether to add that as a step of 0.5 (recommended, on model 1 at high effort) or leave it.
+## 1 January 2027: release 0.5, step 34, a delete undone, and Recently deleted
 
-**Next.** Step 29, below.
+**Done.** #394, point 7. A file or a folder deleted goes to **Recently deleted** for 30 days. The note after the delete has **Undo**. The list, at the foot of the window of the files, puts a thing back to its place, or beside what has taken its name, or deletes it for good, and **Empty** clears it. Settings shows the room every project's takes. A project exported holds nothing deleted.
 
-## 31 December 2026: release 0.5, step 29, the view's changes gathered in one place
+**Green.** The whole routine: 2462 unit tests, 1106 tests in Chromium and 1097 in WebKit. GitHub's check of step 33 is green.
 
-**Done.** A reader's change of a pane, a width, the page's share, a folder's fold or the listing of the files now comes to the view through one place. One made while the project is still being opened stands once it is opened, and a page left in that moment notes the changes themselves, which the next opening lays over the kept view. The two cases the notes of 0.4.1 left are closed. Done at high effort, on the owner's words, where the plan says medium.
+**For the owner to know.** (1) A delete frees no room in the browser until the 30 days are over or the thing is deleted for good. (2) Settings has the room and **Empty**, and no list: a thing is put back in its own project's window. (3) A project deleted from the screen of projects is still gone for good.
 
-**Green.** The whole routine: 2,318 unit tests, 1,057 tests in Chromium and 1,050 in WebKit. GitHub's check of step 28 was still running when this was written, its routine and two of its four browser parts green; its end is in the next entry.
-
-**Next.** Step 30 `[engine]`, open a replication package (#117) — model 1 · high.
-
-## 31 December 2026: release 0.5, step 30, a replication package opened
-
-**Done.** A replication package, the zip `zeff export replication` writes, is opened from **Open project**, by dropping it on the screen of projects, or from the list of commands of a project. It becomes a new project with its scripts, its data and the records of its author's runs, and nothing is run. Its first page opens once, in a window, as its author's Zeff wrote it, and the list of commands shows it again. A package with a file that would leave the project, or larger than the memory budget, is refused in a sentence with nothing left behind. A plain project's zip opens as before.
-
-**Green.** The whole routine: 2,361 unit tests, 1,064 tests in Chromium and 1,057 in WebKit, the worker's 11 and 86 under Rust.
-
-**GitHub's check of step 28 failed in one test, and the fault was the test's own** (the decisions of this step, point 13): a scene written at step 28 runs a slow script, and GitHub's WebKit needed 27 of the test's 30 seconds for it. The scene now has three minutes. GitHub's check of step 29 is green.
-
-**For the owner to know.** Past runs lists the author's runs among the project's and does not say whose they are. **Export project** of a project that came from a package writes a plain project's zip, without the author's records.
-
-**Next.** Step 31 `[engine]`, Verify (#117) — model 1 · high.
-
-## 31 December 2026: release 0.5, step 31, Verify
-
-**Done.** #117. **Verify**, on the first page of a replication package, has the engine run every script of the package again from nothing, in this browser, and compare each run with its author's record. The answer is what `zeff verify` prints, to the letter: the verdict, one of the four, then each script under `same`, `differs` or `not run`, with every difference in a sentence. Nothing of the project is changed. A package pinned to another Zeff is not run: the window names that engine and says that `zeff verify` chooses it. **Cancel** stops it. The author's records are now never let go, and **Clear past runs** leaves them. The decisions are under "Verify" in `decisions.md`.
-
-**Green.** The whole routine: 2,405 unit tests, 1,069 tests in Chromium and 1,062 in WebKit, the worker's 11 and 87 under Rust. The app's answer is the released command line's on all 25 packages kept. GitHub's check of step 30: green in every part. GitHub's check of this step failed at first in one test, which was given five seconds and needed seven there (the decisions, point 21); it is mended in the next commit.
-
-**For the owner to know.** (1) Verify compares the project as it stands, so a reader's own edit of a script shows as a difference. (2) A package that leaves a data root out is partly verified: a browser has no folder to name. (3) The answer lasts for the visit and is not written into the project.
-
-**Next.** Step 32 `[function]`, the console as a pane, one (#435, #477) — model 2 · high.
-
-## 31 December 2026: release 0.5, step 32, the console as a pane, one
-
-**Done.** #435, points 1, 2, 4, 6 and 10 to 12. The console is a pane under the script or beside it, open in every place, its edge dragged and its state kept with the project; closed, it is one line at the foot. Its line grows, with the script's word list and brackets. Each statement keeps its answer under it, a long one cut to 13 lines, a plot drawn small, a slip said in one sentence with a button that asks with the right word. The names made in it, and the script's, stand at the right. Plots lists its plots apart. The guide has a page, The console. The decisions are under "the console as a pane, one" in `decisions.md`.
-
-**Green.** The whole routine: 2422 unit tests, 1081 tests in Chromium and 1073 in WebKit. GitHub's check of step 31 had one failure, in WebKit: a test that looked for the mark stale on a result the engine says still stands. The test now looks for it on a statement that reads what was edited.
-
-**For the owner to know.** (1) The console now asks after the script as it last ran, where it used to run the script as it stood: after an edit, press **Run** first. (2) Beside the script it needs a window of 1,280 pixels.
-
-**Next.** Step 33 `[function]`, the console as a pane, two (#435) — model 2 · high.
-
-## 1 January 2027: release 0.5, step 33, the console as a pane, two
-
-**Done.** #435, points 3, 5 and 7 to 9. A line under the statement being typed says what it would give. **Into the script** writes a statement with what it needs, and **Undo** takes it back. An answer kept in view is asked again after every run. A line marks the answers from before a run, with **Ask them again**. ⌥↵ in the script asks the selection. The guide's page is written again.
-
-**A fault mended.** A statement run alone (⌘↵) left out earlier random draws, so its random numbers were not those of the whole script's run. They now are.
-
-**Green.** The whole routine: 2436 unit tests, 1089 tests in Chromium and 1081 in WebKit. In WebKit 30 tests failed at first, with the battery at 4%; each passed when its file was run again. GitHub's check of step 32 is green.
-
-**For the owner to know.** Folding a statement's output is now ⌥⇧↵, since ⌥↵ is the console's (#435, point 9).
-
-**Next.** Step 34 `[engine]`, a delete undone, and Recently deleted (#394, point 7) — model 1 · high.
+**Next.** Step 35 `[engine]`, Change these lines too (#394, point 8) — model 1 · high.

@@ -37,6 +37,8 @@
     type PastRuns,
   } from "./projects-list";
   import { MOST_BYTES, MOST_RUNS } from "../project/runs-kept";
+  import { DAYS } from "../project/deleted";
+  import { emptiedWords, settingsWords, type DeletedRoom } from "./deleted-words";
   import { ENGINE, VERSION, shown } from "./version";
   import { newestBusy, newestWords } from "./newest";
   import { loadTheNewest, newest } from "./newest.svelte";
@@ -200,7 +202,44 @@
     } catch {
       past = null;
     }
+    try {
+      binned = projects === null ? null : await projects.recentlyDeleted();
+    } catch {
+      binned = null;
+    }
   }
+  // What the projects keep in Recently deleted (release 0.5, step 34; open decision #394,
+  // point 7): `undefined` until counted, `null` where there is no storage to count in.
+  let binned = $state<DeletedRoom | null | undefined>(undefined);
+  let emptyingAll = $state(false);
+  /** Whether **Empty** has been pressed and is asked once more. */
+  let askedEmpty = $state(false);
+  let emptied = $state("");
+  /** **Empty**: what every project keeps in Recently deleted goes for good. */
+  async function emptyDeleted(): Promise<void> {
+    askedEmpty = false;
+    if (emptyingAll || projects === null) return;
+    emptyingAll = true;
+    try {
+      const went = await projects.emptyDeleted();
+      // The open project's list is read again.
+      if (!none) await workspace.countDeleted();
+      emptied = emptiedWords(went.items);
+    } catch (error) {
+      emptied = error instanceof Error ? error.message : String(error);
+    } finally {
+      emptyingAll = false;
+      await count();
+      void measure();
+    }
+  }
+  /** Why **Empty** cannot be pressed, where it cannot. */
+  const emptyWhy = $derived.by<string | undefined>(() => {
+    if (emptyingAll) return "Recently deleted is being emptied";
+    if (binned === undefined) return "Recently deleted is still being counted";
+    if (binned === null || binned.items === 0) return "Nothing is in Recently deleted";
+    return undefined;
+  });
   /** **Clear past runs**: the records of every project's runs go, and no file of the reader's. */
   async function clearPastRuns(): Promise<void> {
     if (clearing || projects === null || workspace.running) return;
@@ -672,6 +711,10 @@
               <dd data-testid="settings-past-runs">{pastRunsWords(past)}</dd>
             </div>
             <div>
+              <dt>Recently deleted</dt>
+              <dd data-testid="settings-deleted">{settingsWords(binned)}</dd>
+            </div>
+            <div>
               <dt>Kept</dt>
               <dd data-testid="settings-kept">
                 {#if !lasting}
@@ -713,6 +756,45 @@
               disabled={clearWhy !== undefined}
               onclick={() => void clearPastRuns()}>Clear past runs</button
             >
+          </div>
+          <div class="row">
+            <div class="words">
+              <h4>Recently deleted</h4>
+              <p>
+                A file or a folder you delete stays in its project for {DAYS} days, in Recently deleted,
+                and takes its room until then. It is put back from the window of the project's files.
+                Emptying deletes for good what every project has there.
+              </p>
+              {#if askedEmpty && binned}
+                <p class="said" data-testid="empty-asked">
+                  Delete {binned.items === 1
+                    ? "the 1 file or folder"
+                    : `all ${binned.items} files and folders`} for good? {binned.items === 1
+                    ? "It"
+                    : "They"} cannot be brought back.
+                </p>
+              {/if}
+              {#if emptied !== ""}<p class="said" aria-live="polite">{emptied}</p>{/if}
+            </div>
+            {#if askedEmpty}
+              <span class="pair">
+                <button data-kind="form" data-danger onclick={() => void emptyDeleted()}
+                  >Empty</button
+                >
+                <button data-kind="form" onclick={() => (askedEmpty = false)}>Keep</button>
+              </span>
+            {:else}
+              <button
+                data-kind="form"
+                data-testid="empty-deleted"
+                title={emptyWhy}
+                disabled={emptyWhy !== undefined}
+                onclick={() => {
+                  emptied = "";
+                  askedEmpty = true;
+                }}>Empty</button
+              >
+            {/if}
           </div>
           <div class="row last">
             <div class="words">
@@ -924,6 +1006,12 @@
   }
   .row.last {
     border-bottom: 0;
+  }
+  /* A question's two answers, side by side at the row's end. */
+  .pair {
+    display: flex;
+    flex: none;
+    gap: 6px;
   }
   .words {
     min-width: 0;

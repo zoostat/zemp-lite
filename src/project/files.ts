@@ -94,7 +94,10 @@ async function free(
 }
 
 /** Every file under a path, each by its path, and every folder that holds nothing. */
-async function walk(files: Folder, path: string): Promise<{ files: string[]; empty: string[] }> {
+export async function walk(
+  files: Folder,
+  path: string,
+): Promise<{ files: string[]; empty: string[] }> {
   const found = { files: [] as string[], empty: [] as string[] };
   const entries = await files.list(path);
   if (entries.length === 0) found.empty.push(path);
@@ -122,7 +125,7 @@ export async function count(files: Folder, path: string): Promise<number> {
  * file there, each with the bytes of its own. A copy that cannot be finished is removed, and
  * the reason given.
  */
-async function copy(files: Folder, from: string, to: string): Promise<void> {
+export async function copy(files: Folder, from: string, to: string): Promise<void> {
   const same = (one: Uint8Array, other: Uint8Array | null): boolean =>
     other !== null && one.length === other.length && one.every((byte, at) => byte === other[at]);
   try {
@@ -150,7 +153,7 @@ async function copy(files: Folder, from: string, to: string): Promise<void> {
 }
 
 /** Hold that something is at `path`, and give what it is. */
-async function there(files: Folder, path: string): Promise<"file" | "folder"> {
+export async function there(files: Folder, path: string): Promise<"file" | "folder"> {
   const kind = path === "" ? null : await files.kind(path);
   if (kind === null) throw new ProjectError(`There is no \`${path}\` in this project.`);
   return kind;

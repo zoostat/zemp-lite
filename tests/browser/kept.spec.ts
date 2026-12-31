@@ -592,6 +592,78 @@ test.describe("Load the newest version, in Settings", () => {
   });
 });
 
+test("a file and a folder deleted are still in Recently deleted after the page is loaded again, and are put back byte for byte", async ({
+  page,
+  press,
+}) => {
+  // Release 0.5, step 34 (open decision #394, point 7), where the browser keeps projects.
+  await page.goto("/");
+  await ownProject(page, press);
+  await expect(page.getByRole("status")).toHaveText(READY);
+  const window = await openFiles(page, press);
+  const line = (path: string) => window.locator(`[data-row="${path}"]`);
+  // A folder with a file of every byte in it, beside the project's scripts.
+  await press(window.locator("footer").getByRole("button", { name: "New folder" }));
+  const field = window.getByRole("textbox", { name: "The name of the new folder" });
+  await field.fill("drafts");
+  await field.press("Enter");
+  await expect(line("drafts")).toBeVisible();
+  const carried = await page.evaluateHandle(() => {
+    const data = new DataTransfer();
+    data.items.add(new File([new Uint8Array(256).map((_, at) => at)], "bytes.bin"));
+    return data;
+  });
+  await line("drafts").dispatchEvent("dragover", { dataTransfer: carried });
+  await line("drafts").dispatchEvent("drop", { dataTransfer: carried });
+  await expect(line("drafts/bytes.bin")).toBeVisible();
+  const before = await heldIn(page, "sandbox");
+  expect(before["drafts/bytes.bin"]).toBe(
+    Buffer.from(Uint8Array.from({ length: 256 }, (_, at) => at)).toString("base64"),
+  );
+
+  for (const [path, name] of [
+    ["scripts/plots.zeff", "plots.zeff"],
+    ["drafts", "drafts"],
+  ] as const) {
+    await press(window.getByRole("button", { name: `Actions for ${path}`, exact: true }));
+    await press(page.getByRole("menuitem", { name: "Delete", exact: true }));
+    await press(
+      window
+        .getByRole("group", { name: `Delete ${name}?` })
+        .getByRole("button", { name: "Delete" }),
+    );
+    await expect(line(path)).toHaveCount(0);
+  }
+  // In the browser's storage the two are gone from the project's own files.
+  const without = await heldIn(page, "sandbox");
+  expect(Object.keys(without).filter((path) => /plots|drafts/.test(path))).toEqual([]);
+
+  // The page loaded again: the note is gone, and both are in Recently deleted.
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Sandbox");
+  await expect(page.getByRole("status")).toHaveText(READY);
+  await openFiles(page, press);
+  await expect(window.getByTestId("deleted-note")).toHaveCount(0);
+  await expect(line("drafts")).toHaveCount(0);
+  await expect(
+    window.getByRole("button", { name: "Recently deleted", exact: true }),
+  ).toHaveAttribute("title", "Files and folders deleted in the last 30 days: 2 now");
+  await press(window.getByRole("button", { name: "Recently deleted", exact: true }));
+  await expect(window.locator("[data-deleted] .name")).toHaveText(["drafts", "scripts/plots.zeff"]);
+  await press(window.getByRole("button", { name: "Put back drafts", exact: true }));
+  await press(window.getByRole("button", { name: "Put back scripts/plots.zeff", exact: true }));
+  await expect(window.getByTestId("deleted-room")).toHaveText("Nothing is in Recently deleted.");
+  await press(window.getByRole("button", { name: "Back to the files" }));
+  await expect(line("drafts/bytes.bin")).toBeVisible();
+  // Every file is as it was before the two were deleted, to the byte.
+  expect(await heldIn(page, "sandbox")).toEqual(before);
+  // The script put back opens and runs: the engine has it again.
+  await press(line("scripts/plots.zeff").locator(".row"));
+  await expect(page.getByTestId("shown-file")).toContainText("plots.zeff");
+  await press(page.getByRole("button", { name: "Run", exact: true }));
+  await expect(page.getByTestId("foot-run")).toContainText("Run 1");
+});
+
 test("the file shown, a folder folded in the files' window and the way the window lists the files are kept with the project, and come back after a reload", async ({
   page,
   press,
