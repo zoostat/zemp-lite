@@ -39,7 +39,16 @@ const beside = (page: Page) => page.getByRole("menu", { name: "Files", exact: tr
 /** Whether the tests' browser is on a Mac, where the key for commands is ⌘. */
 const mac = process.platform === "darwin";
 
-const FILE = ["Open", "Rename", "Move to", "Duplicate", "Copy", "Delete", "Save a copy"];
+const FILE = [
+  "Open",
+  "Rename",
+  "Move to",
+  "Duplicate",
+  "Copy",
+  "Delete",
+  "Save a copy",
+  "Versions",
+];
 
 async function scratch(page: Page, press: Press): Promise<void> {
   await page.goto("/");
@@ -164,6 +173,7 @@ test("a right-click on a row opens the menu of its ⋯ where the pointer is, and
     "Duplicate",
     "Copy",
     "Save a copy",
+    "Versions",
   ]);
   await page.keyboard.press("Escape");
 
@@ -187,6 +197,7 @@ test("a right-click on a row opens the menu of its ⋯ where the pointer is, and
     "Duplicate",
     "Copy",
     "Save a copy",
+    "Versions",
   ]);
   // A press beside it closes it.
   await press(window.getByRole("heading", { name: OWN }));

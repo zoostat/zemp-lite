@@ -899,7 +899,12 @@
     const now = text;
     // Only what differs is replaced, so that the cursor and the view stay where they were.
     if (view !== null && view.state.doc.toString() !== now) {
-      view.dispatch({ changes: between(view.state.doc.toString(), now) });
+      // A step of undo of its own (release 0.5, step 36): a restore, its undo and a change of
+      // lines are not joined with what was typed just before, nor with one another.
+      view.dispatch({
+        changes: between(view.state.doc.toString(), now),
+        annotations: isolateHistory.of("full"),
+      });
     }
   });
 

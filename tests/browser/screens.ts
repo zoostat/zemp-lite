@@ -47,6 +47,23 @@ async function renamedTable(page: Page, press: Press): Promise<Locator> {
   return window;
 }
 
+/**
+ * The versions of the sample script, after a line is typed at its end (release 0.5, step 36):
+ * the script as it was before is kept, and **Versions** in its menu lists it. Gives the window.
+ */
+async function versionsOfScript(page: Page, press: Press): Promise<Locator> {
+  await scratch(page, press);
+  await page.getByRole("textbox", { name: "The script", exact: true }).focus();
+  await page.keyboard.press("ControlOrMeta+End");
+  await page.keyboard.insertText("\nprint(1)\n");
+  await expect(page.getByTestId("shown-file")).toHaveText("main.zeff saved");
+  const window = await openFiles(page, press, "Tree");
+  await press(window.getByRole("button", { name: "Actions for scripts/main.zeff" }));
+  await press(page.getByRole("menuitem", { name: "Versions", exact: true }));
+  await expect(window.getByTestId("versions-list").locator("li")).toHaveCount(1);
+  return window;
+}
+
 export async function ran(page: Page, press: Press, paper = false): Promise<void> {
   await scratch(page, press, paper);
   await press(page.getByRole("button", { name: "Run", exact: true }));
@@ -253,6 +270,19 @@ export const SCREENS: Record<string, (page: Page, press: Press) => Promise<void>
     await press(window.getByRole("button", { name: "Change these lines too", exact: true }));
     await press(window.getByRole("button", { name: "Change 2 lines", exact: true }));
     await expect(window.getByTestId("lines-changed")).toBeVisible();
+  },
+  "the files' window, the versions of a script": async (page, press) => {
+    await versionsOfScript(page, press);
+  },
+  "the files' window, a version beside the script as it is": async (page, press) => {
+    const window = await versionsOfScript(page, press);
+    await press(window.getByRole("button", { name: /^Compare the version of / }));
+    await expect(window.getByTestId("compared")).toBeVisible();
+  },
+  "the files' window, a version restored, with Undo": async (page, press) => {
+    const window = await versionsOfScript(page, press);
+    await press(window.getByRole("button", { name: /^Restore the version of / }));
+    await expect(window.getByTestId("restored-note")).toBeVisible();
   },
   "the files' window, two rows chosen": async (page, press) => {
     await scratch(page, press);

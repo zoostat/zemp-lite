@@ -39,6 +39,12 @@
   import { MOST_BYTES, MOST_RUNS } from "../project/runs-kept";
   import { DAYS } from "../project/deleted";
   import { emptiedWords, settingsWords, type DeletedRoom } from "./deleted-words";
+  import {
+    clearAsked,
+    clearedWords as versionsClearedWords,
+    settingsWords as versionsWords,
+    type VersionsRoom,
+  } from "./versions-words";
   import { ENGINE, VERSION, shown } from "./version";
   import { newestBusy, newestWords } from "./newest";
   import { loadTheNewest, newest } from "./newest.svelte";
@@ -207,7 +213,41 @@
     } catch {
       binned = null;
     }
+    try {
+      versions = projects === null ? null : await projects.versionsKept();
+    } catch {
+      versions = null;
+    }
   }
+  // The earlier versions of files the projects keep (release 0.5, step 36; open decision
+  // #400): `undefined` until counted, `null` where there is no storage to count in.
+  let versions = $state<VersionsRoom | null | undefined>(undefined);
+  let clearingVersions = $state(false);
+  /** Whether **Clear versions** has been pressed and is asked once more. */
+  let askedVersions = $state(false);
+  let versionsCleared = $state("");
+  /** **Clear versions**: the earlier versions of files go, in every project. */
+  async function clearVersions(): Promise<void> {
+    askedVersions = false;
+    if (clearingVersions || projects === null) return;
+    clearingVersions = true;
+    try {
+      versionsCleared = versionsClearedWords(await projects.clearVersions());
+    } catch (error) {
+      versionsCleared = error instanceof Error ? error.message : String(error);
+    } finally {
+      clearingVersions = false;
+      await count();
+      void measure();
+    }
+  }
+  /** Why **Clear versions** cannot be pressed, where it cannot. */
+  const versionsWhy = $derived.by<string | undefined>(() => {
+    if (clearingVersions) return "The versions are being cleared";
+    if (versions === undefined) return "The versions are still being counted";
+    if (versions === null || versions.versions === 0) return "No earlier version is kept";
+    return undefined;
+  });
   // What the projects keep in Recently deleted (release 0.5, step 34; open decision #394,
   // point 7): `undefined` until counted, `null` where there is no storage to count in.
   let binned = $state<DeletedRoom | null | undefined>(undefined);
@@ -715,6 +755,10 @@
               <dd data-testid="settings-deleted">{settingsWords(binned)}</dd>
             </div>
             <div>
+              <dt>Versions</dt>
+              <dd data-testid="settings-versions">{versionsWords(versions)}</dd>
+            </div>
+            <div>
               <dt>Kept</dt>
               <dd data-testid="settings-kept">
                 {#if !lasting}
@@ -793,6 +837,41 @@
                   emptied = "";
                   askedEmpty = true;
                 }}>Empty</button
+              >
+            {/if}
+          </div>
+          <div class="row">
+            <div class="words">
+              <h4>Versions</h4>
+              <p>
+                A script, a paper or another text you change is kept as it was, at most one version
+                every five minutes, for {DAYS} days. <b>Versions</b> in the file's menu lists them. Clearing
+                lets go the versions of every project, and leaves the files as they are.
+              </p>
+              {#if askedVersions && versions}
+                <p class="said" data-testid="versions-asked">{clearAsked(versions)}</p>
+              {/if}
+              {#if versionsCleared !== ""}
+                <p class="said" aria-live="polite">{versionsCleared}</p>
+              {/if}
+            </div>
+            {#if askedVersions}
+              <span class="pair">
+                <button data-kind="form" data-danger onclick={() => void clearVersions()}
+                  >Clear versions</button
+                >
+                <button data-kind="form" onclick={() => (askedVersions = false)}>Keep</button>
+              </span>
+            {:else}
+              <button
+                data-kind="form"
+                data-testid="clear-versions"
+                title={versionsWhy}
+                disabled={versionsWhy !== undefined}
+                onclick={() => {
+                  versionsCleared = "";
+                  askedVersions = true;
+                }}>Clear versions</button
               >
             {/if}
           </div>

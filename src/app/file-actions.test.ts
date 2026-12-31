@@ -96,7 +96,7 @@ describe("the menu of a row", () => {
     ]);
   });
 
-  it("begins with Open for a file, then what changes it, then Save a copy", () => {
+  it("begins with Open for a file, then what changes it, then Save a copy, then Versions", () => {
     expect(names(file("scripts/clean.zeff"))).toEqual([
       "Open",
       "Rename",
@@ -105,6 +105,7 @@ describe("the menu of a row", () => {
       "Copy",
       "Delete",
       "Save a copy",
+      "Versions",
     ]);
     const items = itemsOf(file("scripts/clean.zeff"), { opens: true, copied: null }, true);
     expect(items.map((item) => item.keys)).toEqual([
@@ -115,8 +116,9 @@ describe("the menu of a row", () => {
       "⌘C",
       "⌘⌫",
       undefined,
+      undefined,
     ]);
-    // A thin rule after Open.
+    // A thin rule after Open, and one before Versions.
     expect(items.map((item) => item.rule === true)).toEqual([
       false,
       true,
@@ -125,6 +127,7 @@ describe("the menu of a row", () => {
       false,
       false,
       false,
+      true,
     ]);
   });
 
@@ -182,7 +185,13 @@ describe("the menu of a row", () => {
 
   it("has no Rename, Move to or Delete for what the engine and Zemp open by name", () => {
     for (const path of ["zeff.toml", "scripts/main.zeff"]) {
-      expect(names(file(path)), path).toEqual(["Open", "Duplicate", "Copy", "Save a copy"]);
+      expect(names(file(path)), path).toEqual([
+        "Open",
+        "Duplicate",
+        "Copy",
+        "Save a copy",
+        "Versions",
+      ]);
     }
     for (const path of ["scripts", "data", "functions"]) {
       expect(names(folder(path)), path).toEqual([
@@ -195,6 +204,21 @@ describe("the menu of a row", () => {
         "Save as a zip",
       ]);
     }
+  });
+
+  it("has Versions for the files the editor changes, and for no other (step 36; #400)", () => {
+    for (const path of ["paper/paper.typ", "paper/paper.yml", "paper/refs.bib", "notes.txt"]) {
+      expect(names(file(path)).at(-1), path).toBe("Versions");
+    }
+    for (const path of ["data/pay.csv", "output/figure.svg", "data/raw.bin"]) {
+      expect(names(file(path)), path).not.toContain("Versions");
+      expect(refusal("versions", file(path)), path).toBe(
+        "Earlier versions are kept of scripts, papers and the plain text beside them.",
+      );
+    }
+    expect(names(folder("scripts"))).not.toContain("Versions");
+    expect(refusal("versions", folder("scripts"))).not.toBeNull();
+    expect(refusal("versions", file("scripts/clean.zeff"))).toBeNull();
   });
 
   it("has only the saving for what is Zemp's or the engine's own", () => {

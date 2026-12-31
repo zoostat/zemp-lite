@@ -251,6 +251,9 @@ import { NotKept, type Deleted } from "../project/deleted";
 import { besideWords, deletedStatus } from "./deleted-words";
 import { namingIn, reads, type Moved, type Naming, type Why } from "./naming";
 import { changedStatus, sinceWords, undoneStatus } from "./naming-words";
+import { APART, versioned, type Version } from "../project/versions";
+import { changedIn, compared as comparedTexts, type Row as Level } from "./compare";
+import * as versionsWords from "./versions-words";
 import { READ_LIMIT, isText } from "../project/text";
 import { reminderOf, type Keeping } from "../project/keeping";
 import { noteLeft, takeLeft } from "./left";
@@ -1820,6 +1823,8 @@ export class Workspace {
     await this.refresh();
     // What has had its 30 days in Recently deleted goes now, and the rest is counted (step 34).
     void this.countDeleted();
+    // And the versions of files that have had theirs (step 36).
+    void this.project.tidyVersions(Date.now()).catch(() => undefined);
     for (const tab of tabs) {
       const path = tabPath(tab);
       if (path !== null) await this.#load(path);
@@ -2301,6 +2306,7 @@ export class Workspace {
     this.unkept = null;
     this.deletedShown = false;
     this.deletedSaid = "";
+    this.leaveVersions();
   }
 
   /**
@@ -3088,6 +3094,10 @@ export class Workspace {
     if (buffer === undefined || !buffer.loaded || buffer.text === text || buffer.readOnly) {
       return;
     }
+    // The file as it was before this change is kept as a version, at most one every five
+    // minutes while one types (release 0.5, step 36; open decision #400).
+    const [was, at] = [buffer.text, Date.now()];
+    const keeps = versioned(path) && this.#versionDue(path, at);
     buffer.text = text;
     // The manifest edited by hand names the engine it now names.
     if (path === MANIFEST) this.engineNamed = engineIn(text);
@@ -3118,6 +3128,15 @@ export class Workspace {
     else if (this.paperLive?.takes(path)) this.paperLive.editFile(path, text);
     buffer.saved = false;
     this.#saving = this.#saving
+      // A version that cannot be kept never stops a save.
+      .then(() =>
+        keeps
+          ? this.project.keepVersion(path, was, at, APART).then(
+              () => undefined,
+              () => undefined,
+            )
+          : undefined,
+      )
       .then(() => this.project.writeText(path, text))
       .then(() => {
         this.session.changed(path);
@@ -6607,6 +6626,9 @@ export class Workspace {
         if (row.kind === "file") void this.saveCopy(row.path);
         else void this.saveFolder(row.path);
         break;
+      case "versions":
+        void this.showVersions(row.path);
+        break;
       case "add":
         break;
     }
@@ -6775,6 +6797,8 @@ export class Workspace {
         since.push(one.file);
         continue;
       }
+      // The file as it was is kept as a version first (step 36; open decision #400).
+      await this.#keepVersion(one.file, one.before);
       await this.#writeText(one.file, one.after);
       this.lineChanges[one.file] = { before: one.before, after: one.after };
       done.push(one);
@@ -6831,6 +6855,165 @@ export class Workspace {
     this.named = null;
     this.linesShown = null;
     this.linesChanged = null;
+  }
+
+  // Earlier versions of a file (release 0.5, step 36; open decision #400; `versions.ts`).
+
+  /** When a version of each file was last kept from this page: typing asks the store no oftener than it keeps. */
+  #versioned: Record<string, number> = {};
+
+  /** Whether a version is due while one types: none was kept of the file in the last five minutes. */
+  #versionDue(path: string, now: number): boolean {
+    const last = this.#versioned[path];
+    if (last !== undefined && now >= last && now - last < APART) return false;
+    this.#versioned[path] = now;
+    return true;
+  }
+
+  /** Keep a file's text as a version now, whenever the last one was. One that cannot be kept stops nothing. */
+  async #keepVersion(path: string, text: string): Promise<void> {
+    if (!versioned(path)) return;
+    const now = Date.now();
+    this.#versioned[path] = now;
+    try {
+      await this.project.keepVersion(path, text, now);
+    } catch {
+      // The change goes on: the store of versions is a help, and never in the way.
+    }
+  }
+
+  /** The file whose earlier versions the window of all the files shows, and they, the latest first. */
+  versionsShown = $state<{ path: string; versions: Version[] } | null>(null);
+  /** A version set beside the file as it is, line by line (**Compare**). */
+  versionCompared = $state<{ at: number; rows: Level[]; changed: number } | null>(null);
+  /** What was last done with a version, as a sentence. */
+  versionsSaid = $state("");
+  /** The restore just made, which **Undo** in its note takes back. */
+  versionRestored = $state<{ path: string; before: string; after: string } | null>(null);
+
+  async #versionsOf(path: string): Promise<Version[]> {
+    try {
+      return await this.project.versions(path, Date.now());
+    } catch {
+      return [];
+    }
+  }
+
+  /** **Versions** in a file's menu: its earlier versions, in the window of all the files. */
+  async showVersions(path: string): Promise<void> {
+    this.problem = "";
+    this.asking = null;
+    this.making = null;
+    this.deletedShown = false;
+    this.versionCompared = null;
+    this.versionsSaid = "";
+    this.versionRestored = null;
+    // What was typed a moment ago is saved first, and its version kept.
+    await this.settle();
+    this.versionsShown = { path, versions: await this.#versionsOf(path) };
+    this.openFiles();
+  }
+
+  /** Back to the files: the versions are shown no longer. */
+  leaveVersions(): void {
+    this.versionsShown = null;
+    this.versionCompared = null;
+    this.versionsSaid = "";
+    this.versionRestored = null;
+  }
+
+  /** The text of a version of the file shown; where it has gone, that is said and the list read again. */
+  async #versionText(path: string, at: number): Promise<string | null> {
+    let text: string | null;
+    try {
+      text = await this.project.versionText(path, at);
+    } catch {
+      text = null;
+    }
+    if (text === null) {
+      this.versionCompared = null;
+      this.versionsSaid = versionsWords.GONE;
+      this.versionRestored = null;
+      this.versionsShown = { path, versions: await this.#versionsOf(path) };
+    }
+    return text;
+  }
+
+  /** **Compare**: a version beside the file as it is, the lines that differ marked. */
+  async compareVersion(at: number): Promise<void> {
+    const path = this.versionsShown?.path;
+    if (path === undefined) return;
+    await this.settle();
+    const was = await this.#versionText(path, at);
+    if (was === null) return;
+    const rows = comparedTexts(was, await this.#textOf(path));
+    this.versionCompared = { at, rows, changed: changedIn(rows) };
+  }
+
+  /** Back from the comparing to the list of versions. */
+  leaveCompare(): void {
+    this.versionCompared = null;
+  }
+
+  /**
+   * **Restore**: the file is put back as a version has it. What it was until now is kept as a
+   * version first, so the restore can be undone long after; it is one step of undo in the
+   * file's editor, and **Undo** in the note takes it back at once.
+   */
+  async restoreVersion(at: number): Promise<void> {
+    const path = this.versionsShown?.path;
+    if (path === undefined) return;
+    await this.settle();
+    const was = await this.#versionText(path, at);
+    if (was === null) return;
+    const before = await this.#textOf(path);
+    const now = Date.now();
+    this.versionCompared = null;
+    this.versionRestored = null;
+    if (was === before) {
+      this.versionsSaid = versionsWords.sameWords(path, at, now);
+      return;
+    }
+    try {
+      await this.#keepVersion(path, before);
+      await this.#writeText(path, was);
+      await this.settle();
+    } catch (error) {
+      this.problem = error instanceof ProjectError ? error.message : String(error);
+      return;
+    }
+    this.lineChanges[path] = { before, after: was };
+    this.versionRestored = { path, before, after: was };
+    this.versionsSaid = versionsWords.restoredWords(path, at, now);
+    this.status = versionsWords.restoredStatus(path, at, now);
+    this.versionsShown = { path, versions: await this.#versionsOf(path) };
+    await this.refresh();
+  }
+
+  /**
+   * **Undo** in the note of a restore: the file is put back as it was before it, where it is
+   * still as the restore left it. One edited since is left, and that is said.
+   */
+  async undoRestore(): Promise<void> {
+    const made = this.versionRestored;
+    if (made === null) return;
+    await this.settle();
+    this.versionRestored = null;
+    if ((await this.#textOf(made.path)) !== made.after) {
+      this.versionsSaid = versionsWords.sinceWords(made.path);
+      return;
+    }
+    await this.#writeText(made.path, made.before);
+    await this.settle();
+    this.lineChanges = Object.fromEntries(
+      Object.entries(this.lineChanges).filter(([path]) => path !== made.path),
+    );
+    this.versionsSaid = versionsWords.undoneWords(made.path);
+    this.status = `${placeOf(made.path).name} is as it was before the restore`;
+    if (this.versionsShown?.path === made.path) {
+      this.versionsShown = { path: made.path, versions: await this.#versionsOf(made.path) };
+    }
+    await this.refresh();
   }
 
   /**
@@ -7160,6 +7343,7 @@ export class Workspace {
     this.problem = "";
     this.asking = null;
     this.making = null;
+    this.leaveVersions();
     this.deletedSaid = "";
     await this.countDeleted();
     this.deletedShown = true;

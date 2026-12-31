@@ -9,6 +9,7 @@
 // (`src/project/files.ts`), as before.
 import { PAPERS } from "../paper/place";
 import { fixed, fixedWhy, own, placeOf } from "../project/files";
+import { versioned } from "../project/versions";
 import { isMac } from "./mac";
 
 /** What is done with a row. */
@@ -26,7 +27,8 @@ export type Deed =
   | "duplicate"
   | "copy"
   | "delete"
-  | "save";
+  | "save"
+  | "versions";
 
 /** A file or a folder of the project; the project's own folder is the folder of path `""`. */
 export interface Row {
@@ -136,6 +138,10 @@ export function refusal(deed: Deed, row: Row): string | null {
       return row.kind === "folder" && row.path === PAPERS
         ? null
         : `A paper is made in the folder \`${PAPERS}\`.`;
+    case "versions":
+      return row.kind === "file" && versioned(row.path)
+        ? null
+        : "Earlier versions are kept of scripts, papers and the plain text beside them.";
     default:
       return null;
   }
@@ -183,6 +189,8 @@ export function itemsOf(
       ),
       ...(has.imports === true ? [item("import", "Import")] : []),
       ...ruled([...changing, item("save", "Save a copy")]),
+      // The file as it was earlier (release 0.5, step 36; open decision #400).
+      ...(applies("versions") ? [item("versions", "Versions", { rule: true })] : []),
     ];
   }
   const rest = [...changing, item("save", "Save as a zip")];

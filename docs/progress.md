@@ -159,3 +159,13 @@ Opened on the owner's word, planned (`docs/releases/0.4.1.md`, 22 steps, 27 with
 **For the owner to know.** (1) A commented-out statement is listed and left. (2) A paper moved alone, away from the files it names, is not mended. (3) **Undo** in the note is an addition to the ruling.
 
 **Next.** Step 36 `[engine]`, earlier versions of a file (#400) — model 1 · high.
+
+## 1 January 2027: release 0.5, step 36, earlier versions of a file
+
+**Done.** #400. A script, a paper or another text the editor changes keeps its earlier versions for 30 days: one of the file as it was before a change, at most one every five minutes while one types, and always before **Change these lines too** and before **Restore**. **Versions** in the file's menu lists them by time. **Compare** shows one beside the file as it is, the lines that differ marked. **Restore** puts one back, with **Undo**. Settings has the room they take and **Clear versions**.
+
+**Green.** The whole routine: 2560 unit tests, 1130 tests in Chromium and 1121 in WebKit. GitHub's check of step 35 is green.
+
+**For the owner to know.** (1) A version is the file as it was *before* a change, so the latest version is never the file as it is. (2) Data files have no versions: the app does not edit them. (3) A version kept before a change by a script or by **Replace all** waits for those features (0.6). (4) A file typed all day keeps up to twelve versions an hour for 30 days, and its list grows as long. Thinning the older ones is not in the ruling.
+
+**Next.** Step 37 `[function]`, Format the script — model 2 · medium.

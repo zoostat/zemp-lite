@@ -19,6 +19,7 @@ import {
 } from "./scratch-old";
 import type { Kept } from "../theme/theme";
 import * as deleted from "./deleted";
+import * as versions from "./versions";
 import { KEPT } from "./deleted";
 import { ProjectError } from "./error";
 import * as files from "./files";
@@ -654,6 +655,31 @@ export class Projects {
     return found;
   }
 
+  /**
+   * What the projects of this browser keep as earlier versions of files (release 0.5, step
+   * 36; open decision #400): how many, in how many projects, and the bytes they take.
+   */
+  async versionsKept(): Promise<{ versions: number; projects: number; bytes: number }> {
+    const found = { versions: 0, projects: 0, bytes: 0 };
+    for (const info of await this.list()) {
+      const room = await versions.roomOf(new Inside(this.#root, `${ROOT}/${info.folder}`));
+      if (room.versions === 0) continue;
+      found.versions += room.versions;
+      found.projects += 1;
+      found.bytes += room.bytes;
+    }
+    return found;
+  }
+
+  /** Clear the earlier versions of files in every project; how many went. */
+  async clearVersions(): Promise<number> {
+    let gone = 0;
+    for (const info of await this.list()) {
+      gone += await versions.clear(new Inside(this.#root, `${ROOT}/${info.folder}`));
+    }
+    return gone;
+  }
+
   /** Empty Recently deleted in every project; how many went and the bytes they took. */
   async emptyDeleted(): Promise<{ items: number; bytes: number }> {
     const gone = { items: 0, bytes: 0 };
@@ -835,8 +861,10 @@ export class Project {
    * Give a file or a folder another path in the project: another name, another folder, or
    * both. The place must be free; what the engine and Zemp open by name is not moved.
    */
-  move(from: string, to: string): Promise<void> {
-    return files.move(this.#files, from, to);
+  async move(from: string, to: string): Promise<void> {
+    await files.move(this.#files, from, to);
+    // Its earlier versions go with it (release 0.5, step 36): never a reason to refuse a move.
+    await versions.moved(this.#files, from, to).catch(() => undefined);
   }
 
   /**
@@ -898,6 +926,32 @@ export class Project {
   /** Empty Recently deleted; how many went, and their bytes. */
   emptyDeleted(): Promise<{ items: number; bytes: number }> {
     return deleted.empty(this.#files);
+  }
+
+  /**
+   * Keep a file's text as its version of the moment `at` (release 0.5, step 36; open decision
+   * #400; `versions.ts`): none within `apart` of the last one, and none that says what the
+   * last one says. The version kept, or `null`.
+   */
+  keepVersion(path: string, text: string, at: number, apart = 0): Promise<versions.Version | null> {
+    return versions.keep(this.#files, path, encoder.encode(text), at, apart);
+  }
+
+  /** The versions kept of a file at `now`, the latest first; what has had its 30 days goes first. */
+  async versions(path: string, now: number): Promise<versions.Version[]> {
+    await versions.tidy(this.#files, now);
+    return versions.versionsOf(this.#files, path);
+  }
+
+  /** Let go the versions that have had their 30 days; how many went. */
+  tidyVersions(now: number): Promise<number> {
+    return versions.tidy(this.#files, now);
+  }
+
+  /** The text of a version of a file, or `null` where none of that moment is kept. */
+  async versionText(path: string, at: number): Promise<string | null> {
+    const bytes = await versions.read(this.#files, path, at);
+    return bytes === null ? null : decoder.decode(bytes);
   }
 
   /**

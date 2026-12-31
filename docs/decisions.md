@@ -7328,3 +7328,33 @@ What the owner decided is point 8 of #394: after a rename or a move, the note of
 **10. A delete uses the same reading**, and offers nothing: the lines that name what was deleted are listed as before, now from papers and settings files too, and without the lines of 4.
 
 **11. The words.** The note says "of the project's files" where it said "of the project's scripts". Three browser tests had the old words.
+
+## 1 January 2027: earlier versions of a file (release 0.5, step 36; #400)
+
+What the owner decided is #400: a file's earlier versions are kept for 30 days, listed by time under **Versions**, compared, restored, and cleared from Settings. How it is built, and what the ruling left open:
+
+**1. What a version is** (`src/project/versions.ts`). The file's text as it was at a moment, kept just before the file is changed, and named by that moment. So the first change of a morning keeps the file as it was the evening before, and nothing typed is ever the only copy of what stood there.
+
+**2. When one is kept.** While one types, of the file as it was before a change, where none was kept in the last five minutes. Always, whenever the last one was, before **Change these lines too** changes a file and before **Restore** puts a version back. Never one that says what the last one says. A version that cannot be kept stops no save.
+
+**3. Of which files.** Those the editor changes: scripts, papers, settings files, files of references, `zeff.toml` and other plain text. Not data, figures or other files the app does not edit, which are changed only by being replaced or deleted, and a delete has its own 30 days. Not the interface's and the engine's own folders.
+
+**4. Where they sit.** In the store of Recently deleted, `.zemp/kept/`, under `versions/`: the project's folders repeated, and where a file would stand a folder of its name holding `.v`, the folder of its versions, each a file named by its moment in milliseconds. One listing finds a file's versions. The engine is never given the store, a project exported does not hold it, and a project duplicated does not copy it.
+
+**5. A file renamed or moved takes its versions with it**, and so does a folder with those of its files. A file deleted keeps its versions where they were for their 30 days: put back from Recently deleted, it has them again. A file made later under a name that had versions is listed with them.
+
+**6. The 30 days** are counted from the moment the version was kept. What has had them goes when the project is opened and when a list of versions is opened.
+
+**7. The list.** **Versions** is the last item of a file's menu, under a rule, for the files of point 3. It opens in the window of all the files, in place of the files, as Recently deleted does: each version by its time ("Today at 10:05"), its size and the days it has left, with **Compare** and **Restore**.
+
+**8. Compare** (`src/app/compare.ts`) sets the version beside the file as it is, in a window as wide as two texts want. The lines the two share stand level. A line that is in one and not in the other, or that differs, has a ground of the accent and a sign, − on the side of the version and + on the side of the file, so that colour is never the only mark. The lines shared are found by the shortest list of lines taken away and added (Myers, 1986). Two texts that differ in more than a thousand lines are marked whole between what they share at their ends.
+
+**9. Restore asks nothing**, since it can be undone three ways: what the file was until then is kept as a version first; **Undo** in the note puts it back at once, where the file is still as the restore left it; and it is one step of undo in the file's editor, also where the file is opened later in the same visit. A version that says what the file says is not restored, and that is said.
+
+**10. A text changed from outside the editor is a step of undo of its own** (`src/editor/Editor.svelte`): a restore, its undo and a change of lines are not joined with what was typed just before, nor with one another.
+
+**11. Settings** has a row **Versions** with the room they take in every project, and **Clear versions**, which asks once and leaves the files as they are. As with Recently deleted, a list is in the project's own window, not in Settings.
+
+**12. Nothing is thinned.** Every version stays its 30 days, as #400 says, so a file typed all day has up to twelve an hour. Whether older ones should be thinned (one an hour after a day, say) is the owner's to decide, and is said to him.
+
+**13. Not built here, and where it belongs.** #400 also keeps a version before a change by a script (#393) and by **Replace all** (#399). Neither exists in 0.5: **Replace all** across the project is planned for 0.6, and when it is built it keeps a version of each file first, as **Change these lines too** does.

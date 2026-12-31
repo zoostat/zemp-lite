@@ -70,6 +70,7 @@ test("a file's row has a menu that saves a copy of it to the computer: a script,
     "Duplicate",
     "Copy",
     "Save a copy",
+    "Versions",
   ]);
   const [script] = await Promise.all([
     page.waitForEvent("download"),
@@ -424,6 +425,7 @@ test("a script is renamed while it is open and being edited: nothing typed is lo
     "Copy",
     "Delete",
     "Save a copy",
+    "Versions",
   ]);
   // The keys of each, at its end, are no part of its name.
   await expect(
@@ -491,6 +493,7 @@ test("a script is renamed while it is open and being edited: nothing typed is lo
     "Duplicate",
     "Copy",
     "Save a copy",
+    "Versions",
   ]);
   await page.keyboard.press("Escape");
   await press(more(page, "zeff.toml"));
@@ -499,6 +502,7 @@ test("a script is renamed while it is open and being edited: nothing typed is lo
     "Duplicate",
     "Copy",
     "Save a copy",
+    "Versions",
   ]);
   await page.keyboard.press("Escape");
   await hide(page, press);
@@ -881,10 +885,10 @@ test("a row's menu stands inside the window: over its button where there is no r
   const high = await within("data");
   expect(high.list.y).toBeGreaterThanOrEqual(high.button.y + high.button.height);
   await page.keyboard.press("Escape");
-  // The lowest row, with a list of seven and no room for it below: the list over its button,
+  // The lowest row, with a list of eight and no room for it below: the list over its button,
   // every item of it to be pressed.
   await press(more(page, "scripts/plots.zeff"));
-  await expect(menu(page, "scripts/plots.zeff").getByRole("menuitem")).toHaveCount(7);
+  await expect(menu(page, "scripts/plots.zeff").getByRole("menuitem")).toHaveCount(8);
   const low = await within("scripts/plots.zeff");
   expect(low.list.y + low.list.height).toBeLessThanOrEqual(low.button.y);
   const [download] = await Promise.all([

@@ -26,6 +26,7 @@
   import { changedAt, filesOf, find, latestFirst, type Found } from "./all-files";
   import { deedOfKey, itemsOf, refusal, type Deed } from "./file-actions";
   import { noteOf, roomWords, whatOf, whenOf } from "./deleted-words";
+  import { comparedWords, headOf, listWords, momentOf, rowOf } from "./versions-words";
   import {
     WHY,
     changeName,
@@ -148,6 +149,7 @@
   let notBack = $state("");
 
   function backToFiles(): void {
+    workspace.leaveVersions();
     workspace.deletedShown = false;
     workspace.deletedSaid = "";
     goingForGood = null;
@@ -584,10 +586,16 @@
     const target = event.target as HTMLElement;
     if (event.key === "Escape") {
       event.preventDefault();
-      // Escape closes one thing at a time: Recently deleted, then the window.
-      if (workspace.deletedShown) backToFiles();
+      // Escape closes one thing at a time: a version compared, then the versions or Recently
+      // deleted, then the window.
+      if (workspace.versionCompared !== null) workspace.leaveCompare();
+      else if (workspace.deletedShown || workspace.versionsShown !== null) backToFiles();
       else close();
-    } else if (workspace.deletedShown || target.closest("form, [role='menu'], .confirm") !== null) {
+    } else if (
+      workspace.deletedShown ||
+      workspace.versionsShown !== null ||
+      target.closest("form, [role='menu'], .confirm") !== null
+    ) {
       return;
     } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
@@ -892,6 +900,7 @@
 <div class="veil" onclick={(event) => event.target === event.currentTarget && close()}>
   <div
     class="box"
+    class:wide={workspace.versionCompared !== null}
     role="dialog"
     aria-modal="true"
     aria-label="All the files of {project}"
@@ -901,7 +910,120 @@
     ondragover={dropBeside}
     ondrop={dropBeside}
   >
-    {#if workspace.deletedShown}
+    {#if workspace.versionsShown !== null}
+      {@const shown = workspace.versionsShown}
+      {@const beside = workspace.versionCompared}
+      <!-- A file's earlier versions (release 0.5, step 36; open decision #400): listed by
+           time, one set beside the file as it is, one put back. -->
+      <header>
+        <h2>Versions</h2>
+        <span class="of mono" title={shown.path}>{shown.path}</span>
+        <span class="gap"></span>
+        {#if beside !== null}
+          {#key beside.at}
+            <button data-kind="tool" use:focus onclick={() => workspace.leaveCompare()}
+              >Back to the versions</button
+            >
+          {/key}
+        {:else}
+          <button data-kind="tool" use:focus onclick={backToFiles}>Back to the files</button>
+        {/if}
+        <button data-kind="tool" onclick={close}>Close</button>
+      </header>
+      {#if beside !== null}
+        <p class="room" data-testid="compared-said">
+          {@render coded(comparedWords(shown.path, beside.at, now, beside.changed))}
+        </p>
+        <div class="list beside" data-testid="compared">
+          <table>
+            <colgroup>
+              <col class="n" /><col class="sign" /><col />
+              <col class="n" /><col class="sign" /><col />
+            </colgroup>
+            <thead>
+              <tr>
+                <th scope="col" colspan="3">As it was {momentOf(beside.at, now)}</th>
+                <th scope="col" colspan="3">As it is</th>
+              </tr>
+            </thead>
+            <tbody>
+              {#each beside.rows as row, at (at)}
+                <tr data-changed={row.changed ? "" : undefined}>
+                  <td class="n">{row.was?.line ?? ""}</td>
+                  <td class="sign">{row.changed && row.was !== null ? "−" : ""}</td>
+                  <td class="text mono">{row.was?.text ?? ""}</td>
+                  <td class="n">{row.now?.line ?? ""}</td>
+                  <td class="sign">{row.changed && row.now !== null ? "+" : ""}</td>
+                  <td class="text mono">{row.now?.text ?? ""}</td>
+                </tr>
+              {/each}
+            </tbody>
+          </table>
+        </div>
+        {#if workspace.problem}<p class="problem" role="alert">{workspace.problem}</p>{/if}
+        <footer>
+          <button
+            data-kind="tool"
+            title={beside.changed === 0
+              ? "The file is as this version has it"
+              : "Put the file back as it was then, and keep what it is now as a version"}
+            disabled={beside.changed === 0}
+            onclick={() => void workspace.restoreVersion(beside.at)}>Restore this version</button
+          >
+        </footer>
+      {:else}
+        <div class="list deleted" data-testid="versions-list">
+          <p class="room" data-testid="versions-room">
+            {@render coded(listWords(shown.path, shown.versions))}
+          </p>
+          <ul>
+            {#each shown.versions as one (one.at)}
+              <li data-version={one.at}>
+                <div class="line was">
+                  <span class="about">
+                    <span class="name">{headOf(one.at, now)}</span>
+                    <span class="facts"><em>{rowOf(one, now)}</em></span>
+                  </span>
+                  <button
+                    data-kind="tool"
+                    aria-label="Compare the version of {momentOf(one.at, now)}"
+                    title="Beside the file as it is, the lines that differ marked"
+                    onclick={() => void workspace.compareVersion(one.at)}>Compare</button
+                  >
+                  <button
+                    data-kind="tool"
+                    aria-label="Restore the version of {momentOf(one.at, now)}"
+                    title="Put the file back as it was then, and keep what it is now as a version"
+                    onclick={() => void workspace.restoreVersion(one.at)}>Restore</button
+                  >
+                </div>
+              </li>
+            {/each}
+          </ul>
+        </div>
+        {#if workspace.versionRestored !== null}
+          <div
+            class="took"
+            role="group"
+            aria-label="The restore just made"
+            aria-live="polite"
+            data-testid="restored-note"
+          >
+            <p>{@render coded(workspace.versionsSaid)}</p>
+            <button
+              data-kind="tool"
+              title="Put the file back as it was before the restore"
+              onclick={() => void workspace.undoRestore()}>Undo</button
+            >
+          </div>
+        {:else if workspace.versionsSaid !== ""}
+          <p class="said" aria-live="polite" data-testid="versions-said">
+            {@render coded(workspace.versionsSaid)}
+          </p>
+        {/if}
+        {#if workspace.problem}<p class="problem" role="alert">{workspace.problem}</p>{/if}
+      {/if}
+    {:else if workspace.deletedShown}
       <header>
         <h2>Recently deleted</h2>
         <span class="gap"></span>
@@ -1570,6 +1692,74 @@
     margin: 0;
     overflow-wrap: anywhere;
     padding: 8px 16px;
+  }
+  /* A file's versions: the file's path beside the heading, and a version beside the file as
+     it is, line by line, in a window as wide as two texts want. */
+  .of {
+    color: var(--ink-2);
+    font-size: calc(12.5px * var(--ui-scale, 1));
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .box.wide {
+    height: min(640px, 90vh);
+    width: 1040px;
+  }
+  .beside {
+    padding: 0;
+  }
+  .beside table {
+    border-collapse: collapse;
+    table-layout: fixed;
+    width: 100%;
+  }
+  .beside th {
+    background: var(--window);
+    border-bottom: 1px solid var(--line);
+    color: var(--ink-2);
+    font-size: calc(12.5px * var(--ui-scale, 1));
+    font-weight: 600;
+    padding: 5px 10px;
+    position: sticky;
+    text-align: left;
+    top: 0;
+  }
+  .beside th + th,
+  .beside td:nth-child(4) {
+    border-left: 1px solid var(--line);
+  }
+  .beside td {
+    color: var(--ink);
+    font-size: calc(12.5px * var(--ui-scale, 1));
+    line-height: 1.6;
+    padding: 0 4px;
+    vertical-align: top;
+  }
+  .beside col.n {
+    width: 3.4em;
+  }
+  .beside col.sign {
+    width: 1.4em;
+  }
+  .beside td.n {
+    color: var(--ink-2);
+    text-align: right;
+    user-select: none;
+  }
+  .beside td.sign {
+    font-weight: 700;
+    text-align: center;
+    user-select: none;
+  }
+  .beside .text {
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+  }
+  /* A line that differs: a ground of the accent on the side that has it, and its sign. */
+  .beside tr[data-changed] td {
+    background: color-mix(in srgb, var(--accent) 9%, transparent);
   }
   /* Recently deleted: its room, then a row for each thing with what it was and its buttons. */
   .room {
