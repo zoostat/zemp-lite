@@ -431,6 +431,7 @@ export class Engine {
     width = 0,
     only?: number[],
     aside = false,
+    record = false,
   ): Promise<Outcome> {
     if (this.#running !== null) {
       return Promise.reject(new EngineError("a run is already going in this window"));
@@ -468,6 +469,7 @@ export class Engine {
       const asked: Request = { type: "run", script, text, width };
       if (only !== undefined) asked.only = only;
       if (aside) asked.aside = true;
+      if (record) asked.record = true;
       const worker = this.#worker;
       // Whether this run is still the one going in the worker it was asked of: not so once
       // the worker was ended under it, which has given the run its outcome already (`stop`).
@@ -513,6 +515,8 @@ export class Engine {
               statements: done.statements,
               frames: done.frames,
               written: done.written,
+              recorded: done.recorded ?? [],
+              letGo: done.let_go ?? [],
               stopped: false,
             });
           };

@@ -21,6 +21,7 @@ import type { Kept } from "../theme/theme";
 import { ProjectError } from "./error";
 import * as files from "./files";
 import { Inside, type Entry, type Folder } from "./folder";
+import { clearRuns, roomOf, runsKept, type RecordIn } from "./runs-kept";
 import type { ZipFile } from "./zip";
 
 export { ProjectError };
@@ -585,6 +586,33 @@ export class Projects {
     return { folder: made, name: wanted, opened: null, exported: null, made: this.#made(made) };
   }
 
+  /**
+   * The records of runs the projects of this browser keep (release 0.5, step 24): how many
+   * runs, in how many projects, and the bytes they take.
+   */
+  async pastRuns(): Promise<{ runs: number; projects: number; bytes: number }> {
+    const found = { runs: 0, projects: 0, bytes: 0 };
+    for (const info of await this.list()) {
+      const runs = await runsKept(inFolder(this.#root, `${ROOT}/${info.folder}`));
+      if (runs.length === 0) continue;
+      found.runs += runs.length;
+      found.projects += 1;
+      found.bytes += roomOf(runs);
+    }
+    return found;
+  }
+
+  /** Let the records of every project's runs go; how many runs went and the bytes they took. */
+  async clearPastRuns(): Promise<{ runs: number; bytes: number }> {
+    const gone = { runs: 0, bytes: 0 };
+    for (const info of await this.list()) {
+      const went = await clearRuns(inFolder(this.#root, `${ROOT}/${info.folder}`));
+      gone.runs += went.runs;
+      gone.bytes += went.bytes;
+    }
+    return gone;
+  }
+
   /** How many files a project holds, the interface's and the engine's own not counted. */
   async count(folder: string): Promise<number> {
     const within = async (path: string): Promise<number> => {
@@ -790,6 +818,24 @@ export class Project {
   remove(path: string): Promise<number> {
     return files.remove(this.#files, path);
   }
+
+  /**
+   * The project's folder as the keeping of the engine's records of runs needs it (release
+   * 0.5, step 24; `runs-kept.ts`): what lies under `.zeff/runs/` is listed, written and
+   * removed through it, which a reader's own doing never reaches.
+   */
+  get records(): RecordIn {
+    return this.#files;
+  }
+}
+
+/** A folder of a folder, as the keeping of records needs it. */
+function inFolder(root: Folder, at: string): RecordIn {
+  return {
+    list: (path) => root.list(`${at}/${path}`),
+    remove: (path) => root.remove(`${at}/${path}`),
+    write: (path, bytes) => root.write(`${at}/${path}`, bytes),
+  };
 }
 
 /**

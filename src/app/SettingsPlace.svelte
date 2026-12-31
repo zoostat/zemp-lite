@@ -27,7 +27,16 @@
   import { fetchNotice } from "../paper/words/lists";
   import { keptWords as appWords, withoutTheApp } from "./offline";
   import { keptBytes, lookForNewer, offline } from "./offline.svelte";
-  import { SPACE_WAIT, sizeOf, spaceWords, usedOf } from "./projects-list";
+  import {
+    SPACE_WAIT,
+    clearedWords,
+    pastRunsWords,
+    sizeOf,
+    spaceWords,
+    usedOf,
+    type PastRuns,
+  } from "./projects-list";
+  import { MOST_BYTES, MOST_RUNS } from "../project/runs-kept";
   import { ENGINE, VERSION, shown } from "./version";
   import { newestBusy, newestWords } from "./newest";
   import { loadTheNewest, newest } from "./newest.svelte";
@@ -180,8 +189,46 @@
       clearTimeout(late);
     }
   }
+  // The records of runs the projects keep (release 0.5, step 24): `undefined` until counted,
+  // `null` where there is no storage to count in.
+  let past = $state<PastRuns | null | undefined>(undefined);
+  let clearing = $state(false);
+  let cleared = $state("");
+  async function count(): Promise<void> {
+    try {
+      past = projects === null ? null : await projects.pastRuns();
+    } catch {
+      past = null;
+    }
+  }
+  /** **Clear past runs**: the records of every project's runs go, and no file of the reader's. */
+  async function clearPastRuns(): Promise<void> {
+    if (clearing || projects === null || workspace.running) return;
+    clearing = true;
+    try {
+      const went = await projects.clearPastRuns();
+      // The engine's copy of the open project lets them go too.
+      if (!none) await workspace.pastRunsCleared();
+      cleared = clearedWords(went.runs);
+    } catch (error) {
+      cleared = error instanceof Error ? error.message : String(error);
+    } finally {
+      clearing = false;
+      await count();
+      void measure();
+    }
+  }
+  /** Why **Clear past runs** cannot be pressed, where it cannot. */
+  const clearWhy = $derived.by<string | undefined>(() => {
+    if (clearing) return "The records are being cleared";
+    if (workspace.running) return "A run is going, and its record is still to come";
+    if (past === undefined) return "The past runs are still being counted";
+    if (past === null || past.runs === 0) return "There is no past run to clear";
+    return undefined;
+  });
   void list();
   void measure();
+  void count();
 
   // Zemp Lite itself: whether the browser keeps it, so that it opens with no network.
   const app = $derived(appWords(offline.kept, offline.newer));
@@ -617,6 +664,10 @@
               <dd data-testid="settings-space">{spaceWords(used)}</dd>
             </div>
             <div>
+              <dt>Past runs</dt>
+              <dd data-testid="settings-past-runs">{pastRunsWords(past)}</dd>
+            </div>
+            <div>
               <dt>Kept</dt>
               <dd data-testid="settings-kept">
                 {#if !lasting}
@@ -639,6 +690,26 @@
               </dd>
             </div>
           </dl>
+          <div class="row">
+            <div class="words">
+              <h4>Clear past runs</h4>
+              <p>
+                Each run of a whole script leaves a record in its project, with its seeds, its
+                warnings, the files it read and wrote, and what it printed. A project keeps the
+                records of its last {MOST_RUNS} runs, up to {sizeOf(MOST_BYTES)}, and lets the
+                oldest go first. Clearing removes the records of every project, and no file of
+                yours.
+              </p>
+              {#if cleared !== ""}<p class="said" role="status">{cleared}</p>{/if}
+            </div>
+            <button
+              data-kind="form"
+              data-testid="clear-past-runs"
+              title={clearWhy}
+              disabled={clearWhy !== undefined}
+              onclick={() => void clearPastRuns()}>Clear past runs</button
+            >
+          </div>
           <div class="row last">
             <div class="words">
               <h4>Export all projects</h4>

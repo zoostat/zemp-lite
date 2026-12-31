@@ -1,0 +1,347 @@
+{
+  "zeff_run": 1,
+  "id": "2026-12-31T14-03-22",
+  "engine": {
+    "version": "0.11.0",
+    "build": "source",
+    "target": "web",
+    "commit": null,
+    "toolchain": null,
+    "launcher": null
+  },
+  "script": "scripts/main.zeff",
+  "script_hash": "blake3:1c4c4439f7693907f19e984a54f2c38528a80107d6e3d77ac4653bd6b974ef4d",
+  "on": "2026-12-31",
+  "at": "14:03:22",
+  "duration_us": 0,
+  "exit_code": 0,
+  "asked": null,
+  "options": {
+    "width": 118,
+    "deny_warnings": false,
+    "memory": 3500000000
+  },
+  "seeds": [
+    {
+      "statement": 1,
+      "seed": 1908,
+      "chosen": false
+    }
+  ],
+  "clock": [],
+  "messages": [
+    {
+      "statement": 2,
+      "file": null,
+      "line": 4,
+      "code": null,
+      "severity": "note",
+      "message": "data/pay.csv read as CSV: 4 rows × 3 variables, types guessed. CSV carries no labels, value labels or categories",
+      "inside": null
+    },
+    {
+      "statement": 6,
+      "file": null,
+      "line": 8,
+      "code": null,
+      "severity": "warning",
+      "message": "the sample is small",
+      "inside": null
+    },
+    {
+      "statement": 7,
+      "file": null,
+      "line": 9,
+      "code": null,
+      "severity": "note",
+      "message": "saved output/pay.csv, 4 rows × 3 variables",
+      "inside": null
+    }
+  ],
+  "silenced": [],
+  "read": [
+    {
+      "path": "data/pay.csv",
+      "hash": "blake3:c15aa5eeb2d113224d948e2890c5a06b6055b80f5535b1ffd5d32d58aa54754a",
+      "bytes": 50,
+      "root": null,
+      "from_copy": false,
+      "written_by": null,
+      "changed": false
+    }
+  ],
+  "wrote": [
+    {
+      "path": "output/pay.csv",
+      "hash": "blake3:0904d370bf4e801fde4301bc086e6bb9a917f4d5cc3cd3d33c7e6f03b1e72949",
+      "bytes": 52
+    }
+  ],
+  "calls": [
+    {
+      "function": "dist.normal",
+      "package": "dist",
+      "options": ["mean", "sd"]
+    },
+    {
+      "function": "draw",
+      "package": "dist",
+      "options": []
+    },
+    {
+      "function": "import",
+      "package": "data",
+      "options": []
+    },
+    {
+      "function": "print",
+      "package": "core",
+      "options": []
+    },
+    {
+      "function": "save",
+      "package": "data",
+      "options": []
+    },
+    {
+      "function": "seed",
+      "package": "core",
+      "options": []
+    },
+    {
+      "function": "warn",
+      "package": "core",
+      "options": []
+    }
+  ],
+  "cites": [],
+  "statements": [
+    {
+      "index": 1,
+      "line": 3,
+      "end_line": 3,
+      "ran": true,
+      "failed": false,
+      "name": null,
+      "type": null,
+      "rows": null,
+      "columns": null,
+      "length": null,
+      "n": null,
+      "began": "2026-12-31T14:03:22.000000",
+      "duration_us": 0,
+      "cached": false,
+      "result": null,
+      "printed": null,
+      "key": "blake3:0a440db8b0ab81f4d98e9249441359e1dacd91de80940c361fe6c0ab7bb66161",
+      "reads": [],
+      "calls": [
+        {
+          "function": "seed",
+          "package": "core",
+          "options": []
+        }
+      ],
+      "functions": [],
+      "drew": false,
+      "loops": []
+    },
+    {
+      "index": 2,
+      "line": 4,
+      "end_line": 4,
+      "ran": true,
+      "failed": false,
+      "name": "pay",
+      "type": "Frame",
+      "rows": 4,
+      "columns": 3,
+      "length": null,
+      "n": null,
+      "began": "2026-12-31T14:03:22.000000",
+      "duration_us": 0,
+      "cached": false,
+      "result": "blake3:a4420650265046c8d6be60cc272fd2a37bf63dd80320eb29697d7503672c9b04",
+      "printed": null,
+      "key": "blake3:bba138b62724ea08294fb3c30b4b5dba44a9a186228d64cba62cb625a72deabd",
+      "reads": [],
+      "calls": [
+        {
+          "function": "import",
+          "package": "data",
+          "options": []
+        }
+      ],
+      "functions": [],
+      "drew": false,
+      "loops": []
+    },
+    {
+      "index": 3,
+      "line": 5,
+      "end_line": 5,
+      "ran": true,
+      "failed": false,
+      "name": null,
+      "type": null,
+      "rows": null,
+      "columns": null,
+      "length": null,
+      "n": null,
+      "began": "2026-12-31T14:03:22.000000",
+      "duration_us": 0,
+      "cached": false,
+      "result": "blake3:a4420650265046c8d6be60cc272fd2a37bf63dd80320eb29697d7503672c9b04",
+      "printed": "blake3:c639f25ecec4a09cdc1a91ba6ab0a11c80cf0abca753723705e659728115c11b",
+      "key": "blake3:b62021fa7e2c2c81a3371d074815fc5eb5d69c418894787b7086cf5f1245312e",
+      "reads": [2],
+      "calls": [
+        {
+          "function": "print",
+          "package": "core",
+          "options": []
+        }
+      ],
+      "functions": [],
+      "drew": false,
+      "loops": []
+    },
+    {
+      "index": 4,
+      "line": 6,
+      "end_line": 6,
+      "ran": true,
+      "failed": false,
+      "name": "noise",
+      "type": "Column",
+      "rows": null,
+      "columns": null,
+      "length": 4,
+      "n": null,
+      "began": "2026-12-31T14:03:22.000000",
+      "duration_us": 0,
+      "cached": false,
+      "result": "blake3:258f1c4efc586a085ae35f74889ac27e44dc236a6658c7ad56cc1d3ff18dcdfc",
+      "printed": null,
+      "key": "blake3:a30d8ee2de2bce83e2de48970e535829a668249b7f536d822a929407161528af",
+      "reads": [],
+      "calls": [
+        {
+          "function": "dist.normal",
+          "package": "dist",
+          "options": ["mean", "sd"]
+        },
+        {
+          "function": "draw",
+          "package": "dist",
+          "options": []
+        }
+      ],
+      "functions": [],
+      "drew": true,
+      "loops": []
+    },
+    {
+      "index": 5,
+      "line": 7,
+      "end_line": 7,
+      "ran": true,
+      "failed": false,
+      "name": null,
+      "type": null,
+      "rows": null,
+      "columns": null,
+      "length": null,
+      "n": null,
+      "began": "2026-12-31T14:03:22.000000",
+      "duration_us": 0,
+      "cached": false,
+      "result": "blake3:258f1c4efc586a085ae35f74889ac27e44dc236a6658c7ad56cc1d3ff18dcdfc",
+      "printed": "blake3:045d79cb857cef982706d24f718cc61da42b2ab40d53f19967547d9665cb1350",
+      "key": "blake3:4992a0e701b2a11704d755f6641cabec199215ff49f9f464bab5f8828fe75dca",
+      "reads": [4],
+      "calls": [
+        {
+          "function": "print",
+          "package": "core",
+          "options": []
+        }
+      ],
+      "functions": [],
+      "drew": false,
+      "loops": []
+    },
+    {
+      "index": 6,
+      "line": 8,
+      "end_line": 8,
+      "ran": true,
+      "failed": false,
+      "name": null,
+      "type": null,
+      "rows": null,
+      "columns": null,
+      "length": null,
+      "n": null,
+      "began": "2026-12-31T14:03:22.000000",
+      "duration_us": 0,
+      "cached": false,
+      "result": null,
+      "printed": null,
+      "key": "blake3:39a6951e9009928eb64a0775653f49217f62d195343c96e0ab6e22aa1269b848",
+      "reads": [],
+      "calls": [
+        {
+          "function": "warn",
+          "package": "core",
+          "options": []
+        }
+      ],
+      "functions": [],
+      "drew": false,
+      "loops": []
+    },
+    {
+      "index": 7,
+      "line": 9,
+      "end_line": 9,
+      "ran": true,
+      "failed": false,
+      "name": null,
+      "type": null,
+      "rows": null,
+      "columns": null,
+      "length": null,
+      "n": null,
+      "began": "2026-12-31T14:03:22.000000",
+      "duration_us": 0,
+      "cached": false,
+      "result": null,
+      "printed": null,
+      "key": "blake3:f5f3715d541cde8a0436445fe96e8f7ae156c199abe1529c0b2c05954ed1a997",
+      "reads": [2],
+      "calls": [
+        {
+          "function": "save",
+          "package": "data",
+          "options": []
+        }
+      ],
+      "functions": [],
+      "drew": false,
+      "loops": []
+    }
+  ],
+  "fits": [],
+  "previous": null,
+  "plan": null,
+  "declared": [],
+  "signature": null,
+  "git": null,
+  "stand_ins": [],
+  "anonymous": false,
+  "certificates": [],
+  "external": [],
+  "fetched": [],
+  "peak_memory_bytes": null
+}

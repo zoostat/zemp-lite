@@ -61,7 +61,7 @@ import { Language, type Diagnostic, type Range } from "../engine/language";
 import { carried, errorsOf, type LineError } from "../editor/errors";
 import { runProblems } from "../output/problems";
 import { HISTORY, ranIn, readHistory, remembered, writtenHistory } from "./ranlist";
-import { filesOf } from "./all-files";
+import { filesOf, readers } from "./all-files";
 import { LARGEST, searched, type Ways } from "./find-project";
 import type {
   Checked,
@@ -172,6 +172,7 @@ import { NOT_BEGUN, Session } from "../project/session";
 import { CONSOLE_HELP, History, composed, consoleRun, outcomeOf, type Entry } from "./console";
 import { ENGINE } from "./version";
 import { keepWritten, toKeep } from "./keeping";
+import { RUNS, keepRecord, runsKept, sizesOf } from "../project/runs-kept";
 import { editable } from "../project/file-kinds";
 import { parts } from "../project/folder";
 import {
@@ -1116,6 +1117,8 @@ export class Workspace {
     this.ranList = readHistory(await this.project.readText(HISTORY));
     // Which script wrote which file, as the project keeps it (`paper/written.ts`).
     this.#written = readWritten(await this.project.readText(WRITTEN));
+    // The records of runs the project keeps are counted when a run is first recorded.
+    this.#recorded = null;
     // A tab whose file is gone is not opened.
     const tabs: string[] = [];
     for (const tab of views.tabs) {
@@ -1126,7 +1129,7 @@ export class Workspace {
     // opened for the first time, opens on the first of its scripts (release 0.4.1, step 19;
     // `firstScript`): a study of the example projects is such a project.
     if (!tabs.some((tab) => tabPath(tab) !== null)) {
-      this.tree = await this.project.tree();
+      this.tree = readers(await this.project.tree());
       const first = firstScript(this.#under(""));
       if (first !== null) tabs.unshift(fileTab(first));
     }
@@ -1151,7 +1154,7 @@ export class Workspace {
 
   /** Read the project's files again. */
   async refresh(): Promise<void> {
-    this.tree = await this.project.tree();
+    this.tree = readers(await this.project.tree());
     // A picture shown that is no longer there (deleted, renamed, moved) is left.
     if (this.picture !== null && !this.#under(this.picture.path).includes(this.picture.path)) {
       this.closePicture();
@@ -1874,6 +1877,52 @@ export class Workspace {
     void this.findWriters();
   }
 
+  /**
+   * The runs the project keeps a record of, each by its name with the bytes it takes: read
+   * from the project when a run is first recorded, and kept up to date from then
+   * (`runs-kept.ts`). `null` until then.
+   */
+  #recorded: Map<string, number> | null = null;
+
+  /**
+   * Keep the record of a run (release 0.5, step 24). The engine has left it in its own copy
+   * of the project, as `zeff run` leaves one in a project's folder: the files the outcome
+   * names are written into the project itself, what earlier runs printed that the engine let
+   * go is removed from it, and the oldest runs go where the project keeps more than its bound.
+   * An app around the engine whose engine program writes into the project's folder by itself
+   * is asked for the files, as for those a script wrote, and keeps its own bound.
+   */
+  async #keepRecord(outcome: Outcome): Promise<void> {
+    const recorded = outcome.recorded ?? [];
+    if (outcome.stopped || recorded.length === 0) return;
+    try {
+      const keeps = this.engine.keeps;
+      if (keeps !== null) {
+        await keeps(recorded);
+        return;
+      }
+      const records = this.project.records;
+      this.#recorded ??= sizesOf(await runsKept(records));
+      await keepRecord(recorded, outcome.letGo ?? [], this.engine, records, this.#recorded);
+    } catch (error) {
+      this.problem = `The record of the run could not be kept in the project: ${(error as Error).message}`;
+    }
+  }
+
+  /**
+   * The records of the project's runs were cleared from the browser's storage (Settings,
+   * **Clear past runs**): the engine's copy of the project lets them go too.
+   */
+  async pastRunsCleared(): Promise<void> {
+    this.#recorded = null;
+    if (this.engine.project === null) return;
+    try {
+      await this.engine.remove(RUNS);
+    } catch {
+      // An engine that is not there holds none: it is given the project afresh when next asked.
+    }
+  }
+
   /** Which script wrote which file, and from what text; kept in `.zemp/written.json`. */
   #written = $state.raw<Written>({});
 
@@ -2263,6 +2312,9 @@ export class Workspace {
         this.printWidth,
         undefined,
         this.#stoppedBefore,
+        false,
+        // The reader's own run of a whole script is recorded in the project (step 24).
+        true,
       );
       if (outcome === NOT_BEGUN) {
         // Stopped before it began: nothing ran. Results that were on the page stay, as the
@@ -2298,6 +2350,7 @@ export class Workspace {
         this.framesBy[script] = { frames: outcome.frames, text, run };
       }
       await this.#keepWritten(outcome, script, text);
+      await this.#keepRecord(outcome);
       if (shown) this.setUnfolded(script, openable(run));
       // A run that drew a plot puts the Plots tab beside the script's, without leaving the script.
       if (shown && plotsOf(run).length > 0 && !this.views.tabs.includes(PLOTS)) {

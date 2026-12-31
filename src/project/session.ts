@@ -19,6 +19,7 @@ export interface Runs {
     width?: number,
     only?: number[],
     aside?: boolean,
+    record?: boolean,
   ): Promise<Outcome>;
   check(script: string, text: string): Promise<Checked>;
   dependencies(script: string, text: string): Promise<Needs[]>;
@@ -82,7 +83,8 @@ export class Session {
    * characters tables are printed at, 0 for the engine's own; `only`, where given, the lines
    * of the statements to run alone; `aside`, a run for the plots of its script alone, which
    * leaves the frames and prints the engine holds of its last run as they were (open decision
-   * #298).
+   * #298); `record`, a run of the reader's own, which the engine records in the project
+   * (release 0.5, step 24).
    */
   async run(
     script: string,
@@ -92,6 +94,7 @@ export class Session {
     only?: number[],
     stopped?: () => boolean,
     aside = false,
+    record = false,
   ): Promise<Outcome> {
     await this.sync();
     // Bringing the engine in step takes a moment, and what came before it (the last keystrokes
@@ -99,7 +102,7 @@ export class Session {
     // asked at the last instant before the engine is: the run then does not begin. From here
     // the run is the engine's, and is stopped through it.
     if (stopped?.() === true) return NOT_BEGUN;
-    return this.#engine.run(script, text, listener, width, only, aside);
+    return this.#engine.run(script, text, listener, width, only, aside, record);
   }
 
   /** The engine's check of a text, the engine first brought in step with the project's files. */

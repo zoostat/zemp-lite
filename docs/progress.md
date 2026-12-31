@@ -175,3 +175,13 @@ Opened on the owner's word, planned (`docs/releases/0.4.1.md`, 22 steps, 27 with
 **Green.** The whole routine: 2,178 unit tests, 1,032 tests in Chromium and 1,024 in WebKit, the samples and the studies as they were. One older test missed its wait of five seconds in WebKit while other programs filled the Mac: the card of Help it waits for had opened when the picture of the failure was taken. It passed 16 of 16 in each browser when run again.
 
 **Next.** Step 24 `[engine]`, the engine's records kept between visits — model 1 · high.
+
+## 31 December 2026: release 0.5, step 24, the engine's records kept between visits
+
+**Done.** A run of a whole script leaves its record in the project the browser stores, at `.zeff/runs/`, as `zeff run` leaves one, with what its statements printed beside it. It is there when the project is opened again, and the engine is given it back. A project keeps its last 200 runs, up to 10 MB, the oldest going first. Settings shows the room and has **Clear past runs**. The seven studies' records take 1.59 MB for 25 runs. The released command line reads the worker's record (`tests/records/`). The decisions are points 1 to 10 of the step's section.
+
+**Green.** The whole routine: 2,200 unit tests, 1,034 tests in Chromium and 1,027 in WebKit, the samples and the studies as they were. One older test compared every file of a project after a run, and its helper now leaves the engine's own folder out, as it leaves the app's. GitHub's check of step 23 was green.
+
+**For the owner.** (1) **Export project** leaves the records out, as Git does: say if an exported zip should have them. (2) A paper's font files are not hashed: the record of Zeff 0.11.0 has no place for a paper's inputs. It is noted for 0.7, with #401's second part, unless he places it otherwise.
+
+**Next.** Step 25 `[engine]`, Past runs — model 1 · high.

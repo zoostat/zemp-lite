@@ -1588,3 +1588,201 @@ test("which script wrote a paper's table is kept with the project: its stale mar
   await expect(page.getByTestId("paper-pages")).toHaveText("1 page", { timeout: 60_000 });
   await expect(stale).toHaveCount(0);
 });
+
+// The engine's records of runs, kept between visits (release 0.5, step 24). A run of a whole
+// script leaves its record in the project the browser stores, `.zeff/runs/<run>/run.json`
+// with what its statements printed beside it; a statement run alone leaves none; the page
+// loaded again, the record is there as it was written, and the engine has been given it
+// back; Settings says the room the records take, and **Clear past runs** removes them and
+// no file of the reader's.
+type Press = (target: Locator) => Promise<void>;
+const RUN = /^\.zeff\/runs\/(\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}(?:-\d+)?)\/(run|output)\.json$/;
+
+const settings = (page: Page) => page.getByRole("region", { name: "Settings", exact: true });
+const gear = (page: Page) =>
+  page.getByRole("navigation", { name: "Places" }).getByRole("button", { name: "Settings" });
+const pastRuns = (page: Page) => settings(page).getByTestId("settings-past-runs");
+const clearRuns = (page: Page) => settings(page).getByRole("button", { name: "Clear past runs" });
+
+/** A new project of the given name, opened: its folder is the name in small letters, with hyphens. */
+async function made(page: Page, press: Press, name: string): Promise<void> {
+  await page.goto("/");
+  await press(page.getByRole("button", { name: "New project" }));
+  await page.getByLabel("The name of the new project").fill(name);
+  await press(page.getByRole("button", { name: "Create" }));
+  await expect(page.getByRole("status")).toHaveText(READY);
+}
+
+/** The number of the window's last run, as the foot says it: 0 before the first. */
+async function footRun(page: Page): Promise<number> {
+  const said = (await page.getByTestId("foot-run").textContent()) ?? "";
+  return Number(/\b[Rr]un (\d+)/.exec(said)?.[1] ?? 0);
+}
+
+/** Wait for the run after `before` to have ended: the foot names it, and the bar says how it went. */
+async function ended(page: Page, before: number): Promise<void> {
+  await expect(page.getByTestId("foot-run")).toHaveText(new RegExp(`^\\s*Run ${before + 1}\\b`), {
+    timeout: 45_000,
+  });
+  await expect(page.getByRole("status")).toHaveText("done", { timeout: 45_000 });
+}
+
+async function runWhole(page: Page, press: Press): Promise<void> {
+  const before = await footRun(page);
+  await press(page.getByRole("button", { name: "Run", exact: true }));
+  await ended(page, before);
+}
+
+/** The files of the engine's own folder the project keeps, by path, in base 64; and the others. */
+async function kept(
+  page: Page,
+  folder: string,
+): Promise<{ own: Record<string, string>; reader: string[] }> {
+  const held = await heldIn(page, folder, true);
+  const own: Record<string, string> = {};
+  const reader: string[] = [];
+  for (const [path, bytes] of Object.entries(held)) {
+    if (path.startsWith(".zeff/")) own[path] = bytes;
+    else reader.push(path);
+  }
+  return { own, reader: reader.sort() };
+}
+
+const textOf = (base64: string) => Buffer.from(base64, "base64").toString("utf8");
+
+/**
+ * Wait until the project keeps `count` files of runs: a record is written into the project
+ * after its run has ended, and the foot names the run before that.
+ */
+async function keeps(page: Page, folder: string, count: number): Promise<void> {
+  await expect
+    .poll(
+      async () =>
+        Object.keys((await kept(page, folder)).own).filter((path) => RUN.test(path)).length,
+    )
+    .toBe(count);
+}
+
+test("a whole run leaves its record in the project, and it is there when the page is loaded again", async ({
+  page,
+  press,
+}) => {
+  await made(page, press, "Runs kept");
+  await write(page, 'let two = 1 + 1\nprint(two)\nwarn("kept between visits")\n');
+  expect((await kept(page, "runs-kept")).own).toEqual({});
+
+  // A statement run alone is no run of the script: it leaves no record.
+  await cursorTo(page, 1);
+  const before = await footRun(page);
+  await page.keyboard.press("ControlOrMeta+Enter");
+  await ended(page, before);
+  expect((await kept(page, "runs-kept")).own).toEqual({});
+
+  // The whole script: its record, and what its statements printed.
+  await runWhole(page, press);
+  await keeps(page, "runs-kept", 2);
+  const first = await kept(page, "runs-kept");
+  const paths = Object.keys(first.own).sort();
+  const name = RUN.exec(paths[0]!)?.[1] ?? "(no run)";
+  expect(paths).toEqual([`.zeff/runs/${name}/output.json`, `.zeff/runs/${name}/run.json`]);
+  const record = JSON.parse(textOf(first.own[`.zeff/runs/${name}/run.json`]!)) as {
+    zeff_run: number;
+    id: string;
+    script: string;
+    exit_code: number;
+    on: string;
+    at: string;
+    engine: { version: string; target: string };
+    messages: { message: string }[];
+  };
+  expect(record).toMatchObject({
+    zeff_run: 1,
+    id: name,
+    script: "scripts/main.zeff",
+    exit_code: 0,
+    engine: { version: "0.11.0", target: "web" },
+  });
+  // Named by the day and the time of this device's clock.
+  expect(`${record.on}T${record.at.replace(/:/g, "-")}`).toBe(name.slice(0, 19));
+  expect(record.messages.map((one) => one.message)).toEqual(["kept between visits"]);
+  const output = JSON.parse(textOf(first.own[`.zeff/runs/${name}/output.json`]!)) as {
+    run: string;
+    statements: { stdout: string }[];
+  };
+  expect(output.run).toBe(name);
+  expect(output.statements.map((one) => one.stdout)).toEqual(["", "2\n", ""]);
+
+  // The page loaded again: the record is what was written, to the byte.
+  await page.reload();
+  await expect(page.getByRole("status")).toHaveText(READY);
+  expect((await kept(page, "runs-kept")).own).toEqual(first.own);
+
+  // The engine was given it back: the next run of the script lets go what the first
+  // printed, which it could not had it not known the first run. The first's record stays.
+  await runWhole(page, press);
+  await keeps(page, "runs-kept", 3);
+  const second = await kept(page, "runs-kept");
+  const now = Object.keys(second.own).sort();
+  expect(second.own[`.zeff/runs/${name}/run.json`]).toBe(first.own[`.zeff/runs/${name}/run.json`]);
+  expect(second.own[`.zeff/runs/${name}/output.json`]).toBeUndefined();
+  const later = now.map((path) => RUN.exec(path)?.[1]).find((one) => one !== name);
+  expect(now).toEqual(
+    [
+      `.zeff/runs/${name}/run.json`,
+      `.zeff/runs/${later}/output.json`,
+      `.zeff/runs/${later}/run.json`,
+    ].sort(),
+  );
+  // No file of the reader's came or went with them, and the window of the project's files
+  // shows the reader's folders and not the engine's own.
+  expect(second.reader).toEqual(first.reader);
+  const tree = await openFiles(page, press);
+  await expect(tree.getByRole("button", { name: "scripts", exact: true })).toBeVisible();
+  await expect(tree.getByRole("button", { name: /^\.zeff/ })).toHaveCount(0);
+  await closeFiles(page, press);
+});
+
+test("Settings says the room the records take, and Clear past runs removes them alone", async ({
+  page,
+  press,
+}) => {
+  await made(page, press, "Runs cleared");
+  await write(page, "print(1 + 1)\n");
+  // Before any run there is none, and nothing to clear.
+  await press(gear(page));
+  await expect(pastRuns(page)).toHaveText("none");
+  await expect(clearRuns(page)).toBeDisabled();
+  await expect(clearRuns(page)).toHaveAttribute("title", "There is no past run to clear");
+  await expect(settings(page)).toContainText(
+    "A project keeps the records of its last 200 runs, up to 10.0 MB, and lets the oldest go first.",
+  );
+
+  await page.keyboard.press("ControlOrMeta+1");
+  await runWhole(page, press);
+  await keeps(page, "runs-cleared", 2);
+  await runWhole(page, press);
+  await keeps(page, "runs-cleared", 3);
+  const before = await kept(page, "runs-cleared");
+
+  await press(gear(page));
+  await expect(pastRuns(page)).toHaveText(/^the records of 2 runs in 1 project, \d+ kB$/);
+  await expect(clearRuns(page)).toBeEnabled();
+  await expect(clearRuns(page)).not.toHaveAttribute("title");
+  await press(clearRuns(page));
+  await expect(settings(page).getByRole("status").filter({ hasText: "cleared" })).toHaveText(
+    "The records of 2 runs were cleared.",
+  );
+  await expect(pastRuns(page)).toHaveText("none");
+  await expect(clearRuns(page)).toBeDisabled();
+  const after = await kept(page, "runs-cleared");
+  expect(Object.keys(after.own).filter((path) => RUN.test(path))).toEqual([]);
+  // Every file of the reader's is where it was.
+  expect(after.reader).toEqual(before.reader);
+
+  // The engine has let them go too: the next run is recorded as the project's only one.
+  await page.keyboard.press("ControlOrMeta+1");
+  await runWhole(page, press);
+  await keeps(page, "runs-cleared", 2);
+  await press(gear(page));
+  await expect(pastRuns(page)).toHaveText(/^the records of 1 run in 1 project, \d+ kB$/);
+});

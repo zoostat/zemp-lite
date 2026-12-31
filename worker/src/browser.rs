@@ -86,8 +86,9 @@ impl Project {
     /// none; `width` the width tables are printed at, or 0 for the engine's own; `only`, where
     /// given, the lines of the statements to run alone; `aside`, where true, a run for the
     /// plots of its script alone, which leaves the frames and prints of the last run as they
-    /// were (open decision #298). The events go to `zeffHost.event`; the outcome comes back
-    /// as a line of JSON.
+    /// were (open decision #298); `record`, where true, a run recorded in the project
+    /// (release 0.5, step 24). The events go to `zeffHost.event`; the outcome comes back as a
+    /// line of JSON.
     pub fn run(
         &self,
         script: &str,
@@ -96,12 +97,14 @@ impl Project {
         width: u32,
         only: Option<Vec<u32>>,
         aside: Option<bool>,
+        record: Option<bool>,
     ) -> String {
         let asked = crate::Asked {
             device_bytes: (device_bytes > 0.0).then_some(device_bytes as u64),
             width: width as usize,
             only: only.as_deref(),
             aside: aside.unwrap_or(false),
+            record: record.unwrap_or(false),
         };
         self.host
             .run(script, text, &asked, cancelled, &|json| host_event(json))
@@ -287,6 +290,7 @@ impl Example {
             width: width as usize,
             only: None,
             aside: false,
+            record: false,
         };
         self.host
             .run(crate::EXAMPLES_SCRIPT, text, &asked, cancelled, &|json| {

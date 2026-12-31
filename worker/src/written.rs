@@ -27,6 +27,9 @@ use zeff_engine::fs::{Copies, FileInfo, FileSystem, MemoryFileSystem};
 pub struct Recording {
     inner: MemoryFileSystem,
     written: Mutex<BTreeSet<PathBuf>>,
+    /// The files removed through it since the run began (release 0.5, step 24): the engine
+    /// lets go what an earlier run printed when a whole run of the same script replaces it.
+    removed: Mutex<BTreeSet<PathBuf>>,
 }
 
 impl Recording {
@@ -35,6 +38,7 @@ impl Recording {
         Recording {
             inner: MemoryFileSystem::new(),
             written: Mutex::default(),
+            removed: Mutex::default(),
         }
     }
 
@@ -77,6 +81,24 @@ impl Recording {
         if let Ok(mut written) = self.written.lock() {
             written.clear();
         }
+        if let Ok(mut removed) = self.removed.lock() {
+            removed.clear();
+        }
+    }
+
+    /// The files removed since the last run began that are still gone, in the order of
+    /// their paths.
+    pub fn removed(&self) -> Vec<PathBuf> {
+        self.removed
+            .lock()
+            .map(|removed| {
+                removed
+                    .iter()
+                    .filter(|path| !self.is_file(path))
+                    .cloned()
+                    .collect()
+            })
+            .unwrap_or_default()
     }
 
     /// The files written since the last run began that are still there, in the order of
@@ -149,7 +171,12 @@ impl FileSystem for Recording {
     }
 
     fn remove_file(&self, path: &Path) -> io::Result<()> {
-        self.inner.remove_file(path)
+        let kept = self.kept(path);
+        self.inner.remove_file(path)?;
+        if let Ok(mut removed) = self.removed.lock() {
+            removed.insert(kept);
+        }
+        Ok(())
     }
 
     fn copies(&self) -> Copies {

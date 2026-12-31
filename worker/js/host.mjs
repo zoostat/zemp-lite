@@ -452,7 +452,15 @@ export function serve(engine, port, deviceBytes, clock = deviceClock) {
           const width = Number.isInteger(said.width) && said.width > 0 ? said.width : 0;
           const only = Array.isArray(said.only) ? new Uint32Array(said.only) : undefined;
           const done = JSON.parse(
-            project.run(said.script, said.text, deviceBytes ?? 0, width, only, said.aside === true),
+            project.run(
+              said.script,
+              said.text,
+              deviceBytes ?? 0,
+              width,
+              only,
+              said.aside === true,
+              said.record === true,
+            ),
           );
           answer({ ...done, ...wanting(done) });
         }

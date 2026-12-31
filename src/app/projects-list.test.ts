@@ -6,6 +6,8 @@ import {
   scriptNames,
   scriptsCount,
   sizeOf,
+  clearedWords,
+  pastRunsWords,
   spaceWords,
   usedOf,
 } from "./projects-list";
@@ -120,6 +122,26 @@ describe("the space the browser says the site uses", () => {
     expect(usedOf({ quota: 5 })).toBeNull();
     expect(usedOf({ usage: Number.NaN })).toBeNull();
     expect(usedOf({ usage: -1 })).toBeNull();
+  });
+});
+
+describe("the row Past runs of Settings, in words", () => {
+  it("says that they are being counted, then none, then how many in how many projects and their room", () => {
+    expect(pastRunsWords(undefined)).toBe("being counted");
+    expect(pastRunsWords(null)).toBe("none");
+    expect(pastRunsWords({ runs: 0, projects: 0, bytes: 0 })).toBe("none");
+    expect(pastRunsWords({ runs: 1, projects: 1, bytes: 16_590 })).toBe(
+      "the records of 1 run in 1 project, 17 kB",
+    );
+    expect(pastRunsWords({ runs: 25, projects: 7, bytes: 1_586_145 })).toBe(
+      "the records of 25 runs in 7 projects, 1.6 MB",
+    );
+  });
+
+  it("says what was cleared", () => {
+    expect(clearedWords(0)).toBe("There was no record to clear.");
+    expect(clearedWords(1)).toBe("The record of 1 run was cleared.");
+    expect(clearedWords(12)).toBe("The records of 12 runs were cleared.");
   });
 });
 

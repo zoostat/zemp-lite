@@ -501,6 +501,8 @@ export type Request =
    * `only`: the lines of the statements to run alone, the others blanked.
    * `aside`: a run for the plots of its script alone (open decision #298): the engine keeps
    * them, and leaves the frames and the prints of the last run as they were.
+   * `record`: the run is recorded in the project, as `zeff run` records one (release 0.5,
+   * step 24): a whole run alone, and none made aside.
    */
   | {
       type: "run";
@@ -509,6 +511,7 @@ export type Request =
       width?: number;
       only?: number[];
       aside?: boolean;
+      record?: boolean;
     }
   | { type: "check"; script: string; text: string }
   | { type: "printedAt"; script: string; text: string; width: number }
@@ -600,6 +603,9 @@ export type Reply =
       statements: StatementInfo[];
       frames: FrameInfo[];
       written: string[];
+      /** The files of the run's record, where it was recorded, and those of earlier runs it let go. */
+      recorded?: string[];
+      let_go?: string[];
       /** The run stopped for want of the readers' file (Z0723), which the engine is without. */
       readers?: boolean;
       /** It stopped for want of the sample datasets (Z0721), which the engine is without. */
@@ -705,6 +711,15 @@ export interface Outcome {
    * them into the project itself. None where the run was stopped.
    */
   written: string[];
+  /**
+   * The files of the run's record (release 0.5, step 24), each by its path from the project's
+   * folder, `.zeff/runs/<run>/run.json` and `output.json` beside it: in the engine's copy of
+   * the project, for the interface to keep in the project itself. None where the run was not
+   * asked to be recorded, or was of some statements alone.
+   */
+  recorded?: string[];
+  /** What earlier runs of the script printed, which the engine let go when this one was recorded. */
+  letGo?: string[];
   /** Whether the interface ended the worker to stop the run, so that the project in it is gone. */
   stopped: boolean;
 }

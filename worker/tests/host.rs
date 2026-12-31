@@ -77,7 +77,7 @@ fn a_run_tells_each_event_as_a_line_of_json_and_gives_its_outcome() {
             // from the checked program).
             r#"{"line": 1, "end": 1, "kind": "statement", "name": null, "type": null, "ran": true, "stdout": "one\n", "stderr": "", "frame": null, "memory": null, "rows": null, "columns": null, "length": null, "n": null, "error": null}, "#,
             r#"{"line": 2, "end": 2, "kind": "statement", "name": "a", "type": "Int", "ran": true, "stdout": "", "stderr": "", "frame": null, "memory": null, "rows": null, "columns": null, "length": null, "n": null, "error": null}"#,
-            r#"], "frames": [], "plots": [], "written": []}"#
+            r#"], "frames": [], "plots": [], "written": [], "recorded": [], "let_go": []}"#
         )
     );
 }
@@ -259,7 +259,7 @@ fn a_frame_of_the_last_run_is_given_as_an_arrow_stream() {
     );
     assert!(
         done.ends_with(
-            r#""frames": [{"name": "pay", "rows": 2, "variables": 2}], "plots": [], "written": []}"#
+            r#""frames": [{"name": "pay", "rows": 2, "variables": 2}], "plots": [], "written": [], "recorded": [], "let_go": []}"#
         ),
         "{done}"
     );
@@ -3658,4 +3658,156 @@ fn an_import_preview_names_what_there_is_to_choose_from_in_a_file() {
     // Nothing of it is there where nobody asked.
     let unasked = look("import(\"data/several.zip\")", "", "");
     assert!(unasked.get("members").is_none());
+}
+
+/// A list of paths of a run's outcome.
+fn paths(outcome: &Value, member: &str) -> Vec<String> {
+    outcome[member]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|path| path.as_str().unwrap().to_string())
+        .collect()
+}
+
+/// A run of the main script, recorded or not, its outcome read as JSON.
+fn run_recorded(host: &Host, text: &str, asked: Asked<'_>) -> Value {
+    serde_json::from_str(&host.run("scripts/main.zeff", text, &asked, never, &|_| {})).unwrap()
+}
+
+#[test]
+fn a_recorded_run_leaves_its_record_and_names_its_files() {
+    // Release 0.5, step 24: a run asked to be recorded leaves what `zeff run` leaves, and
+    // its outcome names the files, for the interface to keep.
+    let recorded = Asked {
+        record: true,
+        ..Asked::default()
+    };
+    let host = Host::new("demo");
+    // 31 December 2026, 14:03:22, in microseconds.
+    host.set_clock(1_798_725_802_000_000);
+    let text = "let w = dataset(wages).head(5)\nprint(w.n_rows())\nw.save(\"output/five.csv\")\n";
+    let first = run_recorded(&host, text, recorded);
+    assert_eq!(first["exit_code"], 0, "{first}");
+    let folder = ".zeff/runs/2026-12-31T14-03-22";
+    assert_eq!(
+        paths(&first, "recorded"),
+        [
+            format!("{folder}/output.json"),
+            format!("{folder}/run.json")
+        ]
+    );
+    assert_eq!(paths(&first, "let_go"), Vec::<String>::new());
+    // The files a script wrote are named apart, as before.
+    assert_eq!(paths(&first, "written"), ["output/five.csv"]);
+    let text_of_record = String::from_utf8(host.file(&format!("{folder}/run.json")).unwrap());
+    let record: Value = serde_json::from_str(text_of_record.as_ref().unwrap()).unwrap();
+    assert_eq!(record["zeff_run"], 1);
+    assert_eq!(record["id"], "2026-12-31T14-03-22");
+    assert_eq!(record["script"], "scripts/main.zeff");
+    assert_eq!(record["exit_code"], 0);
+    assert_eq!(record["engine"]["version"], "0.11.0");
+    assert_eq!(record["engine"]["target"], "web");
+    assert!(text_of_record.unwrap().contains("\"output/five.csv\""));
+    let output: Value =
+        serde_json::from_slice(&host.file(&format!("{folder}/output.json")).unwrap()).unwrap();
+    assert_eq!(output["run"], "2026-12-31T14-03-22");
+    assert_eq!(output["statements"][1]["stdout"], "5\n");
+    // Each statement has the hash of its result and the key it is known by.
+    let bound = &output["statements"][0];
+    assert!(bound["result"].is_string(), "{bound}");
+    assert!(bound["key"].is_string(), "{bound}");
+    assert!(bound["rests_on"]["identity"]["hash"].is_string(), "{bound}");
+
+    // A whole run of the same script within the same second: the next name, and what the
+    // run before it printed is let go, its record staying.
+    let second = run_recorded(&host, text, recorded);
+    let next = ".zeff/runs/2026-12-31T14-03-22-2";
+    assert_eq!(
+        paths(&second, "recorded"),
+        [format!("{next}/output.json"), format!("{next}/run.json")]
+    );
+    assert_eq!(paths(&second, "let_go"), [format!("{folder}/output.json")]);
+    assert!(host.file(&format!("{folder}/output.json")).is_none());
+    assert!(host.file(&format!("{folder}/run.json")).is_some());
+
+    // Not recorded: a run not asked to be, one made aside, and one of chosen statements.
+    let before = [
+        host.file(&format!("{next}/run.json")),
+        host.file(&format!("{next}/output.json")),
+    ];
+    for asked in [
+        Asked::default(),
+        Asked {
+            aside: true,
+            ..recorded
+        },
+        Asked {
+            only: Some(&[2]),
+            ..recorded
+        },
+    ] {
+        let none = run_recorded(&host, text, asked);
+        assert_eq!(paths(&none, "recorded"), Vec::<String>::new(), "{asked:?}");
+        assert_eq!(paths(&none, "let_go"), Vec::<String>::new(), "{asked:?}");
+    }
+    assert!(
+        host.file(".zeff/runs/2026-12-31T14-03-22-3/run.json")
+            .is_none()
+    );
+    assert_eq!(
+        [
+            host.file(&format!("{next}/run.json")),
+            host.file(&format!("{next}/output.json"))
+        ],
+        before
+    );
+
+    // A run that ends with an error is recorded too, with how it ended.
+    let failed = run_recorded(&host, "print(nothing_of_that_name)\n", recorded);
+    assert_ne!(failed["exit_code"], 0);
+    let third = ".zeff/runs/2026-12-31T14-03-22-3";
+    assert_eq!(
+        paths(&failed, "recorded"),
+        [format!("{third}/output.json"), format!("{third}/run.json")]
+    );
+    // It was another text of the script: the output of the run before is let go all the same.
+    assert_eq!(paths(&failed, "let_go"), [format!("{next}/output.json")]);
+}
+
+#[test]
+fn a_record_given_back_is_read_as_the_last_output_and_a_run_with_no_clock_is_undated() {
+    // What the interface kept of a run is put back when the project is opened again: the
+    // engine then knows the run as it knew it.
+    let recorded = Asked {
+        record: true,
+        ..Asked::default()
+    };
+    let host = Host::new("demo");
+    let done = run_recorded(&host, "print(1 + 1)\n", recorded);
+    let kept = paths(&done, "recorded");
+    assert_eq!(
+        kept,
+        [
+            ".zeff/runs/undated/output.json",
+            ".zeff/runs/undated/run.json"
+        ]
+    );
+    let again = Host::new("demo");
+    for path in &kept {
+        assert!(again.add_file(path, &host.file(path).unwrap()));
+    }
+    for path in &kept {
+        assert_eq!(again.file(path), host.file(path));
+    }
+    // The next run there is the second of that name, and lets the first's output go.
+    let next = run_recorded(&again, "print(1 + 1)\n", recorded);
+    assert_eq!(
+        paths(&next, "recorded"),
+        [
+            ".zeff/runs/undated-2/output.json",
+            ".zeff/runs/undated-2/run.json"
+        ]
+    );
+    assert_eq!(paths(&next, "let_go"), [".zeff/runs/undated/output.json"]);
 }

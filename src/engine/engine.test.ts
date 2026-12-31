@@ -169,6 +169,9 @@ describe("the engine, from the interface's side", () => {
       stderr: "",
       statements: [one],
       frames: [{ name: "pay", rows: 3, variables: 2 }],
+      // A run not asked to be recorded names no file of a record (release 0.5, step 24).
+      recorded: [],
+      letGo: [],
       stopped: false,
     });
     expect(heard.map((event) => event.type)).toEqual(["ranges", "started", "output", "finished"]);
@@ -348,10 +351,11 @@ describe("Check and the dependencies", () => {
       frames: [],
     });
     await run;
-    // A whole run sends no `only`.
+    // A whole run sends no `only`, and asks for no record where none is asked of it.
     const whole = made.run("scripts/main.zeff", "1\n");
     await settle();
     expect(worker.last).not.toHaveProperty("only");
+    expect(worker.last).not.toHaveProperty("record");
     worker.answer({
       type: "done",
       exit_code: 0,
@@ -359,6 +363,29 @@ describe("Check and the dependencies", () => {
       stderr: "",
       statements: [],
       frames: [],
+    });
+    // An engine that names no record gives none.
+    expect(await whole).toMatchObject({ recorded: [], letGo: [] });
+    // A run to be recorded says so, and its outcome names the files of the record and what
+    // earlier runs printed that the engine let go (release 0.5, step 24).
+    const recorded = made.run("scripts/main.zeff", "1\n", undefined, 0, undefined, false, true);
+    await settle();
+    expect(worker.last).toMatchObject({ type: "run", record: true });
+    expect(worker.last).not.toHaveProperty("aside");
+    worker.answer({
+      type: "done",
+      exit_code: 0,
+      stdout: "",
+      stderr: "",
+      statements: [],
+      frames: [],
+      written: [],
+      recorded: [".zeff/runs/undated-2/output.json", ".zeff/runs/undated-2/run.json"],
+      let_go: [".zeff/runs/undated/output.json"],
+    });
+    expect(await recorded).toMatchObject({
+      recorded: [".zeff/runs/undated-2/output.json", ".zeff/runs/undated-2/run.json"],
+      letGo: [".zeff/runs/undated/output.json"],
     });
     await whole;
   });

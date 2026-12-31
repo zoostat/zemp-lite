@@ -36,6 +36,32 @@ export function sizeOf(bytes: number): string {
   return counted(bytes, "byte");
 }
 
+/** The records of runs the projects of a browser keep (`Projects.pastRuns`). */
+export interface PastRuns {
+  runs: number;
+  projects: number;
+  bytes: number;
+}
+
+/**
+ * The row **Past runs** of Settings, in words (release 0.5, step 24): while they are counted
+ * (`undefined`), where there is no storage to count in (`null`) or no run, and the figure,
+ * "the records of 12 runs in 3 projects, 480 kB".
+ */
+export function pastRunsWords(past: PastRuns | null | undefined): string {
+  if (past === undefined) return "being counted";
+  if (past === null || past.runs === 0) return "none";
+  return `the records of ${counted(past.runs, "run")} in ${counted(past.projects, "project")}, ${sizeOf(past.bytes)}`;
+}
+
+/** What Settings says once the records are cleared: "The records of 12 runs were cleared." */
+export function clearedWords(runs: number): string {
+  if (runs === 0) return "There was no record to clear.";
+  return runs === 1
+    ? "The record of 1 run was cleared."
+    : `The records of ${counted(runs, "run")} were cleared.`;
+}
+
 /** The name of a script, without the folders above it. */
 const named = (path: string) => path.slice(path.lastIndexOf("/") + 1);
 

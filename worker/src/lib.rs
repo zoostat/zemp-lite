@@ -261,14 +261,15 @@ pub fn only(script: &str, text: &str, lines: &[u32]) -> String {
 
 /// How a run is asked for: the memory the device reports, where it reports any; the width
 /// tables are printed at, 0 for the engine's own; the lines of the statements to run alone,
-/// where only some are to run; and whether the run is made aside, for the plots of its script
-/// alone (see [`Host::run`]).
+/// where only some are to run; whether the run is made aside, for the plots of its script
+/// alone; and whether the run is recorded in the project (see [`Host::run`]).
 #[derive(Debug, Clone, Copy, Default)]
 pub struct Asked<'a> {
     pub device_bytes: Option<u64>,
     pub width: usize,
     pub only: Option<&'a [u32]>,
     pub aside: bool,
+    pub record: bool,
 }
 
 /// The plots of the latest run of one script (open decision #298; Zemp Lite 0.4, step 6): the
@@ -639,6 +640,15 @@ impl Host {
     /// plots of a script that is not the one its page shows the results of (they were let go
     /// for the budget, or the worker was started afresh) without taking that page's frames
     /// and prints from under it.
+    ///
+    /// A run asked to be recorded (`asked.record`; release 0.5, step 24) leaves its record in
+    /// the project as a run of `zeff run` does, `.zeff/runs/<id>/run.json`, with what each
+    /// statement printed and said beside it (`zeff_engine::run_output`), and the outcome
+    /// names the files of the record written and those of earlier runs let go, for the
+    /// interface to keep in the project it stores. Only a whole run of a script is recorded,
+    /// and none made aside: the statements an interface asks after a script for its own
+    /// screens are no runs of the reader's. A project that cannot be written keeps none, and
+    /// the run is told all the same.
     pub fn run(
         &self,
         script: &str,
@@ -652,7 +662,9 @@ impl Host {
             width,
             only: chosen,
             aside,
+            record,
         } = *asked;
+        let recorded = record && !aside && chosen.is_none();
         // What this run writes is noted from here (see [`Recording`]).
         self.fs.begin();
         // A run of chosen statements runs the text with the others blanked (see [`only`]).
@@ -705,6 +717,10 @@ impl Host {
                 None => Some(self.budget(device_bytes)),
             },
             width: if width == 0 { defaults.width } else { width },
+            // The record holds the hash of each statement's result and the key it is known
+            // by, as a record of `zeff run` does.
+            hash_results: recorded,
+            result_keys: recorded,
             ..defaults
         };
         let control = Control::asking(cancelled);
@@ -719,6 +735,27 @@ impl Host {
             Some(&listener),
         );
         let each = self.each(&project, script, text, &outcome.output);
+        if recorded && let Ok(registry) = zeff_engine::registry::registry() {
+            let (mut record, facts) = zeff_engine::run_record::Record::with_facts(
+                &self.fs,
+                &project,
+                script,
+                text,
+                &outcome,
+                &options,
+                zeff_web::build(),
+                registry,
+            );
+            if zeff_engine::run_record::keep(&self.fs, &project.root, &mut record).is_ok() {
+                let _ = zeff_engine::run_output::keep(
+                    &self.fs,
+                    &project.root,
+                    &record,
+                    &facts,
+                    &zeff_engine::run::setting_of(&project, script, &options),
+                );
+            }
+        }
         self.keep_plots(script, text, showing.plots, self.budget(device_bytes));
         if !aside {
             *self.frames.borrow_mut() = showing.frames;
@@ -2051,13 +2088,29 @@ impl Host {
             .filter(|path| !path.is_empty() && path != ".zeff" && !path.starts_with(".zeff/"))
             .map(|path| json_string(&path))
             .collect();
+        // The files of the run's record, and what earlier runs printed that it let go
+        // (release 0.5, step 24): the engine's own, kept by the interface apart from the
+        // files the script wrote.
+        let of_runs = |paths: Vec<std::path::PathBuf>| -> String {
+            let within = format!("{}/", zeff_engine::runs::FOLDER);
+            let found: Vec<String> = paths
+                .iter()
+                .filter_map(|path| path.strip_prefix(ROOT).ok())
+                .map(|path| path.to_string_lossy().replace('\\', "/"))
+                .filter(|path| path.starts_with(&within))
+                .map(|path| json_string(&path))
+                .collect();
+            found.join(", ")
+        };
         format!(
-            "{{\"type\": \"done\", \"exit_code\": {exit_code}, \"stdout\": {}, \"stderr\": {}, \"statements\": {statements}, \"frames\": [{}], \"plots\": [{}], \"written\": [{}]}}",
+            "{{\"type\": \"done\", \"exit_code\": {exit_code}, \"stdout\": {}, \"stderr\": {}, \"statements\": {statements}, \"frames\": [{}], \"plots\": [{}], \"written\": [{}], \"recorded\": [{}], \"let_go\": [{}]}}",
             json_string(stdout),
             json_string(stderr),
             frames.join(", "),
             plots.join(", "),
-            written.join(", ")
+            written.join(", "),
+            of_runs(self.fs.written()),
+            of_runs(self.fs.removed())
         )
     }
 }

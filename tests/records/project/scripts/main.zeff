@@ -1,0 +1,9 @@
+// A small script that does each thing a record notes: a seed, a file read, a print,
+// a draw at random, a warning and a file written.
+seed(1908)
+let pay = import("data/pay.csv")
+print(pay)
+let noise = dist.normal(0, 1).draw(4)
+print(noise)
+warn("the sample is small")
+pay.save("output/pay.csv")

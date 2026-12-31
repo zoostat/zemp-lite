@@ -1,0 +1,4 @@
+1 run of this project, the latest first
+
+run                  script             ended       statements  took  engine
+2026-12-31T14-03-22  scripts/main.zeff  at its end  7           0 ms  0.11.0

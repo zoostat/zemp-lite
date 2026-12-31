@@ -1076,41 +1076,50 @@ export async function holdScratch(page: Page, files: Record<string, string>): Pr
  * Every file a project's folder of the browser's private file system holds, by its path in
  * the project, each as its bytes in base 64; a folder that holds nothing by its path and a
  * `/`. The interface's own folder (`.zemp`) is left out: what it notes of the view and of
- * the runs is the app's, and is written as the project is used.
+ * the runs is the app's, and is written as the project is used. So is the engine's own
+ * (`.zeff`), where each run of a whole script leaves its record (release 0.5, step 24),
+ * unless `engines` asks for it.
  */
-export function heldIn(page: Page, project: string): Promise<Record<string, string>> {
-  return page.evaluate(async (name: string) => {
-    const found: Record<string, string> = {};
-    const walk = async (folder: FileSystemDirectoryHandle, under: string): Promise<void> => {
-      let any = false;
-      for await (const [entry, handle] of (
-        folder as unknown as { entries(): AsyncIterable<[string, FileSystemHandle]> }
-      ).entries()) {
-        any = true;
-        if (under === "" && entry === ".zemp") continue;
-        const at = `${under}${entry}`;
-        if (handle.kind === "directory") {
-          await walk(handle as FileSystemDirectoryHandle, `${at}/`);
-        } else {
-          const bytes = new Uint8Array(
-            await (await (handle as FileSystemFileHandle).getFile()).arrayBuffer(),
-          );
-          let text = "";
-          for (const byte of bytes) text += String.fromCharCode(byte);
-          found[at] = btoa(text);
+export function heldIn(
+  page: Page,
+  project: string,
+  engines = false,
+): Promise<Record<string, string>> {
+  return page.evaluate(
+    async ([name, engines]: [string, boolean]) => {
+      const found: Record<string, string> = {};
+      const walk = async (folder: FileSystemDirectoryHandle, under: string): Promise<void> => {
+        let any = false;
+        for await (const [entry, handle] of (
+          folder as unknown as { entries(): AsyncIterable<[string, FileSystemHandle]> }
+        ).entries()) {
+          any = true;
+          if (under === "" && (entry === ".zemp" || (entry === ".zeff" && !engines))) continue;
+          const at = `${under}${entry}`;
+          if (handle.kind === "directory") {
+            await walk(handle as FileSystemDirectoryHandle, `${at}/`);
+          } else {
+            const bytes = new Uint8Array(
+              await (await (handle as FileSystemFileHandle).getFile()).arrayBuffer(),
+            );
+            let text = "";
+            for (const byte of bytes) text += String.fromCharCode(byte);
+            found[at] = btoa(text);
+          }
         }
+        if (!any && under !== "") found[under] = "";
+      };
+      const root = await navigator.storage.getDirectory();
+      try {
+        const projects = await root.getDirectoryHandle("projects");
+        await walk(await projects.getDirectoryHandle(name), "");
+      } catch {
+        return { "(no such project)": "" };
       }
-      if (!any && under !== "") found[under] = "";
-    };
-    const root = await navigator.storage.getDirectory();
-    try {
-      const projects = await root.getDirectoryHandle("projects");
-      await walk(await projects.getDirectoryHandle(name), "");
-    } catch {
-      return { "(no such project)": "" };
-    }
-    return found;
-  }, project);
+      return found;
+    },
+    [project, engines] as [string, boolean],
+  );
 }
 
 /** Files by their paths, as `heldIn` gives a project that holds them and an empty `data`. */

@@ -16,7 +16,11 @@ export function settingRows(mac: boolean): [string, string, string][] {
     ["paper-spelling", "Check a paper's spelling", "Editing"],
     ["bars", "Bars", "the buttons of Script's bar and of Paper's"],
     ["keys", "Keys", "the keys of Zemp Lite"],
-    ["browser", "This browser", "projects kept, space used, Export all projects"],
+    [
+      "browser",
+      "This browser",
+      "projects kept, space used, past runs, Clear past runs, Export all projects",
+    ],
     ["about", "About", "the version, the engine, the licence"],
   ];
 }

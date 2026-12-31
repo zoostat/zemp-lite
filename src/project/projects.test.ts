@@ -672,3 +672,34 @@ describe("when a project was opened", () => {
     expect(when(new Date(2025, 11, 24, 12, 0).getTime(), now)).toBe("24 December 2025");
   });
 });
+
+describe("the records of runs the projects keep", () => {
+  it("are counted over every project, and cleared from every project with no other file", async () => {
+    const { projects, root } = empty();
+    const one = await projects.create("One");
+    const two = await projects.create("Two");
+    await projects.create("Three");
+    expect(await projects.pastRuns()).toEqual({ runs: 0, projects: 0, bytes: 0 });
+    const bytes = (length: number) => new Uint8Array(length);
+    const at = (info: { folder: string }, path: string) => `projects/${info.folder}/${path}`;
+    await root.write(at(one, ".zeff/runs/2026-12-30T09-00-00/run.json"), bytes(300));
+    await root.write(at(one, ".zeff/runs/2026-12-31T09-00-00/run.json"), bytes(200));
+    await root.write(at(one, ".zeff/runs/2026-12-31T09-00-00/output.json"), bytes(100));
+    await root.write(at(two, ".zeff/runs/undated/run.json"), bytes(50));
+    await root.write(at(two, ".zeff/cache/results.bin"), bytes(999));
+    await root.write(at(two, "output/table.tex"), bytes(9));
+    expect(await projects.pastRuns()).toEqual({ runs: 3, projects: 2, bytes: 650 });
+    // The project opened sees its own records through the same folder.
+    const opened = await projects.open(one.folder);
+    expect((await opened!.records.list(".zeff/runs")).map((entry) => entry.name)).toEqual([
+      "2026-12-30T09-00-00",
+      "2026-12-31T09-00-00",
+    ]);
+    expect(await projects.clearPastRuns()).toEqual({ runs: 3, bytes: 650 });
+    expect(await projects.pastRuns()).toEqual({ runs: 0, projects: 0, bytes: 0 });
+    expect(await root.read(at(two, ".zeff/cache/results.bin"))).toHaveLength(999);
+    expect(await root.read(at(two, "output/table.tex"))).toHaveLength(9);
+    expect(await root.read(at(one, "scripts/main.zeff"))).not.toBeNull();
+    expect(await root.kind(at(one, ".zeff/runs/2026-12-31T09-00-00"))).toBeNull();
+  });
+});

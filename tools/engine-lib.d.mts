@@ -30,6 +30,8 @@ export function give(engine: unknown, which?: Which[]): void;
 export interface EngineHost {
   event?: (json: string) => void;
   cancelled?: () => boolean;
+  /** The time by the device's clock, in microseconds since 1970-01-01 00:00:00 of its wall clock. */
+  now?: () => number;
 }
 
 /** The engine of the worker's build for Node, as it is sent: without its three files. */

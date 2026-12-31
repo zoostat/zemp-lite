@@ -1,0 +1,40 @@
+run 2026-12-31T14-03-22 of scripts/main.zeff
+  began    31 December at 14:03:22, and took 0 ms
+  ended    at its end (exit code 0)
+  engine   Zeff 0.11.0, built from source for web
+  asked    the whole script
+  options  width 118; warnings allowed; a memory budget of 3.5 GB
+  script   its text was blake3:1c4c4439f769
+
+seeds (1 seed)
+  1908 from statement 1, set by the script
+
+read (1 file)
+  data/pay.csv  50 B  blake3:c15aa5eeb2d1
+
+wrote (1 file)
+  output/pay.csv  52 B  blake3:0904d370bf4e
+
+messages (3 messages)
+  note at line 4: data/pay.csv read as CSV: 4 rows × 3 variables, types guessed. CSV carries no labels, value labels or categories
+  warning at line 8: the sample is small
+  note at line 9: saved output/pay.csv, 4 rows × 3 variables
+
+calls (7 functions)
+  dist.normal with mean:, sd:
+  dist.draw
+  data.import
+  core.print
+  data.save
+  core.seed
+  core.warn
+
+statements (7 statements)
+  line  name   result       took
+  3            nothing      0 ms
+  4     pay    Frame 4 × 3  0 ms
+  5            printed      0 ms
+  6     noise  Column of 4  0 ms  drew random numbers
+  7            printed      0 ms
+  8            nothing      0 ms
+  9            nothing      0 ms

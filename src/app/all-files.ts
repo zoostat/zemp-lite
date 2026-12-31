@@ -22,8 +22,16 @@ export interface FileRow {
 /**
  * Every file of the reader's in the project, in the tree's order. What is the engine's own
  * (`.zeff/`: its caches and records, written at every run) is left out: it would stand first
- * after each run, and none of it is opened by name. The tree still shows that folder.
+ * after each run, and none of it is opened by name. The tree does not show that folder
+ * either (`readers`; release 0.5, step 24, from which the records of runs are kept in it).
  */
+/**
+ * The tree of a project as its reader browses it: without the engine's own folder, `.zeff/`,
+ * which fills with a folder a run and holds nothing a reader opens or changes.
+ */
+export const readers = (tree: TreeNode[]): TreeNode[] =>
+  tree.filter((node) => node.path !== ".zeff");
+
 export function filesOf(tree: TreeNode[]): FileRow[] {
   const rows: FileRow[] = [];
   const walk = (nodes: TreeNode[]): void => {
