@@ -160,6 +160,10 @@ Opened on the owner's word, planned (`docs/releases/0.4.1.md`, 22 steps, 27 with
 
 **Green.** The whole routine: 2,173 unit tests, 1,031 tests in Chromium and 1,024 in WebKit, the samples and the studies as they were. The time limit on the examples of Help was missed twice while other programs filled the Mac, and held when run again. The processor time of the examples is that of the build before.
 
-**Next.** Step 23 `[function]`, suggested kinds from the engine — model 2 · medium.
-
 **For the owner.** Which further options of `import` the preview is to offer one day, asked at step 19: `skip:` is wanted most by a fixed-width file with a line of names at its top.
+
+## 31 December 2026: GitHub's check of step 22, and a step for the stall of Load the newest version
+
+**Done.** GitHub's checks of steps 20 and 21 were green. That of step 22 failed in one test, **Load the newest version** with something newer at the host, in WebKit, and was green when the part was run again. It is the third time in this release, and step 22 changes nothing there. The owner ruled "Add the step": it is step 41a of the checklist, the first of the closing part, at model 1 · high. Nothing of it is started and no code is changed. The matter (4) of the entry of steps 14 to 17 is settled by it.
+
+**Next.** Step 23 `[function]`, suggested kinds from the engine — model 2 · medium.

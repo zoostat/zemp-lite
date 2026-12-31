@@ -6956,3 +6956,11 @@ The checks of `025578c`, `fde8d28`, `493dcda` and `0cb2e2c` ran late, when GitHu
 **5. `.txt` and `.dat`.** **Open** shows them as text, as before. **Import** in the menu of the file, in every place that menu is, opens the preview, which then asks whether the values are separated by a character or stand in columns of fixed width. It is offered for these alone, since **Open** does the same for every other data file.
 
 **6. Not offered:** `skip:`, for a fixed-width file with a line of names at its top, and `encoding:`. Neither is in the step, and both are with the question of which further options the preview is to offer one day (step 19).
+
+## 31 December 2026: a step for the stall of Load the newest version (release 0.5, step 41a; #456)
+
+**What was seen.** GitHub's check of step 22 (`63eac59`) failed in one test of the 487 of its third part: `kept.spec.ts`, "with something newer at the host", in WebKit. The page had loaded again as the newer release, which the test's wait of a minute saw. The wait after it failed (`keptIs`, in `release-host.ts`): for thirty seconds the newer keeper was not yet the one that answers for the page, or something was still arriving. The part passed when run again, and the file passed here 30 of 30 in both engines. Step 22 changes nothing of the keeper.
+
+**It is the third time in this release,** after the checks of step 11 (the decisions of step 13, point 14) and of step 14 (the decisions of 31 December on GitHub's check, point 2). Those two were in Chromium and at the wait before, the page still saying that the newer version was being fetched. So the handover stalls at more than one point and in both engines, always on GitHub's machines.
+
+**The owner's ruling,** on the question placed before him at step 14: "Add the step", for model 1 at high effort, and nothing started. **Choice.** Step 41a, the first of the closing part, so that it is done before the pages of step 42 and the pre-release routine, and the order of the steps before it stays. **Reason.** A second run that passes does not show the fault is gone, and it concerns how a reader's browser goes from one release to the next, which the release itself will be the first to ask of every reader of 0.4.1.
