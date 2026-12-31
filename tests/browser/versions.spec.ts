@@ -323,11 +323,13 @@ test("a script typed over twenty minutes keeps its versions, which are listed, c
   await expect.poll(() => scriptText(page)).toBe(W7);
   // The restore before it and that restore's undo were steps of their own: the undo of the
   // first restore is taken back, and the script is as that restore left it.
+  // (Redo is pressed with the capital a keyboard sends while Shift is down: with a small
+  // letter the editor reads the key as undo wherever the computer is not a Mac.)
   await page.keyboard.press("ControlOrMeta+z");
   await expect.poll(() => scriptText(page)).toBe(W2);
-  await page.keyboard.press("ControlOrMeta+Shift+z");
+  await page.keyboard.press("ControlOrMeta+Shift+Z");
   await expect.poll(() => scriptText(page)).toBe(W7);
-  await page.keyboard.press("ControlOrMeta+Shift+z");
+  await page.keyboard.press("ControlOrMeta+Shift+Z");
   await expect.poll(() => scriptText(page)).toBe(MAIN);
   await expect(page.getByTestId("shown-file")).toHaveText("main.zeff saved");
   // And the script runs as it did at first.

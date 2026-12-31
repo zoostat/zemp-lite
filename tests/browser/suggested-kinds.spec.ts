@@ -245,7 +245,7 @@ test("Accept writes the statement as an edit is written, for yes / no after its 
   // An ordinary edit: undo takes it back, and it is written again.
   await page.keyboard.press("ControlOrMeta+z");
   await expect.poll(() => whole(page)).toBe(PLAIN);
-  await page.keyboard.press("ControlOrMeta+Shift+z");
+  await page.keyboard.press("ControlOrMeta+Shift+Z");
   await expect.poll(async () => (await whole(page)).split("\n")[2]).toBe(category);
 
   // Nothing has changed until the script runs: the suggestion stands.

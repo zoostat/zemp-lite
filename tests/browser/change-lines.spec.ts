@@ -228,10 +228,12 @@ test("a data file renamed: the lines of two scripts and a paper are shown, chang
   await expect(page.getByTestId("printed")).toHaveText("24.58333\n");
 
   // The change is one step of undo in the script that was open, and of redo.
+  // (Redo is pressed with the capital a keyboard sends while Shift is down: with a small
+  // letter the editor reads the key as undo wherever the computer is not a Mac.)
   await page.locator(".cm-content").click();
   await page.keyboard.press("ControlOrMeta+z");
   await expect.poll(() => scriptText(page)).toBe(MAIN);
-  await page.keyboard.press("ControlOrMeta+Shift+z");
+  await page.keyboard.press("ControlOrMeta+Shift+Z");
   await expect.poll(() => scriptText(page)).toBe(renamed(MAIN, [2]));
 
   // And in a script opened afterwards, which has no step of its own to undo.
@@ -244,7 +246,7 @@ test("a data file renamed: the lines of two scripts and a paper are shown, chang
   // the change again, and undo takes it back.
   await page.keyboard.press("ControlOrMeta+z");
   await expect.poll(() => scriptText(page)).toBe(SECOND);
-  await page.keyboard.press("ControlOrMeta+Shift+z");
+  await page.keyboard.press("ControlOrMeta+Shift+Z");
   await expect.poll(() => scriptText(page)).toBe(renamed(SECOND, [2]));
   await page.keyboard.press("ControlOrMeta+z");
   await expect.poll(() => scriptText(page)).toBe(SECOND);
