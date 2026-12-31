@@ -25,6 +25,7 @@ export type Standing =
   | "checked"
   | "edited"
   | "in sync"
+  | "earlier"
   | "failed"
   | "stopped";
 
@@ -46,6 +47,13 @@ export interface Footed {
    * build being fetched for it, and why. `""`, or left out, where it waits for none.
    */
   fetching?: string;
+  /**
+   * Where no run of this visit is on the page and the script shown has its last output from
+   * the project's record (release 0.5, step 26; open decision #179): when that run began, in
+   * the engine's words, and whether the script has been edited since. `null`, or left out,
+   * where there is none.
+   */
+  earlier?: { began: string; edited: boolean } | null;
 }
 
 /** The run's part of the bar. */
@@ -120,7 +128,18 @@ export function footRun(input: Footed): FootRun {
       rest: found === "" ? "" : `, ${found}`,
     };
   }
-  if (run === null) return { state: "not run", head: "Not run yet", rest: "" };
+  if (run === null) {
+    // What an earlier visit left on the page: nothing has run in this one, and Run is filled.
+    const earlier = input.earlier ?? null;
+    if (earlier === null) return { state: "not run", head: "Not run yet", rest: "" };
+    return earlier.edited
+      ? {
+          state: "edited",
+          head: `Edited since the run of ${earlier.began}`,
+          rest: ", results out of date",
+        }
+      : { state: "earlier", head: `Last run on ${earlier.began}`, rest: ", shown from its record" };
+  }
   if (input.edited) {
     return {
       state: "edited",
@@ -156,6 +175,7 @@ export interface Standings {
   refusedRun: Run | null;
   checkedSummary: string | null;
   fetching?: string;
+  earlierShown?: { began: string; edited: boolean } | null;
 }
 
 /** What the bar is made from, as a workspace has it now. */
@@ -173,6 +193,7 @@ export function footedOf(workspace: Standings): Footed {
     refusal: workspace.refusedErrors > 0 ? workspace.refusedRun : null,
     checked: workspace.checkedSummary,
     fetching: workspace.fetching ?? "",
+    earlier: workspace.earlierShown ?? null,
   };
 }
 

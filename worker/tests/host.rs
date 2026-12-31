@@ -3960,3 +3960,68 @@ fn the_runs_recorded_are_listed_shown_and_compared_as_the_command_line_does() {
     assert_eq!(refused["ok"], false);
     assert!(refused["message"].as_str().unwrap().contains("nothing"));
 }
+
+#[test]
+fn the_last_output_of_a_script_is_given_with_the_text_that_ran_and_when_it_ran() {
+    // Release 0.5, step 26 (#179): a script's page is laid out again from the record of its
+    // last run when the project is opened, and nothing is run for it.
+    let recorded = Asked {
+        record: true,
+        ..Asked::default()
+    };
+    let host = Host::new("demo");
+    let none: Value = serde_json::from_str(&host.last_output("scripts/main.zeff", None)).unwrap();
+    assert_eq!(
+        none,
+        serde_json::json!({"type": "lastOutput", "last": null, "began": {}, "script_text": null})
+    );
+
+    host.set_clock(1_798_725_802_000_000);
+    let text = "let two = 1 + 1\nprint(two)\nwarn(\"take care\")\n";
+    assert!(host.add_file("scripts/main.zeff", text.as_bytes()));
+    run_recorded(&host, text, recorded);
+    let last: Value = serde_json::from_str(&host.last_output("scripts/main.zeff", None)).unwrap();
+    assert_eq!(last["type"], "lastOutput");
+    assert_eq!(last["last"]["type"], "last_run");
+    assert_eq!(last["last"]["run"], "2026-12-31T14-03-22");
+    assert_eq!(last["last"]["exit_code"], 0);
+    assert_eq!(
+        last["began"],
+        serde_json::json!({"2026-12-31T14-03-22": "31 December at 14:03:22"})
+    );
+    // The file is as it ran: its text comes with the output.
+    assert_eq!(last["script_text"], text);
+    let statements = last["last"]["statements"].as_array().unwrap();
+    assert_eq!(statements.len(), 3);
+    assert_eq!(statements[0]["name"], "two");
+    assert_eq!(statements[0]["line"], 1);
+    assert_eq!(statements[1]["stdout"], "2\n");
+    assert_eq!(statements[1]["run"], "2026-12-31T14-03-22");
+    assert_eq!(statements[2]["stderr"], "warning: take care (line 3)\n");
+
+    // The script edited since, as it is when a project was closed after an edit: the file
+    // is no longer what ran, and the text the interface kept of the run is taken.
+    let edited = "let two = 1 + 2\nprint(two)\nwarn(\"take care\")\n";
+    assert!(host.add_file("scripts/main.zeff", edited.as_bytes()));
+    let after: Value =
+        serde_json::from_str(&host.last_output("scripts/main.zeff", Some(text))).unwrap();
+    assert_eq!(after["script_text"], text);
+    assert_eq!(after["last"], last["last"]);
+    // A kept text that is not what ran is not taken for it, and with none there is none.
+    for kept in [Some(edited), Some("print(3)\n"), None] {
+        let without: Value =
+            serde_json::from_str(&host.last_output("scripts/main.zeff", kept)).unwrap();
+        assert_eq!(without["script_text"], Value::Null, "{kept:?}");
+        assert_eq!(without["last"]["run"], "2026-12-31T14-03-22");
+    }
+    // Another script of the project has no run.
+    let other: Value = serde_json::from_str(&host.last_output("scripts/other.zeff", None)).unwrap();
+    assert_eq!(other["last"], Value::Null);
+    // A year on, the day is said with its year.
+    host.set_clock(1_798_725_802_000_000 + 366 * 86_400 * 1_000_000);
+    let later: Value = serde_json::from_str(&host.last_output("scripts/main.zeff", None)).unwrap();
+    assert_eq!(
+        later["began"]["2026-12-31T14-03-22"],
+        "31 December 2026 at 14:03:22"
+    );
+}

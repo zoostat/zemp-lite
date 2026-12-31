@@ -49,6 +49,9 @@
 //   { type: "runShown", run }           one recorded run, as `zeff runs show` gives it
 //   { type: "runsCompared", first, second }   two recorded runs, as `zeff runs diff` compares
 //                                       them
+//   { type: "lastOutput", script, kept }   the last output of a script, for its page when a
+//                                       project is opened (release 0.5, step 26); `kept` is
+//                                       the text the interface kept of the run, or null
 //   { type: "filter", name, condition } keep the viewer's frame to the rows of a condition,
 //                                       as `name.where(condition)` keeps them
 //   { type: "importPreview", script, call, rows, look?, member? }   read a data file for the import
@@ -153,6 +156,11 @@
 //                                       and `message`, the engine's reason
 //   { type: "runsCompared", ok, text, diff }   the answer to `runsCompared`: what `zeff runs
 //                                       diff` prints and gives as JSON; or ok false and why
+//   { type: "lastOutput", last, began, script_text }   the answer to `lastOutput`: the
+//                                       engine's last output of the script (null where no run
+//                                       of it is recorded with its output), when each run
+//                                       named there began, and the script as it ran (null
+//                                       where neither the file nor `kept` is that text)
 //   { type: "report", ok, kind, code, name, text, kept, of, reduced }   the answer to
 //                                       `report`; where there is nothing to report, ok is
 //                                       false and `message` says why
@@ -415,6 +423,7 @@ export function serve(engine, port, deviceBytes, clock = deviceClock) {
         "runs",
         "runShown",
         "runsCompared",
+        "lastOutput",
       ].includes(said.type)
     ) {
       refuse(`no such message: ${String(said.type)}`);
@@ -443,6 +452,7 @@ export function serve(engine, port, deviceBytes, clock = deviceClock) {
         runs: "the runs were asked for",
         runShown: "a run was asked for by its name",
         runsCompared: "two runs were to be compared",
+        lastOutput: "the last output of a script was asked for",
       }[said.type];
       refuse(`${what} before a project was opened`);
       return;
@@ -515,6 +525,16 @@ export function serve(engine, port, deviceBytes, clock = deviceClock) {
         break;
       case "runsCompared":
         answer(JSON.parse(project.runs_compared(String(said.first), String(said.second))));
+        break;
+      case "lastOutput":
+        answer(
+          JSON.parse(
+            project.last_output(
+              String(said.script),
+              typeof said.kept === "string" ? said.kept : undefined,
+            ),
+          ),
+        );
         break;
       case "filter":
         answer(JSON.parse(project.filter(String(said.name), String(said.condition ?? ""))));

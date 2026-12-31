@@ -749,7 +749,7 @@ test("which panes of a place are open, and the left pane's width, are kept with 
 // (The title names no sign outside plain letters: the folder of the browser's kept profile
 // is made from it, and WebKit on Linux refuses to start with "▾" in that folder's name, as
 // GitHub's checks of steps 9 and 10 of release 0.5 showed.)
-test("the Open script menu says when a script last ran after the page is loaded again, its results gone", async ({
+test("the Open script menu says when a script last ran after the page is loaded again, the script's last output with it", async ({
   page,
   press,
 }) => {
@@ -762,7 +762,11 @@ test("the Open script menu says when a script last ran after the page is loaded 
   await page.waitForTimeout(1500);
   await page.reload();
   await expect(page.getByRole("status")).toHaveText(READY);
-  await expect(page.getByTestId("foot-run")).toContainText(/not run yet/i);
+  // Nothing has run in this visit. Until release 0.5, step 26 the page was empty and the
+  // foot said "Not run yet": from that step it shows the script's last output, from the
+  // project's record of the run (open decision #179).
+  await expect(page.getByTestId("foot-run")).toHaveText(/^\s*Last run on /);
+  await expect(page.getByTestId("foot-run")).toHaveAttribute("data-state", "earlier");
   await press(page.getByRole("button", { name: "Open script ▾", exact: true }));
   const list = page.getByRole("menu", { name: "The scripts of the project" });
   await expect(
@@ -1758,6 +1762,197 @@ test("a whole run leaves its record in the project, and it is there when the pag
   await expect(tree.getByRole("button", { name: "scripts", exact: true })).toBeVisible();
   await expect(tree.getByRole("button", { name: /^\.zeff/ })).toHaveCount(0);
   await closeFiles(page, press);
+});
+
+/** The label of a block laid out from the record of an earlier run: when that run began. */
+const RAN_AT = /^ran \d{1,2} [A-Z][a-z]+ at \d\d:\d\d:\d\d$/;
+const OPENED = 'let two = 1 + 1\nprint(two)\nwarn("take care")\nprint(two + 1)\n';
+
+/** The header of each block on the page, by the line it stands under: its words in one line. */
+async function blockHeads(page: Page): Promise<Record<string, string>> {
+  return page.getByTestId("block").evaluateAll((blocks) =>
+    Object.fromEntries(
+      blocks.map((block) => [
+        block.getAttribute("data-line") ?? "",
+        [...(block.querySelector("header")?.querySelectorAll("span, b") ?? [])]
+          .map((part) => (part.textContent ?? "").trim())
+          .filter((part) => part !== "")
+          .join(" | "),
+      ]),
+    ),
+  );
+}
+
+test("a project run, closed and opened shows the script's last output under its statements, each block said to be of that run, and runs nothing", async ({
+  page,
+  press,
+}) => {
+  // Release 0.5, step 26 (open decision #179, option A).
+  await made(page, press, "Opened again");
+  await write(page, OPENED);
+  await runWhole(page, press);
+  await keeps(page, "opened-again", 2);
+  // The two prints are unfolded under their statements; the warning stands on its line.
+  await expect(page.getByTestId("block")).toHaveCount(2);
+  // A block of a run of this visit has no such label.
+  await expect(page.getByTestId("ran-at")).toHaveCount(0);
+
+  // The page loaded again: the output is there, and nothing has run.
+  await page.reload();
+  await expect(page.getByTestId("ran-at")).toHaveCount(2);
+  for (const label of await page.getByTestId("ran-at").all()) {
+    await expect(label).toHaveText(RAN_AT);
+  }
+  expect(await printed(page)).toBe("2\n3\n");
+  await expect(page.getByTestId("block").filter({ hasText: /stale|edited, not run/ })).toHaveCount(
+    0,
+  );
+  await expect(page.getByRole("status")).toHaveText(READY);
+  await expect(page.getByTestId("foot-run")).toHaveAttribute("data-state", "earlier");
+  await expect(page.getByTestId("foot-run")).toHaveText(
+    /^\s*Last run on \d{1,2} [A-Z][a-z]+ at \d\d:\d\d:\d\d, shown from its record\s*$/,
+  );
+  // The label is the day and the time of the run's record.
+  const first = await kept(page, "opened-again");
+  const name = RUN.exec(Object.keys(first.own).sort()[0]!)?.[1] ?? "(no run)";
+  const time = name.slice(11, 19).replace(/-/g, ":");
+  await expect(page.getByTestId("ran-at").first()).toContainText(`at ${time}`);
+  // No record was added by opening: no run was made.
+  expect(Object.keys(first.own).filter((path) => RUN.test(path))).toHaveLength(2);
+
+  // Closed and opened from the projects screen: the same.
+  await page.goto("/");
+  await press(projectButton(page, "Opened again"));
+  await expect(page.getByTestId("ran-at")).toHaveCount(2);
+  expect(await printed(page)).toBe("2\n3\n");
+  await expect(page.getByRole("status")).toHaveText(READY);
+
+  // What that run said stands on the script's lines, as its output stands under them: the
+  // warning on its line, amber, and counted at the foot.
+  const link = page.locator('[data-testid="show-warning"][data-line="3"]');
+  await expect(link).toHaveText("Show warning");
+  await press(link);
+  await expect(
+    page.locator('[data-testid="warning-block"][data-line="3"]').getByTestId("error-message"),
+  ).toHaveText("warning take care");
+  await expect(page.getByTestId("foot-count")).toHaveText("1 warning ›");
+  // An output folded is folded as any other.
+  const second = page.getByTestId("block").and(page.locator('[data-line="2"]'));
+  await press(second.getByRole("button", { name: "Fold", exact: true }));
+  await expect(page.getByTestId("ran-at")).toHaveCount(1);
+  await press(page.getByRole("button", { name: "Unfold all", exact: true }));
+  await expect(page.getByTestId("ran-at")).toHaveCount(2);
+
+  // An export of the script with its output wants a run of this visit, and says so.
+  await press(page.getByRole("button", { name: "Export ▾" }));
+  await press(page.getByRole("menuitem", { name: "Script with output, as HTML" }));
+  const asking = page.getByRole("group", { name: "Export script with output" });
+  await expect(asking).toContainText(
+    "scripts/main.zeff has not been run in this visit, so its output is not here to set.",
+  );
+  await press(asking.getByRole("button", { name: "Cancel", exact: true }));
+  await expect(asking).toHaveCount(0);
+
+  // Output: clear takes it off the page. The record stays, so the next visit has it again.
+  await page.keyboard.press("ControlOrMeta+k");
+  await page.getByRole("combobox", { name: "Type a command" }).fill("Output: clear");
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("block")).toHaveCount(0);
+  await expect(page.getByTestId("foot-run")).toHaveText("Not run yet");
+  await page.reload();
+  await expect(page.getByTestId("ran-at")).toHaveCount(2);
+
+  // A statement run alone is a run of this visit: the page shows what it made, and what
+  // the earlier visit left is gone from it.
+  await cursorTo(page, 4);
+  const alone = await footRun(page);
+  await page.keyboard.press("ControlOrMeta+Enter");
+  await ended(page, alone);
+  await expect(page.getByTestId("ran-at")).toHaveCount(0);
+  expect(await printed(page)).toBe("3\n");
+
+  // A run of the whole script: its blocks are this run's, with no such label.
+  await runWhole(page, press);
+  await expect(page.getByTestId("block")).toHaveCount(2);
+  await expect(page.getByTestId("ran-at")).toHaveCount(0);
+  await expect(page.getByTestId("foot-run")).toHaveAttribute("data-state", "in sync");
+});
+
+test("a script edited before the project was closed opens with its last output marked: the statement edited, and every result below it stale", async ({
+  page,
+  press,
+}) => {
+  await made(page, press, "Edited then closed");
+  await write(page, OPENED);
+  await runWhole(page, press);
+  await keeps(page, "edited-then-closed", 2);
+  // The second statement is edited after the run, and the project is left so.
+  const edited = OPENED.replace("print(two)\n", "print(two + 10)\n");
+  await write(page, edited);
+  await expect.poll(() => scriptText(page)).toBe(edited);
+  await expect(page.getByText("saving")).toHaveCount(0);
+  await expect
+    .poll(async () =>
+      textOf((await heldIn(page, "edited-then-closed", true))["scripts/main.zeff"]!),
+    )
+    .toBe(edited);
+
+  await page.reload();
+  await expect(page.getByTestId("ran-at")).toHaveCount(2);
+  expect(await scriptText(page)).toBe(edited);
+  // Each block keeps its last value, and says how it stands to the script as it is now.
+  await expect
+    .poll(() => blockHeads(page))
+    .toMatchObject({
+      "2": expect.stringMatching(/\| ran [^|]+ \| edited, not run$/),
+      "4": expect.stringMatching(/\| ran [^|]+ \| stale$/),
+    });
+  expect(await printed(page)).toBe("2\n3\n");
+  await expect(page.getByRole("status")).toHaveText(READY);
+  await expect(page.getByTestId("foot-run")).toHaveAttribute("data-state", "edited");
+  await expect(page.getByTestId("foot-run")).toHaveText(
+    /^\s*Edited since the run of \d{1,2} [A-Z][a-z]+ at \d\d:\d\d:\d\d, results out of date\s*$/,
+  );
+
+  // Run, beside those words, runs the script as it stands: its results are this run's.
+  const before = await footRun(page);
+  await press(page.getByTestId("foot-rerun"));
+  await ended(page, before);
+  await expect(page.getByTestId("ran-at")).toHaveCount(0);
+  expect(await printed(page)).toBe("12\n3\n");
+  await expect(page.getByTestId("block").filter({ hasText: /stale|edited, not run/ })).toHaveCount(
+    0,
+  );
+});
+
+test("a project never run opens with no output, and so does one of which only a statement was run alone", async ({
+  page,
+  press,
+}) => {
+  await made(page, press, "Never run");
+  await write(page, OPENED);
+  await expect.poll(() => scriptText(page)).toBe(OPENED);
+  await expect(page.getByText("saving")).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole("status")).toHaveText(READY);
+  await expect.poll(() => scriptText(page)).toBe(OPENED);
+  await expect(page.getByTestId("foot-run")).toHaveText("Not run yet");
+  await expect(page.getByTestId("block")).toHaveCount(0);
+  await expect(page.getByTestId("ran-at")).toHaveCount(0);
+
+  // A statement run alone is no run of the script and leaves no record: there is no last
+  // output of the script to open with.
+  await cursorTo(page, 2);
+  const before = await footRun(page);
+  await page.keyboard.press("ControlOrMeta+Enter");
+  await ended(page, before);
+  expect(await printed(page)).toBe("2\n");
+  expect((await kept(page, "never-run")).own).toEqual({});
+  await page.reload();
+  await expect(page.getByRole("status")).toHaveText(READY);
+  await expect.poll(() => scriptText(page)).toBe(OPENED);
+  await expect(page.getByTestId("foot-run")).toHaveText("Not run yet");
+  await expect(page.getByTestId("block")).toHaveCount(0);
 });
 
 test("Settings says the room the records take, and Clear past runs removes them alone", async ({

@@ -60,6 +60,10 @@ function engine(): Runs & { asked: string[]; project: string | null } {
       asked.push("runs");
       return Promise.resolve({ text: "", list: { runs: [] }, more: [] });
     },
+    lastOutput(script, kept) {
+      asked.push(`last output ${script} (${kept === null ? "nothing kept" : kept.length})`);
+      return Promise.resolve({ last: null, began: {}, script_text: null });
+    },
     runShown(run) {
       asked.push(`run shown ${run}`);
       return Promise.resolve({ ok: false, message: "no such run" });
@@ -169,19 +173,54 @@ describe("a session", () => {
     ]);
   });
 
-  it("gives the engine the project, its records of runs with it, before the runs are listed, shown or compared", async () => {
+  it("gives the engine the records of runs and the scripts, and no other file, before the runs are listed, shown or compared", async () => {
     // Release 0.5, step 25: in a visit that has run nothing the engine holds no file yet,
-    // and the records of earlier visits are files of the project.
+    // and the records of earlier visits are files of the project. Step 26: a data file is
+    // not given for it, so that the readers a Parquet file or a workbook wants are not
+    // fetched by a project being opened.
     const { project, runs, session: made } = await session();
     await project.write(".zeff/runs/2026-12-31T14-03-22/run.json", new Uint8Array(7));
+    await project.addData("pay.parquet", new Uint8Array(12));
     await made.runs();
-    expect(runs.asked[0]).toBe("open demo");
-    expect(runs.asked).toContain("put .zeff/runs/2026-12-31T14-03-22/run.json (7)");
-    expect(runs.asked.at(-1)).toBe("runs");
+    expect(runs.asked).toEqual([
+      "open demo",
+      "put .zeff/runs/2026-12-31T14-03-22/run.json (7)",
+      "put scripts/main.zeff (8)",
+      "runs",
+    ]);
     await made.runShown("last");
     await made.runsCompared("a", "b");
     expect(runs.asked.slice(-2)).toEqual(["run shown last", "runs compared a b"]);
+    await made.lastOutput("scripts/main.zeff", "print(1)\n");
+    expect(runs.asked.at(-1)).toBe("last output scripts/main.zeff (9)");
     expect(runs.asked.filter((one) => one.startsWith("open"))).toHaveLength(1);
+    // A script saved meanwhile is given before the next such question, and nothing else is.
+    runs.asked.length = 0;
+    await project.write("scripts/main.zeff", new TextEncoder().encode("print(22)\n"));
+    made.changed("scripts/main.zeff");
+    made.changed("data/pay.parquet");
+    await made.lastOutput("scripts/main.zeff", null);
+    expect(runs.asked).toEqual([
+      "put scripts/main.zeff (10)",
+      "last output scripts/main.zeff (nothing kept)",
+    ]);
+    // The first run gives the engine the whole project, the data file with it.
+    runs.asked.length = 0;
+    await made.run("scripts/main.zeff", "print(22)\n");
+    expect(runs.asked).toEqual([
+      "open demo",
+      "put .zeff/runs/2026-12-31T14-03-22/run.json (7)",
+      "put data/pay.parquet (12)",
+      "put scripts/main.zeff (10)",
+      "put zeff.toml (177)",
+      "run scripts/main.zeff: print(22)",
+    ]);
+    // From there the engine has the project, and such a question brings it in step as a run does.
+    runs.asked.length = 0;
+    await project.addData("more.csv", new TextEncoder().encode("id\n1\n"));
+    made.changed("data/more.csv");
+    await made.runs();
+    expect(runs.asked).toEqual(["put data/more.csv (5)", "runs"]);
   });
 
   it("does not begin a run that was stopped while the engine was brought in step, and asks at the last instant", async () => {

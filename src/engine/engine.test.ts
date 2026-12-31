@@ -523,6 +523,27 @@ describe("the runs recorded in a project", () => {
     worker.answer({ type: "runsCompared", ok: false, message: "no run is named `a`" });
     expect(await compared).toEqual({ ok: false, message: "no run is named `a`" });
   });
+
+  it("give a script's last output, asked with the text the interface kept of the run", async () => {
+    // Release 0.5, step 26 (open decision #179): what a project's page is laid out from.
+    const { engine: made, worker } = await opened();
+    const asked = made.lastOutput("scripts/main.zeff", "print(1)\n");
+    await settle();
+    expect(worker.last).toMatchObject({
+      type: "lastOutput",
+      script: "scripts/main.zeff",
+      kept: "print(1)\n",
+    });
+    const none = { last: null, began: {}, script_text: null };
+    worker.answer({ type: "lastOutput", ...none });
+    expect(await asked).toEqual(none);
+
+    const without = made.lastOutput("scripts/main.zeff", null);
+    await settle();
+    expect(worker.last).toMatchObject({ type: "lastOutput", kept: null });
+    worker.answer({ type: "lastOutput", ...none });
+    await without;
+  });
 });
 
 describe("rows of a frame", () => {

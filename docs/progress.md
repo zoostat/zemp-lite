@@ -132,4 +132,14 @@ Opened on the owner's word, planned (`docs/releases/0.4.1.md`, 22 steps, 27 with
 
 **For the owner to know.** An earlier run of a script has its record and not what it printed: the engine keeps the output of a script's last run alone. It is passed to the Zeff session in `0.5-built.md`.
 
-**Next.** Step 26 `[engine]`, the last run's output on opening — model 1 · high.
+**Next.** Step 26, below.
+
+## 31 December 2026: release 0.5, step 26, the last output on opening
+
+**Done.** #179, option A. A project opens with each script's last output under its statements, laid out from the engine's record of the script's last run. Nothing is run. Each block says when it ran (`ran 31 December at 14:03:22`). A statement edited since that run is marked `edited, not run` and each result below it `stale`, by the rules of an edit after a run. The warnings and the error of that run stand on the lines. The foot says **Last run on** with the day and the time, or **Edited since the run of**, with **Run** beside it. A run of the script in this visit takes its place, and so does **Output: clear**. The guide's page **Past runs** has a section on it. The engine is given the run records and the scripts alone for it, so no data file is read by opening.
+
+**Green.** The whole routine: 2,245 unit tests, 1,046 tests in Chromium and 1,039 in WebKit, the samples and the studies as they were. An older test, which looked for an empty page after a reload, now looks for the last output. GitHub's check of step 25 is green.
+
+**For the owner to know.** (1) A plot of the earlier run shows its printed text and no picture, and Data has no frame of it, until the script is run: the engine keeps what was printed. (2) After a run that the check refused, the next visit opens with no output, since the engine lets the earlier output go. Both are passed to the Zeff session in `0.5-built.md`.
+
+**Next.** Step 27 `[engine]`, the result cache put to use — model 1 · high.

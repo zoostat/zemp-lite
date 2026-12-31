@@ -9,10 +9,17 @@ import type {
   Outcome,
   RunEvent,
   RunShown,
+  LastOutput,
   RunsCompared,
   RunsListed,
 } from "../engine/messages";
-import type { Project } from "./projects";
+import type { Project, TreeNode } from "./projects";
+
+/**
+ * Whether a file is one the engine reads to answer for the project's records of runs: a
+ * record or an output of a run, or a script. No data file is among them.
+ */
+const forRecords = (path: string) => path.startsWith(".zeff/runs/") || path.endsWith(".zeff");
 
 /** As much of the engine as a session uses. */
 export interface Runs {
@@ -34,6 +41,7 @@ export interface Runs {
   runs(): Promise<RunsListed>;
   runShown(run: string): Promise<RunShown>;
   runsCompared(first: string, second: string): Promise<RunsCompared>;
+  lastOutput(script: string, kept: string | null): Promise<LastOutput>;
 }
 
 /**
@@ -59,6 +67,8 @@ export class Session {
   readonly #gone = new Set<string>();
   /** Whether the engine must be given the whole project again. */
   #refill = true;
+  /** Whether the engine, not yet given the whole project, has its records and its scripts. */
+  #records = false;
 
   constructor(project: Project, engine: Runs) {
     this.project = project;
@@ -86,6 +96,7 @@ export class Session {
   /** The engine is to be given the whole project afresh, whatever it holds. */
   removed(): void {
     this.#refill = true;
+    this.#records = false;
   }
 
   /**
@@ -130,24 +141,73 @@ export class Session {
 
   /**
    * The runs recorded in the project, as `zeff runs list` gives them (release 0.5, step 25).
-   * The records are files of the project, so the engine is first brought in step: in a visit
+   * The records are files of the project, so the engine is first given them: in a visit
    * that has run nothing yet it has none of them.
    */
   async runs(): Promise<RunsListed> {
-    await this.sync();
+    await this.#syncRecords();
     return this.#engine.runs();
+  }
+
+  /**
+   * The last output of a script, as the project's records have it (release 0.5, step 26).
+   * The engine is first given the records, as for the list of the runs; no script is run.
+   */
+  async lastOutput(script: string, kept: string | null): Promise<LastOutput> {
+    await this.#syncRecords();
+    return this.#engine.lastOutput(script, kept);
   }
 
   /** One recorded run, as `zeff runs show` gives it. */
   async runShown(run: string): Promise<RunShown> {
-    await this.sync();
+    await this.#syncRecords();
     return this.#engine.runShown(run);
   }
 
   /** Two recorded runs compared, as `zeff runs diff` compares them. */
   async runsCompared(first: string, second: string): Promise<RunsCompared> {
-    await this.sync();
+    await this.#syncRecords();
     return this.#engine.runsCompared(first, second);
+  }
+
+  /**
+   * Bring the engine far enough in step to answer for the project's records of runs (release
+   * 0.5, steps 25 and 26). An engine that has the whole project is brought in step as for a
+   * run. One that has not yet been given it is given the records and the scripts alone, and
+   * the whole project waits for the first run or check. So a project opened with its last
+   * output, or its past runs listed, hands the engine no data file, and the readers that a
+   * Parquet file or a workbook wants are not fetched before a run wants them (step 4).
+   */
+  async #syncRecords(): Promise<void> {
+    if (!this.#refill && this.#engine.project !== null) {
+      await this.sync();
+      return;
+    }
+    // A worker that was ended and started again holds nothing.
+    if (this.#engine.project === null) this.#records = false;
+    if (this.#records) {
+      // A script saved since, or deleted: the whole project is still to be given, so what
+      // changed stays noted for that.
+      for (const path of this.#gone) await this.#engine.remove(path);
+      for (const path of this.#changed) {
+        const bytes = forRecords(path) ? await this.project.read(path) : null;
+        if (bytes !== null) await this.#engine.put(path, bytes);
+      }
+      return;
+    }
+    await this.#engine.open(this.project.info.name);
+    const give = async (nodes: TreeNode[]): Promise<void> => {
+      for (const node of nodes) {
+        if (node.kind === "folder") {
+          await give(node.children);
+        } else if (forRecords(node.path)) {
+          const bytes = await this.project.read(node.path);
+          if (bytes !== null) await this.#engine.put(node.path, bytes);
+        }
+      }
+    };
+    await give(await this.project.tree());
+    this.#records = true;
   }
 
   /** Bring the engine in step with the project's files. */
@@ -159,6 +219,7 @@ export class Session {
         await this.#engine.put(file.path, file.bytes);
       }
       this.#refill = false;
+      this.#records = false;
     } else {
       // What is gone is forgotten first: a file moved to a path that was another's is given after.
       for (const path of this.#gone) await this.#engine.remove(path);

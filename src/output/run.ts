@@ -120,6 +120,12 @@ export interface Statement {
    * result this run made.
    */
   mark?: "edited" | "stale";
+  /**
+   * Of a result laid out from the project's record of an earlier run (`restored.ts`): the
+   * words that say when it ran, `ran 31 December at 14:03:22`. Absent for a result of a run
+   * of this visit.
+   */
+  ranAt?: string;
 }
 
 export interface Run {
@@ -151,6 +157,13 @@ export interface Run {
   startedAt: number;
   clock: string;
   ms: number | null;
+  /**
+   * Of a run laid out again from the project's record when the project was opened (release
+   * 0.5, step 26; `restored.ts`): when it began, in the engine's words (`31 December at
+   * 14:03:22`). The engine has no frame and no plot of such a run in memory. Absent for a
+   * run of this visit.
+   */
+  earlier?: string;
 }
 
 /** The time of day as the panel writes it, "9:05" or "15:42", from milliseconds since 1970. */
@@ -320,6 +333,13 @@ export interface Block {
   pass: { pass: number; of: number | null } | null;
   /** Kept from an earlier run and no longer the script's: its own text edited, or something above it. */
   mark?: "edited" | "stale";
+  /** Of a result of an earlier run, laid out from the project's record: when it ran, in words. */
+  ranAt?: string;
+  /**
+   * Of such a result whose statement drew a plot: the figure is not there to show, since the
+   * record of a run keeps what was printed and no picture.
+   */
+  noFigure?: true;
   /** The passes of a loop the engine reported. */
   passes: Pass[];
   /** What the engine's check found before the run, and not a statement's own output. */
@@ -380,6 +400,10 @@ export function blocks(run: Run): Block[] {
       pass: statement.pass,
       passes: statement.passes,
       ...(statement.mark === undefined ? {} : { mark: statement.mark }),
+      ...(statement.ranAt === undefined ? {} : { ranAt: statement.ranAt }),
+      ...(statement.ranAt !== undefined && (plot || isPlot(statement.printed))
+        ? { noFigure: true as const }
+        : {}),
       ...(stopped === undefined || stopped === null ? {} : { error: stopped }),
     });
   }

@@ -1616,21 +1616,8 @@ impl Host {
                         .count(),
                     zeff_engine::runs_read::Kept::Early(_) => 0,
                 };
-                let (on, at) = match &run.kept {
-                    zeff_engine::runs_read::Kept::Record(record) => {
-                        (record.on.as_deref(), record.at.as_deref())
-                    }
-                    zeff_engine::runs_read::Kept::Early(early) => {
-                        (early.on.as_deref(), early.at.as_deref())
-                    }
-                };
-                let began = match (on, at) {
-                    (Some(on), Some(at)) => json_string(&format!(
-                        "{} at {at}",
-                        zeff_engine::audit::day_said(on, this_year.as_deref())
-                    )),
-                    _ => "null".to_string(),
-                };
+                let began = Self::began_of(run, this_year.as_deref())
+                    .map_or("null".to_string(), |words| json_string(&words));
                 format!(
                     "{{\"run\": {}, \"began\": {began}, \"warnings\": {}, \"errors\": {}, \"output\": {}}}",
                     json_string(&run.name),
@@ -1659,6 +1646,86 @@ impl Host {
         // Only what reads as JSON is passed on as JSON.
         zeff_engine::result_schema::json::Json::parse(&text)?;
         Some(text)
+    }
+
+    /// The last output of a script, for its page when a project is opened (open decision
+    /// #179; release 0.5, step 26): a line of JSON of type `lastOutput`. `last` is what the
+    /// engine gives (`run_output::last`: the last recorded run of the script, each statement
+    /// as that run told it, with the run it is from), or null where no run of the script is
+    /// recorded with its output. `began` says, for each run named there, when it began, in
+    /// the words `zeff runs show` has for a day. `script_text` is the script as it ran: the
+    /// file as the engine has it, or else `kept`, the text the interface kept of the run,
+    /// whichever has the hash the output names; null where neither has, and the statements
+    /// then cannot be laid against the script as it stands. No script is run.
+    pub fn last_output(&self, script: &str, kept: Option<&str>) -> String {
+        let root = Path::new(ROOT);
+        let Some(last) = zeff_engine::run_output::last(&self.fs, root, script) else {
+            return "{\"type\": \"lastOutput\", \"last\": null, \"began\": {}, \"script_text\": null}"
+                .to_string();
+        };
+        let hash = last
+            .get("script_hash")
+            .and_then(|hash| hash.as_str())
+            .map(str::to_string);
+        let ran = |text: &str| {
+            hash.as_deref() == Some(zeff_engine::run_record::hash_of(text.as_bytes()).as_str())
+        };
+        let text = self
+            .fs
+            .read_to_string(&root.join(script))
+            .ok()
+            .filter(|text| ran(text))
+            .or_else(|| kept.filter(|text| ran(text)).map(str::to_string));
+        // Each run the statements are from, once, with when it began.
+        let mut named: Vec<&str> = Vec::new();
+        let of_statements = last
+            .get("statements")
+            .and_then(|statements| statements.as_array())
+            .unwrap_or_default();
+        for run in last
+            .get("run")
+            .into_iter()
+            .chain(of_statements.iter().filter_map(|one| one.get("run")))
+            .filter_map(|run| run.as_str())
+        {
+            if !named.contains(&run) {
+                named.push(run);
+            }
+        }
+        let runs = zeff_engine::runs_read::all(&self.fs, root);
+        let this_year = self.this_year();
+        let began: Vec<String> = named
+            .iter()
+            .filter_map(|name| {
+                let run = runs.iter().find(|run| run.name == *name)?;
+                let words = Self::began_of(run, this_year.as_deref())?;
+                Some(format!("{}: {}", json_string(name), json_string(&words)))
+            })
+            .collect();
+        format!(
+            "{{\"type\": \"lastOutput\", \"last\": {}, \"began\": {{{}}}, \"script_text\": {}}}",
+            last.line(),
+            began.join(", "),
+            text.map_or("null".to_string(), |text| json_string(&text))
+        )
+    }
+
+    /// When a recorded run began, in the words `zeff runs show` has for a day (the year left
+    /// out of a day of `this_year`); none for a run with no clock.
+    fn began_of(run: &zeff_engine::runs_read::Run, this_year: Option<&str>) -> Option<String> {
+        let (on, at) = match &run.kept {
+            zeff_engine::runs_read::Kept::Record(record) => {
+                (record.on.as_deref(), record.at.as_deref())
+            }
+            zeff_engine::runs_read::Kept::Early(early) => {
+                (early.on.as_deref(), early.at.as_deref())
+            }
+        };
+        Some(format!(
+            "{} at {}",
+            zeff_engine::audit::day_said(on?, this_year),
+            at?
+        ))
     }
 
     /// The text of a recorded run's script, where the file stands as it stood at the run.

@@ -206,6 +206,9 @@ describe("whether there is something for Run to run (release 0.4.1, step 2; open
     expect(footRun(footedOf(workspace)).state).toBe("in sync");
     expect(footRun(footedOf({ ...workspace, edited: true })).state).toBe("edited");
     expect(footRun(footedOf({ ...workspace, lastRun: null })).state).toBe("not run");
+    // What an earlier visit left of the script shown, where nothing has run in this one.
+    const earlierShown = { began: "31 December at 14:03:22", edited: false };
+    expect(footRun(footedOf({ ...workspace, lastRun: null, earlierShown })).state).toBe("earlier");
     // A run that waits for a file before its first statement, over the results of the run
     // before: the bar says the wait, not the earlier run.
     const fetching = "fetching the sample datasets, which this script uses (0.3 MB, once)";
@@ -225,6 +228,32 @@ describe("the states the four leave unsaid", () => {
       head: "Not run yet",
       rest: "",
     });
+  });
+
+  it("a script with its last output from an earlier visit: when that run began, and Run filled", () => {
+    // Release 0.5, step 26 (open decision #179): nothing has run in this visit.
+    const earlier = { began: "31 December at 14:03:22", edited: false };
+    const said = footRun(at({ run: null, earlier }));
+    expect(said).toEqual({
+      state: "earlier",
+      head: "Last run on 31 December at 14:03:22",
+      rest: ", shown from its record",
+    });
+    expect(toRun(said.state)).toBe(true);
+  });
+
+  it("such a script edited since that run: that the results are out of date", () => {
+    const earlier = { began: "31 December at 14:03:22", edited: true };
+    expect(footRun(at({ run: null, earlier }))).toEqual({
+      state: "edited",
+      head: "Edited since the run of 31 December at 14:03:22",
+      rest: ", results out of date",
+    });
+  });
+
+  it("a run of this visit is what the bar speaks of, whatever an earlier visit left", () => {
+    const earlier = { began: "31 December at 14:03:22", edited: true };
+    expect(footRun(at({ earlier })).head).toBe("Run 10");
   });
 
   it("a script the check refuses: red, and how many errors it found", () => {

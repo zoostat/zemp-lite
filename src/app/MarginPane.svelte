@@ -60,8 +60,10 @@
   const path = $derived(workspace.activePath ?? workspace.scriptPath);
   const buffer = $derived(workspace.buffers[path]);
   const run = $derived(workspace.lastRun);
-  // The last run belongs to this script only where it is the one that ran.
-  const ours = $derived(run !== null && run.script === path ? run : null);
+  // The last run belongs to this script only where it is the one that ran. Until the script
+  // is run in this visit, its page shows its last output as the project's records have it,
+  // laid out when the project was opened (open decision #179; release 0.5, step 26).
+  const ours = $derived(workspace.pageRun(path));
   // How each result stands to the script as it is now: by the engine's reading of the script
   // after the last edit; until it has read it, every result is marked edited, as in 0.1.
   const marked = $derived.by(() => {
@@ -240,7 +242,10 @@
       : null,
   );
   const output = $derived({
-    basis: run === null ? "" : `${run.startedAt}:${blocks.map((one) => one.block.line).join(",")}`,
+    basis:
+      (ours ?? run) === null
+        ? ""
+        : `${(ours ?? run)?.startedAt}:${blocks.map((one) => one.block.line).join(",")}`,
     placed: blocks,
     edited: false,
     // An output is marked where its result is no longer the script's (`src/margin/stale.ts`).
@@ -612,7 +617,12 @@
       <!-- A script that has not been run has no output to set: the reader says which is meant. -->
       <div class="asking" role="group" aria-label="Export script with output">
         <span>
-          <span class="mono">{path}</span> has not been run, so it has no output to set.
+          <!-- What an earlier visit left on the page (step 26) is no run of this one: the
+               engine has nothing of it to set, and no figure. -->
+          <span class="mono">{path}</span>
+          {workspace.restored[path] === undefined
+            ? "has not been run, so it has no output to set."
+            : "has not been run in this visit, so its output is not here to set."}
         </span>
         <button
           class="word strong"

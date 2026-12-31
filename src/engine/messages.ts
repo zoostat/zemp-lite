@@ -466,6 +466,37 @@ export type RunsCompared =
   | { ok: true; text: string; diff: { agree: boolean; differences: unknown[] } }
   | { ok: false; message: string };
 
+/**
+ * A statement of a script's last output, as the engine's output file has it (release 0.5,
+ * step 26): its lines; whether it ran; the name it binds and the engine's facts of its
+ * result; what it printed and said; where it stopped the run, the engine's record of the
+ * error; how long it took, in millionths of a second; and the run it is from.
+ */
+export interface StatementLast extends StatementKept {
+  name: string | null;
+  type: string | null;
+  rows: number | null;
+  columns: number | null;
+  length: number | null;
+  n: number | null;
+  error: Record<string, unknown> | null;
+  duration_us: number | null;
+  run: string | null;
+}
+
+/**
+ * The last output of a script, for its page when a project is opened (open decision #179;
+ * release 0.5, step 26): what the engine gives of the last recorded run of the script, or
+ * `null` where none is recorded with its output; when each run named there began, in the
+ * engine's words for a day; and the script as it ran, or `null` where neither the file nor
+ * the text the interface kept is that text.
+ */
+export interface LastOutput {
+  last: { run: string | null; exit_code: number; statements: StatementLast[] } | null;
+  began: Record<string, string>;
+  script_text: string | null;
+}
+
 /** How the data viewer shows a frame: kept to the rows of a condition, sorted, searched. */
 export interface View {
   where: string;
@@ -634,6 +665,8 @@ export type Request =
   | { type: "runs" }
   | { type: "runShown"; run: string }
   | { type: "runsCompared"; first: string; second: string }
+  /** The last output of a script, for its page when a project is opened (step 26). */
+  | { type: "lastOutput"; script: string; kept: string | null }
   | { type: "dependencies"; script: string; text: string }
   /** The statements of a text as the engine reads them, without running it. */
   | { type: "statements"; script: string; text: string }
@@ -755,6 +788,7 @@ export type Reply =
   | ({ type: "runs" } & RunsListed)
   | ({ type: "runShown" } & RunShown)
   | ({ type: "runsCompared" } & RunsCompared)
+  | ({ type: "lastOutput" } & LastOutput)
   | { type: "frame"; name: string; bytes: Uint8Array }
   | { type: "read"; path: string; bytes: Uint8Array | null }
   | { type: "error"; message: string };

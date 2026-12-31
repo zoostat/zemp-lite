@@ -325,6 +325,8 @@ export const HELD: Record<string, Record<string, Held>> = {
   },
   "past-runs": {
     "Past runs": command,
+    "edited, not run": screen("an edit after a run"),
+    stale: screen("an edit after a run"),
   },
   "running-a-script": {
     "not run": screen("a run that fails"),

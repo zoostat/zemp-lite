@@ -131,6 +131,7 @@ import {
   type Run,
   oneRun,
 } from "../output/run";
+import { RAN, readRan, restoredRun, writeRan } from "../output/restored";
 import {
   SCENES_KEPT,
   figureKey,
@@ -429,6 +430,18 @@ export class Workspace {
    * check alone is no run. A script renamed keeps its run, and a script deleted takes it.
    */
   runsBy = $state<Record<string, Run>>({});
+  /**
+   * The last output of each script as the project's records have it, laid out when the
+   * project was opened (open decision #179; release 0.5, step 26; `output/restored.ts`), by
+   * the script's path: what the script's page shows until the script is run in this visit.
+   * Nothing was run for it, so the engine has neither its frames nor its plots, and it is no
+   * run of the window's: Data, Plots and an export are made from a run of this visit alone.
+   */
+  restored = $state.raw<Record<string, Run>>({});
+  /** The text of each script as its last recorded run read it, kept in `.zemp/ran.json`. */
+  #ranTexts: Record<string, string> = {};
+  /** The scripts whose last output has been asked for in this visit, each once. */
+  #restoreAsked: Record<string, true> = {};
   /**
    * The last press of Run, where the engine's check refused the script and the results of
    * the run before it were kept on the page: nothing ran, so those are still the latest.
@@ -793,13 +806,14 @@ export class Workspace {
 
   /**
    * The run whose errors and warnings stand on a script's lines: its last run, once it has
-   * ended, where it ran (a check alone, or a run the check refused, ran nothing).
+   * ended, where it ran (a check alone, or a run the check refused, ran nothing). Until the
+   * script is run in this visit, that is its last recorded run, laid out when the project
+   * was opened (release 0.5, step 26): what it said stands on the lines as its output
+   * stands under them.
    */
   ranOf(path: string): Run | null {
-    const run = this.lastRun;
-    return run === null || run.script !== path || run.checkOnly || run.state === "running"
-      ? null
-      : run;
+    const run = this.pageRun(path);
+    return run === null || run.checkOnly || run.state === "running" ? null : run;
   }
 
   /**
@@ -1126,6 +1140,8 @@ export class Workspace {
     this.#written = readWritten(await this.project.readText(WRITTEN));
     // The records of runs the project keeps are counted when a run is first recorded.
     this.#recorded = null;
+    // The text of each script as its last recorded run read it (step 26).
+    this.#ranTexts = readRan(await this.project.readText(RAN));
     // A tab whose file is gone is not opened.
     const tabs: string[] = [];
     for (const tab of views.tabs) {
@@ -1252,6 +1268,89 @@ export class Workspace {
     this.buffers[path] = { text: text ?? "", loaded: true, saved: true };
     // The language server is told each script once it is read, and checks it at once.
     this.#tell(path, text ?? "");
+    this.#restore(path);
+  }
+
+  /**
+   * Lay out a script's last output from the project's records, once in a visit, when the
+   * script is first read (open decision #179, option A; release 0.5, step 26). Nothing is
+   * run. It waits its turn behind whatever the engine is doing, and a run of the script made
+   * meanwhile stands in its place. A project that keeps no record of a run is not asked
+   * about, so that opening it gives the engine nothing to read.
+   */
+  #restore(path: string): void {
+    if (!path.endsWith(".zeff") || path.startsWith(".zemp/")) return;
+    if (this.#restoreAsked[path] === true) return;
+    this.#restoreAsked[path] = true;
+    const before = this.#busy;
+    const work = (async () => {
+      await before;
+      try {
+        const kept = await this.project.records.list(RUNS);
+        if (!kept.some((entry) => entry.kind === "folder")) return;
+        await this.#saving;
+        if (this.runsBy[path] !== undefined || this.lastRun?.script === path) return;
+        const output = await this.session.lastOutput(path, this.#ranTexts[path] ?? null);
+        if (output.last === null || output.script_text === null) return;
+        const { ranges } = await this.engine.reading(path, output.script_text);
+        const run = restoredRun(path, output, ranges);
+        if (run === null) return;
+        if (this.runsBy[path] !== undefined || this.lastRun?.script === path) return;
+        this.restored = { ...this.restored, [path]: run };
+      } catch {
+        // A record that cannot be read leaves the page as a script not run yet.
+      }
+    })();
+    this.#busy = work;
+  }
+
+  /**
+   * The run whose results a script's page shows: the window's last run where it is of that
+   * script, else the script's last output as the project's records have it.
+   */
+  pageRun(path: string): Run | null {
+    const run = this.lastRun;
+    return run !== null && run.script === path ? run : (this.restored[path] ?? null);
+  }
+
+  /**
+   * The earlier run whose output the script shown has on its page, where no run of this
+   * visit is on the page: when it began, and whether the script has been edited since.
+   */
+  get earlierShown(): { began: string; edited: boolean } | null {
+    if (this.lastRun !== null) return null;
+    const path = this.activePath ?? this.scriptPath;
+    const run = this.restored[path];
+    const buffer = this.buffers[path];
+    if (run === undefined || run.earlier === undefined) return null;
+    return {
+      began: run.earlier,
+      edited: buffer !== undefined && buffer.loaded && buffer.text !== run.text,
+    };
+  }
+
+  /** Take a script's restored output off its page: a run of this visit has taken its place. */
+  #dropRestored(script: string): void {
+    if (this.restored[script] === undefined) return;
+    this.restored = Object.fromEntries(
+      Object.entries(this.restored).filter(([path]) => path !== script),
+    );
+  }
+
+  /**
+   * Keep the text of a script as a recorded run read it (`.zemp/ran.json`), so that its
+   * output can be laid against the script when the project is next opened, even where the
+   * script was edited after the run.
+   */
+  async #keepRan(outcome: Outcome, script: string, text: string): Promise<void> {
+    if (outcome.stopped || (outcome.recorded ?? []).length === 0) return;
+    if (this.#ranTexts[script] === text) return;
+    this.#ranTexts = { ...this.#ranTexts, [script]: text };
+    try {
+      await this.project.writeText(RAN, writeRan(this.#ranTexts));
+    } catch {
+      // Without it the output is still laid out while the script stands as it ran.
+    }
   }
 
   /** The path of the file in the tab shown, or `null`. */
@@ -2388,17 +2487,19 @@ export class Workspace {
     };
     // What is unfolded was unfolded by the lines of the text that ran last: carried through
     // the edits since to where those statements now stand (`src/margin/follow.ts`).
-    const last = this.lastRun;
+    const last = this.pageRun(script);
     const unfolded = this.views.script.unfolded[script];
-    if (last !== null && last.script === script && unfolded !== undefined) {
+    if (last !== null && unfolded !== undefined) {
       const now = followed(last.text, text, unfolded);
       if (now.join() !== unfolded.join()) this.setUnfolded(script, now);
     }
     // The engine checks a whole script before it runs any of it. Where there are results on
     // the page, they are left there until a statement of this run starts: if the check
     // refuses the script, nothing has run, and they are still the latest there are.
-    const earlier = this.lastRun;
-    if (earlier === null || earlier.script !== script || earlier.statements.length === 0) show();
+    // The script's last output of an earlier visit, laid out when the project was opened, is
+    // left there likewise.
+    const earlier = this.pageRun(script);
+    if (earlier === null || earlier.statements.length === 0) show();
     try {
       await this.#saving;
       fresh.width = this.printWidth;
@@ -2451,6 +2552,7 @@ export class Workspace {
       }
       await this.#keepWritten(outcome, script, text);
       await this.#keepRecord(outcome);
+      await this.#keepRan(outcome, script, text);
       if (shown) this.setUnfolded(script, openable(run));
       // A run that drew a plot puts the Plots tab beside the script's, without leaving the script.
       if (shown && plotsOf(run).length > 0 && !this.views.tabs.includes(PLOTS)) {
@@ -2679,8 +2781,9 @@ export class Workspace {
       }
       const previous = this.lastRun;
       const unfolded = this.views.script.unfolded[script];
-      if (previous !== null && previous.script === script && unfolded !== undefined) {
-        const now = followed(previous.text, text, unfolded);
+      const paged = this.pageRun(script);
+      if (paged !== null && unfolded !== undefined) {
+        const now = followed(paged.text, text, unfolded);
         if (now.join() !== unfolded.join()) this.setUnfolded(script, now);
       }
       const fresh = begin(script, text, performance.now(), clockOf(Date.now()));
@@ -2840,10 +2943,12 @@ export class Workspace {
    * it cannot (`#reprinted`), the text that ran is run again at 118 for it.
    */
   async copyText(line: number): Promise<void> {
-    const run = this.lastRun;
+    const run = this.pageRun(this.activePath ?? this.scriptPath) ?? this.lastRun;
     if (run === null) return;
     let text = run.info.find((one) => one.line === line)?.stdout ?? "";
-    if (run.width !== 0 && run.width !== 118) {
+    // What an earlier visit left is copied as its run printed it: the engine has nothing of
+    // that run to print again, and nothing is run for a copy of it.
+    if (run.earlier === undefined && run.width !== 0 && run.width !== 118) {
       const before = this.#busy;
       const work = (async () => {
         await before;
@@ -3053,7 +3158,8 @@ export class Workspace {
 
   /** Explain, under a statement or in what the run said: the code's page, and the way back. */
   async explainAt(code: string, line: number | null): Promise<void> {
-    const run = this.lastRun;
+    // The run of the page shown: the window's, or what an earlier visit left of the script.
+    const run = this.pageRun(this.activePath ?? this.scriptPath) ?? this.lastRun;
     const path = run?.script ?? this.scriptPath;
     if (line === null || run === null) {
       await this.showCode(code);
@@ -3065,7 +3171,15 @@ export class Workspace {
     const text = run.text.split("\n")[line - 1]?.trim() ?? "";
     await this.#openStop(
       { kind: "code", code },
-      { path, line, text, ...(said === null ? {} : { said }), run: run.startedAt },
+      {
+        path,
+        line,
+        text,
+        ...(said === null ? {} : { said }),
+        // The way back stands until a run is made: an earlier visit's output is no run of
+        // the window's, so it is the window's last run, or none, that it stands by.
+        run: run.earlier === undefined ? run.startedAt : (this.lastRun?.startedAt ?? NO_RUN),
+      },
     );
   }
 
@@ -3554,6 +3668,8 @@ export class Workspace {
   #latest(script: string, run: Run): void {
     this.#forgetFigures(script);
     this.runsBy[script] = run;
+    // A run of this visit takes the place of what an earlier visit left of the script.
+    this.#dropRestored(script);
     // When it ran, from its start, as its line at the foot has it: **Open script ▾** says it.
     this.views.script.ran = {
       ...this.views.script.ran,
@@ -5150,6 +5266,9 @@ export class Workspace {
       this.lastRun = null;
       this.refusal = null;
       if (script !== undefined) this.#dropRun(script);
+      // What an earlier visit left on the page of the script shown goes too. The record of
+      // that run stays in the project, and Past runs opens what it printed.
+      this.#dropRestored(this.activePath ?? this.scriptPath);
     }
   }
 
@@ -5510,6 +5629,14 @@ export class Workspace {
       );
     const names = (ids: string[]) => ids.flatMap((id) => keyAfter(id, from, to) ?? []);
     this.runsBy = keptAfter(this.runsBy, from, to);
+    // What an earlier visit left of a script stays on its page for this visit. The engine's
+    // record names the script by the path it then had, so the next visit finds none.
+    this.restored = Object.fromEntries(
+      Object.entries(keptAfter(this.restored, from, to)).map(([path, run]) => [
+        path,
+        { ...run, script: path },
+      ]),
+    );
     this.framesBy = keptAfter(this.framesBy, from, to);
     // The Data place's frames, and what it keeps of each, follow their script too.
     if (this.views.data.frame !== null) {

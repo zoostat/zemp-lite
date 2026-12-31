@@ -172,12 +172,16 @@ export function notesOf(run: Run, marked: ReadonlyMap<number, { mark: Mark }> = 
       state,
       // A plot bound with `let` prints nothing, and opens to its figure.
       opens: printed !== "" || spoken !== "" || (event?.passes.length ?? 0) > 0 || bound,
+      // A result of an earlier run, laid out from the project's record, has nothing in Plots
+      // or in Data: the engine has neither its plot nor its frame in memory.
       place:
-        isPlot(printed) || bound
-          ? "plots"
-          : info?.name != null && info.frame !== null
-            ? "data"
-            : null,
+        run.earlier !== undefined
+          ? null
+          : isPlot(printed) || bound
+            ? "plots"
+            : info?.name != null && info.frame !== null
+              ? "data"
+              : null,
     };
   });
 }

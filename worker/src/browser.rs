@@ -134,6 +134,12 @@ impl Project {
             .rows(name, offset as usize, limit as usize, &shown)
     }
 
+    /// The last output of a script, for its page when a project is opened, as a line of
+    /// JSON (release 0.5, step 26); `kept` is the text the interface kept of the run.
+    pub fn last_output(&self, script: &str, kept: Option<String>) -> String {
+        self.host.last_output(script, kept.as_deref())
+    }
+
     /// The runs recorded in the project, the latest first, as `zeff runs list` gives them,
     /// as a line of JSON (release 0.5, step 25).
     pub fn runs(&self) -> String {

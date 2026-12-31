@@ -7022,3 +7022,29 @@ The checks of `025578c`, `fde8d28`, `493dcda` and `0cb2e2c` ran late, when GitHu
 **10. What is kept for the tests.** `tests/records/` gains `listed-two.txt`, `shown-second.txt` and `compared.txt`: what the released command line printed of two records the worker made, the second with another seed and no warning. The worker's list, run and comparison equal them byte for byte, and where the command line is on the machine the test asks it again, as data too.
 
 **11. Found in the engine.** A statement that fails is counted among those that ran. `zeff runs diff` refuses a run compared with itself, in a sentence. A run is not found by the beginning of its name where that names none.
+
+## 31 December 2026: the last output on opening (release 0.5, step 26; #179)
+
+**1. What is asked of the engine.** The worker gains one call, `last_output`, with the message `lastOutput`. It wraps the engine's `run_output::last`, which gives the last recorded run of a script with each statement as that run told it. The worker adds when each run named there began, in the engine's words for a day, as Past runs has it, and the script as it ran.
+
+**2. The text that ran.** The engine's record names the script's text by its hash alone. The stale rules lay the text that ran against the script as it stands, so the text is needed. Where the script's file still has the record's hash, the file is that text. For a script edited after its run, Zemp Lite keeps the text itself, in `.zemp/ran.json`, written when a run is recorded. The worker takes a text only where its hash is the record's. Where neither text is the one that ran, nothing is laid out: the output could not be placed against the lines.
+
+**3. No run of the window's.** What is laid out is kept by script, apart from the window's last run, and the script's page shows it until the script is run in this visit. Plots, Data, the run's facts and an export are made from a run of this visit alone. The engine has neither the frames nor the plots of the earlier run in memory, and to print it again at another width it would have to run it, which opening must not do.
+
+**4. The label.** Each block says `ran 31 December at 14:03:22` in its header, after its lines: the day in the engine's words, with the year where it is not this year, and the time of the run the statement is from.
+
+**5. The stale rules.** The same as after an edit in a visit (`src/margin/stale.ts`): a statement whose own text changed is `edited, not run`, and each result below the first change is `stale`. Step 27 has the engine say which results still stand.
+
+**6. What that run said.** Its warnings and the error that stopped it stand on the script's lines, as a run's of this visit do, and the foot counts them.
+
+**7. The foot.** Where nothing has run in this visit and the script shown has such an output: **Last run on 31 December at 14:03:22**, shown from its record. Where the script was edited since: **Edited since the run of 31 December at 14:03:22**, results out of date, with **Run** beside it. **Run** is the filled button in both. The first is worded with "on" so that the day is not read as a run's number.
+
+**8. Plots and frames.** A statement that drew a plot shows what it printed and one line: the record of a run keeps what was printed and no picture of a plot. A note of such a page leads neither to Plots nor to Data, since nothing of that run is there.
+
+**9. What takes it off the page.** A run of the script in this visit. A run of the whole script leaves the earlier output there until its first statement starts, and a script the check refuses keeps it, as with the results of a run. A statement run alone shows what that run made and nothing else, as it does when another script's run was on the page. **Output: clear** takes it off too. The record stays in the project, so the next visit opens with it again.
+
+**10. When it is asked for.** Once for each script in a visit, when the script is first read, behind whatever the engine is doing. A project that keeps no record of a run is not asked about, so opening it gives the engine no file to read. A project that keeps one gives the engine its records and its scripts, and no data file. The whole project is given at the first run or check, as before. A first build gave every file on opening, and a project with a Parquet file then fetched the engine's readers before any run wanted them, against step 4. An older test of that step caught it. The list of Past runs is asked in the same way from this step.
+
+**11. Two smaller things.** **Copy as text** copies such an output as its run printed it, at the width the page then had. An export of the script with its output says that the script has not been run in this visit, and offers **Run, then export**.
+
+**12. Found in the engine.** A run that the check refuses is recorded with an output in which no statement ran, and it takes the place of the output of the run before. So a project closed after a refused run opens with no output, though the page of that visit still showed the earlier results. A script renamed keeps its output on its page for the visit, and the next visit finds none, since the record names the path the script then had.

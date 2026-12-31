@@ -69,6 +69,10 @@
   <header>
     {#if name !== null}<b class="name mono" data-testid="block-name">{name}</b>{/if}
     <span class="line mono">{lines}</span>
+    {#if block.ranAt !== undefined}
+      <!-- A result of an earlier run, laid out when the project was opened (#179): when it ran. -->
+      <span class="time" data-testid="ran-at">{block.ranAt}</span>
+    {/if}
     {#if edited}
       <span class="state warn">{word}</span>
     {:else if block.state === "running"}
@@ -108,6 +112,11 @@
       {/if}
       {#if workspace !== null && plot !== null}
         <Figure {workspace} {plot} />
+      {:else if block.noFigure}
+        <p class="quiet small" data-testid="no-figure">
+          The record of a run keeps what was printed and no picture of a plot. Run the script to
+          draw it again.
+        </p>
       {/if}
     {/snippet}
     <!-- What the engine said comes first, then the print (the design, 7.4). -->

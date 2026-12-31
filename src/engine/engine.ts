@@ -9,6 +9,7 @@ import type {
   EngineFile,
   Report,
   RunShown,
+  LastOutput,
   RunsCompared,
   RunsListed,
   Rows,
@@ -935,6 +936,15 @@ export class Engine {
   async runs(): Promise<RunsListed> {
     const found = expect(await this.#ask({ type: "runs" }), "runs");
     return { text: found.text, list: found.list, more: found.more };
+  }
+
+  /**
+   * The last output of a script as the project's records have it, without a run (release
+   * 0.5, step 26); `kept` is the text the interface kept of the script's last recorded run.
+   */
+  async lastOutput(script: string, kept: string | null): Promise<LastOutput> {
+    const found = expect(await this.#ask({ type: "lastOutput", script, kept }), "lastOutput");
+    return { last: found.last, began: found.began, script_text: found.script_text };
   }
 
   /** One recorded run, as `zeff runs show` gives it; a run is named as that command names it. */
