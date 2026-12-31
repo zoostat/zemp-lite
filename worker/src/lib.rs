@@ -40,6 +40,7 @@ mod graph;
 pub mod index;
 mod seen;
 mod view;
+mod writes;
 mod written;
 
 use written::Recording;
@@ -853,6 +854,50 @@ impl Host {
             ),
             Err(why) => format!(
                 "{{\"type\": \"scene\", \"line\": {line}, \"ran\": true, \"held\": true, \"scene\": null, \"message\": {}}}",
+                json_string(&why)
+            ),
+        }
+    }
+
+    /// What a script adds to the statement of a plot to draw it under a view, as **Save** in
+    /// the viewer writes it (open decision #350, point 5; release 0.5, step 18): the calls
+    /// after the plot, and the conditions its rows are kept by where groups are hidden
+    /// ([`writes::Writes`]). Nothing is run. A line of JSON of type `writes`: with `held`
+    /// false as [`Host::plot_shown`] has it, or with `message` in the engine's words where
+    /// the plot cannot be viewed so, and none of the members of `Writes` in either; of type
+    /// `error` where the text is no view.
+    pub fn plot_writes(&self, script: &str, text: &str, line: u32, view: &str) -> String {
+        let view = match seen::asked(view) {
+            Ok(asked) => asked.view,
+            Err(why) => {
+                return format!(
+                    "{{\"type\": \"error\", \"message\": {}}}",
+                    json_string(&why)
+                );
+            }
+        };
+        let none = |ran: bool| {
+            format!(
+                "{{\"type\": \"writes\", \"line\": {line}, \"ran\": {ran}, \"held\": false, \"message\": \"\"}}"
+            )
+        };
+        let kept = self.plots.borrow();
+        let Some(of_script) = kept
+            .iter()
+            .find(|one| one.script == script && one.text.starts_with(text))
+        else {
+            return none(false);
+        };
+        let Some(made) = of_script.plots.iter().find(|made| made.line == line) else {
+            return none(true);
+        };
+        match writes::writes(&made.plot, &view) {
+            Ok(writes) => format!(
+                "{{\"type\": \"writes\", \"line\": {line}, \"ran\": true, \"held\": true, {}, \"message\": \"\"}}",
+                writes.json()
+            ),
+            Err(why) => format!(
+                "{{\"type\": \"writes\", \"line\": {line}, \"ran\": true, \"held\": true, \"message\": {}}}",
                 json_string(&why)
             ),
         }

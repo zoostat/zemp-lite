@@ -3157,3 +3157,126 @@ fn number(value: f64) -> String {
     let rounded = (value * 1000.0).round() / 1000.0;
     format!("{rounded}")
 }
+
+#[test]
+fn a_view_of_a_kept_plot_is_written_as_a_script_writes_it() {
+    // Open decision #350, point 5 (Zemp Lite 0.5, step 18): what Save adds to a plot's
+    // statement. A scale is said once in Zeff, so the call that sets the limits repeats the
+    // kind, the breaks and the labels the script gave the axis; a hidden group is a condition
+    // on the rows, with the limits and the colours the figure has.
+    let text = "let t = frame(a = [1.0, 2, 3, 4, 5, 6], b = [1.0, 10, 100, 20, 30, 40], \
+                g = [\"u\", \"v\", \"w\", NA, \"v\", \"say \\\"w\\\"\"], k = [true, false, true, true, false, false], \
+                d = [date(\"2020-01-01\"), date(\"2020-02-01\"), date(\"2020-03-01\"), date(\"2020-04-01\"), date(\"2020-05-01\"), date(\"2020-06-01\")])\n\
+                let few = t.where(a < 3)\n\
+                let logged = t.plot(x: a, y: b).points().scale_y(type: log, breaks: [1, 10, 100], labels: [\"one\", \"ten\", \"many\"])\n\
+                let days = t.plot(x: d, y: b).lines().scale_x(labels: \"%b %Y\")\n\
+                let groups = t.plot(x: a, y: b, color: g).points()\n\
+                let two = t.plot(x: a, y: b, shape: k, color: g).points()\n\
+                let named = t.plot(x: a, y: b, color: g).points().text(data: few, label: g)\n\
+                let one = t.plot(x: a, y: b).points()\n\
+                let graph = dag { a -> b }\n\
+                let drawn = graph.plot()\n";
+    let host = Host::new("demo");
+    let script = "scripts/main.zeff";
+    let done: Value = serde_json::from_str(&run(&host, text).1).unwrap();
+    assert_eq!(done["exit_code"], 0, "{done}");
+    let of = |line: u32, view: &str| -> Value {
+        let said: Value =
+            serde_json::from_str(&host.plot_writes(script, text, line, view)).unwrap();
+        assert_eq!(said["type"], "writes", "{said}");
+        assert_eq!(said["message"], "", "{said}");
+        said
+    };
+    // A plain view adds nothing.
+    let plain = of(3, "{}");
+    assert_eq!(plain["calls"], serde_json::json!([]));
+    assert_eq!(plain["rows"], Value::Null);
+    // The limits the reader set are written as they are, with all the script says of the axis.
+    assert_eq!(
+        of(3, "{\"x\":[2,4.5],\"y\":[2,200]}")["calls"],
+        serde_json::json!([
+            ".scale_x(limits: [2, 4.5])",
+            ".scale_y(type: log, limits: [2, 200], breaks: [1, 10, 100], labels: [\"one\", \"ten\", \"many\"])"
+        ])
+    );
+    // On an axis of dates, as days, or as times where one is no midnight; a pattern stays.
+    let day = 86_400_000_000_i64;
+    let from = 18_293 * day;
+    assert_eq!(
+        of(
+            4,
+            &format!("{{\"x\":[{from},{}],\"y\":[0,50]}}", from + 40 * day)
+        )["calls"][0],
+        ".scale_x(limits: [date(\"2020-02-01\"), date(\"2020-03-12\")], labels: \"%b %Y\")"
+    );
+    assert_eq!(
+        of(
+            4,
+            &format!(
+                "{{\"x\":[{from},{}],\"y\":[0,50]}}",
+                from + 40 * day + day / 2
+            )
+        )["calls"][0],
+        ".scale_x(limits: [datetime(\"2020-02-01 00:00:00\"), datetime(\"2020-03-12 12:00:00\")], labels: \"%b %Y\")"
+    );
+    // The categories of `g` are "say \"w\"", "u", "v", "w" and those with none. The first
+    // hidden: its row goes and the rows with none stay, the colours of the rest are kept,
+    // and so are the limits of both axes.
+    let hidden = |places: &[usize]| {
+        let keys: Vec<String> = places
+            .iter()
+            .map(|place| format!("{{\"scale\":\"color\",\"place\":{place}}}"))
+            .collect();
+        format!("{{\"hidden\":[{}]}}", keys.join(","))
+    };
+    let first = of(5, &hidden(&[1]));
+    assert_eq!(first["rows"], "g != \"say \\\"w\\\"\" || is_missing(g)");
+    assert_eq!(
+        first["calls"],
+        serde_json::json!([
+            ".scale_x(limits: [0.75, 6.25])",
+            ".scale_y(limits: [-3.95, 104.95])",
+            ".scale(color: [\"#56B4E9\", \"#009E73\", \"#F0E442\"])"
+        ])
+    );
+    // The last hidden: the colours are dealt as they were, and none is written.
+    assert_eq!(of(5, &hidden(&[4]))["calls"].as_array().unwrap().len(), 2);
+    // Several, those with none, and all but one.
+    assert_eq!(
+        of(5, &hidden(&[1, 2]))["rows"],
+        "(g != \"say \\\"w\\\"\" && g != \"u\") || is_missing(g)"
+    );
+    assert_eq!(of(5, &hidden(&[5]))["rows"], "!is_missing(g)");
+    assert_eq!(of(5, &hidden(&[1, 2, 4, 5]))["rows"], "g == \"v\"");
+    assert_eq!(of(5, &hidden(&[1, 2, 3, 4]))["rows"], "is_missing(g)");
+    assert_eq!(of(5, &hidden(&[1, 2, 3]))["none"], false);
+    assert_eq!(of(5, &hidden(&[1, 2, 3, 4, 5]))["none"], true);
+    // Two legends: one condition for each, and the shape that stays keeps its form.
+    let both = of(
+        6,
+        "{\"hidden\":[{\"scale\":\"shape\",\"place\":1},{\"scale\":\"color\",\"place\":5}]}",
+    );
+    assert_eq!(both["rows"], "!is_missing(g) && k == true");
+    assert_eq!(both["calls"][2], ".scale(shape: [\"triangle\"])");
+    // A layer with a frame of its own has a condition of its own, of the values it holds.
+    let own = of(7, &hidden(&[2]));
+    assert_eq!(own["rows"], "g != \"u\" || is_missing(g)");
+    assert_eq!(own["own"], serde_json::json!(["g == \"v\""]));
+    assert_eq!(of(7, &hidden(&[1]))["own"], serde_json::json!([null]));
+    // A diagram has no limits; a line with no plot is not held; and what a plot cannot be
+    // asked is said in the engine's words.
+    assert_eq!(of(10, "{}")["calls"], serde_json::json!([]));
+    assert_eq!(of(2, "{}")["held"], false);
+    let wrong: Value =
+        serde_json::from_str(&host.plot_writes(script, text, 8, &hidden(&[1]))).unwrap();
+    assert_eq!(wrong["calls"], Value::Null);
+    assert!(
+        wrong["message"]
+            .as_str()
+            .unwrap()
+            .contains("no legend of `color`"),
+        "{wrong}"
+    );
+    let bad: Value = serde_json::from_str(&host.plot_writes(script, text, 8, "[]")).unwrap();
+    assert_eq!(bad["type"], "error");
+}

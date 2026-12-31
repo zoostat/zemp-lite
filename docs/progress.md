@@ -158,8 +158,22 @@ Opened on the owner's word, planned (`docs/releases/0.4.1.md`, 22 steps, 27 with
 
 **For the Zeff session (in `0.5-built.md`).** The engine gives a diagram no frame and its `View` refuses one, so the worker reads where the graph stands from the engine's drawing and gives the places to a copy of the plot.
 
-**GitHub.** The checks of the mend of 31 December (`025578c`), of step 15 (`fde8d28`) and of step 16 (`493dcda`) are still in GitHub's queue. GitHub reports a delay in starting its machines since the evening of 30 December, for everyone, and nothing here causes it. They are to be read when they have run.
+**GitHub.** The checks of the mend of 31 December (`025578c`), of step 15 (`fde8d28`) and of step 16 (`493dcda`) are still in GitHub's queue. GitHub reports a delay in starting its machines since the evening of 30 December, for everyone, and nothing here causes it. They are to be read when they have run. (Read since: the entry below.)
 
 **For the owner to decide.** (1) Whether a dragged variable rests on the nearest half step of the grid (built, with Alt for a free drop) or wherever it is let go, as the drawing has it. (2) The cards say "adjusted for" where the engine's pages mostly say "held fixed", since the check of the app's words refuses "held". (3) Whether 16 ms for 100,000 points is wanted (step 16). It would need the viewer to draw the engine's scene itself on a canvas, which #350, point 1, chose against. (4) Where the rare stall of **Load the newest version** on GitHub is looked into.
 
 **Next.** Step 18 `[function]`, saving from the viewer (#350, point 5) — model 2 · high.
+
+## 31 December 2026: release 0.5, step 18, saving from the viewer
+
+**First, GitHub's checks of steps 14 to 17.** All four had failed in the browser tests, with the routine green here. Three tests of Help's search failed in WebKit, through a fault of the mend of 31 December that shows only on GitHub's machines. Two tests that read a time of day failed because the check ran across midnight. Both are mended (`6da9219`; the decisions of that day).
+
+**Done.** #350, point 5. **Save** in the plot viewer writes the figure as shown, in SVG, PNG or PDF, and shows the statement that makes the same file. A zoom is written as the limits of the axes. A hidden group is written as a `where` on the plot's frame, with the axes and the colours kept as they are on the screen. Where a line or bins are worked out again from the rows that stay, the pane says so. A plot made from models has no rows to leave out, so its file has every group, and the pane says so. A graph moved by hand is saved with its variables where the script has them, and the pane says that too. A zoom and a hidden group now hold at the sizes of a page. Found and mended on the way: after a save the keys of a legend lost their names until the next run. The decisions are the 13 points of the step in `docs/decisions.md`.
+
+**Green.** The whole routine: 2,132 unit tests; every browser test in Chromium (1,018) and in WebKit (1,011), with 1 and 8 skipped by design; the 12 samples and the 7 studies identical. The unit tests were run again after one failure: the time limit of an example in Help (1.7 s where 1.5 s is allowed) was passed while another session was compiling on the same Mac. It takes about 1 s in the whole run with or without this step's tests, and the limit is as it was.
+
+**For the Zeff session (in `0.5-built.md`).** `scale` cannot set types of line, and no statement leaves a group undrawn without computing the plot again. In a plot of several models' coefficients a hidden model keeps its intervals.
+
+**For the owner to decide.** The four matters of the entry above stand. None holds the next step up.
+
+**Next.** Step 19 `[engine]`, the import preview — model 1 · high.

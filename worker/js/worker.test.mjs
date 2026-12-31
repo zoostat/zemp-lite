@@ -1596,3 +1596,43 @@ test("a plot of the last run is drawn under a view with the frame of its layout,
     [],
   );
 });
+
+test("what a view of a plot of the last run writes into its statement is told with nothing run", async (t) => {
+  // Open decision #350, point 5 (Zemp Lite 0.5, step 18): Save shows the statement that makes
+  // the figure as it is looked at.
+  const { worker, said, next } = await opened(t, 0);
+  const text =
+    "let t = frame(a = [1, 2, 3], b = [2, 4, 9], g = [true, false, true])\nt.plot(x: a, y: b, color: g).points()\n";
+  worker.postMessage({ type: "run", id: 1, script: "scripts/main.zeff", text });
+  await next("done");
+  said.length = 0;
+  const asked = { type: "plotWrites", script: "scripts/main.zeff", text, line: 2 };
+  const view = { x: [1, 2.5], y: [0, 5], hidden: [{ scale: "color", place: 1 }] };
+  worker.postMessage({ ...asked, id: 2, view: JSON.stringify(view) });
+  assert.deepEqual(await next("writes"), {
+    type: "writes",
+    id: 2,
+    line: 2,
+    ran: true,
+    held: true,
+    calls: [".scale_x(limits: [1, 2.5])", ".scale_y(limits: [0, 5])", '.scale(color: ["#56B4E9"])'],
+    rows: "g == true",
+    own: [],
+    none: false,
+    lines: false,
+    message: "",
+  });
+  // With no view it adds nothing, and a statement with no plot has none to write of.
+  worker.postMessage({ ...asked, id: 3 });
+  assert.deepEqual((await next("writes")).calls, []);
+  worker.postMessage({ ...asked, id: 4, line: 1 });
+  const nothing = await next("writes");
+  assert.deepEqual([nothing.ran, nothing.held], [true, false]);
+  // A text that is not the last run of the script: the engine says that it holds no run.
+  worker.postMessage({ ...asked, id: 5, text: `${text}let u = 1\n` });
+  assert.equal((await next("writes")).ran, false);
+  assert.deepEqual(
+    said.filter((message) => ["started", "finished", "output", "ranges"].includes(message.type)),
+    [],
+  );
+});

@@ -99,6 +99,10 @@
   const answers = $derived(live && page === null);
   const view = $derived(workspace.plotView(plot));
   const seenAs = $derived(viewText(view));
+  // At the size of a page the figure is the one **Save** writes (open decision #350, point 5):
+  // its limits and its hidden groups are the view's, and a graph's variables stand where the
+  // script has them.
+  const pageView = $derived(live ? viewText({ x: view.x, y: view.y, hidden: view.hidden }) : "{}");
   // The size the figure was last asked for at: a new view at that size is drawn at once,
   // and a new size a moment after the resizing has stopped.
   let sized = "";
@@ -125,7 +129,9 @@
         ? live
           ? { line: plot.line, width, height: tall, form, view: seenAs }
           : { line: plot.line, width, height: tall, form }
-        : { line: plot.line, page, form };
+        : pageView === "{}"
+          ? { line: plot.line, page, form }
+          : { line: plot.line, page, form, view: pageView };
     const viewed = answers;
     // Asked for apart from what this follows: the figures the workspace keeps change as
     // they are drawn, and none of that asks again.

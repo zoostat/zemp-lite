@@ -89,6 +89,8 @@
 //   { type: "plotScene", script, text, line, view }   the scene of that plot under a view:
 //                                       every mark in the units of the data, with its row
 // Messages out:
+//   { type: "plotWrites", script, text, line, view }   what a script adds to the plot's
+//                                       statement to draw it under a view (#350, point 5)
 //   { type: "ready", version }          once, when the engine is loaded: the engine's version
 //   { type: "opened", name }
 //   { type: "engineFiles", help, data, readers }   the answer to `engineFiles`: each
@@ -163,6 +165,11 @@
 //   { type: "scene", line, ran, held, scene, jitter, message }   the answer to `plotScene`:
 //                                       the engine's scene, and for each layer of the script
 //                                       whether its marks are spread at random
+//   { type: "writes", line, ran, held, calls, rows, own, none, lines, message }   the answer to
+//                                       `plotWrites`: the calls after the plot, the condition
+//                                       that keeps the rows of its frame and of each layer's
+//                                       own, whether no group is left, and whether the types
+//                                       of its lines are dealt afresh
 //   { type: "error", message }          a message the worker could not act on
 //
 // A run is cancelled by the interface writing 1 into the flag: a worker that is computing
@@ -365,6 +372,7 @@ export function serve(engine, port, deviceBytes, clock = deviceClock) {
         "printedAt",
         "plotSvg",
         "plotScene",
+        "plotWrites",
         "dependencies",
         "language",
         "help",
@@ -388,6 +396,7 @@ export function serve(engine, port, deviceBytes, clock = deviceClock) {
         printedAt: "the prints were asked for at another width",
         plotSvg: "a plot was asked for at a size",
         plotScene: "the scene of a plot was asked for",
+        plotWrites: "the statement of a plot was asked for",
         dependencies: "the dependencies were asked for",
         language: "the language server was asked",
         help: "a help page was asked for",
@@ -501,6 +510,18 @@ export function serve(engine, port, deviceBytes, clock = deviceClock) {
         answer(
           JSON.parse(
             project.plot_scene(
+              String(said.script),
+              String(said.text),
+              Number(said.line) || 0,
+              typeof said.view === "string" ? said.view : "{}",
+            ),
+          ),
+        );
+        break;
+      case "plotWrites":
+        answer(
+          JSON.parse(
+            project.plot_writes(
               String(said.script),
               String(said.text),
               Number(said.line) || 0,

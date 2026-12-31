@@ -211,6 +211,12 @@ impl Project {
         self.host.plot_scene(script, text, line, view)
     }
 
+    /// What a script adds to a plot's statement to draw it under a view, as a line of JSON
+    /// (`Host::plot_writes`).
+    pub fn plot_writes(&self, script: &str, text: &str, line: u32, view: &str) -> String {
+        self.host.plot_writes(script, text, line, view)
+    }
+
     /// What each statement of the last run printed, made again at another width without a
     /// new run, as a line of JSON; its statements are `null` where the last run was not of
     /// this text.

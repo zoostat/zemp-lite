@@ -3,6 +3,7 @@
 // and hears each step as it goes, cancels a run, and reads back a frame or a file. When a
 // project closes the worker is ended, which returns its memory to the browser (Engine and
 // Project Specification, section 8.3, point 7), and the next project starts a new one.
+import type { Writes } from "../plots/saving";
 import type { HelpFound } from "../help/record";
 import type {
   EngineFile,
@@ -756,6 +757,25 @@ export class Engine {
       jitter: said.jitter ?? null,
       message: said.message,
     };
+  }
+
+  /**
+   * What a script adds to the statement of a plot of the last run to draw it under a view
+   * (open decision #350, point 5): `null` where the engine holds no plot for it or cannot
+   * view it so, and `ran` false where it does not hold that run. Nothing is run.
+   */
+  async plotWrites(
+    script: string,
+    text: string,
+    line: number,
+    view: string,
+  ): Promise<{ ran: boolean; writes: Writes | null }> {
+    const said = expect(
+      await this.#ask({ type: "plotWrites", script, text, line, view }),
+      "writes",
+    );
+    const { ran, calls, rows = null, own = [], none = false, lines = false } = said;
+    return { ran, writes: calls === undefined ? null : { calls, rows, own, none, lines } };
   }
 
   /** The engine's check of a text of the project, as `zeff check` makes it. */

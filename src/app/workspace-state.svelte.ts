@@ -130,7 +130,9 @@ import {
   type ThemeShown,
   type Wanted,
   sizeIn,
+  type Seen,
 } from "../plots/figures";
+import { AS_MADE, savingOf, type Saving } from "../plots/saving";
 import { PLAIN, isPlain, type PlotView } from "../plots/view";
 import {
   compared,
@@ -3364,6 +3366,11 @@ export class Workspace {
         if (run !== undefined && run.state !== "running" && !this.running) {
           try {
             found = await this.engine.plotScene(script, run.text, line, view);
+            if (!found.ran) {
+              await this.#runForPlots(run);
+              if (this.runsBy[script] !== run) return;
+              found = await this.engine.plotScene(script, run.text, line, view);
+            }
           } catch {
             // The engine is not there to ask: the figure answers no pointer.
           }
@@ -3455,6 +3462,31 @@ export class Workspace {
   }
 
   /**
+   * Run the text of a script's latest run again with nothing told, where the engine no longer
+   * holds the plots of it (a plot saved as a file is a run of another text): it then holds
+   * them, each by its own statement. For the script whose results the page shows that is
+   * the page's own run made again, and for any other script a run made aside.
+   */
+  async #runForPlots(run: Run): Promise<void> {
+    const last = this.lastRun;
+    const aside = !(last !== null && last.script === run.script && last.text === run.text);
+    try {
+      await this.#saving;
+      await this.session.run(
+        run.script,
+        run.text,
+        undefined,
+        run.width,
+        undefined,
+        undefined,
+        aside,
+      );
+    } catch {
+      // What was to be asked of the engine is asked again, and said to have had no answer.
+    }
+  }
+
+  /**
    * Draw the figures wanted of one script's latest run. Gives whether the engine laid all of
    * them out with nothing run, or `null` where none was drawn.
    */
@@ -3503,20 +3535,7 @@ export class Workspace {
         // The engine does not hold the plots of this run: its text is run again, once, with
         // nothing told, and the engine then holds its plots, each by its own statement.
         ranAgain = true;
-        try {
-          await this.#saving;
-          await this.session.run(
-            run.script,
-            run.text,
-            undefined,
-            run.width,
-            undefined,
-            undefined,
-            aside,
-          );
-        } catch {
-          // Said under the figure, below.
-        }
+        await this.#runForPlots(run);
         if (gone()) return null;
         laid = await ask(one);
         if (gone()) return null;
@@ -3631,7 +3650,8 @@ export class Workspace {
    * is run with one `export` of the format and size chosen, and the bytes of the file are
    * given back for the browser to save. The engine's words are given where it could not.
    * With `theme`, the plot is given that theme before it is written, as the statement the
-   * viewer shows has it. For a script other than the one the page shows the results of, the
+   * viewer shows has it, and with `seen` it is written as the reader looks at it
+   * (`savingOf`). For a script other than the one the page shows the results of, the
    * run is made aside, so that the page's frames and prints stay the engine's.
    */
   async exported(
@@ -3639,6 +3659,7 @@ export class Workspace {
     format: Format,
     size: string,
     theme: "screen" | null = null,
+    seen: Seen | null = null,
   ): Promise<Uint8Array | string> {
     const before = this.#busy;
     let result: Uint8Array | string = "No run to save a plot of.";
@@ -3650,7 +3671,7 @@ export class Workspace {
       }
       const last = this.lastRun;
       const aside = !(last !== null && last.script === run.script && last.text === run.text);
-      const sent = withExport(run.text, plot, format, size, theme);
+      const sent = withExport(run.text, plot, format, size, theme, seen);
       const told = consoleRun(run.script, sent.text);
       try {
         const outcome = await this.session.run(
@@ -3679,6 +3700,40 @@ export class Workspace {
     this.#busy = work;
     await work;
     return result;
+  }
+
+  /**
+   * What **Save** saves of a plot as the reader looks at it (open decision #350, point 5):
+   * its limits, and its rows without those of the hidden groups. The engine is asked once it
+   * is free, and nothing is run.
+   */
+  async savingOf(plot: PlotStatement): Promise<Saving> {
+    const view = this.plotView(plot);
+    const before = this.#busy;
+    let found = AS_MADE;
+    const work = (async () => {
+      await before;
+      const run = this.runsBy[plot.script];
+      if (run === undefined || run.state === "running" || this.running) return;
+      try {
+        const ask = (asked: string) =>
+          this.engine.plotWrites(plot.script, run.text, plot.line, asked);
+        found = await savingOf(plot, run, view, {
+          writes: async (asked) => {
+            const said = await ask(asked);
+            if (said.ran) return said.writes;
+            await this.#runForPlots(run);
+            return (await ask(asked)).writes;
+          },
+          accepts: async (text) => (await this.engine.check(plot.script, text)).exitCode === 0,
+        });
+      } catch {
+        // The engine is not there to ask: the plot is saved as its script makes it.
+      }
+    })();
+    this.#busy = work;
+    await work;
+    return found;
   }
 
   // The plot viewer: what it shows is view state, kept with the project.

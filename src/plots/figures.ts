@@ -328,6 +328,19 @@ export function sizeOf(svg: string): { width: number; height: number } | null {
     : { width: (Number(found[1]) * 96) / 72, height: (Number(found[2]) * 96) / 72 };
 }
 
+/** A plot as it is saved under a view: its expression, and the calls written after it. */
+export interface Seen {
+  expression: string;
+  calls: string[];
+}
+
+/** A plot with calls after it, one to a line, as the engine's formatter keeps a chain. */
+function chained(seen: Seen, calls: string[]): string {
+  // In brackets where the statement has a comment, which would swallow what follows it.
+  const whole = seen.expression.includes("//") ? `(${seen.expression}\n)` : seen.expression;
+  return [whole, ...seen.calls, ...calls].join("\n    ");
+}
+
 /** The formats `export` writes a plot in. */
 export type Format = "svg" | "pdf" | "png";
 
@@ -340,7 +353,8 @@ export type Format = "svg" | "pdf" | "png";
  * bound again further down would hold another; and the file is written before any statement
  * further down can fail. The lines below it move down, which matters to nothing: the run is
  * made for the file alone. With `theme`, the plot is given that theme before it is written
- * (`.theme(screen)`), as the statement **Save** shows has it.
+ * (`.theme(screen)`), as the statement **Save** shows has it. With `seen`, the plot is
+ * written as the reader looks at it (open decision #350, point 5).
  */
 export function withExport(
   text: string,
@@ -348,17 +362,27 @@ export function withExport(
   format: Format,
   size: string,
   theme: "screen" | null = null,
+  seen: Seen | null = null,
 ): { text: string; file: string } {
   const script = text.replace(/\n+$/, "");
   const lines = script === "" ? [] : script.split("\n");
   const file = `zemp-export.${format}`;
   const at = Math.min(Math.max(plot.last, 0), lines.length);
-  const added = [`(${plot.source}`, `)${themed(theme)}.export("${file}", size: ${size})`];
+  const added =
+    seen === null
+      ? [`(${plot.source}`, `)${themed(theme)}.export("${file}", size: ${size})`]
+      : chained(seen, ending(theme, file, size)).split("\n");
   return {
     text: `${[...lines.slice(0, at), ...added, ...lines.slice(at)].join("\n")}\n`,
     file: `output/${file}`,
   };
 }
+
+/** The calls that end the statement of a file, each to stand on a line of its own. */
+const ending = (theme: "screen" | null, file: string, size: string) => [
+  ...(theme === null ? [] : [themed(theme)]),
+  `.export("${file}", size: ${size})`,
+];
 
 /** A name for a plot's file: the name it is bound to, where its statement is a name alone. */
 export function nameOf(plot: PlotStatement): string {
@@ -370,15 +394,19 @@ export function nameOf(plot: PlotStatement): string {
 /**
  * The Zeff statement that writes this plot to a file, for the user to copy into a script:
  * what the viewer's Export does, written as code (Zemp Specification, section 7, "Export").
- * It names the theme where one is given the plot: `p.theme(screen).export(…)`.
+ * It names the theme where one is given the plot: `p.theme(screen).export(…)`. With `seen`,
+ * it is the statement of the figure as the reader looks at it, one call to a line.
  */
 export function exportStatement(
   plot: PlotStatement,
   format: Format,
   size: string,
   theme: "screen" | null = null,
+  seen: Seen | null = null,
 ): string {
+  const file = `output/${nameOf(plot)}.${format}`;
+  if (seen !== null) return chained(seen, ending(theme, file, size));
   const source = plot.source.trim();
   const named = /^[A-Za-z_][A-Za-z0-9_]*$/.test(source);
-  return `${named ? source : `(${plot.source}\n)`}${themed(theme)}.export("output/${nameOf(plot)}.${format}", size: ${size})`;
+  return `${named ? source : `(${plot.source}\n)`}${themed(theme)}.export("${file}", size: ${size})`;
 }

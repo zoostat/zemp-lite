@@ -725,6 +725,31 @@ describe("rows of a frame", () => {
     expect(await none).toEqual({ ran: true, held: false, scene: null, jitter: null, message: "" });
   });
 
+  it("asks what a view adds to a plot's statement, and whether the engine holds its run", async () => {
+    // Open decision #350, point 5: what Save writes of a figure as it is looked at.
+    const { engine: made, worker } = await opened();
+    const view = '{"x":[2,5],"fit":true}';
+    const asked = made.plotWrites("scripts/main.zeff", "p\n", 1, view);
+    await settle();
+    expect(worker.last).toMatchObject({ type: "plotWrites", line: 1, text: "p\n", view });
+    const writes = {
+      calls: [".scale_x(limits: [2, 5])"],
+      rows: "g != 1",
+      own: [null],
+      none: false,
+      lines: true,
+    };
+    worker.answer({ type: "writes", line: 1, ran: true, held: true, ...writes, message: "" });
+    expect(await asked).toEqual({ ran: true, writes });
+    // A run the engine no longer holds is one to run again; a statement with no plot is not.
+    for (const ran of [false, true]) {
+      const none = made.plotWrites("scripts/main.zeff", "p\n", 2, view);
+      await settle();
+      worker.answer({ type: "writes", line: 2, ran, held: false, message: "" });
+      expect(await none).toEqual({ ran, writes: null });
+    }
+  });
+
   it("asks for a plot of the run in the app's form of `screen`, or in its own theme", async () => {
     // Open decision #349, point 4: the viewer asks with the app's light or dark, and the
     // worker draws a plot whose script names no theme in `screen` in that form; what is made

@@ -3,6 +3,7 @@
 // text and receives what the engine printed, the frames a run left and the files it wrote:
 // it never calls the engine in any other way (Zemp Specification, section 1, principle 2).
 import type { Stand } from "../plots/graph";
+import type { Writes } from "../plots/saving";
 import type { Frame, Scene } from "../plots/scene";
 import type { HelpRecord } from "../help/record";
 
@@ -485,6 +486,7 @@ export type Request =
       view?: string;
     }
   | { type: "plotScene"; script: string; text: string; line: number; view: string }
+  | { type: "plotWrites"; script: string; text: string; line: number; view: string }
   | { type: "explain"; code: string }
   | { type: "language"; body: string }
   /**
@@ -605,6 +607,13 @@ export type Reply =
       jitter?: boolean[];
       message: string;
     }
+  | ({
+      type: "writes";
+      line: number;
+      ran: boolean;
+      held: boolean;
+      message: string;
+    } & Partial<Writes>)
   | { type: "explained"; page: ExplainedPage }
   | { type: "language"; messages: string[] }
   | { type: "help"; record: HelpRecord | null; message: string }

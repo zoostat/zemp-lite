@@ -42,7 +42,8 @@
   import Place from "../app/Place.svelte";
   import { drawersLine } from "./drawers";
   import { popOut } from "./popout";
-  import { isMoved, isZoomed, whole } from "./view";
+  import { AS_MADE, type Saving } from "./saving";
+  import { isMoved, isPlain, isZoomed, viewText, whole } from "./view";
   import { MOST_PINNED, countOf, lineOf } from "./viewer";
   import { theme } from "../theme/theme.svelte";
   import RowMenu, { type RowAction } from "../app/RowMenu.svelte";
@@ -115,19 +116,56 @@
   // Saving a figure.
   let format = $state<Format>("svg");
   let problem = $state("");
-  let saving = $state(false);
+  let writing = $state(false);
   let copied = $state(false);
+  /** The height of the figure shown to fit: what its line, and the line of an edit, leave it. */
+  const tall = $derived(Math.max(room.height - (shownEdited ? 92 : 40), 160));
+  /** The size it is shown at to fit, in millimetres, so that its file is the figure shown. */
+  const fitted = $derived({
+    width: millimetres(Math.min(room.width, 1100)),
+    height: millimetres(tall),
+  });
   /** The size a saved figure has: the page chosen, or the size the plot is shown at. */
-  const size = $derived(
-    paged ??
-      `[${millimetres(Math.min(room.width, 1100))}, ${millimetres(Math.max(room.height - 8, 80))}]`,
-  );
+  const size = $derived(paged ?? `[${fitted.width}, ${fitted.height}]`);
   /** What the engine said of the plot shown: its theme, and whether its script names one. */
   const themeShown = $derived(shown === null ? undefined : workspace.themeOf(shown));
   /** The theme chosen for a saved figure of a plot whose script names none: the screen's first. */
   let savedIn = $state<SavedIn>("screen");
   const saveTheme = $derived(themeSaved(themeShown, savedIn));
-  const statement = $derived(shown === null ? "" : exportStatement(shown, format, size, saveTheme));
+  // The figure is saved as the reader looks at it (open decision #350, point 5): a zoom as the
+  // limits of the axes, and a hidden group as rows left out. The engine says how, with
+  // nothing run, a moment after the view has come to rest.
+  const viewShown = $derived(shown === null ? null : workspace.plotView(shown));
+  let saving = $state.raw<Saving>(AS_MADE);
+  let asking = $state(false);
+  $effect(() => {
+    const plot = shown;
+    const view = viewShown;
+    // A new run draws the plot anew, and its view is gone with the old one.
+    void (plot === null ? null : workspace.runsBy[plot.script]);
+    if (plot === null || view === null || isPlain(view)) {
+      saving = AS_MADE;
+      asking = false;
+      return;
+    }
+    void viewText(view);
+    asking = true;
+    let gone = false;
+    const soon = setTimeout(() => {
+      void workspace.savingOf(plot).then((found) => {
+        if (gone) return;
+        saving = found;
+        asking = false;
+      });
+    }, 150);
+    return () => {
+      gone = true;
+      clearTimeout(soon);
+    };
+  });
+  const statement = $derived(
+    shown === null ? "" : exportStatement(shown, format, size, saveTheme, saving.seen),
+  );
   /**
    * The plot's statement as the script that ran has it, over the lines it is written on.
    * Where the statement is a name alone, which prints a plot bound before it, the statement
@@ -147,7 +185,7 @@
   /** The size the figure is saved at, in words: a page's, or the size it is shown at. */
   const sized = $derived(
     paged === null
-      ? `${millimetres(Math.min(room.width, 1100))} × ${millimetres(Math.max(room.height - 8, 80))} mm, to fit`
+      ? `${fitted.width} × ${fitted.height} mm, to fit`
       : `${PAGES[paged].width} × ${PAGES[paged].height} mm, ${PAGES[paged].name.toLowerCase()}`,
   );
 
@@ -158,10 +196,10 @@
   };
 
   async function save(plot: PlotStatement): Promise<void> {
-    saving = true;
+    writing = true;
     problem = "";
-    const written = await workspace.exported(plot, format, size, saveTheme);
-    saving = false;
+    const written = await workspace.exported(plot, format, size, saveTheme, saving.seen);
+    writing = false;
     if (typeof written === "string") {
       problem = written;
       return;
@@ -415,9 +453,9 @@
     >
     <button
       data-kind="tool"
-      disabled={paged !== null || !(zoomed || moved)}
-      title={paged !== null
-        ? "A figure at the size of a page is drawn as export writes it"
+      disabled={!(zoomed || (moved && paged === null))}
+      title={moved && paged !== null
+        ? "At the size of a page the variables stand where the script has them, as in a saved file"
         : moved
           ? "Put the variables back where the script has them. A double-click on the graph does the same"
           : zoomed
@@ -598,9 +636,7 @@
                     live
                     page={paged}
                     most={1100}
-                    height={paged === null
-                      ? Math.max(room.height - (shownEdited ? 92 : 40), 160)
-                      : null}
+                    height={paged === null ? tall : null}
                   />
                 {/key}
               </div>
@@ -627,8 +663,14 @@
                 <button
                   data-kind="filled"
                   onclick={() => void save(shown)}
-                  disabled={saving}
-                  title={saving ? "The file is being written" : undefined}>Save</button
+                  disabled={writing || asking || saving.none}
+                  title={writing
+                    ? "The file is being written"
+                    : asking
+                      ? "The statement of the figure shown is being written"
+                      : saving.none
+                        ? "Every group is hidden. Show one to save the figure"
+                        : undefined}>Save</button
                 >
               </div>
               {#if themeShown?.themed === false}
@@ -649,13 +691,52 @@
                   </p>
                 {/if}
               {/if}
-              <p class="about saves">The statement that saves this figure:</p>
-              <code class="mono" data-testid="export-statement">{statement}</code>
-              <p class="copying">
-                <button data-kind="form" onclick={() => void copy()}
-                  >{copied ? "Copied" : "Copy as Zeff"}</button
+              {#if viewShown !== null && isMoved(viewShown)}
+                <!-- A graph moved by hand (#121): the file has the places of the script. -->
+                <p class="about saves" role="note" data-testid="save-moved">
+                  The file has the variables where the script has them.{#if paged === null}
+                    <b>Copy as Zeff</b> under the graph gives the statement with the places shown.{/if}
+                </p>
+              {/if}
+              {#if saving.none}
+                <p class="about saves" role="note" data-testid="save-groups">
+                  Every group is hidden. Show one to save the figure.
+                </p>
+              {:else}
+                {#if saving.left}
+                  <p class="about saves" role="note" data-testid="save-groups">
+                    The rows of a hidden group are left out of the file. A line or a bin drawn from
+                    all the rows is worked out again from those that stay.{saving.lines
+                      ? " The lines that stay take the first types of line."
+                      : ""}
+                  </p>
+                {:else if saving.kept}
+                  <p class="about saves" role="note" data-testid="save-groups">
+                    The file has the hidden groups too: this plot has no rows of a frame that the
+                    statement could leave out.
+                  </p>
+                {/if}
+                <p class="about saves">
+                  {saving.seen === null
+                    ? "The statement that saves this figure:"
+                    : "The statement that saves the figure as shown:"}
+                </p>
+                <code
+                  class="mono"
+                  data-testid="export-statement"
+                  data-ready={asking ? undefined : ""}>{statement}</code
                 >
-              </p>
+                <p class="copying">
+                  <button
+                    data-kind="form"
+                    disabled={asking}
+                    title={asking
+                      ? "The statement of the figure shown is being written"
+                      : undefined}
+                    onclick={() => void copy()}>{copied ? "Copied" : "Copy as Zeff"}</button
+                  >
+                </p>
+              {/if}
               {#if workspace.drawMs !== null}
                 <p class="about time" data-testid="draw-time">{drawnIn}</p>
               {/if}
@@ -715,8 +796,10 @@
   .saving.look {
     margin-top: 8px;
   }
-  .saves {
+  .about.saves {
+    line-height: 1.45;
     margin: 12px 14px 4px;
+    white-space: normal;
   }
   .copying {
     margin: 6px 14px 0;

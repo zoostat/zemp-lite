@@ -156,7 +156,7 @@ export function sourceOf(
 }
 
 /** Where a text in quotes, a name in backticks or a comment that begins at `from` ends. */
-function skipped(source: string, from: number): number {
+export function skipped(source: string, from: number): number {
   const first = source[from];
   if (first === '"') {
     let at = from + 1;
@@ -174,6 +174,48 @@ function skipped(source: string, from: number): number {
     return end < 0 ? source.length : end;
   }
   return from;
+}
+
+/** A call in a statement: its arguments as written, each with where it begins. */
+export interface CallAt {
+  parts: { text: string; from: number }[];
+  /** Where its closing bracket stands. */
+  close: number;
+  /** Whether a comment stands among its arguments. */
+  comment: boolean;
+}
+
+/**
+ * The call whose opening bracket stands at `open`: its arguments, each between two commas
+ * that no bracket holds. `null` where the bracket is never closed.
+ */
+export function callAt(source: string, open: number): CallAt | null {
+  const parts: CallAt["parts"] = [];
+  let depth = 0;
+  let begun = open + 1;
+  let comment = false;
+  for (let at = open + 1; at < source.length;) {
+    const past = skipped(source, at);
+    if (past > at) {
+      comment ||= source[at] === "/";
+      at = past;
+      continue;
+    }
+    const one = source[at] ?? "";
+    if ("([{".includes(one)) depth += 1;
+    else if (")]}".includes(one)) {
+      if (depth === 0) {
+        parts.push({ text: source.slice(begun, at), from: begun });
+        return { parts, close: at, comment };
+      }
+      depth -= 1;
+    } else if (one === "," && depth === 0) {
+      parts.push({ text: source.slice(begun, at), from: begun });
+      begun = at + 1;
+    }
+    at += 1;
+  }
+  return null;
 }
 
 /** The options of `g.plot()` that place its nodes, or that only the automatic layout reads. */
@@ -203,36 +245,11 @@ export function statementWith(source: string, option: string): string | null {
     at += 1;
   }
   if (open < 0) return null;
-  // Its arguments, each between two commas that no bracket holds.
-  const parts: string[] = [];
-  let depth = 0;
-  let begun = open + 1;
-  let close = -1;
-  for (let at = open + 1; at < source.length;) {
-    const past = skipped(source, at);
-    if (past > at) {
-      if (source[at] === "/") return null;
-      at = past;
-      continue;
-    }
-    const one = source[at] ?? "";
-    if ("([{".includes(one)) depth += 1;
-    else if (")]}".includes(one)) {
-      if (depth === 0) {
-        close = at;
-        break;
-      }
-      depth -= 1;
-    } else if (one === "," && depth === 0) {
-      parts.push(source.slice(begun, at));
-      begun = at + 1;
-    }
-    at += 1;
-  }
-  if (close < 0) return null;
-  parts.push(source.slice(begun, close));
+  const call = callAt(source, open);
+  if (call === null || call.comment) return null;
+  const { parts, close } = call;
   const kept = parts
-    .map((part) => part.trim())
+    .map((part) => part.text.trim())
     .filter((part) => part !== "" && !PLACING.test(part));
   return `${source.slice(0, open + 1)}${[...kept, option].join(", ")}${source.slice(close)}`;
 }

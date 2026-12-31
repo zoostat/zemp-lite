@@ -6848,3 +6848,31 @@ The checks of `025578c`, `fde8d28`, `493dcda` and `0cb2e2c` ran late, when GitHu
 **1. In WebKit on GitHub's machines the pointer chose no match in Help's search.** Three tests of `help-search.spec.ts`, the same three in all four checks. It is a fault of the mend of 31 December for a pointer at rest, which told a move by the pointer's place on the screen. WebKit on a Linux machine with no screen gives one and the same place on the screen for every move, so no move was ever seen. Made to happen here in both browsers, with the same failure, by giving every move one place on the screen. The place in the window is now read, which every browser gives (`src/help/pointer.ts`). The test of a pointer at rest gives every move one place on the screen from now on, so that this is seen on any machine.
 
 **2. Two tests that read a time of day failed because the check passed midnight.** One in `files-window.spec.ts` (`025578c`) read "yesterday" where it asks for a time, and one in `script-bar.spec.ts` (`0cb2e2c`) looked for a run "at 23:59" after midnight. The app was right in both. The pages of these two files are given a time zone in which it is about midday (`midday` in `tests/browser/support.ts`), and what the tests ask is as it was.
+
+## 31 December 2026: saving from the plot viewer, the figure as shown (release 0.5, step 18; #350, point 5)
+
+**1. What is saved is what the statement says.** **Save** shows a statement and runs that same statement, put after the plot's own in the text of the plot's run. So the file is the statement's file by construction, and the test under Node holds it to the byte for every plot of the project of plots, zoomed and with a group hidden. With nothing zoomed, hidden or moved, the statement is as it was before this step (`p.theme(screen).export(…)`). Under a view it is written one call to a line.
+
+**2. What a view writes is worked out in the worker, from the plot the engine keeps** (`worker/src/writes.rs`). It has the values, the scales and the colours at hand, and nothing is run to ask it. Where in the script's text it goes is found by the interface (`src/plots/saving.ts`).
+
+**3. A zoom is `.scale_x(limits:)` and `.scale_y(limits:)`.** In Zeff the last thing said of an axis takes the place of all said before, so the call repeats the script's own `type:`, `breaks:` and `labels:` for that axis. Without them a zoom on a logarithmic axis would save a linear one. Limits the reader set are written as they are. Limits the engine fitted (the height of a histogram zoomed along x) are written to a two-thousandth of the axis or finer, rounded outwards so that no mark at the edge is cut. On an axis of dates they are written as days, or with the time where one is not a midnight.
+
+**4. A hidden group is a `where` on the plot's frame**, just before the call that makes the plot, and on the frame of any layer that has its own (`data:`). A condition with one group left names it (`female == 1`), and otherwise names those that go. A `where` drops the rows whose condition is missing, so where the group with no value stays, `|| is_missing(g)` is added. Where the script's statement is a name (`p`, or `start.points()`), the plot is written out from the statement that bound the name.
+
+**5. The axes and the colours are kept.** Leaving rows out would fit the axes to those that stay and deal the colours again from the first, so the group left would change colour. With a group hidden the statement therefore gives the limits of each axis of numbers, and the colours and shapes of the groups that stay wherever they would change.
+
+**6. What still differs from the screen, and is said.** A line fitted to all the rows, and the bins of a histogram, are worked out again from the rows that stay, as #350 has it. The pane says so. The file's legend lists only the groups that stay, so the panel can be a little wider. Types of line are dealt again from the first, since no scale of Zeff 0.11.0 sets them, and the pane says that too. A category with no rows left goes from an axis of categories, and a stack closes over the part taken out.
+
+**7. A plot with no frame to leave rows out of.** The coefficients of models and a ROC curve are drawn from models. The engine's check of the script, which runs nothing, is asked whether it accepts the statement with its `where`. Where it does not, or the place of the `where` cannot be found, the file has the hidden groups too, the zoom is kept, and the pane says so.
+
+**8. With every group hidden there is nothing to save.** **Save** is greyed and says "Every group is hidden. Show one to save the figure".
+
+**9. A graph moved by hand** is saved with its variables where the script has them (#121). The pane says so, and points to **Copy as Zeff** under the graph.
+
+**10. At the size of a page the view now holds.** Step 16 drew One column, Two columns and Slide as the script makes the plot, because the file was. The file is now the figure as shown, so a zoom and a hidden group show at these sizes too, and **Reset** works there. A graph's moved variables still do not.
+
+**11. The size "to fit" is the size of the figure shown.** The file was 32 pixels taller than the figure on the screen. The two are now one size, so a zoomed figure saved to fit in the light theme is the figure on the screen, byte for byte.
+
+**12. Found and mended: after a save the viewer lost the names of the groups.** A save runs another text, so the engine lets the plots of the run go. The figure was then drawn by running the script again, but the scene behind it (the cards under the pointer, the names of the keys) was not asked for again, and the keys read "Group 1" until the next run. It has been so since step 15. The scene, and the statement of a save, now have the script run again once, as a figure does.
+
+**13. Seen, and left to the engine.** In a plot of the coefficients of several models, a model hidden by its key loses its points and keeps its intervals: the key is of shapes, and the intervals have none. It has been so since step 16. It is written down for the Zeff session in `docs/releases/0.5-built.md`.
