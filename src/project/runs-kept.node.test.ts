@@ -70,6 +70,13 @@ const from = (project: Project): RecordFrom => ({
   remove: (file) => Promise.resolve(project.remove(file)),
 });
 
+/**
+ * The year of the runs, as the command line writes it. It names the year of a run made in
+ * another than this one, by the computer's clock, and what is kept was written by a clock
+ * that stands in the runs' own year.
+ */
+const YEAR = / 2026 at /g;
+
 describe("the record of a run", () => {
   it("is the record kept, byte for byte, and is made only where it is asked for", () => {
     const project = opened();
@@ -182,7 +189,7 @@ describe("the released command line", () => {
         fs.writeFileSync(path.join(folder, file), project.file(file)!);
       }
       const says = (...asked: string[]) =>
-        execFileSync(zeff, asked, { cwd: folder, encoding: "utf8" });
+        execFileSync(zeff, asked, { cwd: folder, encoding: "utf8" }).replace(YEAR, " at ");
       expect(says("runs", "list")).toBe(listed);
       expect(says("runs", "show", RUN)).toBe(shown);
     } finally {

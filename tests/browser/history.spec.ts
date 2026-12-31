@@ -124,7 +124,8 @@ test("typing narrows the list by the completion's matching; ↵ puts the stateme
   // Run from the line, it is the newest.
   await page.keyboard.press("Enter");
   await expect(page.getByTestId("entry").last()).not.toHaveClass(/running/);
-  // ⌘↵: copied into the script at the cursor, as written, and the line as it was.
+  // ⌘↵: written into the script at the cursor, and the line as it was. The script has the name
+  // already, so this one has a number after it (release 0.5, step 33; #435, point 5).
   await cursorTo(page, 5);
   await line(page).focus();
   await line(page).fill("kept");
@@ -137,7 +138,7 @@ test("typing narrows the list by the completion's matching; ↵ puts the stateme
   await page.keyboard.press("ControlOrMeta+Enter");
   await expect(list(page)).toHaveCount(0);
   await expect.poll(() => consoleText(page)).toBe("kept");
-  await expect.poll(() => scriptText(page)).toBe(`${SCRIPT}let m = max(a,\n    3)`);
+  await expect.poll(() => scriptText(page)).toBe(`${SCRIPT}let m_2 = max(a,\n    3)`);
 });
 
 test("History in ⌘K opens the same list; the project opened again keeps it, and its export does not carry it", async ({

@@ -12,7 +12,7 @@ A note too long for its place is cut short: rest the pointer on it, or reach it 
 
 ## Folding and unfolding
 
-A note with something to show is a button. Press it to unfold what the statement printed, under the statement, and again to fold it. <kbd>⌥↵</kbd> does the same for the statement the cursor is in.
+A note with something to show is a button. Press it to unfold what the statement printed, under the statement, and again to fold it. <kbd>⌥⇧↵</kbd> does the same for the statement the cursor is in.
 
 **Fold all** and **Unfold all**, in the row over the script, act on every statement at once. An error shown under its statement, raised in another file the script uses, stays unfolded. **Margin**, after them, hides the notes and shows them again.
 

@@ -48,8 +48,8 @@
     onclear: () => void;
     /** Esc, with no list open. */
     onescape: () => void;
-    /** What the line holds, each time it changes. */
-    ondraft: (text: string) => void;
+    /** What the line holds, each time it changes, and the line and the place of its cursor. */
+    ondraft: (text: string, line: number, character: number) => void;
   } = $props();
 
   let host: HTMLDivElement;
@@ -280,7 +280,9 @@
           }),
           EditorView.updateListener.of((update) => {
             if (!update.docChanged) return;
-            ondraft(update.state.doc.toString());
+            const { head } = update.state.selection.main;
+            const at = update.state.doc.lineAt(head);
+            ondraft(update.state.doc.toString(), at.number - 1, head - at.from);
             // What the reader types is a new beginning for ↑.
             if (!update.transactions.some((one) => one.isUserEvent("input.recall"))) {
               workspace.history.typed();

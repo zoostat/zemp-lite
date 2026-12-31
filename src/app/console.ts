@@ -13,7 +13,7 @@ import type { LineError } from "../editor/errors";
 import { start, tokens } from "../editor/zeff";
 import { notesOf } from "../margin/notes";
 import { blocks, begin, end, hear, type Block, type Run, type Said } from "../output/run";
-import type { Outcome, RunEvent } from "../engine/messages";
+import type { Outcome, RunEvent, Needs } from "../engine/messages";
 
 /**
  * The console's commands, for `:help`: in the form `zeff repl` lists its own, with the
@@ -49,6 +49,10 @@ export interface Entry {
   slips: Slip[];
   /** Where it ended in a plot: the run it was drawn in (`askedRuns`), and its line there. */
   plot: { key: string; line: number } | null;
+  /** The number of the script's run it was asked after; `null` where it was the script as it stood. */
+  after: number | null;
+  /** The number of the run that changed its answer, where it was asked again and it did. */
+  changed: number | null;
 }
 
 /** A statement just asked, before anything came of it. */
@@ -63,7 +67,138 @@ export const asking = (id: number, script: string, statement: string): Entry => 
   made: null,
   slips: [],
   plot: null,
+  after: null,
+  changed: null,
 });
+
+/** An answer in one text, by which one asked again is held to what it was. */
+export function plainOf(one: Pick<Entry, "printed" | "made" | "slips" | "said" | "state">): string {
+  if (one.printed !== "") return one.printed.replace(/\n+$/, "");
+  if (one.made !== null) return `${one.made.name} ${one.made.holds}`.trim();
+  const wrong = one.slips[0]?.sentence ?? one.said.find((each) => each.kind === "error")?.sentence;
+  return wrong ?? (one.state === "done" ? "It ran, and printed nothing" : "It could not be asked");
+}
+
+/** An answer kept in view (#435, point 7): asked again after every run of its script. */
+export interface InView {
+  id: number;
+  text: string;
+  now: string;
+  /** Whether it could not be answered. */
+  bad: boolean;
+  /** What it was before the last run, where that run changed it, and that run's number. */
+  was: string | null;
+  run: number;
+}
+
+/** An answer kept in view after another run: the old value stands beside a new one, for one run. */
+export const seenAgain = (one: InView, now: string, bad: boolean, run: number): InView => ({
+  ...one,
+  now,
+  bad,
+  was: now === one.now ? null : one.now,
+  run,
+});
+
+/**
+ * Where in the list of statements asked the line of the script's last run stands (#435, point
+ * 8): before the first of those asked after that run, with none asked before it below. `null`
+ * where nothing was asked before the run. Words to the console are of no run.
+ */
+export function turnOf(
+  entries: readonly Pick<Entry, "script" | "after" | "statement">[],
+  script: string,
+  run: number | null,
+): number | null {
+  if (run === null) return null;
+  let last = -1;
+  entries.forEach((one, at) => {
+    if (one.script === script && !one.statement.startsWith(":") && one.after !== run) last = at;
+  });
+  return last < 0 ? null : last + 1;
+}
+
+/** What the console does before ↵ with what is on its line (#435, point 3). */
+export type Before =
+  { kind: "nothing" } | { kind: "words" } | { kind: "usage" } | { kind: "answer" };
+
+/**
+ * Whether what is typed can be answered before ↵: a word to the console is not a statement,
+ * and one still being written has its call's usage alone. Whether it may be answered is then
+ * the engine's to say: a statement that writes a file is not (`heldBack`).
+ */
+export function beforeAsking(typed: string): Before {
+  const text = typed.trim();
+  if (text === "") return { kind: "nothing" };
+  if (text.startsWith(":")) return { kind: "words" };
+  const unfinished = /[.,=~+*/(-]\s*$/.test(text) || /\b\w+:\s*[)\]}]*$/.test(text);
+  return leftOpen(typed) > 0 || unfinished ? { kind: "usage" } : { kind: "answer" };
+}
+
+/**
+ * Why a statement is not worked out before ↵, by the engine's own reading of it and of what
+ * runs with it: one of these writes a file; or one draws at random with no seed set, so that
+ * every run draws anew and the answer would not be the one ↵ gives. `null` where it may be.
+ */
+export function heldBack(
+  graph: readonly Pick<Needs, "line" | "runs" | "writes" | "draws" | "seeds">[],
+  from: number,
+): string | null {
+  if (writesFile(graph, from)) return "It writes a file once it is asked";
+  const all = runWith(graph, from);
+  return all.some((one) => one.draws) && !all.some((one) => one.seeds)
+    ? "It draws at random, and no seed is set"
+    : null;
+}
+
+/** The statements that run where those from a line on are run alone. */
+function runWith<T extends Pick<Needs, "line" | "runs">>(graph: readonly T[], from: number): T[] {
+  const lines = new Set(graph.filter((one) => one.line >= from).flatMap((one) => one.runs));
+  return graph.filter((one) => lines.has(one.line));
+}
+
+/** Whether a statement, or one that runs with it, writes a file. */
+export const writesFile = (
+  graph: readonly Pick<Needs, "line" | "runs" | "writes">[],
+  from: number,
+): boolean => runWith(graph, from).some((one) => one.writes);
+
+/** The one line under a statement being typed: words, a value as Zeff prints it, or a usage. */
+export interface Peek {
+  words: string;
+  value: string;
+}
+
+/** The line for an answer worked out before ↵. */
+export function peekOf(
+  one: Pick<Entry, "printed" | "made" | "slips" | "said" | "state">,
+  about: {
+    type: string | null;
+    rows: number | null;
+    columns: number | null;
+    n: number | null;
+    plot: boolean;
+  },
+): Peek {
+  const words = (text: string): Peek => ({ words: text, value: "" });
+  if (one.slips[0] !== undefined) return words(one.slips[0].sentence);
+  if (one.state === "failed") {
+    return words(one.said.find((each) => each.kind === "error")?.sentence ?? "");
+  }
+  if (one.made !== null) return words(`\`${one.made.name}\` ${one.made.holds}`.trim());
+  if (about.plot) return words("A plot");
+  const count = (value: number) => value.toLocaleString("en-GB");
+  if (about.type === "Frame" && about.rows !== null && about.columns !== null) {
+    return words(`Frame ${count(about.rows)} × ${count(about.columns)}`);
+  }
+  const lines = one.printed.replace(/\n+$/, "").split("\n");
+  if (one.printed === "") return words("");
+  if (lines.length === 1) return { words: "", value: lines[0] ?? "" };
+  if (about.type !== null && about.type !== "Table" && about.n !== null) {
+    return words(`${about.type}, N ${count(about.n)}`);
+  }
+  return words(`${about.type === "Table" ? "A table" : "An answer"} of ${lines.length} lines`);
+}
 
 /** A statement the console has kept, which runs again before the next one asked. */
 export interface KeptStatement {
@@ -333,6 +468,218 @@ export function goneWith(
     const needed = needs.find((one) => one.line === line)?.needs ?? [];
     return makers.includes(at) || needed.some((one) => lines.has(one)) ? [at] : [];
   });
+}
+
+/** The name a statement makes with `let`, or `null`. */
+export const letName = (statement: string): string | null =>
+  /^\s*let\s+([\p{L}_][\p{L}\p{N}_]*)/u.exec(statement)?.[1] ?? null;
+
+/**
+ * A statement with names it reads written as other names. A name is changed where it stands as
+ * a value alone: not in a text or a comment, not after a dot (a method), not before a bracket
+ * (a function), and not as the name of an option (`by:`) or of a column being made
+ * (`add(top = 1)`). The name the statement itself makes is left.
+ */
+export function renamedIn(statement: string, names: ReadonlyMap<string, string>): string {
+  if (names.size === 0) return statement;
+  const state = start();
+  let open = 0;
+  // The name a `let` makes is the first variable after the word.
+  let making = letName(statement) !== null;
+  return statement
+    .split("\n")
+    .map((line) => {
+      const graph = state.graph > 0;
+      const found = tokens(line, state);
+      let written = "";
+      let last = 0;
+      for (let at = 0; at < line.length; at += 1) {
+        const token = found.find((one) => one.from === at);
+        if (token === undefined) {
+          const char = line[at] as string;
+          if ("([{".includes(char)) open += 1;
+          else if (")]}".includes(char)) open -= 1;
+          continue;
+        }
+        at = token.to - 1;
+        if (token.kind !== "variable") continue;
+        if (making) {
+          making = false;
+          continue;
+        }
+        const now = names.get(line.slice(token.from, token.to));
+        const method = /(^|[^.])\.\s*$/.test(line.slice(0, token.from));
+        const column = open > 0 && /^\s*=(?!=)/.test(line.slice(token.to));
+        if (now === undefined || graph || method || column) continue;
+        written += line.slice(last, token.from) + now;
+        last = token.to;
+      }
+      return written + line.slice(last);
+    })
+    .join("\n");
+}
+
+/**
+ * A piece of a script as the console is asked it: without the `let` it may begin with, nor the
+ * comma it may end in.
+ */
+export const pieceOf = (selected: string): string =>
+  selected
+    .trim()
+    .replace(/^let\s+[\p{L}_][\p{L}\p{N}_]*\s*=\s*/u, "")
+    .replace(/,$/, "");
+
+/** Where a statement of the console stands in a script, by its first line; `null` where it does not. */
+export function standsAt(script: string, statement: string): number | null {
+  const lines = script.split("\n");
+  const own = statement.split("\n");
+  for (let at = 0; at + own.length <= lines.length; at += 1) {
+    if (own.every((line, more) => lines[at + more]?.trimEnd() === line.trimEnd())) return at + 1;
+  }
+  return null;
+}
+
+/** What **Into the script** writes, and where (open decision #435, point 5). */
+export interface Bringing {
+  /** The statements written, in their order, each with the number the console knows it by. */
+  writes: { id: number; text: string }[];
+  /** The line they go under; or, with `on`, the empty line they are written on. */
+  line: number;
+  on: boolean;
+  /** The names of the `let` statements brought because those chosen rest on them. */
+  also: string[];
+  /** The names the script has already, each with the name written in its place. */
+  renamed: { from: string; to: string }[];
+}
+
+/**
+ * The statements chosen, with the console's own statements they rest on, as they go into the
+ * script. `own` are the console's statements in the order they were asked, each with the line
+ * it begins on in the text given to the engine, and `graph` the engine's own reading of what
+ * each statement of that text reads and needs: a line before the first of `own` is the
+ * script's. `script` is the script as it now stands, by its statements.
+ */
+export function bringing(given: {
+  chosen: readonly number[];
+  own: readonly { id: number; text: string; line: number }[];
+  graph: readonly { line: number; makes: string | null; reads: number[]; needs: number[] }[];
+  script: readonly { line: number; end: number; makes: string | null }[];
+  lines: readonly string[];
+  cursor: number;
+  /** The text each statement was written as, for those put into the script before. */
+  put: Readonly<Record<number, string>>;
+}): Bringing {
+  const { chosen, own, graph, script, put } = given;
+  const whole = given.lines.join("\n");
+  // A statement may begin under a comment typed with it: the engine's line is then lower.
+  const at = (line: number) => own.filter((one) => one.line <= line).at(-1);
+  const nodes = (one: { id: number }) => graph.filter((each) => at(each.line)?.id === one.id);
+  const readBy = (one: { id: number }) => nodes(one).flatMap((each) => each.reads);
+  const neededBy = (one: { id: number }) =>
+    nodes(one).flatMap((each) => each.needs.filter((line) => line !== each.line));
+  const there = (one: { id: number; text: string }) =>
+    standsAt(whole, put[one.id] ?? one.text) !== null;
+
+  // What the chosen need of the console, but for what the script holds already, and for what
+  // that alone needs.
+  const wanted = new Set(chosen);
+  const met = new Set<number>();
+  for (const one of own.filter((each) => chosen.includes(each.id))) {
+    const needs = neededBy(one).flatMap((line) => at(line) ?? []);
+    const standing = needs.filter(there);
+    for (const each of standing) met.add(each.id);
+    const spared = new Set(
+      standing.flatMap((each) => [each.id, ...neededBy(each).map((line) => at(line)?.id)]),
+    );
+    // One the statement reads itself is brought though another that stands reads it too.
+    const read = new Set(readBy(one).map((line) => at(line)?.id));
+    for (const each of needs) {
+      if (!there(each) && (!spared.has(each.id) || read.has(each.id))) wanted.add(each.id);
+    }
+  }
+  const writes = own.filter((one) => wanted.has(one.id));
+
+  // A name the script has already is written with `_2`, or the first number that is free.
+  const taken = new Set(script.flatMap((one) => one.makes ?? []));
+  const now = new Map<number, string>();
+  for (const one of own.filter((each) => met.has(each.id))) {
+    const name = letName(put[one.id] ?? one.text);
+    if (name !== null) now.set(one.id, name);
+  }
+  const renamed: { from: string; to: string }[] = [];
+  const made = writes.map((one) => {
+    const names = new Map(
+      readBy(one).flatMap((line): [string, string][] => {
+        const read = at(line);
+        const name = read === undefined ? null : letName(read.text);
+        const written = read === undefined ? undefined : now.get(read.id);
+        return name !== null && written !== undefined && written !== name ? [[name, written]] : [];
+      }),
+    );
+    let text = renamedIn(one.text, names);
+    const name = letName(one.text);
+    if (name !== null) {
+      let to = name;
+      for (let count = 2; taken.has(to); count += 1) to = `${name}_${count}`;
+      taken.add(to);
+      now.set(one.id, to);
+      if (to !== name) {
+        renamed.push({ from: name, to });
+        text = text.replace(
+          /^(\s*let\s+)[\p{L}_][\p{L}\p{N}_]*/u,
+          (_, before: string) => before + to,
+        );
+      }
+    }
+    return { id: one.id, text };
+  });
+
+  // At the cursor, after the statement it stands in, and never above a name that is read.
+  const names = new Set(
+    writes.flatMap((one) =>
+      readBy(one).flatMap((line) => {
+        const read = at(line);
+        if (read !== undefined) return now.get(read.id) ?? [];
+        return graph.find((each) => each.line === line)?.makes ?? [];
+      }),
+    ),
+  );
+  const cursor = Math.max(1, Math.min(given.cursor, given.lines.length));
+  const here = script.find((one) => one.line <= cursor && cursor <= one.end)?.end ?? cursor;
+  const below = script
+    .filter((one) => one.makes !== null && names.has(one.makes))
+    .reduce((end, one) => Math.max(end, one.end), 0);
+  const line = Math.max(here, below);
+  return {
+    writes: made,
+    line,
+    on: line === cursor && (given.lines[line - 1] ?? "").trim() === "",
+    also: writes.flatMap((one) =>
+      chosen.includes(one.id) ? [] : (now.get(one.id) ?? letName(one.text) ?? []),
+    ),
+    renamed,
+  };
+}
+
+/** What the console says once statements were written into the script. */
+export function broughtWords(one: Bringing): string {
+  const count = one.writes.reduce((sum, each) => sum + each.text.split("\n").length, 0);
+  const first = one.on ? one.line : one.line + 1;
+  const where = count === 1 ? `line ${first}` : `lines ${first} to ${first + count - 1}`;
+  const list = (names: string[]) =>
+    names.length < 2
+      ? names.join("")
+      : `${names.slice(0, -1).join(", ")} and ${names.at(-1) as string}`;
+  const chosen = one.writes.length - one.also.length;
+  const also =
+    one.also.length === 0
+      ? ""
+      : `, with ${list(one.also.map((name) => `\`${name}\``))}, which ${chosen > 1 ? "they need" : "it needs"}`;
+  const renamed =
+    one.renamed.length === 0
+      ? ""
+      : ` The script has ${list(one.renamed.map(({ from, to }) => `\`${from}\` already, so this one is \`${to}\``))}.`;
+  return `Written at ${where}${also}.${renamed} It has not run yet.`;
 }
 
 /** What an answer says where statements kept no longer ran after the script as it is now. */

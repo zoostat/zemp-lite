@@ -5,19 +5,30 @@ import {
   SHOWN,
   afterWords,
   asks,
+  beforeAsking,
+  bringing,
+  broughtWords,
   composed,
   consoleRun,
   cut,
   goneWith,
+  heldBack,
   letGo,
+  letName,
   maySeveral,
   mended,
   namesIn,
   newLine,
   outcomeOf,
+  peekOf,
+  pieceOf,
+  renamedIn,
+  seenAgain,
   slipsOf,
+  standsAt,
   startsOf,
   stoppedAt,
+  turnOf,
 } from "./console";
 
 describe("a statement typed in the console", () => {
@@ -359,5 +370,196 @@ describe("a slip in a statement", () => {
     expect(slipsOf([{ ...error, line: 4 }], 5, "wages.mean(wagge)")).toEqual([]);
     expect(slipsOf([{ ...error, line: 6 }], 5, "wages.mean(wagge)")).toEqual([]);
     expect(slipsOf([{ ...error, kind: "warning" }], 5, "wages.mean(wagge)")).toEqual([]);
+  });
+});
+
+describe("the answer before ↵", () => {
+  it("is asked of a whole statement alone; one still being written has its call's usage", () => {
+    expect(beforeAsking("  ")).toEqual({ kind: "nothing" });
+    expect(beforeAsking(":vars")).toEqual({ kind: "words" });
+    for (const typed of ["wages.mean(", "wages.", "1 +", "let a =", "f(by:)", "f(x, by: )"]) {
+      expect(beforeAsking(typed), typed).toEqual({ kind: "usage" });
+    }
+    for (const typed of ["wages", "wages.mean(wage)", "let a = 1", "f(by: x)"]) {
+      expect(beforeAsking(typed), typed).toEqual({ kind: "answer" });
+    }
+  });
+
+  it("is never worked out where it, or what runs with it, writes a file or draws unseeded", () => {
+    const line = (at: number, runs: number[], does: object = {}) => ({
+      line: at,
+      runs,
+      writes: false,
+      draws: false,
+      seeds: false,
+      ...does,
+    });
+    const graph = [line(1, [1]), line(2, [2], { writes: true }), line(3, [1, 3])];
+    // The script's own `save` on line 2 is not needed, and does not run.
+    expect(heldBack(graph, 3)).toBeNull();
+    const words = "It writes a file once it is asked";
+    expect(heldBack([...graph, line(4, [1, 4], { writes: true })], 4)).toBe(words);
+    expect(heldBack([...graph, line(4, [2, 4])], 4)).toBe(words);
+    // With no seed every run draws anew; with one, ↵ draws the same numbers.
+    const draws = [line(1, [1], { seeds: true }), line(2, [2], { draws: true })];
+    expect(heldBack(draws, 2)).toBe("It draws at random, and no seed is set");
+    expect(heldBack([draws[0]!, line(2, [1, 2], { draws: true })], 2)).toBeNull();
+  });
+
+  it("is said in one line", () => {
+    const none = { type: null, rows: null, columns: null, n: null, plot: false };
+    const one = { printed: "", made: null, slips: [], said: [], state: "done" as const };
+    const said = (more: object, about: object = {}) =>
+      peekOf({ ...one, ...more }, { ...none, ...about });
+    expect(said({ printed: "0.0741727\n" })).toEqual({ words: "", value: "0.0741727" });
+    expect(said({ made: { name: "older", holds: "Frame 5,031 × 13" } }).words).toBe(
+      "`older` Frame 5,031 × 13",
+    );
+    expect(said({ printed: "a\nb\n" }, { type: "Frame", rows: 5031, columns: 13 }).words).toBe(
+      "Frame 5,031 × 13",
+    );
+    expect(said({ printed: "a\nb\nc\n" }, { type: "Table", rows: 1, columns: 3 }).words).toBe(
+      "A table of 3 lines",
+    );
+    expect(said({ printed: "a\nb\n" }, { type: "RegFit", n: 15366 }).words).toBe(
+      "RegFit, N 15,366",
+    );
+    expect(said({ printed: "1\n2\n" }).words).toBe("An answer of 2 lines");
+    expect(said({}, { plot: true }).words).toBe("A plot");
+    expect(said({}).words).toBe("");
+  });
+});
+
+describe("into the script", () => {
+  it("writes another name for one it reads, and leaves what only looks like it", () => {
+    const names = new Map([["older", "older_2"]]);
+    expect(renamedIn('print(older.mean(older), "older", x.older) // older', names)).toBe(
+      'print(older_2.mean(older_2), "older", x.older) // older',
+    );
+    // An option, a column being made and a function called are not the name.
+    expect(renamedIn("f(older: 1, older = older)\nolder(2)", names)).toBe(
+      "f(older: 1, older = older_2)\nolder(2)",
+    );
+    // The name the statement makes is its own to give; a comparison is not a column.
+    expect(renamedIn("let older = older.where(older == 1)", names)).toBe(
+      "let older = older_2.where(older_2 == 1)",
+    );
+  });
+
+  it("asks a piece of a script without its let and its last comma", () => {
+    expect(pieceOf("  let m = wages.mean(wage) ")).toBe("wages.mean(wage)");
+    expect(pieceOf("by: x,")).toBe("by: x");
+    expect(pieceOf(" ")).toBe("");
+    expect(letName("let m = 1")).toBe("m");
+    expect(letName("print(m)")).toBeNull();
+  });
+
+  it("knows where a statement stands in a script", () => {
+    expect(standsAt("a\nf(\n  1)  \nb\n", "f(\n  1)")).toBe(2);
+    expect(standsAt("a\nf(\n", "f(\n  1)")).toBeNull();
+  });
+
+  // The script: `let wages`, `let a`, `print(a)`; the console after it.
+  const script = "let wages = 1\nlet a = wages\nprint(a)\n\n";
+  const lines = script.split("\n");
+  const statements = [
+    { line: 1, end: 1, makes: "wages" },
+    { line: 2, end: 2, makes: "a" },
+    { line: 3, end: 3, makes: null },
+  ];
+  const base = [
+    { line: 1, makes: "wages", reads: [], needs: [1] },
+    { line: 2, makes: "a", reads: [1], needs: [1, 2] },
+    { line: 3, makes: null, reads: [2], needs: [1, 2, 3] },
+  ];
+  const given = { script: statements, lines, put: {} };
+
+  it("brings the lets of the console a statement rests on, and no other", () => {
+    const own = [
+      { id: 1, text: "let b = wages + 1", line: 4 },
+      { id: 2, text: "let spare = 9", line: 5 },
+      { id: 3, text: "let c = b + 1", line: 6 },
+      { id: 4, text: "print(c)", line: 7 },
+    ];
+    const graph = [
+      ...base,
+      { line: 4, makes: "b", reads: [1], needs: [1, 4] },
+      { line: 5, makes: "spare", reads: [], needs: [5] },
+      { line: 6, makes: "c", reads: [4], needs: [1, 4, 6] },
+      { line: 7, makes: null, reads: [6], needs: [1, 4, 6, 7] },
+    ];
+    const found = bringing({ ...given, chosen: [4], own, graph, cursor: 1 });
+    expect(found.writes.map((one) => one.text)).toEqual([
+      "let b = wages + 1",
+      "let c = b + 1",
+      "print(c)",
+    ]);
+    // Under line 1, where the cursor is and the name it reads is made.
+    expect(found).toMatchObject({ line: 1, on: false, also: ["b", "c"], renamed: [] });
+    expect(broughtWords(found)).toBe(
+      "Written at lines 2 to 4, with `b` and `c`, which it needs. It has not run yet.",
+    );
+    // What the script holds already is not brought again, nor what that alone needs.
+    const put = { 3: "let c = b + 1" };
+    const more = [...lines.slice(0, 3), "let b = wages + 1", "let c = b + 1", ""];
+    const now = [...statements, { line: 4, end: 4, makes: "b" }, { line: 5, end: 5, makes: "c" }];
+    const again = bringing({ chosen: [4], own, graph, cursor: 1, script: now, lines: more, put });
+    expect(again.writes.map((one) => one.text)).toEqual(["print(c)"]);
+    expect(again).toMatchObject({ line: 5, also: [] });
+  });
+
+  it("is never above a name it reads, and on the cursor's line where that is empty", () => {
+    const own = [{ id: 1, text: "print(a)", line: 4 }];
+    const graph = [...base, { line: 4, makes: null, reads: [2], needs: [1, 2, 4] }];
+    const at = (cursor: number) => {
+      const { line, on } = bringing({ ...given, chosen: [1], own, graph, cursor });
+      return { line, on };
+    };
+    expect(at(1)).toEqual({ line: 2, on: false });
+    expect(at(3)).toEqual({ line: 3, on: false });
+    expect(at(4)).toEqual({ line: 4, on: true });
+  });
+
+  it("writes a name the script has with _2, or the first number free, where it is read too", () => {
+    const own = [
+      { id: 1, text: "let a = 7", line: 4 },
+      { id: 2, text: "print(a)", line: 5 },
+    ];
+    const graph = [
+      ...base,
+      { line: 4, makes: "a", reads: [], needs: [4] },
+      { line: 5, makes: null, reads: [4], needs: [4, 5] },
+    ];
+    const found = bringing({ ...given, chosen: [1, 2], own, graph, cursor: 3 });
+    expect(found.writes.map((one) => one.text)).toEqual(["let a_2 = 7", "print(a_2)"]);
+    expect(broughtWords(found)).toBe(
+      "Written at lines 4 to 5. The script has `a` already, so this one is `a_2`. It has not run yet.",
+    );
+    const taken = [...statements, { line: 4, end: 4, makes: "a_2" }];
+    const third = bringing({ ...given, script: taken, chosen: [1], own, graph, cursor: 3 });
+    expect(third.renamed).toEqual([{ from: "a", to: "a_3" }]);
+  });
+});
+
+describe("after a run", () => {
+  it("an answer kept in view has the old value beside a new one, for one run", () => {
+    const one = { id: 1, text: "b", now: "0.07", bad: false, was: null, run: 4 };
+    const changed = seenAgain(one, "0.08", false, 5);
+    expect(changed).toMatchObject({ now: "0.08", was: "0.07", run: 5 });
+    expect(seenAgain(changed, "0.08", false, 6)).toMatchObject({ now: "0.08", was: null, run: 6 });
+  });
+
+  it("a line stands under the last answer from before it", () => {
+    const asked = (after: number | null, statement = "a", script = "main.zeff") => ({
+      script,
+      after,
+      statement,
+    });
+    expect(turnOf([], "main.zeff", 2)).toBeNull();
+    expect(turnOf([asked(1)], "main.zeff", null)).toBeNull();
+    expect(turnOf([asked(null), asked(1), asked(2)], "main.zeff", 2)).toBe(2);
+    expect(turnOf([asked(2)], "main.zeff", 2)).toBeNull();
+    // Words to the console and another script's answers are of no run of this one.
+    expect(turnOf([asked(1, ":vars"), asked(1, "a", "b.zeff")], "main.zeff", 2)).toBeNull();
   });
 });

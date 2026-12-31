@@ -988,7 +988,11 @@ impl Host {
                 );
             }
         }
-        self.keep_plots(script, text, showing.plots, self.budget(device_bytes));
+        // A run aside of chosen statements alone (the console's answers before ↵ and those it
+        // keeps in view; release 0.5, step 33) leaves the plots of its script too.
+        if !(aside && chosen.is_some()) {
+            self.keep_plots(script, text, showing.plots, self.budget(device_bytes));
+        }
         if !aside {
             // The frames the statements of the script bind. The engine gives with them the
             // frames bound inside a function of the script that was called, which no
@@ -2529,8 +2533,13 @@ impl Host {
     /// What each statement of the text needs, from the engine's dependency graph
     /// (`zeff_engine::dependencies`), as a line of JSON of type `dependencies`: for each
     /// top-level statement, the line it begins on, the name it makes, the lines of the
-    /// statements it reads from, whether it sets the seed, and the lines of every statement it
-    /// needs to run as it ran, itself included. The graph does not see a statement that reads
+    /// statements it reads from, whether it sets the seed, whether it draws from the run's
+    /// stream of random numbers and whether it writes a file (each itself or through a
+    /// function of the project), the lines of every statement it rests on, itself included,
+    /// and the lines a run of it alone runs. These are more where it or one it rests on
+    /// draws: every statement before it that draws runs too, so that it draws the numbers it
+    /// draws in a run of the whole script (release 0.5, step 33; until then a statement run
+    /// alone left them out, and drew others). The graph does not see a statement that reads
     /// a file another one writes.
     pub fn dependencies(&self, script: &str, text: &str) -> String {
         let empty = "{\"type\": \"dependencies\", \"statements\": []}".to_string();
@@ -2562,11 +2571,14 @@ impl Host {
                     .and_then(|binding| program.bindings.get(binding))
                     .map_or("null".to_string(), |binding| json_string(&binding.name));
                 format!(
-                    "{{\"line\": {}, \"makes\": {makes}, \"reads\": [{}], \"seeds\": {}, \"needs\": [{}]}}",
+                    "{{\"line\": {}, \"makes\": {makes}, \"reads\": [{}], \"seeds\": {}, \"draws\": {}, \"writes\": {}, \"needs\": [{}], \"runs\": [{}]}}",
                     line(index),
                     lines(&node.reads),
                     node.seeds,
-                    lines(&graph.needed_by(index).statements)
+                    node.draws,
+                    node.writes_file,
+                    lines(&graph.needed_by(index).statements),
+                    lines(&graph.needed_for(&[index]))
                 )
             })
             .collect();

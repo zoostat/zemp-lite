@@ -34,7 +34,8 @@ The same keys answer on a file or a folder of the list beside Files, in the menu
 
 - <kbd>⌘↵</kbd>: run the statement the cursor is in, with the statements it needs, and move the cursor to the next statement. After the last statement the cursor goes to a new empty line under it. Settings can have the cursor stay instead. Either way the list of commands has the other. The key stands at the right end of the cursor's line, and can be pressed there.
 - <kbd>⌘⇧↵</kbd>: run the whole script.
-- <kbd>⌥↵</kbd>: unfold, or fold, the output of the statement the cursor is in.
+- <kbd>⌥↵</kbd>: ask the text selected in the console. With nothing selected, ask the name that the statement makes.
+- <kbd>⌥⇧↵</kbd>: unfold, or fold, the output of the statement the cursor is in.
 - <kbd>F1</kbd>: open Help in a column beside the script, or close it. The column follows the cursor. It says what the function the cursor is on does, with the options your call sets marked, and on a line with an error or a warning what was said of the line.
 - <kbd>⇧F1</kbd>: open the whole page in Help of what the cursor is on, a function or the error or warning of its line.
 - <kbd>⌃Space</kbd>: open the list of names that fit what is typed. It opens by itself after two letters of a name, and after the dot that follows a name. <kbd>↑</kbd> and <kbd>↓</kbd> choose, <kbd>Tab</kbd> or <kbd>↵</kbd> takes the name marked, and <kbd>Esc</kbd> closes the list.
@@ -56,7 +57,7 @@ Inside an equation, two letters, or a backslash and a letter, open a list of the
 
 - <kbd>↵</kbd>: run the statement typed. It sees what the script made, and changes nothing in the script. In an open bracket it starts a new line.
 - <kbd>⇧↵</kbd>: start a new line.
-- <kbd>⌘↵</kbd>: copy the statement into the script, at the cursor.
+- <kbd>⌘↵</kbd>: write the statement into the script at the cursor, with the names it needs, and do not run it.
 - <kbd>↑</kbd>: bring back the statement typed last in the console, and pressed again the one before it. <kbd>↓</kbd> goes forward again. With a word typed first, only the statements that begin with it come back.
 - <kbd>⌃L</kbd>: clear the answers. The names made in the console stay.
 - <kbd>Esc</kbd>: close the console.

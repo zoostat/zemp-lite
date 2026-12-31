@@ -3,7 +3,7 @@
   // code coloured. It is given a file's text and tells each change of it; it keeps no file.
   // The language server's part (completion, hover, live diagnostics, formatting) comes with
   // the alpha.
-  import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
+  import { defaultKeymap, history, historyKeymap, indentWithTab, undo } from "@codemirror/commands";
   import { bracketMatching, indentUnit } from "@codemirror/language";
   import { closeBrackets, closeBracketsKeymap, closeCompletion } from "@codemirror/autocomplete";
   import { setDiagnostics, type Diagnostic as Marked } from "@codemirror/lint";
@@ -68,6 +68,7 @@
     onrun,
     inline = null,
     notes = null,
+    onask,
     onunfold,
     onstatement,
     runto = null,
@@ -76,6 +77,7 @@
     oncursor,
     reveal = null,
     inserting = null,
+    takingback = null,
     oninserted,
     diagnostics = [],
     errors = null,
@@ -113,7 +115,9 @@
     inline?: InlineOutput | null;
     /** The margin editor's notes, beside their statements; `null` where none are shown. */
     notes?: MarginNotes | null;
-    /** ⌥↵ (Alt ↵): unfold or fold the output of the statement on this line. */
+    /** ⌥↵ (Alt ↵): ask the console the text selected, or, with none, what the line's statement makes. */
+    onask?: (line: number, selected: string) => void;
+    /** ⌥⇧↵ (Alt Shift ↵): unfold or fold the output of the statement on this line. */
     onunfold?: (line: number) => void;
     /** ⌘↵: run the statement on this line with what it needs; without it, ⌘↵ runs the script. */
     onstatement?: (line: number) => void;
@@ -140,7 +144,9 @@
      * undo takes back. Each asking is told apart by its count, and `oninserted` is told once
      * it is made, so that a request is carried out once.
      */
-    inserting?: { text: string; count: number; after?: number } | null;
+    inserting?: { text: string; count: number; after?: number; on?: number } | null;
+    /** **Undo** in the console: the last edit is taken back, to the text that was there before. */
+    takingback?: { count: number; before: string } | null;
     oninserted?: (count: number) => void;
     /** What the language server says of the text, as it says it: underlined where it says. */
     diagnostics?: Diagnostic[];
@@ -799,7 +805,17 @@
               },
             },
             {
+              // ⌥↵: the selection asked in the console, or the statement's name (#435, point 9).
               key: "Alt-Enter",
+              run: (target) => {
+                if (onask === undefined) return false;
+                const { from, to, head } = target.state.selection.main;
+                onask(target.state.doc.lineAt(head).number, target.state.sliceDoc(from, to));
+                return true;
+              },
+            },
+            {
+              key: "Shift-Alt-Enter",
               run: (target) => {
                 if (onunfold === undefined) return false;
                 onunfold(target.state.doc.lineAt(target.state.selection.main.head).number);
@@ -980,7 +996,10 @@
       oninserted?.(asked.count);
       return;
     }
-    const line = state.doc.lineAt(state.selection.main.head);
+    const line =
+      asked.on === undefined
+        ? state.doc.lineAt(state.selection.main.head)
+        : state.doc.line(Math.max(1, Math.min(asked.on, state.doc.lines)));
     const blank = line.text.trim() === "";
     const from = blank ? line.from : line.to;
     const insert = blank ? asked.text : `\n${asked.text}`;
@@ -992,6 +1011,19 @@
     });
     view.focus();
     oninserted?.(asked.count);
+  });
+
+  let takenBack = 0;
+  $effect(() => {
+    const asked = takingback;
+    if (view === null || asked === null || asked.count === takenBack) return;
+    takenBack = asked.count;
+    undo(view);
+    // An editor made anew since has nothing to undo: the text is put back.
+    const now = view.state.doc.toString();
+    if (now !== asked.before) {
+      view.dispatch({ changes: { from: 0, to: now.length, insert: asked.before } });
+    }
   });
 
   // Run to here on the statements' line numbers, each time they change.

@@ -215,7 +215,21 @@ const SCREENS: Record<
   },
   "the-console": async (page, press, see) => {
     await scratch(page, press);
-    await toConsole(page);
+    await write(page, "let a = 6\n");
+    await page.keyboard.press("Escape");
+    await run(page, press);
+    // An answer from before a run, and what may be done with it; then a statement put into
+    // the script, which can be taken back.
+    const line = await toConsole(page);
+    await line.fill("a * 7");
+    await line.press("Enter");
+    await expect(page.getByTestId("entry")).toContainText("42");
+    await see();
+    await press(page.getByRole("button", { name: "Run", exact: true }));
+    await expect(page.getByRole("button", { name: "Ask them again" })).toBeVisible();
+    await see();
+    await press(page.getByRole("button", { name: "Into the script", exact: true }));
+    await expect(page.getByRole("button", { name: "Undo", exact: true })).toBeVisible();
     await see();
   },
   "past-runs": async (page, press, see) => {

@@ -7240,3 +7240,35 @@ What the owner decided is points 1, 2, 4, 6 and 10 to 12 of #435. How it is buil
 **15. The guide has a page, The console,** its twenty-third, since the page on running a script had grown past the length a page may have. Step 33 writes it again with what it adds.
 
 **16. What tests changed.** The tests that typed in the old field open the pane first, by one helper (`toConsole`). Three expectations changed with the design: an answer no longer carries the words "not in the script", which the pane says once for all while it is empty; a failure is the sentence of point 10, without the word "error" and its code, which is in the title of **Explain**; and the foot's part reads "Type a statement".
+
+## 1 January 2027: the console as a pane, two (release 0.5, step 33; #435)
+
+What the owner decided is points 3, 5 and 7 to 9 of #435. How it is built, and what those points left open:
+
+**1. The answer before ↵ is a run made aside.** A quarter of a second after the last key, the statement is checked and then run after the script as it last ran, with only the statements that must run with it. Such a run leaves the frames and the prints of the last run as they were (#298), and from this step its plots too. It makes way at once: a key typed, ↵ or **Run** stops it. It leaves no answer, no name and no line in the history. The line under the statement always has its room, so that nothing moves when the words come.
+
+**2. What is never worked out before ↵.** A statement that writes a file, or that needs one that does, by the engine's own reading of it (`writes_file` of its dependency graph, now passed on by the worker) and not by a word looked for in the text. No function can hide one: Zeff allows `save` and `export` only in a script. Nor is a statement worked out that draws at random where no seed is set: each run then draws anew, and the number shown would not be the one ↵ gives. In both cases the line says so.
+
+**3. What the line says.** A name and what it holds; one printed line as it is; a frame with its size; a fit or a test with its N; a table or another answer with its count of lines; a plot by the word; a slip in the engine's sentence. While a word is being typed at the end of the line no slip is called of it. In a call still open, or one that lacks an argument, the call's usage.
+
+**4. A statement run alone runs with every random draw before it: a fault mended.** Found while building point 1, and older than this step: ⌘↵, Run section, Run to here and Run from here ran the statements that the ones asked for read, and left out earlier statements that draw at random. The engine numbers the draws of a run in their order, so with `seed(1)`, two samples and ⌘↵ on what prints the second, the second sample was drawn as if it were the first, and the figure differed from a run of the whole script. The engine has had the right list since its #175, C12 (`needed_for`), and the app asked for the other. The worker now gives both: what a statement rests on (`needs`: what **Into the script** brings, and what goes with a name forgotten) and what runs with it (`runs`: every partial run, and the run key's words). Held by a test that asks the engine itself, which shows also that the old list gave other numbers, and by one in both browsers.
+
+**5. Into the script** (`bringing` in `src/app/console.ts`). It reads two graphs of the engine's, of what the console asked and of the script as it now stands. It brings the console's statements that the chosen ones rest on, but not one that stands in the script already, nor what only that one needed. It writes them after the statement the cursor is in, or on the cursor's own line where that is empty, and lower where a name they read is made lower down. All go in as one edit.
+
+**6. A name the script has** is written with `_2`, or the first number that is free, in its own statement and in each that reads it. A name is changed only where it stands as a value: not in a text, a comment, an option, a column being made, or after a dot. A statement that is in the script already, chosen from the history, goes in under such a name too.
+
+**7. The words stand under the console's line,** not in the bar at the foot of the window: "Written at lines 8 to 9, with `older`, which it needs. It has not run yet.", with **Undo** while the script stays as it was written. They go when a statement is typed or the script runs. The keyboard stays in the console. ⌘Z in the script does the same as **Undo**.
+
+**8. A statement put into the script is the script's.** While it stands there, its answer reads "in the script, line 9" in place of the button. Once the script has run with it, the console no longer keeps a copy: a later change of it in the script would otherwise be hidden from the console by its own.
+
+**9. Chosen at the left.** The box takes the place of the sign › under the pointer, and stays while any is ticked. **Put 2 into the script** and **Choose none** stand in the pane's head meanwhile.
+
+**10. Kept in view.** Offered for an answer that printed something, but not for a plot or a name, which stands at the right already. It is kept for the visit, by script. It is asked after each run, the whole script or a part, and not where it would write a file. The old value stands for one run: a run that changes nothing takes it away. An answer of several lines says "changed by run 5" and not both texts.
+
+**11. Ask them again** asks each statement from before the run in its own place and in its order, each after those before it. Each that differs says "Changed by run 5." and the foot counts them.
+
+**12. ⌥↵ is the console's, and folding moves to ⌥⇧↵** (Alt Shift ↵). #435 gives ⌥↵ to the console; until now it folded or unfolded the output at the cursor (R8). With nothing selected and a statement that makes no name, the statement itself is asked. A selection is asked without the `let` it begins with.
+
+**13. Beside the script** there is no room for a statement's buttons at its end: they stand under its answer, and for an answer that is not the last they show over what stands next, while the pointer or the keyboard is there.
+
+**14. Tests that held only at some times.** The released command line names the year of a run made in another year than the computer's. Two tests compared its words with what it wrote in 2026 and failed on 1 January. They now read its words without that year. A third expected two digits for the hour, and failed after midnight, when the app writes "0:09".

@@ -263,7 +263,7 @@ test("the names made here and the script's stand at the right: onto the line by 
   const back = await ask(page, "print(top)");
   await expect(back.getByTestId("console-printed")).toHaveText("9");
   // The names are hidden from View.
-  await view(page, press, "Names");
+  await view(page, press, "Names and kept answers");
   await expect(own).toHaveCount(0);
 });
 

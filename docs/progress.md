@@ -183,3 +183,15 @@ Opened on the owner's word, planned (`docs/releases/0.4.1.md`, 22 steps, 27 with
 **For the owner to know.** (1) The console now asks after the script as it last ran, where it used to run the script as it stood: after an edit, press **Run** first. (2) Beside the script it needs a window of 1,280 pixels.
 
 **Next.** Step 33 `[function]`, the console as a pane, two (#435) — model 2 · high.
+
+## 1 January 2027: release 0.5, step 33, the console as a pane, two
+
+**Done.** #435, points 3, 5 and 7 to 9. A line under the statement being typed says what it would give. **Into the script** writes a statement with what it needs, and **Undo** takes it back. An answer kept in view is asked again after every run. A line marks the answers from before a run, with **Ask them again**. ⌥↵ in the script asks the selection. The guide's page is written again.
+
+**A fault mended.** A statement run alone (⌘↵) left out earlier random draws, so its random numbers were not those of the whole script's run. They now are.
+
+**Green.** The whole routine: 2436 unit tests, 1089 tests in Chromium and 1081 in WebKit. In WebKit 30 tests failed at first, with the battery at 4%; each passed when its file was run again. GitHub's check of step 32 is green.
+
+**For the owner to know.** Folding a statement's output is now ⌥⇧↵, since ⌥↵ is the console's (#435, point 9).
+
+**Next.** Step 34 `[engine]`, a delete undone, and Recently deleted (#394, point 7) — model 1 · high.

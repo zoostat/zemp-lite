@@ -88,7 +88,11 @@ const HELD: Record<string, [string, string]> = {
     "at the start of a statement the script's own names come first, then dataset, import and frame, then the rest",
   ],
   "⌘⇧↵": ["editor", "the script runs from the keyboard, with ⌘↵ and with ⌘⇧↵"],
-  "⌥↵": ["margin", "⌥↵ unfolds and folds the output of the statement at the cursor"],
+  "⌥↵": [
+    "console-asks",
+    "⌥↵ in the script asks the selection, and with none the name the statement makes",
+  ],
+  "⌥⇧↵": ["margin", "⌥⇧↵ unfolds and folds the output of the statement at the cursor"],
   F1: [
     "help-beside",
     "F1 opens Help beside the script on the name under the cursor, and F1 again closes it",
@@ -204,6 +208,7 @@ describe("the page of keyboard shortcuts", () => {
       "Ctrl-=",
       "F1",
       "Mod-Enter",
+      "Shift-Alt-Enter",
       "Shift-F1",
       "Shift-Mod-Enter",
     ]);
@@ -214,6 +219,7 @@ describe("the page of keyboard shortcuts", () => {
     expect(written("Shift-F1")).toBe("⇧F1");
     expect(written("Shift-Mod-Enter")).toBe("⌘⇧↵");
     expect(written("Alt-Enter")).toBe("⌥↵");
+    expect(written("Shift-Alt-Enter")).toBe("⌥⇧↵");
     expect(written("Ctrl-=")).toBe("⌃=");
   });
 });

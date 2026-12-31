@@ -222,7 +222,7 @@ test("a data file that changes marks what read it, though the script is as it ra
   await expect(staleOf(page, 3)).toHaveCount(0);
   // The foot says the results are out of date, and offers the run.
   await expect(footRun(page)).toHaveText(
-    /^\s*Out of date since run 1 at \d\d:\d\d, a file or a function has changed\s*$/,
+    /^\s*Out of date since run 1 at \d+:\d\d, a file or a function has changed\s*$/,
   );
   await runWhole(page, press, 2);
   expect(await printed(page)).toBe("4\n2\n");

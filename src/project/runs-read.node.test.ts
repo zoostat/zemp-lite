@@ -80,6 +80,13 @@ const shown = (project: Project, run: string) => JSON.parse(project.run_shown(ru
 const compared = (project: Project, first: string, second: string) =>
   JSON.parse(project.runs_compared(first, second)) as RunsCompared;
 
+/**
+ * The year of the runs, as the command line writes it. It names the year of a run made in
+ * another than this one, by the computer's clock, and what is kept was written by a clock
+ * that stands in the runs' own year.
+ */
+const YEAR = / 2026 at /g;
+
 describe("the runs of a project, as the worker reads them", () => {
   it("lists one run and shows it as the released command line does", () => {
     expect(changed).not.toBe(text);
@@ -199,7 +206,7 @@ describe("the released command line", () => {
           for (const file of one.let_go) fs.rmSync(path.join(folder, file));
         }
         const says = (...asked: string[]) =>
-          execFileSync(zeff, asked, { cwd: folder, encoding: "utf8" });
+          execFileSync(zeff, asked, { cwd: folder, encoding: "utf8" }).replace(YEAR, " at ");
         expect(says("runs", "list")).toBe(kept("listed-two.txt"));
         expect(says("runs", "show", SECOND)).toBe(kept("shown-second.txt"));
         expect(says("runs", "diff", FIRST, SECOND)).toBe(kept("compared.txt"));

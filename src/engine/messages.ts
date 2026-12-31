@@ -144,14 +144,24 @@ export interface Checked {
 /**
  * What one statement needs, from the engine's dependency graph: the line it begins on, the
  * name it makes, the lines of the statements it reads from, whether it sets the seed, and the
- * lines of every statement it needs to run as it ran, itself included.
+ * lines of every statement it rests on, itself included.
  */
 export interface Needs {
   line: number;
   makes: string | null;
   reads: number[];
   seeds: boolean;
+  /** Whether it draws from the run's stream of random numbers, itself or through a function. */
+  draws: boolean;
+  /** Whether it writes a file (`save`, `export`), itself or through a function. */
+  writes: boolean;
   needs: number[];
+  /**
+   * The lines a run of it alone runs, itself included: what it rests on and, where any of that
+   * draws, every statement before it that draws, so that it draws the numbers it draws in a
+   * run of the whole script.
+   */
+  runs: number[];
 }
 
 /** A code's explained page, as `zeff explain <code> --format json` gives it. */

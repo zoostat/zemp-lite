@@ -8,7 +8,7 @@ import { beginners, drawers } from "../plots/drawers";
 import { EXAMPLE_LIMIT, EngineFailed, type Engine } from "../engine/engine";
 import { Examples } from "../engine/examples";
 import { calledOf, fetchingWords, notFetched } from "../engine/files";
-import type { EngineFile, Verified } from "../engine/messages";
+import type { EngineFile, Needs, Verified } from "../engine/messages";
 import {
   SHOWN,
   callOf,
@@ -190,15 +190,30 @@ import {
   composed,
   consoleRun,
   goneWith,
+  beforeAsking,
+  bringing,
+  broughtWords,
+  heldBack,
   letGo,
+  letName,
+  peekOf,
+  pieceOf,
+  plainOf,
+  seenAgain,
+  standsAt,
+  turnOf,
+  writesFile,
   maySeveral,
   namesIn,
   outcomeOf,
   slipsOf,
   startsOf,
   stoppedAt,
+  type Bringing,
   type Entry,
+  type InView,
   type KeptStatement,
+  type Peek,
   type Named,
   type Slip,
 } from "./console";
@@ -656,6 +671,29 @@ export class Workspace {
   consoleDraft = "";
   /** What was asked of the console from elsewhere: the keyboard on its line, or its history. */
   consoleWanted = $state<"line" | "history" | null>(null);
+  /** The line under what is being typed in the console: what it would give (#435, point 3). */
+  peek = $state<Peek | null>(null);
+  /** Counts what was typed, so that an answer to an earlier text is let go. */
+  #peeks = 0;
+  /** Whether the engine is working out an answer before ↵. */
+  #peeking = false;
+  /** The answers kept in view after each script (#435, point 7), for this visit. */
+  #inView = $state<Record<string, InView[]>>({});
+  /** The text each statement of the console was written into a script as, by its number. */
+  putAs = $state<Record<number, string>>({});
+  /** The last statements written into a script: what is said of them, and the text they made. */
+  brought = $state<{
+    path: string;
+    words: string;
+    count: number;
+    before: string;
+    after: string | null;
+  } | null>(null);
+  /** Asked of a script's editor: its last edit is to be taken back, as ⌘Z does. */
+  takingBack = $state<{ path: string; count: number; before: string } | null>(null);
+  /** Counts the times the answers kept in view were asked again, and whether they are now. */
+  #viewings = 0;
+  #viewing = false;
 
   /**
    * The statements run in this window, the newest first (release 0.4, step 14; open decision
@@ -713,6 +751,352 @@ export class Workspace {
     return run?.state === "done" ? run.text : (this.buffers[script]?.text ?? "");
   }
 
+  /** The number of the run the console asks after; `null` where it asks after the script as it stands. */
+  #runAfter(script: string): number | null {
+    const run = this.runsBy[script];
+    return run?.state === "done" ? run.number : null;
+  }
+
+  /**
+   * Whether a statement of the console was put into the script as it was written, and stands
+   * in the text the console asks after: it is then the script's, and no longer the console's.
+   */
+  #isScripts(one: { id: number; text: string }, base: string): boolean {
+    return this.putAs[one.id] === one.text && standsAt(base, one.text) !== null;
+  }
+
+  /** The statements the console has kept after a script, but for those the script now holds. */
+  #keptAfter(script: string): KeptStatement[] {
+    const base = this.#askedAfter(script);
+    return (this.#kept[script] ?? []).filter((one) => !this.#isScripts(one, base));
+  }
+
+  /** The line of the script a statement of the console was written at, while it stands there. */
+  lineInScript(entry: Entry): number | null {
+    const text = this.putAs[entry.id];
+    const script = this.buffers[entry.script]?.text;
+    return text === undefined || script === undefined ? null : standsAt(script, text);
+  }
+
+  /** The line the last run draws among what was asked before it and after (#435, point 8). */
+  get consoleTurn(): { at: number; run: number; clock: string } | null {
+    const run = this.runsBy[this.scriptPath];
+    const at = turnOf(this.entries, this.scriptPath, this.#runAfter(this.scriptPath));
+    return at === null || run === undefined ? null : { at, run: run.number, clock: run.clock };
+  }
+
+  /**
+   * A statement of the console worked out aside: after the script as it last ran and the
+   * statements given, with only what it needs run, and with the engine's frames and prints of
+   * the last run left as they are. Nothing of it is written down.
+   */
+  async #aside(
+    script: string,
+    kept: readonly KeptStatement[],
+    statement: string,
+    stopped: () => boolean = () => false,
+    may: (graph: readonly Needs[], from: number) => boolean = () => true,
+  ): Promise<{ answer: Entry; run: Run; from: number } | null> {
+    await this.#load(script);
+    const base = this.#askedAfter(script);
+    const texts = kept.map((one) => one.text);
+    const { text, from } = composed(base, texts, statement);
+    const answer = asking(0, script, statement);
+    const told = consoleRun(script, text);
+    const checked = await this.session.check(script, text);
+    if (stopped()) return null;
+    if (checked.exitCode !== 0) {
+      answer.state = "failed";
+      answer.slips = slipsOf(errorsOf(checked.findings, script, text), from, statement);
+      return { answer, run: told.run, from };
+    }
+    const graph = await this.session.dependencies(script, text);
+    if (stopped() || !may(graph, from)) return null;
+    const lines = graph
+      .filter((one) => one.line >= from)
+      .flatMap((one) => one.runs)
+      .filter((one, at, all) => all.indexOf(one) === at)
+      .sort((a, b) => a - b);
+    const outcome = await this.session.run(script, text, told.hear, 0, lines, stopped, true);
+    if (outcome === NOT_BEGUN || outcome.stopped || stopped()) return null;
+    told.end(outcome);
+    const came = outcomeOf(told.run, from);
+    Object.assign(answer, came);
+    if (came.state === "failed") {
+      answer.slips = await this.#slips(script, text, from, statement, outcome);
+    }
+    const made = namesIn(told.run, from).at(-1);
+    if (came.printed === "" && made !== undefined) {
+      answer.made = { name: made.name, holds: made.holds };
+    }
+    return { answer, run: told.run, from };
+  }
+
+  /** What is being worked out before ↵ is let go: the engine is wanted for something else. */
+  dropPeek(): void {
+    this.#peeks += 1;
+    this.peek = null;
+    if (this.#peeking) this.engine.cancel();
+  }
+
+  /**
+   * The answer before ↵ (#435, point 3): what is on the console's line, worked out and said in
+   * one line, the cursor being at `character` of its line `line`. Inside a call still being
+   * written, the call's usage. Nothing that writes a file is worked out, by the engine's own
+   * reading of the statement and of all it needs.
+   */
+  async peekAt(typed: string, line: number, character: number): Promise<void> {
+    this.#peeks += 1;
+    const count = this.#peeks;
+    const stale = () => count !== this.#peeks;
+    if (this.#peeking) this.engine.cancel();
+    const say = (peek: Peek | null) => {
+      if (!stale()) this.peek = peek;
+    };
+    const words = (text: string) => say(text === "" ? null : { words: text, value: "" });
+    const usage = async () => {
+      const { path, above } = await this.#typedAfter(typed);
+      const found = await this.signature(path, line + above, character);
+      say(found === null ? null : { words: "", value: found.usage.replace(/\s*\n\s*/g, " ") });
+    };
+    const before = beforeAsking(typed);
+    if (before.kind === "nothing") return say(null);
+    this.brought = null;
+    if (before.kind === "words") return words("`:vars`, `:save` and a path, `:clear`, `:help`");
+    try {
+      if (before.kind === "usage") return await usage();
+      if (this.running) return say(null);
+      const statements = await this.#apart(typed);
+      if (statements.length > 1) return words(`${statements.length} statements, asked in turn`);
+      const script = this.scriptPath;
+      const waits = this.#busy;
+      const work = (async () => {
+        await waits;
+        if (stale()) return;
+        this.#peeking = true;
+        try {
+          let held: string | null = null;
+          const found = await this.#aside(
+            script,
+            this.#keptAfter(script),
+            typed.replace(/\s+$/, ""),
+            stale,
+            (graph, from) => (held = heldBack(graph, from)) === null,
+          );
+          if (stale()) return;
+          if (found === null) return words(held ?? "");
+          const { answer, run, from } = found;
+          const slip = answer.slips[0];
+          if (slip !== undefined) {
+            // A word being typed is not yet a slip, and a call without all it needs not yet wrong.
+            const cursor = typed.split("\n").slice(0, line).join("\n").length + character;
+            const typing = slip.to === cursor + (line > 0 ? 1 : 0) && /[\p{L}\p{N}_]$/u.test(typed);
+            if (typing || slip.code === "Z0406") return await usage();
+          }
+          const info = run.info.find((one) => one.line >= from);
+          const plot = plotsOf(run).some((one) => one.line >= from);
+          const peek = peekOf(answer, {
+            type: info?.type ?? null,
+            rows: info?.rows ?? null,
+            columns: info?.columns ?? null,
+            n: info?.n ?? null,
+            plot,
+          });
+          say(peek.words === "" && peek.value === "" ? null : peek);
+        } finally {
+          this.#peeking = false;
+        }
+      })();
+      this.#busy = work.catch(() => undefined);
+      await work;
+    } catch {
+      // The engine was stopped, or is not there: nothing is said before ↵.
+      say(null);
+    }
+  }
+
+  /** The answers kept in view after the script shown. */
+  get inView(): InView[] {
+    return this.#inView[this.scriptPath] ?? [];
+  }
+
+  /** Keep an answer in view, at the right of the console, or let it go. */
+  keepInView(entry: Entry): void {
+    if (this.inView.some((one) => one.text === entry.statement)) return;
+    const { id, statement: text, script, after } = entry;
+    const now = plainOf(entry);
+    this.#inView[script] = [
+      ...(this.#inView[script] ?? []),
+      { id, text, now, bad: entry.state === "failed", was: null, run: after ?? 0 },
+    ];
+    this.setConsole("names", true);
+  }
+
+  letFromView(id: number): void {
+    const script = this.scriptPath;
+    this.#inView[script] = this.inView.filter((one) => one.id !== id);
+  }
+
+  /** After a run of a script: each answer kept in view after it is asked again (point 7). */
+  async #askInView(script: string): Promise<void> {
+    if ((this.#inView[script] ?? []).length === 0) return;
+    this.#viewings += 1;
+    const count = this.#viewings;
+    const stale = () => count !== this.#viewings;
+    const before = this.#busy;
+    const work = (async () => {
+      await before;
+      const run = this.#runAfter(script);
+      if (run === null || stale()) return;
+      this.#viewing = true;
+      try {
+        const kept = await this.#stillRun(script);
+        for (const one of this.#inView[script] ?? []) {
+          let writes = false;
+          const found = await this.#aside(
+            script,
+            kept,
+            one.text,
+            stale,
+            (graph, from) => !(writes = writesFile(graph, from)),
+          );
+          if (stale() || (found === null && !writes)) return;
+          const now =
+            found === null
+              ? "It writes a file, so it is not asked by itself"
+              : plainOf(found.answer);
+          const bad = found === null || found.answer.state === "failed";
+          this.#inView[script] = (this.#inView[script] ?? []).map((each) =>
+            each.id === one.id ? seenAgain(each, now, bad, run) : each,
+          );
+        }
+      } finally {
+        this.#viewing = false;
+      }
+    })().catch(() => undefined);
+    this.#busy = work;
+    await work;
+  }
+
+  /** The statements the console has kept after a script that its text still allows. */
+  async #stillRun(script: string): Promise<KeptStatement[]> {
+    const base = this.#askedAfter(script);
+    let kept = this.#keptAfter(script);
+    for (;;) {
+      const texts = kept.map((one) => one.text);
+      const { text, from } = composed(base, texts, "");
+      const starts = startsOf(base, texts);
+      const { findings, exitCode } = await this.session.check(script, text);
+      if (exitCode === 0) return kept;
+      const wrong = errorsOf(findings, script, text).find(
+        (one) => one.kind === "error" && one.line >= (starts[0] ?? Infinity) && one.line < from,
+      );
+      if (wrong === undefined) return kept;
+      const at = starts.filter((one) => one <= wrong.line).length - 1;
+      kept = kept.filter((_, each) => each !== at);
+    }
+  }
+
+  /** **Ask them again** (point 8): what was asked before the last run, asked after it. */
+  async askAgain(): Promise<void> {
+    const script = this.scriptPath;
+    const run = this.#runAfter(script);
+    if (run === null) return;
+    const old = this.entries.filter(
+      (one) => one.script === script && !one.statement.startsWith(":") && one.after !== run,
+    );
+    for (const { id } of old) {
+      const entry = this.entries.find((one) => one.id === id);
+      if (entry !== undefined) await this.#entered(entry.statement, entry);
+    }
+    const changed = old.filter((one) => one.changed === run).length;
+    this.status = `asked again: ${changed === 0 ? "nothing" : `${changed} of ${old.length}`} changed`;
+  }
+
+  /**
+   * Put statements of the console into the script (#435, point 5): those chosen, by their
+   * numbers, or the one on the line, which is not asked; with the `let` statements of the
+   * console they rest on. `bringing` says what is written and where. Whether anything was.
+   */
+  async intoScript(chosen: readonly number[] | string): Promise<boolean> {
+    const path = this.scriptPath;
+    await this.#load(path);
+    const buffer = this.buffers[path];
+    if (buffer === undefined || !buffer.loaded || buffer.readOnly) return false;
+    const typed =
+      typeof chosen === "string"
+        ? (await this.#apart(chosen.trim())).map((text) => ({ id: ++this.#askings, text }))
+        : this.entries
+            .filter((one) => chosen.includes(one.id))
+            .map((one) => ({ id: one.id, text: one.statement }));
+    if (typed.length === 0) return false;
+    const ids = typed.map((one) => one.id);
+    const all = [...this.#keptAfter(path).filter((one) => !ids.includes(one.id)), ...typed].sort(
+      (a, b) => a.id - b.id,
+    );
+    const base = this.#askedAfter(path);
+    const texts = all.map((one) => one.text);
+    const starts = startsOf(base, texts);
+    const text = buffer.text;
+    let brings: Bringing;
+    try {
+      const [graph, now, statements] = await Promise.all([
+        this.session.dependencies(path, composed(base, texts, "").text),
+        this.session.dependencies(path, text),
+        this.engine.statements(path, text),
+      ]);
+      brings = bringing({
+        chosen: ids,
+        own: all.map((one, at) => ({ id: one.id, text: one.text, line: starts[at] ?? 0 })),
+        graph,
+        script: statements.map((one) => ({
+          line: one.line,
+          end: one.end,
+          makes: now.find((each) => each.line === one.line)?.makes ?? null,
+        })),
+        lines: text.split("\n"),
+        cursor: this.cursor?.path === path ? this.cursor.line : text.split("\n").length,
+        put: $state.snapshot(this.putAs),
+      });
+    } catch (error) {
+      this.status = (error as Error).message;
+      return false;
+    }
+    for (const one of brings.writes) this.putAs[one.id] = one.text;
+    await this.open(path);
+    this.#insertions += 1;
+    const count = this.#insertions;
+    this.brought = { path, words: broughtWords(brings), count, before: text, after: null };
+    this.inserting = {
+      path,
+      text: brings.writes.map((one) => one.text).join("\n"),
+      count,
+      ...(brings.on ? { on: brings.line } : { after: brings.line }),
+    };
+    return true;
+  }
+
+  /** Whether what was last written into the script may be taken back: nothing was typed since. */
+  get mayTakeBack(): boolean {
+    const one = this.brought;
+    return (
+      one !== null &&
+      one.after !== null &&
+      one.path === this.scriptPath &&
+      this.buffers[one.path]?.text === one.after
+    );
+  }
+
+  /** **Undo**, beside what the console says it wrote: the script as it was before. */
+  async takeBack(): Promise<void> {
+    const one = this.brought;
+    if (one === null || !this.mayTakeBack) return;
+    await this.open(one.path);
+    this.takingBack = { path: one.path, count: one.count, before: one.before };
+    this.brought = null;
+    this.status = "taken back out of the script";
+  }
+
   /** What the console asks after, in words, and whether the script was edited since that run. */
   get consoleAfter(): { words: string; edited: boolean } {
     const script = this.scriptPath;
@@ -727,10 +1111,15 @@ export class Workspace {
   /** The names made in the console after the script shown, each with whether it hides one of the script's. */
   get consoleNames(): (Named & { hides: boolean })[] {
     const own = this.scriptNames.map((one) => one.name);
-    return (this.#made[this.scriptPath] ?? []).map((one) => ({
-      ...one,
-      hides: own.includes(one.name),
-    }));
+    const base = this.#askedAfter(this.scriptPath);
+    const its = (one: Named) =>
+      this.#isScripts({ id: one.id, text: this.putAs[one.id] ?? "" }, base);
+    return (this.#made[this.scriptPath] ?? [])
+      .filter((one) => !its(one))
+      .map((one) => ({
+        ...one,
+        hides: own.includes(one.name),
+      }));
   }
 
   /** The names of the script shown, as its last run left them, or the console's run of it. */
@@ -1184,6 +1573,26 @@ export class Workspace {
   }
 
   /** What is typed in the console told to the language server after what it is asked after. */
+  /**
+   * ⌥↵ in the script (#435, point 9): the selection is asked in the console, less the `let` it
+   * may begin with; with nothing selected, the name that the statement at the line makes, or
+   * the statement itself where it makes none.
+   */
+  async askHere(path: string, line: number, selected: string): Promise<void> {
+    let asked = pieceOf(selected);
+    if (asked === "") {
+      const now = await this.statementsNow(path);
+      const own = now?.find((one) => one.line <= line && line <= one.end);
+      if (own === undefined) {
+        this.status = "no statement at the cursor to ask";
+        return;
+      }
+      asked = letName(own.text) ?? own.text.trim();
+    }
+    this.setConsole("open", true);
+    await this.enter(asked);
+  }
+
   async #typedAfter(typed: string): Promise<{ path: string; above: number }> {
     const script = this.scriptPath;
     await this.#load(script);
@@ -2354,7 +2763,13 @@ export class Workspace {
   }
 
   /** A statement for the script's editor to put in at the cursor, until it is put in. */
-  inserting = $state<{ path: string; text: string; count: number; after?: number } | null>(null);
+  inserting = $state<{
+    path: string;
+    text: string;
+    count: number;
+    after?: number;
+    on?: number;
+  } | null>(null);
   #insertions = 0;
 
   /**
@@ -2365,11 +2780,9 @@ export class Workspace {
   async copyIntoScript(line: string): Promise<void> {
     const statement = line.trim();
     if (statement === "" || statement.startsWith(":")) return;
+    this.dropPeek();
     this.history.add(line);
-    const path = this.scriptPath;
-    await this.open(path);
-    this.#insertions += 1;
-    this.inserting = { path, text: statement, count: this.#insertions };
+    await this.intoScript(statement);
   }
 
   /**
@@ -2415,6 +2828,12 @@ export class Workspace {
   /** The editor put the statement in. */
   inserted(count: number): void {
     if (this.inserting?.count === count) this.inserting = null;
+    // What the console wrote may be taken back while the script stays as it then was; and the
+    // keyboard goes back to the console, where the statement was written from.
+    if (this.brought?.count === count) {
+      this.brought.after = this.buffers[this.brought.path]?.text ?? null;
+      if (this.consoleOpen) this.consoleWanted = "line";
+    }
   }
 
   /**
@@ -2731,6 +3150,8 @@ export class Workspace {
     const work = this.#run(this.#busy, script, fresh);
     this.#busy = work;
     await work;
+    // The answers kept in view after it are asked again, once the run is over (#435, point 7).
+    void this.#askInView(script ?? this.scriptPath);
   }
 
   /**
@@ -2749,6 +3170,11 @@ export class Workspace {
   #finishing = false;
 
   #makeReady(): void {
+    // The console's own asking before ↵, and of the answers kept in view, makes way.
+    this.dropPeek();
+    this.brought = null;
+    this.#viewings += 1;
+    if (this.#viewing) this.engine.cancel();
     this.#readying = true;
     this.#stopAsked = false;
   }
@@ -3176,7 +3602,7 @@ export class Workspace {
       const graph = await this.session.dependencies(path, text);
       const own = graph.find((one) => one.line === line);
       if (own === undefined) return null;
-      return own.needs.filter((one) => one !== line).sort((a, b) => a - b);
+      return own.runs.filter((one) => one !== line).sort((a, b) => a - b);
     } catch {
       return null;
     }
@@ -3204,6 +3630,7 @@ export class Workspace {
     const work = this.#runPart(this.#busy, kind, line, last);
     this.#busy = work;
     await work;
+    void this.#askInView(this.scriptPath);
   }
 
   async #runPart(
@@ -3256,7 +3683,7 @@ export class Workspace {
               ? graph.filter((one) => target !== null && one.line < target)
               : graph.filter((one) => one.line >= (target ?? graph[0]?.line ?? 1));
       const lines = wanted
-        .flatMap((one) => one.needs)
+        .flatMap((one) => one.runs)
         .filter((one, at, all) => all.indexOf(one) === at)
         .sort((a, b) => a - b);
       if (lines.length === 0) {
@@ -5648,21 +6075,28 @@ export class Workspace {
    * script having run anew without what it read, is let go, and the answer says so: the
    * console would otherwise answer nothing more. Whether the statement ran.
    */
-  async #entered(statement: string): Promise<boolean> {
-    const script = this.scriptPath;
-    this.#askings += 1;
-    const id = this.#askings;
-    this.entries.push(asking(id, script, statement));
-    const entry = this.entries[this.entries.length - 1] as Entry;
+  async #entered(statement: string, again: Entry | null = null): Promise<boolean> {
+    const script = again?.script ?? this.scriptPath;
+    if (again === null) {
+      this.#askings += 1;
+      this.entries.push(asking(this.#askings, script, statement));
+    }
+    const entry = again ?? (this.entries[this.entries.length - 1] as Entry);
+    const id = entry.id;
+    const was = plainOf(entry);
     // A statement entered while something runs waits its turn: none is dropped.
     const before = this.#busy;
     const work = (async () => {
       await before;
       // It goes into the history as it begins to run, after what ran before it (#302).
-      this.#remember([statement]);
+      if (again === null) this.#remember([statement]);
       await this.#load(script);
       const base = this.#askedAfter(script);
-      let kept = this.#kept[script] ?? [];
+      const after = this.#runAfter(script);
+      // One asked again keeps its place: what was asked after it is not there for it.
+      const all = this.#keptAfter(script);
+      let kept = all.filter((one) => one.id < id);
+      const later = all.filter((one) => one.id > id);
       const dropped: string[] = [];
       this.running = true;
       try {
@@ -5674,13 +6108,14 @@ export class Workspace {
           const told = consoleRun(script, text);
           const outcome = await this.session.run(script, text, told.hear);
           told.end(outcome);
+          Object.assign(entry, { slips: [], told: "", made: null, plot: null });
           const at = stoppedAt(told.run, starts, from);
           const stopping = at === null ? undefined : kept[at];
           if (stopping !== undefined && stopping.base !== base) {
             // It ran after the script as it was, and does not after the script as it is.
             dropped.push(stopping.text);
             kept = kept.filter((one) => one !== stopping);
-            this.#kept[script] = kept;
+            this.#kept[script] = [...kept, ...later];
             continue;
           }
           const came = outcomeOf(told.run, from);
@@ -5692,10 +6127,12 @@ export class Workspace {
           if (came.state === "done") {
             // A statement that ran is kept, so that the next one typed sees what it made.
             kept = [...kept, { id, text: statement, base }].map((one) => ({ ...one, base }));
-            this.#kept[script] = kept;
+            this.#kept[script] = [...kept, ...later];
             this.#madeIn(script, told.run, [...starts, from], kept, entry, from, came.printed);
-          }
+          } else if (again !== null) this.#kept[script] = [...kept, ...later];
+          entry.after = after;
           Object.assign(entry, came);
+          entry.changed = again !== null && plainOf(entry) !== was ? after : null;
           this.frames = outcome.frames;
           // A frame the console makes is shown with the script's, as it was at 0.3.2.
           this.framesBy[script] = {
@@ -5751,11 +6188,17 @@ export class Workspace {
     printed: string,
   ): void {
     const names = namesIn(run, starts[0]);
-    this.#made[script] = names.map(({ name, holds, line }) => ({
-      name,
-      holds,
-      id: kept[starts.filter((one) => one <= line).length - 1]?.id ?? entry.id,
-    }));
+    const later = (this.#made[script] ?? []).filter((one) => one.id > entry.id);
+    this.#made[script] = [
+      ...names
+        .filter((one) => !later.some((each) => each.name === one.name))
+        .map(({ name, holds, line }) => ({
+          name,
+          holds,
+          id: kept[starts.filter((one) => one <= line).length - 1]?.id ?? entry.id,
+        })),
+      ...later,
+    ];
     this.#scriptMade[script] = namesIn(run, 1, starts[0]);
     const made = names.find((one) => one.line >= from);
     entry.made =
@@ -6298,6 +6741,7 @@ export class Workspace {
     this.#askedIn = keptAfter(this.#askedIn, from, to);
     this.#made = keptAfter(this.#made, from, to);
     this.#scriptMade = keptAfter(this.#scriptMade, from, to);
+    this.#inView = keptAfter(this.#inView, from, to);
     for (const entry of this.entries) entry.script = at(entry.script) ?? entry.script;
     // What an earlier visit left of a script stays on its page for this visit. The engine's
     // record names the script by the path it then had, so the next visit finds none.

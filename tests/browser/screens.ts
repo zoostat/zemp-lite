@@ -267,6 +267,23 @@ export const SCREENS: Record<string, (page: Page, press: Press) => Promise<void>
       page.getByRole("log", { name: "Console output" }).getByTestId("entry"),
     ).toHaveCount(1);
   },
+  "the console after another run, an answer kept in view and a statement chosen": async (
+    page,
+    press,
+  ) => {
+    await ran(page, press);
+    const line = await toConsole(page);
+    await line.fill("6 * 7");
+    await line.press("Enter");
+    await expect(page.getByTestId("console-printed")).toHaveText("42");
+    await press(page.getByRole("button", { name: "Keep in view" }));
+    await press(page.getByRole("checkbox", { name: "Choose 6 * 7" }));
+    await press(page.getByRole("button", { name: "Run", exact: true }));
+    await expect(page.getByTestId("foot-run")).toHaveText(/^Run 2 at /);
+    await expect(page.getByRole("button", { name: "Ask them again" })).toBeVisible();
+    await line.fill("6 * 8");
+    await expect(page.getByTestId("console-peek")).toHaveText("48");
+  },
   "the console beside the script, a name made and a slip in it": async (page, press) => {
     await ran(page, press);
     await page.setViewportSize({ width: 1440, height: 900 });

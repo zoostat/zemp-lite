@@ -398,7 +398,7 @@
     };
   });
 
-  /** ⌥↵: unfold or fold the output of the statement at the cursor. */
+  /** ⌥⇧↵: unfold or fold the output of the statement at the cursor. */
   function unfoldAt(line: number): void {
     const range = ours?.ranges?.find(
       (one) => one.kind === "statement" && one.line <= line && line <= one.end,
@@ -687,6 +687,9 @@
                 onrun={() => void workspace.run()}
                 inline={output}
                 notes={margin}
+                onask={reading
+                  ? undefined
+                  : (line, selected) => void workspace.askHere(path, line, selected)}
                 onunfold={unfoldAt}
                 onstatement={runStatement}
                 advance={workspace.advance?.path === path ? workspace.advance : null}
@@ -696,6 +699,7 @@
                 reveal={workspace.reveal?.path === path ? workspace.reveal : null}
                 inserting={workspace.inserting?.path === path ? workspace.inserting : null}
                 oninserted={(count) => workspace.inserted(count)}
+                takingback={workspace.takingBack?.path === path ? workspace.takingBack : null}
                 diagnostics={underlined}
                 {errors}
                 runLines={ranLines}

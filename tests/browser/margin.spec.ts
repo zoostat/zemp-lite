@@ -879,25 +879,50 @@ test("a result's header is one line with its name; a warning's page, opened from
   await expect(back).toHaveCount(0);
 });
 
-test("⌥↵ unfolds and folds the output of the statement at the cursor", async ({ page, press }) => {
+test("⌥⇧↵ unfolds and folds the output of the statement at the cursor", async ({ page, press }) => {
   await scratch(page, press);
   await press(page.getByRole("button", { name: "Run", exact: true }));
   await expect(page.getByRole("status")).toHaveText("done");
   await press(page.getByRole("button", { name: "Fold all", exact: true }));
   // To line 8, the summary.
   await cursorTo(page, 8);
-  await page.keyboard.press("Alt+Enter");
+  await page.keyboard.press("Alt+Shift+Enter");
   await expect(page.locator('[data-testid="note"][data-line="8"]')).toHaveAttribute(
     "aria-expanded",
     "true",
   );
-  await page.keyboard.press("Alt+Enter");
+  await page.keyboard.press("Alt+Shift+Enter");
   await expect(page.locator('[data-testid="note"][data-line="8"]')).toHaveAttribute(
     "aria-expanded",
     "false",
   );
   // The script is as it was: the key wrote nothing into it.
   expect(await scriptText(page)).toBe(file("tests/scripts/example/scripts/main.zeff"));
+});
+
+test("⌘↵ on a statement that draws at random gives the numbers of the whole script's run", async ({
+  page,
+  press,
+}) => {
+  // Until release 0.5, step 33 the draw before it was left out, and it drew that one's numbers.
+  await scratch(page, press);
+  const numbers = `[${Array.from({ length: 40 }, (_, at) => at + 1).join(", ")}]`;
+  await write(
+    page,
+    `seed(1)\nlet d = frame(x = ${numbers})\nlet a = d.sample(5)\nlet b = d.sample(5)\nprint(b.mean(x))\nprint(a.mean(x))\n`,
+  );
+  await runUnfolded(page, press);
+  const whole = await printed(page);
+  expect(whole).toMatch(/^[\d.]+\n[\d.]+\n$/);
+  // The two samples are not the same: else a draw left out would go unseen.
+  const [second, first] = whole.trimEnd().split("\n");
+  expect(second).not.toBe(first);
+  await editor(page).focus();
+  await page.keyboard.press("Escape");
+  await cursorTo(page, 5);
+  await page.keyboard.press("ControlOrMeta+Enter");
+  await expect(page.getByTestId("foot-run")).toHaveText(/^Run 2 at /);
+  expect(await printed(page)).toBe(whole);
 });
 
 test("Run to here, on a statement's line number, runs the statements before it", async ({

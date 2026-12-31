@@ -74,6 +74,40 @@
     void workspace.enter(text);
   }
 
+  // Statements chosen at the left, to go into the script together (point 5).
+  let picked = $state<number[]>([]);
+  const chosenHere = $derived(
+    workspace.entries.filter((one) => picked.includes(one.id) && may(one)).map((one) => one.id),
+  );
+
+  /** Whether a statement asked may go into the script: it ran, and is no word to the console. */
+  const may = (entry: Entry): boolean => entry.state === "done" && !entry.statement.startsWith(":");
+
+  function pick(id: number, on: boolean): void {
+    picked = on ? [...picked, id] : picked.filter((one) => one !== id);
+  }
+
+  async function putIn(ids: readonly number[]): Promise<void> {
+    if (await workspace.intoScript(ids)) picked = [];
+  }
+
+  /** Whether the answer of a statement is one to keep in view: it printed something. */
+  const viewable = (entry: Entry): boolean =>
+    may(entry) && entry.printed !== "" && workspace.askedPlot(entry) === null;
+
+  // The answer before ↵ (point 3), a moment after the last key.
+  let waiting: ReturnType<typeof setTimeout> | undefined;
+  function typing(text: string, at: number, character: number): void {
+    workspace.consoleDraft = text;
+    clearTimeout(waiting);
+    if (text.trim() === "") workspace.dropPeek();
+    else waiting = setTimeout(() => void workspace.peekAt(text, at, character), 240);
+  }
+  $effect(() => () => {
+    clearTimeout(waiting);
+    workspace.dropPeek();
+  });
+
   /** ⌘↵: into the script at the cursor; the line is recalled by ↑. */
   function write(text: string): boolean {
     void workspace.copyIntoScript(text);
@@ -126,7 +160,7 @@
     { kind: "rule" },
     {
       kind: "check",
-      name: "Names",
+      name: "Names and kept answers",
       on: names,
       run: () => workspace.setConsole("names", !names),
     },
@@ -223,6 +257,19 @@
       >{:else}{piece.text}{/if}{/each}
 {/snippet}
 
+{#snippet turn(one: { run: number; clock: string })}
+  <!-- What was asked before the last run (open decision #435, point 8). -->
+  <div class="turn" data-testid="console-turn">
+    <span>Run {one.run}, {one.clock}. The answers above are from before it.</span>
+    <button
+      data-kind="tool"
+      title="Ask each statement above again, after run {one.run}"
+      disabled={workspace.running}
+      onclick={() => void workspace.askAgain()}>Ask them again</button
+    >
+  </div>
+{/snippet}
+
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <section
   class="console"
@@ -239,6 +286,18 @@
       >{after.words}{#if after.edited}<span class="amber">, edited since</span>{/if}</span
     >
     <span class="gap"></span>
+    {#if chosenHere.length > 0}
+      <button
+        data-kind="tool"
+        title="Write the statements chosen into the script, with the names they need"
+        onclick={() => void putIn(chosenHere)}>Put {chosenHere.length} into the script</button
+      >
+      <button
+        data-kind="tool"
+        title="Leave every statement of the console unchosen"
+        onclick={() => (picked = [])}>Choose none</button
+      >
+    {/if}
     <button
       data-kind="tool"
       title="The statements run, here and in the script, to be found by a few letters (⌃R)"
@@ -267,6 +326,8 @@
             {@const answer = cut(entry.printed)}
             {@const all = whole[entry.id] ?? false}
             {@const plot = workspace.askedPlot(entry)}
+            {@const line = workspace.lineInScript(entry)}
+            {#if workspace.consoleTurn?.at === at}{@render turn(workspace.consoleTurn)}{/if}
             {#if at > 0 && workspace.entries[at - 1]?.script !== entry.script}
               <p class="turned">after {entry.script}</p>
             {/if}
@@ -275,12 +336,41 @@
               class:last={at === workspace.entries.length - 1}
               data-testid="entry"
             >
-              <span class="prompt mono" aria-hidden="true">›</span>
+              <span class="prompt mono"
+                >{#if may(entry)}<input
+                    type="checkbox"
+                    class:on={chosenHere.length > 0}
+                    checked={picked.includes(entry.id)}
+                    onchange={(event) => pick(entry.id, event.currentTarget.checked)}
+                    aria-label="Choose {entry.statement}"
+                    title="Choose it, to put several into the script together"
+                  />{/if}<span aria-hidden="true">›</span></span
+              >
               <div class="asked">
                 <Code text={entry.statement} wrong={entry.slips[0] ?? null} />
               </div>
               {#if entry.state !== "running"}
                 <span class="acts">
+                  {#if line !== null}
+                    <span class="there">in the script, line {line}</span>
+                  {:else if may(entry)}
+                    <button
+                      data-kind="tool"
+                      title="Write it into the script at the cursor, with the names it needs"
+                      onclick={() => void putIn([entry.id])}>Into the script</button
+                    >
+                  {/if}
+                  {#if viewable(entry)}
+                    {@const seen = workspace.inView.some((one) => one.text === entry.statement)}
+                    <button
+                      data-kind="tool"
+                      disabled={seen}
+                      title={seen
+                        ? "It is kept in view already"
+                        : "Keep the answer at the right, asked again after every run"}
+                      onclick={() => workspace.keepInView(entry)}>Keep in view</button
+                    >
+                  {/if}
                   {#if plot !== null}
                     <button data-kind="tool" onclick={() => workspace.openAskedPlot(plot)}
                       >Open in Plots</button
@@ -366,9 +456,15 @@
                 {#if entry.state === "done" && entry.printed === "" && entry.made === null && entry.told === "" && entry.said.length === 0 && plot === null}
                   <p class="quiet">It ran, and printed nothing.</p>
                 {/if}
+                {#if entry.changed !== null}
+                  <p class="quiet" data-testid="console-changed">Changed by run {entry.changed}.</p>
+                {/if}
               </div>
             </div>
           {/each}
+          {#if workspace.consoleTurn?.at === workspace.entries.length}
+            {@render turn(workspace.consoleTurn)}
+          {/if}
         </div>
       {/if}
     </div>
@@ -376,6 +472,30 @@
 
   {#if names}
     <aside aria-label="Names">
+      {#if workspace.inView.length > 0}
+        <h3>Kept in view</h3>
+        <ul data-testid="console-kept">
+          {#each workspace.inView as one (one.id)}
+            <li class="kept" data-testid="kept-answer">
+              <code class="mono" title={one.text}>{one.text}</code>
+              <button
+                data-kind="tool"
+                data-sign
+                aria-label="No longer keep {one.text} in view"
+                title="Take it out of view"
+                onclick={() => workspace.letFromView(one.id)}>×</button
+              >
+              <pre class="mono" class:bad={one.bad}>{one.now}</pre>
+              {#if one.was !== null}
+                <p>
+                  {#if one.now.includes("\n") || one.was.includes("\n")}changed by run {one.run}{:else}was
+                    {one.was}, before run {one.run}{/if}
+                </p>
+              {/if}
+            </li>
+          {/each}
+        </ul>
+      {/if}
       <h3>Names made here</h3>
       {#if made.length === 0}
         <p class="none">
@@ -496,7 +616,7 @@
           bind:this={line}
           {workspace}
           draft={workspace.consoleDraft}
-          ondraft={(text) => (workspace.consoleDraft = text)}
+          ondraft={typing}
           onask={ask}
           onwrite={write}
           onhistory={openList}
@@ -505,6 +625,27 @@
         />
       </div>
     </div>
+    <!-- One line under the statement: what it would give, or what was last written into the
+         script. Its room is always there, so that nothing moves as it comes. -->
+    <p class="peek" data-testid="console-peek" aria-live="polite">
+      {#if workspace.peek !== null}
+        <span class="cut" title={workspace.peek.value || workspace.peek.words.replaceAll("`", "")}
+          >{#if workspace.peek.value !== ""}<code class="mono">{workspace.peek.value}</code
+            >{:else}{@render sentence(workspace.peek.words)}{/if}</span
+        >
+      {:else if workspace.brought !== null && workspace.brought.after !== null}
+        <span class="cut" title={workspace.brought.words.replaceAll("`", "")}
+          >{@render sentence(workspace.brought.words)}</span
+        >
+        {#if workspace.mayTakeBack}
+          <button
+            data-kind="link"
+            title="Take it back out of the script"
+            onclick={() => void workspace.takeBack()}>Undo</button
+          >
+        {/if}
+      {/if}
+    </p>
   </div>
 </section>
 
@@ -594,6 +735,41 @@
     line-height: 22px;
     min-width: 0;
   }
+  /* The box that chooses a statement stands in the place of the sign, while it may be used. */
+  .prompt input {
+    height: 14px;
+    margin: 4px 0;
+    opacity: 0;
+    position: absolute;
+    right: 9px;
+    width: 14px;
+  }
+  .prompt:has(input) {
+    position: relative;
+  }
+  .entry:hover .prompt input,
+  .prompt input:focus-visible,
+  .prompt input:checked,
+  .prompt input.on {
+    opacity: 1;
+  }
+  .entry:hover .prompt input + span,
+  .prompt input:focus-visible + span,
+  .prompt input:checked + span,
+  .prompt input.on + span {
+    visibility: hidden;
+  }
+  .turn {
+    align-items: center;
+    border-top: 1px solid var(--line-strong);
+    color: var(--ink-2);
+    display: flex;
+    flex-wrap: wrap;
+    font-size: calc(12.5px * var(--ui-scale, 1));
+    gap: 0 8px;
+    margin: 6px 14px 4px 34px;
+    padding-top: 3px;
+  }
   /* What may be done with a statement asked: seen on the last, and on one the pointer or the
      keyboard is on; to a screen reader and the Tab key always there. */
   .acts {
@@ -609,9 +785,55 @@
   .entry.last .acts {
     opacity: 1;
   }
+  .there {
+    color: var(--ink-2);
+    font-size: calc(12.5px * var(--ui-scale, 1));
+    padding: 0 6px;
+  }
+  /* Beside the place there is no room for them at the end of the statement: the last answer
+     has them on a line of their own, and another shows them there over what stands next. */
+  .beside .acts {
+    flex-wrap: wrap;
+    grid-column: 2 / -1;
+    grid-row: 3;
+    height: auto;
+    margin-left: -6px;
+    padding: 0;
+  }
+  .beside .asked {
+    grid-column: 2 / -1;
+  }
+  .beside .entry {
+    position: relative;
+  }
+  @media (hover: hover) {
+    .beside .entry:not(.last) .acts {
+      background: var(--softer);
+      border-bottom: 1px solid var(--line);
+      grid-area: auto;
+      left: 0;
+      margin: 0;
+      padding: 0 8px 3px 28px;
+      pointer-events: none;
+      position: absolute;
+      right: 0;
+      top: 100%;
+      z-index: 1;
+    }
+  }
+  @media (hover: hover) {
+    .beside .entry:hover .acts,
+    .beside .entry:focus-within .acts {
+      pointer-events: auto;
+    }
+  }
   @media (hover: none) {
-    .acts {
+    .acts,
+    .prompt input {
       opacity: 1;
+    }
+    .prompt input + span {
+      visibility: hidden;
     }
   }
   .answer {
@@ -723,6 +945,32 @@
     margin: 0;
     padding-left: 6px;
   }
+  aside li.kept {
+    align-items: start;
+    border-bottom: 1px solid var(--line);
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 2px 6px 3px 14px;
+  }
+  .kept code {
+    color: var(--ink-2);
+    line-height: 22px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .kept pre {
+    grid-column: 1 / -1;
+    margin: 0;
+    max-height: 168px;
+    overflow: auto;
+  }
+  .kept pre.bad {
+    color: var(--error);
+    white-space: pre-wrap;
+  }
+  aside li.kept p {
+    padding: 0;
+  }
   .own {
     display: flex;
     flex-wrap: wrap;
@@ -742,6 +990,27 @@
   }
   .line:focus-within {
     box-shadow: inset 0 2px 0 var(--accent);
+  }
+  .peek {
+    align-items: baseline;
+    color: var(--ink-2);
+    display: flex;
+    font-size: calc(13px * var(--ui-scale, 1));
+    gap: 8px;
+    height: 22px;
+    line-height: 20px;
+    margin: 0;
+    padding: 0 14px 0 34px;
+  }
+  .cut {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .peek code {
+    color: var(--ink);
+    font-size: calc(12.5px * var(--ui-scale, 1));
+    white-space: pre;
   }
   .covered {
     display: none;

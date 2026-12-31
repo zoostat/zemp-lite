@@ -260,6 +260,10 @@
     { keys: `${mod}⇧↵`, words: "Run the whole script" },
     {
       keys: mac ? "⌥↵" : "Alt ↵",
+      words: "Ask the text selected in the console, or what the statement makes",
+    },
+    {
+      keys: mac ? "⌥⇧↵" : "Alt Shift ↵",
       words: "Fold or unfold the output of the statement at the cursor",
     },
     { keys: "F1, ⇧F1", words: "Help beside the script, or its whole page in Help" },
