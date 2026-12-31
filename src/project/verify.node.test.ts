@@ -12,12 +12,17 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { RunsListed, Verified, VerifyReport } from "../engine/messages";
 import { wholeEngine } from "../../tools/engine-lib.mjs";
 import { limitsFor, projectOf } from "./from-zip";
 import { PACKAGE, readOpened } from "./package";
 import { readZip } from "./zip";
+
+// A test here runs whole scripts, some of them four times over, so it has a minute where a
+// test has five seconds by default: the Tennessee study run and then verified took 2 s on the
+// machine it was written on and 7 s on the continuous check's.
+vi.setConfig({ testTimeout: 60_000 });
 
 interface Project {
   add_file(path: string, bytes: Uint8Array): boolean;

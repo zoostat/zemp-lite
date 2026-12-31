@@ -168,7 +168,7 @@ Opened on the owner's word, planned (`docs/releases/0.4.1.md`, 22 steps, 27 with
 
 **Done.** #117. **Verify**, on the first page of a replication package, has the engine run every script of the package again from nothing, in this browser, and compare each run with its author's record. The answer is what `zeff verify` prints, to the letter: the verdict, one of the four, then each script under `same`, `differs` or `not run`, with every difference in a sentence. Nothing of the project is changed. A package pinned to another Zeff is not run: the window names that engine and says that `zeff verify` chooses it. **Cancel** stops it. The author's records are now never let go, and **Clear past runs** leaves them. The decisions are under "Verify" in `decisions.md`.
 
-**Green.** The whole routine: 2,405 unit tests, 1,069 tests in Chromium and 1,062 in WebKit, the worker's 11 and 87 under Rust. The app's answer is the released command line's on all 25 packages kept. GitHub's check of step 30: green in every part.
+**Green.** The whole routine: 2,405 unit tests, 1,069 tests in Chromium and 1,062 in WebKit, the worker's 11 and 87 under Rust. The app's answer is the released command line's on all 25 packages kept. GitHub's check of step 30: green in every part. GitHub's check of this step failed at first in one test, which was given five seconds and needed seven there (the decisions, point 21); it is mended in the next commit.
 
 **For the owner to know.** (1) Verify compares the project as it stands, so a reader's own edit of a script shows as a difference. (2) A package that leaves a data root out is partly verified: a browser has no folder to name. (3) The answer lasts for the visit and is not written into the project.
 
