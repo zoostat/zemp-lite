@@ -346,14 +346,14 @@ test("the foot gives the run's number, time of day, statements and time", async 
   await expect(page.getByTestId("foot-run")).toHaveText(/^Run 2 at /);
 });
 
-test("an edit marks its statement edited and what stands below it stale; a comment marks nothing", async ({
+test("an edit marks its statement edited and what reads it stale; a comment marks nothing", async ({
   page,
   press,
 }) => {
   await scratch(page, press);
-  await write(page, "let a = 6\nprint(a * 7)\nprint(1)\n");
+  await write(page, "let a = 6\nprint(a * 7)\nprint(a)\nprint(1)\n");
   await runUnfolded(page, press);
-  await expect.poll(() => printed(page)).toBe("42\n1\n");
+  await expect.poll(() => printed(page)).toBe("42\n6\n1\n");
   const block = (line: number) => page.locator(`[data-testid="block"][data-line="${line}"]`);
   const note = (line: number) => page.locator(`[data-testid="note"][data-line="${line}"]`);
   await editor(page).focus();
@@ -362,24 +362,34 @@ test("an edit marks its statement edited and what stands below it stale; a comme
   await page.keyboard.type("// a note\n");
   await expect(note(2)).not.toContainText("edited");
   await expect(note(2)).not.toContainText("stale");
-  expect(await under(page)).toEqual(["print(a * 7)", "print(1)"]);
-  // The second statement edited: it is edited, the one below it stale, the one above fresh.
+  expect(await under(page)).toEqual(["print(a * 7)", "print(a)", "print(1)"]);
+  // The second statement edited: it is edited, and the one above stands.
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("End");
   await page.keyboard.press("ArrowLeft");
   await page.keyboard.type(" + 1");
   await expect
     .poll(() => scriptText(page))
-    .toBe("// a note\nlet a = 6\nprint(a * 7 + 1)\nprint(1)\n");
+    .toBe("// a note\nlet a = 6\nprint(a * 7 + 1)\nprint(a)\nprint(1)\n");
   await expect(note(2)).toContainText("edited, not run");
-  await expect(note(3)).toContainText("stale");
   await expect(note(1)).not.toContainText("stale");
   await expect(block(2)).toContainText("edited, not run");
+  // The first edited too: what reads it is stale. The last reads nothing that was changed, so
+  // by the engine's word its result still stands (release 0.5, step 27). Until this was
+  // written so, the test looked for the mark on it, which is there only for the moment
+  // before the engine has answered.
+  await page.keyboard.press("ArrowUp");
+  await page.keyboard.press("End");
+  await page.keyboard.type("0");
+  await expect(note(1)).toContainText("edited, not run");
+  await expect(note(3)).toContainText("stale");
   await expect(block(3)).toContainText("stale");
+  await expect(note(4)).toHaveClass(/cm-zemp-note-fresh/);
+  await expect(block(4)).not.toContainText("stale");
   // The whole script run again: every result is the script's.
   await page.keyboard.press("Shift+ControlOrMeta+Enter");
   await expect(page.getByRole("status")).toHaveText("done");
-  await expect.poll(() => printed(page)).toBe("43\n1\n");
+  await expect.poll(() => printed(page)).toBe("421\n60\n1\n");
   await expect(page.getByTestId("note").filter({ hasText: "stale" })).toHaveCount(0);
 });
 
