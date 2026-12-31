@@ -3,7 +3,7 @@
 // in for, since a test cannot make a browser agree; WebKit's test profile gives a page no
 // private storage at all, which is the third case.
 import type { Page } from "@playwright/test";
-import { expect, projectButton, test, ownProject } from "./support";
+import { consoleClosed, expect, ownProject, projectButton, test } from "./support";
 
 const READY = "engine Zeff 0.11.0 ready";
 const DAY = 24 * 60 * 60 * 1000;
@@ -142,7 +142,7 @@ test("at the narrowest window the export's part is whole, the console keeps room
       : "the browser may clear this project, not exported yet";
   await expect(reminder(page)).toHaveAttribute("title", line);
   await expect(exported(page)).toHaveText("Not exported");
-  const field = page.getByRole("textbox", { name: /^Console/ });
+  const field = consoleClosed(page);
   const widths = async () => ({
     field: (await field.boundingBox())!.width,
     // Whether the export's words are cut.

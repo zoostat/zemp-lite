@@ -344,7 +344,7 @@ describe("the front of Help (release 0.5, step 12; open decision #387, point 5)"
       ["Functions", "9, in 5 packages"],
       ["Messages", "3 codes, each with its fix"],
       ["The language", "2 pages"],
-      ["Using Zemp Lite", "the places, step by step, in 22 pages"],
+      ["Using Zemp Lite", "the places, step by step, in 23 pages"],
     ]);
     expect(all.map((one) => one.to)).toEqual([
       { kind: "packages" },

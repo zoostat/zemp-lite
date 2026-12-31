@@ -11,10 +11,11 @@ import {
   expect,
   faintText,
   notWhole,
+  ownProject,
   smallestText,
   test,
+  toConsole,
   useExample,
-  ownProject,
 } from "./support";
 
 const READY = "engine Zeff 0.11.0 ready";
@@ -245,15 +246,15 @@ for (const [window_, theme, size] of ROUNDS) {
       await entry.focus();
       await expect(entry.getByRole("tooltip")).toBeVisible();
       await whole(page, "Script, an entry of the side menu saying its words");
-      // The line at the foot (step 5): 26 pixels, every part of it inside the window, and the
-      // console's drawer grown out of it.
+      // The line at the foot (step 5): 26 pixels, every part of it inside the window; and the
+      // console's pane open over it.
       const foot = page.locator("footer.bottom .line");
       expect((await foot.boundingBox())!.height).toBe(26);
-      const console_ = page.getByRole("textbox", { name: /^Console/ });
+      const console_ = await toConsole(page);
       await console_.fill("1 + 1");
       await console_.press("Enter");
       await expect(page.getByRole("log", { name: "Console output" })).toContainText("2");
-      await whole(page, "Script, the console's drawer open");
+      await whole(page, "Script, the console open");
       await console_.press("Escape");
       await page.keyboard.press("ControlOrMeta+k");
       await expect(page.getByRole("dialog", { name: "Commands" })).toBeVisible();

@@ -7204,3 +7204,39 @@ The checks of `025578c`, `fde8d28`, `493dcda` and `0cb2e2c` ran late, when GitHu
 **20. GitHub's check of step 30:** green in every part.
 
 **21. GitHub's check of this step failed in one test of the routine, and the fault was the test's own.** The test under Node that runs the Tennessee study's four scripts as a reader and then verifies them took 2 s here and 7.1 s on GitHub's machine, against the five seconds a unit test has by default, and the browser parts were not started. Nothing of the app was wrong: the other 30 tests of the file passed there, with every verdict as the released command line's. The tests of that file now have a minute each, set once at its head, and pass with the default made as small as 50 ms. Mended in the commit after the step's.
+
+## 31 December 2026: the console as a pane, one (release 0.5, step 32; #435, #477)
+
+What the owner decided is points 1, 2, 4, 6 and 10 to 12 of #435. How it is built, and what those points left open:
+
+**1. One pane for every place** (`src/app/ConsolePane.svelte`, placed by `src/app/Workspace.svelte`). It stands under the place shown, or beside it, so that turning to Data or Paper neither closes nor moves it. Whether it is open, on which side, whether its names are shown, its height and its width are kept with the project's view (`views.console`, an addition that an older file simply lacks), and change through the one way of step 29 (`early.ts`).
+
+**2. Its sizes.** 300 pixels high and 470 wide until dragged; at least 130 high and 340 wide; it leaves the place 260 pixels of height and, beside it, 940 of the window's width. The bars of Script and Data were measured: under that width **Run** and **Copy as Zeff** go under the console. So it stands beside the script in a window of 1,280 pixels or more. In a narrower window it is under the script, and its line in **View ▾** is grey and says why. The choice is kept, and returns with the width.
+
+**3. Closed, it is a button at the foot**, with the words "Type a statement". Until now that was a field one typed on there. ⌃` opens the console from anywhere; pressed in the console it goes back to where the keyboard was, the script where it was nowhere in particular. Esc closes first a list that is open, then the pane. What was typed and not asked is still on the line when it opens again.
+
+**4. The line is a small editor of the script's own kind** (`src/app/AskLine.svelte`), so the word list, the brackets and the colours are the script's by being the same code. The code that closed brackets in the old plain field is gone (`pairs.ts`), and its tests in the browser hold the new line to the same table.
+
+**5. When ↵ asks.** It asks once every bracket is closed. Brackets are closed as they are typed, so the text alone would always be whole, and ↵ after `report([` would ask an empty list. So it also starts a line in a closed pair where what stands before the cursor cannot be its end: after a comma, and after the `[` or `{` of a list or a record. After `(` it asks, since `wages.describe(` and ↵ is a question. ⇧↵ always starts a line. ↵ takes the word marked in the list only where that differs from the word typed.
+
+**6. The console asks after the script as it last ran** (the rule of #435), where until now it ran the script as it stood. Its head says so: "after main.zeff, run 3", with "edited since" in amber. Where the script has not run, or its last run did not finish, it asks after the script as it stands, and the head says that.
+
+**7. A statement that no longer runs is let go.** The console runs its earlier statements before each new one. When the script has run anew without something they read, the first of them would stop every later question. So a statement that ran after the script as it was, and fails after the script as it is, is dropped, and the next answer names it. One that fails with the script unchanged is not dropped: the failure is shown.
+
+**8. The statements are kept by script.** Each script has its own, and they follow it when it is renamed and go with it when it is deleted. An answer asked after another script stands under a line that names it.
+
+**9. A long answer** is cut to 13 lines only where it has more than 18: a link to two more lines saves nobody anything.
+
+**10. A slip** is said in the engine's words. The word put right is the engine's "did you mean", read from its advice (Zeff 0.11.0 gives it in the text of the help line, not as data), and never a guess of the app's: where the engine names no word there is no button. A test under Node asks the engine itself that each statement put right has no slip left.
+
+**11. Forgetting a name.** × drops the statement that made it and every statement that rests on it, by the engine's own graph of what each statement needs, and the foot names what went. The answers stay. **Forget the names made here** drops all; ⌃L and **Clear the answers** drop the answers and keep the names; `:clear` does both, as before.
+
+**12. Plots.** A plot is drawn at most 320 pixels wide in its answer, by the figure that Plots uses. The console's plots are a group of their own there, "Asked in the console", after the scripts' and in the order they were asked. They come from the console's own runs, kept beside the scripts' (`askedRuns`), so a new run of a script does not take them away. Clearing the answers does.
+
+**13. Several statements** typed or pasted together are told apart by the engine and asked in turn, as far as the first that fails.
+
+**14. ⌃R's list** opens in the pane, over the line, with a field of its own to search in. A statement chosen comes onto the line as it was written, its lines too: the old field had room for one and joined them.
+
+**15. The guide has a page, The console,** its twenty-third, since the page on running a script had grown past the length a page may have. Step 33 writes it again with what it adds.
+
+**16. What tests changed.** The tests that typed in the old field open the pane first, by one helper (`toConsole`). Three expectations changed with the design: an answer no longer carries the words "not in the script", which the pane says once for all while it is empty; a failure is the sentence of point 10, without the word "error" and its code, which is in the title of **Explain**; and the foot's part reads "Type a statement".

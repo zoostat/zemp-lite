@@ -12,7 +12,13 @@
     text,
     inline = false,
     state = start(),
-  }: { text: string; inline?: boolean; state?: State } = $props();
+    wrong = null,
+  }: {
+    text: string;
+    inline?: boolean;
+    state?: State;
+    wrong?: { from: number; to: number } | null;
+  } = $props();
 
   /** The break between two lines, kept as the code has it. */
   const BREAK = "\n";
@@ -20,8 +26,9 @@
   /** Each line as its pieces, in order: what has a colour, and what lies between. */
   const lines = $derived.by(() => {
     const carried = { ...state };
+    let offset = 0;
     return text.split("\n").map((line) => {
-      const pieces: { text: string; kind: string | null }[] = [];
+      const pieces: Piece[] = [];
       let at = 0;
       for (const token of tokens(line, carried)) {
         if (token.from > at) pieces.push({ text: line.slice(at, token.from), kind: null });
@@ -29,14 +36,42 @@
         at = token.to;
       }
       if (at < line.length) pieces.push({ text: line.slice(at), kind: null });
-      return pieces;
+      const found =
+        wrong === null ? pieces : marked(pieces, wrong.from - offset, wrong.to - offset);
+      offset += line.length + 1;
+      return found;
     });
   });
+
+  interface Piece {
+    text: string;
+    kind: string | null;
+    wrong?: boolean;
+  }
+
+  /** The pieces of a line cut at the ends of the stretch that is wrong, and those in it marked. */
+  function marked(pieces: Piece[], from: number, to: number): Piece[] {
+    let at = 0;
+    return pieces.flatMap((piece) => {
+      const begins = at;
+      at += piece.text.length;
+      const first = Math.min(Math.max(from - begins, 0), piece.text.length);
+      const last = Math.min(Math.max(to - begins, first), piece.text.length);
+      return [
+        { ...piece, text: piece.text.slice(0, first) },
+        { ...piece, text: piece.text.slice(first, last), wrong: true },
+        { ...piece, text: piece.text.slice(last) },
+      ].filter((one) => one.text !== "");
+    });
+  }
 </script>
 
 <code class="mono" class:inline data-testid="code"
-  >{#each lines as pieces, at (at)}{#if at > 0}{BREAK}{/if}{#each pieces as piece, index (index)}{#if piece.kind === null}{piece.text}{:else}<span
-          class={piece.kind}>{piece.text}</span
+  >{#each lines as pieces, at (at)}{#if at > 0}{BREAK}{/if}{#each pieces as piece, index (index)}{#if piece.wrong}<u
+          class={piece.kind}
+          data-testid="wrong">{piece.text}</u
+        >{:else if piece.kind === null}{piece.text}{:else}<span class={piece.kind}
+          >{piece.text}</span
         >{/if}{/each}{/each}</code
 >
 
@@ -80,5 +115,11 @@
   }
   .variable {
     color: var(--code-variable);
+  }
+  u {
+    text-decoration: underline;
+    text-decoration-color: var(--error);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
   }
 </style>

@@ -16,6 +16,8 @@ import {
   pageSizeStep,
   BESIDE_WIDTH,
   besideShown,
+  consoleFits,
+  consoleMost,
   besideWidth,
 } from "./views";
 
@@ -712,5 +714,40 @@ describe("the tabs", () => {
       tabs: ["file:a", "file:b", "file:c"],
       active: "file:a",
     });
+  });
+});
+
+describe("the console in the view kept", () => {
+  it("opens as it was left, and closed where the file says nothing of it", () => {
+    const state = usual();
+    expect(state.console).toEqual({
+      open: false,
+      beside: false,
+      names: true,
+      height: 300,
+      width: 470,
+    });
+    state.console = { open: true, beside: true, names: false, height: 240, width: 520 };
+    expect(readViews(writeViews(state)).console).toEqual(state.console);
+    const before = JSON.parse(writeViews(usual())) as Record<string, unknown>;
+    delete before["console"];
+    expect(readViews(JSON.stringify(before)).console).toEqual(usual().console);
+    expect(
+      readViews(
+        JSON.stringify({
+          ...before,
+          console: { open: "yes", beside: true, height: 5, width: null },
+        }),
+      ).console,
+    ).toEqual({ open: false, beside: true, names: true, height: 130, width: 470 });
+  });
+
+  it("stands beside a place only where the window leaves both their room", () => {
+    expect(consoleFits(1280)).toBe(true);
+    expect(consoleFits(1279)).toBe(false);
+    expect(consoleMost("width", 1440)).toBe(500);
+    expect(consoleMost("height", 900)).toBe(640);
+    // A low window still gives it the least height.
+    expect(consoleMost("height", 300)).toBe(130);
   });
 });

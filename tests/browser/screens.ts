@@ -14,6 +14,7 @@ import {
   ownPaper,
   ownProject,
   write,
+  toConsole,
 } from "./support";
 
 export const READY = "engine Zeff 0.11.0 ready";
@@ -265,6 +266,19 @@ export const SCREENS: Record<string, (page: Page, press: Press) => Promise<void>
     await expect(
       page.getByRole("log", { name: "Console output" }).getByTestId("entry"),
     ).toHaveCount(1);
+  },
+  "the console beside the script, a name made and a slip in it": async (page, press) => {
+    await ran(page, press);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const line = await toConsole(page);
+    await press(page.getByRole("button", { name: "View: the console" }));
+    await press(page.getByRole("menu").getByText("Beside the script", { exact: true }));
+    for (const statement of ["let six = 6", "print(sixx)"]) {
+      await line.fill(statement);
+      await line.press("Enter");
+    }
+    await expect(page.getByTestId("slip")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Ask with six" })).toBeVisible();
   },
   "the report of a problem": async (page, press) => {
     await scratch(page, press);

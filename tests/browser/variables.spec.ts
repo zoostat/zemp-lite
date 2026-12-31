@@ -7,7 +7,7 @@
 // The project is the tests' own, with the scripts a first visitor meets: `main.zeff` makes `wages`, a panel of
 // workers by year, 15,571 rows and 13 variables.
 import type { Locator, Page } from "@playwright/test";
-import { expect, test, frameShown, ownProject } from "./support";
+import { consoleEntries, expect, frameShown, ownProject, test, toConsole } from "./support";
 
 const READY = "engine Zeff 0.11.0 ready";
 type Press = (target: Locator) => Promise<void>;
@@ -54,9 +54,9 @@ const cells = async (page: Page, name: string) =>
 
 /** What the engine prints for a statement typed in the console line. */
 async function printedFor(page: Page, statement: string): Promise<string> {
-  const entries = page.getByRole("log", { name: "Console output" }).getByTestId("entry");
+  const entries = consoleEntries(page);
   const before = await entries.count();
-  const field = page.getByRole("textbox", { name: /^Console/ });
+  const field = await toConsole(page);
   await field.fill(statement);
   await field.press("Enter");
   await expect(entries).toHaveCount(before + 1);

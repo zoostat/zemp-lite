@@ -52,6 +52,7 @@ const PAGES = [
   "The example projects",
   "Projects, scripts and files",
   "Running a script",
+  "The console",
   "Past runs",
   "The notes beside each statement",
   "Sections and the outline",

@@ -17,6 +17,7 @@
   import type { Apart } from "./apart";
   import type { Command } from "./commands";
   import ConsoleLine from "./ConsoleLine.svelte";
+  import ConsolePane from "./ConsolePane.svelte";
   import FilesWindow from "./FilesWindow.svelte";
   import FindWindow from "./FindWindow.svelte";
   import ImportWindow from "./ImportWindow.svelte";
@@ -33,8 +34,16 @@
   import PackageWindow from "./PackageWindow.svelte";
   import { adoptZip, zipRefusal } from "../project/from-zip";
   import ReportWindow from "./ReportWindow.svelte";
+  import Splitter from "./Splitter.svelte";
   import TopBar from "./TopBar.svelte";
-  import { SETTINGS, fileTab } from "./views";
+  import {
+    CONSOLE_HEIGHT,
+    CONSOLE_WIDTH,
+    SETTINGS,
+    consoleFits,
+    consoleMost,
+    fileTab,
+  } from "./views";
   import SettingsPlace from "./SettingsPlace.svelte";
   import { settingRows } from "./setting-rows";
   import type { Papers } from "../paper/lazy";
@@ -137,7 +146,51 @@
       workspace.status = zipRefusal(error);
     }
   }
-  let console_ = $state<ReturnType<typeof ConsoleLine> | null>(null);
+  // The console, a pane under the place shown or beside it (release 0.5, step 32; open
+  // decision #435, point 1). A window with no room for it beside a place has it under it.
+  let inner = $state({ width: window.innerWidth, height: window.innerHeight });
+  let ground = $state<HTMLElement | null>(null);
+  const stands = $derived(workspace.views.console);
+  const fits = $derived(consoleFits(inner.width));
+  const beside = $derived(stands.beside && fits);
+  /** Its size as it is drawn: as last dragged, and no more than leaves the place its room. */
+  const most = $derived(
+    beside ? consoleMost("width", inner.width) : consoleMost("height", inner.height),
+  );
+  const size = $derived(Math.min(beside ? stands.width : stands.height, most));
+
+  function dragged(x: number, y: number): void {
+    const box = ground?.getBoundingClientRect();
+    if (box === undefined) return;
+    const asked = beside ? box.right - x : box.bottom - y;
+    workspace.resizeConsole(beside ? "width" : "height", Math.min(asked, most));
+  }
+
+  /** Where the keyboard was before it went to the console, to which it goes back. */
+  let came: HTMLElement | null = null;
+
+  /** ⌃`: the console opened with the keyboard on its line; from the console, back again. */
+  function toConsole(): void {
+    const here = document.activeElement as HTMLElement | null;
+    if (stands.open && here?.closest('[data-testid="console"]') != null) return back();
+    came = here === document.body ? null : here;
+    workspace.openConsole();
+  }
+
+  /** The keyboard back to where it was: the script, where it was nowhere in particular. */
+  function back(): void {
+    const to =
+      came !== null && came.isConnected && came.getClientRects().length > 0
+        ? came
+        : document.querySelector<HTMLElement>('.cm-content[aria-label="The script"]');
+    if (to !== null) to.focus();
+    else (document.activeElement as HTMLElement | null)?.blur();
+  }
+
+  function closeConsole(): void {
+    workspace.setConsole("open", false);
+    back();
+  }
   let side = $state<ReturnType<typeof SideMenu> | null>(null);
   // The keys as this computer writes them.
   const mac = /Mac|iPhone|iPad/.test(navigator.platform);
@@ -567,7 +620,7 @@
       hint: "every key, in Help",
       run: () => void workspace.showHelpStop({ kind: "using", page: "keyboard-shortcuts" }),
     },
-    { name: "Console: type a statement", hint: "⌃`", run: () => console_?.focus() },
+    { name: "Console: type a statement", hint: "⌃`", run: () => workspace.openConsole() },
     // The statements run, searchable (release 0.4, step 14; open decision #302, point 4).
     { name: "History: the statements run", hint: "⌃R", run: () => workspace.openHistory() },
     ...(workspace.otherEngine !== null
@@ -654,7 +707,7 @@
       workspace.openSettings();
     } else if (event.ctrlKey && event.key === "`") {
       event.preventDefault();
-      console_?.focus();
+      toConsole();
     } else if (event.key === "Enter" && command && !event.defaultPrevented) {
       // Run from the keyboard wherever the focus is (the editor answers these keys itself).
       event.preventDefault();
@@ -664,7 +717,11 @@
 </script>
 
 <!-- A page that is being left writes what waits to be written, as far as the browser lets it. -->
-<svelte:window onkeydown={keys} onpagehide={() => workspace.leave()} />
+<svelte:window
+  onkeydown={keys}
+  onpagehide={() => workspace.leave()}
+  onresize={() => (inner = { width: window.innerWidth, height: window.innerHeight })}
+/>
 
 <TopBar
   {workspace}
@@ -684,16 +741,40 @@
 <!-- The side menu at the left of every place (open decision #245), and the place beside it. -->
 <div class="work">
   <SideMenu {workspace} onclose={() => void close()} bind:this={side} />
-  <div class="held">
-    {#if workspace.views.active === SETTINGS}
-      <SettingsPlace {workspace} {projects} {lasting} {keeping} />
-    {:else}
-      <MarginPane {workspace} {lasting} />
+  <div class="ground" class:beside bind:this={ground}>
+    <div class="held">
+      {#if workspace.views.active === SETTINGS}
+        <SettingsPlace {workspace} {projects} {lasting} {keeping} />
+      {:else}
+        <MarginPane {workspace} {lasting} />
+      {/if}
+    </div>
+    {#if stands.open}
+      <Splitter
+        orientation={beside ? "vertical" : "horizontal"}
+        label={beside ? "The width of the console" : "The height of the console"}
+        value={size}
+        least={beside ? CONSOLE_WIDTH.least : CONSOLE_HEIGHT.least}
+        {most}
+        ondrag={dragged}
+        onstep={(direction) =>
+          workspace.resizeConsole(
+            beside ? "width" : "height",
+            Math.min(size - direction * 20, most),
+          )}
+      />
+      <div
+        class="asking"
+        style:height={beside ? null : `${size}px`}
+        style:width={beside ? `${size}px` : null}
+      >
+        <ConsolePane {workspace} {beside} {fits} onclose={closeConsole} />
+      </div>
     {/if}
   </div>
 </div>
 
-<ConsoleLine {workspace} bind:this={console_} />
+<ConsoleLine {workspace} onconsole={toConsole} />
 {#if workspace.panel !== null}
   {#key workspace.panel}
     <RunPanel {workspace} kind={workspace.panel} onclose={() => (workspace.panel = null)} />
@@ -735,6 +816,20 @@
     display: flex;
     flex: 1;
     min-height: 0;
+  }
+  .ground {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    min-width: 0;
+  }
+  .ground.beside {
+    flex-direction: row;
+  }
+  .asking {
+    flex: none;
+    min-width: 0;
   }
   .held {
     display: flex;

@@ -31,7 +31,10 @@
 // pages of Help read lately. What a file of 0.4.1 says of Topics is passed over. Beside the
 // script stands a column of Help (release 0.5, step 13; open decision #387, point 3): whether
 // it is open is a pane of Script, `help`, and its width is `beside.width`. A file that says
-// neither opens with the column closed, at its usual width.
+// neither opens with the column closed, at its usual width. And `console` (step 32; open
+// decision #435, point 1) says how the console stands: whether its pane is open, whether it is
+// beside the place or under it, whether its names are shown, and its height and its width. A
+// file that does not say opens with the console closed, as one line at the foot.
 
 import type { View } from "../engine/messages";
 import { keptLately, latelyOf } from "../help/lately";
@@ -62,7 +65,21 @@ export type PaneName<P extends PlaceName> = keyof (typeof PANES)[P];
 /** Which panes are open, for each place. */
 export type PaneState = { [P in PlaceName]: { -readonly [N in PaneName<P>]: boolean } };
 
+/** How the console stands in the window: one for every place (open decision #435, point 1). */
+export interface ConsoleView {
+  open: boolean;
+  /** Whether it is beside the place shown, and not under it. */
+  beside: boolean;
+  /** Whether the names made in it, and the script's, are shown. */
+  names: boolean;
+  /** Its height under the place and its width beside it, each as last dragged, in pixels. */
+  height: number;
+  width: number;
+}
+
 export interface ViewState {
+  /** How the console stands. */
+  console: ConsoleView;
   /** Which panes of each place are open (#203). */
   panes: PaneState;
   /** The right pane of a place: its width, in pixels. */
@@ -172,6 +189,14 @@ export const BESIDE_WIDTH = { least: 300, most: 640, usual: 450 } as const;
 /** What the column leaves the rest of the window, whatever width it was given. */
 export const BESIDE_LEAVES = 664;
 
+/**
+ * The least and the usual height of the console under a place, and what it leaves the rest of
+ * the window; and the same of its width beside a place (open decision #435, point 1). A window
+ * too narrow for a console of the least width beside a place has it under the place.
+ */
+export const CONSOLE_HEIGHT = { least: 130, most: 2000, usual: 300, leaves: 260 } as const;
+export const CONSOLE_WIDTH = { least: 340, most: 2000, usual: 470, leaves: 940 } as const;
+
 /** The least, the most and the usual share of the Paper place its page takes. */
 export const PAGE_SHARE = { least: 0.25, most: 0.75, usual: 0.5 } as const;
 
@@ -246,6 +271,13 @@ export function firstScript(paths: readonly string[]): string | null {
 /** A project opened for the first time: its main script in a tab. */
 export function usual(): ViewState {
   return {
+    console: {
+      open: false,
+      beside: false,
+      names: true,
+      height: CONSOLE_HEIGHT.usual,
+      width: CONSOLE_WIDTH.usual,
+    },
     panes: {
       script: { ...PANES.script },
       data: { ...PANES.data },
@@ -292,6 +324,21 @@ export const besideWidth = (width: number) =>
 export const besideShown = (given: number, window: number) =>
   Math.max(BESIDE_WIDTH.least, Math.min(besideWidth(given), Math.round(window) - BESIDE_LEAVES));
 
+/** The height and the width the console is given when one is asked for. */
+export const consoleHeight = (height: number) =>
+  Math.round(within(height, CONSOLE_HEIGHT.least, CONSOLE_HEIGHT.most));
+export const consoleWidth = (width: number) =>
+  Math.round(within(width, CONSOLE_WIDTH.least, CONSOLE_WIDTH.most));
+
+/** Whether a window `width` pixels wide has room for the console beside a place. */
+export const consoleFits = (width: number) => width - CONSOLE_WIDTH.leaves >= CONSOLE_WIDTH.least;
+
+/** The most a console may be drawn at in a window of a size: what leaves the rest its room. */
+export const consoleMost = (of: "height" | "width", window: number) => {
+  const { least, leaves } = of === "height" ? CONSOLE_HEIGHT : CONSOLE_WIDTH;
+  return Math.max(least, Math.round(window) - leaves);
+};
+
 /** The share of the Paper place the page is given when `share` is asked for, to a hundredth. */
 export const pageShare = (share: number) =>
   Math.round(within(share, PAGE_SHARE.least, PAGE_SHARE.most) * 100) / 100;
@@ -320,6 +367,19 @@ export function readViews(text: string | null): ViewState {
       for (const pane of Object.keys(PANES[place])) {
         if (typeof said[pane] === "boolean") open[pane] = said[pane];
       }
+    }
+  }
+  const console_ = from["console"] as Record<string, unknown> | undefined;
+  if (typeof console_ === "object" && console_ !== null) {
+    for (const part of ["open", "beside", "names"] as const) {
+      if (typeof console_[part] === "boolean") state.console[part] = console_[part];
+    }
+    const { height, width } = console_;
+    if (typeof height === "number" && Number.isFinite(height)) {
+      state.console.height = consoleHeight(height);
+    }
+    if (typeof width === "number" && Number.isFinite(width)) {
+      state.console.width = consoleWidth(width);
     }
   }
   // The pages of Help read lately: whatever is not the address of a page is passed over.

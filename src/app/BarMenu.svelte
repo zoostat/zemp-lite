@@ -72,7 +72,15 @@
     const at = button.getBoundingClientRect();
     place = { left: Math.max(8, Math.min(at.left, window.innerWidth - 300)), top: at.bottom + 4 };
     open = true;
-    void tick().then(() => lines()[0]?.focus());
+    void tick().then(() => {
+      // Where the menu would go past the window's foot it opens over its button (the console's,
+      // which stands low in the window).
+      const height = list?.offsetHeight ?? 0;
+      if (at.bottom + 4 + height > window.innerHeight - 8) {
+        place = { ...place, top: Math.max(8, at.top - 4 - height) };
+      }
+      lines()[0]?.focus();
+    });
   }
 
   function close(back = true): void {

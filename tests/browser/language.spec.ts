@@ -2,7 +2,16 @@
 // one types, what it knows of a word on resting over it, and no wait while a run goes, since
 // it runs in a worker of its own.
 import type { Page } from "@playwright/test";
-import { editor, expect, test, write, useExample, ownProject } from "./support";
+import {
+  editor,
+  expect,
+  ownProject,
+  test,
+  consoleText,
+  toConsole,
+  useExample,
+  write,
+} from "./support";
 
 const READY = "engine Zeff 0.11.0 ready";
 
@@ -122,9 +131,9 @@ test("Tab completes a statement in the console line, as if it followed the scrip
   press,
 }) => {
   await scratch(page, press);
-  const line = page.getByRole("textbox", { name: /Console/ });
+  const line = await toConsole(page);
   await line.click();
   await page.keyboard.type("w2010.summ");
   await page.keyboard.press("Tab");
-  await expect(line).toHaveValue("w2010.summary");
+  await expect.poll(() => consoleText(page)).toMatch(/^w2010\.summary/);
 });

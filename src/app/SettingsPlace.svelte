@@ -266,7 +266,7 @@
     { keys: `${mod}K`, words: "The list of commands" },
     { keys: `${mod}1 to ${mod}5`, words: "Script, Data, Plots, Paper, Help" },
     { keys: `${mod},`, words: "Settings" },
-    { keys: "⌃`", words: "The console line" },
+    { keys: "⌃`", words: "The console, opened, and back again" },
   ];
 </script>
 
@@ -332,7 +332,7 @@
           <div class="row" data-setting="code-size">
             <div class="words">
               <h4 id="set-code-size">Code size</h4>
-              <p>The script, its outputs, the notes and the console line. 12 to 22.</p>
+              <p>The script, its outputs, the notes and the console. 12 to 22.</p>
               <p class="also">Also <b>A− 14 A+</b> in Script's row and Paper's.</p>
             </div>
             <div class="sizes" role="group" aria-labelledby="set-code-size">

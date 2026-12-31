@@ -15,12 +15,23 @@
 // opening of the project lays them over the kept view.
 import type { Kept } from "../theme/theme";
 import type { FilesView } from "./all-files";
-import { PANES, besideWidth, leftWidth, pageShare, rightWidth, type ViewState } from "./views";
+import {
+  PANES,
+  besideWidth,
+  consoleHeight,
+  consoleWidth,
+  leftWidth,
+  pageShare,
+  rightWidth,
+  type ViewState,
+} from "./views";
 
 /** One change of a project's view, as the reader made it. */
 export type Early =
   | { kind: "pane"; place: string; pane: string; open: boolean }
   | { kind: "width"; of: "left" | "right" | "beside"; width: number }
+  | { kind: "console"; part: "open" | "beside" | "names"; on: boolean }
+  | { kind: "console-size"; of: "height" | "width"; size: number }
   | { kind: "share"; share: number }
   | { kind: "fold"; path: string; folded: boolean }
   | { kind: "files"; view: FilesView };
@@ -32,8 +43,8 @@ const WIDTHS = {
 } as const;
 
 /**
- * Make a change on a view, in place: the one way a reader's change of a pane, a width, the
- * page's share, a folder's fold or the list of the files comes to the view, before the kept
+ * Make a change on a view, in place: the one way a reader's change of a pane, a width, how the
+ * console stands, the page's share, a folder's fold or the list of the files comes to the view, before the kept
  * view is read and after it. A width is brought within its limits here, so that a change
  * read from a note is no wider than one dragged. A pane this build does not have is passed
  * over.
@@ -46,6 +57,11 @@ export function lay(state: ViewState, change: Early): void {
     panes[change.place] = { ...panes[change.place], [change.pane]: change.open };
   } else if (change.kind === "width") {
     state[change.of].width = WIDTHS[change.of](change.width);
+  } else if (change.kind === "console") {
+    state.console = { ...state.console, [change.part]: change.on };
+  } else if (change.kind === "console-size") {
+    const size = (change.of === "height" ? consoleHeight : consoleWidth)(change.size);
+    state.console = { ...state.console, [change.of]: size };
   } else if (change.kind === "share") {
     state.paper = { ...state.paper, share: pageShare(change.share) };
   } else if (change.kind === "fold") {
@@ -73,6 +89,18 @@ function changeOf(noted: unknown): Early | null {
     const { of, width } = one;
     if ((of !== "left" && of !== "right" && of !== "beside") || !number(width)) return null;
     return { kind: "width", of, width };
+  }
+  if (one["kind"] === "console") {
+    const { part, on } = one;
+    if ((part !== "open" && part !== "beside" && part !== "names") || typeof on !== "boolean") {
+      return null;
+    }
+    return { kind: "console", part, on };
+  }
+  if (one["kind"] === "console-size") {
+    const { of, size } = one;
+    if ((of !== "height" && of !== "width") || !number(size)) return null;
+    return { kind: "console-size", of, size };
   }
   if (one["kind"] === "share") {
     return number(one["share"]) ? { kind: "share", share: one["share"] } : null;

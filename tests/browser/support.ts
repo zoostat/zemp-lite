@@ -417,6 +417,39 @@ export async function scriptText(page: Page): Promise<string> {
   return lines.join("\n");
 }
 
+/** The console closed: its part of the foot, one line that opens its pane. */
+export const consoleClosed = (page: Page) => page.getByTestId("foot-console");
+
+/**
+ * The console's line, with its pane opened first where it is closed (release 0.5, step 32).
+ * It is an editor of lines, so what it holds is read with `consoleText`.
+ */
+export async function toConsole(page: Page): Promise<Locator> {
+  if ((await page.getByTestId("console").count()) === 0) await consoleClosed(page).click();
+  const line = page.getByRole("textbox", { name: /^Console: a statement/ });
+  await expect(line).toBeVisible();
+  return line;
+}
+
+/** The statements asked in the console, each with its answer. */
+export const consoleEntries = (page: Page) =>
+  page.getByRole("log", { name: "Console output" }).getByTestId("entry");
+
+/** What stands on the console's line, without the words it shows while it is empty. */
+export const consoleText = (page: Page): Promise<string> =>
+  page
+    .getByRole("textbox", { name: /^Console: a statement/ })
+    .locator(".cm-line")
+    .evaluateAll((all) =>
+      all
+        .map((line) => {
+          const copy = line.cloneNode(true) as Element;
+          for (const words of copy.querySelectorAll(".cm-placeholder")) words.remove();
+          return copy.textContent ?? "";
+        })
+        .join("\n"),
+    );
+
 /** Replace all the editor holds by `text`, as typing it would. */
 export async function write(page: Page, text: string): Promise<void> {
   await editor(page).focus();

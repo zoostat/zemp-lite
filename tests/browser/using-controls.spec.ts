@@ -16,6 +16,7 @@ import {
   paperChoose,
   paperMenu,
   test,
+  toConsole,
   write,
   ownProject,
   studyProject,
@@ -210,6 +211,11 @@ const SCREENS: Record<
     await see();
     await press(page.getByTestId("show-error"));
     await expect(page.getByTestId("show-error")).toHaveText("Fold");
+    await see();
+  },
+  "the-console": async (page, press, see) => {
+    await scratch(page, press);
+    await toConsole(page);
     await see();
   },
   "past-runs": async (page, press, see) => {

@@ -9,14 +9,16 @@
 // back, 18,412 rows and 11 variables with nothing but their names and values.
 import type { Locator, Page } from "@playwright/test";
 import {
+  consoleEntries,
   editor,
   expect,
-  scriptText,
-  test,
-  wholeScript,
-  write,
   frameShown,
   ownProject,
+  scriptText,
+  test,
+  toConsole,
+  wholeScript,
+  write,
 } from "./support";
 
 const READY = "engine Zeff 0.11.0 ready";
@@ -86,9 +88,9 @@ async function open(page: Page, press: Press, name: string): Promise<void> {
 
 /** What the engine prints for a statement typed in the console line. */
 async function printedFor(page: Page, statement: string): Promise<string> {
-  const entries = page.getByRole("log", { name: "Console output" }).getByTestId("entry");
+  const entries = consoleEntries(page);
   const before = await entries.count();
-  const field = page.getByRole("textbox", { name: /^Console/ });
+  const field = await toConsole(page);
   await field.fill(statement);
   await field.press("Enter");
   await expect(entries).toHaveCount(before + 1);

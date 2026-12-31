@@ -1,17 +1,19 @@
 // ⌘K and the console line (release 0.1, step 10).
 import type { Page } from "@playwright/test";
 import {
+  consoleText,
   cursorTo,
   editor,
   expect,
+  filesWindow,
+  ownProject,
   printed,
   projectButton,
   scriptText,
   test,
+  toConsole,
   useExample,
   write,
-  filesWindow,
-  ownProject,
 } from "./support";
 
 // The Outline button is off as Zemp Lite starts (release 0.4.1, step 15; open decision #403,
@@ -149,13 +151,13 @@ test("a statement typed in the console sees the script's bindings and leaves the
 }) => {
   await scratch(page, press);
   await write(page, "let a = 6\n");
-  const console_ = page.getByRole("textbox", { name: /^Console/ });
+  const console_ = await toConsole(page);
   const entries = page.getByTestId("entry");
   await console_.fill("print(a * 7)");
   await console_.press("Enter");
   await expect(entries).toHaveCount(1);
   await expect(entries.first().getByTestId("console-printed")).toHaveText("42\n");
-  await expect(console_).toHaveValue("");
+  await expect.poll(() => consoleText(page)).toBe("");
   // The script is as it was typed: the console wrote nothing into it.
   expect(await scriptText(page)).toBe("let a = 6\n");
   await expect(page.getByTestId("shown-file")).toContainText("saved");
@@ -171,7 +173,7 @@ test("a statement typed in the console sees the script's bindings and leaves the
   // A statement that fails says why, in the engine's words, and is not kept.
   await console_.fill("print(nosuch)");
   await console_.press("Enter");
-  await expect(entries.nth(3)).toContainText("error");
+  await expect(entries.nth(3).getByTestId("slip")).toHaveText("nothing is called nosuch here");
   await expect(entries.nth(3)).toHaveClass(/failed/);
   await console_.fill("print(b + 1)");
   await console_.press("Enter");
@@ -179,15 +181,16 @@ test("a statement typed in the console sees the script's bindings and leaves the
   expect(await scriptText(page)).toBe("let a = 6\n");
 });
 
-test("the console recalls what was typed, grows into a drawer, shrinks with Escape, and is emptied", async ({
+test("the console recalls what was typed, opens and closes by the keyboard, and is emptied", async ({
   page,
   press,
 }) => {
   await scratch(page, press);
   await write(page, "let a = 6\n");
   const console_ = page.getByRole("textbox", { name: /^Console/ });
+  const pane = page.getByTestId("console");
   const drawer = page.getByRole("log", { name: "Console output" });
-  await expect(drawer).toHaveCount(0);
+  await expect(pane).toHaveCount(0);
   // ⌃` puts the keyboard in the console from anywhere.
   await editor(page).focus();
   await page.keyboard.press("Control+Backquote");
@@ -199,16 +202,18 @@ test("the console recalls what was typed, grows into a drawer, shrinks with Esca
   await expect(drawer.getByTestId("entry")).toHaveCount(2);
   await page.keyboard.type("pri");
   await page.keyboard.press("ArrowUp");
-  await expect(console_).toHaveValue("print(2)");
+  await expect.poll(() => consoleText(page)).toBe("print(2)");
   await page.keyboard.press("ArrowUp");
-  await expect(console_).toHaveValue("print(1)");
+  await expect.poll(() => consoleText(page)).toBe("print(1)");
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("ArrowDown");
-  await expect(console_).toHaveValue("pri");
+  await expect.poll(() => consoleText(page)).toBe("pri");
   await page.keyboard.press("Escape");
-  await expect(drawer).toHaveCount(0);
-  await expect(console_).not.toBeFocused();
-  await console_.focus();
+  // Esc closes the pane, and the keyboard is back in the script; the answers are kept.
+  await expect(pane).toHaveCount(0);
+  await expect(editor(page)).toBeFocused();
+  await toConsole(page);
+  await expect.poll(() => consoleText(page)).toBe("pri");
   await expect(drawer.getByTestId("entry")).toHaveCount(2);
   // A word to the console itself: the bindings, as `zeff repl` lists them, and the one that
   // empties it.

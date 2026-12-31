@@ -5,7 +5,17 @@
 // is on by default, and **Close brackets and quotes as typed** in ⌘K switches it, remembered
 // between visits.
 import type { Locator, Page } from "@playwright/test";
-import { beginPaper, editor, expect, scriptText, test, write, ownProject } from "./support";
+import {
+  beginPaper,
+  consoleText,
+  toConsole,
+  editor,
+  expect,
+  scriptText,
+  test,
+  write,
+  ownProject,
+} from "./support";
 
 const READY = "engine Zeff 0.11.0 ready";
 type Press = (target: Locator) => Promise<void>;
@@ -16,7 +26,23 @@ async function scratch(page: Page, press: Press): Promise<void> {
   await expect(page.getByRole("status")).toHaveText(READY);
 }
 
-const line = (page: Page) => page.getByRole("textbox", { name: /^Console/ });
+const line = (page: Page) => page.getByRole("textbox", { name: /^Console: a statement/ });
+
+/** Where the selection of the console's line begins and ends, the line being one row of text. */
+const selected = (page: Page): Promise<number[]> =>
+  line(page).evaluate((content) => {
+    const chosen = getSelection()!.getRangeAt(0);
+    const at = (node: Node, offset: number) => {
+      const before = document.createRange();
+      before.setStart(content, 0);
+      before.setEnd(node, offset);
+      return before.toString().length;
+    };
+    return [
+      at(chosen.startContainer, chosen.startOffset),
+      at(chosen.endContainer, chosen.endOffset),
+    ];
+  });
 
 /** The script emptied, with the cursor in it. */
 async function emptied(page: Page): Promise<void> {
@@ -89,52 +115,43 @@ test("in the console line, the same: by every row of the table, and a statement 
   press,
 }) => {
   await scratch(page, press);
+  await toConsole(page);
   for (const row of ROWS) {
     await line(page).fill("");
     await line(page).focus();
     for (const part of row.typed) await page.keyboard.type(part);
-    await expect(line(page), row.what).toHaveValue(row.gives);
+    await expect.poll(() => consoleText(page), row.what).toBe(row.gives);
   }
   // Backspace in an empty pair, and with something in it.
   await line(page).fill("");
   await page.keyboard.type("xs[");
-  await expect(line(page)).toHaveValue("xs[]");
+  await expect.poll(() => consoleText(page)).toBe("xs[]");
   await page.keyboard.press("Backspace");
-  await expect(line(page)).toHaveValue("xs");
+  await expect.poll(() => consoleText(page)).toBe("xs");
   await page.keyboard.type("(1");
   await page.keyboard.press("Backspace");
-  await expect(line(page)).toHaveValue("xs()");
+  await expect.poll(() => consoleText(page)).toBe("xs()");
   // A selection wrapped, and still selected inside its pair.
   await line(page).fill("wage");
   await page.keyboard.press("ControlOrMeta+a");
   await page.keyboard.type('"');
-  await expect(line(page)).toHaveValue('"wage"');
-  expect(
-    await line(page).evaluate((field: HTMLInputElement) => [
-      field.selectionStart,
-      field.selectionEnd,
-    ]),
-  ).toEqual([1, 5]);
+  await expect.poll(() => consoleText(page)).toBe('"wage"');
+  expect(await selected(page)).toEqual([1, 5]);
   // The cursor stands between the halves of a new pair.
   await line(page).fill("");
   await page.keyboard.type("mean(");
-  expect(
-    await line(page).evaluate((field: HTMLInputElement) => [
-      field.selectionStart,
-      field.selectionEnd,
-    ]),
-  ).toEqual([5, 5]);
+  expect(await selected(page)).toEqual([5, 5]);
   // Typed whole and entered, a statement runs as written.
   await line(page).fill("");
   await page.keyboard.type("print(len([2, 5, 7]))");
-  await expect(line(page)).toHaveValue("print(len([2, 5, 7]))");
+  await expect.poll(() => consoleText(page)).toBe("print(len([2, 5, 7]))");
   await page.keyboard.press("Enter");
   await expect(
     page.getByRole("log", { name: "Console output" }).getByTestId("console-printed"),
   ).toHaveText("3");
   // What was entered is recalled as it was written.
   await page.keyboard.press("ArrowUp");
-  await expect(line(page)).toHaveValue("print(len([2, 5, 7]))");
+  await expect.poll(() => consoleText(page)).toBe("print(len([2, 5, 7]))");
 });
 
 test("Close brackets and quotes as typed, in ⌘K, switches it in the script and the console, and is remembered", async ({
@@ -159,10 +176,10 @@ test("Close brackets and quotes as typed, in ⌘K, switches it in the script and
   await emptied(page);
   await page.keyboard.type("mean(");
   await expect.poll(() => scriptText(page)).toBe("mean(");
-  await line(page).fill("");
+  await (await toConsole(page)).fill("");
   await line(page).focus();
   await page.keyboard.type('xs["');
-  await expect(line(page)).toHaveValue('xs["');
+  await expect.poll(() => consoleText(page)).toBe('xs["');
   expect(await page.evaluate(() => localStorage.getItem("zemp-close-brackets"))).toBe("off");
   // Off at the next visit too.
   await line(page).fill("");
@@ -177,9 +194,9 @@ test("Close brackets and quotes as typed, in ⌘K, switches it in the script and
   await emptied(page);
   await page.keyboard.type("xs[");
   await expect.poll(() => scriptText(page)).toBe("xs[]");
-  await line(page).focus();
+  await (await toConsole(page)).focus();
   await page.keyboard.type("f(");
-  await expect(line(page)).toHaveValue("f()");
+  await expect.poll(() => consoleText(page)).toBe("f()");
   expect(await page.evaluate(() => localStorage.getItem("zemp-close-brackets"))).toBe("on");
 });
 

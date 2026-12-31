@@ -173,3 +173,13 @@ Opened on the owner's word, planned (`docs/releases/0.4.1.md`, 22 steps, 27 with
 **For the owner to know.** (1) Verify compares the project as it stands, so a reader's own edit of a script shows as a difference. (2) A package that leaves a data root out is partly verified: a browser has no folder to name. (3) The answer lasts for the visit and is not written into the project.
 
 **Next.** Step 32 `[function]`, the console as a pane, one (#435, #477) — model 2 · high.
+
+## 31 December 2026: release 0.5, step 32, the console as a pane, one
+
+**Done.** #435, points 1, 2, 4, 6 and 10 to 12. The console is a pane under the script or beside it, open in every place, its edge dragged and its state kept with the project; closed, it is one line at the foot. Its line grows, with the script's word list and brackets. Each statement keeps its answer under it, a long one cut to 13 lines, a plot drawn small, a slip said in one sentence with a button that asks with the right word. The names made in it, and the script's, stand at the right. Plots lists its plots apart. The guide has a page, The console. The decisions are under "the console as a pane, one" in `decisions.md`.
+
+**Green.** The whole routine: 2422 unit tests, 1081 tests in Chromium and 1073 in WebKit. GitHub's check of step 31 had one failure, in WebKit: a test that looked for the mark stale on a result the engine says still stands. The test now looks for it on a statement that reads what was edited.
+
+**For the owner to know.** (1) The console now asks after the script as it last ran, where it used to run the script as it stood: after an edit, press **Run** first. (2) Beside the script it needs a window of 1,280 pixels.
+
+**Next.** Step 33 `[function]`, the console as a pane, two (#435) — model 2 · high.

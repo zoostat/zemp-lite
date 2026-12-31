@@ -7,7 +7,6 @@ import {
   headOf,
   matched,
   narrowed,
-  onOneLine,
   ranIn,
   readHistory,
   remembered,
@@ -86,10 +85,6 @@ describe("a statement of several lines", () => {
     expect(narrowed([long], "clu")[0]?.pieces).toEqual([
       { text: "let m = wages.reg(lwage ~ educ,", found: false },
     ]);
-  });
-
-  it("goes into the console line on one line", () => {
-    expect(onOneLine(long)).toBe("let m = wages.reg(lwage ~ educ, cluster: worker)");
   });
 });
 

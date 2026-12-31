@@ -354,7 +354,6 @@ export const HELD: Record<string, Record<string, Held>> = {
     "Stop the run": screen("the commands, while a run goes"),
     "Run the statement and stay": command,
     "Run from a fresh session": command,
-    History: command,
     "results out of date": screen("an edit after a run"),
     "Out of date": screen("a data file changed after a run"),
     Running: screen("a long run"),

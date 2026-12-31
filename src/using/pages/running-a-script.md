@@ -35,9 +35,9 @@ Press <kbd>F8</kbd>, from any place, to go to the next red or amber line of the 
 
 On Windows and Linux, <kbd>Ctrl</kbd> takes the place of <kbd>⌘</kbd>.
 
-## The console line
+## The console
 
-The line at the foot of the window, after the sign ›, runs a statement without adding it to the script: type it and press <kbd>↵</kbd>. It sees what the script made, and changes nothing in the script. <kbd>⌃`</kbd> puts the cursor there from any place. What it prints opens over the script, in a drawer. The statements run in a project are remembered, the newest first: those typed in the console line, and those run from the script. Press <kbd>⌃R</kbd> on the console line, or choose `History` in the list of commands, to open the list of them. Typing narrows it, as it narrows the list of names. <kbd>↵</kbd> puts the statement chosen on the line, ready to change or to run, and <kbd>⌘↵</kbd> copies it into the script. The project keeps its last 500, and a project exported leaves them out.
+The console, at the foot of the window, answers a question about the script without adding anything to it. [The console](the-console) says how.
 
 ## How the run went
 

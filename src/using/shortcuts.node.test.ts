@@ -68,12 +68,20 @@ const HELD: Record<string, [string, string]> = {
   ],
   "⌃`": [
     "palette",
-    "the console recalls what was typed, grows into a drawer, shrinks with Escape, and is emptied",
+    "the console recalls what was typed, opens and closes by the keyboard, and is emptied",
   ],
   "⌘,": ["settings", "the gear, ⌘, and ⌘K open Settings, and ⌘K finds each setting by its name"],
   "⌃R": [
     "history",
     "⌃R lists the statements run three ways, the newest first, none twice, one of several lines on its first",
+  ],
+  "⌃L": [
+    "console-pane",
+    "three statements keep their answers under them: a value, a name made, and a long one cut to 13 lines",
+  ],
+  "⇧↵": [
+    "console-pane",
+    "the line grows: ↵ in an open bracket and ⇧↵ start a line, and several statements are asked in turn",
   ],
   "⌃Space": [
     "completion",
@@ -105,11 +113,11 @@ const HELD: Record<string, [string, string]> = {
   ],
   "↑": [
     "palette",
-    "the console recalls what was typed, grows into a drawer, shrinks with Escape, and is emptied",
+    "the console recalls what was typed, opens and closes by the keyboard, and is emptied",
   ],
   "↓": [
     "palette",
-    "the console recalls what was typed, grows into a drawer, shrinks with Escape, and is emptied",
+    "the console recalls what was typed, opens and closes by the keyboard, and is emptied",
   ],
   "/": [
     "help-search",

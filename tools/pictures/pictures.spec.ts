@@ -230,7 +230,7 @@ const SCENES: Record<string, (page: Page, press: Press) => Promise<void>> = {
     await page.keyboard.press("ControlOrMeta+k");
     await expect(page.getByRole("dialog", { name: "Commands" })).toBeVisible();
   },
-  // Keyboard shortcuts: the console line, a statement typed and run in it.
+  // The console: its pane open under the script, a statement typed and answered in it.
   "the-console-line": async (page, press) => {
     await ran(page, press);
     await press(page.getByRole("button", { name: "Fold all", exact: true }));
@@ -240,6 +240,14 @@ const SCENES: Record<string, (page: Page, press: Press) => Promise<void>> = {
     await expect(
       page.getByRole("log", { name: "Console output" }).getByTestId("entry"),
     ).toHaveCount(1);
+  },
+  // Keyboard shortcuts: the statements run, the list ⌃R opens over the console's line.
+  "the-statements-run": async (page, press) => {
+    await ran(page, press);
+    await press(page.getByRole("button", { name: "Fold all", exact: true }));
+    await page.keyboard.press("Control+Backquote");
+    await page.keyboard.press("Control+r");
+    await expect(page.getByTestId("ran-row").first()).toBeVisible();
   },
   // Exporting and opening a project: the menu of a project's row on the screen of projects.
   "the-menu-of-a-project": async (page, press) => {

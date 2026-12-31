@@ -4,15 +4,17 @@
 import { readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import {
-  chooseVariable,
   EXAMPLE,
+  chooseVariable,
+  consoleEntries,
   expect,
   frameShown,
+  ownProject,
   scriptText,
   test,
+  toConsole,
   useExample,
   write,
-  ownProject,
 } from "./support";
 
 const READY = "engine Zeff 0.11.0 ready";
@@ -212,10 +214,10 @@ test("a whole number's least, median and greatest are said as the engine prints 
   const pick = (name: string) =>
     grid.getByRole("columnheader", { name, exact: true }).getByRole("button").first();
   /** What the engine prints for a statement typed in the console line. */
-  const entries = page.getByRole("log", { name: "Console output" }).getByTestId("entry");
+  const entries = consoleEntries(page);
   const printedFor = async (statement: string) => {
     const before = await entries.count();
-    const field = page.getByRole("textbox", { name: /^Console/ });
+    const field = await toConsole(page);
     await field.fill(statement);
     await field.press("Enter");
     await expect(entries).toHaveCount(before + 1);

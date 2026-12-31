@@ -85,6 +85,17 @@ export function shortName(script: string, among: string[]): string {
   return among.some((other) => other !== script && file(other) === name) ? script : name;
 }
 
+/**
+ * The group of the plots asked in the console (release 0.5, step 32; open decision #435, point
+ * 11): the name it stands under in the place of a script's path, which no path begins with,
+ * and with which the name of each run they are drawn from begins; and its words.
+ */
+export const ASKED = "console:";
+export const ASKED_WORDS = "Asked in the console";
+
+/** Whether a plot was asked in the console, and is not of a script's run. */
+export const isAsked = (plot: { script: string }) => plot.script.startsWith(ASKED);
+
 /** The plots of one script's latest run, as the strip groups them. */
 export interface Group {
   script: string;
@@ -174,7 +185,9 @@ export function listed(scripts: string[], runs: Record<string, Run>): Listed[] {
 /** A line of the menu in words: "main.zeff, 2 plots, run at 10:12", ", no plot, run at 10:16", ", not run". */
 export function lineOf(one: Listed): string {
   if (one.plots === null) return `${one.name}, not run`;
-  return `${one.name}, ${countOf(one.plots)}, run at ${one.clock}`;
+  // Those asked in the console are of no one run.
+  const when = one.clock === "" ? "" : `, run at ${one.clock}`;
+  return `${one.name}, ${countOf(one.plots)}${when}`;
 }
 
 /** A count of plots in words: "no plot", "1 plot", "21 plots". */

@@ -36,7 +36,7 @@ const keptView = (page: Page) =>
     }
   });
 
-const consoleLine = (page: Page) => page.getByRole("textbox", { name: /^Console:/ });
+const consoleLine = (page: Page) => page.getByRole("button", { name: /^Console:/ });
 
 async function scratch(page: Page, press: Press): Promise<void> {
   await page.goto("/");

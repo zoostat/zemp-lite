@@ -3,7 +3,7 @@
 // project, for its row of the projects screen. A check, a statement of the console and a run
 // of an example in Help note nothing.
 import type { Page } from "@playwright/test";
-import { expect, test, useExample, write, ownProject } from "./support";
+import { expect, ownProject, test, toConsole, useExample, write } from "./support";
 
 const READY = "engine Zeff 0.11.0 ready";
 
@@ -51,7 +51,7 @@ test("a run of the script is remembered for its project: clean, with its warning
 
   // A statement of the console, and a check, note nothing: the record is as it was.
   const at = kept["sandbox"]!.at;
-  await page.getByRole("textbox", { name: /^Console/ }).fill("1 + 1");
+  await (await toConsole(page)).fill("1 + 1");
   await page.keyboard.press("Enter");
   await expect(
     page.getByRole("log", { name: "Console output" }).getByTestId("console-printed"),

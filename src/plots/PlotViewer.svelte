@@ -44,7 +44,7 @@
   import { popOut } from "./popout";
   import { AS_MADE, type Saving } from "./saving";
   import { isMoved, isPlain, isZoomed, viewText, whole } from "./view";
-  import { MOST_PINNED, countOf, lineOf } from "./viewer";
+  import { ASKED, ASKED_WORDS, MOST_PINNED, countOf, isAsked, lineOf } from "./viewer";
   import { theme } from "../theme/theme.svelte";
   import RowMenu, { type RowAction } from "../app/RowMenu.svelte";
 
@@ -92,9 +92,16 @@
   });
   const shown = $derived(workspace.shownPlot);
   /** The group of the plot shown: its script's name, and the run that drew it. */
-  const shownGroup = $derived(
-    shown === null ? null : (groups.find((group) => group.script === shown.script) ?? null),
-  );
+  const shownGroup = $derived(shown === null ? null : groupOf(shown));
+  /** The group a plot stands in: its script's, or that of the plots asked in the console. */
+  function groupOf(plot: PlotStatement) {
+    const of = isAsked(plot) ? ASKED : plot.script;
+    return groups.find((group) => group.script === of) ?? null;
+  }
+  /** Where a plot is of, as its head says it: its script and line, or the console. */
+  function placeOf(plot: PlotStatement): string {
+    return isAsked(plot) ? ASKED_WORDS : `${groupOf(plot)?.name ?? plot.script}, line ${plot.line}`;
+  }
   /** Whether the script of the plot shown has been edited since the run that drew it. */
   const shownEdited = $derived(shown !== null && workspace.editedSince(shown.script));
   const pinned = $derived(workspace.comparedPlots);
@@ -142,7 +149,7 @@
     const plot = shown;
     const view = viewShown;
     // A new run draws the plot anew, and its view is gone with the old one.
-    void (plot === null ? null : workspace.runsBy[plot.script]);
+    void (plot === null ? null : workspace.runDrawn(plot.script));
     if (plot === null || view === null || isPlain(view)) {
       saving = AS_MADE;
       asking = false;
@@ -172,7 +179,7 @@
    * that bound the name stands over it: that is where the plot is written.
    */
   const written = $derived.by(() => {
-    const run = shown === null ? undefined : workspace.runsBy[shown.script];
+    const run = shown === null ? undefined : workspace.runDrawn(shown.script);
     if (shown === null || run === undefined) return "";
     const lines = run.text.split("\n");
     const own = lines.slice(shown.line - 1, shown.last).join("\n");
@@ -336,10 +343,18 @@
         data-testid="plots-group"
         data-script={group.script}
       >
-        <span class="gname mono" title="{group.script}, run {group.number} at {group.clock}"
-          ><b>{group.name}</b> run at {group.clock}{#if edited}<span class="tag">(edited)</span
-            >{/if}</span
-        >
+        {#if group.script === ASKED}
+          <!-- The plots asked in the console, apart from every script's (open decision #435,
+               point 11). -->
+          <span class="gname mono" title="The plots asked in the console, which are in no script"
+            ><b>{group.name}</b></span
+          >
+        {:else}
+          <span class="gname mono" title="{group.script}, run {group.number} at {group.clock}"
+            ><b>{group.name}</b> run at {group.clock}{#if edited}<span class="tag">(edited)</span
+              >{/if}</span
+          >
+        {/if}
         <!-- Each plot is an item of the strip's list, whatever group it stands in. -->
         <div class="of">
           {#each group.plots as plot (plot.id)}
@@ -351,8 +366,8 @@
               class:over={dragged !== null &&
                 dragged !== at &&
                 strip[dragged]?.script === plot.script}
-              title="{plot.script}, line {plot.line}"
-              draggable="true"
+              title={placeOf(plot)}
+              draggable={!isAsked(plot)}
               ondragstart={(event) => {
                 dragged = at;
                 event.dataTransfer?.setData("text/plain", String(at));
@@ -376,9 +391,8 @@
                 <span class="small"><Figure {workspace} {plot} most={440} /></span>
                 <span class="name">{plot.title}</span>
                 <span class="about-plot"
-                  ><span class="mono">line {plot.line}</span>{plot.kind === ""
-                    ? ""
-                    : `, ${plot.kind}`}</span
+                  >{#if isAsked(plot)}{plot.kind}{:else}<span class="mono">line {plot.line}</span
+                    >{plot.kind === "" ? "" : `, ${plot.kind}`}{/if}</span
                 >
               </button>
               <label class="pin">
@@ -478,19 +492,24 @@
     <dl class="facts" data-testid="plot-facts">
       <!-- The script and the line, a link to it, and the run that drew the plot (open
            decision #298, point 5). -->
-      <dt>Script</dt>
-      <dd>
-        <button
-          class="place"
-          data-kind="link"
-          title="Go to the statement in the script"
-          onclick={() => void workspace.goTo(shown.script, shown.line)}
-          >{shown.script}, {shown.last > shown.line
-            ? `lines ${shown.line} to ${shown.last}`
-            : `line ${shown.line}`}</button
-        >
-      </dd>
-      {#if shownGroup !== null}
+      {#if isAsked(shown)}
+        <dt>Asked</dt>
+        <dd>in the console, after {workspace.runDrawn(shown.script)?.script}</dd>
+      {:else}
+        <dt>Script</dt>
+        <dd>
+          <button
+            class="place"
+            data-kind="link"
+            title="Go to the statement in the script"
+            onclick={() => void workspace.goTo(shown.script, shown.line)}
+            >{shown.script}, {shown.last > shown.line
+              ? `lines ${shown.line} to ${shown.last}`
+              : `line ${shown.line}`}</button
+          >
+        </dd>
+      {/if}
+      {#if shownGroup !== null && !isAsked(shown)}
         <dt>Drawn</dt>
         <dd data-testid="plot-run">
           {`run ${shownGroup.number} at ${shownGroup.clock}${shownEdited ? ", " : ""}`}{#if shownEdited}<span
@@ -578,11 +597,10 @@
                 minmax(0, 1fr))"
               >
                 {#each pinned as plot (plot.id)}
-                  {@const group = groups.find((one) => one.script === plot.script)}
                   <div class="cell" class:faded={workspace.editedSince(plot.script)}>
                     <div class="over">
                       <h2>
-                        <span class="mono">{group?.name ?? plot.script}, line {plot.line}</span>
+                        <span class="mono">{placeOf(plot)}</span>
                         {plot.title}{#if workspace.editedSince(plot.script)}<span class="tag"
                             >(edited)</span
                           >{/if}
@@ -605,7 +623,7 @@
             {:else if shown !== null}
               <div class="over">
                 <h2>
-                  <span class="mono">{shownGroup?.name ?? shown.script}, line {shown.line}</span>
+                  <span class="mono">{placeOf(shown)}</span>
                   {shown.title}
                 </h2>
                 {@render tools(shown)}

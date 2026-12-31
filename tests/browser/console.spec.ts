@@ -5,7 +5,17 @@
 // is kept in tests/scripts/repl/.
 import { readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
-import { editor, expect, scriptText, test, write, useExample, ownProject } from "./support";
+import {
+  consoleText,
+  editor,
+  expect,
+  ownProject,
+  scriptText,
+  test,
+  toConsole,
+  useExample,
+  write,
+} from "./support";
 
 const file = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
 
@@ -28,7 +38,7 @@ test(":vars and :save answer as zeff repl does, and :save writes the console's s
   await scratch(page, press);
   await write(page, "");
   await expect.poll(() => scriptText(page)).toBe("");
-  const line = page.getByRole("textbox", { name: /^Console/ });
+  const line = await toConsole(page);
   const entries = page.getByRole("log", { name: "Console output" }).getByTestId("entry");
   const lines = typed("console.txt").filter((one) => one !== ":quit" && one !== ":clear");
   for (const one of lines) {
@@ -36,9 +46,6 @@ test(":vars and :save answer as zeff repl does, and :save writes the console's s
     await line.press("Enter");
     await expect(entries.last()).not.toHaveClass(/running/);
   }
-  // A statement's value is marked as not in the script; a command is not.
-  await expect(entries.nth(0)).toContainText("not in the script");
-  await expect(entries.nth(4)).not.toContainText("not in the script");
   // :vars, after the four statements: what `zeff repl` printed.
   await expect(entries.nth(4).getByTestId("console-printed")).toHaveText(
     file("tests/scripts/repl/vars.stdout").trimEnd(),
@@ -68,7 +75,7 @@ test(":help lists the commands, and a command the console does not have is named
   press,
 }) => {
   await scratch(page, press);
-  const line = page.getByRole("textbox", { name: /^Console/ });
+  const line = await toConsole(page);
   const entries = page.getByRole("log", { name: "Console output" }).getByTestId("entry");
   await line.fill(":help");
   await line.press("Enter");
@@ -100,11 +107,11 @@ test("⌘↵ copies the console line into the script at the cursor, an edit undo
   await write(page, "let a = 6\n\nprint(a)\n");
   // The cursor on the blank second line.
   await editor(page).locator(".cm-line").nth(1).click();
-  const line = page.getByRole("textbox", { name: /^Console/ });
+  const line = await toConsole(page);
   await line.fill("let b = a + 1");
   await line.press("ControlOrMeta+Enter");
   await expect.poll(() => scriptText(page)).toBe("let a = 6\nlet b = a + 1\nprint(a)\n");
-  await expect(line).toHaveValue("");
+  await expect.poll(() => consoleText(page)).toBe("");
   // On a line that holds a statement, it goes on a line of its own after it.
   await line.fill("print(b)");
   await line.press("ControlOrMeta+Enter");
@@ -115,9 +122,9 @@ test("⌘↵ copies the console line into the script at the cursor, an edit undo
   // ↑ recalls the line copied; a command is never copied.
   await line.focus();
   await page.keyboard.press("ArrowUp");
-  await expect(line).toHaveValue("print(b)");
+  await expect.poll(() => consoleText(page)).toBe("print(b)");
   await line.fill(":vars");
   await line.press("ControlOrMeta+Enter");
-  await expect(line).toHaveValue(":vars");
+  await expect.poll(() => consoleText(page)).toBe(":vars");
   await expect.poll(() => scriptText(page)).toBe("let a = 6\nlet b = a + 1\nprint(a)\n");
 });

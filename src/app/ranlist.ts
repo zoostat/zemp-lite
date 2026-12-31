@@ -114,18 +114,6 @@ function piecesOf(head: string, at: readonly number[]): { text: string; found: b
 }
 
 /**
- * A statement as the console line holds it: one line, its lines joined by a space, each
- * without the room it was indented by. The script keeps the statement as it was written.
- */
-export function onOneLine(statement: string): string {
-  return statement
-    .split("\n")
-    .map((line) => line.trim())
-    .filter((line) => line !== "")
-    .join(" ");
-}
-
-/**
  * The statements of a run, in the order they ran, as the script wrote them: of `asked`, the
  * lines of those asked for, where only some were (⌘↵ runs a statement with what it needs,
  * and only the statement asked for is remembered).

@@ -7,7 +7,7 @@
 // themselves are held to the style by a unit test (`src/using/app-words.node.test.ts`); this
 // file holds what only a drawn screen can show.
 import { SCREENS, SIZE, places, scratch } from "./screens";
-import { expect, test } from "./support";
+import { consoleClosed, expect, test, toConsole } from "./support";
 
 /** What is found on the screen as it stands that the plain style does not have. Runs in the page. */
 const READ = () => {
@@ -187,8 +187,9 @@ test("Run and the search field hold no key sign: each key is in its tooltip", as
   await expect(page.getByRole("dialog", { name: "Commands" })).toBeVisible();
   await page.keyboard.press("Escape");
   // The console's field, and Help's.
-  const consoleField = page.getByLabel(/^Console: a statement/);
-  await expect(consoleField).toHaveAttribute("title", /⌃` puts the cursor here$/);
+  await expect(consoleClosed(page)).toHaveAttribute("title", /⌃` opens it from anywhere$/);
+  await expect(await toConsole(page)).toHaveAttribute("title", /⌃` puts the cursor here$/);
+  await page.keyboard.press("Escape");
   await press(places(page).getByRole("button", { name: "Help" }));
   const help = page.getByRole("combobox", { name: /^Search Help/ });
   await expect(help).toHaveAttribute("title", /\/ puts the cursor here$/);

@@ -188,6 +188,10 @@ describe("the changes noted as a page is left before its project's view is read"
           { kind: "share", share: "half" },
           { kind: "fold", path: 3, folded: true },
           { kind: "files", view: "pictures" },
+          { kind: "console", part: "colour", on: true },
+          { kind: "console", part: "open", on: "yes" },
+          { kind: "console-size", of: "depth", size: 200 },
+          { kind: "console-size", of: "height", size: "tall" },
           { kind: "colour", value: "blue" },
           width,
         ],
@@ -203,5 +207,29 @@ describe("the changes noted as a page is left before its project's view is read"
     // A note is taken up though the record can no longer be written.
     record.all.set("zemp-views-early", JSON.stringify({ wages: [pane] }));
     expect(takeEarly(record, "wages")).toEqual([pane]);
+  });
+});
+
+describe("a change of how the console stands", () => {
+  it("is laid on the view, and kept for the next visit", () => {
+    const state = usual();
+    const changes: Early[] = [
+      { kind: "console", part: "open", on: true },
+      { kind: "console", part: "beside", on: true },
+      { kind: "console-size", of: "height", size: 412.4 },
+      { kind: "console-size", of: "width", size: 10 },
+    ];
+    for (const change of changes) lay(state, change);
+    // A size asked for under the least is the least.
+    expect(state.console).toEqual({
+      open: true,
+      beside: true,
+      names: true,
+      height: 412,
+      width: 340,
+    });
+    const record = kept();
+    noteEarly(record, "wages", changes);
+    expect(takeEarly(record, "wages")).toEqual(changes);
   });
 });

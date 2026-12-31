@@ -8,7 +8,7 @@
 import { readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import { holdsParts } from "./help-parts";
-import { cursorTo, expect, test, write, useExample, ownProject } from "./support";
+import { cursorTo, expect, ownProject, test, toConsole, useExample, write } from "./support";
 
 const READY = "engine Zeff 0.11.0 ready";
 const file = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
@@ -472,7 +472,7 @@ test(":help in the console line prints a function's page, as zeff repl does", as
   press,
 }) => {
   await scratch(page, press);
-  const line = page.getByRole("textbox", { name: /Console/ });
+  const line = await toConsole(page);
   await line.fill(":help summary");
   await line.press("Enter");
   await expect(page.getByTestId("console-printed").last()).toHaveText(

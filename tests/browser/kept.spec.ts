@@ -2,13 +2,20 @@
 // profile on disk, whose private file system is one place shared by every test (see
 // `support.ts`), so they run one after another and nowhere else is that storage used.
 import {
+  SCRATCH_AS_02_GAVE,
+  SCRATCH_AS_04_GAVE,
+  SCRATCH_OF_04,
+  asHeld,
   beginPaper,
   closeFiles,
   cursorTo,
   expect,
   filesWindow,
   frameShown,
+  heldIn,
+  holdScratch,
   openFiles,
+  ownProject,
   paperChoose,
   paperMenu,
   paperTicked,
@@ -17,15 +24,9 @@ import {
   projectCells,
   scriptText,
   test,
+  toConsole,
   useExample,
   write,
-  ownProject,
-  SCRATCH_AS_02_GAVE,
-  SCRATCH_AS_04_GAVE,
-  SCRATCH_OF_04,
-  asHeld,
-  heldIn,
-  holdScratch,
 } from "./support";
 import {
   anotherBuild,
@@ -1057,7 +1058,7 @@ test("what a run writes is brought into the project: in the window of its files,
     .poll(async () => (await stored("output/figure.svg")) ?? "")
     .toMatch(/<svg [^>]*width="226\.772pt" height="340\.157pt"/);
   // A statement of the console line that writes a file brings it too.
-  const line = page.getByRole("textbox", { name: /Console/ });
+  const line = await toConsole(page);
   await line.fill('pay.save("from-the-console.csv")');
   await line.press("Enter");
   await expect.poll(() => stored("output/from-the-console.csv")).toMatch(/^educ,wage\n/);

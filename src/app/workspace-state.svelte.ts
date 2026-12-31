@@ -154,8 +154,11 @@ import {
 import { AS_MADE, savingOf, type Saving } from "../plots/saving";
 import { PLAIN, isPlain, type PlotView } from "../plots/view";
 import {
+  ASKED,
+  ASKED_WORDS,
   compared,
   grouped,
+  isAsked,
   keptAfter,
   keyAfter,
   listed,
@@ -163,6 +166,7 @@ import {
   narrowed,
   pathAfter,
   renamed,
+  shortName,
   toggled,
   type Group,
   type Listed,
@@ -178,7 +182,26 @@ import {
   type KeptFrame,
 } from "../data/frames";
 import { NOT_BEGUN, Session } from "../project/session";
-import { CONSOLE_HELP, History, composed, consoleRun, outcomeOf, type Entry } from "./console";
+import {
+  CONSOLE_HELP,
+  History,
+  afterWords,
+  asking,
+  composed,
+  consoleRun,
+  goneWith,
+  letGo,
+  maySeveral,
+  namesIn,
+  outcomeOf,
+  slipsOf,
+  startsOf,
+  stoppedAt,
+  type Entry,
+  type KeptStatement,
+  type Named,
+  type Slip,
+} from "./console";
 import { ENGINE } from "./version";
 import { keepWritten, toKeep } from "./keeping";
 import { RUNS, keepRecord, recordOf, runsKept, sizesOf } from "../project/runs-kept";
@@ -612,9 +635,27 @@ export class Workspace {
 
   /** The console: what was typed there in this window, with what came of each line. */
   entries = $state<Entry[]>([]);
-  /** Whether the console's drawer is open. */
-  consoleOpen = $state(false);
   readonly history = new History();
+  /** The number of the last statement asked, by which the console knows each. */
+  #askings = 0;
+  /**
+   * The runs the console's plots are drawn from (open decision #435, points 4 and 11), each
+   * under a key of its own: the text of one is the script as it was asked after, with the
+   * statements the console had kept. While statements are only added to the end the key is
+   * the same, and a figure drawn stays; where the script has run anew, or a name was
+   * forgotten, the next statement begins another, and the figures of the one before are
+   * still drawn from the text they were asked in.
+   */
+  askedRuns = $state<Record<string, Run>>({});
+  #askedIn: Record<string, { key: string; base: string; ids: number[] }> = {};
+  /** The names the console has made after each script, the last made of each name. */
+  #made = $state<Record<string, Named[]>>({});
+  /** The names each script made, as the console's last run of it had them. */
+  #scriptMade = $state<Record<string, { name: string; holds: string }[]>>({});
+  /** What is typed on the console's line and not yet asked, kept while its pane is closed. */
+  consoleDraft = "";
+  /** What was asked of the console from elsewhere: the keyboard on its line, or its history. */
+  consoleWanted = $state<"line" | "history" | null>(null);
 
   /**
    * The statements run in this window, the newest first (release 0.4, step 14; open decision
@@ -622,9 +663,6 @@ export class Workspace {
    * them; kept with the project in this browser, never in its export.
    */
   ranList = $state<string[]>([]);
-  /** ⌃R's list is open over the console line: asked for from ⌘K, the line takes it up. */
-  historyAsked = $state(0);
-
   /** Statements that ran, taken into the history and kept with the project. */
   #remember(ran: readonly string[]): void {
     if (ran.length === 0) return;
@@ -635,13 +673,136 @@ export class Workspace {
     this.#saving = this.#saving.then(() => this.project.writeText(HISTORY, text));
   }
 
-  /** ⌃R from elsewhere (⌘K's History): the console line opens its list. */
-  openHistory(): void {
-    this.consoleOpen = true;
-    this.historyAsked += 1;
+  /** Whether the console's pane is open: closed, it is one line at the foot. */
+  get consoleOpen(): boolean {
+    return this.views.console.open;
   }
-  /** The statements the console has kept: each runs again before the next one typed. */
-  #kept: string[] = [];
+
+  /** Open or close the console, put it beside the place or under it, show its names or not. */
+  setConsole(part: "open" | "beside" | "names", on: boolean): void {
+    if (this.views.console[part] === on) return;
+    this.#change({ kind: "console", part, on });
+  }
+
+  /** Give the console a height under the place, or a width beside it. */
+  resizeConsole(of: "height" | "width", size: number): void {
+    this.#change({ kind: "console-size", of, size });
+  }
+
+  /** Open the console with the keyboard on its line (⌃` and ⌘K), or on its history (⌃R). */
+  openConsole(wanted: "line" | "history" = "line"): void {
+    this.setConsole("open", true);
+    this.consoleWanted = wanted;
+  }
+
+  /** ⌃R from elsewhere (⌘K's History): the console opens its list. */
+  openHistory(): void {
+    this.openConsole("history");
+  }
+
+  /** The statements the console has kept after each script: they run before the next one asked. */
+  #kept: Record<string, KeptStatement[]> = {};
+
+  /**
+   * What the console asks after (open decision #435: "the console asks questions of the script
+   * as it last ran"): the text of the script's last run of this visit, where that run went to
+   * its end; otherwise the script as it stands.
+   */
+  #askedAfter(script: string): string {
+    const run = this.runsBy[script];
+    return run?.state === "done" ? run.text : (this.buffers[script]?.text ?? "");
+  }
+
+  /** What the console asks after, in words, and whether the script was edited since that run. */
+  get consoleAfter(): { words: string; edited: boolean } {
+    const script = this.scriptPath;
+    const run = this.runsBy[script] ?? null;
+    const name = shortName(script, this.scripts);
+    return {
+      words: afterWords(name, run, this.restored[script] !== undefined),
+      edited: run?.state === "done" && this.editedSince(script),
+    };
+  }
+
+  /** The names made in the console after the script shown, each with whether it hides one of the script's. */
+  get consoleNames(): (Named & { hides: boolean })[] {
+    const own = this.scriptNames.map((one) => one.name);
+    return (this.#made[this.scriptPath] ?? []).map((one) => ({
+      ...one,
+      hides: own.includes(one.name),
+    }));
+  }
+
+  /** The names of the script shown, as its last run left them, or the console's run of it. */
+  get scriptNames(): { name: string; holds: string }[] {
+    const run = this.runsBy[this.scriptPath];
+    return run?.state === "done" ? namesIn(run) : (this.#scriptMade[this.scriptPath] ?? []);
+  }
+
+  /** ⌃L: the answers go, and with them their plots; what the console has made stays. */
+  clearAnswers(): void {
+    this.entries = this.entries.filter((one) => one.state === "running");
+    for (const key of Object.keys(this.askedRuns)) {
+      if (this.entries.some((one) => one.plot?.key === key)) continue;
+      this.#forgetFigures(key);
+      // The run a script's next statement is added to is kept: only its figures go.
+      if (Object.values(this.#askedIn).some((one) => one.key === key)) continue;
+      this.askedRuns = Object.fromEntries(
+        Object.entries(this.askedRuns).filter(([one]) => one !== key),
+      );
+    }
+  }
+
+  /** The console begins afresh: the statements it kept are dropped, with the names they made. */
+  forgetNames(): void {
+    this.#kept = {};
+    this.#askedIn = {};
+    this.#made = {};
+    this.status = "the names made in the console are forgotten";
+  }
+
+  /**
+   * × of a name made in the console: the statement that made it is dropped, and so is each that
+   * rests on it, by the engine's own graph of what a statement needs. The answers stay.
+   */
+  async forgetName(name: string): Promise<void> {
+    const script = this.scriptPath;
+    const before = this.#busy;
+    const work = (async () => {
+      await before;
+      const kept = this.#kept[script] ?? [];
+      const base = this.#askedAfter(script);
+      const texts = kept.map((one) => one.text);
+      const starts = startsOf(base, texts);
+      const made = this.#made[script] ?? [];
+      let makers = kept.flatMap((one, at) =>
+        made.some((held) => held.name === name && held.id === one.id) ? [at] : [],
+      );
+      let gone = makers;
+      try {
+        const graph = await this.session.dependencies(script, composed(base, texts, "").text);
+        const all = starts.flatMap((line, at) =>
+          graph.some((one) => one.line === line && one.makes === name) ? [at] : [],
+        );
+        if (all.length > 0) makers = all;
+        gone = goneWith(makers, starts, graph);
+      } catch {
+        // The engine is not there to ask: the statement that made the name goes alone.
+      }
+      const ids = gone.flatMap((at) => kept[at]?.id ?? []);
+      this.#kept[script] = kept.filter((one) => !ids.includes(one.id));
+      this.#made[script] = made.filter((one) => one.name !== name && !ids.includes(one.id));
+      const others = made
+        .filter((one) => one.name !== name && ids.includes(one.id))
+        .map((one) => one.name);
+      this.status =
+        others.length === 0
+          ? `forgot ${name}`
+          : `forgot ${name}, and ${others.join(" and ")}, made from it`;
+    })();
+    this.#busy = work;
+    await work;
+  }
 
   /** The run or the console statement that is going, which the next console statement waits for. */
   #busy: Promise<void> = Promise.resolve();
@@ -995,24 +1156,58 @@ export class Workspace {
   }
 
   /**
-   * Tab in the console line: what the language server offers at the end of the statement being
-   * typed, read as if it followed the script, made into the console's text. One offer is
-   * taken; of several, the text they all begin with; none leaves the text as it is.
+   * What the language server offers at a place of what is being typed in the console, read as
+   * if it followed the script the console asks after and the statements it has kept; each
+   * edit is given in the lines of what is typed.
    */
-  async completeConsole(typed: string): Promise<string> {
+  async completeAsked(typed: string, line: number, character: number): Promise<CompletionItem[]> {
+    const { path, above } = await this.#typedAfter(typed);
+    const items = await this.complete(path, line + above, character);
+    const moved = (place: { line: number; character: number }) => ({
+      ...place,
+      line: place.line - above,
+    });
+    return items.map((item) =>
+      item.textEdit === undefined
+        ? item
+        : {
+            ...item,
+            textEdit: {
+              ...item.textEdit,
+              range: {
+                start: moved(item.textEdit.range.start),
+                end: moved(item.textEdit.range.end),
+              },
+            },
+          },
+    );
+  }
+
+  /** What is typed in the console told to the language server after what it is asked after. */
+  async #typedAfter(typed: string): Promise<{ path: string; above: number }> {
     const script = this.scriptPath;
     await this.#load(script);
-    const base = this.buffers[script]?.text ?? "";
-    const before = base.endsWith("\n") || base === "" ? base : `${base}\n`;
+    const kept = (this.#kept[script] ?? []).map((one) => one.text);
+    const { text, from } = composed(this.#askedAfter(script), kept, typed);
     const path = ".zemp/console.zeff";
-    const line = before.split("\n").length - 1;
-    await this.#tell(path, `${before}${typed}\n`);
-    const edits = (await this.complete(path, line, typed.length)).flatMap((item) =>
-      item.textEdit === undefined ? [] : [item.textEdit],
+    await this.#tell(path, text);
+    return { path, above: from - 1 };
+  }
+
+  /**
+   * Tab in the console with no list open: what the language server offers at the end of what is
+   * typed, made into it. One offer is taken; of several, the text they all begin with; none
+   * leaves the text as it is.
+   */
+  async completeConsole(typed: string): Promise<string> {
+    const lines = typed.split("\n");
+    const last = lines.at(-1) ?? "";
+    const edits = (await this.completeAsked(typed, lines.length - 1, last.length)).flatMap(
+      (item) => (item.textEdit === undefined ? [] : [item.textEdit]),
     );
     const first = edits[0];
     if (first === undefined) return typed;
-    const start = first.range.start.character;
+    const start = typed.length - last.length + first.range.start.character;
     const word = typed.slice(start);
     const fitting = edits.map((edit) => edit.newText).filter((text) => text.startsWith(word));
     if (fitting.length === 0) return typed;
@@ -2724,8 +2919,8 @@ export class Workspace {
    */
   async runFresh(): Promise<void> {
     if (this.running) return;
-    this.entries = [];
-    this.#kept = [];
+    this.clearAnswers();
+    this.forgetNames();
     await this.run(undefined, true);
   }
 
@@ -4069,7 +4264,7 @@ export class Workspace {
    * the name. `null` where the script's run is no longer kept.
    */
   plotSource(plot: { script: string; line: number; last: number }): string | null {
-    const run = this.runsBy[plot.script];
+    const run = this.runDrawn(plot.script);
     if (run === undefined) return null;
     return sourceOf(run.text, run.info, plot);
   }
@@ -4097,15 +4292,15 @@ export class Workspace {
       const before = this.#busy;
       const work = (async () => {
         await before;
-        const run = this.runsBy[script];
+        const run = this.runDrawn(script);
         let found: SceneOf | null = null;
         if (run !== undefined && run.state !== "running" && !this.running) {
           try {
-            found = await this.engine.plotScene(script, run.text, line, view);
+            found = await this.engine.plotScene(run.script, run.text, line, view);
             if (!found.ran) {
               await this.#runForPlots(run);
-              if (this.runsBy[script] !== run) return;
-              found = await this.engine.plotScene(script, run.text, line, view);
+              if (this.runDrawn(script) !== run) return;
+              found = await this.engine.plotScene(run.script, run.text, line, view);
             }
           } catch {
             // The engine is not there to ask: the figure answers no pointer.
@@ -4113,7 +4308,7 @@ export class Workspace {
         }
         // Where the engine could not be asked, the figure answers no pointer until its next
         // drawing: the scenes of a script are let go with its figures, and asked for afresh.
-        if (this.runsBy[script] !== run || found === null) return;
+        if (this.runDrawn(script) !== run || found === null) return;
         // The last few scenes are kept, this one the newest.
         const others = Object.entries(this.scenes).filter(([name]) => name !== key);
         this.scenes = Object.fromEntries([...others.slice(-(SCENES_KEPT - 1)), [key, found]]);
@@ -4129,7 +4324,8 @@ export class Workspace {
    * the row asked for. `false` where that script's latest run left no frame of the name, as
    * a frame made inside the plot's own statement.
    */
-  openRow(script: string, frame: string, row: number): boolean {
+  openRow(of: string, frame: string, row: number): boolean {
+    const script = this.runDrawn(of)?.script ?? of;
     if (!(this.framesBy[script]?.frames ?? []).some((one) => one.name === frame)) return false;
     const key = frameKey(script, frame);
     Object.assign(this.views, withTab(this.views, DATA));
@@ -4180,7 +4376,7 @@ export class Workspace {
       let drew = false;
       let byEngine = true;
       for (const script of scripts) {
-        const run = this.runsBy[script];
+        const run = this.runDrawn(script);
         if (run === undefined || run.state === "running") continue;
         const made = await this.#drawOf(script, run);
         if (made !== null) {
@@ -4235,9 +4431,9 @@ export class Workspace {
     // A run for the figures of the script the page shows the results of is the page's own
     // run made again; for any other script it is made aside.
     const last = this.lastRun;
-    const aside = !(last !== null && last.script === script && last.text === run.text);
+    const aside = !(last !== null && last.script === run.script && last.text === run.text);
     // A run begun meanwhile, or the script deleted, has taken these figures off the page.
-    const gone = () => this.runsBy[run.script] !== run;
+    const gone = () => this.runDrawn(script) !== run;
     const byRun: { key: string; wanted: Wanted }[] = [];
     let ranAgain = false;
     const ask = async (one: Wanted): Promise<LaidOut | null> => {
@@ -4401,7 +4597,7 @@ export class Workspace {
     let result: Uint8Array | string = "No run to save a plot of.";
     const work = (async () => {
       await before;
-      const run = this.runsBy[plot.script];
+      const run = this.runDrawn(plot.script);
       if (run === undefined || run.state === "running" || this.running) {
         return;
       }
@@ -4449,11 +4645,11 @@ export class Workspace {
     let found = AS_MADE;
     const work = (async () => {
       await before;
-      const run = this.runsBy[plot.script];
+      const run = this.runDrawn(plot.script);
       if (run === undefined || run.state === "running" || this.running) return;
       try {
         const ask = (asked: string) =>
-          this.engine.plotWrites(plot.script, run.text, plot.line, asked);
+          this.engine.plotWrites(run.script, run.text, plot.line, asked);
         found = await savingOf(plot, run, view, {
           writes: async (asked) => {
             const said = await ask(asked);
@@ -4461,7 +4657,7 @@ export class Workspace {
             await this.#runForPlots(run);
             return (await ask(asked)).writes;
           },
-          accepts: async (text) => (await this.engine.check(plot.script, text)).exitCode === 0,
+          accepts: async (text) => (await this.engine.check(run.script, text)).exitCode === 0,
         });
       } catch {
         // The engine is not there to ask: the plot is saved as its script makes it.
@@ -4492,7 +4688,12 @@ export class Workspace {
    * pane (open decision #298, point 1).
    */
   get plotGroups(): Group[] {
-    return grouped(this.scripts, this.runsBy, this.views.plots.order);
+    const groups = grouped(this.scripts, this.runsBy, this.views.plots.order);
+    // Those asked in the console are a group of their own, after the scripts' (#435, point 11).
+    const asked = this.askedPlots;
+    return asked.length === 0
+      ? groups
+      : [...groups, { script: ASKED, name: ASKED_WORDS, number: 0, clock: "", plots: asked }];
   }
 
   /** The groups the strip shows: every script's, or those of the script the menu holds alone. */
@@ -4507,12 +4708,17 @@ export class Workspace {
   get plotsScript(): string | null {
     const chosen = this.views.plots.script;
     if (chosen === null) return null;
+    if (chosen === ASKED) return this.askedPlots.length > 0 ? chosen : null;
     return this.scripts.includes(chosen) || this.runsBy[chosen] !== undefined ? chosen : null;
   }
 
   /** The lines of the menu **Every script ▾**: every script, with its plots and its run. */
   get plotsMenu(): Listed[] {
-    return listed(this.scripts, this.runsBy);
+    const plots = this.askedPlots.length;
+    return [
+      ...listed(this.scripts, this.runsBy),
+      ...(plots === 0 ? [] : [{ script: ASKED, name: ASKED_WORDS, plots, clock: "" }]),
+    ];
   }
 
   /** Show the plots of one script alone, or of every script (`null`). */
@@ -4584,6 +4790,8 @@ export class Workspace {
     const moving = strip[from];
     const target = strip[to];
     if (moving === undefined || target === undefined || moving.script !== target.script) return;
+    // Those asked in the console stand in the order they were asked.
+    if (isAsked(moving)) return;
     // The order kept names every plot the window knows, of every script, as it is known now.
     const every = this.everyPlot;
     const known = renamed(this.views.plots.order, every);
@@ -5409,21 +5617,42 @@ export class Workspace {
     if (statement === "") {
       return;
     }
-    this.history.add(line);
-    this.consoleOpen = true;
+    this.history.add(line.trimEnd());
     if (statement.startsWith(":")) {
       await this.#command(statement);
       return;
     }
-    await this.#entered(statement);
+    // Several statements typed together are asked in turn, as far as the first that fails.
+    for (const one of await this.#apart(statement)) {
+      if (!(await this.#entered(one))) break;
+    }
+  }
+
+  /** The statements of what was typed, as the engine tells them apart; one, where it is one. */
+  async #apart(typed: string): Promise<string[]> {
+    if (!maySeveral(typed)) return [typed];
+    try {
+      const ranges = await this.engine.statements(this.scriptPath, `${typed}\n`);
+      const lines = typed.split("\n");
+      return ranges.length < 2
+        ? [typed]
+        : ranges.map((one) => lines.slice(one.line - 1, one.end).join("\n"));
+    } catch {
+      return [typed];
+    }
   }
 
   /**
-   * Run what was entered in the console, after the script and the statements kept. Once it
-   * has run, the console keeps it.
+   * Run what was asked in the console, after the script as it last ran and the statements
+   * kept. Once it has run, the console keeps it. A statement kept that no longer runs, the
+   * script having run anew without what it read, is let go, and the answer says so: the
+   * console would otherwise answer nothing more. Whether the statement ran.
    */
-  async #entered(statement: string): Promise<void> {
-    this.entries.push({ statement, state: "running", printed: "", said: [], told: "" });
+  async #entered(statement: string): Promise<boolean> {
+    const script = this.scriptPath;
+    this.#askings += 1;
+    const id = this.#askings;
+    this.entries.push(asking(id, script, statement));
     const entry = this.entries[this.entries.length - 1] as Entry;
     // A statement entered while something runs waits its turn: none is dropped.
     const before = this.#busy;
@@ -5431,27 +5660,56 @@ export class Workspace {
       await before;
       // It goes into the history as it begins to run, after what ran before it (#302).
       this.#remember([statement]);
-      const script = this.scriptPath;
       await this.#load(script);
-      const { text, from } = composed(this.buffers[script]?.text ?? "", this.#kept, statement);
-      const told = consoleRun(script, text);
+      const base = this.#askedAfter(script);
+      let kept = this.#kept[script] ?? [];
+      const dropped: string[] = [];
       this.running = true;
       try {
         await this.#saving;
-        const outcome = await this.session.run(script, text, told.hear);
-        told.end(outcome);
-        Object.assign(entry, outcomeOf(told.run, from));
-        // A statement that ran is kept, so that the next one typed sees what it made.
-        if (entry.state === "done") this.#kept.push(statement);
-        this.frames = outcome.frames;
-        // A frame the console line makes is shown with the script's, as it was at 0.3.2.
-        this.framesBy[script] = {
-          frames: outcome.frames,
-          text,
-          run: this.framesBy[script]?.run ?? this.runsBy[script] ?? told.run,
-        };
-        // What a statement of the console line wrote is the script's, as it stands.
-        await this.#keepWritten(outcome, script, this.buffers[script]?.text ?? "");
+        for (;;) {
+          const texts = kept.map((one) => one.text);
+          const { text, from } = composed(base, texts, statement);
+          const starts = startsOf(base, texts);
+          const told = consoleRun(script, text);
+          const outcome = await this.session.run(script, text, told.hear);
+          told.end(outcome);
+          const at = stoppedAt(told.run, starts, from);
+          const stopping = at === null ? undefined : kept[at];
+          if (stopping !== undefined && stopping.base !== base) {
+            // It ran after the script as it was, and does not after the script as it is.
+            dropped.push(stopping.text);
+            kept = kept.filter((one) => one !== stopping);
+            this.#kept[script] = kept;
+            continue;
+          }
+          const came = outcomeOf(told.run, from);
+          if (came.state === "failed" && !outcome.stopped) {
+            entry.slips = await this.#slips(script, text, from, statement, outcome);
+            // What a slip says is not said a second time.
+            if (entry.slips.length > 0) came.said = came.said.filter((one) => one.kind !== "error");
+          }
+          if (came.state === "done") {
+            // A statement that ran is kept, so that the next one typed sees what it made.
+            kept = [...kept, { id, text: statement, base }].map((one) => ({ ...one, base }));
+            this.#kept[script] = kept;
+            this.#madeIn(script, told.run, [...starts, from], kept, entry, from, came.printed);
+          }
+          Object.assign(entry, came);
+          this.frames = outcome.frames;
+          // A frame the console makes is shown with the script's, as it was at 0.3.2.
+          this.framesBy[script] = {
+            frames: outcome.frames,
+            text,
+            run: this.framesBy[script]?.run ?? this.runsBy[script] ?? told.run,
+          };
+          // What a statement of the console wrote is the script's, as it stands.
+          await this.#keepWritten(outcome, script, this.buffers[script]?.text ?? "");
+          break;
+        }
+        if (dropped.length > 0) {
+          entry.told = letGo(dropped);
+        }
       } catch (error) {
         entry.state = "failed";
         entry.told = (error as Error).message;
@@ -5461,6 +5719,85 @@ export class Workspace {
     })();
     this.#busy = work;
     await work;
+    return entry.state === "done";
+  }
+
+  /**
+   * What was wrong in a statement asked, from the record of the error that stopped its run,
+   * or, where the check refused it, from the engine's check of the same text.
+   */
+  async #slips(
+    script: string,
+    text: string,
+    from: number,
+    statement: string,
+    outcome: Outcome,
+  ): Promise<Slip[]> {
+    const raised = outcome.statements.flatMap((one) => (one.error === null ? [] : [one.error]));
+    const slips = slipsOf(errorsOf(raised, script, text), from, statement);
+    if (slips.length > 0) return slips;
+    const { findings } = await this.session.check(script, text);
+    return slipsOf(errorsOf(findings, script, text), from, statement);
+  }
+
+  /** After a statement of the console ran: the names there are now, and the plot it ended in. */
+  #madeIn(
+    script: string,
+    run: Run,
+    starts: number[],
+    kept: KeptStatement[],
+    entry: Entry,
+    from: number,
+    printed: string,
+  ): void {
+    const names = namesIn(run, starts[0]);
+    this.#made[script] = names.map(({ name, holds, line }) => ({
+      name,
+      holds,
+      id: kept[starts.filter((one) => one <= line).length - 1]?.id ?? entry.id,
+    }));
+    this.#scriptMade[script] = namesIn(run, 1, starts[0]);
+    const made = names.find((one) => one.line >= from);
+    entry.made =
+      printed === "" && made !== undefined ? { name: made.name, holds: made.holds } : null;
+    // The run its plots are drawn from: the one before with a statement more, or another.
+    const base = kept.at(-1)?.base ?? "";
+    const ids = kept.map((one) => one.id);
+    const last = this.#askedIn[script];
+    const goesOn =
+      last !== undefined && last.base === base && last.ids.every((one, at) => ids[at] === one);
+    const key = goesOn ? last.key : `${ASKED}${entry.id}`;
+    this.#askedIn[script] = { key, base, ids };
+    this.askedRuns[key] = run;
+    if (plotsOf({ ...run, script: key }).some((plot) => plot.line === from)) {
+      entry.plot = { key, line: from };
+    }
+  }
+
+  /** The run a plot is drawn from: its script's latest, or the console's where it was asked there. */
+  runDrawn(of: string): Run | undefined {
+    return this.runsBy[of] ?? this.askedRuns[of];
+  }
+
+  /** The plot a statement of the console ended in, while its answer is on the page. */
+  askedPlot(entry: Entry): PlotStatement | null {
+    const run = entry.plot === null ? undefined : this.askedRuns[entry.plot.key];
+    if (run === undefined || entry.plot === null) return null;
+    const { key, line } = entry.plot;
+    return plotsOf({ ...run, script: key }).find((one) => one.line === line) ?? null;
+  }
+
+  /** The plots asked in the console, in the order they were asked (#435, point 11). */
+  get askedPlots(): PlotStatement[] {
+    return this.entries.flatMap((entry) => this.askedPlot(entry) ?? []);
+  }
+
+  /** Open the Plots place on a plot asked in the console. */
+  openAskedPlot(plot: PlotStatement): void {
+    this.closePicture();
+    this.views.plots.shown = plot.id;
+    if (this.views.plots.script !== null) this.views.plots.script = ASKED;
+    this.openPlots();
   }
 
   /**
@@ -5473,7 +5810,8 @@ export class Workspace {
     const argument = rest.join(" ");
     // The command takes its place at once and waits its turn, as a statement does, so that
     // what it answers follows what was typed before it.
-    this.entries.push({ statement, state: "running", printed: "", said: [], told: "" });
+    this.#askings += 1;
+    this.entries.push(asking(this.#askings, this.scriptPath, statement));
     const entry = this.entries[this.entries.length - 1] as Entry;
     const tell = (printed: string, told: string) =>
       Object.assign(entry, { state: "done", printed, told });
@@ -5482,7 +5820,8 @@ export class Workspace {
       await before;
       if (name === "clear") {
         this.entries = [];
-        this.#kept = [];
+        this.clearAnswers();
+        this.forgetNames();
       } else if (name === "help" && argument === "") {
         tell(CONSOLE_HELP, "");
       } else if (name === "help") {
@@ -5499,7 +5838,8 @@ export class Workspace {
       } else if (name === "vars") {
         const script = this.scriptPath;
         await this.#load(script);
-        const { text } = composed(this.buffers[script]?.text ?? "", this.#kept, "");
+        const kept = (this.#kept[script] ?? []).map((one) => one.text);
+        const { text } = composed(this.#askedAfter(script), kept, "");
         const found = await this.engine.vars(script, text);
         tell(found.printed, found.said.trimEnd());
       } else if (name === "save") {
@@ -5550,8 +5890,9 @@ export class Workspace {
     if (folder !== "" && (await this.project.kind(folder)) !== "folder") {
       return `error: the folder of \`${path}\` does not exist. \`:save scripts/<name>.zeff\` writes beside the other scripts`;
     }
-    const n = this.#kept.length;
-    await this.project.writeText(target, this.#kept.map((one) => `${one}\n`).join(""));
+    const kept = this.#kept[this.scriptPath] ?? [];
+    const n = kept.length;
+    await this.project.writeText(target, kept.map((one) => `${one.text}\n`).join(""));
     if (!this.#saved.includes(target)) this.#saved.push(target);
     this.session.changed(target);
     this.language?.changed(target);
@@ -5929,7 +6270,12 @@ export class Workspace {
       (this.views.active !== null && tabPath(this.views.active) === null
         ? this.views.active
         : (this.views.tabs.find((one) => tabPath(one) !== null) ?? null));
-    for (const run of [this.lastRun, this.refusal, ...Object.values(this.runsBy)]) {
+    for (const run of [
+      this.lastRun,
+      this.refusal,
+      ...Object.values(this.runsBy),
+      ...Object.values(this.askedRuns),
+    ]) {
       if (run !== null && hit(run.script)) {
         const now = at(run.script);
         if (now !== null) run.script = now;
@@ -5947,6 +6293,12 @@ export class Workspace {
       );
     const names = (ids: string[]) => ids.flatMap((id) => keyAfter(id, from, to) ?? []);
     this.runsBy = keptAfter(this.runsBy, from, to);
+    // What the console keeps after a script follows it too.
+    this.#kept = keptAfter(this.#kept, from, to);
+    this.#askedIn = keptAfter(this.#askedIn, from, to);
+    this.#made = keptAfter(this.#made, from, to);
+    this.#scriptMade = keptAfter(this.#scriptMade, from, to);
+    for (const entry of this.entries) entry.script = at(entry.script) ?? entry.script;
     // What an earlier visit left of a script stays on its page for this visit. The engine's
     // record names the script by the path it then had, so the next visit finds none.
     this.restored = Object.fromEntries(

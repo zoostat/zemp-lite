@@ -7,7 +7,7 @@
 // while the keyboard is on it, where it was not before: the mark is looked for in what the
 // screen shows, so that a mark cut off by its pane, or drawn in no colour, does not pass.
 import type { Locator, Page } from "@playwright/test";
-import { expect, frameShown, test, useExample, ownProject } from "./support";
+import { consoleClosed, expect, frameShown, ownProject, test, useExample } from "./support";
 
 const READY = "engine Zeff 0.11.0 ready";
 
@@ -108,9 +108,7 @@ for (const theme of ["light", "dark"] as const) {
       await press(page.getByRole("button", { name: "Run", exact: true }));
       await expect(page.getByRole("status")).toHaveText("done");
       // P11: the console's field, reached back from the run's facts, after it in the foot.
-      const consoleField = page.getByRole("textbox", {
-        name: "Console: a statement to run without adding it to the script",
-      });
+      const consoleField = consoleClosed(page);
       await marked(
         page,
         consoleField,

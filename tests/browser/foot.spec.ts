@@ -7,7 +7,16 @@
 // The word "done" has left it, and nothing is said twice.
 import type { Locator, Page } from "@playwright/test";
 import { SHOWN } from "./release-host";
-import { expect, faintText, smallestText, test, useExample, write, ownProject } from "./support";
+import {
+  consoleClosed,
+  expect,
+  faintText,
+  ownProject,
+  smallestText,
+  test,
+  useExample,
+  write,
+} from "./support";
 
 const READY = "engine Zeff 0.11.0 ready";
 type Press = (target: Locator) => Promise<void>;
@@ -145,9 +154,7 @@ test("the foot is one bar of parts set off by hairlines: the console, the run, i
     // Each part after the first is set off from the one before it by a hairline.
     expect(drawn.map((part) => part.hairline)).toEqual(["0px", "1px", "1px", "1px", "1px", "1px"]);
     // The console keeps room to type a statement in, and the engine ends the bar inside the window.
-    expect(
-      (await page.getByRole("textbox", { name: /^Console/ }).boundingBox())!.width,
-    ).toBeGreaterThanOrEqual(180);
+    expect((await consoleClosed(page).boundingBox())!.width).toBeGreaterThanOrEqual(180);
     const last = (await engine(page).boundingBox())!;
     expect(last.x + last.width).toBeLessThanOrEqual(size.width);
     // Zemp Lite's version stands beside the engine's (release 0.5, step 6; open decision
@@ -165,7 +172,7 @@ test("the foot is one bar of parts set off by hairlines: the console, the run, i
     if (size.width >= 1280) expect(versions.app, `${size.width}`).toBe(true);
   }
   // The console's key is in its tooltip, not on the bar; the export says what stands of the project.
-  expect((await parts(page))[0]?.words).toBe("›");
+  expect((await parts(page))[0]?.words).toBe("› Type a statement");
   await expect(page.getByLabel(/^Console: a statement/)).toHaveAttribute("title", /⌃`/);
   await expect(page.getByTestId("exported")).toHaveText("Not exported");
   expect(await page.getByTestId("exported").evaluate((one) => getComputedStyle(one).color)).toBe(
@@ -326,7 +333,7 @@ test("the bar is the same in every place, and nothing on a screen is said twice"
   expect(sentence).toMatch(/^Run 1 at \d+:\d\d, 9 statements in /);
   const inScript = (await parts(page)).map((part) => `${part.name}: ${part.words}`);
   expect(inScript).toEqual([
-    "console: ›",
+    "console: › Type a statement",
     `run: ${sentence}`,
     "warned: 1 warning ›",
     "space: ",

@@ -4,16 +4,17 @@
 // the list beside Files; what is made and added; the top bar in every place; 1,024 by 768.
 import type { Locator, Page } from "@playwright/test";
 import {
+  cancelPreview,
   closeFiles,
   expect,
   filesWindow,
   midday,
   openFiles,
+  ownProject,
   scriptText,
   test,
+  toConsole,
   write,
-  ownProject,
-  cancelPreview,
 } from "./support";
 
 const READY = "engine Zeff 0.11.0 ready";
@@ -157,7 +158,7 @@ test("⌘O opens the window of all the files from every place, and pressed again
   await toggles("the script");
   expect(await scriptText(page)).toBe(before);
   // From a field.
-  await page.getByRole("textbox", { name: /^Console/ }).click();
+  await (await toConsole(page)).click();
   await toggles("the console line");
   // From each other place.
   for (const place of ["Data", "Plots", "Paper", "Help", "Settings"]) {
