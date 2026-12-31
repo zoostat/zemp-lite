@@ -41,17 +41,18 @@
     type Placed,
   } from "./edits";
   import {
-    countOf,
+    UNFOLDED,
     countOfSuggestions,
-    isCode,
     keyOf,
     kindsAsked,
+    kindsOf,
+    namesSomething,
     noSuggestion,
-    pairsAsked,
-    seenOf,
+    ofPanel,
+    placeholders,
     statementOf,
-    suggest,
-    type Seen,
+    wordsOf,
+    type Kinds,
     type Suggestion,
   } from "./kinds";
   import type { Workspace } from "../app/workspace-state.svelte";
@@ -236,93 +237,73 @@
     return "";
   }
 
-  // Suggested kinds (open decision #305, points 1 to 3; release 0.4, step 10). The engine is
-  // asked a few counts of each variable that carries no label, value labels, category or
-  // measure, and the entry's rules are applied to them (`kinds.ts`): a suggestion is shown
-  // with what was seen and the statement that would make it so, and changes nothing. Asked of
-  // the whole frame when the dictionary or a card is shown, and again when the run changes.
-  let kinds = $state<{ suggestions: Suggestion[]; seen: Record<string, Seen> } | null>(null);
+  // Suggested kinds (open decision #305; release 0.4, step 10). They are the engine's own
+  // table for the frame, `suggest_kinds` (release 0.5, step 23): a suggestion is shown with
+  // what was seen and the statement that would make it so, and changes nothing. Asked of the
+  // whole frame when the dictionary or a card is shown, and again when the run changes.
+  let kinds = $state<Kinds | null>(null);
   const kindsWanted = $derived(variablesShown || workspace.views.data.variable !== null);
   const kindsAsking = $derived(
     frame === null || first === null || !kindsWanted
       ? null
-      : JSON.stringify([frame.name, frame.script, madeAt, first.variables.length, panel !== null]),
+      : JSON.stringify([frame.name, frame.script, madeAt, first.variables.map((one) => one.name)]),
   );
   $effect(() => {
     const now = kindsAsking;
     kinds = null;
     if (now === null) return;
-    const [of, script, , , isPanel] = JSON.parse(now) as [string, string, number, number, boolean];
-    const asked = kindsAsked(
-      of,
-      untrack(() => first?.variables ?? []),
-      untrack(() => panel),
-    );
-    if (asked.each.length === 0) {
-      kinds = { suggestions: [], seen: {} };
-      return;
-    }
+    const [of, script, , names] = JSON.parse(now) as [string, string, number, string[]];
     let old = false;
-    void (async () => {
-      const first = await workspace.askAfter(
-        [asked.rows, ...asked.each.flatMap((one) => one.statements)],
-        script,
-      );
-      if (old) return;
-      const printed = [...first.printed];
-      const rows = countOf(printed.shift() ?? "") ?? 0;
-      const seen = asked.each.map((one) =>
-        seenOf(
-          one,
-          one.statements.map(() => printed.shift() ?? ""),
-        ),
-      );
-      // A panel: the pairs of a unit and a time, each counted by its distinct rows.
-      const pairs = pairsAsked(of, seen, rows, isPanel);
-      const counts =
-        pairs.length === 0
-          ? []
-          : (
-              await workspace.askAfter(
-                pairs.map((pair) => pair.statement),
-                script,
-              )
-            ).printed;
-      if (old) return;
-      kinds = {
-        suggestions: suggest(
-          seen,
-          pairs.map((pair, at) => ({ ...pair, count: countOf(counts[at] ?? "") })),
-          rows,
-        ),
-        seen: Object.fromEntries(seen.map((one) => [one.name, one])),
-      };
-    })().catch(() => {
-      if (!old) kinds = { suggestions: [], seen: {} };
-    });
+    void workspace
+      .askAfter([kindsAsked(of)], script, UNFOLDED)
+      .then((answer) => {
+        if (!old) kinds = kindsOf(answer.printed[0] ?? "", names);
+      })
+      .catch(() => {
+        if (!old) kinds = kindsOf("", names);
+      });
     return () => {
       old = true;
     };
   });
+  // The engine's closing lines name twenty variables at most. The card of one they only
+  // counted asks of that variable alone.
+  const kindsAlone = $derived.by(() => {
+    const name = workspace.views.data.variable;
+    if (kindsAsking === null || kinds?.cut !== true || frame === null || name === null) return null;
+    if (kinds.why[name] !== undefined) return null;
+    if (kinds.suggestions.some((one) => one.variable === name)) return null;
+    return JSON.stringify([frame.name, frame.script, name]);
+  });
+  $effect(() => {
+    const now = kindsAlone;
+    if (now === null) return;
+    const [of, script, name] = JSON.parse(now) as [string, string, string];
+    let old = false;
+    void workspace
+      .askAfter([kindsAsked(of, name)], script, UNFOLDED)
+      .then((answer) => {
+        const why = kindsOf(answer.printed[0] ?? "", [name]).why[name];
+        if (!old && kinds !== null && why !== undefined) kinds.why[name] = why;
+      })
+      .catch(() => undefined);
+    return () => {
+      old = true;
+    };
+  });
+
   /** The suggestions shown: those not put off by **Not now**, a panel's two together. */
   const putOff = $derived(frame === null ? [] : workspace.putOffOf(frame));
   const suggestions = $derived.by((): Suggestion[] => {
     const all = kinds?.suggestions ?? [];
     const off = (one: Suggestion) => putOff.includes(keyOf(one));
-    const panelOff = all.some((one) => one.unit !== null && off(one));
-    return all.filter((one) => !(one.unit !== null ? panelOff : off(one)));
+    const panelOff = all.some((one) => ofPanel(one) && off(one));
+    return all.filter((one) => !(ofPanel(one) ? panelOff : off(one)));
   });
   const suggestionOf = (name: string): Suggestion | null =>
     suggestions.find((one) => one.variable === name) ?? null;
-  /** A code, or a panel's unit that is one: its mean has no meaning, and is not shown. */
-  function asCode(name: string): Seen | null {
-    const suggestion = suggestionOf(name);
-    const seen = kinds?.seen[name];
-    if (suggestion === null || seen === undefined) return null;
-    return suggestion.kind === "a code" || (suggestion.kind === "panel unit" && isCode(seen))
-      ? seen
-      : null;
-  }
+  /** The distinct values of a code or a panel's unit, whose mean has no meaning. */
+  const asCode = (name: string): string | null => namesSomething(suggestionOf(name));
 
   // The dictionary (#266, the row Variables): Find over names and labels, and the chips.
   let finding = $state("");
@@ -684,7 +665,6 @@
   let scriptNow = $state<Placed[] | null | undefined>(undefined);
   /** The suggestion of the variable whose card is open, and the statement it would write. */
   const suggested = $derived(inspected === null ? null : suggestionOf(inspected.name));
-  const placing = $derived(editing !== null || (suggested !== null && suggested.kind !== "a code"));
   $effect(() => {
     const script = !placing || frame === null ? null : frame.script;
     if (script === null) {
@@ -749,7 +729,7 @@
   // A suggestion's card: **Accept** writes its statement as an edit's is written, and **Not
   // now** hides it for the project. For a yes or no, Accept first asks what 0 and 1 mean, with
   // no and yes standing in, and then reads **Write into the script**.
-  let accepting = $state<{ key: string; no: string; yes: string } | null>(null);
+  let accepting = $state<{ key: string; values: { value: string; word: string }[] } | null>(null);
   $effect(() => {
     const key = suggested === null ? null : keyOf(suggested);
     const held = untrack(() => accepting);
@@ -761,16 +741,18 @@
       : statementOf(
           frame.name,
           suggested,
-          accepting === null ? undefined : [accepting.no, accepting.yes],
+          suggestions,
+          accepting === null ? null : accepting.values.map((one) => one.word),
         ),
   );
+  const placing = $derived(editing !== null || suggestedStatement !== null);
   const wordsWanted = $derived(
-    accepting !== null && (accepting.no.trim() === "" || accepting.yes.trim() === ""),
+    accepting !== null && accepting.values.some((one) => one.word.trim() === ""),
   );
   async function accept(): Promise<void> {
     if (suggested === null || frame === null || suggestedStatement === null) return;
-    if (suggested.kind === "yes / no" && accepting === null) {
-      accepting = { key: keyOf(suggested), no: "no", yes: "yes" };
+    if (accepting === null && placeholders(suggested).length > 0) {
+      accepting = { key: keyOf(suggested), values: placeholders(suggested) };
       return;
     }
     if (place === null || !writable || wordsWanted) return;
@@ -784,9 +766,7 @@
     if (suggested === null || frame === null) return;
     workspace.putOff(
       frame,
-      suggested.unit !== null && suggested.time !== null
-        ? [`${suggested.unit}:panel unit`, `${suggested.time}:panel time`]
-        : [keyOf(suggested)],
+      ofPanel(suggested) ? suggestions.filter(ofPanel).map(keyOf) : [keyOf(suggested)],
     );
   }
   function moveLevel(at: number, by: number): void {
@@ -1341,8 +1321,8 @@
                 </td>
                 <td class="sum" data-testid="dictionary-summary">
                   {#if summaries === null}<span class="dash">…</span
-                    >{:else if asCode(variable.name) !== null}distinct {counted(
-                      asCode(variable.name)?.distinct ?? 0,
+                    >{:else if asCode(variable.name) !== null}distinct {asCode(
+                      variable.name,
                     )}{:else}{#if isCounted(variable.type)}{summaries[variable.name] ??
                         ""}{:else}<span class="dash">—</span>{/if}{/if}
                 </td>
@@ -1650,37 +1630,30 @@
     </dd>
   </dl>
   {#if editing === null && kinds !== null}
-    {@const seen = kinds.seen[inspected.name]}
+    {@const none = noSuggestion(inspected.name, kinds.why[inspected.name])}
     {#if suggested !== null}
+      {@const said = wordsOf(suggested, suggestions)}
       <!-- A suggested kind (#305): what was seen, the statement that would make it so, and
            the two buttons. Nothing changes until it is accepted. -->
       <h4>Suggested</h4>
       <div class="suggested" data-testid="variable-suggested">
-        <p><b>{suggested.title}</b> {suggested.reason}</p>
+        <p><b>{said.title}</b> {said.reason}</p>
         {#if accepting !== null}
           {@const words = accepting}
           <div class="words">
-            <label
-              ><span class="mono">0 =&gt;</span><input
-                data-kind="field"
-                type="text"
-                autocomplete="off"
-                aria-label="What 0 means"
-                value={words.no}
-                oninput={(event) => (words.no = event.currentTarget.value)}
-                use:first_field
-              /></label
-            >
-            <label
-              ><span class="mono">1 =&gt;</span><input
-                data-kind="field"
-                type="text"
-                autocomplete="off"
-                aria-label="What 1 means"
-                value={words.yes}
-                oninput={(event) => (words.yes = event.currentTarget.value)}
-              /></label
-            >
+            {#each words.values as one, at (one.value)}
+              <label
+                ><span class="mono">{one.value} =&gt;</span><input
+                  data-kind="field"
+                  type="text"
+                  autocomplete="off"
+                  aria-label="What {one.value} means"
+                  value={one.word}
+                  oninput={(event) => (one.word = event.currentTarget.value)}
+                  use:first_field={at === 0}
+                /></label
+              >
+            {/each}
           </div>
         {/if}
         {#if suggestedStatement !== null}
@@ -1704,10 +1677,10 @@
           <p class="saying" data-testid="suggested-where">{@render whereAdded()}</p>
         {/if}
       </div>
-    {:else if seen !== undefined && !kinds.suggestions.some((one) => one.variable === inspected.name) && noSuggestion(seen) !== ""}
+    {:else if none !== ""}
       <h4>Suggested</h4>
       <div class="suggested plain" data-testid="variable-unsuggested">
-        <p><b>No suggestion.</b> {noSuggestion(seen)}</p>
+        <p><b>No suggestion.</b> {none}</p>
       </div>
     {/if}
   {/if}

@@ -6964,3 +6964,15 @@ The checks of `025578c`, `fde8d28`, `493dcda` and `0cb2e2c` ran late, when GitHu
 **It is the third time in this release,** after the checks of step 11 (the decisions of step 13, point 14) and of step 14 (the decisions of 31 December on GitHub's check, point 2). Those two were in Chromium and at the wait before, the page still saying that the newer version was being fetched. So the handover stalls at more than one point and in both engines, always on GitHub's machines.
 
 **The owner's ruling,** on the question placed before him at step 14: "Add the step", for model 1 at high effort, and nothing started. **Choice.** Step 41a, the first of the closing part, so that it is done before the pages of step 42 and the pre-release routine, and the order of the steps before it stays. **Reason.** A second run that passes does not show the fault is gone, and it concerns how a reader's browser goes from one release to the next, which the release itself will be the first to ask of every reader of 0.4.1.
+
+## 31 December 2026: suggested kinds from the engine (release 0.5, step 23; #305)
+
+**1. The engine's table is read from its print.** The app asks for `suggest_kinds()` of the frame, after the text of the script's last run, as it asks for every other number of Variables. The table is asked for at a width no table reaches, because one wider than its page is folded into blocks. A row is read by the variable it begins with, so a name with spaces, a comma or letters of another script is read whole. The worker is unchanged. A test holds the reading to the engine's own table taken as a frame, for the five shipped datasets read from CSV and for a file made of hard names.
+
+**2. The app's counting is gone:** the 50 values, the years from 1800 to 2100, the eight pairs, and the statements that counted. One asking takes the place of two. A kind that a later engine adds is shown in the engine's words, and the words that stand in for its values are asked for as those of yes / no are, so "two groups" of Zeff 0.12.0 (#438) needs no change here.
+
+**3. The card's words.** What was seen is the engine's cell ("Seen in it: 397 values, 1 to 397 with no gap."), and what follows from it is the app's sentence, as at 0.4. The count of the pairs of a panel, and the range of a variable read as a measurement, are no longer said there: the engine's table does not give them, and the card's Numbers have the range. The column says "a date" where it said "dates written as text", the engine's word. A suggestion put off at 0.4 stays put off.
+
+**4. A variable with no suggestion.** The reason is that of the engine's closing lines. They name twenty variables and count the rest, so the card of one of the rest asks of that variable alone.
+
+**5. The mean of a panel's unit is not shown,** whatever its values. At 0.4 it was kept from a unit only where its numbers ran from 1 with no gap, which was a rule of the app's own. A unit's number names something, as a code's does.

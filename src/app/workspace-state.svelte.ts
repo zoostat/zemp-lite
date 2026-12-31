@@ -4174,6 +4174,7 @@ export class Workspace {
   async askAfter(
     statements: string[],
     script: string,
+    width = 0,
   ): Promise<{ printed: string[]; said: string }> {
     // After the text that made the frames of the script's latest run, as it ran: the frames
     // the Data place shows are that run's, whichever script is open now and however it has
@@ -4189,7 +4190,7 @@ export class Workspace {
       await before;
       await this.#saving;
       const told = consoleRun(script, text);
-      const outcome = await this.session.run(script, text, told.hear, 0);
+      const outcome = await this.session.run(script, text, told.hear, width);
       told.end(outcome);
       const all = blocks(told.run);
       const raw = (block: (typeof all)[number]) => block.said.map((one) => one.raw).join("");

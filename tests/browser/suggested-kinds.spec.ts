@@ -1,7 +1,7 @@
-// Suggested kinds (release 0.4, step 10; open decision #305, points 1 to 3). A plain file
-// carries no labels, value labels or categories. From the counts it asks of the engine, the
-// app suggests a kind for a variable that carries nothing: yes / no, a category, a code, the
-// unit and the time of a panel, dates held as text. A suggestion is shown with what was seen
+// Suggested kinds (release 0.4, step 10; open decision #305). A plain file carries no labels,
+// value labels or categories. The suggestions are the engine's own table, `suggest_kinds`
+// (release 0.5, step 23): yes / no, a category, a code, the unit and the time of a panel,
+// dates written as text. A suggestion is shown with what was seen
 // and the statement that would make it so; Accept writes the statement as an edit is written
 // (step 9), and Not now hides the suggestion for the project. Nothing changes unseen.
 //
@@ -148,7 +148,13 @@ test("the five suggestions of the mockup: a panel, two yes / no, a category and 
   await expect(row(page, "worker").getByTestId("dictionary-summary")).toHaveText("distinct 3,911");
   await expect(row(page, "educ").getByTestId("dictionary-summary")).toHaveText(/^mean 13\.49/);
 
-  // The counts are the engine's: the pairs of worker and year, and the values of firm.
+  // The table is the one the reader's own statement prints.
+  const own = await printedFor(page, "w.suggest_kinds()");
+  for (const [name, said] of Object.entries(suggested)) {
+    const has = said === "—" ? "" : `${name} .*${said.replace("/", "\\/")}`;
+    if (has !== "") expect(own, name).toMatch(new RegExp(has));
+  }
+  expect(own).toContain("Not suggested, read as measurements: wage, educ, exper, age, hours.");
   expect(await printedFor(page, "w.distinct([worker, year]).n_rows()")).toBe("18412");
   expect(await printedFor(page, "w.select([firm]).distinct([firm]).n_rows()")).toBe("397");
   await expect(kind(page, "firm")).toHaveText("a code", { timeout: 30_000 });
@@ -156,7 +162,7 @@ test("the five suggestions of the mockup: a panel, two yes / no, a category and 
   // yes / no: the reason, the statement with no and yes standing in, Accept and Not now.
   await open(page, press, "female");
   await expect(box(page)).toContainText(
-    "Looks like yes / no. Its values are 0 and 1 and nothing else. Nothing says what 1 means: no and yes stand in, for you to change before the statement is written.",
+    "Looks like yes / no. Seen in it: 2 values, 0 and 1. Nothing says what 1 means: no and yes stand in, for you to change before the statement is written.",
   );
   await expect(statement(page)).toHaveText('let w = w.label(female, [0 => "no", 1 => "yes"])');
   await expect(box(page).getByRole("button")).toHaveText(["Accept", "Not now"]);
@@ -167,10 +173,10 @@ test("the five suggestions of the mockup: a panel, two yes / no, a category and 
   // A panel, of two variables: the same suggestion on the card of each.
   await open(page, press, "worker");
   await expect(box(page)).toContainText(
-    "Looks like a panel: worker and year. Each worker is in several rows (3,911 values of worker, 12 of year), and the two together pick out every row: 18,412 pairs, none repeated.",
+    "Looks like a panel: worker and year. Seen in worker: 3,911 values. Seen in year: 12 values, 2010 to 2021. The two together pick out every row once.",
   );
   await expect(statement(page)).toHaveText("let w = w.panel(unit: worker, time: year)");
-  // Its unit is a code: the card leaves out its mean, and says why.
+  // Its unit names something: the card leaves out its mean, and says why.
   const numbers = card(page).getByTestId("variable-statistics");
   await expect(numbers).toContainText("distinct values");
   await expect(numbers.getByRole("rowheader", { name: "mean" })).toHaveCount(0);
@@ -184,15 +190,13 @@ test("the five suggestions of the mockup: a panel, two yes / no, a category and 
 
   // A category.
   await open(page, press, "industry");
-  await expect(box(page)).toContainText(
-    "Looks like a category. A text of 12 different values in 18,412 rows.",
-  );
+  await expect(box(page)).toContainText("Looks like a category. Seen in it: 12 values of text.");
   await expect(statement(page)).toHaveText("let w = w.add(industry = category(industry))");
 
   // A code: no statement and nothing to accept; its card without its mean.
   await open(page, press, "firm");
   await expect(box(page)).toContainText(
-    "Looks like a code. 397 whole numbers, every one from 1 to 397 with no gap: a number that names something. Its mean has no meaning, and is not shown. Where a model needs it, write category(firm).",
+    "Looks like a code. Seen in it: 397 values, 1 to 397 with no gap. It is a number that names something. Its mean has no meaning, and is not shown. Where a model needs it, write category(firm).",
   );
   await expect(statement(page)).toHaveCount(0);
   await expect(box(page).getByRole("button")).toHaveText(["Not now"]);
@@ -204,14 +208,14 @@ test("the five suggestions of the mockup: a panel, two yes / no, a category and 
   await open(page, press, "educ");
   await expect(box(page)).toHaveCount(0);
   await expect(card(page).getByTestId("variable-unsuggested")).toHaveText(
-    "No suggestion. 13 whole numbers from 8 to 20: it reads as a measurement, and is left as a number. If its values are codes, make it a category yourself, in the script: category(educ).",
+    "No suggestion. It is read as a measurement, and is left as a number. If its values are codes, make it a category yourself, in the script: category(educ).",
   );
   await expect(
     card(page).getByTestId("variable-statistics").getByRole("rowheader", { name: "mean" }),
   ).toHaveCount(1);
   await open(page, press, "wage");
   await expect(card(page).getByTestId("variable-unsuggested")).toHaveText(
-    /^No suggestion\. 5,021 values from 3\.53 to 152\.39: it reads as a measurement/,
+    /^No suggestion\. It is read as a measurement/,
   );
 });
 
@@ -336,9 +340,9 @@ test("a frame whose variables carry labels is given no suggestion: no band, no c
     timeout: 30_000,
   });
   await open(page, press, "lwage");
-  // `lwage` is made by the script and carries no label: it is asked of, and is a measurement.
+  // `lwage` is made by the script and carries no label: it is read as a measurement.
   await expect(card(page).getByTestId("variable-unsuggested")).toHaveText(
-    /^No suggestion\. [\d,]+ values from [\d.]+ to [\d.]+: it reads as a measurement/,
+    /^No suggestion\. It is read as a measurement/,
     { timeout: 30_000 },
   );
   await expect(band(page)).toHaveCount(0);
@@ -347,7 +351,7 @@ test("a frame whose variables carry labels is given no suggestion: no band, no c
     pane(page).getByTestId("dictionary").getByRole("columnheader", { name: "Suggested" }),
   ).toHaveCount(0);
   await expect(pane(page).getByTestId("dictionary-suggested")).toHaveCount(0);
-  // A variable that carries a label, value labels or a category is not asked of at all:
+  // A variable that carries a label, value labels or a category is not second-guessed:
   // `worker`, a code by its values, keeps its mean, and no card speaks of a suggestion.
   for (const name of ["worker", "female", "industry", "wage"]) {
     await open(page, press, name);
@@ -356,4 +360,26 @@ test("a frame whose variables carry labels is given no suggestion: no band, no c
     await expect(card(page).getByTestId("variable-unsuggested")).toHaveCount(0);
   }
   await expect(row(page, "worker").getByTestId("dictionary-summary")).toHaveText(/^mean /);
+});
+
+test("a frame wider than a closing line names: every suggestion has its row, and the card of a variable the engine only counted says why it has none", async ({
+  page,
+  press,
+}) => {
+  test.setTimeout(120_000);
+  await scratch(page, press);
+  // Thirty measurements and one yes / no: the engine names twenty of the thirty.
+  const made = Array.from({ length: 30 }, (_, at) => `m${at} = wage * ${at + 2}`).join(", ");
+  await write(page, `${PLAIN}\nlet w = w.select([wage, union]).add(${made})`);
+  await run(page, press);
+  await toVariables(page, press, 32);
+  await expect(chip(page)).toHaveText("Suggestions 1", { timeout: 30_000 });
+  await expect(kind(page, "union")).toHaveText("yes / no");
+  for (const name of ["m3", "m29"]) {
+    await open(page, press, name);
+    await expect(card(page).getByTestId("variable-unsuggested")).toHaveText(
+      `No suggestion. It is read as a measurement, and is left as a number. If its values are codes, make it a category yourself, in the script: category(${name}).`,
+      { timeout: 30_000 },
+    );
+  }
 });

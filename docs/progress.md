@@ -167,3 +167,11 @@ Opened on the owner's word, planned (`docs/releases/0.4.1.md`, 22 steps, 27 with
 **Done.** GitHub's checks of steps 20 and 21 were green. That of step 22 failed in one test, **Load the newest version** with something newer at the host, in WebKit, and was green when the part was run again. It is the third time in this release, and step 22 changes nothing there. The owner ruled "Add the step": it is step 41a of the checklist, the first of the closing part, at model 1 · high. Nothing of it is started and no code is changed. The matter (4) of the entry of steps 14 to 17 is settled by it.
 
 **Next.** Step 23 `[function]`, suggested kinds from the engine — model 2 · medium.
+
+## 31 December 2026: release 0.5, step 23, suggested kinds from the engine
+
+**Done.** #305. The suggested kinds of Variables are the engine's own table, `suggest_kinds`, and the app's counting of 0.4 is gone, so the app and the command line say the same. The decisions are points 1 to 5 of the step's section. A code of two values other than 0 and 1 is read as a measurement until Zeff 0.12.0 (#438), which is placed among the known issues of the notes (step 43).
+
+**Green.** The whole routine: 2,178 unit tests, 1,032 tests in Chromium and 1,024 in WebKit, the samples and the studies as they were. One older test missed its wait of five seconds in WebKit while other programs filled the Mac: the card of Help it waits for had opened when the picture of the failure was taken. It passed 16 of 16 in each browser when run again.
+
+**Next.** Step 24 `[engine]`, the engine's records kept between visits — model 1 · high.
