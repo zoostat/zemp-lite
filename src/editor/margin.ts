@@ -95,17 +95,21 @@ class NoteWidget extends WidgetType {
     dom.className = `cm-zemp-note cm-zemp-note-${note.state.replace(" ", "-")}`;
     dom.dataset["testid"] = "note";
     dom.dataset["line"] = String(note.line);
-    const part = (text: string, name: string) => {
+    const part = (text: string, name: string, title?: string) => {
       const span = document.createElement("span");
       span.className = name;
       span.textContent = text;
+      // Why a result is stale, on resting over the word (release 0.5, step 27).
+      if (title !== undefined) span.title = title;
       dom.append(span);
     };
     // No dot stands before the words (release 0.4.1, step 4; open decision #425, point 4,
     // which revises #247, K5): the words say the kind.
     if (note.main !== "") part(note.main, "cm-zemp-note-main");
     if (note.sub !== "") part(note.sub, "cm-zemp-note-sub");
-    for (const tag of note.tags) part(tag.text, `cm-zemp-note-tag cm-zemp-note-${tag.kind}`);
+    for (const tag of note.tags) {
+      part(tag.text, `cm-zemp-note-tag cm-zemp-note-${tag.kind}`, tag.title);
+    }
     if (note.opens) {
       const button = dom as HTMLButtonElement;
       button.type = "button";

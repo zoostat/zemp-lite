@@ -242,6 +242,20 @@ describe("the states the four leave unsaid", () => {
     expect(toRun(said.state)).toBe(true);
   });
 
+  it("a file or a function changed under the results, the script as it ran: out of date, and Run filled", () => {
+    // Release 0.5, step 27: the engine says a result no longer stands.
+    const said = footRun(at({ changed: true }));
+    expect(said).toEqual({
+      state: "edited",
+      head: "Out of date since run 10",
+      rest: " at 23:39, a file or a function has changed",
+    });
+    expect(toRun(said.state)).toBe(true);
+    // An edit says more: the script itself is not what ran.
+    expect(footRun(at({ changed: true, edited: true })).head).toBe("Edited since run 10");
+    expect(footRun(at({ changed: false })).state).toBe("in sync");
+  });
+
   it("such a script edited since that run: that the results are out of date", () => {
     const earlier = { began: "31 December at 14:03:22", edited: true };
     expect(footRun(at({ run: null, earlier }))).toEqual({

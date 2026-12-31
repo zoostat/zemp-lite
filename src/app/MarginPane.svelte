@@ -14,7 +14,7 @@
   import Editor from "../editor/Editor.svelte";
   import { coloursOf } from "../project/file-kinds";
   import { notesOf } from "../margin/notes";
-  import { marks } from "../margin/stale";
+  import { stood, type Stood } from "../margin/stale";
   import { trailOf } from "../margin/trail";
   import type { Note } from "../margin/notes";
   import { offLines, placed } from "../output/place";
@@ -64,17 +64,24 @@
   // is run in this visit, its page shows its last output as the project's records have it,
   // laid out when the project was opened (open decision #179; release 0.5, step 26).
   const ours = $derived(workspace.pageRun(path));
-  // How each result stands to the script as it is now: by the engine's reading of the script
-  // after the last edit; until it has read it, every result is marked edited, as in 0.1.
-  const marked = $derived.by(() => {
-    if (ours === null || buffer === undefined || buffer.text === ours.text) return new Map();
+  // How each result stands to the script as it is now. The engine says it of the results
+  // of the script's last recorded run, by what each rests on, so that a changed file or
+  // function marks them though the script is as it ran (release 0.5, step 27); the others
+  // are marked by the engine's reading of the script after the last edit. Until the engine
+  // has read an edited script, every result is marked edited, as in 0.1.
+  const marked = $derived.by((): Map<number, Stood> => {
+    if (ours === null || buffer === undefined) return new Map();
+    const judged = workspace.standingOf(path, buffer.text, ours);
+    if (buffer.text === ours.text) {
+      return judged === null ? new Map() : stood(ours, ours.text, ours.ranges ?? [], judged);
+    }
     const now = workspace.now;
     if (now === null || now.path !== path || now.text !== buffer.text) {
       return new Map(
         (ours.ranges ?? []).map((range) => [range.line, { mark: "edited" as const, line: null }]),
       );
     }
-    return marks(ours, now.text, now.ranges);
+    return stood(ours, now.text, now.ranges, judged);
   });
   // The lines an error's trail names in this file, each with a note of what the call there
   // was given, or of the error raised there (the design, 7.16.1); nothing is run again.
@@ -251,10 +258,16 @@
     // An output is marked where its result is no longer the script's (`src/margin/stale.ts`).
     stale: (line: number | null): "edited" | "stale" | null => {
       if (line === null) return null;
-      const live = marked.get(line)?.mark ?? "fresh";
+      const at = marked.get(line);
+      const live = at?.mark ?? "fresh";
       if (live !== "fresh") return live;
+      // The engine's word of a result of the recorded run stands in place of the mark a run
+      // of less than the script left on it.
+      if (at?.sure === true) return null;
       return ours?.statements.find((one) => one.line === line)?.mark ?? null;
     },
+    why: (line: number | null): string | null =>
+      line === null ? null : (marked.get(line)?.why ?? null),
     refused,
     // What each statement made, as its note names it, for the header of its output.
     named: (line: number) => {
@@ -329,6 +342,17 @@
   $effect(() => {
     if (workspace.ready && buffer?.loaded && !buffer.readOnly) {
       workspace.readStatements(path, buffer.text);
+    }
+  });
+  // The engine is asked whether the results of the recorded run on the page still stand,
+  // each time the script, the project's files or the page's run change, and once a run has
+  // ended (release 0.5, step 27).
+  $effect(() => {
+    void buffer?.text;
+    void ours;
+    void workspace.filesChanged;
+    if (workspace.ready && !workspace.running && buffer?.loaded && path.endsWith(".zeff")) {
+      untrack(() => workspace.askStanding());
     }
   });
   // A text file that is no script, shown to be read (#228).

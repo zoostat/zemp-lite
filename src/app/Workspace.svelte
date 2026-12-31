@@ -495,6 +495,17 @@
           },
         ]
       : []),
+    // The script from its first line with nothing from before (open decision #180): the
+    // console's statements dropped, and no result read from the cache (release 0.5, step 27).
+    ...(workspace.running
+      ? []
+      : [
+          {
+            name: "Run from a fresh session",
+            hint: "every statement computed again",
+            run: () => void workspace.runFresh(),
+          },
+        ]),
     {
       name: theme.name === "dark" ? "Theme: light" : "Theme: dark",
       hint: `now ${theme.name}`,

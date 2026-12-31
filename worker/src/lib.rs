@@ -262,7 +262,8 @@ pub fn only(script: &str, text: &str, lines: &[u32]) -> String {
 /// How a run is asked for: the memory the device reports, where it reports any; the width
 /// tables are printed at, 0 for the engine's own; the lines of the statements to run alone,
 /// where only some are to run; whether the run is made aside, for the plots of its script
-/// alone; and whether the run is recorded in the project (see [`Host::run`]).
+/// alone; whether the run is recorded in the project; and whether it passes over the results
+/// kept of earlier runs and computes every statement (see [`Host::run`]).
 #[derive(Debug, Clone, Copy, Default)]
 pub struct Asked<'a> {
     pub device_bytes: Option<u64>,
@@ -270,7 +271,12 @@ pub struct Asked<'a> {
     pub only: Option<&'a [u32]>,
     pub aside: bool,
     pub record: bool,
+    pub fresh: bool,
 }
+
+/// The commit of Zeff this worker is built from, as `Cargo.toml` pins it. It names the build
+/// in the key of every result kept (see [`Host::run_options`]).
+pub const ENGINE_COMMIT: &str = "d0f1e9af3d96ef0fcd3009ebd9fe6c5652df7903";
 
 /// The plots of the latest run of one script (open decision #298; Zemp Lite 0.4, step 6): the
 /// script, the text that ran, the plots its statements made, and which run of the host's it
@@ -374,6 +380,12 @@ pub struct Host {
     /// The memory a run, a filter of rows and a report may use, where the program around the
     /// host gives it (see [`Host::give_budget`]); a browser's own reckoning otherwise.
     budget: Cell<Option<u64>>,
+    /// From how long a statement's result is kept in the result cache, in microseconds,
+    /// where one was given (see [`Host::keep_results_from`]); the engine's figure otherwise.
+    kept_from: Cell<Option<i64>>,
+    /// Whether the runs of this host keep nothing in the result cache and read nothing from
+    /// it: so for the session of Help's examples (see [`Host::examples`]).
+    plain: Cell<bool>,
     /// The viewer's frame kept to the rows of a condition, until the next run.
     filtered: RefCell<Option<Filtered>>,
     /// The rows of the viewer's last view, by what made them, so that a scroll does not put
@@ -516,6 +528,8 @@ impl Host {
             runs: Cell::new(0),
             plots_budget: Cell::new(None),
             budget: Cell::new(None),
+            kept_from: Cell::new(None),
+            plain: Cell::new(false),
             filtered: RefCell::default(),
             kept: RefCell::default(),
             bars: RefCell::default(),
@@ -530,9 +544,11 @@ impl Host {
     /// It sees the datasets the engine ships and nothing of a reader's project: no frame, no
     /// name, no file. What an example writes is written into this session's own memory, and
     /// is gone with it. An example is run as [`EXAMPLES_SCRIPT`], the name the engine's pages
-    /// were made under.
+    /// were made under. Its runs use no result cache (release 0.5, step 27): an example is a
+    /// few lines, run to be read, and prints as its page says each time.
     pub fn examples() -> Host {
         let host = Host::new("examples");
+        host.plain.set(true);
         host.fs.set_clock(zeff_engine::examples::EXAMPLES_CLOCK);
         for (name, bytes) in zeff_engine::examples::FIXTURE_FILES {
             host.fs.add_file(format!("{ROOT}/data/{name}"), bytes);
@@ -623,6 +639,137 @@ impl Host {
             .unwrap_or_else(|| default_budget(device_bytes))
     }
 
+    /// A statement that took less than this many microseconds is not kept in the result
+    /// cache; the engine's own figure for a browser unless one was given
+    /// ([`Host::keep_results_from`]).
+    fn kept_from(&self) -> i64 {
+        self.kept_from.get().unwrap_or(zeff_web::KEPT_FROM_US)
+    }
+
+    /// Keep in the result cache every statement that took `micros` microseconds or more, in
+    /// place of the engine's ten thousandths of a second; `None` goes back to the engine's.
+    /// With 0 every result the cache can hold is kept, whatever it took and with no clock at
+    /// all: it is how a test has a second run read everything it can from the cache.
+    pub fn keep_results_from(&self, micros: Option<i64>) {
+        self.kept_from.set(micros);
+    }
+
+    /// How a script of `project` is run here (release 0.5, step 27; open decision #424): what
+    /// [`Host::run`] runs under and what [`Host::standing`] asks under, so that a key made
+    /// without a run is the key the run makes.
+    ///
+    /// The results of the statements are kept in the project's cache, in the worker's own
+    /// memory, and a later run reads from it each binding that printed nothing, where its
+    /// statement and all it rests on are as they were. A statement that prints or draws is
+    /// run again, since the interface is given the values it prints and the plots it makes
+    /// (`zeff_engine::run::run_script_showing`). The cache may take the project's own
+    /// `cache`, or one part in [`zeff_web::CACHE_SHARE`] of the memory budget, the least
+    /// recently used going first. `fresh` reads no kept result, hashes every file again and
+    /// parses every import again, as `zeff run --fresh` does; what the run computes is kept
+    /// in the place of what was.
+    ///
+    /// The build is named in every key by the commit of Zeff the worker is built from. The
+    /// engine's own host for the browser has an interface name a build from source, "since
+    /// its code changes while its version stands". The code that computes a result here is
+    /// the engine's at one commit, whatever else of the worker changes, so the commit says
+    /// what the engine is. A name that changed with every build of the app would mark every
+    /// result of a project as no longer standing each time the app is brought up to date.
+    fn run_options(
+        &self,
+        project: &Project,
+        device_bytes: Option<u64>,
+        width: usize,
+        fresh: bool,
+    ) -> RunOptions {
+        let defaults = RunOptions::default();
+        if self.plain.get() {
+            // The session of Help's examples: as every run was until release 0.5.
+            return RunOptions {
+                memory: match project.manifest.memory {
+                    Some(_) => None,
+                    None => Some(self.budget(device_bytes)),
+                },
+                width: if width == 0 { defaults.width } else { width },
+                ..defaults
+            };
+        }
+        let budget = project
+            .manifest
+            .memory
+            .as_deref()
+            .and_then(zeff_engine::budget::parse_size)
+            .unwrap_or_else(|| self.budget(device_bytes));
+        let room = project
+            .manifest
+            .cache
+            .as_deref()
+            .and_then(zeff_engine::budget::parse_size)
+            .unwrap_or(budget / zeff_web::CACHE_SHARE);
+        RunOptions {
+            // The project's own `memory` comes first; without one the host has the budget it
+            // was given, or the browser's default.
+            memory: match project.manifest.memory {
+                Some(_) => None,
+                None => Some(self.budget(device_bytes)),
+            },
+            width: if width == 0 { defaults.width } else { width },
+            // Each statement is told with the hash of its result and the key it is known by,
+            // as a run of `zeff run` tells it: the record of a recorded run has them, and a
+            // result is kept in the cache with its hash.
+            hash_results: true,
+            result_keys: true,
+            results: Some(zeff_engine::run::ResultUse {
+                fresh,
+                from_us: self.kept_from(),
+            }),
+            build: Some(format!("{} web {ENGINE_COMMIT}", zeff_web::build().build)),
+            cache: Some(room),
+            fresh,
+            ..defaults
+        }
+    }
+
+    /// Whether each statement's result still stands (open decision #175, C3; release 0.5,
+    /// step 27): for the text of `script` as it stands and without a run, each statement
+    /// with its key, whether what the script's last recorded output shows of it is still the
+    /// result of the code, whether a run would read it from the cache, and where it does not
+    /// stand, why, as a line of JSON of type `standing`
+    /// (`zeff_engine::standing::standing`). `width` is the width the run whose output is
+    /// judged was printed at, since the width is part of how a run is asked for. Where the
+    /// project or the engine's functions cannot be read, or the text does not check, the
+    /// answer has `checked` false and no statement.
+    pub fn standing(
+        &self,
+        script: &str,
+        text: &str,
+        device_bytes: Option<u64>,
+        width: usize,
+    ) -> String {
+        use zeff_engine::result_schema::json::Json;
+        let unchecked = || {
+            Json::object(vec![
+                ("type", Json::text("standing")),
+                ("script", Json::text(script)),
+                ("checked", Json::Bool(false)),
+                ("run", Json::Null),
+                ("statements", Json::Array(Vec::new())),
+            ])
+            .line()
+        };
+        let Ok(project) = Project::open(&self.fs, Path::new(ROOT)) else {
+            return unchecked();
+        };
+        if another_engine(&project).is_some() {
+            return unchecked();
+        }
+        let Ok(registry) = zeff_engine::registry::registry() else {
+            return unchecked();
+        };
+        let options = self.run_options(&project, device_bytes, width, false);
+        zeff_engine::standing::standing(&self.fs, &project, script, text, registry, &options, true)
+            .line()
+    }
+
     /// Run the text of `script` (its path in the project). `tell` is given each event as a
     /// line of JSON while the run goes; `cancelled` is asked before each step. The budget is
     /// the project's `memory`, or the one the host was given ([`Host::give_budget`]), or the
@@ -649,6 +796,11 @@ impl Host {
     /// and none made aside: the statements an interface asks after a script for its own
     /// screens are no runs of the reader's. A project that cannot be written keeps none, and
     /// the run is told all the same.
+    ///
+    /// Every run here reads from the result cache and keeps in it (release 0.5, step 27; see
+    /// [`Host::run_options`]), and each statement of the outcome says whether its result
+    /// came from the cache (`cached`). A run asked to be fresh (`asked.fresh`) reads nothing
+    /// kept.
     pub fn run(
         &self,
         script: &str,
@@ -663,6 +815,7 @@ impl Host {
             only: chosen,
             aside,
             record,
+            fresh,
         } = *asked;
         let recorded = record && !aside && chosen.is_none();
         // What this run writes is noted from here (see [`Recording`]).
@@ -708,21 +861,7 @@ impl Host {
             ));
             return self.done(script, aside, 4, "", &said, "[]");
         }
-        let defaults = RunOptions::default();
-        let options = RunOptions {
-            // The project's own `memory` comes first; without one the host has the budget it
-            // was given, or the browser's default.
-            memory: match project.manifest.memory {
-                Some(_) => None,
-                None => Some(self.budget(device_bytes)),
-            },
-            width: if width == 0 { defaults.width } else { width },
-            // The record holds the hash of each statement's result and the key it is known
-            // by, as a record of `zeff run` does.
-            hash_results: recorded,
-            result_keys: recorded,
-            ..defaults
-        };
+        let options = self.run_options(&project, device_bytes, width, fresh);
         let control = Control::asking(cancelled);
         let listener = |event: &Event| tell(&event_json(event));
         let (outcome, showing) = run_script_showing(
@@ -734,7 +873,7 @@ impl Host {
             &control,
             Some(&listener),
         );
-        let each = self.each(&project, script, text, &outcome.output);
+        let (each, bound) = self.each(&project, script, text, &outcome.output);
         if recorded && let Ok(registry) = zeff_engine::registry::registry() {
             let (mut record, facts) = zeff_engine::run_record::Record::with_facts(
                 &self.fs,
@@ -758,7 +897,19 @@ impl Host {
         }
         self.keep_plots(script, text, showing.plots, self.budget(device_bytes));
         if !aside {
-            *self.frames.borrow_mut() = showing.frames;
+            // The frames the statements of the script bind. The engine gives with them the
+            // frames bound inside a function of the script that was called, which no
+            // statement after the script can name; and it gives those only where the call
+            // was computed, not where its result was read from the cache. So they are left
+            // out, and a second run lists the frames a first lists (release 0.5, step 27).
+            *self.frames.borrow_mut() = match &bound {
+                Some(bound) => showing
+                    .frames
+                    .into_iter()
+                    .filter(|(name, _)| bound.contains(name))
+                    .collect(),
+                None => showing.frames,
+            };
             *self.prints.borrow_mut() = outcome
                 .output
                 .statements
@@ -2149,7 +2300,16 @@ impl Host {
     /// the browser reads them: the script is checked in the project and the run's record is
     /// set beside it. Until release 0.3 the worker read the name and the type from the checked
     /// program itself and matched the frames to their statements by their order.
-    fn each(&self, project: &Project, script: &str, text: &str, output: &Output) -> String {
+    ///
+    /// With them, the names the statements of the script bind: `None` where the engine's
+    /// facts could not be had.
+    fn each(
+        &self,
+        project: &Project,
+        script: &str,
+        text: &str,
+        output: &Output,
+    ) -> (String, Option<Vec<String>>) {
         let facts = match zeff_engine::registry::registry() {
             Ok(registry) => statement_facts(
                 &check_in_project(&self.fs, project, script, text, registry)
@@ -2196,13 +2356,14 @@ impl Host {
                 None => "null".to_string(),
             };
             listed.push(format!(
-                "{{\"line\": {}, \"end\": {}, \"kind\": \"{}\", \"name\": {}, \"type\": {}, \"ran\": {}, \"stdout\": {}, \"stderr\": {}, \"frame\": {frame}, \"memory\": {}, \"rows\": {}, \"columns\": {}, \"length\": {}, \"n\": {}, \"error\": {}}}",
+                "{{\"line\": {}, \"end\": {}, \"kind\": \"{}\", \"name\": {}, \"type\": {}, \"ran\": {}, \"cached\": {}, \"stdout\": {}, \"stderr\": {}, \"frame\": {frame}, \"memory\": {}, \"rows\": {}, \"columns\": {}, \"length\": {}, \"n\": {}, \"error\": {}}}",
                 statement.line,
                 statement.end,
                 statement.kind,
                 text_of(name.as_deref()),
                 text_of(result.map(|made| made.ty.as_str())),
                 fact.is_some_and(|one| one.ran),
+                fact.is_some_and(|one| one.cached),
                 json_string(fact.map_or("", |one| one.stdout.as_str())),
                 json_string(fact.map_or("", |one| one.stderr.as_str())),
                 held.unwrap_or_else(|| "null".to_string()),
@@ -2215,7 +2376,13 @@ impl Host {
                     .unwrap_or_else(|| "null".to_string()),
             ));
         }
-        format!("[{}]", listed.join(", "))
+        let bound = (!facts.is_empty()).then(|| {
+            facts
+                .iter()
+                .filter_map(|one| one.name.clone())
+                .collect::<Vec<String>>()
+        });
+        (format!("[{}]", listed.join(", ")), bound)
     }
 
     /// The outcome of a run as a line of JSON, with each statement (see [`Host::each`]) and
@@ -2351,6 +2518,70 @@ mod tests {
                 found.push(path.display().to_string());
             }
         }
+    }
+
+    #[test]
+    fn a_run_is_given_the_cache_with_an_eighth_of_the_budget_unless_the_project_sets_its_room() {
+        // Release 0.5, step 27 (#424).
+        let host = Host::new("demo");
+        let project = Project::open(&host.fs, Path::new(ROOT)).unwrap();
+        let options = host.run_options(&project, Some(8_000_000_000), 0, false);
+        // A device of 8 GB: the browser's budget is the smaller of 3.5 GB and half of it.
+        assert_eq!(options.memory, Some(default_budget(Some(8_000_000_000))));
+        assert_eq!(options.cache, Some(default_budget(Some(8_000_000_000)) / 8));
+        assert_eq!(options.width, RunOptions::default().width);
+        assert!(options.hash_results && options.result_keys && !options.fresh);
+        assert_eq!(
+            options.results,
+            Some(zeff_engine::run::ResultUse {
+                fresh: false,
+                from_us: 10_000
+            })
+        );
+        assert_eq!(
+            options.build.as_deref(),
+            Some("source web d0f1e9af3d96ef0fcd3009ebd9fe6c5652df7903")
+        );
+        // A budget the host was given stands for the device's.
+        host.give_budget(Some(800));
+        assert_eq!(host.run_options(&project, None, 96, false).cache, Some(100));
+        assert_eq!(host.run_options(&project, None, 96, false).width, 96);
+        // The project's own `memory` and `cache` come first.
+        host.add_file(
+            "zeff.toml",
+            b"[project]\nname = \"demo\"\nzeff = \"0.11.0\"\nedition = \"preview\"\nmemory = \"1GB\"\n",
+        );
+        let project = Project::open(&host.fs, Path::new(ROOT)).unwrap();
+        let options = host.run_options(&project, None, 0, true);
+        assert_eq!(options.memory, None);
+        assert_eq!(options.cache, Some(125_000_000));
+        // A fresh run reads no kept result, and hashes and parses every file again.
+        assert!(options.fresh);
+        assert_eq!(options.results.map(|use_| use_.fresh), Some(true));
+        host.add_file(
+            "zeff.toml",
+            b"[project]\nname = \"demo\"\nzeff = \"0.11.0\"\nedition = \"preview\"\nmemory = \"1GB\"\ncache = \"64MB\"\n",
+        );
+        let project = Project::open(&host.fs, Path::new(ROOT)).unwrap();
+        assert_eq!(
+            host.run_options(&project, None, 0, false).cache,
+            Some(64_000_000)
+        );
+        host.keep_results_from(Some(0));
+        assert_eq!(
+            host.run_options(&project, None, 0, false)
+                .results
+                .map(|use_| use_.from_us),
+            Some(0)
+        );
+        // The session of Help's examples keeps nothing and reads nothing kept.
+        let examples = Host::examples();
+        let project = Project::open(&examples.fs, Path::new(ROOT)).unwrap();
+        let options = examples.run_options(&project, None, 0, false);
+        assert_eq!(options.results, None);
+        assert_eq!(options.cache, None);
+        assert_eq!(options.build, None);
+        assert!(!options.hash_results && !options.result_keys);
     }
 
     #[test]

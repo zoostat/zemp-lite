@@ -87,8 +87,10 @@ impl Project {
     /// given, the lines of the statements to run alone; `aside`, where true, a run for the
     /// plots of its script alone, which leaves the frames and prints of the last run as they
     /// were (open decision #298); `record`, where true, a run recorded in the project
-    /// (release 0.5, step 24). The events go to `zeffHost.event`; the outcome comes back as a
+    /// (release 0.5, step 24); `fresh`, where true, a run that reads no result kept of an
+    /// earlier run (step 27). The events go to `zeffHost.event`; the outcome comes back as a
     /// line of JSON.
+    #[allow(clippy::too_many_arguments)]
     pub fn run(
         &self,
         script: &str,
@@ -98,6 +100,7 @@ impl Project {
         only: Option<Vec<u32>>,
         aside: Option<bool>,
         record: Option<bool>,
+        fresh: Option<bool>,
     ) -> String {
         let asked = crate::Asked {
             device_bytes: (device_bytes > 0.0).then_some(device_bytes as u64),
@@ -105,6 +108,7 @@ impl Project {
             only: only.as_deref(),
             aside: aside.unwrap_or(false),
             record: record.unwrap_or(false),
+            fresh: fresh.unwrap_or(false),
         };
         self.host
             .run(script, text, &asked, cancelled, &|json| host_event(json))
@@ -132,6 +136,28 @@ impl Project {
         };
         self.host
             .rows(name, offset as usize, limit as usize, &shown)
+    }
+
+    /// Whether each statement's result still stands, for the text of a script as it stands
+    /// and without a run, as a line of JSON of type `standing` (release 0.5, step 27).
+    /// `device_bytes` and `width` are as a run is given them: those of the run whose output
+    /// is judged.
+    pub fn standing(&self, script: &str, text: &str, device_bytes: f64, width: u32) -> String {
+        self.host.standing(
+            script,
+            text,
+            (device_bytes > 0.0).then_some(device_bytes as u64),
+            width as usize,
+        )
+    }
+
+    /// Keep in the result cache every statement that took this many microseconds or more;
+    /// a negative figure goes back to the engine's own. For a test (see
+    /// `Host::keep_results_from`).
+    #[wasm_bindgen(js_name = keepResultsFrom)]
+    pub fn keep_results_from(&self, micros: f64) {
+        self.host
+            .keep_results_from((micros >= 0.0).then_some(micros as i64));
     }
 
     /// The last output of a script, for its page when a project is opened, as a line of
@@ -313,6 +339,7 @@ impl Example {
             only: None,
             aside: false,
             record: false,
+            fresh: false,
         };
         self.host
             .run(crate::EXAMPLES_SCRIPT, text, &asked, cancelled, &|json| {

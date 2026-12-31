@@ -207,14 +207,51 @@ describe("what is stale against a script changed since the run", () => {
   });
 });
 
+describe("a result laid out from a record, known as one of its run", () => {
+  it("names the run it is of and the width it was printed at, where the width was kept", () => {
+    // Release 0.5, step 27: the engine is asked whether such a result still stands.
+    const run = restoredRun("scripts/main.zeff", kept(), ranges([1, 2, 3, 4]), 96)!;
+    expect(run.width).toBe(96);
+    expect(run.statements.every((one) => one.of?.width === 96)).toBe(true);
+    expect(run.statements.map((one) => one.of?.run)).toEqual(
+      kept()
+        .last!.statements.filter((one) => one.ran)
+        .map((one) => one.run),
+    );
+    expect(run.statements.map((one) => one.statement)).toEqual(
+      kept()
+        .last!.statements.map((one, at) => (one.ran ? at + 1 : 0))
+        .filter((at) => at > 0),
+    );
+  });
+
+  it("is not known as one where the width was not kept: the engine cannot be asked of it", () => {
+    const run = restoredRun("scripts/main.zeff", kept(), ranges([1, 2, 3, 4]))!;
+    expect(run.width).toBe(0);
+    expect(run.statements.every((one) => one.of === undefined)).toBe(true);
+  });
+});
+
 describe("the texts kept of each script's last recorded run", () => {
   it("are kept in the interface's own folder of the project", () => {
     expect(RAN).toBe(".zemp/ran.json");
   });
 
-  it("are read back as they were written", () => {
-    const ran = { "scripts/main.zeff": TEXT, "scripts/other.zeff": "print(1)\n" };
+  it("are read back as they were written, each with the width its run was printed at", () => {
+    const ran = {
+      "scripts/main.zeff": { text: TEXT, width: 96 },
+      "scripts/other.zeff": { text: "print(1)\n", width: 0 },
+    };
     expect(readRan(writeRan(ran))).toEqual(ran);
+  });
+
+  it("are read with no width from a file that kept the texts alone", () => {
+    expect(readRan(JSON.stringify({ "scripts/main.zeff": TEXT }))).toEqual({
+      "scripts/main.zeff": { text: TEXT, width: null },
+    });
+    expect(readRan('{"a.zeff": {"text": "x", "width": -3}, "b.zeff": {"width": 4}}')).toEqual({
+      "a.zeff": { text: "x", width: null },
+    });
   });
 
   it("are none where the file is missing, or is not such a file", () => {
@@ -222,7 +259,7 @@ describe("the texts kept of each script's last recorded run", () => {
     expect(readRan("not json")).toEqual({});
     expect(readRan("[1, 2]")).toEqual({});
     expect(readRan('{"scripts/main.zeff": 3, "scripts/a.zeff": "x"}')).toEqual({
-      "scripts/a.zeff": "x",
+      "scripts/a.zeff": { text: "x", width: null },
     });
   });
 });

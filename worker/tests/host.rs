@@ -75,8 +75,8 @@ fn a_run_tells_each_event_as_a_line_of_json_and_gives_its_outcome() {
             // A statement that gives nothing has no type: the engine names the type of a
             // result, and `print` has none (until release 0.3 the worker wrote `Nothing` here,
             // from the checked program).
-            r#"{"line": 1, "end": 1, "kind": "statement", "name": null, "type": null, "ran": true, "stdout": "one\n", "stderr": "", "frame": null, "memory": null, "rows": null, "columns": null, "length": null, "n": null, "error": null}, "#,
-            r#"{"line": 2, "end": 2, "kind": "statement", "name": "a", "type": "Int", "ran": true, "stdout": "", "stderr": "", "frame": null, "memory": null, "rows": null, "columns": null, "length": null, "n": null, "error": null}"#,
+            r#"{"line": 1, "end": 1, "kind": "statement", "name": null, "type": null, "ran": true, "cached": false, "stdout": "one\n", "stderr": "", "frame": null, "memory": null, "rows": null, "columns": null, "length": null, "n": null, "error": null}, "#,
+            r#"{"line": 2, "end": 2, "kind": "statement", "name": "a", "type": "Int", "ran": true, "cached": false, "stdout": "", "stderr": "", "frame": null, "memory": null, "rows": null, "columns": null, "length": null, "n": null, "error": null}"#,
             r#"], "frames": [], "plots": [], "written": [], "recorded": [], "let_go": []}"#
         )
     );
@@ -4024,4 +4024,381 @@ fn the_last_output_of_a_script_is_given_with_the_text_that_ran_and_when_it_ran()
         later["began"]["2026-12-31T14-03-22"],
         "31 December 2026 at 14:03:22"
     );
+}
+
+/// Each statement of a run's outcome, by its line: whether its result came from the cache.
+fn cached(done: &Value) -> Vec<(u64, bool)> {
+    done["statements"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|one| (one["line"].as_u64().unwrap(), one["cached"] == true))
+        .collect()
+}
+
+/// A project with a small file of pay, in a host that keeps every result it can.
+fn keeping_host() -> Host {
+    let host = Host::new("demo");
+    host.set_clock(1_798_725_802_000_000);
+    // With a fixed clock nothing takes any time, and the engine keeps only what took a
+    // hundredth of a second: from nothing, every result the cache can hold is kept.
+    host.keep_results_from(Some(0));
+    assert!(host.add_file(
+        "data/pay.csv",
+        b"id,pay,years\n1,23.5,2\n2,19,1\n3,31.25,6\n4,27,4\n5,22,3\n"
+    ));
+    host
+}
+
+#[test]
+fn a_second_run_reads_each_binding_that_printed_nothing_from_the_cache() {
+    // Release 0.5, step 27 (#424): a run in an interface reads from the cache each binding
+    // that printed nothing, and runs again each statement that prints or draws.
+    let host = keeping_host();
+    let text = "let pay = import(\"data/pay.csv\")\n\
+                let fit = pay.reg(pay ~ years)\n\
+                print(fit)\n\
+                let high = pay.where(pay > 20)\n\
+                print(high.n_rows())\n\
+                pay.scatter(years, pay)\n";
+    let first = run_recorded(&host, text, Asked::default());
+    assert_eq!(first["exit_code"], 0, "{first}");
+    assert_eq!(
+        cached(&first),
+        [
+            (1, false),
+            (2, false),
+            (3, false),
+            (4, false),
+            (5, false),
+            (6, false)
+        ]
+    );
+    let second = run_recorded(&host, text, Asked::default());
+    assert_eq!(
+        cached(&second),
+        [
+            (1, true),
+            (2, true),
+            (3, false),
+            (4, true),
+            (5, false),
+            (6, false)
+        ]
+    );
+    // What the second run prints, lists and draws is what the first did, to the byte: the
+    // outcome is the same but for where each result came from, and for the memory a frame
+    // is counted at, which is more for one read back than for one computed.
+    let plain = |done: &Value| {
+        let mut done = done.clone();
+        for one in done["statements"].as_array_mut().unwrap() {
+            let one = one.as_object_mut().unwrap();
+            one.remove("cached");
+            one.remove("memory");
+        }
+        done.to_string()
+    };
+    assert_eq!(first["statements"][0]["memory"]["own"], 408);
+    assert_eq!(second["statements"][0]["memory"]["own"], 9822);
+    assert_eq!(plain(&first), plain(&second));
+    assert_eq!(second["frames"].as_array().unwrap().len(), 2);
+    assert_eq!(second["plots"].as_array().unwrap().len(), 1);
+    // The frame read from the cache is the frame: the viewer shows its rows.
+    let rows: Value = serde_json::from_str(&host.rows("high", 0, 10, &Shown::default())).unwrap();
+    assert_eq!(rows["total"], 4, "{rows}");
+
+    // A run asked to be fresh reads nothing kept, and keeps what it computes.
+    let fresh = run_recorded(
+        &host,
+        text,
+        Asked {
+            fresh: true,
+            ..Asked::default()
+        },
+    );
+    assert!(cached(&fresh).iter().all(|(_, cached)| !cached), "{fresh}");
+    assert_eq!(plain(&first), plain(&fresh));
+    let after = run_recorded(&host, text, Asked::default());
+    assert_eq!(cached(&after), cached(&second));
+}
+
+#[test]
+fn a_changed_statement_file_or_seed_is_computed_again_with_all_that_rests_on_it() {
+    let host = keeping_host();
+    let text = "let pay = import(\"data/pay.csv\")\n\
+                let fit = pay.reg(pay ~ years)\n\
+                let high = pay.where(pay > 20)\n\
+                seed(1)\n\
+                let u = dist.normal(0, 1).draw(3)\n\
+                let n = high.n_rows()\n\
+                print(fit)\n";
+    let first = run_recorded(&host, text, Asked::default());
+    assert_eq!(first["exit_code"], 0, "{first}");
+    let again = run_recorded(&host, text, Asked::default());
+    let from_cache = |done: &Value| -> Vec<u64> {
+        cached(done)
+            .into_iter()
+            .filter(|(_, cached)| *cached)
+            .map(|(line, _)| line)
+            .collect()
+    };
+    assert_eq!(from_cache(&again), [1, 2, 3, 5, 6], "{again}");
+
+    // A statement edited: it is computed, with what reads it; the rest is read.
+    let edited = text.replace("pay > 20", "pay > 25");
+    let after = run_recorded(&host, &edited, Asked::default());
+    assert_eq!(from_cache(&after), [1, 2, 5], "{after}");
+    // Its count is another, so `n` was computed, and is read the next time.
+    assert_eq!(
+        from_cache(&run_recorded(&host, &edited, Asked::default())),
+        [1, 2, 3, 5, 6]
+    );
+
+    // The file changed: everything that rests on it is computed again.
+    assert!(host.add_file(
+        "data/pay.csv",
+        b"id,pay,years\n1,23.5,2\n2,19,1\n3,31.25,6\n4,27,4\n5,28,3\n"
+    ));
+    let after = run_recorded(&host, text, Asked::default());
+    assert_eq!(from_cache(&after), [5], "{after}");
+    let printed = after["stdout"].as_str().unwrap();
+    assert_ne!(printed, first["stdout"].as_str().unwrap());
+    // And what it printed is what a host that never kept anything prints of the new file.
+    let plain = Host::new("demo");
+    plain.set_clock(1_798_725_802_000_000);
+    assert!(plain.add_file(
+        "data/pay.csv",
+        b"id,pay,years\n1,23.5,2\n2,19,1\n3,31.25,6\n4,27,4\n5,28,3\n"
+    ));
+    let alone = run_recorded(
+        &plain,
+        text,
+        Asked {
+            fresh: true,
+            ..Asked::default()
+        },
+    );
+    assert_eq!(printed, alone["stdout"].as_str().unwrap());
+
+    // Another seed: the draw is made again, and nothing else. One result is kept of a
+    // statement, so the draw of the seed before is not there to go back to.
+    assert_eq!(
+        from_cache(&run_recorded(&host, text, Asked::default())),
+        [1, 2, 3, 5, 6]
+    );
+    let seeded = text.replace("seed(1)", "seed(2)");
+    let after = run_recorded(&host, &seeded, Asked::default());
+    assert_eq!(from_cache(&after), [1, 2, 3, 6], "{after}");
+    let back = run_recorded(&host, text, Asked::default());
+    assert_eq!(from_cache(&back), [1, 2, 3, 6], "{back}");
+}
+
+#[test]
+fn a_statement_run_alone_reads_what_it_needs_from_the_cache() {
+    let host = keeping_host();
+    let text = "let pay = import(\"data/pay.csv\")\n\
+                let fit = pay.reg(pay ~ years)\n\
+                let high = pay.where(pay > 20)\n\
+                print(high.n_rows())\n";
+    run_recorded(&host, text, Asked::default());
+    let lines = [1, 3, 4];
+    let part = run_recorded(
+        &host,
+        text,
+        Asked {
+            only: Some(&lines),
+            ..Asked::default()
+        },
+    );
+    assert_eq!(part["exit_code"], 0, "{part}");
+    assert_eq!(cached(&part), [(1, true), (3, true), (4, false)]);
+    assert_eq!(part["stdout"], "4\n");
+}
+
+#[test]
+fn the_engine_says_which_results_still_stand_and_why_the_others_do_not() {
+    // Release 0.5, step 27 (#175, C3): the stale marks are the engine's answer, asked of the
+    // script as it stands against its last recorded output.
+    let recorded = Asked {
+        record: true,
+        width: 96,
+        ..Asked::default()
+    };
+    let host = keeping_host();
+    let text = "let pay = import(\"data/pay.csv\")\n\
+                let fit = pay.reg(pay ~ years)\n\
+                let high = pay.where(pay > 20)\n\
+                print(high.n_rows())\n\
+                print(fit)\n";
+    assert!(host.add_file("scripts/main.zeff", text.as_bytes()));
+    let asked = |text: &str, width: usize| -> Value {
+        serde_json::from_str(&host.standing("scripts/main.zeff", text, None, width)).unwrap()
+    };
+    // Before any run nothing was run.
+    let none = asked(text, 96);
+    assert_eq!(none["checked"], true);
+    assert_eq!(none["run"], Value::Null);
+    assert_eq!(none["statements"][0]["reasons"][0]["what"], "not_run");
+
+    let done = run_recorded(&host, text, recorded);
+    assert_eq!(done["exit_code"], 0, "{done}");
+    let stands = |told: &Value| -> Vec<bool> {
+        told["statements"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|one| one["stands"] == true)
+            .collect()
+    };
+    let whats = |told: &Value, at: usize| -> Vec<String> {
+        told["statements"][at]["reasons"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|one| one["what"].as_str().unwrap().to_string())
+            .collect()
+    };
+    let same = asked(text, 96);
+    assert_eq!(same["run"], "2026-12-31T14-03-22");
+    assert_eq!(stands(&same), [true, true, true, true, true]);
+    assert_eq!(same["statements"][2]["was"]["index"], 3);
+    assert_eq!(same["statements"][2]["was"]["run"], "2026-12-31T14-03-22");
+    // A binding that printed nothing would be read from the cache, and a print run again.
+    assert_eq!(same["statements"][1]["kept"], true);
+    assert_eq!(same["statements"][4]["kept"], false);
+
+    // A statement edited: it and what reads it do not stand, each with its reason; what
+    // does not rest on it stands, though it lies below.
+    let edited = text.replace("pay > 20", "pay > 25");
+    let told = asked(&edited, 96);
+    assert_eq!(stands(&told), [true, true, false, false, true]);
+    assert_eq!(whats(&told, 2), ["statement"]);
+    assert_eq!(whats(&told, 3), ["reads"]);
+    assert_eq!(told["statements"][3]["reasons"][0]["name"], "high");
+    assert_eq!(told["statements"][3]["reasons"][0]["line"], 3);
+    // A line put in above moves the statements and changes none.
+    let moved = format!("// a note\n{text}");
+    let told = asked(&moved, 96);
+    assert_eq!(stands(&told), [true, true, true, true, true]);
+    assert_eq!(told["statements"][0]["line"], 2);
+    assert_eq!(told["statements"][0]["was"]["index"], 1);
+
+    // The file changed, the script as it was: what read it does not stand.
+    assert!(host.add_file(
+        "data/pay.csv",
+        b"id,pay,years\n1,23.5,2\n2,19,1\n3,31.25,6\n4,27,4\n5,28,3\n"
+    ));
+    let told = asked(text, 96);
+    assert_eq!(stands(&told), [false, false, false, false, false]);
+    assert_eq!(whats(&told, 0), ["file"]);
+    assert_eq!(told["statements"][0]["reasons"][0]["path"], "data/pay.csv");
+    assert_eq!(whats(&told, 1), ["reads"]);
+
+    // Asked at another width than the run was printed at, the way the run was asked for is
+    // another: so the interface asks at the width of the run it shows.
+    assert!(host.add_file(
+        "data/pay.csv",
+        b"id,pay,years\n1,23.5,2\n2,19,1\n3,31.25,6\n4,27,4\n5,22,3\n"
+    ));
+    assert_eq!(stands(&asked(text, 96)), [true, true, true, true, true]);
+    let other = asked(text, 80);
+    assert_eq!(stands(&other), [false, false, false, false, false]);
+    assert_eq!(whats(&other, 0), ["setting"]);
+
+    // A text that does not check has no answer.
+    let broken = asked("let = 3\n", 96);
+    assert_eq!(broken["checked"], false);
+    assert_eq!(broken["statements"].as_array().unwrap().len(), 0);
+}
+
+#[test]
+fn the_build_is_named_by_the_commit_of_the_engine_the_worker_is_built_from() {
+    let manifest = include_str!("../Cargo.toml");
+    let pin = format!("rev = \"{}\"", zemp_worker::ENGINE_COMMIT);
+    let pinned = manifest
+        .lines()
+        .filter(|line| line.starts_with("zeff-") && line.contains("rev = "))
+        .count();
+    assert!(pinned >= 8, "{pinned}");
+    for line in manifest.lines().filter(|line| line.contains("rev = ")) {
+        assert!(line.contains(&pin), "{line}");
+    }
+}
+
+#[test]
+fn the_cache_is_held_to_its_room_the_least_recently_used_going_first() {
+    // The room is the project's own `cache`, or an eighth of the memory budget (the figures
+    // are tested beside the host, in `src/lib.rs`). What a run used is never let go by that
+    // run; what an earlier run alone used goes first.
+    let first = "let a = dataset(wages).head(400)\nlet b = a.where(wage > 10)\nprint(b.n_rows())\n";
+    let second =
+        "let c = dataset(wages).head(300)\nlet d = c.where(wage > 12)\nprint(d.n_rows())\n";
+    let from_cache = |done: &Value| cached(done).iter().filter(|(_, cached)| *cached).count();
+    // With the room a browser gives, both scripts' results stay.
+    let roomy = keeping_host();
+    run_recorded(&roomy, first, Asked::default());
+    run_recorded(&roomy, second, Asked::default());
+    assert_eq!(
+        from_cache(&run_recorded(&roomy, first, Asked::default())),
+        2
+    );
+    assert_eq!(
+        from_cache(&run_recorded(&roomy, second, Asked::default())),
+        2
+    );
+    // With room for less than one script's results, a run lets go what the run before kept.
+    let tight = keeping_host();
+    assert!(tight.add_file(
+        "zeff.toml",
+        format!(
+            "[project]\nname = \"demo\"\nzeff = \"{}\"\nedition = \"preview\"\ncache = \"2KB\"\n",
+            engine_version()
+        )
+        .as_bytes()
+    ));
+    run_recorded(&tight, first, Asked::default());
+    assert_eq!(
+        from_cache(&run_recorded(&tight, first, Asked::default())),
+        2
+    );
+    run_recorded(&tight, second, Asked::default());
+    assert_eq!(
+        from_cache(&run_recorded(&tight, first, Asked::default())),
+        0
+    );
+}
+
+#[test]
+fn a_frame_bound_inside_a_function_is_not_listed_among_the_frames_of_a_run() {
+    // The engine gives it where the call was computed and not where its result was read
+    // from the cache; no statement after the script can name it. So a first run and a
+    // second list the same frames: those the statements of the script bind.
+    let host = keeping_host();
+    let text = "fn top(data: Frame, k: Int) -> Int {\n    let inner = data.head(k)\n    inner.n_rows()\n}\n\
+                let pay = import(\"data/pay.csv\")\n\
+                let n = top(pay, 3)\n\
+                print(n)\n";
+    let names = |done: &Value| -> Vec<String> {
+        done["frames"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|one| one["name"].as_str().unwrap().to_string())
+            .collect()
+    };
+    let first = run_recorded(&host, text, Asked::default());
+    assert_eq!(first["exit_code"], 0, "{first}");
+    assert_eq!(first["stdout"], "3\n");
+    assert_eq!(names(&first), ["pay"]);
+    let second = run_recorded(&host, text, Asked::default());
+    assert!(
+        cached(&second).iter().any(|(_, cached)| *cached),
+        "{second}"
+    );
+    assert_eq!(names(&second), ["pay"]);
+    // The viewer has the script's frame, and none of that name inside the function.
+    let rows: Value = serde_json::from_str(&host.rows("pay", 0, 10, &Shown::default())).unwrap();
+    assert_eq!(rows["total"], 5, "{rows}");
+    let inner: Value = serde_json::from_str(&host.rows("inner", 0, 10, &Shown::default())).unwrap();
+    assert_ne!(inner["total"], 3, "{inner}");
 }

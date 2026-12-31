@@ -12,6 +12,8 @@ import type { Mark } from "./stale";
 export interface Tag {
   text: string;
   kind: "warning" | "error" | "state";
+  /** Said on resting over the word: why a result is stale, as the engine gives it. */
+  title?: string;
 }
 
 export interface Note {
@@ -68,7 +70,10 @@ const firstLine = (text: string) => (text.split("\n")[0] ?? "").trimEnd();
  * line a statement began on in the run's text, how its result stands to the script as it is
  * now (`src/margin/stale.ts`); a result a run of less than the script kept carries its own mark.
  */
-export function notesOf(run: Run, marked: ReadonlyMap<number, { mark: Mark }> = new Map()): Note[] {
+export function notesOf(
+  run: Run,
+  marked: ReadonlyMap<number, { mark: Mark; sure?: true; why?: string }> = new Map(),
+): Note[] {
   const ranges = (run.ranges ?? []).filter((range) => range.kind === "statement");
   const ended = run.state !== "running";
   // The plots bound with `let` that are drawn where they are bound.
@@ -87,9 +92,15 @@ export function notesOf(run: Run, marked: ReadonlyMap<number, { mark: Mark }> = 
     if (event?.state === "running") state = "running";
     else if (event?.state === "failed") state = "failed";
     else if (event === undefined) state = ended ? "not run" : "waiting";
-    else if (event.mark !== undefined) state = event.mark;
-    const live = marked.get(range.line)?.mark;
-    if (ended && live !== undefined && live !== "fresh" && state !== "edited") state = live;
+    // The engine's own word of a result of the recorded run stands in place of the mark a
+    // run of less than the script left on it (release 0.5, step 27).
+    const lived = ended ? marked.get(range.line) : undefined;
+    const sure = lived?.sure === true && event !== undefined;
+    if (event !== undefined && event.state === "done" && event.mark !== undefined && !sure) {
+      state = event.mark;
+    }
+    const live = lived?.mark;
+    if (live !== undefined && live !== "fresh" && state !== "edited") state = live;
     // A run of less than the script that stopped before a statement it was asked for.
     const failed = run.statements.find((one) => one.state === "failed" && one.mark === undefined);
     const asked = run.partial?.includes(range.line) ?? false;
@@ -157,7 +168,10 @@ export function notesOf(run: Run, marked: ReadonlyMap<number, { mark: Mark }> = 
       tags.push({ text: `not run, line ${failed.line} failed`, kind: "state" });
     } else {
       const word = words[state];
-      if (word !== undefined) tags.push({ text: word, kind: "state" });
+      const why = state === "stale" ? lived?.why : undefined;
+      if (word !== undefined) {
+        tags.push({ text: word, kind: "state", ...(why === undefined ? {} : { title: why }) });
+      }
     }
 
     return {

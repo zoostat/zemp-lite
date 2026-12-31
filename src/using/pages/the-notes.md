@@ -29,7 +29,7 @@ A note with an arrow at its end leads to the place that shows what its statement
 A note also says how its result stands to the script as it is now:
 
 - `edited, not run`: you changed this statement since it ran.
-- `stale`: a statement above it changed, so this result may no longer hold.
+- `stale`: something it rests on changed, a statement above it or a file it read, so this result may no longer hold. Where Zeff can say what changed, rest the pointer on the word to read it.
 - `not run`: the run ended before it, or it was never run.
 - `running…` and `waiting`, while a run goes.
 

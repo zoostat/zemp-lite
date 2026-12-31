@@ -64,8 +64,16 @@ function ran(text: string): { project: Project; statements: StatementInfo[]; exi
 const lastOf = (project: Project, kept?: string): LastOutput =>
   JSON.parse(project.last_output(SCRIPT, kept)) as LastOutput;
 
-/** The facts of a statement that a record keeps: all but the bytes the engine counted for it. */
-const facts = (one: StatementInfo): StatementInfo => ({ ...one, memory: null });
+/**
+ * The facts of a statement that a record keeps: all but the bytes the engine counted for it,
+ * and whether its result came from the cache, which the page of a run laid out again does
+ * not say.
+ */
+function facts(one: StatementInfo): StatementInfo {
+  const kept: StatementInfo = { ...one, memory: null };
+  delete kept.cached;
+  return kept;
+}
 
 const SCRIPTS: Record<string, string> = {
   "the sample: a seed, a file read, prints, a draw, a warning and a file written": sample,

@@ -28,3 +28,7 @@ diff 2026-12-31T14-03-22 2026-12-31T14-04-27` of two records the worker made: th
 second run 65 seconds later of the script with the seed 1909 and without its warning. The worker's own
 list, run and comparison are held to these files byte for byte (`src/project/runs-read.node.test.ts`),
 and where the command line is on the machine the test asks it again.
+
+Release 0.5, step 27: the two files of `kept/` were made again, since each statement's key now names
+the build by the commit of the engine the worker is built from. Fifteen lines changed, each a key. The
+released command line prints of the new record what it printed of the old, so the `.txt` files stand.

@@ -546,6 +546,50 @@ describe("the runs recorded in a project", () => {
   });
 });
 
+describe("the result cache, from the interface's side (release 0.5, step 27)", () => {
+  it("asks whether each result still stands, at the width of the run", async () => {
+    const { engine: made, worker } = await opened();
+    const asked = made.standing("scripts/main.zeff", "print(1)\n", 96);
+    await settle();
+    expect(worker.last).toMatchObject({
+      type: "standing",
+      script: "scripts/main.zeff",
+      text: "print(1)\n",
+      width: 96,
+    });
+    const told = {
+      checked: true,
+      run: "2026-12-31T14-03-22",
+      statements: [
+        {
+          index: 1,
+          line: 1,
+          end_line: 1,
+          name: null,
+          stands: true,
+          kept: false,
+          was: { index: 1, run: "2026-12-31T14-03-22" },
+          reasons: [],
+        },
+      ],
+    };
+    worker.answer({ type: "standing", script: "scripts/main.zeff", ...told });
+    expect(await asked).toEqual(told);
+  });
+
+  it("asks for a fresh run only where one is asked for", async () => {
+    const { engine: made, worker } = await opened();
+    void made.run("scripts/main.zeff", "print(1)\n", undefined, 0, undefined, false, true, true);
+    await settle();
+    expect(worker.last).toMatchObject({ type: "run", record: true, fresh: true });
+    worker.answer({ type: "done", exit_code: 0, stdout: "", stderr: "", frames: [] });
+    await settle();
+    void made.run("scripts/main.zeff", "print(1)\n");
+    await settle();
+    expect(worker.last["fresh"]).toBeUndefined();
+  });
+});
+
 describe("rows of a frame", () => {
   const page = {
     name: "pay",

@@ -176,6 +176,18 @@ export interface RecordIn extends RunsIn {
 }
 
 /**
+ * The engine's name of the run a run's outcome was recorded as, from the files of its record
+ * (`.zeff/runs/<name>/run.json`); `null` for a run that was not recorded.
+ */
+export function recordOf(outcome: { recorded?: readonly string[] }): string | null {
+  for (const path of outcome.recorded ?? []) {
+    const run = runOf(path);
+    if (run !== null) return run;
+  }
+  return null;
+}
+
+/**
  * Keep the record of a run that has ended. `recorded` are the files of its record and
  * `letGo` what earlier runs printed that the engine let go, as the run's outcome names them;
  * `kept` is what the project kept before, by each run's name, and is brought up to date.

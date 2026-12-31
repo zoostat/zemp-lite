@@ -78,6 +78,7 @@ import type {
   LanguageIndex,
   MethodsIndex,
   Outcome,
+  Standing,
   Previewed,
   Ranged,
   Report,
@@ -131,7 +132,7 @@ import {
   type Run,
   oneRun,
 } from "../output/run";
-import { RAN, readRan, restoredRun, writeRan } from "../output/restored";
+import { RAN, readRan, restoredRun, writeRan, type Ran } from "../output/restored";
 import {
   SCENES_KEPT,
   figureKey,
@@ -180,7 +181,7 @@ import { NOT_BEGUN, Session } from "../project/session";
 import { CONSOLE_HELP, History, composed, consoleRun, outcomeOf, type Entry } from "./console";
 import { ENGINE } from "./version";
 import { keepWritten, toKeep } from "./keeping";
-import { RUNS, keepRecord, runsKept, sizesOf } from "../project/runs-kept";
+import { RUNS, keepRecord, recordOf, runsKept, sizesOf } from "../project/runs-kept";
 import { editable } from "../project/file-kinds";
 import { parts } from "../project/folder";
 import {
@@ -438,8 +439,23 @@ export class Workspace {
    * run of the window's: Data, Plots and an export are made from a run of this visit alone.
    */
   restored = $state.raw<Record<string, Run>>({});
-  /** The text of each script as its last recorded run read it, kept in `.zemp/ran.json`. */
-  #ranTexts: Record<string, string> = {};
+  /**
+   * The text of each script as its last recorded run read it, and the width it was printed
+   * at, kept in `.zemp/ran.json`.
+   */
+  #ranTexts: Record<string, Ran> = {};
+  /**
+   * Whether each result of a script's last recorded run still stands, as the engine last
+   * said (release 0.5, step 27), by the script's path, with what the engine was asked of: the
+   * script's text, the count of the project's changes, and the run and its width. An answer
+   * is the page's only while all of those are as they were (`standingOf`).
+   */
+  standings = $state.raw<
+    Record<string, { text: string; files: number; run: string; width: number; answer: Standing }>
+  >({});
+  /** How many times a file of the project has changed or gone in this visit. */
+  filesChanged = $state(0);
+  #standingWait: ReturnType<typeof setTimeout> | null = null;
   /** The scripts whose last output has been asked for in this visit, each once. */
   #restoreAsked: Record<string, true> = {};
   /**
@@ -767,7 +783,7 @@ export class Workspace {
     this.exportedAt = project.info.exported;
     this.engine = engine;
     this.#examples = new Examples(engine);
-    this.session = new Session(project, engine);
+    this.session = new Session(project, engine, () => (this.filesChanged += 1));
     this.language = language === null ? null : new Language(project, language);
     if (this.language !== null) {
       this.language.ondiagnostics = (path, found) => {
@@ -1290,10 +1306,13 @@ export class Workspace {
         if (!kept.some((entry) => entry.kind === "folder")) return;
         await this.#saving;
         if (this.runsBy[path] !== undefined || this.lastRun?.script === path) return;
-        const output = await this.session.lastOutput(path, this.#ranTexts[path] ?? null);
+        const ran = this.#ranTexts[path];
+        const output = await this.session.lastOutput(path, ran?.text ?? null);
         if (output.last === null || output.script_text === null) return;
         const { ranges } = await this.engine.reading(path, output.script_text);
-        const run = restoredRun(path, output, ranges);
+        // The width kept is that run's only where the text kept is the text that ran.
+        const width = ran !== undefined && ran.text === output.script_text ? ran.width : null;
+        const run = restoredRun(path, output, ranges, width);
         if (run === null) return;
         if (this.runsBy[path] !== undefined || this.lastRun?.script === path) return;
         this.restored = { ...this.restored, [path]: run };
@@ -1342,15 +1361,100 @@ export class Workspace {
    * output can be laid against the script when the project is next opened, even where the
    * script was edited after the run.
    */
-  async #keepRan(outcome: Outcome, script: string, text: string): Promise<void> {
+  async #keepRan(outcome: Outcome, script: string, text: string, width: number): Promise<void> {
     if (outcome.stopped || (outcome.recorded ?? []).length === 0) return;
-    if (this.#ranTexts[script] === text) return;
-    this.#ranTexts = { ...this.#ranTexts, [script]: text };
+    const kept = this.#ranTexts[script];
+    if (kept !== undefined && kept.text === text && kept.width === width) return;
+    this.#ranTexts = { ...this.#ranTexts, [script]: { text, width } };
     try {
       await this.project.writeText(RAN, writeRan(this.#ranTexts));
     } catch {
       // Without it the output is still laid out while the script stands as it ran.
     }
+  }
+
+  /**
+   * The engine's answer to whether each result of the recorded run on a script's page still
+   * stands, where it has given one for the script as it now is (release 0.5, step 27):
+   * `text` is the script as it stands and `run` the run the page shows. `null` until the
+   * engine has answered for this text, these files and that run, and the results are then
+   * marked by the script's text alone (`src/margin/stale.ts`).
+   */
+  standingOf(path: string, text: string, run: Run): Standing | null {
+    const of = run.statements.find((one) => one.of !== undefined)?.of;
+    const kept = this.standings[path];
+    if (of === undefined || kept === undefined) return null;
+    const ours =
+      kept.text === text &&
+      kept.files === this.filesChanged &&
+      kept.run === of.run &&
+      kept.width === of.width;
+    return ours ? kept.answer : null;
+  }
+
+  /**
+   * Ask the engine, a moment from now, whether the results of the recorded run on the page
+   * of the script shown still stand. The Script place asks whenever the script, the
+   * project's files or the page's run change. Nothing is asked while a run goes, of a page
+   * with no result of a recorded run, or where the engine has answered for all of it already.
+   */
+  askStanding(): void {
+    if (this.#standingWait !== null) clearTimeout(this.#standingWait);
+    this.#standingWait = setTimeout(() => {
+      this.#standingWait = null;
+      void this.#askStanding();
+    }, 150);
+  }
+
+  async #askStanding(): Promise<void> {
+    const path = this.activePath ?? this.scriptPath;
+    if (!path.endsWith(".zeff") || this.running) return;
+    try {
+      // What was typed last, here or in another file, is stored and noted as changed first.
+      await this.#saving;
+      const buffer = this.buffers[path];
+      const run = this.pageRun(path);
+      if (buffer === undefined || !buffer.loaded || run === null || this.running) return;
+      const of = run.statements.find((one) => one.of !== undefined)?.of;
+      if (of === undefined) return;
+      const { text } = buffer;
+      const files = this.filesChanged;
+      if (this.standingOf(path, text, run) !== null) return;
+      const answer = await this.session.standing(path, text, of.width);
+      // No answer: the engine has not been given the project's files in this visit. An
+      // answer of another run: one was recorded while the engine was asked.
+      if (answer === null || answer.run !== of.run) return;
+      this.standings = {
+        ...this.standings,
+        [path]: { text, files, run: of.run, width: of.width, answer },
+      };
+    } catch {
+      // The engine is not there to ask: the marks are the script's text's until it is.
+    }
+  }
+
+  /**
+   * Whether a result of the window's last run no longer stands though its script is as it
+   * ran: the engine says a file it read, a function it calls, the project's code or its
+   * settings have changed (release 0.5, step 27). The foot then says the results are out of
+   * date.
+   */
+  get resultsChanged(): boolean {
+    const run = this.lastRun;
+    if (run === null || this.running || run.state === "running") return false;
+    const text = this.buffers[run.script]?.text;
+    if (text === undefined || text !== run.text) return false;
+    const judged = this.standingOf(run.script, text, run);
+    if (judged === null) return false;
+    // Only what lies outside the script's own statements: a result that is stale because a
+    // statement was edited, and then run alone, is not out of date for a file or a function.
+    const outside = ["file", "function", "project", "setting"];
+    return judged.statements.some(
+      (one) =>
+        one.was !== null &&
+        !one.stands &&
+        one.reasons.some((reason) => outside.includes(reason.what)),
+    );
   }
 
   /** The path of the file in the tab shown, or `null`. */
@@ -2049,6 +2153,9 @@ export class Workspace {
     // its own, which an app around the engine may take over (`keeping.ts`).
     const paths = toKeep(outcome);
     if (paths.length === 0) return;
+    // A file written may be one another script reads: what the engine said of each page's
+    // results is asked again (step 27).
+    this.filesChanged += 1;
     try {
       await keepWritten(paths, this.engine, this.project, (path) => this.language?.changed(path));
     } catch (error) {
@@ -2266,7 +2373,7 @@ export class Workspace {
    * scripts whose exported files the paper uses (the owner's answer to question 2 of release
    * 0.3). `script` names the script to run where it is not the one shown.
    */
-  async run(script?: string): Promise<void> {
+  async run(script?: string, fresh = false): Promise<void> {
     if (this.running) {
       return;
     }
@@ -2276,7 +2383,7 @@ export class Workspace {
     }
     this.running = true;
     this.#makeReady();
-    const work = this.#run(this.#busy, script);
+    const work = this.#run(this.#busy, script, fresh);
     this.#busy = work;
     await work;
   }
@@ -2453,7 +2560,20 @@ export class Workspace {
     void this.findWriters();
   }
 
-  async #run(before: Promise<void>, asked?: string): Promise<void> {
+  /**
+   * **Run from a fresh session** (open decision #180; release 0.5, step 27): the script runs
+   * from its first line with nothing from before. The statements the console has kept are
+   * dropped and the console is emptied, as `:clear` does, and the run reads no result kept
+   * of an earlier run, so every statement is computed.
+   */
+  async runFresh(): Promise<void> {
+    if (this.running) return;
+    this.entries = [];
+    this.#kept = [];
+    await this.run(undefined, true);
+  }
+
+  async #run(before: Promise<void>, asked?: string, anew = false): Promise<void> {
     // A drawing of figures that is going is let end first: the engine does one thing at a time.
     await before;
     const script = asked ?? this.scriptPath;
@@ -2516,6 +2636,7 @@ export class Workspace {
         false,
         // The reader's own run of a whole script is recorded in the project (step 24).
         true,
+        anew,
       );
       if (outcome === NOT_BEGUN) {
         // Stopped before it began: nothing ran. Results that were on the page stay, as the
@@ -2552,7 +2673,15 @@ export class Workspace {
       }
       await this.#keepWritten(outcome, script, text);
       await this.#keepRecord(outcome);
-      await this.#keepRan(outcome, script, text);
+      await this.#keepRan(outcome, script, text, fresh.width);
+      // Each result is known as one of the run the engine recorded, so that the engine can
+      // be asked whether it still stands (step 27).
+      const recorded = recordOf(outcome);
+      if (recorded !== null) {
+        for (const statement of (shown ? run : fresh).statements) {
+          statement.of = { run: recorded, width: fresh.width };
+        }
+      }
       if (shown) this.setUnfolded(script, openable(run));
       // A run that drew a plot puts the Plots tab beside the script's, without leaving the script.
       if (shown && plotsOf(run).length > 0 && !this.views.tabs.includes(PLOTS)) {

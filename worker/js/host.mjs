@@ -13,10 +13,13 @@
 // (`readers.mjs`).
 //
 // Messages in:
-//   { type: "open", name, cancel, budget }   a project called `name`; `cancel` is a
+//   { type: "open", name, cancel, budget, keptFrom }   a project called `name`; `cancel` is a
 //                                       SharedArrayBuffer of four bytes, the cancel flag;
 //                                       `budget`, where the app around gives one, the bytes
-//                                       a run, a filter and a report of the project may use
+//                                       a run, a filter and a report of the project may use;
+//                                       `keptFrom`, where a test gives one, the microseconds
+//                                       from which a statement's result is kept in the
+//                                       result cache, in place of the engine's 10,000
 //   { type: "engineFiles" }             the three files of the engine's build, each by its
 //                                       name and whether the engine is still without it
 //                                       (needs no project)
@@ -30,6 +33,12 @@
 //                                       with `aside: true`, a run for the plots of its script
 //                                       alone: the engine keeps them, and leaves the frames
 //                                       and the prints of the last run as they were
+//                                       with `fresh: true`, a run that reads no result kept
+//                                       of an earlier run (release 0.5, step 27)
+//   { type: "standing", script, text, width }   whether each statement's result in the
+//                                       script's last recorded output still stands, for the
+//                                       text as it stands and without a run; `width` is the
+//                                       width that run was printed at
 //   { type: "statements", script, text } the statements of a text, without running it
 //   { type: "check", script, text }     the engine's check of a text, as `zeff check` makes it
 //   { type: "dependencies", script, text }  what each statement of a text needs
@@ -156,6 +165,11 @@
 //                                       and `message`, the engine's reason
 //   { type: "runsCompared", ok, text, diff }   the answer to `runsCompared`: what `zeff runs
 //                                       diff` prints and gives as JSON; or ok false and why
+//   { type: "standing", script, checked, run, statements }   the answer to `standing`, as
+//                                       the engine gives it: each statement with its line,
+//                                       whether it stands, whether a run would read it from
+//                                       the cache, the statement of the last output it was,
+//                                       and where it does not stand, the reasons
 //   { type: "lastOutput", last, began, script_text }   the answer to `lastOutput`: the
 //                                       engine's last output of the script (null where no run
 //                                       of it is recorded with its output), when each run
@@ -290,6 +304,10 @@ export function serve(engine, port, deviceBytes, clock = deviceClock) {
       // The memory its runs may use, where the app around the engine gives it (release 0.5,
       // step 7): a browser's page gives none, and the engine reckons from the device.
       if (typeof said.budget === "number" && said.budget > 0) project.giveBudget(said.budget);
+      // From how long a statement's result is kept in the result cache, where a test says.
+      if (typeof said.keptFrom === "number" && said.keptFrom >= 0) {
+        project.keepResultsFrom(said.keptFrom);
+      }
       flag = said.cancel ? new Int32Array(said.cancel) : null;
       answer({ type: "opened", name: said.name });
       return;
@@ -424,6 +442,7 @@ export function serve(engine, port, deviceBytes, clock = deviceClock) {
         "runShown",
         "runsCompared",
         "lastOutput",
+        "standing",
       ].includes(said.type)
     ) {
       refuse(`no such message: ${String(said.type)}`);
@@ -453,6 +472,7 @@ export function serve(engine, port, deviceBytes, clock = deviceClock) {
         runShown: "a run was asked for by its name",
         runsCompared: "two runs were to be compared",
         lastOutput: "the last output of a script was asked for",
+        standing: "it was asked which results still stand",
       }[said.type];
       refuse(`${what} before a project was opened`);
       return;
@@ -490,6 +510,7 @@ export function serve(engine, port, deviceBytes, clock = deviceClock) {
               only,
               said.aside === true,
               said.record === true,
+              said.fresh === true,
             ),
           );
           answer({ ...done, ...wanting(done) });
@@ -525,6 +546,18 @@ export function serve(engine, port, deviceBytes, clock = deviceClock) {
         break;
       case "runsCompared":
         answer(JSON.parse(project.runs_compared(String(said.first), String(said.second))));
+        break;
+      case "standing":
+        answer(
+          JSON.parse(
+            project.standing(
+              String(said.script),
+              String(said.text),
+              deviceBytes ?? 0,
+              Number.isInteger(said.width) && said.width > 0 ? said.width : 0,
+            ),
+          ),
+        );
         break;
       case "lastOutput":
         answer(

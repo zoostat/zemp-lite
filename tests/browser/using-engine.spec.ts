@@ -7,7 +7,18 @@
 // show fails the build.
 import type { Locator, Page } from "@playwright/test";
 import { HELD, type Scene } from "../../src/using/held";
-import { cursorTo, editor, expect, test, write, openFiles, ownPaper, ownProject } from "./support";
+import {
+  cancelPreview,
+  closeFiles,
+  cursorTo,
+  editor,
+  expect,
+  test,
+  write,
+  openFiles,
+  ownPaper,
+  ownProject,
+} from "./support";
 
 // The Outline button is off as Zemp Lite starts (release 0.4.1, step 15; open decision #403,
 // point 8). These tests press it, as a reader who has switched it on in Settings → Bars.
@@ -84,6 +95,40 @@ const SCENES: Record<
     await page.keyboard.press("ControlOrMeta+Home");
     await page.keyboard.press("End");
     await page.keyboard.type("0");
+    return (quoted) => shown(page, quoted);
+  },
+  // A data file put in again after a run, with another row: the script is as it ran, and
+  // what read the file no longer stands (release 0.5, step 27).
+  "a data file changed after a run": async (page, press) => {
+    await scratch(page, press);
+    const add = async (text: string) => {
+      const files = await openFiles(page, press);
+      await files
+        .getByLabel("Data files to add")
+        .setInputFiles({ name: "pay.csv", mimeType: "text/csv", buffer: Buffer.from(text) });
+      await cancelPreview(page, press);
+      await expect(
+        files.getByRole("button", { name: "Actions for data/pay.csv", exact: true }),
+      ).toBeVisible();
+    };
+    await add("pay\n1\n2\n");
+    await closeFiles(page, press);
+    await write(page, 'let pay = import("data/pay.csv")\nprint(pay.n_rows())\n');
+    await run(page, press);
+    const files = await openFiles(page, press);
+    await press(files.getByRole("button", { name: "Actions for data/pay.csv", exact: true }));
+    await press(
+      page
+        .getByRole("menu", { name: "Actions for data/pay.csv", exact: true })
+        .getByRole("menuitem", { name: "Delete" }),
+    );
+    await press(
+      files
+        .getByRole("group", { name: "Delete pay.csv?" })
+        .getByRole("button", { name: "Delete", exact: true }),
+    );
+    await add("pay\n1\n2\n3\n");
+    await closeFiles(page, press);
     return (quoted) => shown(page, quoted);
   },
   // A script that stops at an error: the statement that failed, and those after it.

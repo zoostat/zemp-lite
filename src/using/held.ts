@@ -28,6 +28,7 @@ export type Scene =
   | "a run"
   | "a run, its outputs folded"
   | "an edit after a run"
+  | "a data file changed after a run"
   | "a run that fails"
   | "a run the check refuses"
   | "a long run"
@@ -56,6 +57,7 @@ export const HELD: Record<string, Record<string, Held>> = {
       "Run section",
       "Run to here",
       "Run from here",
+      "Run from a fresh session",
       "Place: Data",
       "Open file:",
       "Help: home",
@@ -334,8 +336,10 @@ export const HELD: Record<string, Record<string, Held>> = {
     run: screen("the commands, with run typed"),
     "Stop the run": screen("the commands, while a run goes"),
     "Run the statement and stay": command,
+    "Run from a fresh session": command,
     History: command,
     "results out of date": screen("an edit after a run"),
+    "Out of date": screen("a data file changed after a run"),
     Running: screen("a long run"),
   },
   "sections-and-the-outline": {

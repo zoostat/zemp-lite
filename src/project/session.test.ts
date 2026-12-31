@@ -35,11 +35,15 @@ function engine(): Runs & { asked: string[]; project: string | null } {
       asked.push(`remove ${path}`);
       return Promise.resolve(true);
     },
-    run(script, text, _listener, _width, only) {
+    run(script, text, _listener, _width, only, _aside, _record, fresh) {
       asked.push(
-        `run ${script}: ${text.trim()}${only === undefined ? "" : ` (only ${only.join(", ")})`}`,
+        `run ${script}: ${text.trim()}${only === undefined ? "" : ` (only ${only.join(", ")})`}${fresh === true ? " (fresh)" : ""}`,
       );
       return Promise.resolve(done);
+    },
+    standing(script, text, width) {
+      asked.push(`standing ${script} (${text.length}) at ${width}`);
+      return Promise.resolve({ checked: true, run: null, statements: [] });
     },
     check(script) {
       asked.push(`check ${script}`);
@@ -82,6 +86,93 @@ async function session() {
   const runs = engine();
   return { project, runs, session: new Session(project, runs) };
 }
+
+describe("a session asked whether results still stand (release 0.5, step 27)", () => {
+  it("does not ask an engine that has not been given the project, and hands it no file for it", async () => {
+    const { runs, session: made } = await session();
+    expect(await made.standing("scripts/main.zeff", "print(1)\n", 96)).toBeNull();
+    expect(runs.asked).toEqual([]);
+    // Nor one that was given the records and the scripts alone, for the runs to be listed.
+    await made.runs();
+    expect(await made.standing("scripts/main.zeff", "print(1)\n", 96)).toBeNull();
+    expect(runs.asked.some((one) => one.startsWith("standing"))).toBe(false);
+  });
+
+  it("asks one that has it, first given what changed since, at the width of the run", async () => {
+    const { project, runs, session: made } = await session();
+    await made.run("scripts/main.zeff", "print(1)\n");
+    runs.asked.length = 0;
+    await project.writeText("scripts/lib.zeff", "let k = 2\n");
+    made.changed("scripts/lib.zeff");
+    const told = await made.standing("scripts/main.zeff", "print(2)\n", 96);
+    expect(told).toEqual({ checked: true, run: null, statements: [] });
+    expect(runs.asked).toEqual([
+      "put scripts/lib.zeff (10)",
+      "standing scripts/main.zeff (9) at 96",
+    ]);
+    // After the worker was ended and started again the engine holds nothing: not asked.
+    runs.project = null;
+    expect(await made.standing("scripts/main.zeff", "print(2)\n", 96)).toBeNull();
+  });
+
+  it("counts each change of the project's files, and tells the window of each", async () => {
+    const projects = new Projects(new MemoryFolder(), nothing);
+    await projects.create("demo");
+    const project = (await projects.open("demo"))!;
+    let told = 0;
+    const made = new Session(project, engine(), () => (told += 1));
+    expect(made.version).toBe(0);
+    made.changed("data/a.csv");
+    made.gone("data/b.csv");
+    made.removed();
+    expect(made.version).toBe(3);
+    expect(told).toBe(3);
+  });
+
+  it("keeps a file noted that changed while the files were being given, and gives them one asking at a time", async () => {
+    const { project, runs, session: made } = await session();
+    await made.run("scripts/main.zeff", "print(1)\n");
+    runs.asked.length = 0;
+    await project.writeText("data/a.csv", "x\n1\n");
+    await project.writeText("data/b.csv", "x\n2\n");
+    made.changed("data/a.csv");
+    // While the first file is being given, the second changes, and the first changes again.
+    const put = runs.put.bind(runs);
+    let once = true;
+    runs.put = async (path, bytes) => {
+      await put(path, bytes);
+      if (once) {
+        once = false;
+        made.changed("data/b.csv");
+        made.changed("data/a.csv");
+      }
+    };
+    // Two askings at once: the second waits for the first, and gives what it left.
+    await Promise.all([made.sync(), made.sync()]);
+    expect(runs.asked).toEqual(["put data/a.csv (4)", "put data/b.csv (4)", "put data/a.csv (4)"]);
+    runs.asked.length = 0;
+    await made.sync();
+    expect(runs.asked).toEqual([]);
+  });
+
+  it("asks for a fresh run where the reader does", async () => {
+    const { runs, session: made } = await session();
+    await made.run(
+      "scripts/main.zeff",
+      "1\n",
+      undefined,
+      0,
+      undefined,
+      undefined,
+      false,
+      true,
+      true,
+    );
+    expect(runs.asked.at(-1)).toBe("run scripts/main.zeff: 1 (fresh)");
+    await made.run("scripts/main.zeff", "1\n");
+    expect(runs.asked.at(-1)).toBe("run scripts/main.zeff: 1");
+  });
+});
 
 describe("a session", () => {
   it("gives the engine every file of the project before the first run", async () => {

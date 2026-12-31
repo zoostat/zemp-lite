@@ -142,4 +142,14 @@ Opened on the owner's word, planned (`docs/releases/0.4.1.md`, 22 steps, 27 with
 
 **For the owner to know.** (1) A plot of the earlier run shows its printed text and no picture, and Data has no frame of it, until the script is run: the engine keeps what was printed. (2) After a run that the check refused, the next visit opens with no output, since the engine lets the earlier output go. Both are passed to the Zeff session in `0.5-built.md`.
 
-**Next.** Step 27 `[engine]`, the result cache put to use — model 1 · high.
+**Next.** Step 27, below.
+
+## 31 December 2026: release 0.5, step 27, the result cache put to use
+
+**Done.** #424, option A. A run reads from the engine's cache each binding that printed nothing and is as it was, and runs again each statement that prints or draws. The run's facts name the lines read. The stale marks are now the engine's word, with the reason on resting over the mark: a result below an edit that does not rest on it stays fresh, and a data file that changes marks what read it, with **Out of date since run N** at the foot. **Run from a fresh session**, in the list of commands, computes everything again. The guide's pages on running a script, the notes and the commands say so, and the picture of the ways to run was taken again.
+
+**Green.** The whole routine: 2,289 unit tests, 1,050 tests in Chromium and 1,043 in WebKit. Every sample and every study prints on a second run what it prints on a first, to the byte. The largest study, `star`, ran in 0.34 s the second time against 1.82 s the first. GitHub's check of step 26 is green in every part.
+
+**For the owner to know.** (1) The cache lasts for a visit: a project opened again computes everything once. (2) A pane made wider or narrower computes everything once more, since the engine keeps results by the width they were printed at. (3) After an edit, a statement run alone is marked by the older rule (everything below the edit), until the whole script is run. All three are passed to the Zeff session in `0.5-built.md`.
+
+**Next.** Step 28 `[engine]`, a run's own rows — model 1 · high.

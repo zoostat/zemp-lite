@@ -98,6 +98,37 @@ describe("a note", () => {
     ]);
   });
 
+  it("says why a result is stale on resting over the word, where the engine said", () => {
+    // Release 0.5, step 27 (open decision #175, C3).
+    const run = begin("s.zeff", "let a = 1\n", 0, "9:42");
+    hear(run, { type: "ranges", statements: ranges(1) }, 0);
+    hear(run, { type: "started", statement: 1, of: 1, line: 1 }, 1);
+    hear(run, { type: "finished", statement: 1, of: 1, line: 1, failed: false }, 2);
+    end(run, outcome([info(1, { name: "a", type: "Int" })]), 3);
+    const why = "data/pay.csv has changed since it ran";
+    const stale = new Map([[1, { mark: "stale" as const, sure: true as const, why }]]);
+    expect(notesOf(run, stale)[0]!.tags).toEqual([{ text: "stale", kind: "state", title: why }]);
+    // An edited statement has no reason to give: the word says it.
+    const edited = new Map([[1, { mark: "edited" as const, sure: true as const, why }]]);
+    expect(notesOf(run, edited)[0]!.tags).toEqual([{ text: "edited, not run", kind: "state" }]);
+  });
+
+  it("takes the engine's word of a result in place of the mark a run of part of the script left", () => {
+    const run = begin("s.zeff", "let a = 1\n", 0, "9:42");
+    hear(run, { type: "ranges", statements: ranges(1) }, 0);
+    hear(run, { type: "started", statement: 1, of: 1, line: 1 }, 1);
+    hear(run, { type: "finished", statement: 1, of: 1, line: 1, failed: false }, 2);
+    end(run, outcome([info(1, { name: "a", type: "Int" })]), 3);
+    // Kept through a run of part of the script, which marked it stale by the script's text.
+    run.statements[0]!.mark = "stale";
+    expect(notesOf(run)[0]!.state).toBe("stale");
+    expect(notesOf(run, new Map([[1, { mark: "fresh" as const }]]))[0]!.state).toBe("stale");
+    // The engine says it stands: it does not rest on what changed.
+    const sure = new Map([[1, { mark: "fresh" as const, sure: true as const }]]);
+    expect(notesOf(run, sure)[0]!.state).toBe("fresh");
+    expect(notesOf(run, sure)[0]!.tags).toEqual([]);
+  });
+
   it("names what a statement that is not a `let` made from the head of what it printed", () => {
     const run = begin("s.zeff", "x\ny\nz\n", 0, "9:42");
     hear(run, { type: "ranges", statements: ranges(1, 2, 3) }, 0);

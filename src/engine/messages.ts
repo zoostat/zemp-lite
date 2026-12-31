@@ -34,6 +34,11 @@ export interface StatementInfo extends Ranged {
   name: string | null;
   type: string | null;
   ran: boolean;
+  /**
+   * Whether its result was read from the result cache and not computed (release 0.5, step
+   * 27; open decision #424); left out, it was computed.
+   */
+  cached?: boolean;
   stdout: string;
   stderr: string;
   frame: { rows: number; variables: number } | null;
@@ -497,6 +502,51 @@ export interface LastOutput {
   script_text: string | null;
 }
 
+/**
+ * Why a statement's result in the last output no longer stands, as the engine says it (open
+ * decision #175, C3): `statement`, it is new or edited; `reads`, it reads the binding `name`
+ * of the statement at `line`, which does not stand; `file`, the file at `path` holds other
+ * bytes or is gone; `function`, the project's function `name` is another; `seed`, the seed or
+ * the statements that draw before it are not those that were; `meaning`, a name in it now
+ * stands for something else; `project`, its value holds a place of the project's code, which
+ * has changed; `setting`, the engine, the edition or the way the run is asked for is another;
+ * `not_run`, it did not run.
+ */
+export interface StandingReason {
+  what: string;
+  name?: string | null;
+  line?: number;
+  index?: number;
+  path?: string;
+}
+
+/** One statement of a script as it stands, as the engine judges it against the last output. */
+export interface StatementStanding {
+  index: number;
+  line: number;
+  end_line: number;
+  name: string | null;
+  /** Whether what the last output shows of it is still the result of the code. */
+  stands: boolean;
+  /** Whether a run would read its result from the cache. */
+  kept: boolean;
+  /** The statement of the last output it was, by its place there from 1, and the run it ran in. */
+  was: { index: number; run: string | null } | null;
+  reasons: StandingReason[];
+}
+
+/**
+ * Whether each statement's result still stands (release 0.5, step 27): the engine's answer
+ * for a script as it stands, against its last recorded output. `checked` is false, with no
+ * statement, where the text does not check or the project cannot be read; `run` names the
+ * run the last output is of, or is `null` where the script has none.
+ */
+export interface Standing {
+  checked: boolean;
+  run: string | null;
+  statements: StatementStanding[];
+}
+
 /** How the data viewer shows a frame: kept to the rows of a condition, sorted, searched. */
 export interface View {
   where: string;
@@ -578,7 +628,13 @@ export type Request =
    * worker. `budget`: the bytes its runs, its filters and its reports may use, where the app
    * around the engine gives them (release 0.5, step 7); a browser's worker reckons its own.
    */
-  | { type: "open"; name: string; cancel: SharedArrayBuffer | null; budget?: number }
+  | {
+      type: "open";
+      name: string;
+      cancel: SharedArrayBuffer | null;
+      budget?: number;
+      keptFrom?: number;
+    }
   /**
    * An example of Help, run in a session of its own; needs no project. `limit`: the
    * milliseconds after which it is stopped; `cancel`: a flag of its own.
@@ -600,6 +656,7 @@ export type Request =
    * them, and leaves the frames and the prints of the last run as they were.
    * `record`: the run is recorded in the project, as `zeff run` records one (release 0.5,
    * step 24): a whole run alone, and none made aside.
+   * `fresh`: the run reads no result kept of an earlier run (step 27).
    */
   | {
       type: "run";
@@ -609,6 +666,7 @@ export type Request =
       only?: number[];
       aside?: boolean;
       record?: boolean;
+      fresh?: boolean;
     }
   | { type: "check"; script: string; text: string }
   | { type: "printedAt"; script: string; text: string; width: number }
@@ -667,6 +725,7 @@ export type Request =
   | { type: "runsCompared"; first: string; second: string }
   /** The last output of a script, for its page when a project is opened (step 26). */
   | { type: "lastOutput"; script: string; kept: string | null }
+  | { type: "standing"; script: string; text: string; width: number }
   | { type: "dependencies"; script: string; text: string }
   /** The statements of a text as the engine reads them, without running it. */
   | { type: "statements"; script: string; text: string }
@@ -789,6 +848,7 @@ export type Reply =
   | ({ type: "runShown" } & RunShown)
   | ({ type: "runsCompared" } & RunsCompared)
   | ({ type: "lastOutput" } & LastOutput)
+  | ({ type: "standing"; script: string } & Standing)
   | { type: "frame"; name: string; bytes: Uint8Array }
   | { type: "read"; path: string; bytes: Uint8Array | null }
   | { type: "error"; message: string };

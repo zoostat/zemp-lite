@@ -12,7 +12,7 @@ Press <kbd>⌘K</kbd> (<kbd>Ctrl K</kbd> on Windows and Linux), or the field **S
 
 ## What is there
 
-- To run: `Run the script` and `Check the script`. With the cursor in the script, `Run the statement at the cursor`, `Run the statement and stay`, `Run section`, `Run to here` and `Run from here`. While a run goes, `Stop the run`, and after one, `Run: what the run said` and `Run: the run's facts`.
+- To run: `Run the script` and `Check the script`. With the cursor in the script, `Run the statement at the cursor`, `Run the statement and stay`, `Run section`, `Run to here` and `Run from here`. `Run from a fresh session` computes every statement again. While a run goes, `Stop the run`, and after one, `Run: what the run said` and `Run: the run's facts`.
 - To move: `Place: Data` and the other places, `Open file:` with each file of the project, `Help: home` and `Keyboard shortcuts`.
 - To find: `Find in project`, in every script, paper and text file.
 - The panes: each is shown and hidden by its command, as `Script: show Outline`.

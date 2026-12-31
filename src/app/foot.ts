@@ -6,6 +6,7 @@
 //
 //   in sync               Run 10 at 23:39, 7 statements in 14 ms
 //   edited and not run    Edited since run 10 at 23:39, results out of date
+//   a file changed        Out of date since run 10 at 23:39, a file or a function has changed
 //   running               Running, statement 4 of 7
 //   stopped at an error   Run 11 at 23:41, stopped at line 5
 //
@@ -54,6 +55,12 @@ export interface Footed {
    * where there is none.
    */
   earlier?: { began: string; edited: boolean } | null;
+  /**
+   * Whether a result of that run no longer stands though the script is as it ran: a file it
+   * read, a function of the project it calls or the like has changed, as the engine says
+   * (release 0.5, step 27). Left out, none has.
+   */
+  changed?: boolean;
 }
 
 /** The run's part of the bar. */
@@ -147,6 +154,13 @@ export function footRun(input: Footed): FootRun {
       rest: ` at ${run.clock}, ${run.checkOnly ? "not run" : "results out of date"}`,
     };
   }
+  if (input.changed === true && !run.checkOnly) {
+    return {
+      state: "edited",
+      head: `Out of date since run ${run.number}`,
+      rest: ` at ${run.clock}, a file or a function has changed`,
+    };
+  }
   const sentence = runSentence(run);
   if (run.state === "failed") return { state: "failed", ...sentence };
   if (run.state === "cancelled" || run.state === "stopped") {
@@ -176,6 +190,7 @@ export interface Standings {
   checkedSummary: string | null;
   fetching?: string;
   earlierShown?: { began: string; edited: boolean } | null;
+  resultsChanged?: boolean;
 }
 
 /** What the bar is made from, as a workspace has it now. */
@@ -194,6 +209,7 @@ export function footedOf(workspace: Standings): Footed {
     checked: workspace.checkedSummary,
     fetching: workspace.fetching ?? "",
     earlier: workspace.earlierShown ?? null,
+    changed: workspace.resultsChanged ?? false,
   };
 }
 

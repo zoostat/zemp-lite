@@ -10,6 +10,7 @@ import type {
   RunEvent,
   RunShown,
   LastOutput,
+  Standing,
   RunsCompared,
   RunsListed,
 } from "../engine/messages";
@@ -35,6 +36,7 @@ export interface Runs {
     only?: number[],
     aside?: boolean,
     record?: boolean,
+    fresh?: boolean,
   ): Promise<Outcome>;
   check(script: string, text: string): Promise<Checked>;
   dependencies(script: string, text: string): Promise<Needs[]>;
@@ -42,6 +44,7 @@ export interface Runs {
   runShown(run: string): Promise<RunShown>;
   runsCompared(first: string, second: string): Promise<RunsCompared>;
   lastOutput(script: string, kept: string | null): Promise<LastOutput>;
+  standing(script: string, text: string, width: number): Promise<Standing>;
 }
 
 /**
@@ -69,15 +72,26 @@ export class Session {
   #refill = true;
   /** Whether the engine, not yet given the whole project, has its records and its scripts. */
   #records = false;
+  /**
+   * How many times a file of the project has changed or gone: what the engine said of the
+   * project at one count may not be so at the next.
+   */
+  version = 0;
 
-  constructor(project: Project, engine: Runs) {
+  /** Told each time a file of the project changes or goes, where the window asks to be. */
+  readonly #onchange: (() => void) | undefined;
+
+  constructor(project: Project, engine: Runs, onchange?: () => void) {
     this.project = project;
     this.#engine = engine;
+    this.#onchange = onchange;
   }
 
   /** A file of the project was written: the engine is given it before the next run. */
   changed(path: string): void {
     this.#changed.add(path);
+    this.version += 1;
+    this.#onchange?.();
   }
 
   /**
@@ -87,6 +101,8 @@ export class Session {
    */
   gone(path: string): void {
     this.#gone.add(path);
+    this.version += 1;
+    this.#onchange?.();
     // What lay in a folder that is gone is not given to the engine again.
     for (const changed of this.#changed) {
       if (changed === path || changed.startsWith(`${path}/`)) this.#changed.delete(changed);
@@ -97,6 +113,8 @@ export class Session {
   removed(): void {
     this.#refill = true;
     this.#records = false;
+    this.version += 1;
+    this.#onchange?.();
   }
 
   /**
@@ -106,7 +124,8 @@ export class Session {
    * of the statements to run alone; `aside`, a run for the plots of its script alone, which
    * leaves the frames and prints the engine holds of its last run as they were (open decision
    * #298); `record`, a run of the reader's own, which the engine records in the project
-   * (release 0.5, step 24).
+   * (release 0.5, step 24); `fresh`, a run that reads no result kept of an earlier run
+   * (step 27).
    */
   async run(
     script: string,
@@ -117,6 +136,7 @@ export class Session {
     stopped?: () => boolean,
     aside = false,
     record = false,
+    fresh = false,
   ): Promise<Outcome> {
     await this.sync();
     // Bringing the engine in step takes a moment, and what came before it (the last keystrokes
@@ -124,13 +144,26 @@ export class Session {
     // asked at the last instant before the engine is: the run then does not begin. From here
     // the run is the engine's, and is stopped through it.
     if (stopped?.() === true) return NOT_BEGUN;
-    return this.#engine.run(script, text, listener, width, only, aside, record);
+    return this.#engine.run(script, text, listener, width, only, aside, record, fresh);
   }
 
   /** The engine's check of a text, the engine first brought in step with the project's files. */
   async check(script: string, text: string): Promise<Checked> {
     await this.sync();
     return this.#engine.check(script, text);
+  }
+
+  /**
+   * Whether each statement's result in the script's last recorded output still stands, as
+   * the engine judges it for the text as it stands (release 0.5, step 27); `width` is the
+   * width that run was printed at. The engine judges by the project's files, so it is asked
+   * only once it has been given the whole project: until the first run or check of a visit
+   * the answer is `null`, and no data file is handed over for the asking.
+   */
+  async standing(script: string, text: string, width: number): Promise<Standing | null> {
+    if (this.#refill || this.#engine.project === null) return null;
+    await this.sync();
+    return this.#engine.standing(script, text, width);
   }
 
   /** What each statement of a text needs, from the engine's dependency graph. */
@@ -178,9 +211,15 @@ export class Session {
    * output, or its past runs listed, hands the engine no data file, and the readers that a
    * Parquet file or a workbook wants are not fetched before a run wants them (step 4).
    */
-  async #syncRecords(): Promise<void> {
+  #syncRecords(): Promise<void> {
+    const work = this.#syncing.then(() => this.#syncRecordsNow());
+    this.#syncing = work.catch(() => {});
+    return work;
+  }
+
+  async #syncRecordsNow(): Promise<void> {
     if (!this.#refill && this.#engine.project !== null) {
-      await this.sync();
+      await this.#sync();
       return;
     }
     // A worker that was ended and started again holds nothing.
@@ -210,27 +249,46 @@ export class Session {
     this.#records = true;
   }
 
-  /** Bring the engine in step with the project's files. */
-  async sync(): Promise<void> {
+  /**
+   * Bring the engine in step with the project's files. One at a time: the engine is asked
+   * whether results still stand between runs (step 27), so a second asking can come while
+   * the first is still giving files, and waits for it. A file that changes while the files
+   * are being given stays noted, and is given the next time.
+   */
+  sync(): Promise<void> {
+    const work = this.#syncing.then(() => this.#sync());
+    this.#syncing = work.catch(() => {});
+    return work;
+  }
+
+  #syncing: Promise<void> = Promise.resolve();
+
+  async #sync(): Promise<void> {
     // A worker that was ended and started again holds no project.
     if (this.#refill || this.#engine.project === null) {
+      // What is noted from here on changed after the files were read.
+      this.#changed.clear();
+      this.#gone.clear();
       await this.#engine.open(this.project.info.name);
       for (const file of await this.project.files()) {
         await this.#engine.put(file.path, file.bytes);
       }
       this.#refill = false;
       this.#records = false;
-    } else {
-      // What is gone is forgotten first: a file moved to a path that was another's is given after.
-      for (const path of this.#gone) await this.#engine.remove(path);
-      for (const path of this.#changed) {
-        const bytes = await this.project.read(path);
-        if (bytes !== null) {
-          await this.#engine.put(path, bytes);
-        }
+      return;
+    }
+    // What is gone is forgotten first: a file moved to a path that was another's is given after.
+    for (const path of [...this.#gone]) {
+      this.#gone.delete(path);
+      await this.#engine.remove(path);
+    }
+    for (const path of [...this.#changed]) {
+      // Taken off the list before it is read: changed again meanwhile, it is noted again.
+      this.#changed.delete(path);
+      const bytes = await this.project.read(path);
+      if (bytes !== null) {
+        await this.#engine.put(path, bytes);
       }
     }
-    this.#changed.clear();
-    this.#gone.clear();
   }
 }

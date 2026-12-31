@@ -11,6 +11,7 @@ import {
   isRun,
   keepRecord,
   letRunGo,
+  recordOf,
   roomOf,
   runOf,
   runsKept,
@@ -326,5 +327,17 @@ describe("keeping the record of a run", () => {
     );
     expect(await all(project)).toEqual(["output/table.tex", "scripts/main.zeff"]);
     expect(kept.size).toBe(0);
+  });
+});
+
+describe("the run an outcome was recorded as", () => {
+  it("is named by the files of its record, and is none for a run not recorded", () => {
+    const folder = ".zeff/runs/2026-12-31T14-03-22";
+    expect(recordOf({ recorded: [`${folder}/output.json`, `${folder}/run.json`] })).toBe(
+      "2026-12-31T14-03-22",
+    );
+    expect(recordOf({ recorded: [] })).toBeNull();
+    expect(recordOf({})).toBeNull();
+    expect(recordOf({ recorded: ["output/table.csv"] })).toBeNull();
   });
 });

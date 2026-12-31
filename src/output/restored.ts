@@ -27,8 +27,19 @@ function clockIn(began: string | undefined): string {
  * where there is nothing to lay out: no run recorded with its output, none of its statements
  * ran, or the text that ran is not to be had, so that its statements cannot be laid against
  * the script as it stands.
+ *
+ * `width` is the width in characters the run was printed at, where the interface kept it
+ * (`.zemp/ran.json`). With it each result is known as one of its recorded run, and the engine
+ * can be asked whether it still stands (release 0.5, step 27). Without it the engine cannot
+ * be asked, since the width is part of how it knows a run, and the results are marked by the
+ * script's text alone.
  */
-export function restoredRun(script: string, output: LastOutput, ranges: Ranged[]): Run | null {
+export function restoredRun(
+  script: string,
+  output: LastOutput,
+  ranges: Ranged[],
+  width: number | null = null,
+): Run | null {
   const { last, script_text: text } = output;
   if (last === null || text === null) return null;
   const ran = last.statements.filter((one) => one.ran);
@@ -45,6 +56,7 @@ export function restoredRun(script: string, output: LastOutput, ranges: Ranged[]
     passes: [],
     startedAt: 0,
     ranAt: ranLabel(output.began[one.run ?? ""] ?? whole),
+    ...(width === null || one.run === null ? {} : { of: { run: one.run, width } }),
   }));
   const info: StatementInfo[] = last.statements.map((one) => ({
     line: one.line,
@@ -75,7 +87,7 @@ export function restoredRun(script: string, output: LastOutput, ranges: Ranged[]
     ranges,
     statements,
     info,
-    width: 0,
+    width: width ?? 0,
     partial: null,
     number: 0,
     checkOnly: false,
@@ -91,30 +103,51 @@ export function restoredRun(script: string, output: LastOutput, ranges: Ranged[]
 }
 
 /**
- * The texts the interface keeps of each script's last recorded run (`.zemp/ran.json`). The
- * engine's record names the script's text by its hash alone, so a script edited after its
- * run, and saved so, would leave no text to lay the output against: this file is that text.
- * The engine takes it only where its hash is the record's (`last_output` of the worker).
+ * What the interface keeps of each script's last recorded run (`.zemp/ran.json`): its text,
+ * and the width in characters it was printed at. The engine's record names the script's text
+ * by its hash alone, so a script edited after its run, and saved so, would leave no text to
+ * lay the output against: this file is that text. The engine takes it only where its hash is
+ * the record's (`last_output` of the worker). The width is part of how the engine knows a
+ * run, and its record does not name it, so it is kept here for the engine to be asked whether
+ * the results of that run still stand (release 0.5, step 27).
  */
 export const RAN = ".zemp/ran.json";
 
-/** The file's text as the texts it keeps, by script; none where it is missing or not ours. */
-export function readRan(text: string | null): Record<string, string> {
+/** What is kept of one script's last recorded run; the width is `null` where it was not kept. */
+export interface Ran {
+  text: string;
+  width: number | null;
+}
+
+/**
+ * The file's text as what it keeps, by script; nothing where it is missing or not ours. A
+ * file of the form first written, a text alone for each script, is read with no width.
+ */
+export function readRan(text: string | null): Record<string, Ran> {
   if (text === null) return {};
   try {
     const read: unknown = JSON.parse(text);
     if (typeof read !== "object" || read === null || Array.isArray(read)) return {};
-    return Object.fromEntries(
-      Object.entries(read as Record<string, unknown>).filter(
-        (entry): entry is [string, string] => typeof entry[1] === "string",
-      ),
-    );
+    const found: Record<string, Ran> = {};
+    for (const [script, kept] of Object.entries(read as Record<string, unknown>)) {
+      if (typeof kept === "string") {
+        found[script] = { text: kept, width: null };
+      } else if (typeof kept === "object" && kept !== null) {
+        const { text: ran, width } = kept as { text?: unknown; width?: unknown };
+        if (typeof ran !== "string") continue;
+        found[script] = {
+          text: ran,
+          width: typeof width === "number" && Number.isInteger(width) && width >= 0 ? width : null,
+        };
+      }
+    }
+    return found;
   } catch {
     return {};
   }
 }
 
-/** The texts as the file's text. */
-export function writeRan(ran: Record<string, string>): string {
+/** What is kept as the file's text. */
+export function writeRan(ran: Record<string, Ran>): string {
   return `${JSON.stringify(ran, null, 2)}\n`;
 }

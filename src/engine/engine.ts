@@ -10,6 +10,7 @@ import type {
   Report,
   RunShown,
   LastOutput,
+  Standing,
   RunsCompared,
   RunsListed,
   Rows,
@@ -147,6 +148,11 @@ export interface Given {
    * project's own `memory` comes first, as it does in a browser.
    */
   budget?: number;
+  /**
+   * From how many millionths of a second a statement's result is kept in the result cache,
+   * in place of the engine's 10,000: for a test, which gives 0 to have every result kept.
+   */
+  keptFrom?: number;
   /**
    * The keeping of the files a run wrote, by their paths in the project: where it is given
    * the interface asks it, and reads none of the files out of the engine to write them
@@ -383,6 +389,7 @@ export class Engine {
       cancel: this.#flag?.shared ?? null,
       // The memory its runs may use, only where the app around gives it.
       ...(this.#given.budget === undefined ? {} : { budget: this.#given.budget }),
+      ...(this.#given.keptFrom === undefined ? {} : { keptFrom: this.#given.keptFrom }),
     });
     expect(reply, "opened");
     this.#project = name;
@@ -426,7 +433,9 @@ export class Engine {
    * the statements of the text first, then each step as it starts and ends, each pass of a
    * loop, and each piece of output. `width` is the characters tables are printed at, 0 for the
    * engine's own; `only`, where given, the lines of the statements to run alone. One run goes
-   * at a time.
+   * at a time. Every run reads from the result cache each binding that printed nothing,
+   * where its statement and all it rests on are as they were; `fresh` reads nothing kept
+   * (release 0.5, step 27).
    */
   run(
     script: string,
@@ -436,6 +445,7 @@ export class Engine {
     only?: number[],
     aside = false,
     record = false,
+    fresh = false,
   ): Promise<Outcome> {
     if (this.#running !== null) {
       return Promise.reject(new EngineError("a run is already going in this window"));
@@ -474,6 +484,7 @@ export class Engine {
       if (only !== undefined) asked.only = only;
       if (aside) asked.aside = true;
       if (record) asked.record = true;
+      if (fresh) asked.fresh = true;
       const worker = this.#worker;
       // Whether this run is still the one going in the worker it was asked of: not so once
       // the worker was ended under it, which has given the run its outcome already (`stop`).
@@ -936,6 +947,16 @@ export class Engine {
   async runs(): Promise<RunsListed> {
     const found = expect(await this.#ask({ type: "runs" }), "runs");
     return { text: found.text, list: found.list, more: found.more };
+  }
+
+  /**
+   * Whether each statement's result in the script's last recorded output still stands, for
+   * the text as it stands and without a run (release 0.5, step 27; open decision #175, C3).
+   * `width` is the width that run was printed at, which is part of how a run is asked for.
+   */
+  async standing(script: string, text: string, width: number): Promise<Standing> {
+    const found = expect(await this.#ask({ type: "standing", script, text, width }), "standing");
+    return { checked: found.checked, run: found.run, statements: found.statements };
   }
 
   /**

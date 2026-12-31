@@ -26,7 +26,7 @@ Nothing is run again, and nothing is changed. **Back to the runs** returns to th
 
 A project opens with the last output of each script under its statements, as the record of that run has it. Nothing is run. Each output says when it ran, and the bar at the foot gives the day and the time of the run.
 
-A statement you changed after that run is marked `edited, not run`, and each result below it `stale`. A record has no picture of a plot and no frame for Data. Press **Run** to have them again.
+A statement you changed after that run is marked `edited, not run`, and each result that rests on it `stale`. A record has no picture of a plot and no frame for Data. Press **Run** to have them again.
 
 ## How long they stay
 

@@ -19,6 +19,7 @@
     last = null,
     onfold,
     word = "edited, not run",
+    why = null,
     name = null,
   }: {
     block: Block;
@@ -33,6 +34,8 @@
     onfold?: () => void;
     /** What an output that is not the script's is said to be: edited, or stale. */
     word?: string;
+    /** Why it is stale, as the engine says, shown on resting over the word (step 27). */
+    why?: string | null;
     /** What the statement made, as its note names it: the name it binds, or its verb. */
     name?: string | null;
   } = $props();
@@ -74,7 +77,7 @@
       <span class="time" data-testid="ran-at">{block.ranAt}</span>
     {/if}
     {#if edited}
-      <span class="state warn">{word}</span>
+      <span class="state warn" data-testid="block-state" title={why}>{word}</span>
     {:else if block.state === "running"}
       <span class="running" data-testid="running"
         >running{block.pass === null

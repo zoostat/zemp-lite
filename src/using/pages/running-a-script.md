@@ -31,7 +31,7 @@ Press <kbd>F8</kbd>, from any place, to go to the next red or amber line of the 
 - Rest the pointer on a statement's line number: it reads **Run to here**, and pressing it runs the statements before that line.
 - The commands have the rest. Press <kbd>⌘K</kbd> and type `run`.
 
-![The list of commands with run typed, over the script. It lists Run the script, Run the statement at the cursor, Run the statement and stay, Run section, Run to here and Run from here, each with a few words on what it runs.](the-ways-to-run)
+![The list of commands with run typed, over the script. It lists Run the script, Run the statement at the cursor, Run the statement and stay, Run section, Run to here, Run from here and Run from a fresh session, each with a few words on what it runs.](the-ways-to-run)
 
 On Windows and Linux, <kbd>Ctrl</kbd> takes the place of <kbd>⌘</kbd>.
 
@@ -44,12 +44,12 @@ The line at the foot of the window, after the sign ›, runs a statement without
 The foot of the window says how the last run went, in every place, in one sentence:
 
 - After a run: the run's number, the time it began, how many statements it ran and how long they took. The results on the page are those of the script as it stands.
-- After an edit: that the script has been edited since that run, ending `results out of date`, with **Run** beside the words.
+- After an edit: that the script has been edited since that run, ending `results out of date`, with **Run** beside the words. The sentence says `Out of date` too where a data file the script read has changed since.
 - While a run goes: `Running`, and the statement it is at.
 - After an error: the run's number and the line it stopped at.
 
-Press the sentence for the run's facts: the engine, the seed, and where the time and the memory went. Beside it the foot counts the errors and warnings on the script's lines: press the count, as <kbd>F8</kbd> does, to open the next of them in turn. A Run that the check refuses runs nothing, and the sentence says so: `Not run`, with the number of errors found. At its right end the foot names the engine and says that it runs in this browser.
+A run does not compute again what it can read. A statement that binds a name, prints nothing and took Zeff more than a moment is kept in a cache. The next run reads it from there where the statement, and all it rests on, are as they were. A statement that prints or draws always runs again. The cache lasts until the window is closed or loaded again. `Run from a fresh session`, in the list of commands, reads nothing from it: it clears the console's drawer and computes every statement again.
 
-A warning does not stop a run, but an error does. An error that Zeff raises in another file of the project has no line in this script. It is shown under the statement that called it, with the line and what to do, and the way to the page of its code.
+Press the sentence for the run's facts: the engine, the seed, which lines were read from the cache, and where the time and the memory went. Beside it the foot counts the errors and warnings on the script's lines: press the count, as <kbd>F8</kbd> does, to open the next of them in turn. A Run that the check refuses runs nothing, and the sentence says so: `Not run`, with the number of errors found. At its right end the foot names the engine and says that it runs in this browser.
 
-Each run of the whole script leaves a record in the project. [Past runs](past-runs) lists them.
+A warning does not stop a run, but an error does. An error that Zeff raises in another file of the project has no line in this script. It is shown under the statement that called it, with the line and what to do, and the way to the page of its code. Each run of the whole script leaves a record in the project. [Past runs](past-runs) lists them.

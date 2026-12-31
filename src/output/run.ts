@@ -126,6 +126,15 @@ export interface Statement {
    * of this visit.
    */
   ranAt?: string;
+  /**
+   * The recorded run this result is of, by the engine's name for it, where it is of one
+   * (release 0.5, step 27): a whole run of the reader's, or the run a project's last output
+   * was laid out from, with the width in characters it was printed at (0 for the engine's
+   * own), which is part of how the engine knows a run. `statement` is then its place in that
+   * run. The engine is asked whether such a result still stands (`src/margin/stale.ts`); a
+   * result of a statement run alone has none.
+   */
+  of?: { run: string; width: number };
 }
 
 export interface Run {

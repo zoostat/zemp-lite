@@ -45,6 +45,11 @@
           )
           .sort((a, b) => b.own - a.own),
   );
+  // Which results were read from the result cache and not computed (release 0.5, step 27):
+  // the engine says it of each statement.
+  const cached = $derived(
+    run === null ? [] : run.info.filter((one) => one.cached === true).map((one) => one.line),
+  );
   // Where the seed is set: the engine's dependency graph knows, so it is asked.
   let seeds = $state<number[] | null>(null);
   onMount(() => {
@@ -125,6 +130,17 @@
       {:else}
         The seed is set at line{seeds.length === 1 ? "" : "s"}
         {#each seeds as line, at (line)}{at > 0 ? ", " : " "}<button
+            data-kind="link"
+            onclick={() => go(line)}>{line}</button
+          >{/each}.
+      {/if}
+    </p>
+    <p data-testid="from-cache">
+      {#if cached.length === 0}
+        Every statement was computed.
+      {:else}
+        Read from the cache and not computed: line{cached.length === 1 ? "" : "s"}
+        {#each cached as line, at (line)}{at > 0 ? ", " : " "}<button
             data-kind="link"
             onclick={() => go(line)}>{line}</button
           >{/each}.

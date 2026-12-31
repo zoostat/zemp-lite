@@ -22,6 +22,8 @@ export interface InlineOutput {
   edited: boolean;
   /** How the output of the statement on `line` stands, where it is no longer the script's. */
   stale?: (line: number | null) => "edited" | "stale" | null;
+  /** Why the output under a line is stale, in words, where the engine said (step 27). */
+  why?: (line: number | null) => string | null;
   /**
    * What the engine's check found when it refused the script, where the results of the run
    * before were kept: each finding under the line it names, above what is kept there.
@@ -61,6 +63,7 @@ class BlockWidget extends WidgetType {
   readonly #oncancel: () => void;
   readonly #onfold: ((line: number) => void) | undefined;
   readonly #name: string | null;
+  readonly #why: string | null;
   readonly #workspace: Workspace;
   #watch: ResizeObserver | null = null;
   /** What the widget shows, as text: two widgets that show the same are the same widget. */
@@ -75,10 +78,11 @@ class BlockWidget extends WidgetType {
     this.#name = placed.block.line === null ? null : (output.named?.(placed.block.line) ?? null);
     this.#placed = placed;
     this.#edited = edited;
+    this.#why = edited === "stale" ? (output.why?.(placed.block.line) ?? null) : null;
     this.#oncancel = oncancel;
     this.#onfold = onfold;
     this.#workspace = workspace;
-    this.#shows = JSON.stringify([placed.block, edited, this.#name]);
+    this.#shows = JSON.stringify([placed.block, edited, this.#name, this.#why]);
     const { state, printed, said } = placed.block;
     this.#sized = JSON.stringify([placed.after, state, printed, said, edited]);
   }
@@ -96,6 +100,7 @@ class BlockWidget extends WidgetType {
         block: this.#placed.block,
         edited: this.#edited !== null,
         ...(this.#edited === "stale" ? { word: "stale" } : {}),
+        ...(this.#why === null ? {} : { why: this.#why }),
         oncancel: this.#oncancel,
         workspace: this.#workspace,
         last: this.#placed.after,
