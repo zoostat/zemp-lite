@@ -213,6 +213,9 @@ import { READ_LIMIT, isText } from "../project/text";
 import { reminderOf, type Keeping } from "../project/keeping";
 import { noteLeft, takeLeft } from "./left";
 import { lay, noteEarly, takeEarly, type Early } from "./early";
+import { readFirstPage, type FirstPage } from "../project/first-page";
+import { FIRST_PAGE, PACKAGE, readOpened, writeOpened } from "../project/package";
+import type { OpenedPackage } from "../project/package";
 import { lookForNewer } from "./offline.svelte";
 import type { Kept } from "../theme/theme";
 import { saveToComputer } from "./save";
@@ -1205,6 +1208,36 @@ export class Workspace {
       if (path !== null) await this.#load(path);
     }
     this.ready = true;
+    // A replication package opened as this project shows its first page, once (step 30).
+    this.packageOpened = readOpened(await this.project.readText(PACKAGE));
+    if (this.packageOpened !== null && !this.packageOpened.shown) {
+      const shown = writeOpened({ ...this.packageOpened, shown: true });
+      this.#saving = this.#saving.then(() => this.project.writeText(PACKAGE, shown));
+      await this.openPackagePage();
+    }
+  }
+
+  /**
+   * The replication package this project was opened from, as the interface noted it when it
+   * unpacked the zip (release 0.5, step 30; open decision #117; `project/package.ts`): the
+   * zip's name and the runs whose records are its author's. `null` in any other project.
+   */
+  packageOpened = $state<OpenedPackage | null>(null);
+  /**
+   * The package's first page, while its window is open: the page the engine wrote into the
+   * package, `REPLICATION.md`, read to be shown (`project/first-page.ts`), or `null` for the
+   * page where the project no longer has the file.
+   */
+  packagePage = $state<{ file: string; page: FirstPage | null } | null>(null);
+
+  /** Show the first page of the package this project was opened from. */
+  async openPackagePage(): Promise<void> {
+    if (this.packageOpened === null) return;
+    const written = await this.project.readText(FIRST_PAGE);
+    this.packagePage = {
+      file: this.packageOpened.file,
+      page: written === null ? null : readFirstPage(written),
+    };
   }
 
   /** Read the project's files again. */

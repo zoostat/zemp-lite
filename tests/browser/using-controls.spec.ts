@@ -394,6 +394,10 @@ const SCREENS: Record<
     await menus(page, press, see);
   },
   "reporting-a-problem": async (page, press, see) => {
+    // The slow script below takes some seconds here and, in WebKit on a machine of the
+    // continuous check, 27 of the 30 a test has (the check of step 28): this scene has three
+    // minutes.
+    test.setTimeout(180_000);
     await scratch(page, press);
     await run(page, press);
     await see();

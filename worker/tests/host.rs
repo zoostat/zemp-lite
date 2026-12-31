@@ -4705,3 +4705,41 @@ fn a_project_file_that_cannot_be_read_is_said_as_the_command_line_says_it() {
     assert!(said.starts_with("error: cannot read zeff.toml: "), "{said}");
     assert!(said.ends_with('\n') && said.lines().count() == 1, "{said}");
 }
+
+/// A replication package is unpacked as `zeff verify` unpacks it (release 0.5, step 30; open
+/// decision #117): its first page, its project file, its scripts and data, and of the engine's
+/// own folder the data manifest and the record of each run, each by its name in the package.
+/// What is no package is refused in the engine's sentence, with the name it was shown under.
+#[test]
+fn a_package_is_unpacked_to_the_files_verify_unpacks() {
+    let star = include_bytes!("../../tests/packages/study-star.zip");
+    let files = zemp_worker::package_files(star, "star.zip").unwrap();
+    let names: Vec<&str> = files.iter().map(|(name, _)| name.as_str()).collect();
+    assert_eq!(
+        names,
+        [
+            ".zeff/data.json",
+            ".zeff/runs/2026-12-31T20-30-11-2/run.json",
+            ".zeff/runs/2026-12-31T20-30-11-3/run.json",
+            ".zeff/runs/2026-12-31T20-30-11/run.json",
+            ".zeff/runs/2026-12-31T20-30-12/run.json",
+            "REPLICATION.md",
+            "data/pupils.csv",
+            "data/years.csv",
+            "scripts/1_the_experiment.zeff",
+            "scripts/2_the_scores.zeff",
+            "scripts/3_class_size.zeff",
+            "scripts/4_afterwards.zeff",
+            "zeff.toml",
+        ]
+    );
+    let of = |name: &str| &files.iter().find(|(held, _)| held == name).unwrap().1;
+    assert_eq!(of("data/pupils.csv").len(), 196_831);
+    assert_eq!(of("data/years.csv").len(), 1_305_995);
+    assert!(of("REPLICATION.md").starts_with(b"# Replication package of `star`\n"));
+    // What is no zip, and a zip cut short, are refused, and the sentence names what was shown.
+    for wrong in [&b"not a zip"[..], &star[..star.len() / 2]] {
+        let said = zemp_worker::package_files(wrong, "star.zip").unwrap_err();
+        assert!(said.contains("star.zip"), "{said}");
+    }
+}

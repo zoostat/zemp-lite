@@ -76,7 +76,7 @@ test("the screen: the name in the bar, a column of what can be done, and the pro
   const entries = start(page).locator(".act");
   await expect(entries).toHaveText([
     /^\s*New project\s*An empty project with a first script\s*$/,
-    /^\s*Open project\s*A project's zip: one that Export project wrote, or a folder zipped\s*$/,
+    /^\s*Open project\s*A project's zip or a replication package: choose it, or drop it on this page\s*$/,
     /^\s*Open folder\s*\(desktop app\)\s*A project folder on this computer\s*$/,
   ]);
   await expect(entries.nth(2)).toBeDisabled();

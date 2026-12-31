@@ -362,6 +362,56 @@ impl Example {
     }
 }
 
+/// A replication package as the engine unpacks it (`crate::package_files`): its files, or
+/// the engine's sentence where it refuses the package.
+#[wasm_bindgen]
+pub struct Unpacked {
+    files: Vec<(String, Vec<u8>)>,
+    said: String,
+}
+
+#[wasm_bindgen]
+impl Unpacked {
+    /// Why the package was refused, in the engine's words; empty where it was unpacked.
+    pub fn said(&self) -> String {
+        self.said.clone()
+    }
+
+    /// How many files it holds.
+    pub fn count(&self) -> usize {
+        self.files.len()
+    }
+
+    /// The name of a file, by its place among the names in order.
+    pub fn path(&self, at: usize) -> String {
+        self.files
+            .get(at)
+            .map_or_else(String::new, |file| file.0.clone())
+    }
+
+    /// The bytes of that file.
+    pub fn bytes(&self, at: usize) -> Vec<u8> {
+        self.files
+            .get(at)
+            .map_or_else(Vec::new, |file| file.1.clone())
+    }
+}
+
+/// Unpack a replication package as `zeff verify` does, `shown` being the name it is said by.
+#[wasm_bindgen(js_name = unpackPackage)]
+pub fn unpack_package(archive: &[u8], shown: &str) -> Unpacked {
+    match crate::package_files(archive, shown) {
+        Ok(files) => Unpacked {
+            files,
+            said: String::new(),
+        },
+        Err(said) => Unpacked {
+            files: Vec::new(),
+            said,
+        },
+    }
+}
+
 #[wasm_bindgen]
 pub fn statements(script: &str, text: &str) -> String {
     crate::statements_json(script, text)

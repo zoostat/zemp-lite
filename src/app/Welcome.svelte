@@ -30,9 +30,8 @@
   // remove them, then a closing line. A private window's second note says it is the safest
   // way.
   import { tick, untrack } from "svelte";
-  import { limitsFor, projectOf } from "../project/from-zip";
+  import { adoptZip, zipRefusal } from "../project/from-zip";
   import type { Keeping } from "../project/keeping";
-  import { ZipError, readZip } from "../project/zip";
   import {
     ProjectError,
     when,
@@ -316,25 +315,70 @@
   let zipProblem = $state("");
 
   /**
-   * Open a zip as a new project (open decisions #208 and #117): the zip is read and proved
-   * whole before anything is written, and what cannot be opened is said in a sentence.
+   * Open a zip as a new project (open decisions #208 and #117): a project's zip, as **Export
+   * project** writes one, or a replication package, as `zeff export replication` writes one.
+   * The zip is read and proved whole before anything is written, and what cannot be opened
+   * is said in a sentence.
    */
-  async function zipChosen(): Promise<void> {
-    const file = zipChooser?.files?.[0];
-    if (zipChooser !== null) zipChooser.value = "";
-    if (file === undefined) return;
+  async function openZip(file: File): Promise<void> {
     zipProblem = "";
     try {
       const device = (navigator as { deviceMemory?: number }).deviceMemory;
-      const held = await readZip(new Uint8Array(await file.arrayBuffer()), limitsFor(device));
-      const made = await projects.adopt(projectOf(held), file.name.replace(/\.zip$/i, ""));
+      const archive = new Uint8Array(await file.arrayBuffer());
+      const made = await adoptZip(projects, archive, file.name, device);
       onmade();
       onopen(made.folder);
     } catch (error) {
-      zipProblem =
-        error instanceof ZipError || error instanceof ProjectError
-          ? error.message
-          : `The zip could not be opened: ${error instanceof Error ? error.message : String(error)}`;
+      zipProblem = zipRefusal(error);
+    }
+  }
+
+  async function zipChosen(): Promise<void> {
+    const file = zipChooser?.files?.[0];
+    if (zipChooser !== null) zipChooser.value = "";
+    if (file !== undefined) await openZip(file);
+  }
+
+  // A zip dropped on the page is opened as one chosen is (release 0.5, step 30; open decision
+  // #117). Only a drag of files is taken, so that a text dragged within the page is left alone.
+  /** Whether files are being dragged over the page. */
+  let dropping = $state(false);
+  // A drag enters and leaves each part of the page it passes over, so the parts it is in are
+  // counted: it has left the window when it is in none.
+  let within = 0;
+  const carriesFiles = (event: DragEvent): boolean =>
+    [...(event.dataTransfer?.types ?? [])].includes("Files");
+
+  function dragEntered(event: DragEvent): void {
+    if (!carriesFiles(event)) return;
+    within += 1;
+    dropping = true;
+  }
+
+  function dragOver(event: DragEvent): void {
+    if (!carriesFiles(event)) return;
+    // Taken, so that the browser does not open the file in the place of the app.
+    event.preventDefault();
+    if (event.dataTransfer !== null) event.dataTransfer.dropEffect = "copy";
+  }
+
+  function dragLeft(event: DragEvent): void {
+    if (!carriesFiles(event)) return;
+    within = Math.max(0, within - 1);
+    if (within === 0) dropping = false;
+  }
+
+  async function dropped(event: DragEvent): Promise<void> {
+    if (!carriesFiles(event)) return;
+    event.preventDefault();
+    within = 0;
+    dropping = false;
+    const files = [...(event.dataTransfer?.files ?? [])];
+    const zip = files.find((file) => /\.zip$/i.test(file.name));
+    if (zip !== undefined) {
+      await openZip(zip);
+    } else if (files.length > 0) {
+      zipProblem = `What is dropped here is opened as a project, so it must be a zip: a project's zip or a replication package. ${files[0]?.name ?? ""} is not one.`;
     }
   }
 
@@ -612,6 +656,14 @@
   </section>
 {/snippet}
 
+<!-- A zip dropped anywhere on the window is opened (open decision #117). -->
+<svelte:window
+  ondragenter={dragEntered}
+  ondragover={dragOver}
+  ondragleave={dragLeft}
+  ondrop={dropped}
+/>
+
 <div class="screen">
   <FrontBar heading>
     <span class="report"
@@ -624,7 +676,7 @@
       <a data-kind="link" href="#/settings">Settings</a>
     </nav>
   </FrontBar>
-  <main class="body">
+  <main class="body" class:dropping>
     <section class="side" aria-label="Start">
       <h2 class="over">Start</h2>
       {#if naming}
@@ -660,7 +712,8 @@
       {/if}
       <button class="act" data-kind="row" onclick={() => zipChooser?.click()}>
         <span class="what">Open project</span>
-        <span class="about">A project's zip: one that Export project wrote, or a folder zipped</span
+        <span class="about"
+          >A project's zip or a replication package: choose it, or drop it on this page</span
         >
       </button>
       <button
@@ -947,6 +1000,11 @@
     flex: 1;
     grid-template-columns: 260px minmax(0, 1fr);
     min-height: 0;
+  }
+  /* Files dragged over the page: the page says it takes them. */
+  .body.dropping {
+    outline: 2px dashed var(--accent);
+    outline-offset: -6px;
   }
   .side {
     background: color-mix(in srgb, var(--softer) 88%, transparent);

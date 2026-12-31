@@ -139,6 +139,8 @@ export interface FromZip {
   files: ZipFile[];
   /** The folders that hold nothing. */
   folders: string[];
+  /** Whether the zip was a replication package (`package.ts`; release 0.5, step 30). */
+  package?: boolean;
 }
 
 /**

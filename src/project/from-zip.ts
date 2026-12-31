@@ -4,8 +4,13 @@
 // project: the one folder that holds everything is taken off, what is not the project's is
 // left out, and a zip with no `zeff.toml` at its top is refused. Nothing is written until all
 // of that holds.
-import { ProjectError, nameIn, type FromZip } from "./projects";
-import type { ZipHeld } from "./zip";
+//
+// A replication package, as `zeff export replication` writes one, is such a zip too (release
+// 0.5, step 30; `package.ts`): it becomes a project with, of the engine's own folder, the
+// files a package brings, and a note that it came as a package.
+import { PACKAGE, broughtByPackage, isPackage, runsOf, writeOpened } from "./package";
+import { ProjectError, nameIn, type FromZip, type ProjectInfo, type Projects } from "./projects";
+import { ZipError, readZip, type ZipHeld } from "./zip";
 
 /** What a computer's own file manager puts into a zip beside the files: not the project's. */
 const theirs = (path: string): boolean =>
@@ -17,9 +22,10 @@ const own = (path: string): boolean =>
 
 /**
  * The project a zip holds. Its files may lie at the zip's top or, all of them, in one folder
- * there, as **Export project** and a folder zipped on the computer both have them.
+ * there, as **Export project** and a folder zipped on the computer both have them. `file` is
+ * the zip's own name, which a replication package's note keeps.
  */
-export function projectOf(held: ZipHeld): FromZip {
+export function projectOf(held: ZipHeld, file = ""): FromZip {
   let files = held.files.filter((file) => !theirs(file.path));
   let folders = held.folders.filter((folder) => !theirs(folder));
   const tops = new Set(
@@ -46,11 +52,28 @@ export function projectOf(held: ZipHeld): FromZip {
   } catch {
     throw new ProjectError("That zip's `zeff.toml` is not text. It is not opened.");
   }
+  const paths = files.map((one) => one.path);
+  if (!isPackage(paths)) {
+    return {
+      toml,
+      name: nameIn(toml),
+      files: files.filter((one) => !own(one.path)),
+      folders: folders.filter((folder) => !own(folder)),
+    };
+  }
+  // A replication package: the files a package brings in the engine's own folder are the
+  // project's too, and nothing else of that folder is. The interface notes whose the
+  // records are, and that the first page is still to be shown.
+  const note = writeOpened({ file, runs: runsOf(paths), shown: false });
   return {
     toml,
     name: nameIn(toml),
-    files: files.filter((file) => !own(file.path)),
+    files: [
+      ...files.filter((one) => !own(one.path) || broughtByPackage(one.path)),
+      { path: PACKAGE, bytes: new TextEncoder().encode(note) },
+    ],
     folders: folders.filter((folder) => !own(folder)),
+    package: true,
   };
 }
 
@@ -69,3 +92,26 @@ export function limitsFor(deviceGiB: number | undefined): { whole: number; entri
   // A zip of the ordinary kind counts its entries in 16 bits, and 65,535 marks the other kind.
   return { whole, entries: 65_534 };
 }
+
+/**
+ * Open a zip as a new project (open decisions #208 and #117): the zip is read and proved
+ * whole before anything is written, and where the project cannot be written whole, what was
+ * written of it is taken away again (`Projects.adopt`). `name` is the zip's own name, which
+ * names the project where its `zeff.toml` gives none. The one way in for a zip chosen on the
+ * projects screen, one dropped on it, and one chosen from ⌘K in a project.
+ */
+export async function adoptZip(
+  projects: Pick<Projects, "adopt">,
+  archive: Uint8Array,
+  name: string,
+  deviceGiB: number | undefined,
+): Promise<ProjectInfo> {
+  const held = await readZip(archive, limitsFor(deviceGiB));
+  return projects.adopt(projectOf(held, name), name.replace(/\.zip$/i, ""));
+}
+
+/** Why a zip was not opened, in a sentence for the reader. */
+export const zipRefusal = (error: unknown): string =>
+  error instanceof ZipError || error instanceof ProjectError
+    ? error.message
+    : `The zip could not be opened: ${error instanceof Error ? error.message : String(error)}`;

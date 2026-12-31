@@ -150,6 +150,62 @@ pub fn language_page(name: &str) -> String {
     zeff_web::language_page(name)
 }
 
+/// The files of a replication package as `zeff verify` unpacks them (release 0.5, step 30;
+/// open decision #117): each by its name in the package, with `/` between the parts, and its
+/// bytes, in the order of the names. The engine unpacks a package under two folders, the
+/// project's and that of the data roots it brought; here both are named as the package
+/// names them, the roots under `.zeff/roots/`. `Err` with the engine's sentence where it
+/// refuses the package: a name that would leave the folder, a file there twice, an archive
+/// that cannot be read.
+///
+/// The interface unpacks a package itself, by the reader that opens an exported project
+/// (`src/project/zip.ts`), which holds an archive to the memory the browser has. This is the
+/// engine's own unpacking, which the interface's is held to on every package of the samples
+/// and the studies, and which **Verify** uses.
+pub fn package_files(archive: &[u8], shown: &str) -> Result<Vec<(String, Vec<u8>)>, String> {
+    let fs = zeff_engine::fs::MemoryFileSystem::new();
+    let given = Path::new("/given/package.zip");
+    let project = Path::new("/unpacked/project");
+    let roots = Path::new("/unpacked/roots");
+    fs.add_file(given, archive);
+    fs.add_dir(project);
+    fs.add_dir(roots);
+    zeff_engine::verify::unpack_archive(
+        &fs,
+        given,
+        shown,
+        project,
+        roots,
+        zeff_engine::verify::FILE_CEILING,
+    )?;
+    fn walk(
+        fs: &dyn FileSystem,
+        folder: &Path,
+        name: &str,
+        found: &mut Vec<(String, Vec<u8>)>,
+    ) -> Result<(), String> {
+        let unread = |error: std::io::Error| format!("cannot read what was unpacked: {error}");
+        for entry in fs.list(folder).map_err(unread)? {
+            let path = folder.join(&entry);
+            let named = match name {
+                "" => entry.clone(),
+                _ => format!("{name}/{entry}"),
+            };
+            if fs.is_dir(&path) {
+                walk(fs, &path, &named, found)?;
+            } else {
+                found.push((named, fs.map(&path).map_err(unread)?.to_vec()));
+            }
+        }
+        Ok(())
+    }
+    let mut found = Vec::new();
+    walk(&fs, project, "", &mut found)?;
+    walk(&fs, roots, zeff_engine::replication::ROOTS, &mut found)?;
+    found.sort_by(|a, b| a.0.cmp(&b.0));
+    Ok(found)
+}
+
 /// The index of the help, as a line of JSON of type `helpIndex` (`index::help_index`): the
 /// packages shipped with their functions, each with its one-line summary and its R and Stata
 /// names, and the shipped datasets. It needs no project. Where the registry did not build,

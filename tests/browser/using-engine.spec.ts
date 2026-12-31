@@ -5,6 +5,7 @@
 // listed for it (`src/using/held.ts`) is read on the screen; every command a page names is
 // found in the list of commands. A page that says what this engine, in this app, does not
 // show fails the build.
+import { fileURLToPath } from "node:url";
 import type { Locator, Page } from "@playwright/test";
 import { HELD, type Scene } from "../../src/using/held";
 import {
@@ -233,6 +234,26 @@ const SCENES: Record<
       await page.getByRole("combobox", { name: "Type a command" }).fill(quoted);
       const first = page.getByRole("dialog", { name: "Commands" }).getByRole("option").first();
       await expect(first.locator("span").first()).toContainText(quoted);
+    };
+  },
+  // A replication package opened as a project (release 0.5, step 30): its first page put
+  // away, and the list of commands open.
+  "the commands, in a project opened from a package": async (page, press) => {
+    await page.goto("/");
+    await page
+      .getByLabel("A project's zip to open")
+      .setInputFiles(fileURLToPath(new URL("../packages/sample-panel.zip", import.meta.url)));
+    await expect(page.getByRole("status")).toHaveText(READY);
+    await press(
+      page.getByRole("dialog", { name: "Replication package" }).getByRole("button", {
+        name: "Close",
+      }),
+    );
+    await page.keyboard.press("ControlOrMeta+k");
+    return async (quoted) => {
+      await page.getByRole("combobox", { name: "Type a command" }).fill(quoted);
+      const first = page.getByRole("dialog", { name: "Commands" }).getByRole("option").first();
+      await expect(first.locator("span").first()).toHaveText(quoted);
     };
   },
   // A condition as the page writes it: the engine keeps the rows it holds for, and says how many.

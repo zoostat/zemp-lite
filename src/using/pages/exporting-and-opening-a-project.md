@@ -18,6 +18,16 @@ The zip holds the project as a folder: its scripts, its data, and what its runs 
 
 A zip that is not a project is refused in a sentence, and nothing is made.
 
+## A replication package
+
+**Open project** also opens a replication package: the zip that `zeff export replication` writes, for a reader who wants to run an analysis again. A zip dropped anywhere on the screen of projects is opened in the same way. With a project open, the list of commands has `Open a replication package`.
+
+The package becomes a new project, with its scripts, its data and the record of its author's latest run of each script. Nothing is run. Its first page then opens in a window, once: the engine the package pins, how to run it, its scripts and data, and its external steps.
+
+The page is the file `REPLICATION.md` of the project. In the list of commands, `Replication package: its first page` shows it again.
+
+A package with a file that would be written outside the project is refused in a sentence, and so is one that unpacks to more than this computer's memory allows. Nothing is made.
+
 ## From one browser to another
 
 Each browser keeps its own projects. To move a project to another browser, or another computer, export it there and open the zip here.

@@ -30,6 +30,8 @@
   import { keyOf, placeOfKey } from "./sidemenu";
   import { paneCommand } from "./panes";
   import PastRuns from "./PastRuns.svelte";
+  import PackageWindow from "./PackageWindow.svelte";
+  import { adoptZip, zipRefusal } from "../project/from-zip";
   import ReportWindow from "./ReportWindow.svelte";
   import TopBar from "./TopBar.svelte";
   import { SETTINGS, fileTab } from "./views";
@@ -111,6 +113,29 @@
     into = "data";
     if (chooser !== null) chooser.value = "";
     if (files.length > 0) await workspace.addFiles(files, folder);
+  }
+
+  /**
+   * **Open a replication package**, of ⌘K (release 0.5, step 30; open decision #117): a zip
+   * is chosen here, unpacked into a new project by the way the projects screen opens one,
+   * and that project is opened in the place of this one. What cannot be opened is said at
+   * the foot, and this project stays.
+   */
+  let zipChooser = $state<HTMLInputElement | null>(null);
+  async function zipChosen(): Promise<void> {
+    const file = zipChooser?.files?.[0];
+    if (zipChooser !== null) zipChooser.value = "";
+    if (file === undefined || projects === null) return;
+    try {
+      const device = (navigator as { deviceMemory?: number }).deviceMemory;
+      const archive = new Uint8Array(await file.arrayBuffer());
+      const made = await adoptZip(projects, archive, file.name, device);
+      closePopOuts();
+      await workspace.settle();
+      window.location.hash = `#/p/${encodeURIComponent(made.folder)}`;
+    } catch (error) {
+      workspace.status = zipRefusal(error);
+    }
   }
   let console_ = $state<ReturnType<typeof ConsoleLine> | null>(null);
   let side = $state<ReturnType<typeof SideMenu> | null>(null);
@@ -561,6 +586,24 @@
       run: () => void workspace.openFile(path),
     })),
     { name: "New project", run: () => void close().then(() => (window.location.hash = "#/new")) },
+    ...(projects === null
+      ? []
+      : [
+          {
+            name: "Open a replication package",
+            hint: "or a project's zip, as a new project",
+            run: () => zipChooser?.click(),
+          },
+        ]),
+    ...(workspace.packageOpened === null
+      ? []
+      : [
+          {
+            name: "Replication package: its first page",
+            hint: "what the package holds and how to run it, as its author's Zeff wrote it",
+            run: () => void workspace.openPackagePage(),
+          },
+        ]),
     { name: "Projects: back to the projects of this browser", run: () => void close() },
   ]);
 
@@ -658,6 +701,7 @@
 {/if}
 
 <ReportWindow {workspace} />
+<PackageWindow {workspace} />
 <PastRuns {workspace} />
 <ImportWindow {workspace} />
 {#if workspace.filesOpen}
@@ -673,6 +717,14 @@
   hidden
   onchange={chosen}
   aria-label="Files to add to the project's data"
+/>
+<input
+  bind:this={zipChooser}
+  type="file"
+  accept=".zip,application/zip"
+  hidden
+  onchange={zipChosen}
+  aria-label="A replication package or a project's zip to open"
 />
 {#if palette}
   <Palette {commands} onclose={() => (palette = false)} />

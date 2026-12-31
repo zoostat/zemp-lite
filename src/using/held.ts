@@ -36,6 +36,7 @@ export type Scene =
   | "the Outline pane"
   | "a subsection typed"
   | "the commands, with run typed"
+  | "the commands, in a project opened from a package"
   | "the commands, while a run goes"
   | "the commands, after a run"
   | "the commands, with a paper open"
@@ -91,6 +92,18 @@ export const HELD: Record<string, Record<string, Held>> = {
   "exporting-and-opening-a-project": {
     "Project: export": command,
     "zeff run": { by: "word", why: "the command line of Zeff, which the app does not run" },
+    "zeff export replication": {
+      by: "word",
+      why: "the command line of Zeff, which the app does not run (the packages of `tests/packages/` are made by it)",
+    },
+    "Open a replication package": command,
+    "REPLICATION.md": {
+      by: "word",
+      why: "the first page of a package, a file of the project it becomes (the test under Node of the packages finds it in each, and the browser's test in the files' window)",
+    },
+    "Replication package: its first page": screen(
+      "the commands, in a project opened from a package",
+    ),
   },
   "finding-help": {
     summ: { by: "search", finds: "summary" },

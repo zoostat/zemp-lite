@@ -175,3 +175,15 @@ Opened on the owner's word, planned (`docs/releases/0.4.1.md`, 22 steps, 27 with
 **Green.** The whole routine: 2,318 unit tests, 1,057 tests in Chromium and 1,050 in WebKit. GitHub's check of step 28 was still running when this was written, its routine and two of its four browser parts green; its end is in the next entry.
 
 **Next.** Step 30 `[engine]`, open a replication package (#117) — model 1 · high.
+
+## 31 December 2026: release 0.5, step 30, a replication package opened
+
+**Done.** A replication package, the zip `zeff export replication` writes, is opened from **Open project**, by dropping it on the screen of projects, or from the list of commands of a project. It becomes a new project with its scripts, its data and the records of its author's runs, and nothing is run. Its first page opens once, in a window, as its author's Zeff wrote it, and the list of commands shows it again. A package with a file that would leave the project, or larger than the memory budget, is refused in a sentence with nothing left behind. A plain project's zip opens as before.
+
+**Green.** The whole routine: 2,361 unit tests, 1,064 tests in Chromium and 1,057 in WebKit, the worker's 11 and 86 under Rust.
+
+**GitHub's check of step 28 failed in one test, and the fault was the test's own** (the decisions of this step, point 13): a scene written at step 28 runs a slow script, and GitHub's WebKit needed 27 of the test's 30 seconds for it. The scene now has three minutes. GitHub's check of step 29 is green.
+
+**For the owner to know.** Past runs lists the author's runs among the project's and does not say whose they are. **Export project** of a project that came from a package writes a plain project's zip, without the author's records.
+
+**Next.** Step 31 `[engine]`, Verify (#117) — model 1 · high.
