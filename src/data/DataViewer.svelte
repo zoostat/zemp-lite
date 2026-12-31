@@ -69,8 +69,10 @@
     emptyCells,
     firstValues,
     isWhole,
+    isCounted,
     kindOf,
     missingCells,
+    missingOf,
     printedValues,
     repeated,
     summaryCells,
@@ -226,7 +228,9 @@
   /** The values column: a labelled variable's codes and labels, a category's count of levels. */
   function valuesOf(one: Variable): string {
     if (hasLabels(one))
-      return (one.codes ?? []).map((code) => `${code.code} ${code.shown}`).join(", ");
+      return one.codes === null
+        ? (one.labels ?? []).map((label) => label.join(" ")).join(", ")
+        : one.codes.map((code) => `${code.code} ${code.shown}`).join(", ");
     if (/^Category\b/.test(one.type) && one.bars?.levels !== undefined)
       return `${counted(one.bars.levels.length)} levels`;
     return "";
@@ -500,8 +504,14 @@
         bars: few ? { counts: [], levels: [] } : null,
       }),
       // Its five examples, by #265's rule (release 0.4, step 8).
-      { key: "examples" as Key, statement: examplesAsked(base, name) },
+      ...(isCounted(type)
+        ? [{ key: "examples" as Key, statement: examplesAsked(base, name) }]
+        : []),
     ];
+    if (statements.length === 0) {
+      answers = {};
+      return;
+    }
     let old = false;
     void workspace
       .askAfter(
@@ -796,7 +806,13 @@
   }
   const summary = $derived(answers?.summary ? summaryCells(answers.summary) : null);
   const quartiles = $derived(answers?.quartiles ? printedValues(answers.quartiles) : []);
-  const absent = $derived(answers?.missing ? missingCells(answers.missing) : null);
+  const absent = $derived(
+    inspected !== null && first !== null && !isCounted(inspected.type)
+      ? missingOf(inspected.missing, first.filter?.ok ? first.filter.rows : first.total)
+      : answers?.missing
+        ? missingCells(answers.missing)
+        : null,
+  );
   const values = $derived(answers?.values ? tabulated(answers.values) : null);
   // A text of many values: its rows by what they hold, its lengths, its first values, its repeats.
   const held = $derived(answers?.empty ? emptyCells(answers.empty) : null);
@@ -1327,7 +1343,8 @@
                   {#if summaries === null}<span class="dash">…</span
                     >{:else if asCode(variable.name) !== null}distinct {counted(
                       asCode(variable.name)?.distinct ?? 0,
-                    )}{:else}{summaries[variable.name] ?? ""}{/if}
+                    )}{:else}{#if isCounted(variable.type)}{summaries[variable.name] ??
+                        ""}{:else}<span class="dash">—</span>{/if}{/if}
                 </td>
                 {#if suggestions.length > 0}
                   {@const suggestion = suggestionOf(variable.name)}
@@ -1835,6 +1852,8 @@
       <p class="saying" data-testid="variable-missing">
         {#if absent.missing === "0"}No value is missing.{:else}{absent.missing} of {absent.rows}
           values are missing{absent.share === null ? "" : `, ${absent.share} %`}: read as NA.{/if}
+        {#if inspected.missingCodes !== undefined && absent.missing !== "0"}
+          Their codes in the file: {inspected.missingCodes.join(", ")}.{/if}
       </p>
     {/if}
     <h4>In the script</h4>

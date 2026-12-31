@@ -1736,3 +1736,28 @@ test("a workbook's preview says it wants the readers, and then has the names of 
   assert.equal(read.sheets[0], "kinds");
   assert.equal(read.rows.length, 2);
 });
+
+test("a damaged Arrow file ends the engine in its preview, and a new worker goes on", async (t) => {
+  // Release 0.5, step 21; open decision #454: the engine cannot refuse this file in a
+  // browser, and stops. The interface hears of it by the worker's own error, starts another
+  // and gives it the project again (`workspace.importRead`).
+  const damaged = new Uint8Array(
+    fs.readFileSync(new URL("../../tests/data-files/r_frame.arrow", import.meta.url)),
+  );
+  damaged[1568] = 255;
+  const path = "data/damaged.arrow";
+  const asked = { type: "importPreview", id: 2, script: "scripts/main.zeff", rows: 2 };
+  const first = await opened(t, 0);
+  const failed = new Promise((resolve) => first.worker.once("error", resolve));
+  first.worker.postMessage({ type: "file", id: 1, path, bytes: damaged.slice() });
+  await first.next("filed");
+  first.worker.postMessage({ ...asked, call: `import("${path}")` });
+  assert.match(String(await failed), /unreachable/);
+  const second = await opened(t, 0);
+  second.worker.postMessage({ type: "file", id: 1, path, bytes: damaged });
+  await second.next("filed");
+  second.worker.postMessage({ type: "file", id: 1, path: "data/a.csv", bytes: bytes("a\n1\n") });
+  await second.next("filed");
+  second.worker.postMessage({ ...asked, call: 'import("data/a.csv")' });
+  assert.equal((await second.next("preview")).ok, true);
+});

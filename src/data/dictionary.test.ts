@@ -1,3 +1,4 @@
+import { asked, missingOf } from "./properties";
 import { describe, expect, it } from "vitest";
 import {
   byShares,
@@ -8,6 +9,7 @@ import {
   panelOf,
   readersOf,
   sharesOf,
+  hasLabels,
   sortOf,
   summaryRows,
 } from "./dictionary";
@@ -190,5 +192,37 @@ describe("the statements that read a variable", () => {
     ];
     expect(readersOf(statements, "wage", 3).map((one) => one.line)).toEqual([5, 8]);
     expect(readersOf(statements, "wage", 5).map((one) => one.line)).toEqual([8]);
+  });
+});
+
+describe("the value labels of a variable that is no whole number", () => {
+  it("are its own, whatever its type (release 0.5, step 21)", () => {
+    const labelled = { type: "Float", codes: null, labels: [["1", "low"]] as [string, string][] };
+    expect(hasLabels(labelled)).toBe(true);
+    expect(sortOf(labelled)).toBe("labelled");
+    expect(hasLabels({ codes: null })).toBe(false);
+  });
+});
+
+describe("a period and a list, which the engine does not count (release 0.5, step 21)", () => {
+  const variables = ["Period(quarter)", "List(Int)", "Str"].map((type, at) => ({
+    name: `v${at + 1}`,
+    type,
+    codes: null,
+    bars: null,
+  }));
+
+  it("are asked for no summary, and for no figure of their cards", () => {
+    expect(dictionaryAsked("d", variables)).toEqual({
+      numbers: null,
+      each: [{ name: "v3", how: "distinct", statements: ['n_distinct(d["v3"])'] }],
+    });
+    expect(asked("d", variables[0]!)).toEqual([]);
+    expect(asked("d", variables[1]!)).toEqual([]);
+    expect(asked("d", variables[2]!)).not.toEqual([]);
+  });
+
+  it("have their missing values from the count that comes with the grid", () => {
+    expect(missingOf(1, 5)).toEqual({ present: "4", missing: "1", share: null, rows: "5" });
   });
 });

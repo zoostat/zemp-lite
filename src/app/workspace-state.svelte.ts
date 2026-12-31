@@ -5,11 +5,11 @@ import { tick } from "svelte";
 import type { Command } from "./commands";
 import { editing } from "../theme/editing.svelte";
 import { beginners, drawers } from "../plots/drawers";
-import { EXAMPLE_LIMIT, type Engine } from "../engine/engine";
+import { EXAMPLE_LIMIT, EngineFailed, type Engine } from "../engine/engine";
 import { Examples } from "../engine/examples";
 import { calledOf, fetchingWords, notFetched } from "../engine/files";
 import type { EngineFile } from "../engine/messages";
-import { SHOWN, callOf, firstError, previews, type Choices } from "../data/importing";
+import { SHOWN, callOf, firstError, previews, stoppedOn, type Choices } from "../data/importing";
 import type { Drawn, ExampleRuns } from "../help/runs.svelte";
 import type { Papers } from "../paper/lazy";
 import { offersOf, type Offer } from "../paper/bar";
@@ -1471,18 +1471,21 @@ export class Workspace {
    * would be written, apart from the runs of the page, once it is free. Where the engine is
    * not there to ask, what went wrong is given as what it said. With `sheets` the names of a
    * workbook's sheets are asked for too. Where the readers of workbooks could not be fetched
-   * the answer is `unfetched`, and asking again fetches them again.
+   * the answer is `unfetched`, and asking again fetches them again. Where the engine itself
+   * stopped on the file it is started again and given the project's files, and the answer is
+   * `stopped`: the file is refused, and not asked for again.
    */
   async importRead(
     path: string,
     script: string,
     choices: Choices,
     sheets = false,
-  ): Promise<Previewed & { unfetched: boolean }> {
+  ): Promise<Previewed & { unfetched: boolean; stopped: boolean }> {
     const before = this.#busy;
     let read: Previewed = { ok: false, total: 0, variables: [], rows: [], said: "", sheets: [] };
     let fetching = false;
     let unfetched = false;
+    let stopped = false;
     const work = (async () => {
       await before;
       await this.#saving;
@@ -1501,6 +1504,15 @@ export class Workspace {
           },
         );
       } catch (error) {
+        if (error instanceof EngineFailed) {
+          stopped = true;
+          read = { ...read, said: stoppedOn(path) };
+          await this.engine
+            .start()
+            .then(() => this.session.sync())
+            .catch(() => undefined);
+          return;
+        }
         unfetched = fetching;
         const why = fetching
           ? `${notFetched(calledOf(["readers"]), error)}.`
@@ -1512,7 +1524,7 @@ export class Workspace {
     })();
     this.#busy = work;
     await work;
-    return { ...read, unfetched };
+    return { ...read, unfetched, stopped };
   }
 
   /**

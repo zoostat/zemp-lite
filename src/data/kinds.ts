@@ -26,7 +26,9 @@ export type Kind =
  * Whether a variable already carries what a kind would give it: a label, value labels, a
  * category type or a measurement level. Such a variable is given no suggestion (point 1).
  */
-export function carries(variable: Pick<Variable, "label" | "codes" | "type" | "measure">): boolean {
+export function carries(
+  variable: Pick<Variable, "label" | "codes" | "labels" | "type" | "measure">,
+): boolean {
   return (
     variable.label !== "" ||
     hasLabels(variable) ||

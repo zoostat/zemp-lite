@@ -397,6 +397,37 @@ fn another_engine(project: &Project) -> Option<String> {
     Some(diagnostic.render(&sources))
 }
 
+/// The value labels a variable carries, each value with its label, as a further member of its
+/// record, `labels`; empty where it carries none. A decimal variable may carry them too, as
+/// one R's `haven` wrote does (release 0.5, step 21).
+fn value_labels(column: &zeff_columns::Column) -> String {
+    let labels: Vec<String> = column
+        .metadata()
+        .value_labels()
+        .unwrap_or_default()
+        .iter()
+        .map(|(value, label)| format!("[{}, {}]", json_string(value), json_string(label)))
+        .collect();
+    if labels.is_empty() {
+        return String::new();
+    }
+    format!(", \"labels\": [{}]", labels.join(", "))
+}
+
+/// The codes a variable's missing values had in the file it was read from (`.a` of Stata), as
+/// a further member of a variable's record, `missingCodes`; empty where it carries none.
+fn missing_codes(column: &zeff_columns::Column) -> String {
+    column
+        .metadata()
+        .get(zeff_columns::MetadataKey::MissingCodes)
+        .and_then(zeff_columns::parse_json_strings)
+        .filter(|codes| !codes.is_empty())
+        .map_or(String::new(), |codes| {
+            let codes: Vec<String> = codes.iter().map(|code| json_string(code)).collect();
+            format!(", \"missingCodes\": [{}]", codes.join(", "))
+        })
+}
+
 /// The kind of workbook a file is, as the engine's reader tells them apart: the old format of
 /// Excel by its first bytes, an OpenDocument spreadsheet by its name, and any other file named
 /// as an Excel workbook. `None` for a file that is not named as a workbook.
@@ -1150,7 +1181,7 @@ impl Host {
                 zeff_core::value::Align::Right
             );
             variables.push(format!(
-                "{{\"name\": {}, \"type\": {}, \"label\": {}, \"unit\": {}, \"measure\": {}, \"ordered\": {}, \"missing\": {}, \"right\": {right}, \"contrast\": {}, \"bars\": {}, \"codes\": {}}}",
+                "{{\"name\": {}, \"type\": {}, \"label\": {}, \"unit\": {}, \"measure\": {}, \"ordered\": {}, \"missing\": {}, \"right\": {right}, \"contrast\": {}, \"bars\": {}, \"codes\": {}{}}}",
                 json_string(variable),
                 json_string(column.ty().name()),
                 json_string(column.metadata().get(zeff_columns::MetadataKey::Label).unwrap_or("")),
@@ -1170,6 +1201,7 @@ impl Host {
                     .map_or("null".to_string(), |contrast| json_string(contrast.as_str())),
                 drawn.get(index).map_or("null", String::as_str),
                 view::codes(column),
+                value_labels(column) + &missing_codes(column),
             ));
             columns.push(column);
         }
@@ -1371,8 +1403,17 @@ impl Host {
                 zeff_core::display::column_alignment(column),
                 zeff_core::value::Align::Right
             );
+            // What a file of data with labels carries for it (release 0.5, step 21): its label,
+            // its value labels and the codes its missing values had, each only where it has one.
+            let mut carried = String::new();
+            let metadata = column.metadata();
+            if let Some(label) = metadata.get(zeff_columns::MetadataKey::Label) {
+                carried += &format!(", \"label\": {}", json_string(label));
+            }
+            carried += &value_labels(column);
+            carried += &missing_codes(column);
             variables.push(format!(
-                "{{\"name\": {}, \"type\": {}, \"missing\": {}, \"right\": {right}}}",
+                "{{\"name\": {}, \"type\": {}, \"missing\": {}, \"right\": {right}{carried}}}",
                 json_string(variable),
                 json_string(column.ty().name()),
                 column.n_missing(),

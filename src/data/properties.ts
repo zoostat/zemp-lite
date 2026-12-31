@@ -77,13 +77,13 @@ export function kindOf(variable: Pick<Variable, "type" | "bars">): {
  * number, decimal, labelled (a whole number whose values have labels), category, date, time,
  * date and time, text, or true or false; a type of none of these by its name in the engine.
  */
-export function typeInWords(variable: Pick<Variable, "type" | "codes">): string {
+export function typeInWords(variable: Pick<Variable, "type" | "codes" | "labels">): string {
   const type = variable.type;
   if (/^Int\b/.test(type)) {
     const labelled = (variable.codes ?? []).some((one) => one.shown !== String(one.code));
     return labelled ? "labelled" : "whole number";
   }
-  if (/^Float\b/.test(type)) return "decimal";
+  if (/^Float\b/.test(type)) return (variable.labels?.length ?? 0) > 0 ? "labelled" : "decimal";
   if (/^Category\b/.test(type)) return "category";
   if (/^(DateTime|Datetime)\b/.test(type)) return "date and time";
   if (/^Date\b/.test(type)) return "date";
@@ -92,6 +92,14 @@ export function typeInWords(variable: Pick<Variable, "type" | "codes">): string 
   if (/^Bool\b/.test(type)) return "true or false";
   return type;
 }
+
+/**
+ * Whether the engine counts a variable's distinct and missing values (`n_distinct`,
+ * `is_missing`): a period, such as Stata's quarters, and a list, such as an array of JSON, are
+ * refused by both in Zeff 0.11.0, so neither is asked of them (release 0.5, step 21).
+ */
+export const isCounted = (type: string): boolean =>
+  /^(Bool|Int|Float|Str|Date|DateTime|Datetime|Time|Category)\b/.test(type);
 
 /** Whether a type is of whole numbers: `Int`, with or without its labels. */
 export const isWhole = (type: string): boolean => /^Int\b/.test(type);
@@ -104,6 +112,7 @@ export function asked(base: string, variable: Pick<Variable, "name" | "type" | "
   const v = named(variable.name);
   const kind = kindOf(variable);
   const all: Asked[] = [];
+  if (!isCounted(variable.type)) return all;
   if (kind.number) {
     all.push({ key: "summary", statement: `${base}.summary([${v}])` });
     all.push({ key: "quartiles", statement: `${base}.quantile(${v}, p: [0.25, 0.5, 0.75])` });
@@ -261,6 +270,21 @@ export function missingCells(
     rows: table.total.n,
   };
 }
+
+/**
+ * The same for a variable whose values `tabulate` is not asked to count (`isCounted`), from
+ * the engine's count that comes with the rows of the grid. It has no share: none is worked
+ * out here.
+ */
+export const missingOf = (
+  missing: number,
+  rows: number,
+): { present: string; missing: string; share: string | null; rows: string } => ({
+  present: String(rows - missing),
+  missing: String(missing),
+  share: null,
+  rows: String(rows),
+});
 
 /**
  * The rows of a text with something in it, of empty text and missing, from the engine's count

@@ -266,21 +266,33 @@ export const HELD: Record<string, Record<string, Held>> = {
       by: "word",
       why: "the other ending the import preview opens for (the same function and its unit test)",
     },
+    ".parquet": {
+      by: "word",
+      why: "an ending the import preview opens for (`readerOf` in `src/data/importing.ts`, with its unit test)",
+    },
+    ".arrow": {
+      by: "word",
+      why: "an ending the import preview opens for (`readerOf` in `src/data/importing.ts`, with its unit test)",
+    },
+    ".dta": {
+      by: "word",
+      why: "an ending the import preview opens for (`readerOf` in `src/data/importing.ts`, with its unit test)",
+    },
     ".xlsx": {
       by: "word",
-      why: "an ending of a workbook the import preview opens for (`isWorkbook` in `src/data/importing.ts`, with its unit test)",
+      why: "an ending of a workbook the import preview opens for (`readerOf` in `src/data/importing.ts`, with its unit test)",
     },
     ".xlsm": {
       by: "word",
-      why: "an ending of a workbook the import preview opens for (`isWorkbook` in `src/data/importing.ts`, with its unit test)",
+      why: "an ending of a workbook the import preview opens for (`readerOf` in `src/data/importing.ts`, with its unit test)",
     },
     ".xls": {
       by: "word",
-      why: "an ending of a workbook the import preview opens for (`isWorkbook` in `src/data/importing.ts`, with its unit test)",
+      why: "an ending of a workbook the import preview opens for (`readerOf` in `src/data/importing.ts`, with its unit test)",
     },
     ".ods": {
       by: "word",
-      why: "an ending of a workbook the import preview opens for (`isWorkbook` in `src/data/importing.ts`, with its unit test)",
+      why: "an ending of a workbook the import preview opens for (`readerOf` in `src/data/importing.ts`, with its unit test)",
     },
   },
   "reporting-a-problem": {

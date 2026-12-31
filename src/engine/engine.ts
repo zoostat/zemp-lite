@@ -82,6 +82,12 @@ export class EngineError extends Error {
   override name = "EngineError";
 }
 
+/**
+ * The engine itself stopped, in the middle of what it was asked: its worker has ended, and
+ * the next start begins a new one, which the project's files are given again.
+ */
+export class EngineFailed extends EngineError {}
+
 interface Waiting {
   resolve: (reply: Reply) => void;
   reject: (error: Error) => void;
@@ -261,7 +267,7 @@ export class Engine {
     this.#later = new Map();
     const awake = new Promise<string>((resolve, reject) => {
       worker.onerror = (event) => {
-        const error = new EngineError(
+        const error = new EngineFailed(
           `the engine's worker failed: ${event.message ?? "no reason given"}`,
         );
         reject(error);

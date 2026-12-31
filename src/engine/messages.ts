@@ -334,6 +334,10 @@ export interface Variable {
   bars: Bars | null;
   /** A whole-number variable of few values: each value, and the cell printed for it. */
   codes: { code: number; shown: string }[] | null;
+  /** The value labels it carries, each value with its label, whatever its type; if any. */
+  labels?: [value: string, label: string][];
+  /** The codes its missing values had in the file it was read from (`.a` of Stata), if any. */
+  missingCodes?: string[];
 }
 
 /** The answer to a filter: whether the engine ran it, how many rows it kept, and what it said. */
@@ -341,6 +345,18 @@ export interface Filtered {
   ok: boolean;
   rows: number;
   said: string;
+}
+
+/** A column of a data file, as the import preview shows it. */
+export interface PreviewedVariable {
+  name: string;
+  type: string;
+  missing: number;
+  right: boolean;
+  /** What a file of labelled data carries for it (step 21), each only where it has one. */
+  label?: string;
+  labels?: [value: string, label: string][];
+  missingCodes?: string[];
 }
 
 /**
@@ -352,7 +368,7 @@ export interface Filtered {
 export interface Previewed {
   ok: boolean;
   total: number;
-  variables: { name: string; type: string; missing: number; right: boolean }[];
+  variables: PreviewedVariable[];
   rows: (string | null)[][];
   said: string;
   /** The names of a workbook's sheets, in its order, where they were asked for (step 20). */

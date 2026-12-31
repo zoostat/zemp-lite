@@ -6924,3 +6924,21 @@ The checks of `025578c`, `fde8d28`, `493dcda` and `0cb2e2c` ran late, when GitHu
 **7. OK and Cancel stay in sight.** The notes of a workbook can be many, and at 1,180 × 640 they would have pushed the two buttons out of the window. The foot now stays at the bottom while what is above it scrolls.
 
 **8. The test workbooks** are copied unchanged into `tests/workbooks` from the tests of Zeff 0.11.0, with their sources and terms beside them (`SOURCES.md`). Two are the example workbooks of R's `readxl` (MIT). They are used in tests only, and no part of the app.
+
+## 31 December 2026: the import preview of Parquet, Arrow and Stata files (release 0.5, step 21; #394, point 2; #454)
+
+**1. The same preview, with each reader's own choices.** `.parquet`, `.pq`, `.arrow`, `.feather` and `.dta` open it, wherever it opens. A Parquet or an Arrow file has **Columns** and **Names**, and a Stata file **Names** alone, since its file says everything else. The test under Node holds the preview to the run of the written statement for each choice on four of the engine's own test files.
+
+**2. The columns are ticked in a list**, with **All** and **None**, and written as `columns: [c001, c003]` in the order of the file. A range (`c001..c009`) is not written: it would read other columns once the file has a new one between them. The list is of the names the file has, which `columns:` takes with `names: snake` too. With none ticked nothing is read, and **OK** is greyed and says so.
+
+**3. What a Stata file carries stands under the variable's name**: its label, its value labels, and after the count of missing values the codes they had (`2 NA from .a`). A long one is cut short, and whole in the title. The names now stand at the top of the heading, so that they are in one line.
+
+**4. Variables has them after the run.** The label was there. The missing codes are new, in the sentence of the card on missing values. The value labels were shown for whole numbers alone. R's `haven` writes a labelled variable as a decimal, and the engine keeps its labels, so Variables now shows the labels of a variable of any type and counts it among the labelled. It is given no suggested kind, as one with labels never was.
+
+**5. A file the engine stops on** (#454). The browser's engine cannot refuse some damaged Arrow files, and ends. The worker's failure now has a name of its own in the app (`EngineFailed`). The preview then starts another engine, gives it the project's files, and refuses the file in one sentence. **OK** is greyed there, unlike for a file refused in the engine's words, since no option would make it readable and the statement would stop the engine at each run. The frames of the last run are made again when Data asks, as after a stop. A script that itself imports such a file still ends the engine, until Zeff 0.12.0.
+
+**6. Found: the keys were lost on Cancel.** After **Cancel** no control had the keyboard, so Escape did not close the window of the files behind the preview. The keys now go back to where the reader was. The fault was of step 19.
+
+**7. Found: a refusal shown as a figure.** The engine's `n_distinct` and `is_missing` take no period and no list (Zeff 0.11.0). For a variable of Stata's quarters, months or years, the Summary column of Variables showed the engine's error as a count. Neither is asked of such a variable now. Its summary is a dash, and its card has the missing count that comes with the grid.
+
+**8. The test files** are copied unchanged into `tests/data-files` from the tests of Zeff 0.11.0, with their sources (`SOURCES.md`). The damaged file is made in the tests, by one byte.

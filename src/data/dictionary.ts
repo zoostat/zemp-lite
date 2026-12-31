@@ -4,18 +4,22 @@
 // asked and reads cells out of what the engine prints; it computes and rounds nothing.
 
 import type { Variable } from "../engine/messages";
-import { firstValues, tabulated, type Counted } from "./properties";
+import { firstValues, isCounted, tabulated, type Counted } from "./properties";
 import { named } from "./zeff";
 
-/** Whether a variable carries labels for its values (an `Int` whose codes read as words). */
-export const hasLabels = (variable: Pick<Variable, "codes">): boolean =>
+/**
+ * Whether a variable carries labels for its values: an `Int` whose codes read as words, or a
+ * variable of another type whose data has value labels (one R's `haven` wrote is a `Float`).
+ */
+export const hasLabels = (variable: Pick<Variable, "codes" | "labels">): boolean =>
+  (variable.codes === null && (variable.labels?.length ?? 0) > 0) ||
   (variable.codes ?? []).some((one) => one.shown !== String(one.code));
 
 /**
  * Whether a variable's summary is its shares (#306): it has value labels, or two values as
  * the engine counts them in its column's header.
  */
-export const byShares = (variable: Pick<Variable, "type" | "codes" | "bars">): boolean =>
+export const byShares = (variable: Pick<Variable, "type" | "codes" | "labels" | "bars">): boolean =>
   hasLabels(variable) ||
   (variable.bars?.levels !== undefined &&
     variable.bars.levels.length === 2 &&
@@ -23,7 +27,7 @@ export const byShares = (variable: Pick<Variable, "type" | "codes" | "bars">): b
 
 /** The kind of a variable, as the chips of Variables count them. */
 export type Sort = "number" | "labelled" | "category" | "other";
-export function sortOf(variable: Pick<Variable, "type" | "codes">): Sort {
+export function sortOf(variable: Pick<Variable, "type" | "codes" | "labels">): Sort {
   if (hasLabels(variable)) return "labelled";
   if (/^(Int|Float)\b/.test(variable.type)) return "number";
   if (/^Category\b/.test(variable.type)) return "category";
@@ -138,6 +142,9 @@ export function dictionaryAsked(
       numbers.push(v);
     } else if (/^Category\b/.test(variable.type)) {
       each.push({ name: variable.name, how: "largest", statements: [`${base}.tabulate(${v})`] });
+    } else if (!isCounted(variable.type)) {
+      // A period or a list, whose values the engine does not count: it has no summary.
+      continue;
     } else if (/Date|Time/.test(variable.type)) {
       each.push({
         name: variable.name,

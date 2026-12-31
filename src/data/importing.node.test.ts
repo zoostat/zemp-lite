@@ -370,3 +370,92 @@ describe("the import preview of a workbook on the engine", () => {
     expect(table.total).toBe(10);
   });
 });
+
+/** Files of the engine's own tests (`tests/data-files/SOURCES.md`): release 0.5, step 21. */
+const DATA_FILES = ["haven_118.dta", "r_frame.arrow", "r_factors.parquet", "r_wide.parquet"];
+
+describe("the import preview of Parquet, Arrow and Stata files on the engine", () => {
+  const kept = new Map<string, Uint8Array>();
+  beforeAll(() => {
+    engine();
+    for (const file of DATA_FILES) {
+      const at = new URL(`../../tests/data-files/${file}`, import.meta.url);
+      kept.set(file, new Uint8Array(readFileSync(at)));
+    }
+  });
+  const holding = (path: string, some: Uint8Array): Project => {
+    const made = new (engine().Project)("demo");
+    made.add_file(path, some);
+    return made;
+  };
+
+  it("shows, for each choice of each file, what the statement written then reads", () => {
+    let chosen = 0;
+    for (const file of DATA_FILES) {
+      const path = `data/${file}`;
+      const whole = preview(holding(path, kept.get(file)!), callOf(path, AS_READ));
+      expect(whole.ok, whole.said).toBe(true);
+      const all = whole.variables.map((one) => one.name);
+      for (const columns of [null, [all[0]!], [all[0]!, all.at(-1)!]]) {
+        for (const names of ["keep", "snake"] as const) {
+          const choices: Choices = { ...AS_READ, columns, names };
+          const shown = preview(holding(path, kept.get(file)!), callOf(path, choices));
+          const ran = holding(path, kept.get(file)!);
+          const statement = statementOf("pay", path, choices);
+          const done = JSON.parse(ran.run(SCRIPT, `${statement}\n`, 0)) as {
+            exit_code: number;
+            stderr: string;
+          };
+          expect([shown.ok, done.exit_code], statement).toEqual([true, 0]);
+          expect(words(shown.said), statement).toEqual(words(done.stderr));
+          const page = JSON.parse(ran.rows("pay", 0, SHOWN, "", false, false, "")) as Page;
+          expect(shown.total, statement).toBe(page.total);
+          expect(
+            shown.variables.map((one) => [one.name, one.type, one.missing, one.right]),
+            statement,
+          ).toEqual(page.variables.map((one) => [one.name, one.type, one.missing, one.right]));
+          expect(
+            shown.rows.map((row) => row.map((cell) => cell ?? "NA")),
+            statement,
+          ).toEqual(page.rows);
+          if (statement.includes("columns:")) {
+            chosen += 1;
+            expect(shown.variables, statement).toHaveLength(columns!.length);
+          }
+        }
+      }
+    }
+    // Two choices of columns, with the names kept and made, on the three files that take them.
+    expect(chosen).toBe(3 * 2 * 2);
+  });
+
+  it("has a Stata file's labels, value labels and missing codes, by variable", () => {
+    const path = "data/haven_118.dta";
+    const shown = preview(holding(path, kept.get("haven_118.dta")!), callOf(path, AS_READ));
+    const of = (name: string) => shown.variables.find((one) => one.name === name);
+    expect(of("level")?.labels?.map(([, label]) => label)).toContain("low");
+    expect(of("level")?.missingCodes?.[0]).toMatch(/^\.[a-z]$/);
+    expect(shown.variables.filter((one) => one.label !== undefined)).toHaveLength(2);
+    expect(of("whole")).not.toHaveProperty("labels");
+    // The cells are the engine's: a value with a label is shown by it.
+    const at = shown.variables.findIndex((one) => one.name === "level");
+    expect(shown.rows[0]?.[at]).toBe("low");
+  });
+
+  it("refuses a damaged file of each format in the engine's words", () => {
+    for (const file of ["haven_118.dta", "r_frame.arrow", "r_factors.parquet"]) {
+      const path = `data/${file}`;
+      const cut = kept.get(file)!.slice(0, 700);
+      const refused = preview(holding(path, cut), callOf(path, AS_READ));
+      expect(refused.ok, file).toBe(false);
+      const said = readerSaid(refused.said);
+      expect(
+        said.map((one) => one.code),
+        file,
+      ).toEqual(["Z0612"]);
+      expect(said[0]?.sentence, file).toMatch(
+        /^`data\/.* is not a whole (Stata|Arrow|Parquet) file$/,
+      );
+    }
+  });
+});

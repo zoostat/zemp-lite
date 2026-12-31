@@ -148,4 +148,10 @@ Opened on the owner's word, planned (`docs/releases/0.4.1.md`, 22 steps, 27 with
 
 **For the owner to decide.** The matters of step 19's entry and of the folded entry stand. None holds the next step up.
 
-**Next.** Step 21 `[function]`, Parquet, Arrow and Stata — model 2 · high.
+## 31 December 2026: release 0.5, step 21, Parquet, Arrow and Stata
+
+**Done.** #394, point 2. Parquet, Arrow and Stata files open the import preview. The columns of a Parquet or an Arrow file are ticked in a list. A Stata file shows its labels, value labels and missing codes under the names of its variables, and Variables has them after the run, the value labels now for decimals too, as R's `haven` writes them. A damaged Arrow file that ends the browser's engine (#454) is refused in one sentence: the engine is started again with the project as it was. **Cancel** gives the keyboard back to where the reader was. Found on the way and mended: Variables showed an error for the summary of a period, such as a quarter. The decisions are points 1 to 8 of the step's section.
+
+**Green.** The whole routine: 2,162 unit tests, 1,028 tests in Chromium and 1,021 in WebKit, the samples and the studies as they were. One older test, which adds a Stata and a Parquet file, met the preview and was brought in line.
+
+**Next.** Step 22 `[function]`, JSON, fixed width, packed files and one file of a zip — model 2 · high.

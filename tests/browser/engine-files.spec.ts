@@ -11,6 +11,7 @@
 import { readFileSync } from "node:fs";
 import type { Locator, Page, Request } from "@playwright/test";
 import {
+  cancelPreview,
   closeFiles,
   expect,
   filesWindow,
@@ -167,6 +168,9 @@ test("a Stata file added to a project is read with no readers asked for; a Parqu
     await chooser.setInputFiles([
       { name, mimeType: "application/octet-stream", buffer: kept(`output/${name}`) },
     ]);
+    // The import preview opens on it (release 0.5, step 21), and reads it by the engine.
+    await expect(page.getByTestId("import-rows")).toBeVisible({ timeout: 20_000 });
+    await cancelPreview(page, press);
     await expect(tree.getByText(name, { exact: true })).toBeVisible();
     await expect(page.getByText("saving")).toHaveCount(0);
     await closeFiles(page, press);
@@ -176,13 +180,12 @@ test("a Stata file added to a project is read with no readers asked for; a Parqu
   await ran(page, press, 'print(import("data/pay.dta").mean(wage))\n');
   expect(await printed(page)).toBe("24.58333\n");
   expect(asked(READERS)).toBe(0);
-  // The Parquet file is given to the engine with the run that reads it. The engine says it
-  // wants its readers, the run waits while they are fetched, and is made once: it is never
-  // seen to stop for them.
+  // The Parquet file is given to the engine by its preview, which waits while the readers are
+  // fetched. The run then finds them there, and is never seen to stop for them.
   await add("pay.parquet");
+  expect(asked(READERS)).toBeGreaterThan(0);
   await ran(page, press, 'print(import("data/pay.parquet").mean(wage))\n');
   expect(await printed(page)).toBe("24.58333\n");
-  expect(asked(READERS)).toBeGreaterThan(0);
   expect(asked(READERS)).toBeLessThanOrEqual(2);
   await expect(page.getByText("has not arrived yet")).toHaveCount(0);
 });

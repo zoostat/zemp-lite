@@ -9,17 +9,19 @@
   //
   // A workbook (step 20) has its sheets, by the engine's own list, and the cells to read in
   // place of a separator. The engine a browser is sent is without the reader of workbooks,
-  // which is fetched the first time one is read, and the window says so.
+  // which is fetched the first time one is read, and the window says so. The columns of a
+  // Parquet or an Arrow file can be chosen, and what a Stata file carries for a variable
+  // stands under its name (step 21).
   //
   // The reader's words are the engine's, and so is every cell: the window asks for the
   // `import(…)` it shows and draws what comes back.
-  import { untrack } from "svelte";
+  import { tick, untrack } from "svelte";
   import {
     AS_READ,
     SEPARATORS,
-    isWorkbook,
     nameFor,
     nameRefusal,
+    readerOf,
     readerSaid,
     rowsShown,
     statementOf,
@@ -27,7 +29,7 @@
   } from "../data/importing";
   import type { Previewed } from "../engine/messages";
   import type { TreeNode } from "../project/projects";
-  import { size } from "./format";
+  import { count, size } from "./format";
   import type { Workspace } from "./workspace-state.svelte";
 
   let { workspace }: { workspace: Workspace } = $props();
@@ -47,6 +49,11 @@
   let reading = $state(false);
   /** The names of a workbook's sheets, once the engine has said them (step 20). */
   let sheets = $state<string[]>([]);
+  /** The columns a Parquet or an Arrow file has, once it was read whole, and their list open. */
+  let fields = $state<string[]>([]);
+  let choosing = $state(false);
+  /** The engine stopped on the file, and was started again: it is not asked for it again. */
+  let stopped = $state(false);
   /** The readers of workbooks did not come: **Try again** asks for them again. */
   let unfetched = $state(false);
   let again = $state(0);
@@ -66,6 +73,9 @@
     typed = false;
     read = null;
     sheets = [];
+    fields = [];
+    choosing = false;
+    stopped = false;
     unfetched = false;
     rangeRead = "";
     refused = null;
@@ -74,7 +84,9 @@
   });
 
   $effect(() => {
-    if (asked !== null) dialog?.focus();
+    if (asked === null || dialog === null) return;
+    from = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    dialog.focus();
   });
 
   // The file is read again with each choice. An answer overtaken by a later choice is dropped.
@@ -86,16 +98,23 @@
     const { path, script } = asked;
     const now: Choices = { ...choices };
     void again;
+    // With no column chosen there is nothing to read, and a file the engine stopped on
+    // would stop it again.
+    if (now.columns?.length === 0 || untrack(() => stopped)) return;
     const mine = ++reads;
     reading = true;
     const ask = async () => {
       if (mine !== reads) return;
       rangeRead = now.range;
-      const wanted = isWorkbook(path) && untrack(() => sheets.length === 0);
+      const wanted = readerOf(path) === "book" && untrack(() => sheets.length === 0);
       const found = await workspace.importRead(path, script, now, wanted);
       if (mine !== reads) return;
       read = found;
       unfetched = found.unfetched;
+      stopped = found.stopped;
+      if (found.ok && now.columns === null && now.names === "keep") {
+        fields = found.variables.map((one) => one.name);
+      }
       if (found.sheets.length > 0) sheets = found.sheets;
       reading = false;
     };
@@ -147,16 +166,38 @@
   }
   const bytes = $derived(asked === null ? null : sizeOf(workspace.tree, asked.path));
   const file = $derived(asked === null ? "" : asked.path.slice(asked.path.lastIndexOf("/") + 1));
-  const book = $derived(asked !== null && isWorkbook(asked.path));
+  const reader = $derived(asked === null ? null : readerOf(asked.path));
+  /** Why the statement is not written, whatever its name; `null` where it can be. */
+  const unread = $derived(
+    stopped
+      ? "The engine stopped on this file, so no statement can read it"
+      : choices.columns?.length === 0
+        ? "Choose a column to read first"
+        : null,
+  );
+  /** A column ticked or unticked: all of them ticked is the file as it stands. */
+  function pick(column: string, ticked: boolean): void {
+    const now = choices.columns ?? fields;
+    const kept = fields.filter((one) => (one === column ? ticked : now.includes(one)));
+    choices.columns = kept.length === fields.length ? null : kept;
+  }
   const asText = $derived(asked !== null && workspace.readable[asked.path] === true);
 
   async function ok(): Promise<void> {
-    if (asked === null || nameProblem !== null) return;
+    if (asked === null || nameProblem !== null || unread !== null) return;
     problem = (await workspace.writeImport(statement)) ?? "";
   }
 
-  function cancel(): void {
+  /** Where the reader was when the window opened, which Cancel gives the keys back to. */
+  let from: HTMLElement | null = null;
+  async function cancel(): Promise<void> {
     workspace.closeImport();
+    await tick();
+    if (from?.isConnected === true && from !== document.body) from.focus();
+    // A file added or dropped was no control: the window of the files, where it is open.
+    if (document.activeElement === document.body) {
+      document.querySelector<HTMLElement>('[role="dialog"]')?.focus();
+    }
   }
 
   function openAsText(): void {
@@ -168,7 +209,7 @@
 </script>
 
 {#if asked !== null}
-  <div class="veil" role="presentation" onclick={cancel}></div>
+  <div class="veil" role="presentation" onclick={() => void cancel()}></div>
   <div
     class="import"
     role="dialog"
@@ -181,7 +222,7 @@
       if (event.key === "Escape") {
         event.preventDefault();
         event.stopPropagation();
-        cancel();
+        void cancel();
       }
     }}
   >
@@ -203,7 +244,7 @@
     </p>
 
     <div class="choices">
-      {#if book}
+      {#if reader === "book"}
         <label for="import-sheet">Sheet</label>
         <select
           id="import-sheet"
@@ -234,7 +275,24 @@
           autocomplete="off"
           bind:value={choices.range}
         />
-      {:else}
+      {:else if reader === "columns"}
+        <span>Columns</span>
+        <button
+          data-kind="form"
+          data-testid="import-columns"
+          aria-expanded={choosing}
+          disabled={fields.length === 0}
+          title={fields.length === 0
+            ? "The columns are listed once the file is read"
+            : "Choose the columns the statement reads"}
+          onclick={() => (choosing = !choosing)}
+          >{choices.columns === null
+            ? fields.length === 0
+              ? "All"
+              : `All ${count(fields.length)}`
+            : `${count(choices.columns.length)} of ${count(fields.length)}`}</button
+        >
+      {:else if reader === "text"}
         <label for="import-separator">Separator</label>
         <select
           id="import-separator"
@@ -259,10 +317,12 @@
           />
         {/if}
       {/if}
-      <label class="check"
-        ><input type="checkbox" data-testid="import-header" bind:checked={choices.header} /> The first
-        row has the names</label
-      >
+      {#if reader === "text" || reader === "book"}
+        <label class="check"
+          ><input type="checkbox" data-testid="import-header" bind:checked={choices.header} /> The first
+          row has the names</label
+        >
+      {/if}
       <label for="import-names">Names</label>
       <select
         id="import-names"
@@ -274,6 +334,27 @@
         <option value="snake">Made snake_case</option>
       </select>
     </div>
+
+    {#if choosing}
+      <div class="fields" role="group" aria-label="The columns to read" data-testid="import-fields">
+        <p>
+          <button data-kind="tool" onclick={() => (choices.columns = null)}>All</button>
+          <button data-kind="tool" onclick={() => (choices.columns = [])}>None</button>
+        </p>
+        <div class="ticks">
+          {#each fields as column (column)}
+            <label class="mono"
+              ><input
+                type="checkbox"
+                checked={choices.columns === null || choices.columns.includes(column)}
+                onchange={(event) => pick(column, event.currentTarget.checked)}
+              />
+              {column}</label
+            >
+          {/each}
+        </div>
+      </div>
+    {/if}
 
     {#if workspace.importFetching !== ""}
       <p class="about" role="status" data-testid="import-fetching">
@@ -295,9 +376,19 @@
                     <span class="mono name">{variable.name}</span>
                     <span class="type"
                       >{variable.type}{#if variable.missing > 0}<span class="missing"
-                          >, {variable.missing.toLocaleString("en-GB")} NA</span
+                          >, {variable.missing.toLocaleString("en-GB")} NA{variable.missingCodes ===
+                          undefined
+                            ? ""
+                            : ` from ${variable.missingCodes.join(", ")}`}</span
                         >{/if}</span
                     >
+                    {#if variable.label !== undefined}
+                      <span class="carried label" title={variable.label}>{variable.label}</span>
+                    {/if}
+                    {#if variable.labels !== undefined}
+                      {@const all = variable.labels.map((one) => one.join(" ")).join(", ")}
+                      <span class="carried labels" title={all}>{all}</span>
+                    {/if}
                   </th>
                 {/each}
               </tr>
@@ -380,12 +471,15 @@
 
     <footer>
       <span class="about">Nothing is read into the project until the script runs.</span>
-      <button data-kind="form" data-testid="import-cancel" onclick={cancel}>Cancel</button>
+      <button data-kind="form" data-testid="import-cancel" onclick={() => void cancel()}
+        >Cancel</button
+      >
       <button
         data-kind="filled"
         data-testid="import-ok"
-        disabled={nameProblem !== null}
-        title={nameProblem !== null ? "The name cannot be written, as said under it" : undefined}
+        disabled={nameProblem !== null || unread !== null}
+        title={unread ??
+          (nameProblem !== null ? "The name cannot be written, as said under it" : undefined)}
         onclick={() => void ok()}>OK</button
       >
     </footer>
@@ -473,6 +567,37 @@
   .range {
     width: 11em;
   }
+  .fields {
+    border: 1px solid var(--line);
+    border-radius: var(--corner);
+    font-size: calc(13px * var(--ui-scale, 1));
+    padding: 6px 10px 8px;
+  }
+  .fields p {
+    display: flex;
+    gap: 6px;
+    margin: 0 0 4px;
+  }
+  .ticks {
+    display: grid;
+    gap: 4px 14px;
+    grid-template-columns: repeat(auto-fill, minmax(11em, 1fr));
+    max-height: 7.5em;
+    overflow: auto;
+  }
+  .ticks label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* What a file of labelled data carries for a variable, whole in the title. */
+  th .carried {
+    color: var(--ink-2);
+    display: block;
+    max-width: 20em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
   .naming input {
     width: 16em;
   }
@@ -507,7 +632,7 @@
     font-weight: 400;
     position: sticky;
     top: 0;
-    vertical-align: bottom;
+    vertical-align: top;
   }
   th .name {
     display: block;

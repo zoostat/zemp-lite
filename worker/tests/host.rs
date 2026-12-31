@@ -3574,3 +3574,48 @@ fn an_import_preview_names_the_sheets_of_a_workbook() {
     let unasked: Value = serde_json::from_str(&unasked).unwrap();
     assert_eq!(unasked["sheets"], serde_json::json!([]));
 }
+
+#[test]
+fn a_stata_files_labels_and_missing_codes_are_in_its_preview_and_in_its_variables() {
+    // Release 0.5, step 21.
+    let host = Host::new("demo");
+    host.add_file(
+        "data/survey.dta",
+        include_bytes!("../../tests/data-files/haven_118.dta"),
+    );
+    let call = "import(\"data/survey.dta\")";
+    let read: Value =
+        serde_json::from_str(&host.preview("scripts/main.zeff", call, 8, "")).unwrap();
+    assert_eq!(read["ok"], true, "{read}");
+    let of = |answer: &Value, name: &str| -> Value {
+        answer["variables"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|one| one["name"] == name)
+            .unwrap()
+            .clone()
+    };
+    let level = of(&read, "level");
+    assert_eq!(level["labels"][0][1], "low", "{level}");
+    assert!(
+        read["variables"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|one| one["label"].is_string())
+    );
+    assert!(
+        level["missingCodes"]
+            .as_array()
+            .is_some_and(|codes| !codes.is_empty())
+    );
+    // A variable that carries none of them says nothing of them.
+    let whole = of(&read, "whole");
+    assert!(whole.get("labels").is_none() && whole.get("missingCodes").is_none());
+    // The run of the statement leaves them on the frame, where Variables reads them.
+    let _ = run(&host, &format!("let survey = {call}\n"));
+    let page: Value = serde_json::from_str(&host.rows("survey", 0, 8, &Shown::default())).unwrap();
+    assert_eq!(of(&page, "level")["missingCodes"], level["missingCodes"]);
+    assert!(of(&page, "whole").get("missingCodes").is_none());
+}

@@ -6,13 +6,14 @@ import {
   SEPARATORS,
   callOf,
   firstError,
-  isWorkbook,
+  readerOf,
   nameFor,
   nameRefusal,
   previews,
   readerSaid,
   rowsShown,
   statementOf,
+  stoppedOn,
   type Choices,
 } from "./importing";
 
@@ -66,6 +67,32 @@ describe("the statement of an import", () => {
     expect(callOf("data/pay.csv", chosen({ sheet: "Wave 2", range: "B3" }))).toBe(
       'import("data/pay.csv")',
     );
+  });
+
+  it("names the columns chosen of a Parquet or an Arrow file, and none of another", () => {
+    // Release 0.5, step 21.
+    const some = chosen({ columns: ["id", "Worker ID"], header: false, sheet: "a" });
+    expect(callOf("data/pay.parquet", some)).toBe(
+      'import("data/pay.parquet", columns: [id, `Worker ID`])',
+    );
+    expect(callOf("data/pay.arrow", chosen({ columns: ["id"], names: "snake" }))).toBe(
+      'import("data/pay.arrow", columns: [id], names: snake)',
+    );
+    expect(callOf("data/pay.dta", some)).toBe('import("data/pay.dta")');
+  });
+
+  it("refuses a file the engine stopped on in one sentence", () => {
+    const said = (path: string) =>
+      readerSaid(stoppedOn(path)).map((one) => [one.kind, one.sentence]);
+    expect(said("data/pay.arrow")).toEqual([
+      [
+        "error",
+        "`data/pay.arrow` is damaged or not a whole Arrow file: the engine stopped on it, and was started again",
+      ],
+    ]);
+    expect(said("data/pay.csv")).toEqual([
+      ["error", "the engine stopped on `data/pay.csv`, and was started again"],
+    ]);
   });
 
   it("says a file with no names in its first row, and names made snake_case", () => {
@@ -126,8 +153,14 @@ describe("the files the preview opens for", () => {
     ).toEqual([false, false, false, false, false]);
     const books = ["data/pay.xlsx", "data/PAY.XLSX", "data/pay.xlsm", "data/pay.xls", "pay.ods"];
     expect(books.map(previews)).toEqual([true, true, true, true, true]);
-    expect(books.map(isWorkbook)).toEqual([true, true, true, true, true]);
-    expect(isWorkbook("data/pay.csv")).toBe(false);
+    expect(books.map(readerOf)).toEqual(books.map(() => "book"));
+    expect(readerOf("data/pay.csv")).toBe("text");
+    // Release 0.5, step 21.
+    const columns = ["pay.parquet", "pay.pq", "pay.arrow", "PAY.FEATHER"];
+    expect(columns.map(readerOf)).toEqual(columns.map(() => "columns"));
+    expect(readerOf("data/pay.dta")).toBe("stata");
+    expect([...columns, "data/pay.dta"].every(previews)).toBe(true);
+    expect(readerOf("data/pay.sav")).toBeNull();
   });
 });
 
