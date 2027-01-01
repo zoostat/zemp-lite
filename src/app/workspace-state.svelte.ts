@@ -3655,10 +3655,13 @@ export class Workspace {
    * cursor on to the next statement, so that the keys pressed again and again run a script one
    * statement at a time (release 0.3.2, step 5; open decision #257). With `stay` the cursor
    * is left where it is (**Run the statement and stay**). While something runs nothing is
-   * run and the cursor does not move: no statement is passed over unrun.
+   * run and the cursor does not move: no statement is passed over unrun. A run that has
+   * ended in the engine and only keeps what it left is not one that runs: the keys pressed
+   * then are obeyed once it has done, as a run of the whole script is (step 28), and were
+   * dropped until GitHub's check of step 39 showed it.
    */
   async runStatement(line: number, stay = editing.stay): Promise<void> {
-    if (this.running || this.#stepping) return;
+    if (this.#stepping || (this.running && !this.#finishing)) return;
     this.#stepping = true;
     try {
       const path = this.scriptPath;

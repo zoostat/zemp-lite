@@ -268,6 +268,53 @@ test("while a statement runs the keys run nothing more and the cursor does not m
   await expect(active(page)).toHaveText("4");
 });
 
+test("the keys pressed in the instant a run has ended run their statement once it has done, and are not passed over", async ({
+  page,
+  press,
+}) => {
+  // Release 0.5, step 39, seen on GitHub's slower machine. A run that has ended in the engine
+  // still keeps its files and its record for a moment, and the foot says it has ended from
+  // the first of that moment. ⌘↵ pressed then ran nothing, though ⌘⇧↵ was obeyed (step 28).
+  // Here the keys are pressed by the page itself, at the very change of the foot, which no
+  // press from outside can time.
+  await scratch(page, press);
+  await write(page, "print(1)\nprint(2)\n");
+  await toTop(page);
+  const ran = page.getByTestId("foot-run");
+  await expect(ran).toHaveText("Not run yet");
+  await page.evaluate(() => {
+    const mac = /Mac|iPhone|iPad/.test(navigator.platform);
+    const watch = new MutationObserver(() => {
+      const foot = document.querySelector('[data-testid="foot-run"]');
+      if (!/^\s*Run 1 at /.test(foot?.textContent ?? "")) return;
+      watch.disconnect();
+      document.body.dataset.pressedAsItEnded = "yes";
+      document.querySelector(".cm-content")!.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "Enter",
+          ctrlKey: !mac,
+          metaKey: mac,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+    });
+    watch.observe(document.body, {
+      attributes: true,
+      childList: true,
+      characterData: true,
+      subtree: true,
+    });
+  });
+  await page.keyboard.press("ControlOrMeta+Shift+Enter");
+  // The statement of the first line ran alone, as the window's second run (the foot counts
+  // it with the statement the first run left), and the cursor went on to the next.
+  await expect(ran).toHaveText(/^Run 2 at \d+:\d\d, 2 statements in /);
+  await expect(page.getByRole("status")).toHaveText("done");
+  await expect(active(page)).toHaveText("2");
+  await expect(page.locator("body")).toHaveAttribute("data-pressed-as-it-ended", "yes");
+});
+
 /**
  * Where a line of the script stands in the place: its top from the top of the place, and its
  * bottom from the bottom of the place, which is negative or nothing when the line is in view.
