@@ -1,37 +1,44 @@
 // The list of completions in the script's editor (release 0.3.2, steps 6 and 7; open decision
-// #262, as amended from the mockup): when it opens, what it shows, how it looks, and what
+// #262, as amended from the mockup; release 0.5, step 38; open decision #404): when it opens, what it shows, how it looks, and what
 // taking a name writes. The names are asked of the engine's language server for the place the
 // word begins at, so that the answer is everything that may stand there; which of them are
 // found by what was typed, in what order, and what is said of each is `complete.ts`'s.
 import {
   acceptCompletion,
   autocompletion,
+  closeCompletion,
   completionStatus,
   currentCompletions,
   insertBracket,
+  selectedCompletion,
   startCompletion,
   type Completion,
   type CompletionContext,
   type CompletionResult,
 } from "@codemirror/autocomplete";
 import { Prec, type EditorState, type Extension } from "@codemirror/state";
-import { EditorView, ViewPlugin, keymap, type ViewUpdate } from "@codemirror/view";
+import { EditorView, ViewPlugin, keymap, tooltips, type ViewUpdate } from "@codemirror/view";
 import type { CompletionItem } from "../app/workspace-state.svelte";
 import {
+  atValues,
   calledIn,
   footOf,
   graphItems,
   inCall,
+  isNewName,
+  labelOf,
   opens,
   ordered,
   toldOf,
   wordOf,
+  written,
   writtenBy,
   type About,
   type Place,
   type Row,
   type Uses,
 } from "./complete";
+import { beside, roomFor } from "./list-place";
 import { graphAt } from "./zeff";
 
 /** What the editor asks of the language server, and what it knows of the script's names. */
@@ -45,6 +52,11 @@ export interface Asks {
   later?: (name: string, line: number) => Promise<CompletionItem[]>;
   /** What the note beside the statement that binds a name says after a run. */
   note?: (name: string) => string | null;
+  /**
+   * Where the view that holds the editor ends, down the window: the list ends there too. One
+   * browser draws nothing of the list past it, and the window's foot is under it.
+   */
+  foot?: () => number;
   /** Whether brackets are closed as they are typed (release 0.3.2, step 3). */
   closing?: () => boolean;
   /**
@@ -110,6 +122,8 @@ function frameOf(before: string): string | null {
 interface Drawn {
   row: Row;
   foot: string;
+  /** Whether it is the only row: the foot then says its label, and it has no panel. */
+  alone: boolean;
 }
 const drawn = new WeakMap<Completion, Drawn>();
 
@@ -162,6 +176,8 @@ function panel(told: ReturnType<typeof toldOf>, kind: string): HTMLElement {
 
 /** The keys that move in the list and take a name, said at its foot. */
 const KEYS = "↑↓, Tab or ↵";
+/** And those that take the one name there is. */
+const KEYS_OF_ONE = "Tab or ↵";
 
 /**
  * The list's foot: how many names are found, and the keys. It is drawn in the room the list
@@ -174,12 +190,12 @@ const foot = ViewPlugin.fromClass(
     update(update: ViewUpdate) {
       if (completionStatus(update.state) === null) return;
       const first = currentCompletions(update.state)[0];
-      const said = first === undefined ? undefined : drawn.get(first)?.foot;
+      const of = first === undefined ? undefined : drawn.get(first);
       this.view.requestMeasure({
         key: this,
         read: () => this.view.dom.ownerDocument.querySelector(".cm-tooltip-autocomplete"),
         write: (list) => {
-          if (list === null || said === undefined) return;
+          if (list === null || of === undefined) return;
           let line = list.querySelector<HTMLElement>(":scope > .cm-zemp-foot");
           if (line === null) {
             line = document.createElement("div");
@@ -189,12 +205,14 @@ const foot = ViewPlugin.fromClass(
             count.className = "foot-count";
             const keys = document.createElement("span");
             keys.className = "foot-keys";
-            keys.textContent = KEYS;
             line.append(count, keys);
             list.append(line);
           }
-          const count = line.firstElementChild as HTMLElement;
-          if (count.textContent !== said) count.textContent = said;
+          const [count, keys] = line.children as unknown as [HTMLElement, HTMLElement];
+          const named = of.alone ? KEYS_OF_ONE : KEYS;
+          if (count.textContent !== of.foot) count.textContent = of.foot;
+          if (keys.textContent !== named) keys.textContent = named;
+          line.classList.toggle("of-one", of.alone);
         },
       });
     }
@@ -262,27 +280,61 @@ function typedOn(context: CompletionContext): CompletionResult | null {
   return { from: context.pos, options: [], filter: false, update: () => null };
 }
 
+/**
+ * ↵ where the row marked is the word as it stands: taking it would write nothing, and the key
+ * would be lost. The list goes, and the key is the editor's: a new line (release 0.5, step 38).
+ * The list opens after one letter, so that `let b = a` and ↵ would otherwise stay on its line.
+ */
+function onward(target: EditorView): boolean {
+  if (completionStatus(target.state) !== "active") return false;
+  const marked = selectedCompletion(target.state);
+  const row = marked === null ? undefined : drawn.get(marked)?.row;
+  if (row === undefined) return false;
+  const { head, empty } = target.state.selection.main;
+  const line = target.state.doc.lineAt(head);
+  const typed = /[\p{L}\p{N}_]*$/u.exec(line.text.slice(0, head - line.from))?.[0] ?? "";
+  const rest = WORD.exec(line.text.slice(head - line.from))?.[0] ?? "";
+  if (empty && rest === "" && written(row, typed)) closeCompletion(target);
+  return false;
+}
+
 /** The completion of a script, asking through `asks` (none while there is no engine to ask). */
 export function completionOf(asks: () => Asks | undefined): Extension {
+  /**
+   * Where the word began that ⌃Space was pressed at. The library takes every list after it as
+   * asked for, until one is closed: a space or a comma typed then brought the list back, and ↵
+   * took its first row (release 0.5, step 38). A list is asked for at its own word alone.
+   */
+  let askedAt = -1;
+  const asking = (target: EditorView): boolean => {
+    const { head } = target.state.selection.main;
+    const line = target.state.doc.lineAt(head);
+    const word = /[\p{L}\p{N}_]*$/u.exec(line.text.slice(0, head - line.from))?.[0] ?? "";
+    askedAt = head - word.length;
+    return false;
+  };
   const answer = async (context: CompletionContext): Promise<CompletionResult | null> => {
     const asked = asks();
     if (asked === undefined) return null;
     const state = context.state;
     const from = context.matchBefore(WORD)?.from ?? context.pos;
     const typed = state.sliceDoc(from, context.pos);
+    const explicit = context.explicit && from === askedAt;
     // A number being typed is no name.
     if (NUMBER.test(typed)) return null;
-    // What stands before the word, spaces and line ends passed over: a dot, or a
-    // character after which a call's argument begins.
+    // What stands before the word, spaces and line ends passed over: a dot, or the colon
+    // after an argument's name.
     const lead = state.sliceDoc(Math.max(0, from - 400), from).trimEnd();
     const dot = lead.endsWith(".");
-    const opener = /[(,:[]$/.test(lead);
-    // Asked for by ⌃Space, the list always opens. By itself it opens after two
-    // characters of a name, and sooner only after a dot or where an argument begins.
-    if (!context.explicit && typed.length < 2 && !dot && !opener) return null;
-    const onKey = asked.onKey?.() ?? false;
-    if (!context.explicit && onKey && !dot) return null;
+    // Asked for by ⌃Space, the list always opens. By itself it opens after one letter of a
+    // name, and with none only after a dot, or after a name whose values are a fixed list.
+    if (!explicit && typed === "" && !dot && !lead.endsWith(":")) return null;
+    // (An argument's name taken from a list that was asked for is followed by its values.)
+    const onKey = (asked.onKey?.() ?? false) && !(context.explicit && lead.endsWith(":"));
+    if (!explicit && onKey && !dot) return null;
     const line = state.doc.lineAt(from);
+    // The name of something new, after `let`, is none of the names there are.
+    if (!explicit && isNewName(state.sliceDoc(line.from, from))) return null;
     // Inside a causal graph's block no function may stand: what may, the script says.
     const graph = dot ? null : graphAt(state.doc.toString(), from);
     let items =
@@ -308,13 +360,13 @@ export function completionOf(asks: () => Asks | undefined): Extension {
     // the row the reader has marked stays marked while it is still in the list.
     const options = new Map<CompletionItem, Completion>();
     const place: Place = dot ? "dot" : inCall(items) ? "call" : "start";
-    if (!context.explicit && !opens(typed, place, opener, onKey)) return null;
+    const values = atValues(lead, items);
+    if (!explicit && !opens(typed, place, values, onKey)) return null;
     const called = calledIn(state.doc.toString());
     const uses: Uses = {
       accepted: accepted.slice(),
       called: place === "dot" ? called.methods : called.all,
     };
-    const explicit = context.explicit;
     const about: About = {
       frame: place === "call" ? frameOf(state.sliceDoc(Math.max(0, from - 2000), from)) : null,
       boundOn: (bound) => boundIn(above, bound),
@@ -330,21 +382,25 @@ export function completionOf(asks: () => Asks | undefined): Extension {
       if (rows.length === 0) return null;
       // The one name there is, already written whole: there is nothing to offer.
       if (!explicit && rows.length === 1 && rows[0]?.name === typed) return null;
-      const said = footOf(rows, typed, place, all);
+      const alone = rows.length === 1;
+      const label = alone ? labelOf(toldOf(rows[0] as Row, about)) : "";
+      const said = label === "" ? footOf(rows, typed, place, all) : label;
       const shown = rows.map((row) => {
         let option = options.get(row.item);
         if (option === undefined) {
           option = {
             label: row.name,
-            // What is said of the row beside the list, while it is the one marked.
-            info: () => panel(toldOf(row, about), row.kind),
+            // What is said of the row beside the list, while it is the one marked; of the
+            // only row, its label stands in the foot.
+            info: (shown) =>
+              drawn.get(shown)?.alone === true ? null : panel(toldOf(row, about), row.kind),
             apply: (target, _completion, start, end) =>
               take(target, row, start, end, asked.closing?.() ?? true),
           };
           options.set(row.item, option);
         }
         // The letters marked and the foot's line are of this drawing of the list.
-        drawn.set(option, { row, foot: said });
+        drawn.set(option, { row, foot: said, alone });
         return option;
       });
       return {
@@ -359,7 +415,7 @@ export function completionOf(asks: () => Asks | undefined): Extension {
           const written = now.state.sliceDoc(start, now.pos);
           if (!ONLY_WORD.test(written) || NUMBER.test(written)) return null;
           // Deleted back to where the list would not have opened, it goes.
-          if (!explicit && !opens(written, place, opener, onKey)) return null;
+          if (!explicit && !opens(written, place, values, onKey)) return null;
           return build(written, start);
         },
       };
@@ -369,8 +425,25 @@ export function completionOf(asks: () => Asks | undefined): Extension {
   const source = async (context: CompletionContext): Promise<CompletionResult | null> =>
     (await answer(context)) ?? typedOn(context);
   return [
+    Prec.highest(
+      keymap.of([
+        { key: "Enter", run: onward },
+        // The library's own keys that open the list, which then do so.
+        { key: "Ctrl-Space", run: asking },
+        { mac: "Alt-`", run: asking },
+        { mac: "Alt-i", run: asking },
+      ]),
+    ),
     autocompletion({
       activateOnTyping: true,
+      // The pause after a letter, so that the list does not come and go while one types fast.
+      activateOnTypingDelay: 100,
+      // The panel at the list's right, or under it: never to its left, over the code.
+      positionInfo: (view, list, row, panel, space) => {
+        const cursor = view.coordsAtPos(view.state.selection.main.head);
+        const above = cursor !== null && list.bottom <= (cursor.top + cursor.bottom) / 2;
+        return beside({ list, row, panel, space, above });
+      },
       override: [source],
       // A row is the name and one word for its kind: no drawing before it, no usage in it.
       icons: false,
@@ -387,6 +460,16 @@ export function completionOf(asks: () => Asks | undefined): Extension {
           position: 80,
         },
       ],
+    }),
+    // The list stays under the line while a few of its rows fit there.
+    tooltips({
+      tooltipSpace: (view) => {
+        const page = view.dom.ownerDocument.documentElement;
+        const foot = Math.min(page.clientHeight, asks()?.foot?.() ?? page.clientHeight);
+        const space = { top: 0, left: 0, right: page.clientWidth, bottom: foot };
+        const listed = completionStatus(view.state) === "active";
+        return roomFor(space, listed ? view.coordsAtPos(view.state.selection.main.head) : null);
+      },
     }),
     // Tab takes the row that is marked, as Return does; with no list open it indents.
     Prec.highest(keymap.of([{ key: "Tab", run: acceptCompletion }])),

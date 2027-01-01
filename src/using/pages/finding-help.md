@@ -37,7 +37,7 @@ A package's page lists its functions, each with its one line. At the right of a 
 
 ## As you type
 
-After two letters of a name, or the dot that follows a name, a list opens under the cursor with the names that fit. Each has one word for its kind. The names your script made come first, and after a frame's name and a dot the functions that take a frame. Beside the list a panel says what the name marked is, in the engine's words. <kbd>Tab</kbd> or <kbd>↵</kbd> takes it, and <kbd>⌃Space</kbd> opens the list where it is not open. A function taken comes with its brackets, and its usage stands under the line while you fill them, the argument you are at underlined.
+After a letter of a name, the dot that follows a name, or an option that takes one of a few values, a list opens under the cursor with the names that fit. Each has one word for its kind. The names your script made come first, and after a frame's name and a dot the functions that take a frame. Beside the list a panel says what the name marked is, in the engine's words. Where one name is left, the foot of the list says it. <kbd>Tab</kbd> or <kbd>↵</kbd> takes it, and <kbd>⌃Space</kbd> opens the list where it is not open. A function taken comes with its brackets, and its usage stands at the foot of the script while you fill them, the argument you are at underlined. <kbd>Esc</kbd> hides the usage, and <kbd>⌃⇧Space</kbd> brings it back.
 
 ## The examples
 

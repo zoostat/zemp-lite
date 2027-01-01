@@ -188,11 +188,28 @@ function isName(word: string): boolean {
   return /^[\p{L}_`]/u.test(word) && !/^(?:let|fn|if|for|in|return|use|as)$/.test(word);
 }
 
+/**
+ * Whether Return after `above` and before `rest` begins another argument: what is above ends
+ * with a comma or an operator, and the bracket after the cursor is the one that was closed as
+ * it was typed. The new line is then the argument's, one level in, and the bracket waits after
+ * it; by the rule alone the line would be the bracket's, at the left (release 0.5, step 38).
+ */
+export const anotherFollows = (above: string, rest: string): boolean =>
+  /[,~+\-*/|&=^%<>]$/.test(above.trimEnd()) && /^[ \t]*[)\]}]/.test(rest);
+
 /** The editor's part: each new line, and each line re-indented as it is typed, asks here. */
 export function zeffIndent(): Extension {
   return indentService.of((context, pos) => {
     const doc = context.state.doc;
     const rest = doc.sliceString(doc.lineAt(pos).to);
+    if (context.simulatedBreak === pos) {
+      const line = doc.lineAt(pos);
+      const [above, after] = [
+        line.text.slice(0, pos - line.from),
+        line.text.slice(pos - line.from),
+      ];
+      if (anotherFollows(above, after)) return indentFor(doc.sliceString(0, pos), "");
+    }
     return indentFor(doc.sliceString(0, pos), `${context.textAfterPos(pos)}${rest}`);
   });
 }
@@ -234,7 +251,11 @@ export function asksIndent(update: Pick<ViewUpdate, "transactions" | "state">): 
   }
   // A line break alone, with the spaces the app gave the new line: a text of several lines put
   // in at once stays as it was written.
-  if (/^\n[\s]*$/.test(put)) return lead.trim() === "" && line.number > 1 ? "\n" : null;
+  if (/^\n[\s]*$/.test(put)) {
+    if (lead.trim() !== "" || line.number === 1) return null;
+    const above = update.state.doc.line(line.number - 1).text;
+    return anotherFollows(above, line.text.slice(lead.length)) ? null : "\n";
+  }
   return put.trim().length === 1 && /^\s*[)\]}.]$/.test(lead) ? (lead.at(-1) as string) : null;
 }
 

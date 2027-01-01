@@ -173,19 +173,16 @@ test("inside a graph's block the list offers its nodes and its two words, no fun
   await expect(list(page)).toHaveCount(0);
   await page.keyboard.press("Backspace");
   await page.keyboard.press("Backspace");
-  // `la` finds the block's word, which the panel beside the list explains.
+  // `la` finds the block's word, which the foot of the list explains.
   await page.keyboard.type("la");
   await expect(names(page)).toHaveText(["latent"]);
-  const told = page.getByTestId("completion-told");
-  await expect(told).toHaveAttribute("data-kind", "keyword");
-  await expect(told.locator(".told-head")).toHaveText("latent a, b");
-  await expect(told).toContainText("never proposed for adjustment");
+  await expect(page.getByTestId("completion-foot")).toContainText("Declares the nodes that are");
   await take(page);
   await expect.poll(() => lastLine(page)).toBe("    latent");
   // After the word, the nodes alone.
   await page.keyboard.type(" ab");
   await expect(names(page)).toHaveText(["ability"]);
-  await expect(page.getByTestId("completion-told")).toHaveAttribute("data-kind", "node");
+  await expect(page.getByTestId("completion-foot")).toContainText("A node of this graph");
   await take(page);
   await expect.poll(() => lastLine(page)).toBe("    latent ability");
   // The block closed, the graph's name and a dot: the methods of a graph, from the engine.
@@ -202,7 +199,7 @@ test("inside a graph's block the list offers its nodes and its two words, no fun
     expect(methods).toContain(method);
   }
   expect(methods).not.toContain("latent");
-  // The usage under the line, once a method is taken.
+  // The usage at the foot, once a method is taken.
   await page.keyboard.type("adj");
   await expect(names(page).first()).toHaveText("adjustment_sets");
   await take(page);

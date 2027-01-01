@@ -264,8 +264,13 @@ export function ordered(
   // By the letters, as the engine orders names: its own order for a frame's variables, a
   // list's values and a call's arguments, which are in the order they are written.
   const byName = (tier: number) => tier === BINDINGS || tier === REST;
+  // A name written whole is the first, where taking it writes nothing more: ↵ is then a new
+  // line (`written`), and never another name that begins as it does (release 0.5, step 38).
+  const whole = (one: Ranked) =>
+    typed !== "" && one.row.name === typed && (one.tier <= VALUES || one.tier === BINDINGS) ? 0 : 1;
   kept.sort(
     (a, b) =>
+      whole(a) - whole(b) ||
       a.tier - b.tier ||
       a.how - b.how ||
       a.used - b.used ||
@@ -290,18 +295,27 @@ export function ordered(
 }
 
 /**
- * Whether the list opens by itself at a place (it always opens on ⌃Space): after two
- * characters of a name; and with one character or none, only straight after a dot, or inside
- * a call's brackets where the engine expects a variable, a value or an argument. Where the
- * reader has chosen the list only on ⌃Space (`onKey`, Settings), it opens by itself only
- * after a dot (open decision #300, point 3).
+ * Whether the list opens by itself at a place (it always opens on ⌃Space): after one letter of
+ * a name (the pause before it is the list's own, `completion.ts`); and with none, only after a
+ * dot, or after the name of an argument that has a fixed list of values (`values`: `se:`).
+ * Never after an opening bracket, a comma or a space alone, so that ↵ there is a new line (open
+ * decision #404, point 2). Where the reader has chosen the list only on ⌃Space (`onKey`,
+ * Settings), it opens by itself only after a dot (open decision #300, point 3).
  */
-export function opens(typed: string, place: Place, opener: boolean, onKey = false): boolean {
+export function opens(typed: string, place: Place, values: boolean, onKey = false): boolean {
   if (onKey) return place === "dot";
-  if (typed.length >= 2) return true;
-  if (place === "dot") return true;
-  return place === "call" && opener;
+  return typed !== "" || place === "dot" || values;
 }
+
+/** What is written before a name that is being made, and so is none of those there are. */
+const MAKING = /(?:^|[^\p{L}\p{N}_])(?:let|for|fn)[ \t]+$/u;
+
+/** Whether the word after `before`, the line as far as the word, is the name of something new. */
+export const isNewName = (before: string): boolean => MAKING.test(before);
+
+/** Whether the place is after the name of an argument whose values are a fixed list. */
+export const atValues = (before: string, items: readonly CompletionItem[]): boolean =>
+  /[\p{L}\p{N}_]\s*:\s*$/u.test(before) && items.some((item) => item.kind === VALUE);
 
 // What follows is the list's look and what taking a name writes (release 0.3.2, step 7; open
 // decision #262, as amended on 1 December 2026 from the mockup).
@@ -384,6 +398,12 @@ export function writtenBy(
     return { insert: `${given}()`, cursor: given.length + 2, pair: false };
   }
   return { insert: given, cursor: given.length, pair: true };
+}
+
+/** Whether a row taken over the word `typed` would leave the line as it is. */
+export function written(row: Row, typed: string): boolean {
+  if (row.kind === "function" || row.kind === "method") return false;
+  return writtenBy(row, "").insert === typed;
 }
 
 /** What the panel beside the list says of the row that is marked. */
@@ -496,4 +516,18 @@ export function toldOf(row: Row, about: About): Told {
     case "node":
       return { ...told, says: "A node of this graph, named on a line of its block." };
   }
+}
+
+/**
+ * What the foot of a list of one row says in place of a count (open decision #404, point 3):
+ * such a list has no panel beside it, and its one line is the name's label. `""` where there
+ * is nothing to say of it.
+ */
+export function labelOf(told: Told): string {
+  const fact = (name: string) => told.facts.find(([one]) => one === name)?.[1];
+  const label = fact("Label") ?? (told.code !== "" ? told.says : undefined);
+  const size = fact("Size");
+  const words =
+    label ?? (size === undefined || told.says === "" ? told.says : `${size}. ${told.says}`);
+  return words.replace(/`/g, "");
 }

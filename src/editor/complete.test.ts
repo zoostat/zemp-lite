@@ -4,17 +4,21 @@
 import { describe, expect, it } from "vitest";
 import type { CompletionItem } from "../app/workspace-state.svelte";
 import {
+  atValues,
   calledIn,
   footOf,
   found,
   graphItems,
   inCall,
+  isNewName,
   kindOf,
+  labelOf,
   opens,
   ordered,
   toldOf,
   wordOf,
   writtenBy,
+  written,
   type About,
   type Uses,
 } from "./complete";
@@ -362,23 +366,18 @@ describe("where a place is, and when the list opens by itself", () => {
     expect(kindOf(item("wage", 5), "call")).toBe("variable");
   });
 
-  it("opens after two characters of a name anywhere", () => {
+  it("opens after one letter of a name, anywhere", () => {
+    expect(opens("r", "start", false)).toBe(true);
+    expect(opens("e", "call", false)).toBe(true);
     expect(opens("re", "start", false)).toBe(true);
-    expect(opens("r", "start", false)).toBe(false);
-    expect(opens("", "start", false)).toBe(false);
-    // An opening bracket where nothing is expected of a call opens nothing.
-    expect(opens("", "start", true)).toBe(false);
   });
 
-  it("opens at once after a dot, and where an argument of a call begins", () => {
+  it("opens with no letter after a dot and after an argument of fixed values, and nowhere else", () => {
     expect(opens("", "dot", false)).toBe(true);
-    expect(opens("s", "dot", false)).toBe(true);
     expect(opens("", "call", true)).toBe(true);
-    expect(opens("e", "call", true)).toBe(true);
-    // Further on in an argument, after `~ ` or `+ `, it waits for two characters.
+    // After `(`, a comma or a space, where ↵ is a new line.
     expect(opens("", "call", false)).toBe(false);
-    expect(opens("e", "call", false)).toBe(false);
-    expect(opens("ed", "call", false)).toBe(true);
+    expect(opens("", "start", false)).toBe(false);
   });
 
   it("opens by itself only after a dot, where the reader chose it only on ⌃Space", () => {
@@ -387,6 +386,60 @@ describe("where a place is, and when the list opens by itself", () => {
     expect(opens("re", "start", false, true)).toBe(false);
     expect(opens("", "call", true, true)).toBe(false);
     expect(opens("ed", "call", false, true)).toBe(false);
+  });
+
+  it("knows an argument of fixed values by its colon and the engine's answer", () => {
+    const values = [item("classical", 20), item("robust", 20)];
+    expect(atValues("w.reg(wage ~ educ, se:", values)).toBe(true);
+    expect(atValues("w.reg(wage ~ educ, se: ", values)).toBe(true);
+    expect(atValues("w.reg(wage ~ educ, level:", [item("PI", 3)])).toBe(false);
+    expect(atValues("w.reg(wage ~ educ, ", values)).toBe(false);
+  });
+
+  it("knows the name of something new, which is none of those there are", () => {
+    for (const line of ["let ", "    let ", "for ", "fn ", "{ let "]) {
+      expect(isNewName(line), line).toBe(true);
+    }
+    for (const line of ["", "outlet ", "let a = ", "for i in ", "print(", "my_let "]) {
+      expect(isNewName(line), line).toBe(false);
+    }
+  });
+});
+
+describe("a name written whole", () => {
+  const none = { accepted: [], called: new Set<string>() };
+  const names = (items: CompletionItem[], typed: string, place: "start" | "call") =>
+    ordered(items, typed, place, none).map((row) => row.name);
+
+  it("comes first, before a variable that begins as it does, so that ↵ takes no other", () => {
+    expect(names([item("x10", 5), item("x1", 5), item("x12", 5)], "x1", "call")).toEqual([
+      "x1",
+      "x10",
+      "x12",
+    ]);
+    // A function written whole keeps its place: taking it writes its brackets.
+    expect(names([item("total", 6), item("t", 3)], "t", "start")).toEqual(["total", "t"]);
+  });
+
+  it("is written already, where taking it would change nothing", () => {
+    const row = (one: CompletionItem) => ordered([one], "", "start", none)[0]!;
+    expect(written(row(item("a", 6)), "a")).toBe(true);
+    expect(written(row(item("ab", 6)), "a")).toBe(false);
+    expect(written(row(item("exp", 3)), "exp")).toBe(false);
+  });
+});
+
+describe("the label of the only name there is", () => {
+  const told = { head: "x", says: "", facts: [] as [string, string][], code: "" };
+  it("is a variable's label, a name's size and line, a function's sentence, without the signs of code", () => {
+    expect(labelOf({ ...told, says: "A variable of `w`.", facts: [["Label", "Years"]] })).toBe(
+      "Years",
+    );
+    expect(
+      labelOf({ ...told, says: "Made on line 2.", facts: [["Size", "9 rows × 2 variables"]] }),
+    ).toBe("9 rows × 2 variables. Made on line 2.");
+    expect(labelOf({ ...told, says: "The kind: `robust`" })).toBe("The kind: robust");
+    expect(labelOf(told)).toBe("");
   });
 });
 

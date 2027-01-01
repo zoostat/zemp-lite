@@ -87,6 +87,10 @@ const HELD: Record<string, [string, string]> = {
     "completion",
     "at the start of a statement the script's own names come first, then dataset, import and frame, then the rest",
   ],
+  "⌃⇧Space": [
+    "call-strip",
+    "Esc closes the list first and the strip next, for this call, and ⌃⇧Space brings it back",
+  ],
   "⌘⇧↵": ["editor", "the script runs from the keyboard, with ⌘↵ and with ⌘⇧↵"],
   "⌥↵": [
     "console-asks",

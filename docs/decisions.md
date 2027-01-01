@@ -7382,3 +7382,39 @@ What the owner decided is #376: the command **Format the script**, for the whole
 **8. Indenting as one types is asked of the language server**, after Return, and after a closing bracket or a dot typed first on its line. Its answer takes a moment, in which the line would stand in the wrong place. So the app's own rule (`src/editor/indent.ts`) places the line at once, and the server's answer is made where it differs. The app's rule is written again as the engine has it, and the two are held to be the same at every line of the 82 scripts. An answer that comes after the line's beginning was changed by hand is dropped. A text pasted, or put in whole by another means, is not re-indented.
 
 **9. What changes for one who types (point J of #376).** After a statement of several lines has ended, Return goes back to where the statements around it start, where it kept the indentation of the line above until now. A dot typed there goes on with the chain. So every one of the 82 scripts, typed with no indentation at all, comes out as the formatter writes it. The console indents by the same rule. The page on keyboard shortcuts had the old rule in one sentence, which is corrected here; the command's own words in the guide are step 42's.
+
+## 1 January 2027: the list of names (release 0.5, step 38; #404)
+
+What the owner decided is #404, points 1 to 3, 6 and 8: when the list opens, where its panel stands, the strip at the foot, and Esc closing one thing at a time. How it is built, and what was left open:
+
+**1. When the list opens** (`src/editor/complete.ts`, `opens`). After one letter of a name and the library's own pause of 100 ms. At once after `x.`. After an option with a fixed list, with or without the space after its colon. And on ⌃Space. After `(`, a comma or a space it never opens by itself. ⌃Space holds for the word it is pressed at: until this was mended, a list once asked for came back at every space that followed.
+
+**2. No list for a name being made.** After `let`, `for` and `fn` the word is a new name, and with one letter enough to open the list, ↵ would have taken another name in its place.
+
+**3. ↵ on a word that is whole is a new line.** A name that is exactly what was typed stands first in the list. Where it is the one marked, ↵ closes the list and begins a line.
+
+**4. Return after a comma or an operator begins the next argument, one level in** (`src/editor/indent.ts`, `anotherFollows`). The bracket was closed as it was typed, so it waits after the cursor, and by the engine's rule the new line is the bracket's, at the left. Written so, every argument of a call on several lines had to be moved by hand. The bracket stays after the argument until Return sends it down to its own line, where the engine's rule holds. Scripts as they are laid out at the end, and **Format the script**, are not changed by this.
+
+**5. The list stays under the line** (`src/editor/list-place.ts`, `roomFor`), shortened, as long as three of its rows and its foot fit there. The library turns a list over the line wherever it is not whole under it. Over the line it hid the lines the call began on, which is what point 1 of the ruling is about.
+
+**6. The panel** (`beside`) stands at the list's right, level with the row that is marked, and never past the list on the side of the line being written. Where the window has no room there it stands under the list, or over it where the list is over the line. Where it has room nowhere it is not shown. It is cut to the room it has, and scrolls. A list of one row says its label in its foot and has no panel.
+
+**7. The strip at the foot** (`src/editor/signature.ts`, `src/app/CallStrip.svelte`) comes when something is written inside a call, and not when the cursor only moves through a script that is written. It then follows the cursor through the lines of the outermost call, and shows the usage of a call inside it while the cursor is there. It goes when the call is closed or left, when a run begins, and on Esc. After Esc it stays away from that call until ⌃⇧Space.
+
+**8. A usage wider than the script is cut between arguments** (`src/editor/strip.ts`), with "…" where some are left out, so that the name of the function and the argument being written are always there.
+
+**9. Five lines are kept clear over the strip**, where the ruling asks for at least two: the list has its room there, and covers little of the strip. The room under a script's last line has grown by as much. The list may lie over the strip while it is open.
+
+**10. Esc** closes the list first and the strip next. A list still on its way counts as none: the library took the key for it, and a quick Esc left the strip standing.
+
+**11. The editor's library is at its newest version** (6.20.4), so nothing moved. It still takes a plain "nothing" as the end of an answer that newer text has overtaken, so `typedOn` stays, and so does its test. The library of the view has a newer version, which is not needed here and is left for a step of its own.
+
+**12. The script shown again is as it was left**: its cursor, its selection and its place on the screen. The editor is made anew each time its place is shown, and did once more the last thing it had been asked. What has been done is now counted outside the editor (`src/editor/done.ts`).
+
+**13. A fault that lost text, found here and mended.** The cause is the same. After **Into the script** and **Undo** in the console, what was typed in the script afterwards was lost when the script was left for another place and shown again, because the edit was taken back a second time. It was so in the build of step 37 in both browsers, where the new test fails.
+
+**14. The source of a paper is not changed here.** Its editor does a line asked for again in the same way, which moves its cursor and loses nothing. It is left as it is, since the step is of the script.
+
+**15. Which arguments are written is step 39's.** Point 6 of the ruling has them ticked in the strip. To tell them is the reading of a half-written call that step 39 builds for the card, with its own test over every cut of every sample call. A second, simpler reading here could disagree with it. The sentence is added to step 39.
+
+**16. Words corrected.** Settings, Editing says "After one letter". Three pages of the guide said two letters, or had the usage under the line. The keys they now name are in the registers that hold the guide to the app.

@@ -1,6 +1,7 @@
 // The list of completions: when it opens, what it offers, and in what order (release 0.3.2,
-// step 6; open decision #262). It opens after two characters of a name, at once after a dot
-// and where an argument of a call begins, and on ⌃Space. At the start of a statement the
+// step 6; open decision #262; release 0.5, step 38; open decision #404). It opens after one
+// letter of a name, at once after a dot and after an argument that has a fixed list of values,
+// and on ⌃Space; never by itself after a bracket, a comma or a space. At the start of a statement the
 // script's own names come first, then `dataset`, `import` and `frame`, then the rest; after
 // `x.` only what may follow a value of the type of `x`, the methods the script already calls
 // first; inside a call the frame's variables, then the call's argument names; for a fixed
@@ -73,17 +74,17 @@ const sorted = (all: string[]): string[] => [...all].sort((a, b) => (a < b ? -1 
 const OWN =
   "let recent = dataset(wages).where(year >= 2019)\nlet m = recent.reg(wage ~ educ)\nreport([m])";
 
-test("the list opens after two characters of a name, not after one, and finds a name by its words' first letters", async ({
+test("the list opens after one letter of a name, and finds a name by its words' first letters", async ({
   page,
   press,
 }) => {
   await scratch(page, press);
   await write(page, OWN);
   await newLine(page);
-  // One letter at the start of a statement opens nothing.
+  // One letter: every name that begins so, or has a word that does, those first.
   await page.keyboard.type("f");
-  await closed(page);
-  // The second does: every name that begins so, and no other.
+  expect(await shown(page)).toContain("fisher_test");
+  // A second narrows it: every name that begins so, and no other.
   await page.keyboard.type("i");
   const found = await shown(page);
   expect(found.length).toBeGreaterThan(3);
@@ -94,15 +95,20 @@ test("the list opens after two characters of a name, not after one, and finds a 
   // A third letter narrows it, with no list between the two.
   await page.keyboard.type("s");
   await expect(names(page).first()).toHaveText("fisher_test");
-  // Deleted back to one letter, the list goes, as it would not have opened.
+  // Deleted back to nothing, the list goes, as it would not have opened.
   await page.keyboard.press("Backspace");
+  await page.keyboard.press("Backspace");
+  await expect(list(page)).toBeVisible();
   await page.keyboard.press("Backspace");
   await closed(page);
   // `ft` begins no name: it finds `fisher_test` by its two words.
   await emptyLine(page);
   await page.keyboard.type("ft");
   await expect(names(page)).toHaveText(["fisher_test"]);
-  // A number being written, and a word written whole that names nothing, open nothing.
+  // A number being written, a name being made, and a word that names nothing open nothing.
+  await emptyLine(page);
+  await page.keyboard.type("let r");
+  await closed(page);
   await emptyLine(page);
   await page.keyboard.type("let ok = true");
   await closed(page);
@@ -137,11 +143,9 @@ test("at the start of a statement the script's own names come first, then datase
   expect(all.slice(0, 5)).toEqual(["m", "recent", "dataset", "import", "frame"]);
   // Then the functions the script calls, and the rest.
   expect(all.slice(5, 8)).toEqual(["reg", "report", "where"]);
-  // ⌃Space after one letter opens the list the letter alone did not.
+  // One letter: `dataset` before the other functions that begin so.
   await emptyLine(page);
   await page.keyboard.type("d");
-  await closed(page);
-  await page.keyboard.press("Control+Space");
   const begun = await shown(page);
   expect(begun[0]).toBe("dataset");
   for (const name of begun.filter((one) => !one.includes(" "))) {
@@ -249,9 +253,11 @@ test("inside a call the frame's variables come first, then the argument names; a
 }) => {
   await scratch(page, press);
   await newLine(page);
-  // At once inside the brackets: the variables in the frame's order, then the arguments, and
-  // nothing else.
+  // Inside the brackets nothing opens by itself; on ⌃Space, the variables in the frame's
+  // order, then the arguments, and nothing else.
   await page.keyboard.type("wages.reg(");
+  await closed(page);
+  await page.keyboard.press("Control+Space");
   await expect(names(page)).toHaveText([
     "worker",
     "year",
@@ -274,16 +280,19 @@ test("inside a call the frame's variables come first, then the argument names; a
     "weight_type",
     "level",
   ]);
-  // On in the formula it waits for two characters, then finds the variable.
+  // On in the formula it waits for a letter, then finds the variables.
   await page.keyboard.type("lwage ~ ");
   await closed(page);
   await page.keyboard.type("e");
-  await closed(page);
+  expect((await shown(page)).slice(0, 2)).toEqual(["educ", "exper"]);
   await page.keyboard.type("d");
   await expect(names(page).first()).toHaveText("educ");
   await page.keyboard.press("Escape");
-  // After the comma another argument begins: the variables and the arguments not yet given.
+  // After the comma and the space nothing opens by itself; on ⌃Space, the variables and the
+  // arguments not yet given.
   await page.keyboard.type("uc, ");
+  await closed(page);
+  await page.keyboard.press("Control+Space");
   const next = await shown(page);
   expect(next.slice(0, 2)).toEqual(["worker", "year"]);
   expect(next).toContain("se");
@@ -300,6 +309,8 @@ test("inside a call the frame's variables come first, then the argument names; a
   // Inside `dataset(` the datasets shipped with the engine.
   await emptyLine(page);
   await page.keyboard.type("dataset(");
+  await closed(page);
+  await page.keyboard.press("Control+Space");
   await expect(names(page)).toHaveText(["engagement", "firms", "sleep", "staff", "wages"]);
 });
 

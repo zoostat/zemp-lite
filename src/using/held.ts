@@ -263,6 +263,10 @@ export const HELD: Record<string, Record<string, Held>> = {
     "Project: export": command,
     "Close brackets and quotes as typed": command,
     History: command,
+    "se:": {
+      by: "word",
+      why: "an option with a fixed list, after which the list of names opens (the browser test of the strip types it and reads its four values)",
+    },
   },
   "projects-scripts-and-files": {
     "zeff.toml": screen("the files' window"),

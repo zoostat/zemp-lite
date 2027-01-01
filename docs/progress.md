@@ -140,35 +140,11 @@ Opened on the owner's word, planned (`docs/releases/0.4.1.md`, 22 steps, 27 with
 
 **For the owner to decide.** The statistics of a variable and the summary column of the Variables list still run the script again, so for a script that draws with no seed they are of another draw than the rows. Whether to add a step of 0.5 for it (recommended, on model 1 at high effort) or leave it.
 
-## 1 January 2027: release 0.5, step 34, a delete undone, and Recently deleted
+## 1 January 2027: release 0.5, steps 34 to 36, files kept (folded)
 
-**Done.** #394, point 7. A file or a folder deleted goes to **Recently deleted** for 30 days. The note after the delete has **Undo**. The list, at the foot of the window of the files, puts a thing back to its place, or beside what has taken its name, or deletes it for good, and **Empty** clears it. Settings shows the room every project's takes. A project exported holds nothing deleted.
+**Done.** **34** (#394, point 7): a file or a folder deleted is kept for 30 days, with **Undo** and **Recently deleted**. **35** (#394, point 8): after a rename or a move, **Change these lines too** changes the lines that name the old path, shown first and undone in one step. **36** (#400): a file the editor changes keeps its earlier versions for 30 days, with **Compare** and **Restore**. Each ended on a green routine and a green check of GitHub.
 
-**Green.** The whole routine: 2462 unit tests, 1106 tests in Chromium and 1097 in WebKit. GitHub's check of step 33 is green.
-
-**For the owner to know.** (1) A delete frees no room in the browser until the 30 days are over or the thing is deleted for good. (2) Settings has the room and **Empty**, and no list: a thing is put back in its own project's window. (3) A project deleted from the screen of projects is still gone for good.
-
-**Next.** Step 35 `[engine]`, Change these lines too (#394, point 8) — model 1 · high.
-
-## 1 January 2027: release 0.5, step 35, Change these lines too
-
-**Done.** #394, point 8. After a rename or a move the note lists the lines of the scripts, the papers and the settings files that name the old path, and offers **Change these lines too**. The lines are shown as they would stand before anything is changed. A path is changed where it is a whole text in quotes in code, and nothing else on its line. A comment, a longer text and a path built from parts are listed with the reason, and left. Each file's change is one step of its undo, and the note has **Undo**.
-
-**Green.** The whole routine: 2519 unit tests, 1118 tests in Chromium and 1109 in WebKit. Under Node the seven study projects and the tests' own run to the same bytes after their files are moved. GitHub's check of step 34 is green.
-
-**For the owner to know.** (1) A commented-out statement is listed and left. (2) A paper moved alone, away from the files it names, is not mended. (3) **Undo** in the note is an addition to the ruling.
-
-**Next.** Step 36 `[engine]`, earlier versions of a file (#400) — model 1 · high.
-
-## 1 January 2027: release 0.5, step 36, earlier versions of a file
-
-**Done.** #400. A script, a paper or another text the editor changes keeps its earlier versions for 30 days: one of the file as it was before a change, at most one every five minutes while one types, and always before **Change these lines too** and before **Restore**. **Versions** in the file's menu lists them by time. **Compare** shows one beside the file as it is, the lines that differ marked. **Restore** puts one back, with **Undo**. Settings has the room they take and **Clear versions**.
-
-**Green.** The whole routine: 2560 unit tests, 1130 tests in Chromium and 1121 in WebKit. GitHub's check of step 35 is green.
-
-**For the owner to know.** (1) A version is the file as it was *before* a change, so the latest version is never the file as it is. (2) Data files have no versions: the app does not edit them. (3) A version kept before a change by a script or by **Replace all** waits for those features (0.6). (4) A file typed all day keeps up to twelve versions an hour for 30 days, and its list grows as long. Thinning the older ones is not in the ruling.
-
-**Next.** Step 37 `[function]`, Format the script — model 2 · medium.
+**For the owner to know.** A delete frees no room until the 30 days are over or the thing is deleted for good. A project deleted from the screen of projects is gone for good. A commented-out statement that names a moved file is listed and left. A file typed all day keeps up to twelve versions an hour for 30 days: thinning the older ones is not in the ruling, and is his to decide.
 
 ## 1 January 2027: release 0.5, step 37, Format the script
 
@@ -179,3 +155,13 @@ Opened on the owner's word, planned (`docs/releases/0.4.1.md`, 22 steps, 27 with
 **For the owner to know.** (1) After a statement of several lines, Return now goes back to the left edge, and a dot typed there goes on with the chain. (2) After formatting, the last run's results are marked "edited, not run", which is the engine's judgement.
 
 **Next.** Step 38 `[function]`, the list of names (#404) — model 2 · high.
+
+## 1 January 2027: release 0.5, step 38, the list of names
+
+**Done.** #404, points 1 to 3, 6 and 8. The list opens after one letter and a short pause, and never by itself after `(`, a comma or a space, so Return after a comma is a new line. It stays under the line being written, with its panel at its right or under it. While a call is written its usage stands at the foot of the script, with the argument being written underlined. Esc closes the list, then the usage, and ⌃⇧Space brings it back. The script shown again from another place is as it was left.
+
+**Green.** The whole routine: 2604 unit tests, 1152 tests in Chromium and 1143 in WebKit, counting one test of the guide's keys mended after the run and run again. GitHub's check of step 37 is green.
+
+**For the owner to know.** (1) A fault that lost text was found and mended: after **Into the script** and **Undo** in the console, what was typed afterwards was lost when the script was left and shown again. (2) Return after a comma inside a call now puts the next argument one level in, with the closing bracket after it. (3) The ticks of the arguments already written, which #404 has in the strip, come with step 39, which builds the reading they need.
+
+**Next.** Step 39 `[engine]`, the call's card (#404, point 4) — model 1 · high.

@@ -191,6 +191,9 @@ test("links go from one page to another and to the engine's pages, each into the
     "Tab",
     "↵",
     "⌃Space",
+    // From release 0.5, step 38, a call's usage at the foot of the script is hidden and shown.
+    "Esc",
+    "⌃⇧Space",
     // (Until 0.4.1 the section on the examples named ⌘↵, which ran one, and ↵, which ran a
     // statement tried in the console: an example has no button and no key now, #392.)
     // The section on a name with two functions names the two keys once more.

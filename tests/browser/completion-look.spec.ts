@@ -6,7 +6,7 @@
 // Beside it, for the row marked alone: a function's usage and its line; a binding's line,
 // type and size; a variable's frame, type and counts; a value's argument and meaning. Tab or
 // Return takes the row: a function with its brackets, the cursor inside them and its usage
-// under the line; a variable or a value alone.
+// at the script's foot; a variable or a value alone.
 import type { Locator, Page } from "@playwright/test";
 import {
   editor,
@@ -160,13 +160,24 @@ test("a row is the name, the letters typed in the accent, and one word for its k
     "none",
   );
 
+  // One name left: the foot says its label in place of a count, and the keys that take it;
+  // and there is no panel (open decision #404, point 3).
+  await page.keyboard.press("Backspace");
+  await page.keyboard.type("summ");
+  await expect(names(page)).toHaveText(["summary"]);
+  await expect(foot(page).locator(".foot-count")).toHaveText(/^Table of N, missing, mean/);
+  await expect(foot(page).locator(".foot-keys")).toHaveText("Tab or ↵");
+  await expect(told(page)).toHaveCount(0);
+  for (let back = 0; back < "summ".length; back += 1) await page.keyboard.press("Backspace");
+  await expect(names(page)).toHaveCount(all);
+  await expect(told(page)).toHaveCount(1);
+
   // A longer word typed: the count says what was typed and is whole on its line; the keys,
   // for which the line then has no room, are out of sight and not drawn over.
-  await page.keyboard.press("Backspace");
-  await page.keyboard.type("variance_");
-  await expect(names(page)).toHaveText(["variance_test"]);
+  await page.keyboard.type("variance");
+  await expect(names(page)).toHaveText(["variance", "variance_test"]);
   await expect(foot(page).locator(".foot-count")).toHaveText(
-    `1 matches "variance_", ${all} methods in all`,
+    `2 match "variance", ${all} methods in all`,
   );
   const stands = await foot(page).evaluate((line) => {
     const count = line.querySelector<HTMLElement>(".foot-count");
@@ -195,12 +206,13 @@ test("a row is the name, the letters typed in the accent, and one word for its k
   await emptyLine(page);
   await page.keyboard.type("ft");
   await expect(names(page)).toHaveText(["fisher_test"]);
-  await expect(foot(page).locator(".foot-count")).toHaveText("1 name");
+  await expect(foot(page).locator(".foot-count")).toHaveText(/Fisher/);
   await expect(rows(page).first().locator(".cm-completionMatchedText")).toHaveText(["f", "t"]);
 
   // Inside a call: the variables with their types, then the options; counted in turn.
   await emptyLine(page);
   await page.keyboard.type("recent.mean(");
+  await page.keyboard.press("Control+Space");
   await expect(names(page).first()).toHaveText("worker");
   await expect(kinds(page).first()).toHaveText("variable, Int");
   await expect(kinds(page).nth(2)).toHaveText("variable, Float");
@@ -266,6 +278,7 @@ test("the panel beside the list says of the row that is marked what it is, for e
   // A variable: its frame, its label, its type, and how many of its values are missing.
   await emptyLine(page);
   await page.keyboard.type("wages.mean(");
+  await page.keyboard.press("Control+Space");
   await expect(names(page).first()).toHaveText("worker");
   await down(page);
   await down(page);
@@ -310,6 +323,7 @@ test("the panel beside the list says of the row that is marked what it is, for e
   // A dataset: its size and its line.
   await emptyLine(page);
   await page.keyboard.type("dataset(");
+  await page.keyboard.press("Control+Space");
   // `engagement`, which came with Zeff 0.10.0, is the first of the five; `firms` the second.
   await expect(names(page).first()).toHaveText("engagement");
   expect((await said(page)).kind).toBe("dataset");
@@ -322,15 +336,19 @@ test("the panel beside the list says of the row that is marked what it is, for e
 
   // A template: what it is, and the statements it writes.
   await emptyLine(page);
-  await page.keyboard.type("regr");
-  await expect(names(page)).toHaveText(["regression table"]);
+  await page.keyboard.type("re");
+  await expect(names(page).last()).toHaveText("regression table");
+  // (The last row, reached by the arrow up from the first.)
+  await page.waitForTimeout(200);
+  await page.keyboard.press("ArrowUp");
+  await expect(rows(page).last()).toHaveAttribute("aria-selected", "true");
   const table = await said(page);
   expect(table.kind).toBe("template");
   expect(table.says).toContain("regressions");
   expect(table.code).toContain("report([m1, m2])");
 });
 
-test("Tab or Return takes the row marked: a function with its brackets and its usage under the line, a variable alone", async ({
+test("Tab or Return takes the row marked: a function with its brackets and its usage at the foot, a variable alone", async ({
   page,
   press,
 }) => {
@@ -341,8 +359,8 @@ test("Tab or Return takes the row marked: a function with its brackets and its u
   await take(page, "Tab");
   await expect.poll(() => lastLine(page)).toBe("recent.summary()");
   await expect(list(page)).toHaveCount(0);
-  // The usage is under the line, from where the line's code begins, the argument being
-  // written underlined in the accent, the description under it.
+  // The usage is in the strip at the foot of the script, the argument being written underlined
+  // in the accent, the description under it (release 0.5, step 38; open decision #404).
   await expect(usage(page)).toBeVisible();
   await expect(usage(page)).toContainText("data.summary(");
   await expect(usage(page)).toContainText("Table of N, missing, mean, SD, min and max");
@@ -352,22 +370,15 @@ test("Tab or Return takes the row marked: a function with its brackets and its u
   expect(await now.evaluate((part) => getComputedStyle(part).color)).toBe(
     await token(page, "--accent"),
   );
-  const line = (await page.locator(".cm-activeLine").boundingBox())!;
-  const under = (await usage(page).boundingBox())!;
-  // (Under the line's words: the line's own box reaches a few pixels below them.)
-  expect(under.y).toBeGreaterThanOrEqual(line.y + line.height - 4);
-  expect(Math.abs(under.x - line.x)).toBeLessThan(40);
-  // What is typed goes inside the brackets: the list opens under the line, and the usage
-  // stands over the line while it is open.
+  const stood = (await usage(page).boundingBox())!;
+  const script = (await page.getByLabel("Script with its notes and output").boundingBox())!;
+  expect(Math.abs(stood.y + stood.height - (script.y + script.height))).toBeLessThanOrEqual(1);
+  expect(Math.abs(stood.x - script.x)).toBeLessThanOrEqual(1);
+  // What is typed goes inside the brackets: the list opens under the line, and the strip
+  // stays where it is.
   await page.keyboard.type("wa");
   await expect(names(page).first()).toHaveText("wage");
-  await expect
-    .poll(async () => {
-      const over = (await usage(page).boundingBox())!;
-      // (Over the line's words: the line's own box begins a few pixels above them.)
-      return over.y + over.height <= line.y + 6;
-    })
-    .toBe(true);
+  expect(await usage(page).boundingBox()).toEqual(stood);
   // Tab takes the variable alone; the closing bracket typed is stepped over, not doubled.
   await take(page, "Tab");
   await expect.poll(() => lastLine(page)).toBe("recent.summary(wage)");
@@ -398,7 +409,6 @@ test("Tab or Return takes the row marked: a function with its brackets and its u
   // An argument's name comes as `name: `, and what it takes is offered at once.
   await emptyLine(page);
   await page.keyboard.type("recent.reg(wage ~ educ, ");
-  await expect(names(page).first()).toHaveText("worker");
   await page.keyboard.type("se");
   await expect(names(page).first()).toHaveText("se");
   await take(page, "Enter");
@@ -474,7 +484,7 @@ test("the list opens under the cursor straight after a dot at a line's end, not 
   expect(noted.list).toBeLessThan(700);
 });
 
-test("a run takes away the list of names and the usage under the line: by ⌘↵, by the run key, and by the whole script's keys", async ({
+test("a run takes away the list of names and the usage of the call: by ⌘↵, by the run key, and by the whole script's keys", async ({
   page,
   press,
 }) => {
@@ -492,7 +502,7 @@ test("a run takes away the list of names and the usage under the line: by ⌘↵
   await expect(usage(page)).toHaveCount(0);
 
   // The usage open again in a call, and the list open in it: the whole script's keys.
-  await page.keyboard.type("recent.mean(");
+  await page.keyboard.type("recent.mean(w");
   await expect(usage(page)).toBeVisible();
   await expect(list(page)).toBeVisible();
   await page.keyboard.press("ControlOrMeta+Shift+Enter");
@@ -568,10 +578,12 @@ test("at 1,024 by 768 the list, its panel and the usage are inside the window, n
     // A variable's row and its panel, with their facts.
     await emptyLine(page);
     await page.keyboard.type("wages.mean(");
+    await page.keyboard.press("Control+Space");
+    await page.keyboard.press("Control+Space");
     await expect(names(page).first()).toHaveText("worker");
     await expect(told(page).locator(".told-facts dt").first()).toBeVisible();
     expect(await faintText(list(page)), theme).toEqual([]);
-    // The usage under the line after a name is taken.
+    // The usage at the script's foot after a name is taken.
     await emptyLine(page);
     await page.keyboard.type("recent.summ");
     await expect(names(page)).toHaveText(["summary"]);

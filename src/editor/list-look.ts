@@ -17,6 +17,7 @@ export const listLook = EditorView.theme({
   ".cm-tooltip.cm-tooltip-autocomplete": {
     borderColor: "var(--line-strong)",
     boxShadow: "var(--menu-shadow)",
+    boxSizing: "border-box",
     paddingBottom: "27px",
   },
   ".cm-tooltip.cm-tooltip-autocomplete > ul": {
@@ -94,6 +95,13 @@ export const listLook = EditorView.theme({
     maxWidth: "100%",
     overflow: "hidden",
     textOverflow: "ellipsis",
+  },
+  // Of a list of one row the foot says its label, cut where it is long, and the keys stay.
+  ".cm-tooltip-autocomplete .cm-zemp-foot.of-one": { flexWrap: "nowrap" },
+  ".cm-tooltip-autocomplete .cm-zemp-foot.of-one > .foot-count": {
+    color: "var(--ink-2)",
+    flex: "0 1 auto",
+    minWidth: "0",
   },
   // The panel beside the list, for the row that is marked.
   ".cm-tooltip.cm-completionInfo": {

@@ -4,7 +4,7 @@
 // the engine has it; `formatted.node.test.ts` holds the two to one another on every script.
 import { EditorState, type TransactionSpec } from "@codemirror/state";
 import { describe, expect, it } from "vitest";
-import { asksIndent, indentChange, indentFor, indentOf } from "./indent";
+import { anotherFollows, asksIndent, indentChange, indentFor, indentOf } from "./indent";
 
 /** The indentation Return gives after the lines given, with nothing carried down. */
 const after = (...lines: string[]) => indentFor(lines.join("\n"), "");
@@ -165,6 +165,18 @@ describe("what the engine is asked about, and the change its answer makes", () =
     expect(put("let y =", "\n    ", "input")).toBe("\n");
     expect(put("let y = f(\n    a\n    ", ")", "input.type")).toBe(")");
     expect(put("let y = d\n", ".", "input.type")).toBe(".");
+  });
+
+  it("leaves the next argument one level in, where the bracket after it was closed as it was typed", () => {
+    expect(anotherFollows("w.reg(lwage ~ educ,", ")")).toBe(true);
+    expect(anotherFollows("w.reg(lwage ~ educ +", " )")).toBe(true);
+    // A bracket sent to its own line after an argument that has ended is the engine's to place.
+    expect(anotherFollows("    se: robust", ")")).toBe(false);
+    expect(anotherFollows("w.reg(lwage ~ educ,", "")).toBe(false);
+    const doc = "w.reg(a,)";
+    const at = doc.length - 1;
+    const enter = { changes: { from: at, insert: "\n    " }, selection: { anchor: at + 5 } };
+    expect(asks(doc, { ...enter, userEvent: "input" })).toBeNull();
   });
 
   it("asks nothing for anything else: a letter, a dot inside a line, a paste, a change from outside", () => {

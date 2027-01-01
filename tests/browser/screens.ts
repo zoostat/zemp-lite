@@ -282,6 +282,15 @@ export const SCREENS: Record<string, (page: Page, press: Press) => Promise<void>
     await expect(page.getByRole("status")).toHaveText(/^not formatted, for line /);
     await expect(page.getByTestId("error-block")).toBeVisible();
   },
+  "Script with the list of names, and a call's usage at its foot": async (page, press) => {
+    await scratch(page, press);
+    await write(page, "let wages = dataset(wages)\n");
+    await page.keyboard.type("wages.reg(lwage ~ educ,");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("se:");
+    await expect(page.getByTestId("completion-told")).toBeVisible();
+    await expect(page.getByTestId("usage-now")).toContainText("se:");
+  },
   "the files' window, the versions of a script": async (page, press) => {
     await versionsOfScript(page, press);
   },

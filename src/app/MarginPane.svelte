@@ -30,11 +30,13 @@
   import HelpPlace from "./HelpPlace.svelte";
   import PaperPlace from "./PaperPlace.svelte";
   import Splitter from "./Splitter.svelte";
+  import CallStrip from "./CallStrip.svelte";
   import { BESIDE_WIDTH, DATA, HELP, PAPER, PLOTS, besideShown } from "./views";
   import DataViewer from "../data/DataViewer.svelte";
   import { readOnlyWords } from "../project/text";
   import type { Workspace } from "./workspace-state.svelte";
   import type { RunKey } from "../editor/runkey";
+  import type { Usage } from "../editor/signature";
   import { bars } from "../theme/bars.svelte";
   import { editing } from "../theme/editing.svelte";
   import CodeSizes from "./CodeSizes.svelte";
@@ -413,6 +415,37 @@
   let sheet = $state<HTMLElement | null>(null);
   let editor = $state<ReturnType<typeof Editor> | null>(null);
 
+  // The usage of the call being written, in the strip at the foot of the script, and how much
+  // of the script the strip lies over (release 0.5, step 38; open decision #404, point 6).
+  let calling = $state.raw<Usage | null>(null);
+  let strip = $state(0);
+  const covered = $derived(calling === null ? 0 : strip);
+
+  // The script shown again from another place, or another script: the view as far down as the
+  // reader left it, unless a line of it has just been asked for. The results are drawn, and the
+  // lines measured, a moment after the script is: until then the view may not reach so far.
+  const loaded = $derived(buffer?.loaded === true);
+  $effect(() => {
+    const scroller = pane;
+    const of = path;
+    if (scroller === null || !loaded) return;
+    const asked = untrack(() => workspace.reveal);
+    if (asked !== null && asked.path === of && asked.count > workspace.done.reveal) return;
+    const top = workspace.leftAt[of]?.top ?? 0;
+    const back = () => {
+      if (pane === scroller && path === of) scroller.scrollTop = top;
+    };
+    void tick().then(() => {
+      back();
+      if (top > 0) requestAnimationFrame(() => requestAnimationFrame(back));
+    });
+  });
+  /** Where the reader left the script shown: what was selected, and how far down the view was. */
+  function leave(of: string, part: { anchor: number; head: number } | { top: number }): void {
+    const was = workspace.leftAt[of] ?? { anchor: 0, head: 0, top: 0 };
+    workspace.leftAt[of] = { ...was, ...part };
+  }
+
   // The column of Help beside the script. It stands beside a script alone, at the width the
   // project keeps for it, and at no more than leaves the rest of the window its room (360
   // pixels in a window of 1,024: `besideShown`).
@@ -667,66 +700,81 @@
       </p>
     {/if}
     <div class="place" bind:this={whole}>
-      <section class="margin" aria-label="Script with its notes and output" bind:this={pane}>
-        <div
-          class="sheet"
-          bind:this={sheet}
-          style:--zemp-margin={notesShown ? "300px" : "0px"}
-          data-width={workspace.printWidth}
+      <div class="script" style:--zemp-margin={notesShown ? "300px" : "0px"}>
+        <section
+          class="margin"
+          aria-label="Script with its notes and output"
+          bind:this={pane}
+          onscroll={() => pane !== null && leave(path, { top: pane.scrollTop })}
         >
-          <span class="probe mono" aria-hidden="true" bind:this={probe}>{"0".repeat(100)}</span>
-          {#if buffer?.loaded}
-            {#key path}
-              <Editor
-                bind:this={editor}
-                text={buffer.text}
-                label={reading ? "The file, read only" : "The script"}
-                language={coloursOf(path, reading)}
-                readOnly={reading}
-                onchange={(text) => workspace.edit(path, text)}
-                onrun={() => void workspace.run()}
-                inline={output}
-                notes={margin}
-                onask={reading
-                  ? undefined
-                  : (line, selected) => void workspace.askHere(path, line, selected)}
-                onunfold={unfoldAt}
-                onstatement={runStatement}
-                advance={workspace.advance?.path === path ? workspace.advance : null}
-                {runto}
-                {runkey}
-                oncursor={(line) => (workspace.cursor = { path, line })}
-                reveal={workspace.reveal?.path === path ? workspace.reveal : null}
-                inserting={workspace.inserting?.path === path ? workspace.inserting : null}
-                undoable={workspace.lineChanges[path] ?? null}
-                laid={workspace.laid?.path === path ? workspace.laid : null}
-                oninserted={(count) => workspace.inserted(count)}
-                takingback={workspace.takingBack?.path === path ? workspace.takingBack : null}
-                diagnostics={underlined}
-                {errors}
-                runLines={ranLines}
-                opening={workspace.opening?.path === path ? workspace.opening : null}
-                onhover={(line, character) => workspace.hoverCard(path, line, character)}
-                oncomplete={(line, character) => workspace.complete(path, line, character)}
-                onlater={(name, line) => workspace.completeLater(path, name, line)}
-                onusage={(line, character) => workspace.signature(path, line, character)}
-                onhelp={(name, line, character) =>
-                  void (scripted
-                    ? workspace.openHelpAt(path, name, line, character)
-                    : name !== "" && workspace.showHelpAt(path, name, line, character))}
-                onbeside={scripted ? () => besidePane.set(!besidePane.open) : undefined}
-                onplace={(line, character) => (place = { path, line, character })}
-                onchosen={(chosen) => {
-                  if (chosen !== null) workspace.chosen = { path, ...chosen };
-                  else if (workspace.chosen?.path === path) workspace.chosen = null;
-                }}
-                onindent={(line, character, typed) =>
-                  workspace.indent(path, line, character, typed)}
-              />
-            {/key}
-          {/if}
-        </div>
-      </section>
+          <div class="sheet" bind:this={sheet} data-width={workspace.printWidth}>
+            <span class="probe mono" aria-hidden="true" bind:this={probe}>{"0".repeat(100)}</span>
+            {#if buffer?.loaded}
+              {#key path}
+                <Editor
+                  bind:this={editor}
+                  text={buffer.text}
+                  label={reading ? "The file, read only" : "The script"}
+                  language={coloursOf(path, reading)}
+                  readOnly={reading}
+                  onchange={(text) => workspace.edit(path, text)}
+                  onrun={() => void workspace.run()}
+                  inline={output}
+                  notes={margin}
+                  onask={reading
+                    ? undefined
+                    : (line, selected) => void workspace.askHere(path, line, selected)}
+                  onunfold={unfoldAt}
+                  onstatement={runStatement}
+                  advance={workspace.advance?.path === path ? workspace.advance : null}
+                  {runto}
+                  {runkey}
+                  oncursor={(line) => (workspace.cursor = { path, line })}
+                  reveal={workspace.reveal?.path === path ? workspace.reveal : null}
+                  inserting={workspace.inserting?.path === path ? workspace.inserting : null}
+                  undoable={workspace.lineChanges[path] ?? null}
+                  laid={workspace.laid?.path === path ? workspace.laid : null}
+                  oninserted={(count) => workspace.inserted(count)}
+                  takingback={workspace.takingBack?.path === path ? workspace.takingBack : null}
+                  diagnostics={underlined}
+                  {errors}
+                  runLines={ranLines}
+                  opening={workspace.opening?.path === path ? workspace.opening : null}
+                  onhover={(line, character) => workspace.hoverCard(path, line, character)}
+                  oncomplete={(line, character) => workspace.complete(path, line, character)}
+                  onlater={(name, line) => workspace.completeLater(path, name, line)}
+                  onusage={reading
+                    ? undefined
+                    : (line, character) => workspace.signature(path, line, character)}
+                  onshowusage={(usage) => (calling = usage)}
+                  {covered}
+                  done={workspace.done}
+                  left={workspace.leftAt[path] ?? null}
+                  onleave={(
+                    (of) => (anchor: number, head: number) =>
+                      leave(of, { anchor, head })
+                  )(path)}
+                  onhelp={(name, line, character) =>
+                    void (scripted
+                      ? workspace.openHelpAt(path, name, line, character)
+                      : name !== "" && workspace.showHelpAt(path, name, line, character))}
+                  onbeside={scripted ? () => besidePane.set(!besidePane.open) : undefined}
+                  onplace={(line, character) => (place = { path, line, character })}
+                  onchosen={(chosen) => {
+                    if (chosen !== null) workspace.chosen = { path, ...chosen };
+                    else if (workspace.chosen?.path === path) workspace.chosen = null;
+                  }}
+                  onindent={(line, character, typed) =>
+                    workspace.indent(path, line, character, typed)}
+                />
+              {/key}
+            {/if}
+          </div>
+        </section>
+        {#if calling !== null}
+          <CallStrip usage={calling} bind:height={strip} />
+        {/if}
+      </div>
       {#if besideOpen}
         <Splitter
           orientation="vertical"
@@ -757,6 +805,14 @@
     display: flex;
     flex: 1;
     min-height: 0;
+  }
+  /* The script, with the strip over its last lines while a call is written. */
+  .script {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    min-width: 0;
+    position: relative;
   }
   .margin {
     background: var(--window);

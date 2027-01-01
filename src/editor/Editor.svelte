@@ -32,11 +32,12 @@
   import type { Diagnostic } from "../engine/language";
   import type { Colours } from "../project/file-kinds";
   import type { Shown } from "../help/hover";
-  import { showUsage, usageOfCalls, type Usage } from "./signature";
+  import { usageOfCalls, type Usage } from "./signature";
   import { functionAt, wordAt } from "./at";
   import { between } from "./between";
   import { wrappedComments } from "./comments";
   import { completionOf } from "./completion";
+  import { nothingDone, type EditorDone } from "./done";
   import { listLook } from "./list-look";
   import { errorLines, openLine, showErrors, showRan, type ErrorLines } from "./errorlines";
   import { carried, fixed, type Fix } from "./errors";
@@ -99,6 +100,11 @@
     oncomplete,
     onlater,
     onusage,
+    onshowusage,
+    covered = 0,
+    done = nothingDone(),
+    left = null,
+    onleave,
     onhelp,
     onbeside,
     onplace,
@@ -200,7 +206,17 @@
     /** What may follow a name bound further down, read at the script's end without a line. */
     onlater?: (name: string, line: number) => Promise<CompletionItem[]>;
     /** The usage of the call at a place, from the language server. */
-    onusage?: (line: number, character: number) => Promise<Omit<Usage, "pos"> | null>;
+    onusage?: (line: number, character: number) => Promise<Usage | null>;
+    /** The usage of the call being written, to be drawn at the script's foot; `null` for none. */
+    onshowusage?: (usage: Usage | null) => void;
+    /** How many pixels of the view's foot what shows it lies over. */
+    covered?: number;
+    /** The last of each thing asked of an editor that was done, kept where editors come and go. */
+    done?: EditorDone;
+    /** What was selected when this file was last shown. */
+    left?: { anchor: number; head: number } | null;
+    /** The editor goes: what was selected in it. */
+    onleave?: (anchor: number, head: number) => void;
     /**
      * ⇧F1, and **Open its page** of the card: the help page of what the cursor is on, with the
      * name there ("" where the cursor is on none) and where it begins (lines and columns from
@@ -662,7 +678,11 @@
   const tall = EditorView.theme({
     "&": { height: "auto" },
     ".cm-scroller": { overflow: "visible" },
-    ".cm-content": { paddingTop: "18px", paddingBottom: "40px" },
+    // Under the last line, room for the strip of a call's usage and the lines kept over it. It is
+    // the editor's own: the list of names is hidden where the line being written is nearer to
+    // the editor's foot than what the strip asks to be kept clear (`signature.ts`).
+    // (Named inside its scroller, since the look of every editor sets the same room above.)
+    ".cm-scroller > .cm-content": { paddingBottom: "calc(70px + 10em)" },
     // A block of output is not code: its sentences wrap. Its space above and below is
     // padding, not margin, so that the editor measures it and the line numbers stay in step.
     ".cm-zemp-output": { padding: "4px 0 14px", whiteSpace: "normal" },
@@ -690,6 +710,34 @@
       view?.dispatch({ effects: wrapping.reconfigure(on ? EditorView.lineWrapping : []) });
     }
   });
+
+  // The usage of the call being written, shown in the strip at the script's foot.
+  const calls = usageOfCalls(
+    async (line, character) => onusage?.(line, character) ?? null,
+    (usage) => onshowusage?.(usage),
+    () => covered,
+  );
+  // Where the strip comes over the cursor's line, or the two under it, the script gives way.
+  let under = false;
+  $effect(() => {
+    const over = covered > 0;
+    if (over === under) return;
+    under = over;
+    if (!over || view === null || !view.hasFocus) return;
+    view.dispatch({
+      effects: EditorView.scrollIntoView(view.state.selection.main.head, { y: "nearest" }),
+    });
+  });
+
+  /** Where the part of the page that scrolls the script ends, down the window. */
+  function viewFoot(): number {
+    for (let at = host.parentElement; at !== null; at = at.parentElement) {
+      if (/auto|scroll/.test(getComputedStyle(at).overflowY)) {
+        return at.getBoundingClientRect().bottom;
+      }
+    }
+    return Infinity;
+  }
 
   /** Whether something is chosen, as last told. */
   let chose = false;
@@ -735,6 +783,9 @@
           onshow === undefined ? [] : showKey(onshow),
           look,
           listLook,
+          // The strip of a call's usage, before the list: of two keys of one rank the first
+          // given is asked first, and Escape must reach the strip while a list is on its way.
+          onusage === undefined ? [] : calls.extension,
           // Completion: the engine's names for the place, in the list's own order. In a
           // paper's writing the list is of notation, inside an equation (`notation.ts`).
           notation
@@ -755,13 +806,11 @@
                         }
                         return null;
                       },
+                      foot: viewFoot,
                       closing: () => closing.on,
                       onKey: () => editing.onKey,
                     },
               ),
-          usageOfCalls(async (line, character) =>
-            onusage === undefined ? null : onusage(line, character),
-          ),
           // The word under the pointer: a function's usage, or what the language server says of
           // anything else, in its own words (the workspace reads the one out of the other).
           hoverTooltip(async (target, pos) => {
@@ -912,8 +961,15 @@
     // The cursor begins at the top of the text.
     onselect?.(0, 0);
     onplace?.(0, 0);
+    // Or stands where the reader left it, when this file was last shown.
+    if (left !== null) {
+      const within = (at: number) => Math.min(at, view?.state.doc.length ?? 0);
+      view.dispatch({ selection: { anchor: within(left.anchor), head: within(left.head) } });
+    }
     return () => {
       if (chose) onchosen?.(null);
+      if (view !== null)
+        onleave?.(view.state.selection.main.anchor, view.state.selection.main.head);
       view?.destroy();
       view = null;
     };
@@ -1007,11 +1063,10 @@
   });
 
   // F8: the block of the line asked for opened, the one F8 opened before folded (#377, rule 7).
-  let opened = 0;
   $effect(() => {
     const asked = opening;
-    if (view === null || asked === null || asked.count === opened) return;
-    opened = asked.count;
+    if (view === null || asked === null || asked.count <= done.opening) return;
+    done.opening = asked.count;
     const doc = view.state.doc;
     if (asked.line < 1 || asked.line > doc.lines) return;
     view.dispatch({ effects: openLine.of(doc.line(asked.line).from) });
@@ -1025,11 +1080,10 @@
 
   // A line asked for (the error's trail, a section of the outline): the cursor put on it, and
   // it brought into view, a section's heading to the top.
-  let revealed = 0;
   $effect(() => {
     const asked = reveal;
-    if (view === null || asked === null || asked.count === revealed) return;
-    revealed = asked.count;
+    if (view === null || asked === null || asked.count <= done.reveal) return;
+    done.reveal = asked.count;
     const line = view.state.doc.line(Math.min(Math.max(asked.line, 1), view.state.doc.lines));
     const at = Math.min(line.from + Math.max((asked.column ?? 1) - 1, 0), line.to);
     view.dispatch({
@@ -1078,11 +1132,10 @@
     oninserted?.(asked.count);
   });
 
-  let takenBack = 0;
   $effect(() => {
     const asked = takingback;
-    if (view === null || asked === null || asked.count === takenBack) return;
-    takenBack = asked.count;
+    if (view === null || asked === null || asked.count <= done.takingback) return;
+    done.takingback = asked.count;
     undo(view);
     // An editor made anew since has nothing to undo: the text is put back.
     const now = view.state.doc.toString();
@@ -1103,11 +1156,10 @@
   // moved with it: it follows the statement's result (`MarginPane.svelte`). After the last
   // statement the cursor goes to an empty line under it, which is added where there is none
   // (open decision #257, as amended on 3 December 2026): an edit as typing is, undone by ⌘Z.
-  let advanced = 0;
   $effect(() => {
     const asked = advance;
-    if (asked === null || view === null || asked.count === advanced) return;
-    advanced = asked.count;
+    if (asked === null || view === null || asked.count <= done.advance) return;
+    done.advance = asked.count;
     const doc = view.state.doc;
     const statements = runkey?.statements ?? null;
     const lines = doc.toString().split("\n");
@@ -1133,9 +1185,9 @@
     });
   });
 
-  // A run takes away the list of names and the usage under the line (found in use on 3
-  // December 2026: after ⌘↵ inside a call's brackets the usage stayed, over the head of the
-  // new result). Once, as the run begins: what is opened while it goes is left.
+  // A run takes away the list of names and the usage of the call (found in use on 3 December
+  // 2026: after ⌘↵ inside a call's brackets the usage stayed, over the head of the new
+  // result). Once, as the run begins: what is opened while it goes is left.
   let ran = false;
   $effect(() => {
     const running = runkey?.running ?? false;
@@ -1143,7 +1195,7 @@
     ran = running;
     if (!running || view === null) return;
     closeCompletion(view);
-    view.dispatch({ effects: showUsage.of(null) });
+    calls.clear(view);
   });
 
   // The run key on the cursor's line, each time what it stands on changes.

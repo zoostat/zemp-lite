@@ -66,7 +66,7 @@ test("the gear, ⌘, and ⌘K open Settings, and ⌘K finds each setting by its 
   // A setting by its name: its row in view, its control given the keyboard.
   await page.keyboard.press("ControlOrMeta+1");
   await palette(page, "Settings: completion");
-  await expect(place(page).getByRole("radio", { name: "After two letters" })).toBeFocused();
+  await expect(place(page).getByRole("radio", { name: "After one letter" })).toBeFocused();
   await palette(page, "Settings: the run key");
   await expect(
     place(page).getByRole("switch", { name: "The run key on the cursor's line" }),

@@ -106,6 +106,8 @@ import {
 } from "../help/history";
 import { functionAt, wordAt } from "../editor/at";
 import type { Indentation } from "../editor/indent";
+import { nothingDone } from "../editor/done";
+import type { Usage } from "../editor/signature";
 import {
   applied,
   changesOf,
@@ -586,6 +588,14 @@ export class Workspace {
     /** The column of the line the cursor is put at, from 1; the line's first where none is given. */
     column?: number;
   } | null>(null);
+  /**
+   * The last of each thing asked of an editor that an editor has done, by its count. An editor
+   * is made anew each time its place is shown, and does not do again what was done (release
+   * 0.5, step 38). Read and written by the editors alone, so nothing is drawn from it.
+   */
+  readonly done = nothingDone();
+  /** Where the reader left each file shown: what was selected, and how far down the view was. */
+  readonly leftAt: Partial<Record<string, { anchor: number; head: number; top: number }>> = {};
   /** The line of the cursor in the margin editor, for the commands that run from it. */
   cursor = $state<{ path: string; line: number } | null>(null);
   #reading: ReturnType<typeof setTimeout> | null = null;
@@ -1634,12 +1644,8 @@ export class Workspace {
     return typed.slice(0, start) + (fitting.length === 1 ? (fitting[0] as string) : common);
   }
 
-  /** The usage of the call at a place of a script, and the parameter the place is in. */
-  async signature(
-    path: string,
-    line: number,
-    character: number,
-  ): Promise<{ usage: string; active: [number, number] | null; summary: string } | null> {
+  /** The usage of the call at a place of a script, and the argument the place is in. */
+  async signature(path: string, line: number, character: number): Promise<Usage | null> {
     const found = (await this.#ask(path, "textDocument/signatureHelp", {
       position: { line, character },
     })) as {
@@ -1652,11 +1658,14 @@ export class Workspace {
     } | null;
     const one = found?.signatures?.[0];
     if (one === undefined) return null;
-    const active =
-      one.activeParameter === undefined
-        ? null
-        : (one.parameters?.[one.activeParameter]?.label ?? null);
-    return { usage: one.label, active, summary: one.documentation ?? "" };
+    const parts = (one.parameters ?? []).map((part) => part.label);
+    const active = one.activeParameter;
+    return {
+      usage: one.label,
+      parts,
+      active: active !== undefined && parts[active] !== undefined ? active : null,
+      summary: one.documentation ?? "",
+    };
   }
 
   /** What is chosen in the script shown, for **Format the script**; `null` where nothing is. */

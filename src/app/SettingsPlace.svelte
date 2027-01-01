@@ -559,7 +559,7 @@
                   name="completion"
                   checked={!editing.onKey}
                   onchange={() => chooseEditing("onKey", false)}
-                />After two letters</label
+                />After one letter</label
               >
               <label
                 data-kind="view"
