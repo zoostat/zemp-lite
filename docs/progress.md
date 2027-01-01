@@ -146,37 +146,11 @@ Opened on the owner's word, planned (`docs/releases/0.4.1.md`, 22 steps, 27 with
 
 **For the owner to know.** A delete frees no room until the 30 days are over or the thing is deleted for good. A project deleted from the screen of projects is gone for good. A commented-out statement that names a moved file is listed and left. A file typed all day keeps up to twelve versions an hour for 30 days: thinning the older ones is not in the ruling, and is his to decide.
 
-## 1 January 2027: release 0.5, step 37, Format the script
+## 1 January 2027: release 0.5, steps 37 to 39, writing a script (folded)
 
-**Done.** #376. **Format the script** in ⌘K lays out the script shown, or the statements selected, as the released `zeff fmt` writes them, in one step of ⌘Z. A script that does not parse is left, with its line shown and the reason said. Each line is indented as one types by the engine's own rule. Nothing is formatted on save.
+**Done.** **37** (#376): **Format the script** in ⌘K lays out the script, or the statements selected, as the released `zeff fmt` writes them, in one step of ⌘Z, and each line is indented as one types. **38** (#404, points 1 to 3, 6 and 8): the list of names opens after one letter and a pause, never by itself after `(`, a comma or a space, and a call's usage stands at the foot of the script. **39** (#404, point 4): the call's card in the notes' column, a row for every argument, with the engine's sentence and a mending press on a wrong one. Each ended on a green routine and a green check at GitHub.
 
-**Green.** The whole routine: 2581 unit tests, 1139 tests in Chromium and 1130 in WebKit. Under Node 82 scripts are held to what `zeff fmt` 0.11.0 writes, and each, typed with no indentation, comes out the same. GitHub's check of step 36 failed once, in a test that pressed redo with a small letter, and is green since the test was mended.
-
-**For the owner to know.** (1) After a statement of several lines, Return now goes back to the left edge, and a dot typed there goes on with the chain. (2) After formatting, the last run's results are marked "edited, not run", which is the engine's judgement.
-
-**Next.** Step 38 `[function]`, the list of names (#404) — model 2 · high.
-
-## 1 January 2027: release 0.5, step 38, the list of names
-
-**Done.** #404, points 1 to 3, 6 and 8. The list opens after one letter and a short pause, and never by itself after `(`, a comma or a space, so Return after a comma is a new line. It stays under the line being written, with its panel at its right or under it. While a call is written its usage stands at the foot of the script, with the argument being written underlined. Esc closes the list, then the usage, and ⌃⇧Space brings it back. The script shown again from another place is as it was left.
-
-**Green.** The whole routine: 2604 unit tests, 1152 tests in Chromium and 1143 in WebKit, counting one test of the guide's keys mended after the run and run again. GitHub's check of step 37 is green.
-
-**For the owner to know.** (1) A fault that lost text was found and mended: after **Into the script** and **Undo** in the console, what was typed afterwards was lost when the script was left and shown again. (2) Return after a comma inside a call now puts the next argument one level in, with the closing bracket after it. (3) The ticks of the arguments already written, which #404 has in the strip, come with step 39, which builds the reading they need.
-
-**Next.** Step 39 `[engine]`, the call's card (#404, point 4) — model 1 · high.
-
-## 1 January 2027: release 0.5, step 39, the call's card
-
-**Done.** #404, point 4, with the ticks of point 6. While the cursor is inside a call, the notes' column shows the call's card from the line where the call begins: a row for every argument, marked written, not written (with its default), needed, being written or wrong. A wrong one has the engine's sentence and a press that writes the word the engine says was meant. A faint bar stands along the call's lines. The card lies over the notes under it, which are back when it goes. Esc hides it for that call and ⌃⇧Space brings it back. The strip at the foot ticks what is written. One reading of a half-written call serves both, held to the engine on every cut of every script the repository keeps: 176,781 cuts, none read wrongly.
-
-**Also mended, from GitHub's second check of step 38.** A file added under the name of one deleted a moment before was refused, because the deletion had not yet answered. Whatever takes a name now waits for deletions on their way. A test of a paper's pages read its pictures too early. The stall of **Load the newest version** (#456) was seen a fourth time and is left for step 41a.
-
-**Green.** The whole routine: 2649 unit tests in 213 files, 1164 tests in Chromium and 1155 in WebKit, run again whole after point 19 (one test of Help's chooser failed once in WebKit and passed 36 times when run again). The browser run began with the Mac at 1% of its battery: in its first minutes 18 tests of five files in WebKit and one in Chromium ran out of their waits, and all six files passed when run again once it had charged. Under Node the 82 scripts cut after each character (176,781 cuts) are read as the engine reads them, none wrongly. GitHub's second check of step 38 failed in three other tests: two are mended here (points 19 and 20 of step 38's decisions), the third is the stall of step 41a. GitHub's check of step 39 failed once, in two of the card's own tests in Chromium, which looked for a tick the strip had cut off where the letters are wider (point 18 of the step's decisions): the tests are mended and nothing in the app changed. Its second check failed in one older test on a slower machine, which showed a fault of the app from before the step: ⌘↵ pressed in the moment a run has ended was dropped (point 19), now mended with a test.
-
-**For the owner to know.** (1) The card and the strip both show until step 40 brings the setting that chooses. (2) The card shows as soon as the cursor is placed in a call, also in a script that is only read. Esc hides it for that call. (3) Near the foot of the window the card moves up to stay in view, and may then lie over a note or two above the call. (4) A comment with a comma in it made the engine name the wrong argument. Step 38's strip underlined it wrongly after such a comment. The card and the strip now follow the app's own reading, and the Zeff session is told. (5) No card for `seed(n)`, whose arguments the engine does not list. (6) The sketch had an accent bar down the card's left side. The app's look has no such bar on any box, and its check forbids one, so the card is a plain box. The faint bar along the call's lines is there.
-
-**Next.** Step 40 `[function]`, writing from the card, the two settings and the page of keys (#404, points 5, 7 and 9) — model 2 · high.
+**For the owner to know.** After formatting, the last run's results are marked "edited, not run". Return after a comma inside a call puts the next argument one level in. The card shows as soon as the cursor is in a call, also in a script that is only read, and Esc hides it for that call. The stall of **Load the newest version** (#456) was seen a fourth time and is left for step 41a.
 
 ## 1 January 2027: release 0.5, step 40, writing from the card
 
@@ -187,3 +161,15 @@ Opened on the owner's word, planned (`docs/releases/0.4.1.md`, 22 steps, 27 with
 **For the owner to know.** (1) In Safari's engine the first typing after a press went to the wrong place. It is mended and tested. (2) The engine has no meaning for each value of a fixed list, so the card shows the argument's sentence with the value marked in it. The Zeff session is told. (3) The list's explanation now stands under the list where the card is beside it, so the card's values stay in view. (4) "Put back the settings Zemp Lite starts with" (#404, point 7) is no button of the app: the box of the finishing window does it, for the two new settings too. (5) Three other menus (the table's, the matrix's and those of rows) had the fault of the **Insert** menu too. At the owner's word they were tried and mended, each with a test (point 19).
 
 **Next.** Step 41 `[engine]`, the eighth study and all eight verified (#433) — model 1 · high.
+
+## 1 January 2027: release 0.5, step 41, the eighth study, and all eight verified
+
+**Done.** #433. Working from home at a call centre is the eighth example project, fifth in the list, with the authors' thirteen Stata files, pinned to Zeff 0.11.0 and made again with the released command line. Every study now travels with the record of its author's runs, as a replication package with the study's other files beside it. The build does not publish a study whose package is not of the study as kept or whose kept answer of the released `zeff verify` is not *identical*. The routine's check runs all eight byte for byte and verifies each. In the app a study opens on its first script as before, and **Replication package: its first page**, in the list of commands, shows the author's page with **Verify**. The page of the guide says eight and how to check one.
+
+**Green.** The whole routine: 2702 unit tests in 215 files, 1186 tests in Chromium and 1177 in WebKit, counting two tests brought to eight after the whole run and run again. The released `zeff verify` answered *identical* for each of the eight zips exactly as the build writes them. The checks of the address pass against the built app on this Mac, but for the two of sizes that a local server never passes.
+
+**Sizes as each travels.** Cholera 109 kB, the two drugs 103, the O-rings 70, Project STAR 500, working from home 3,394, the return to schooling 124, the training course 85, engagement 112. Together 4,498 kB, and none with the app. The repository grows by about 14 MB.
+
+**For the owner to know.** (1) A study's first page of its package is not shown when the study is first opened. It is reached from the list of commands. He may ask for it to be shown once instead. (2) **Past runs** of a study now lists its author's runs before the reader has run anything. (3) Working from home is 3.4 MB to download, thirty times the smallest, and its row says so.
+
+**Next.** Step 41a `[engine]`, the stall of **Load the newest version** (#456) — model 1 · high.

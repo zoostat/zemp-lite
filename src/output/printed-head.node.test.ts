@@ -4,7 +4,7 @@
 // of Zeff 0.11.0 from step 3, a colon after the name and commas between the facts). The cases
 // are lines the released command line of the carried engine printed: those written out below,
 // and every heading of the prints the repository keeps (the tests' own project, the kept
-// scripts and the seven studies), each of which must come apart and go together again to the
+// scripts and the eight studies), each of which must come apart and go together again to the
 // letter.
 import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";

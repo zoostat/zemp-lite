@@ -1,7 +1,7 @@
 // A test that runs Typst itself, under Node, so it is named `.node.test.ts`; it needs the
 // Paper module built (`npm run build:paper`).
 //
-// The papers of the seven studies of the example projects (release 0.4.1, step 18a; open
+// The papers of the eight studies of the example projects (release 0.4.1, step 18a; open
 // decision #433, as amended): each sets through the Article template, from its settings file
 // and with the tables and figures its scripts wrote, with nothing said and no file missing,
 // and reads no file but its study's own. That the tables and figures are what the engine
@@ -24,7 +24,7 @@ const root = new URL("../../", import.meta.url);
 const at = (path: string) => fileURLToPath(new URL(path, root));
 const STUDIES = "examples/studies";
 
-/** The seven, by their folders. */
+/** The eight, by their folders. */
 const NAMES = [
   "cholera",
   "engagement",
@@ -33,6 +33,7 @@ const NAMES = [
   "star",
   "training",
   "two-drugs-for-sleep",
+  "working-from-home",
 ];
 const PAPER = "paper/paper.typ";
 const SETTINGS = "paper/paper.yml";
@@ -111,8 +112,8 @@ function typedTables(text: string): { written: string; read: boolean }[] {
   return found;
 }
 
-describe("the seven studies of the example projects are here, each a whole project", () => {
-  it("as seven folders, with no other", () => {
+describe("the eight studies of the example projects are here, each a whole project", () => {
+  it("as eight folders, with no other", () => {
     const here = readdirSync(at(STUDIES)).filter((name) => name !== ".DS_Store");
     expect(here.sort()).toEqual(NAMES);
   });
@@ -140,7 +141,7 @@ describe("the seven studies of the example projects are here, each a whole proje
       // Nothing but these: no cache of the engine's, no packed copy, no PDF, no hidden file.
       // From step 18b, the words the list of example projects shows for the study too.
       const kinds =
-        /^(about\.json|README\.md|refs\.bib|zeff\.toml|data\/[^/]+\.(csv|zeff)|scripts\/[^/]+\.zeff|output\/[^/]+\.(typ|svg)|paper\/paper\.(typ|yml)|expected\/[^/]+\.(stdout|stderr))$/;
+        /^(about\.json|README\.md|refs\.bib|zeff\.toml|data\/[^/]+\.(csv|zeff|dta)|scripts\/[^/]+\.zeff|output\/[^/]+\.(typ|svg)|paper\/paper\.(typ|yml)|expected\/[^/]+\.(stdout|stderr))$/;
       expect(files.filter((file) => !kinds.test(file))).toEqual([]);
       // Where the data come from, and by what licence they may be passed on, is said in the
       // study's first page, beside its data.
@@ -177,7 +178,7 @@ describe("every table typed in a study's paper is one the table's bar was tried 
     tables: typedTables(readFileSync(at(`${STUDIES}/${name}/${PAPER}`), "utf8")),
   }));
 
-  it("five papers hold one each, which the bar reads", () => {
+  it("six papers hold one each, which the bar reads", () => {
     expect(
       all.filter((one) => one.tables.length > 0).map((one) => [one.name, one.tables.length]),
     ).toEqual([
@@ -186,6 +187,7 @@ describe("every table typed in a study's paper is one the table's bar was tried 
       ["orings", 1],
       ["star", 1],
       ["two-drugs-for-sleep", 1],
+      ["working-from-home", 1],
     ]);
     for (const one of all) for (const table of one.tables) expect(table.read, one.name).toBe(true);
   });

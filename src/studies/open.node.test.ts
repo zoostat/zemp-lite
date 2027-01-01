@@ -1,17 +1,21 @@
 // A test that reads the studies of the repository through the build's own tool, under Node,
 // so it is named `.node.test.ts`.
 //
-// Each of the seven studies, as the build zips it, becomes a project of the reader's own
+// Each of the eight studies, as the build zips it, becomes a project of the reader's own
 // (release 0.4.1, step 19; open decision #433, point 3): fetched, checked and kept, it is
 // opened under its title with every file the study gives its reader, to the byte, but for the
 // one line of `zeff.toml` that names the project; and the script it opens on is its first.
+// With them comes the record of its author's runs (release 0.5, step 41; #433, point 6 of
+// what a study holds), and the interface's note of whose the records are, with the first page
+// counted as shown: a study opens on its script, and **Verify** is on its first page.
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { filesOf, listOf, travels } from "../../tools/studies-lib.mjs";
+import { filesOf, listOf, recordOf, travels } from "../../tools/studies-lib.mjs";
 import { firstScript } from "../app/views";
 import type { Get } from "../paper/fetching";
 import { MemoryFolder } from "../project/folder";
+import { PACKAGE, readOpened } from "../project/package";
 import { Projects } from "../project/projects";
 import type { Kept } from "../theme/theme";
 import { STUDIES } from "./list";
@@ -50,7 +54,7 @@ async function browser() {
   return { asked, studies, projects, mine: new Mine(studies, projects, kept) };
 }
 
-describe("each of the seven studies becomes a project of the reader's own", () => {
+describe("each of the eight studies becomes a project of the reader's own", () => {
   for (const study of STUDIES) {
     it(`${study.name}: downloaded, it opens under its title with every file as published, on its first script`, async () => {
       const { asked, studies, projects, mine } = await browser();
@@ -65,8 +69,24 @@ describe("each of the seven studies becomes a project of the reader's own", () =
       // Every file the study gives its reader, and no other.
       const from = `${root}examples/studies/${study.name}`;
       const given = filesOf(from).filter(travels);
-      expect([...here.keys()].sort()).toEqual([...given].sort());
-      expect(given.length).toBe(study.files);
+      const record = await recordOf(root, study.name);
+      expect(record.said).toEqual([]);
+      expect([...here.keys()].sort()).toEqual(
+        [...given, ...record.files.map((file) => file.path)].sort(),
+      );
+      expect(given.length + record.files.length).toBe(study.files);
+      // The author's record, to the byte, and the note of whose the runs are.
+      for (const file of record.files) {
+        expect(Buffer.from(here.get(file.path)!).equals(Buffer.from(file.bytes)), file.path).toBe(
+          true,
+        );
+      }
+      expect(readOpened(await project.readText(PACKAGE))).toEqual({
+        file: `${study.name}.zip`,
+        runs: record.runs,
+        shown: true,
+        study: true,
+      });
       for (const file of given) {
         if (file === "zeff.toml") continue;
         expect(Buffer.from(here.get(file)!).equals(readFileSync(`${from}/${file}`)), file).toBe(
@@ -93,7 +113,7 @@ describe("each of the seven studies becomes a project of the reader's own", () =
     });
   }
 
-  it("all seven are downloaded side by side, each a project under its own title", async () => {
+  it("all eight are downloaded side by side, each a project under its own title", async () => {
     const { studies, projects, mine } = await browser();
     for (const study of STUDIES) {
       await studies.fetch(study);

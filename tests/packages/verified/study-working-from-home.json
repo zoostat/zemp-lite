@@ -1,0 +1,58 @@
+{
+  "exit_code": 0,
+  "stdout": "identical\n  package  study-working-from-home.zip, pinned to Zeff 0.11.0\n  same     scripts/1_the_lot.zeff: 25 results, 2 files written and 10 messages, as in the author's run 2027-01-01T21-37-22\n  same     scripts/2_the_work.zeff: 29 results, 4 files written and 6 messages, as in the author's run 2027-01-01T21-37-22-2\n  same     scripts/3_the_people.zeff: 35 results, 5 files written and 15 messages, as in the author's run 2027-01-01T21-37-23\n  same     scripts/4_the_choice.zeff: 30 results, 3 files written and 8 messages, as in the author's run 2027-01-01T21-37-23-2\n",
+  "stderr": "",
+  "json": {
+    "type": "verify",
+    "package": "study-working-from-home.zip",
+    "verdict": "identical",
+    "exit_code": 0,
+    "pinned": "0.11.0",
+    "engine": "0.11.0",
+    "scripts": [
+      {
+        "script": "scripts/1_the_lot.zeff",
+        "run": "2027-01-01T21-37-22",
+        "ran": true,
+        "results": 25,
+        "files_written": 2,
+        "messages": 10,
+        "differences": [],
+        "advice": []
+      },
+      {
+        "script": "scripts/2_the_work.zeff",
+        "run": "2027-01-01T21-37-22-2",
+        "ran": true,
+        "results": 29,
+        "files_written": 4,
+        "messages": 6,
+        "differences": [],
+        "advice": []
+      },
+      {
+        "script": "scripts/3_the_people.zeff",
+        "run": "2027-01-01T21-37-23",
+        "ran": true,
+        "results": 35,
+        "files_written": 5,
+        "messages": 15,
+        "differences": [],
+        "advice": []
+      },
+      {
+        "script": "scripts/4_the_choice.zeff",
+        "run": "2027-01-01T21-37-23-2",
+        "ran": true,
+        "results": 30,
+        "files_written": 3,
+        "messages": 8,
+        "differences": [],
+        "advice": []
+      }
+    ],
+    "unrecorded": [],
+    "external_steps": 0,
+    "without_words": false
+  }
+}

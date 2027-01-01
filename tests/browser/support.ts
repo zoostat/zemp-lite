@@ -265,6 +265,28 @@ export const test = base.extend<Each, Shared>({
 
 export { expect };
 
+/**
+ * The answer of **Verify** on a package's first page, as the command line prints it: the
+ * verdict, then each line under its word (release 0.5, step 31).
+ */
+export async function verdictAsPrinted(shown: Locator): Promise<string> {
+  const answer = shown.getByTestId("verdict");
+  await expect(answer).toBeVisible({ timeout: 150_000 });
+  return answer.evaluate((shown) => {
+    // What the page sets as code is what the engine wrote between backticks.
+    const node = shown.cloneNode(true) as Element;
+    for (const code of node.querySelectorAll("code")) code.textContent = `\`${code.textContent}\``;
+    const words = (one: Element | null) => (one?.textContent ?? "").replace(/\s+/g, " ").trim();
+    const lines = [words(node.querySelector("[data-testid=verdict-words]"))];
+    for (const entry of node.querySelectorAll(".lines > li")) {
+      const word = words(entry.querySelector(".word"));
+      lines.push(`  ${word.padEnd(9)}${words(entry.querySelector(".said"))}`);
+      for (const under of entry.querySelectorAll(".under > li")) lines.push(`    ${words(under)}`);
+    }
+    return `${lines.join("\n")}\n`;
+  });
+}
+
 /** The pointer is moved to the middle of a thing and lies still there: its place, for `toldOf`. */
 export async function restOn(page: Page, target: Locator): Promise<{ x: number; y: number }> {
   const box = await target.boundingBox();

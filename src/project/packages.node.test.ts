@@ -2,7 +2,7 @@
 // worker built (`npm run build:worker`).
 //
 // A replication package opened as a project (release 0.5, step 30; open decision #117). The
-// packages of the twelve samples of the engine and of the seven studies of the example
+// packages of the twelve samples of the engine and of the eight studies of the example
 // projects, made by the command line of the released engine (`tests/packages/`,
 // `tools/make-packages.mjs`), are each unpacked by the interface's own reader into a project,
 // and the project is held to the files the engine's own unpacking gives, which is what `zeff
@@ -91,10 +91,10 @@ function changed(name: string, script: string): Uint8Array {
 }
 
 describe("the packages kept", () => {
-  it("are those of the twelve samples and the seven studies", () => {
+  it("are those of the twelve samples and the eight studies", () => {
     expect(names.filter((name) => name.startsWith("sample-"))).toHaveLength(12);
-    expect(names.filter((name) => name.startsWith("study-"))).toHaveLength(7);
-    expect(names).toHaveLength(19);
+    expect(names.filter((name) => name.startsWith("study-"))).toHaveLength(8);
+    expect(names).toHaveLength(20);
   });
 });
 

@@ -1,9 +1,10 @@
 # Replication packages for the tests
 
-The nineteen zips here are replication packages made by the command line of the released
-engine, Zeff 0.11.0, on 31 December 2026: one of each of the twelve samples of the engine
-(`sample-<name>.zip`) and one of each of the seven studies of the example projects
-(`study-<name>.zip`). Each script was run with `zeff run`, in the order of its name, and the
+The twenty zips here are replication packages made by the command line of the released
+engine, Zeff 0.11.0: one of each of the twelve samples of the engine (`sample-<name>.zip`) and
+one of each of the eight studies of the example projects (`study-<name>.zip`). Nineteen were
+made on 31 December 2026, and that of working from home on 1 January 2027, when the study
+came into the repository (`node tools/make-packages.mjs study-working-from-home`). Each script was run with `zeff run`, in the order of its name, and the
 package was written by `zeff export replication`. Nothing in them was written by hand.
 
 `tools/make-packages.mjs` makes them. It needs the released command line on this machine, at
@@ -27,6 +28,17 @@ The tests that read them:
 
 Of each package the released `zeff verify` says *identical*.
 
+## The studies travel with their packages' records
+
+From release 0.5, step 41, the build takes from each `study-<name>.zip` the record of its
+author's runs (the first page, the data manifest and the record of each run) and lays it in
+the zip a reader downloads, beside the study's own files (`tools/studies-lib.mjs`). So a
+package here must be of the study as `examples/studies/<name>/` keeps it: when a script, a
+data file or the project file of a study changes, its package is made again, and the answer
+of `verified/` with it, or the build stops and says why. `npm run check:studies` verifies each
+study against its record with the engine the app carries, and holds the answer to the one
+kept in `verified/`.
+
 ## Packages of the other kinds, and the answers kept
 
 `more/` holds six packages that are not as an author made them, for the tests of **Verify**
@@ -39,7 +51,7 @@ Of each package the released `zeff verify` says *identical*.
 - `panel-pinned.zip`: pinned to Zeff 0.10.0.
 - `pay.zip`: a small project whose first script reads a data root the package leaves out.
 
-`verified/` holds, of each of the twenty-five packages, what the released command line
+`verified/` holds, of each of the twenty-six packages, what the released command line
 answered when asked `zeff verify <name>.zip`: its exit code, what it printed, what it said in
 error, and what `--format json` gave. All four verdicts are among them, and one refusal (the
 package pinned to another engine).

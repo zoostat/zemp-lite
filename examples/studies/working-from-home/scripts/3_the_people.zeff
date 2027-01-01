@@ -1,0 +1,126 @@
+// 3. The people. Were they happier, did they stay, and were they promoted?
+
+// # How they felt
+// Five surveys of satisfaction, the first before the lot, and a weekly survey of moods.
+let surveys = import("data/satisfaction.dta").rename(home = expgroup_treatment)
+let s1 = surveys.reg(log(satisfaction) ~ home, fe: personid + surveyno, cluster: personid)
+let s2 = surveys.reg(log(general) ~ home, fe: personid + surveyno, cluster: personid)
+let s3 = surveys.reg(log(life) ~ home, fe: personid + surveyno, cluster: personid)
+let moods = import("data/exhaustion.dta")
+    .rename(home = experiment_expgroup, told = announcement_expgroup)
+let s4 = moods.reg(lnexhaustion ~ home + told, fe: year_week, cluster: personid)
+report([s1, s2, s3, s4], labels: {home: "Working from home", told: "Told, not yet moved"})
+
+// # Who left
+let left = import("data/attrition.dta")
+let first_week = left
+    .drop_missing(quitjob)
+    .aggregate(by: personid, gone_in = min(week))
+let by_week = left
+    .merge(first_week, on: personid)
+    .add(
+        gone = case { is_missing(gone_in) => 0, week >= gone_in => 1, _ => 0 },
+        group = case { expgroup == 1 => "Home", _ => "Office" },
+    )
+    .aggregate(by: [group, week], people = n(), share = 100 * mean(gone))
+let leaving = by_week
+    .plot(x: week, y: share, color: group)
+    .lines(width: 1.2)
+    .scale(color: ["steelblue", "darkorange"])
+    .labels(x: "Week of the experiment", y: "Had left the firm (%)", color: "Drawn for")
+    .legend(position: bottom)
+leaving
+let quits = import("data/quit_data.dta")
+let went = quits.proportion_test(quitjob, group: expgroup)
+went
+let q1 = quits.glm(
+    quitjob ~ expgroup + age + men + married + costofcommute + children,
+    family: binomial,
+    link: probit,
+    se: robust,
+)
+q1.margins([expgroup, age, costofcommute], type: mem)
+
+// # Who left, by the quality of the work
+let bands = quits
+    .add(
+        half = case { perform11 < median(perform11) => "Weaker half", _ => "Better half" },
+        group = case { expgroup == 1 => "Home", _ => "Office" },
+    )
+    .aggregate(by: [group, half], people = n(), left = 100 * mean(quitjob))
+bands
+
+// # Who was promoted
+let careers = import("data/promotion.dta")
+let raised = careers.proportion_test(promote_switch, group: expgroup)
+raised
+let p1 = careers.glm(promote_switch ~ expgroup, family: binomial, link: probit, se: robust)
+let p2 = careers.glm(
+    promote_switch ~ expgroup + perform11,
+    family: binomial,
+    link: probit,
+    se: robust,
+)
+report([p1.margins(expgroup, type: mem), p2.margins([expgroup, perform11], type: mem)])
+
+// # What the second answer assumes
+let g = dag {
+    latent talent
+    expgroup -> perform11 -> promote_switch
+    expgroup -> promote_switch
+    talent -> perform11
+    talent -> promote_switch
+}
+g.adjustment_sets(exposure: expgroup, outcome: promote_switch)
+p2.check(g, exposure: expgroup)
+
+// # For the paper
+report([s1, s2, s3, s4], labels: {home: "Working from home", told: "Told, not yet moved"})
+    .export("output/feelings.typ")
+report(
+    [p1.margins(expgroup, type: mem), p2.margins([expgroup, perform11], type: mem)],
+    labels: {expgroup: "Working from home", perform11: "Score during the trial"},
+)
+    .export("output/promoted.typ")
+leaving.export("output/leaving.svg", size: [112, 70])
+let story = dag {
+    latent talent
+    home -> work -> promotion
+    home -> promotion
+    talent -> work
+    talent -> promotion
+}
+story
+    .plot(exposure: home, outcome: promotion, direction: right)
+    .export("output/graph.svg", size: [96, 52])
+let m_quit = q1.margins(expgroup, type: mem).estimates()
+let m_up = p2.margins([expgroup, perform11], type: mem).estimates()
+let quit_home = quits.where(expgroup == 1)
+let quit_office = quits.where(expgroup == 0)
+let rise = careers.where(expgroup == 1)
+let rest = careers.where(expgroup == 0)
+export(
+    {
+        left_home: format(100 * quit_home.mean(quitjob), digits: 0),
+        left_office: format(100 * quit_office.mean(quitjob), digits: 0),
+        gone_home: format(quit_home.sum(quitjob), digits: 0),
+        gone_office: format(quit_office.sum(quitjob), digits: 0),
+        weak_home: format(bands["left"][2], digits: 0),
+        weak_office: format(bands["left"][4], digits: 0),
+        good_home: format(bands["left"][1], digits: 0),
+        good_office: format(bands["left"][3], digits: 0),
+        up_home: format(rise.sum(promote_switch), digits: 0),
+        up_office: format(rest.sum(promote_switch), digits: 0),
+        share_home: format(100 * rise.mean(promote_switch), digits: 0),
+        share_office: format(100 * rest.mean(promote_switch), digits: 0),
+        p_raised: format(raised.p_values(), digits: 2),
+        satisfied: format(100 * (exp(s1.coef("home")) - 1), digits: 0),
+        exhausted: format(100 * (1 - exp(s4.coef("home"))), digits: 0),
+        told_only: format(100 * (1 - exp(s4.coef("told"))), digits: 0),
+        c_quit: round(m_quit["estimate"][1], 3),
+        s_quit: format(m_quit["std_error"][1], digits: 3),
+        c_up: round(m_up["estimate"][1], 3),
+        s_up: format(m_up["std_error"][1], digits: 3),
+    },
+    "output/people.typ",
+)

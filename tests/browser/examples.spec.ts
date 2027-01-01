@@ -1,10 +1,10 @@
 // The example projects on the projects screen and on their own page (release 0.4.1, step 19;
 // open decision #433, as amended, points 1 to 3). Under the reader's projects stand five of
-// the seven studies, drawn at random when the page is loaded and the same five until it is
+// the eight studies, drawn at random when the page is loaded and the same five until it is
 // loaded again, each with its question, study, data, licence and size. **Download** fetches a
 // study, checks it and keeps it, and makes a project of the reader's own of it; from then on
 // its row offers **Open** and **Fresh copy**. **More** opens the page **Example projects**,
-// which lists all seven the same way, with a way back. With no network a study not yet in
+// which lists all eight the same way, with a way back. With no network a study not yet in
 // the browser says why it cannot be downloaded; one that did not come says why in its row.
 //
 // The WebKit these tests drive gives a page no private storage, as a private window does: a
@@ -29,6 +29,7 @@ import {
   scriptText,
   smallestText,
   test,
+  verdictAsPrinted,
   wholeScript,
   write,
 } from "./support";
@@ -63,7 +64,7 @@ const NO_NETWORK = "There is no network: an example project is downloaded when t
 async function toExamples(page: Page, press: Press): Promise<void> {
   await press(more(page));
   await expect(page).toHaveURL(/#\/examples$/);
-  await expect(rows(page)).toHaveCount(7);
+  await expect(rows(page)).toHaveCount(8);
 }
 
 /**
@@ -81,12 +82,12 @@ async function fetched(page: Page, press: Press, study: string): Promise<void> {
   await expect(open(row(page, study))).toBeVisible({ timeout: 30_000 });
 }
 
-test("under the reader's projects stand five of the seven studies, each with its question, study, data, licence and size; More lists all seven the same way, and the way back shows the same five", async ({
+test("under the reader's projects stand five of the eight studies, each with its question, study, data, licence and size; More lists all eight the same way, and the way back shows the same five", async ({
   page,
   press,
 }) => {
   const { list } = await listOf(repository);
-  expect(list.length).toBe(7);
+  expect(list.length).toBe(8);
   await page.goto("/");
   // Under the projects, over the three links into Help (cards until release 0.4.1, step 20c).
   await expect(examples(page).getByRole("heading", { level: 2 })).toHaveText("Example projects");
@@ -138,12 +139,12 @@ test("under the reader's projects stand five of the seven studies, each with its
   await expect(more(page)).toHaveAttribute("title", "All the example projects");
   const lastRow = (await rows(page).last().boundingBox())!;
   expect((await more(page).boundingBox())!.y).toBeGreaterThanOrEqual(lastRow.y + lastRow.height);
-  // The page: all seven in the list's order, the reader's projects and the cards left behind.
+  // The page: all eight in the list's order, the reader's projects and the cards left behind.
   await press(more(page));
   await expect(page).toHaveURL(/#\/examples$/);
   await expect(examples(page).getByRole("heading", { level: 2 })).toHaveText("Example projects");
   await expect(examples(page).locator("p.about")).toHaveText(
-    "Seven complete studies: the data, the scripts, the figures and tables they write, and a paper that tells the history of the question and what was found. None is in this browser until you download it. From then on it works without a network, and it is yours to change.",
+    "Eight complete studies: the data, the scripts, the figures and tables they write, and a paper that tells the history of the question and what was found. None is in this browser until you download it. From then on it works without a network, and it is yours to change.",
   );
   expect(await titles(page)).toEqual(list.map((one) => one.title));
   for (const study of list) await asListed(study);
@@ -161,13 +162,13 @@ test("under the reader's projects stand five of the seven studies, each with its
   await expect(projectsOf(page)).toBeVisible();
   // The browser's own Back and Forward lead between the two as well.
   await page.goBack();
-  await expect(rows(page)).toHaveCount(7);
+  await expect(rows(page)).toHaveCount(8);
   await page.goForward();
   await expect(rows(page)).toHaveCount(5);
   expect(await titles(page)).toEqual(five);
   // The page has an address of its own, which opens on it.
   await page.goto("/#/examples");
-  await expect(rows(page)).toHaveCount(7);
+  await expect(rows(page)).toHaveCount(8);
   await expect(back(page)).toBeVisible();
 });
 
@@ -186,7 +187,7 @@ for (const [name, stub, from] of [
       let last = 1;
       Math.random = () => (last *= 0.999_999);
     },
-    2,
+    3,
   ],
 ] as const) {
   test(`which five are shown is the draw's: numbers that only ${from === 0 ? "rise" : "fall"} show ${name} of the list`, async ({
@@ -232,7 +233,7 @@ test("Download makes a study a project of the reader's own, listed among theirs;
     "The O-rings of the Challenger downloaded, and among your projects",
   );
   // No other study came with it.
-  await expect(download(examples(page))).toHaveCount(6);
+  await expect(download(examples(page))).toHaveCount(7);
   await expect(examples(page).getByRole("alert")).toHaveCount(0);
   // Among the reader's projects, under the study's title, not opened yet.
   await press(back(page));
@@ -272,6 +273,76 @@ test("Download makes a study a project of the reader's own, listed among theirs;
   await expect(projectCells(page, "The O-rings of the Challenger").nth(2)).not.toHaveText(
     "not opened yet",
   );
+});
+
+test("Working from home is downloaded and opens on its first script, with no first page in the way; the script reads the authors' Stata files and prints what is kept of it; and Verify finds the study identical to its author's record, in the words of `zeff verify`", async ({
+  page,
+  press,
+}) => {
+  // Release 0.5, step 41 (open decision #433): the eighth study, whose data are thirteen
+  // Stata files, and each study with the record of its author's runs.
+  test.setTimeout(300_000);
+  await page.setViewportSize({ width: 1100, height: 3200 });
+  await page.goto("/");
+  await toExamples(page, press);
+  const study = row(page, "working-from-home");
+  await expect(study.locator("th b")).toHaveText("Working from home at a call centre");
+  await expect(study.locator("th small")).toHaveText("Do people do more work at home, or less?");
+  // The largest of the eight by far, and its row says so before anything is fetched.
+  await expect(study.locator("td").nth(3)).toHaveText("3.4 MB");
+  await press(download(study));
+  await expect(open(study)).toBeVisible({ timeout: 120_000 });
+  await press(open(study));
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Working from home at a call centre",
+  );
+  await expect(page.getByRole("status")).toHaveText(READY);
+  await expect(page.getByTestId("shown-file")).toContainText("1_the_lot.zeff");
+  await expect
+    .poll(() => scriptText(page))
+    .toBe(kept("working-from-home", "scripts/1_the_lot.zeff"));
+  // A study opens on its script: the first page of its author's package is not put before it.
+  const first = page.getByRole("dialog", { name: "Replication package" });
+  await expect(first).toHaveCount(0);
+  // Its author's runs are no runs of the reader's.
+  await expect(page.getByTestId("foot-run")).toHaveText("Not run yet");
+  // The first script runs, on Stata's files, and prints and says what is kept of it.
+  await placeOf(page, 118);
+  await expect(page.locator(".sheet")).toHaveAttribute("data-width", "118");
+  await press(page.getByRole("button", { name: "Run", exact: true }));
+  await expect(page.getByRole("status")).toHaveText("done", { timeout: 120_000 });
+  await wholeScript(page);
+  expect(await printed(page)).toBe(kept("working-from-home", "expected/1_the_lot.stdout"));
+  expect(await saidOnPage(page, press)).toBe(
+    onPage(kept("working-from-home", "expected/1_the_lot.stderr")),
+  );
+  // Verified from the first page, which the list of commands opens.
+  await page.keyboard.press("ControlOrMeta+k");
+  await page
+    .getByRole("combobox", { name: "Type a command" })
+    .fill("Replication package: its first page");
+  await page.keyboard.press("Enter");
+  await expect(first.getByTestId("package-about")).toHaveText(
+    "This example project came with the record of its author's runs, as a replication package has it. Nothing was run. Below is the first page of that package, as its author's Zeff wrote it. The page lists the figures, the tables and the paper as left out, and they came with the project all the same.",
+  );
+  await expect(first.getByRole("heading", { level: 3 }).first()).toContainText(
+    "Replication package of",
+  );
+  await press(first.getByTestId("verify"));
+  // What the released `zeff verify` printed of the study's package, but for the zip's name.
+  const released = (
+    JSON.parse(
+      readFileSync(`${repository}tests/packages/verified/study-working-from-home.json`, "utf8"),
+    ) as { stdout: string }
+  ).stdout;
+  expect(released).toMatch(/^identical\n {2}package {2}study-working-from-home\.zip, /);
+  expect(await verdictAsPrinted(first)).toBe(
+    released.replace("study-working-from-home.zip", "working-from-home.zip"),
+  );
+  await expect(first.getByTestId("verdict-words")).toHaveText("identical");
+  // The reader's run stands as it was, and nothing more was recorded.
+  await press(first.getByRole("button", { name: "Close" }));
+  await expect(page.getByTestId("foot-run")).toHaveText(/^Run 1 at /);
 });
 
 test("a study whose data folder holds a script opens on the first of its numbered scripts", async ({
@@ -416,14 +487,14 @@ test("with no network a study that is not in the browser says why it cannot be d
     "title",
     "There is no network. Zemp Lite goes on working from what this browser keeps: only an example project not yet downloaded needs the network.",
   );
-  // The six that are not here: Download greyed, saying why on resting and beside it.
+  // The seven that are not here (of eight): Download greyed, saying why on resting and beside it.
   const greyed = download(examples(page));
-  await expect(greyed).toHaveCount(6);
+  await expect(greyed).toHaveCount(7);
   for (const one of await greyed.all()) {
     await expect(one).toBeDisabled();
     await expect(one).toHaveAttribute("title", NO_NETWORK);
   }
-  await expect(examples(page).getByTestId("why-not")).toHaveText(Array(6).fill("No network"));
+  await expect(examples(page).getByTestId("why-not")).toHaveText(Array(7).fill("No network"));
   await expect(row(page, "orings").getByTestId("why-not")).toHaveCount(0);
   // The one that is here needs no network: a fresh copy of it is made.
   await expect(open(row(page, "orings"))).toBeEnabled();
@@ -491,7 +562,7 @@ test("Finish on a shared computer, pressed on the page of examples, leads back t
   );
   // No note of the project is left. The study as it was published is not the reader's work:
   // it stays, and the next reader opens it as published, with nothing asked of the network.
-  // (Read on the page of all seven: the projects screen shows five at random, and the study
+  // (Read on the page of all eight: the projects screen shows five at random, and the study
   // is not always among them. Until release 0.4.1, step 20c, this was read there, and the
   // test failed whenever the draw left the study out.)
   await expect.poll(() => noted(page)).toBeNull();
@@ -520,7 +591,7 @@ test.describe("at a server of the tests' own", () => {
     await page.goto(at.address);
     await expect(rows(page)).toHaveCount(5);
     await toExamples(page, press);
-    await expect(download(examples(page))).toHaveCount(7);
+    await expect(download(examples(page))).toHaveCount(8);
     // The two lists have been shown, and nothing of any study was asked for.
     expect(zips()).toEqual([]);
 
@@ -533,7 +604,7 @@ test.describe("at a server of the tests' own", () => {
       "What came for “The O-rings of the Challenger” was not the study of this version, so nothing of it was kept. Press Download again.",
     );
     // Said under the study's own row, with Download there again, which has the keyboard.
-    await expect(examples(page).locator("tbody tr")).toHaveCount(8);
+    await expect(examples(page).locator("tbody tr")).toHaveCount(9);
     await expect(row(page, "orings").locator("xpath=following-sibling::tr[1]")).toHaveClass(
       /wrong/,
     );

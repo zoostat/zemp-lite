@@ -104,10 +104,23 @@ const SCREENS: Record<
     await expect(page.getByRole("status")).toHaveText(READY);
     await see();
   },
-  // The screen of projects, the page of all the studies with one downloaded, and that one open.
+  // The screen of projects, the page of all the studies with one downloaded, and that one
+  // open; then the first page of its author's package, which has Verify (release 0.5, step 41).
   "the-example-projects": async (page, press, see) => {
     await see();
     await studyProject(page, press, see);
+    await see();
+    await expect(page.getByRole("status")).toHaveText(READY);
+    await page.keyboard.press("ControlOrMeta+k");
+    await page
+      .getByRole("combobox", { name: "Type a command" })
+      .fill("Replication package: its first page");
+    await page.keyboard.press("Enter");
+    await expect(
+      page.getByRole("dialog", { name: "Replication package" }).getByRole("button", {
+        name: "Verify",
+      }),
+    ).toBeVisible();
     await see();
   },
   "projects-scripts-and-files": async (page, press, see) => {

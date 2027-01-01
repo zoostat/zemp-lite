@@ -1909,7 +1909,7 @@ export class Workspace {
    * package, `REPLICATION.md`, read to be shown (`project/first-page.ts`), or `null` for the
    * page where the project no longer has the file.
    */
-  packagePage = $state<{ file: string; page: FirstPage | null } | null>(null);
+  packagePage = $state<{ file: string; study: boolean; page: FirstPage | null } | null>(null);
 
   /**
    * **Verify** (release 0.5, step 31; open decision #117): whether the package is being
@@ -1979,6 +1979,7 @@ export class Workspace {
     const written = await this.project.readText(FIRST_PAGE);
     this.packagePage = {
       file: this.packageOpened.file,
+      study: this.packageOpened.study === true,
       page: written === null ? null : readFirstPage(written),
     };
   }

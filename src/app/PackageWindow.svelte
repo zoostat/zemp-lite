@@ -70,9 +70,17 @@
       <button data-kind="tool" onclick={close}>Close</button>
     </header>
     <p class="about" data-testid="package-about">
-      {#if shown.file !== ""}<span class="mono">{shown.file}</span> was unpacked into this project, in
-        this browser.{:else}A replication package was unpacked into this project, in this browser.{/if}
-      Nothing was run. Below is the first page of the package, as its author's Zeff wrote it.
+      {#if shown.study}
+        This example project came with the record of its author's runs, as a replication package has
+        it. Nothing was run. Below is the first page of that package, as its author's Zeff wrote it.
+        The page lists the figures, the tables and the paper as left out, and they came with the
+        project all the same.
+      {:else}
+        {#if shown.file !== ""}<span class="mono">{shown.file}</span> was unpacked into this project,
+          in this browser.{:else}A replication package was unpacked into this project, in this
+          browser.{/if}
+        Nothing was run. Below is the first page of the package, as its author's Zeff wrote it.
+      {/if}
     </p>
     <section class="verify" aria-label="Verify">
       <div class="ask">

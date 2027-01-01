@@ -5,6 +5,10 @@
 // kept, an engine other than the one the study names. It needs the worker built for Node
 // (`npm run build:worker`).
 //
+// From release 0.5, step 41, each study travels with the record of its author's runs and is
+// verified by the engine against it, so the check is shown here to say each way a study may
+// not be published with its record, and a record that the engine's run does not agree with.
+//
 // And, from step 18b, what the build makes of the studies: the words each says of itself for
 // the list, one zip a study that is the same bytes twice and opens to the files a reader is
 // given, and the list in the order of the studies' places.
@@ -15,18 +19,22 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { readZip } from "../src/project/zip.ts";
+import { readZip, writeZip } from "../src/project/zip.ts";
 import {
   ABOUT,
   aboutOf,
   addressOf,
+  answerOf,
   filesOf,
   held,
   LICENCES,
   listOf,
+  packageOf,
+  recordOf,
   scriptsOf,
   studies,
   travels,
+  verified,
   zipOf,
 } from "./studies-lib.mjs";
 import { wholeEngine } from "./engine-lib.mjs";
@@ -52,7 +60,7 @@ const edit = (folder, file, change) =>
     change(fs.readFileSync(path.join(folder, file), "utf8")),
   );
 
-test("the seven studies are found, in order, each with its numbered scripts", () => {
+test("the eight studies are found, in order, each with its numbered scripts", () => {
   assert.deepEqual(studies(root), [
     "cholera",
     "engagement",
@@ -61,6 +69,7 @@ test("the seven studies are found, in order, each with its numbered scripts", ()
     "star",
     "training",
     "two-drugs-for-sleep",
+    "working-from-home",
   ]);
   assert.deepEqual(scriptsOf(path.join(root, "examples", "studies", STUDY)), [
     "scripts/1_the_flights.zeff",
@@ -188,12 +197,19 @@ test("a study that names another engine than the one carried is said", () => {
 const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
 const folderOf = (name) => path.join(root, "examples", "studies", name);
 
-/** A repository of the test's own that holds copies of some of the studies, changed there. */
+/**
+ * A repository of the test's own that holds copies of some of the studies, each with its
+ * author's package and the answer kept of it, changed there.
+ */
 async function among(names, change, then) {
   const made = fs.mkdtempSync(path.join(os.tmpdir(), "zemp-studies-"));
   try {
     for (const name of names) {
       fs.cpSync(folderOf(name), path.join(made, "examples", "studies", name), { recursive: true });
+      for (const kept of [packageOf, answerOf]) {
+        fs.mkdirSync(path.dirname(kept(made, name)), { recursive: true });
+        fs.copyFileSync(kept(root, name), kept(made, name));
+      }
     }
     change((name) => path.join(made, "examples", "studies", name));
     return await then(made);
@@ -296,44 +312,73 @@ test("words that are not those of a study are refused, by the file and what is w
   assert.match(await refused((folder) => fs.rmSync(path.join(folder, ABOUT))), /^cannot be read: /);
 });
 
-test("a study's zip is the same bytes twice, and opens to the files its reader is given, each byte for byte", async () => {
+test("a study's zip is the same bytes twice, and opens to the files its reader is given and the record of its author's runs, each byte for byte", async () => {
   for (const name of studies(root)) {
     const folder = folderOf(name);
-    const one = await zipOf(folder);
-    const two = await zipOf(folder);
+    const one = await zipOf(root, name);
+    const two = await zipOf(root, name);
     assert.ok(Buffer.from(one.zip).equals(Buffer.from(two.zip)), `${name}: the same twice`);
-    const given = filesOf(folder).filter(travels);
+    const own = filesOf(folder).filter(travels);
+    const record = await recordOf(root, name);
+    assert.deepEqual(record.said, [], name);
+    assert.deepEqual(one.runs, record.runs, name);
+    const given = [...own, ...record.files.map((file) => file.path)];
     assert.equal(one.files, given.length, name);
     assert.equal(
       one.unpacked,
-      given.reduce((sum, file) => sum + fs.statSync(path.join(folder, file)).size, 0),
+      own.reduce((sum, file) => sum + fs.statSync(path.join(folder, file)).size, 0) +
+        record.files.reduce((sum, file) => sum + file.bytes.length, 0),
       name,
     );
     // Read by the app's own reader, held to no more than the zip is said to hold.
     const held = await readZip(one.zip, { whole: one.unpacked, entries: one.files });
     assert.deepEqual(held.folders, [], name);
-    assert.deepEqual(
-      held.files.map((file) => file.path),
-      given,
-      name,
+    assert.deepEqual(held.files.map((file) => file.path).sort(), [...given].sort(), name);
+    // In the order a folder that held them all would be listed in.
+    const listed = held.files.map((file) => file.path);
+    assert.ok(listed.indexOf("README.md") < listed.indexOf("REPLICATION.md"), name);
+    assert.ok(listed.indexOf("REPLICATION.md") < listed.indexOf("zeff.toml"), name);
+    assert.ok(
+      listed.findLastIndex((file) => file.startsWith(".zeff/")) < listed.indexOf("README.md"),
     );
     for (const file of held.files) {
+      const from = record.files.find((one) => one.path === file.path);
       assert.ok(
-        Buffer.from(file.bytes).equals(fs.readFileSync(path.join(folder, file.path))),
+        Buffer.from(file.bytes).equals(
+          from === undefined
+            ? fs.readFileSync(path.join(folder, file.path))
+            : Buffer.from(from.bytes),
+        ),
         `${name}: ${file.path}`,
       );
     }
     // Nothing of the repository's own: not the prints, not the words for the list.
     assert.ok(held.files.every((file) => travels(file.path)));
     assert.ok(held.files.some((file) => file.path === "zeff.toml"));
-    // Smaller than what it holds, and none so large that it is long in coming.
+    // The record is the first page, the data manifest where the study reads a file, and the
+    // record of one run of each script: what a replication package brings, and no more.
+    assert.deepEqual(
+      record.files.map((file) => file.path).sort(),
+      [
+        ...(own.some((file) => /^data\/.*\.(csv|dta)$/.test(file)) ? [".zeff/data.json"] : []),
+        ...record.runs.map((run) => `.zeff/runs/${run}/run.json`),
+        "REPLICATION.md",
+      ].sort(),
+      name,
+    );
+    assert.equal(record.runs.length, scriptsOf(folder).length, name);
+    // Smaller than what it holds, and none so large that it is long in coming: working from
+    // home, whose data are thirteen Stata files of 10.6 MB, is the one over 600 kB.
     assert.ok(one.zip.length < one.unpacked / 2, `${name}: ${one.zip.length} of ${one.unpacked}`);
-    assert.ok(one.zip.length < 600_000, `${name}: ${one.zip.length} bytes`);
+    assert.ok(
+      one.zip.length < (name === "working-from-home" ? 3_500_000 : 600_000),
+      `${name}: ${one.zip.length} bytes`,
+    );
   }
 });
 
 test("a zip is the same when the files are written again on another day, and another when one byte of the study changes", async () => {
-  const before = await zipOf(folderOf(STUDY));
+  const before = await zipOf(root, STUDY);
   const after = await among(
     [STUDY],
     (at) => {
@@ -342,13 +387,13 @@ test("a zip is the same when the files are written again on another day, and ano
       for (const file of filesOf(at(STUDY)))
         fs.utimesSync(path.join(at(STUDY), file), later, later);
     },
-    (made) => zipOf(path.join(made, "examples", "studies", STUDY)),
+    (made) => zipOf(made, STUDY),
   );
   assert.ok(Buffer.from(after.zip).equals(Buffer.from(before.zip)));
   const changed = await among(
     [STUDY],
     (at) => edit(at(STUDY), "README.md", (text) => text.replace("Challenger", "challenger")),
-    (made) => zipOf(path.join(made, "examples", "studies", STUDY)),
+    (made) => zipOf(made, STUDY),
   );
   assert.equal(changed.unpacked, before.unpacked);
   assert.notEqual(sha256(changed.zip), sha256(before.zip));
@@ -359,12 +404,12 @@ test("a zip is the same when the files are written again on another day, and ano
       edit(at(STUDY), "expected/1_the_flights.stdout", (text) => `${text}more\n`);
       about(at(STUDY), (said) => ({ ...said, question: "Another question?" }));
     },
-    (made) => zipOf(path.join(made, "examples", "studies", STUDY)),
+    (made) => zipOf(made, STUDY),
   );
   assert.ok(Buffer.from(prints.zip).equals(Buffer.from(before.zip)));
 });
 
-test("the list is the seven studies in the order of their places, each with its words and its zip's address, size and digest", async () => {
+test("the list is the eight studies in the order of their places, each with its words and its zip's address, size and digest", async () => {
   const { list, zips } = await listOf(root);
   assert.deepEqual(
     list.map((one) => one.name),
@@ -373,6 +418,7 @@ test("the list is the seven studies in the order of their places, each with its 
       "two-drugs-for-sleep",
       "orings",
       "star",
+      "working-from-home",
       "return-to-schooling",
       "training",
       "engagement",
@@ -411,7 +457,7 @@ test("the list is the seven studies in the order of their places, each with its 
     // Its address holds its name and the head of its digest, under the built files.
     assert.equal(one.url, `/assets/study-${one.name}-${one.sha256.slice(0, 10)}.zip`);
     assert.equal(one.url, addressOf(one.name, one.sha256));
-    const made = await zipOf(folderOf(one.name));
+    const made = await zipOf(root, one.name);
     assert.ok(Buffer.from(made.zip).equals(Buffer.from(zip)), one.name);
     assert.equal(one.files, made.files);
     assert.equal(one.unpacked, made.unpacked);
@@ -459,5 +505,191 @@ test("places that are not 1, 2, 3 with none twice are refused, by the studies an
       (made) => listOf(made),
     ),
     /the studies' places are not 1 to 2, each once: cholera 1, orings 3$/,
+  );
+});
+
+// ---- The record of a study's author, and the study verified (release 0.5, step 41). ----
+
+/** The author's package of a study in a repository of the test's own, with one file changed. */
+async function repacked(made, name, file, change) {
+  const held = await readZip(new Uint8Array(fs.readFileSync(packageOf(made, name))), {
+    whole: 50_000_000,
+    entries: 1_000,
+  });
+  const files = held.files.map((one) =>
+    one.path === file
+      ? {
+          path: one.path,
+          bytes: new TextEncoder().encode(change(Buffer.from(one.bytes).toString("utf8"))),
+        }
+      : { path: one.path, bytes: one.bytes },
+  );
+  assert.ok(
+    held.files.some((one) => one.path === file),
+    file,
+  );
+  fs.writeFileSync(
+    packageOf(made, name),
+    await writeZip({ files, folders: [] }, new Date(1980, 0, 1)),
+  );
+}
+const answer = (made, change) =>
+  fs.writeFileSync(
+    answerOf(made, STUDY),
+    JSON.stringify(change(JSON.parse(fs.readFileSync(answerOf(made, STUDY), "utf8")))),
+  );
+/** Why a study changed in a repository of the test's own may not be published. */
+const unpublished = (change) =>
+  among([STUDY], change, async (made) => {
+    const said = (await recordOf(made, STUDY)).said;
+    // What the record says is why no zip is made, and why the list is not.
+    if (said.length > 0) {
+      const why = new RegExp(`^Error: the study ${STUDY} is not published: `);
+      await assert.rejects(zipOf(made, STUDY), why);
+      await assert.rejects(listOf(made), why);
+      const checked = await verified(engine, made, STUDY);
+      assert.equal(checked.verdict, null);
+      assert.match(checked.said[0], /is not published: /);
+    }
+    return said;
+  });
+
+test("each study as it is kept may be published with its author's record, and is verified identical in the released command line's words", async () => {
+  for (const name of studies(root)) {
+    assert.deepEqual((await recordOf(root, name)).said, [], name);
+    assert.deepEqual(await verified(engine, root, name), { verdict: "identical", said: [] }, name);
+  }
+});
+
+test("a script or a data file changed since its author's run is said, and the study is not published", async () => {
+  assert.deepEqual(
+    await unpublished((at) =>
+      edit(at(STUDY), "scripts/2_the_model.zeff", (text) => `${text}\nprint(1)\n`),
+    ),
+    ["scripts/2_the_model.zeff is not as its author ran it"],
+  );
+  assert.deepEqual(
+    await unpublished((at) =>
+      edit(at(STUDY), "data/flights.csv", (text) => text.replace("66", "67")),
+    ),
+    ["data/flights.csv is not as its author ran it"],
+  );
+  assert.deepEqual(
+    await unpublished((at) =>
+      edit(at(STUDY), "zeff.toml", (text) =>
+        text.replace('edition = "preview"', 'edition = "2027"   '),
+      ),
+    ),
+    ["zeff.toml is not as its author ran it"],
+  );
+});
+
+test("a script its author never ran, and a file of the package that the study has not, are said", async () => {
+  assert.deepEqual(
+    await unpublished((at) =>
+      fs.writeFileSync(path.join(at(STUDY), "scripts", "4_more.zeff"), "print(1)\n"),
+    ),
+    ["scripts/4_more.zeff is not in its author's package"],
+  );
+  assert.deepEqual(
+    await unpublished((at) => fs.rmSync(path.join(at(STUDY), "data", "flights.csv"))),
+    ["data/flights.csv is in its author's package and not in the study"],
+  );
+});
+
+test("a study with no package, with no answer of the released command line, or with an answer that is not identical, is not published", async () => {
+  assert.deepEqual(
+    await among(
+      [STUDY],
+      () => {},
+      async (made) => {
+        fs.rmSync(packageOf(made, STUDY));
+        await assert.rejects(zipOf(made, STUDY), /is not published: /);
+        return (await recordOf(made, STUDY)).said;
+      },
+    ),
+    [`tests/packages/study-${STUDY}.zip, the package of its author's runs, is not kept`],
+  );
+  assert.deepEqual(
+    await among(
+      [STUDY],
+      () => {},
+      async (made) => {
+        fs.rmSync(answerOf(made, STUDY));
+        await assert.rejects(listOf(made), /is not published: /);
+        return (await recordOf(made, STUDY)).said;
+      },
+    ),
+    ["what the released `zeff verify` answered of its package is not kept"],
+  );
+  assert.deepEqual(
+    await among(
+      [STUDY],
+      () => {},
+      async (made) => {
+        answer(made, (kept) => ({
+          ...kept,
+          exit_code: 1,
+          json: { ...kept.json, verdict: "differs" },
+        }));
+        return (await recordOf(made, STUDY)).said;
+      },
+    ),
+    ["the released `zeff verify` answered differs of its package"],
+  );
+  // An answer kept of an earlier making of the package is not this package's.
+  assert.deepEqual(
+    await among(
+      [STUDY],
+      () => {},
+      async (made) => {
+        answer(made, (kept) => ({
+          ...kept,
+          json: {
+            ...kept.json,
+            scripts: kept.json.scripts.map((one) => ({ ...one, run: "2026-12-30T10-00-00" })),
+          },
+        }));
+        return (await recordOf(made, STUDY)).said;
+      },
+    ),
+    ["the answer kept of the released `zeff verify` is of other runs than its package's"],
+  );
+});
+
+test("a study that keeps a record of its own beside its files is not published", async () => {
+  await among(
+    [STUDY],
+    (at) => fs.writeFileSync(path.join(at(STUDY), "REPLICATION.md"), "# Mine\n"),
+    (made) =>
+      assert.rejects(zipOf(made, STUDY), /is not published: it keeps REPLICATION\.md itself$/),
+  );
+});
+
+test("a record that the engine's run does not agree with is said by the verifying, with the engine's sentence", async () => {
+  const found = await among(
+    [STUDY],
+    () => {},
+    async (made) => {
+      const record = (await recordOf(made, STUDY)).files.find((file) =>
+        /run\.json$/.test(file.path),
+      );
+      // One result of the author's run, as the record has it, is another.
+      await repacked(made, STUDY, record.path, (text) => {
+        const at = text.indexOf('"result": "blake3:') + '"result": "blake3:'.length;
+        assert.ok(at > 20);
+        return `${text.slice(0, at)}${text[at] === "0" ? "1" : "0"}${text.slice(at + 1)}`;
+      });
+      // The package is still of the study as it is kept, so nothing says it may not be published.
+      assert.deepEqual((await recordOf(made, STUDY)).said, []);
+      return verified(engine, made, STUDY);
+    },
+  );
+  assert.equal(found.verdict, "differs");
+  assert.equal(found.said[0], "verified as differs");
+  assert.match(found.said[1], /^scripts\/[^:]+\.zeff: /);
+  assert.equal(
+    found.said.at(-1),
+    "the engine's answer is not, to the letter, what the released `zeff verify` printed",
   );
 });

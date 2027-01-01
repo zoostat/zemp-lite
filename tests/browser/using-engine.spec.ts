@@ -266,6 +266,23 @@ const SCENES: Record<
       await expect(first.locator("span").first()).toHaveText(quoted);
     };
   },
+  // A study of the example projects downloaded and opened (release 0.5, step 41): it came
+  // with the record of its author's runs, so the first page of that package is a command.
+  "the commands, in a study downloaded": async (page, press) => {
+    await page.goto("/#/examples");
+    const row = page.locator('tbody tr.study[data-study="orings"]');
+    await press(row.getByRole("button", { name: /^Download / }));
+    const open = row.getByRole("button", { name: /^Open / });
+    await expect(open).toBeVisible({ timeout: 30_000 });
+    await press(open);
+    await expect(page.getByRole("status")).toHaveText(READY);
+    await page.keyboard.press("ControlOrMeta+k");
+    return async (quoted) => {
+      await page.getByRole("combobox", { name: "Type a command" }).fill(quoted);
+      const first = page.getByRole("dialog", { name: "Commands" }).getByRole("option").first();
+      await expect(first.locator("span").first()).toHaveText(quoted);
+    };
+  },
   // A condition as the page writes it: the engine keeps the rows it holds for, and says how many.
   "the Data place, kept to a condition": async (page, press) => {
     await scratch(page, press);

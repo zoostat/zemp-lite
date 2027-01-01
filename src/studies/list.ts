@@ -1,5 +1,5 @@
 // The list of the example projects (release 0.4.1, step 18b; open decision #433, as amended):
-// seven complete studies, each with the words the list shows for it and, for its zip, the
+// eight complete studies, each with the words the list shows for it and, for its zip, the
 // address in the build, the size, and the SHA-256 that what is fetched must have. The build
 // makes the list from the studies kept in `examples/studies/` (`tools/studies-lib.mjs`,
 // `vite.config.ts`), so it is this release's own. No study is in the app, and none is asked

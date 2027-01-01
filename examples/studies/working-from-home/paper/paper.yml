@@ -1,0 +1,22 @@
+# The settings of the paper beside this file, paper.typ.
+title: Working from home at a call centre
+author:
+  - name: Zeff example projects
+    affiliation: After Nicholas Bloom, James Liang, John Roberts and Zhichun Jenny Ying, 2015
+date: December 2026
+abstract: |
+  In December 2010 a Chinese travel agency sent half of its volunteers home to work, by lot,
+  for nine months. This paper tells how the trial came about and works through the records
+  its authors published. The answers come out as they printed them: 13% more calls, most of
+  it from more minutes at work, and half as many people leaving the firm. One result does
+  not hold. The article says that the gain nearly doubled once people could choose. That
+  rests on a hundred or so weeks with hardly any calls, most of which its own rule meant to
+  leave out.
+keywords: [working from home, randomised experiment, productivity, replication]
+
+template: article
+paper: a4          # or us-letter
+
+# The works the paper cites, listed at its end.
+bibliography: ../refs.bib
+citation-style: chicago-author-date

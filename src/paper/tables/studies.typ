@@ -1,4 +1,5 @@
-// The five tables typed in the papers of the studies (release 0.4.1, step 17b), each exactly
+// The six tables typed in the papers of the studies (release 0.4.1, step 17b; the sixth,
+// of working from home, from release 0.5, step 41), each exactly
 // as its paper writes it, for the tests of the table's bar. The names its cells use come
 // from the study's script, so each is given a value here and the file sets alone.
 
@@ -34,10 +35,27 @@
 #let z_3 = [30.3]
 #let c_3 = [31.0]
 #let o_3 = [32.7]
+#let c_score = [33.4]
+#let s_score = [34.1]
+#let c_calls = [35.8]
+#let s_calls = [36.5]
+#let c_minutes = [37.2]
+#let s_minutes = [38.9]
+#let c_per_minute = [39.6]
+#let s_per_minute = [40.3]
+#let c_pay = [41.0]
+#let s_pay = [42.7]
+#let c_quit = [43.4]
+#let s_quit = [44.1]
+#let c_up = [45.8]
+#let s_up = [46.5]
+#let c_chosen = [47.2]
+#let s_chosen = [48.9]
 
-// One caption cites a source of its paper, which stands here as a numbered heading.
+// Two captions cite a source of their papers, each of which stands here as a numbered heading.
 #set heading(numbering: "1.")
 = A source <chetty2011>
+= Another source <bloom2015>
 
 // cholera
 
@@ -140,3 +158,27 @@
   ),
   caption: [Student's three questions, with the chances he printed and those of the exact curve.],
 ) <tbl-his>
+
+// working-from-home
+
+#figure(
+  kind: table,
+  table(
+    columns: 3,
+    align: (left, right, right),
+    stroke: none,
+    table.hline(stroke: 0.8pt),
+    [Effect of working from home], [The article], [Here],
+    table.hline(stroke: 0.5pt),
+    [Score of the work], [0.232 (0.063)], [#c_score (#s_score)],
+    [Calls, logarithm], [0.120 (0.025)], [#c_calls (#s_calls)],
+    [Minutes, logarithm], [0.088 (0.027)], [#c_minutes (#s_minutes)],
+    [Calls in a minute, logarithm], [0.032 (0.001)], [#c_per_minute (#s_per_minute)],
+    [Pay, logarithm], [0.094 (0.032)], [#c_pay (#s_pay)],
+    [Left the firm], [−0.172 (0.055)], [#c_quit (#s_quit)],
+    [Promoted, at the same score], [−0.087 (0.048)], [#c_up (#s_up)],
+    [Calls after the choice, all weeks], [0.220 (0.059)], [#c_chosen (#s_chosen)],
+    table.hline(stroke: 0.8pt),
+  ),
+  caption: [The article's results and those of this study, with standard errors. From Tables II, V, VIII and IX of the article @bloom2015.],
+) <tbl-both>

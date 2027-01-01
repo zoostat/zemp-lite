@@ -56,6 +56,12 @@ export interface OpenedPackage {
   file: string;
   runs: string[];
   shown: boolean;
+  /**
+   * The package came as a study of the example projects (release 0.5, step 41; open decision
+   * #433): the study's own files lay beside the record, and its first page was not shown when
+   * the project was first opened. Not written for any other package.
+   */
+  study?: true;
 }
 
 export const writeOpened = (opened: OpenedPackage): string =>
@@ -67,12 +73,13 @@ export function readOpened(text: string | null): OpenedPackage | null {
   try {
     const held = JSON.parse(text) as unknown;
     if (typeof held !== "object" || held === null || Array.isArray(held)) return null;
-    const { file, runs, shown } = held as Record<string, unknown>;
+    const { file, runs, shown, study } = held as Record<string, unknown>;
     if (typeof file !== "string" || !Array.isArray(runs)) return null;
     return {
       file,
       runs: runs.filter((run): run is string => typeof run === "string" && isRun(run)),
       shown: shown === true,
+      ...(study === true ? { study: true as const } : {}),
     };
   } catch {
     return null;

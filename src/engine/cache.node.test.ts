@@ -156,8 +156,8 @@ const studyNames = fs
   .sort();
 
 describe("a second run of each study of the example projects", () => {
-  it("finds the seven studies", () => {
-    expect(studyNames).toHaveLength(7);
+  it("finds the eight studies", () => {
+    expect(studyNames).toHaveLength(8);
   });
 
   for (const name of studyNames) {

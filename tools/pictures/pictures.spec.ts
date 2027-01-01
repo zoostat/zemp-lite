@@ -163,7 +163,7 @@ const POINTING = ["the-bar-over-a-paper"];
 const SCENES: Record<string, (page: Page, press: Press) => Promise<void>> = {
   // Getting started: the first script of the example run, a note beside each statement.
   "the-script-after-a-run": ran,
-  // The example projects: the page of all seven, one of them downloaded.
+  // The example projects: the page of all eight, one of them downloaded.
   "the-example-projects": async (page, press) => {
     await page.goto("/");
     await downloaded(page, press);

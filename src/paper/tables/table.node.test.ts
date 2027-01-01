@@ -122,7 +122,7 @@ function agrees(text: string, position?: number): Found {
   return seen;
 }
 
-// The names the studies' cells use, and the source one caption cites.
+// The names the studies' cells use, and the sources two captions cite.
 const HEAD = studies.slice(0, studies.indexOf("#figure("));
 const STUDIES = [...studies.matchAll(/^#figure\([\s\S]*?^\) <tbl-[\w-]+>$/gm)].map(
   (one) => `${HEAD}${one[0]}\n\nThe words after it.\n`,
@@ -189,8 +189,8 @@ const BY_HAND: Record<string, string> = {
 };
 
 describe("Typst sets each cell where the reader of a typed table says it falls", () => {
-  it("in the five tables typed in the studies' papers", () => {
-    expect(STUDIES).toHaveLength(5);
+  it("in the six tables typed in the studies' papers", () => {
+    expect(STUDIES).toHaveLength(6);
     for (const text of STUDIES) {
       const seen = agrees(text);
       // Each cell is one rectangle: none of these tables runs over a page.
@@ -249,7 +249,7 @@ function changed(typed: Typed, offer: Offer, from: number, to: number): Change |
 }
 
 describe("every change the bar makes is a table Typst sets with nothing said", () => {
-  // Each table has a test of its own, so that none is long: the five of the studies, the
+  // Each table has a test of its own, so that none is long: the six of the studies, the
   // five written by hand, and one as Insert writes it.
   const BASES: [string, string][] = [
     ...STUDIES.map((text, index): [string, string] => [`table ${index + 1} of the studies`, text]),

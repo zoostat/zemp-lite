@@ -1,0 +1,8 @@
+note: data/switch_return.dta read as Stata, version 115: 110 rows × 8 variables. The file carries labels for 8 variables (line 5)
+note: the file holds 16 characteristics, where Stata keeps its notes among other things. They are not read (line 5)
+note: data/switch_gohome.dta read as Stata, version 114: 74 rows × 8 variables. The file carries labels for 8 variables (line 6)
+note: the file holds 16 characteristics, where Stata keeps its notes among other things. They are not read (line 6)
+note: data/selection_new.dta read as Stata, version 117: 27,622 rows × 8 variables. The file carries labels for 8 variables (line 16)
+note: the file holds 11 characteristics, where Stata keeps its notes among other things. They are not read (line 16)
+note: 14,104 rows with NA in logphonecall dropped (line 26)
+note: append: 7 rows added below 7 rows (line 68)

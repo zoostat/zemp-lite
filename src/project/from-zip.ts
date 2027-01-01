@@ -23,9 +23,12 @@ const own = (path: string): boolean =>
 /**
  * The project a zip holds. Its files may lie at the zip's top or, all of them, in one folder
  * there, as **Export project** and a folder zipped on the computer both have them. `file` is
- * the zip's own name, which a replication package's note keeps.
+ * the zip's own name, which a replication package's note keeps. `study` says that the zip is a
+ * study of the example projects, which travels with the record of its author's runs (release
+ * 0.5, step 41): it opens on its first script as any study does, so its first page counts as
+ * shown, and the note says what it is.
  */
-export function projectOf(held: ZipHeld, file = ""): FromZip {
+export function projectOf(held: ZipHeld, file = "", study = false): FromZip {
   let files = held.files.filter((file) => !theirs(file.path));
   let folders = held.folders.filter((folder) => !theirs(folder));
   const tops = new Set(
@@ -64,7 +67,12 @@ export function projectOf(held: ZipHeld, file = ""): FromZip {
   // A replication package: the files a package brings in the engine's own folder are the
   // project's too, and nothing else of that folder is. The interface notes whose the
   // records are, and that the first page is still to be shown.
-  const note = writeOpened({ file, runs: runsOf(paths), shown: false });
+  const note = writeOpened({
+    file,
+    runs: runsOf(paths),
+    shown: study,
+    ...(study ? { study: true as const } : {}),
+  });
   return {
     toml,
     name: nameIn(toml),

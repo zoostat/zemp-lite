@@ -280,7 +280,7 @@ test("Help opens on Home, the search finds reg by R's lm, and a page of the app 
     "Functions 286, in 14 packages",
     "Messages 175 codes, each with its fix",
     "The language 18 pages",
-    "Using Zemp Lite the places, step by step, in 21 pages",
+    "Using Zemp Lite the places, step by step, in 23 pages",
   ]);
   // The search, by a name of R: `lm` finds `reg`, and its page opens.
   const field = page.getByRole("combobox", { name: /^Search Help/ });
@@ -672,13 +672,21 @@ test("a project is exported at the address as a zip, and the zip opened there ag
     readdirSync(new URL(folder, kept), { withFileTypes: true }).flatMap((entry) =>
       entry.isDirectory() ? under(`${folder}${entry.name}/`) : [`${folder}${entry.name}`],
     );
+  // With them the first page of its author's replication package, which is a file of the
+  // project (release 0.5, step 41). The records of the author's runs lie in the engine's own
+  // folder, which Export project leaves out.
+  const FIRST_PAGE = "REPLICATION.md";
   const paths = zip.files.map((file) => file.path.replace(`${STUDY.title}/`, "")).sort();
-  expect(paths).toEqual(under("").filter(travels).sort());
+  expect(paths).toEqual([...under("").filter(travels), FIRST_PAGE].sort());
   for (const file of zip.files) {
     const path = file.path.replace(`${STUDY.title}/`, "");
     if (path === "zeff.toml") {
       expect(Buffer.from(file.bytes).toString("utf8")).toContain(
         `name = ${JSON.stringify(STUDY.title)}`,
+      );
+    } else if (path === FIRST_PAGE) {
+      expect(Buffer.from(file.bytes).toString("utf8")).toContain(
+        `# Replication package of \`${STUDY.name}\``,
       );
     } else {
       expect(Buffer.from(file.bytes).equals(readFileSync(new URL(path, kept))), path).toBe(true);

@@ -1,0 +1,18 @@
+note: data/satisfaction.dta read as Stata, version 114: 855 rows × 6 variables. The file carries labels for 6 variables (line 5)
+note: the file holds 8 characteristics, where Stata keeps its notes among other things. They are not read (line 5)
+note: data/exhaustion.dta read as Stata, version 114: 5,109 rows × 7 variables. The file carries labels for 6 variables (line 9)
+note: the file holds 8 characteristics, where Stata keeps its notes among other things. They are not read (line 9)
+note: data/attrition.dta read as Stata, version 117: 9,690 rows × 8 variables. The file carries labels for 1 variable (line 15)
+note: the file holds 1 characteristic, where Stata keeps its notes among other things. It is not read (line 15)
+note: 9,630 rows with NA in quitjob dropped (line 16)
+note: merge: 2,280 rows matched, 7,410 left rows unmatched, 0 right rows unmatched (line 19)
+note: `group` replaced the variable of that name (line 19)
+note: data/quit_data.dta read as Stata, version 114: 249 rows × 12 variables. The file carries labels for 12 variables and value labels for 1 variable (line 33)
+note: the file holds 16 characteristics, where Stata keeps its notes among other things. They are not read (line 33)
+note: data/promotion.dta read as Stata, version 114: 249 rows × 9 variables. The file carries labels for 9 variables (line 54)
+note: the file holds 16 characteristics, where Stata keeps its notes among other things. They are not read (line 54)
+warning[W0510]: perform11 lies on the path expgroup → perform11 → promote_switch (line 75)
+  = help: adjusting for a mediator removes part of the effect of expgroup. Drop perform11 to estimate the total effect
+warning[W0511]: adjusting for perform11 opens the path expgroup → perform11 ← talent → promote_switch (line 75)
+  = help: perform11 is a collider on the path, a common effect of the variables on either side of it: drop perform11
+  = help: adjusting for nothing is sufficient: {} is an adjustment set, and `adjustment_sets` lists every one

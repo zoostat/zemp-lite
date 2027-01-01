@@ -192,7 +192,7 @@
     text-align: right;
   }
   /* The share of the width each column asks for, so that the five of the projects screen and
-     the seven of the page stand in the same columns whichever studies they are. A column
+     the eight of the page stand in the same columns whichever studies they are. A column
      still gives way where its words need more than its share. */
   .project {
     width: 31%;

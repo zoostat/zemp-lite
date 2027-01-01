@@ -1,0 +1,78 @@
+tabulate: asked, volunteer
+
+  volunteer     N       %
+  0           491    49.4
+  1           503    50.6
+  ───────────────────────
+  Total       994   100.0
+sides: 2 rows × 8 variables
+
+      volunteer   people    commute   own_bedroom    college   months_in_firm        pay   children
+  1           0      491   74.46558      54.37882   46.23218         26.84216   2895.421   6.517312
+  2           1      503   86.49742      66.40159   37.37575         23.21869    2828.73   10.33797
+margins: who, marginal effects at the means
+glm: volunteer ~ children + married + commute + bedroom + high_educ + tenure + grosswage + age + men, binomial, probit
+on the scale of the probability, at the means over the 994 observations the fit used
+standard errors: robust (HC1), by the delta method
+
+  variable    contrast   estimate   std.error   z value   p value   95% CI
+  commute     dy/dx        0.0007      0.0003      2.28     0.022   [0.0001, 0.0013]
+  bedroom     yes − no     0.0893      0.0366      2.44     0.015   [0.0176, 0.1611]
+  high_educ   1 − 0       -0.0857      0.0344     -2.49     0.013   [-0.1530, -0.0184]
+  tenure      dy/dx       -0.0040      0.0011     -3.53    <0.001   [-0.0062, -0.0018]
+  grosswage   dy/dx        0.0480      0.0233      2.06     0.040   [0.0023, 0.0937]
+  children    yes − no     0.0843      0.0846      1.00     0.319   [-0.0815, 0.2501]
+  married     1 − 0        0.0567      0.0679      0.84     0.403   [-0.0763, 0.1898]
+  age         dy/dx       -0.0022      0.0073     -0.31     0.760   [-0.0166, 0.0121]
+  men         1 − 0        0.0101      0.0363      0.28     0.781   [-0.0611, 0.0812]
+frame: 2 rows × 9 variables
+
+      group    people        age        men    married   children   months_in_firm   commute_yuan        pay
+  1   Home        131   24.43511   46.56489    22.1374   11.45038          26.1374       7.891742    2949.73
+  2   Office      118   24.34746   46.61017   32.20339   23.72881         28.25424       8.337827   3003.362
+test: traits, age == 0, men == 0, high_school == 0, university == 0, prior_experience == 0, tenure == 0, married == 0, children == 0, rental == 0, costofcommute == 0, basewage == 0, bonus == 0
+F(12, 236) = 1.21   p = 0.278
+proportion_test: two-sample, children by expgroup
+  H0: the population proportions of children are equal in expgroup=0 and expgroup=1
+      π(expgroup=0) − π(expgroup=1) = 0
+  H1: the population proportions of children differ between expgroup=0 and expgroup=1
+      π(expgroup=0) − π(expgroup=1) ≠ 0
+
+  group          N   successes   proportion
+  expgroup=0   118          28        0.237
+  expgroup=1   131          15        0.115
+
+difference (expgroup=0 − expgroup=1, Newcombe) = 0.123   95% CI [0.028, 0.218]
+z = 2.56   p = 0.010
+decision at α = 0.05: reject H0 (p = 0.010)
+plot: at_home, share against date0
+
+  axis   title                                 scale    limits
+  x                                            date     2009-11-21 to 2012-07-03
+  y      At home at least one day a week (%)   linear   -4.57265 to 96.02564
+
+  breaks
+  2010-01, 2010-07, 2011-01, 2011-07, 2012-01, 2012-07
+  0, 20, 40, 60, 80
+
+  aesthetic   title       scale      values                            shown as
+  color       Drawn for   category   Did not volunteer, Home, Office   grey, steelblue, darkorange
+
+  layer   mark    data      marks   settings
+      1   lines   at_home     374   width 1.2, 3 lines
+      2   vline   at_home       1   at 2010-12-06, width 0.5, style dashed
+      3   vline   at_home       1   at 2011-08-14, width 0.5, style dashed
+
+legend: under the panel
+frame: 3 rows × 4 variables
+
+      side                  lowest       mean    highest
+  1   Did not volunteer          0          0          0
+  2   Home                77.67857   85.07568   91.45299
+  3   Office                     0          0          0
+frame: 3 rows × 2 variables
+
+      side                    mean
+  1   Did not volunteer   8.188434
+  2   Home                51.64377
+  3   Office              33.52971

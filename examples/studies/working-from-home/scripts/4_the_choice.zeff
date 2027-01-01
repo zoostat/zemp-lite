@@ -1,0 +1,125 @@
+// 4. The choice. In August 2011 the firm declared the trial a success and let everybody choose.
+//    Who changed their mind, and did the choice double the gain, as the article says?
+
+// # Who went back, and who came home
+let back = import("data/switch_return.dta").rename(went_back = `return`)
+let came = import("data/switch_gohome.dta").rename(went_home = join)
+back.aggregate(by: went_back, people = n(), before = mean(perform10), during = mean(perform11))
+came.aggregate(by: went_home, people = n(), before = mean(perform10), during = mean(perform11))
+let r1 = back.glm(went_back ~ perform11 + perform10, family: binomial, link: probit, se: robust)
+let r2 = came.glm(went_home ~ perform11 + perform10, family: binomial, link: probit, se: robust)
+r1.margins([perform11, perform10], type: mem)
+r2.margins([perform11, perform10], type: mem)
+
+// # The effect during the trial and after the choice
+// `trial` marks those at home during the trial, `chosen` those at home after it.
+let d = import("data/selection_new.dta")
+    .rename(trial = experiment_treatment, chosen = treatment_post_experiment, week = year_week)
+    .where(week != 201049)
+let score = d.reg(perform1 ~ trial + chosen, fe: personid + week, cluster: personid)
+score
+score.test(chosen == trial)
+
+// # The calls
+// The article counts weeks of more than 20 calls. In this file the number of calls is blank in the
+// weeks of 30 calls or fewer, but its logarithm is there.
+let calls = d
+    .drop_missing(logphonecall)
+    .add(number = round(exp(logphonecall)))
+    .add(few = to(number <= 30, Int))
+let blank = calls.where(is_missing(phonecallraw))
+blank.aggregate(
+    people = n_distinct(personid),
+    weeks = n(),
+    fewest = min(number),
+    most = max(number),
+)
+let after = calls.where(week > 201133)
+after.aggregate(by: chosen, weeks = n(), few = sum(few))
+let thin = blank
+    .where(week > 201133 && chosen == 0)
+    .aggregate(by: personid, weeks = n())
+    .sort(weeks, desc: true)
+thin.head(5)
+
+// # The same regression, with fewer and fewer of the thin weeks
+let at_least = [0, 5, 10, 20, 30, 50, 100]
+let fits = [for k in at_least {
+    calls
+        .where(number > k)
+        .reg(logphonecall ~ trial + chosen, fe: personid + week, cluster: personid)
+}]
+let names = {trial: "At home, during the trial", chosen: "At home, by choice"}
+report([fits[1], fits[4], fits[5], fits[7]], labels: names)
+let during = frame(
+    cut = at_least,
+    effect = [for f in fits { f.coef("trial") }],
+    low = [for f in fits { f.ci("trial")[1] }],
+    high = [for f in fits { f.ci("trial")[2] }],
+)
+    .add(period = "During the trial")
+let by_choice = frame(
+    cut = at_least,
+    effect = [for f in fits { f.coef("chosen") }],
+    low = [for f in fits { f.ci("chosen")[1] }],
+    high = [for f in fits { f.ci("chosen")[2] }],
+)
+    .add(period = "After the choice")
+let cuts = during
+    .append(by_choice)
+    .plot(x: cut, y: effect, color: period)
+    .lines(width: 1.2)
+    .points(size: 3)
+    .hline(at: 0)
+    .scale(color: ["firebrick", "grey"])
+    .labels(
+        x: "Weeks kept: more calls than this",
+        y: "Effect on the logarithm of the calls",
+        color: "",
+    )
+    .legend(position: bottom)
+cuts
+
+// # Without a logarithm
+let plain = calls.reg(number ~ trial + chosen, fe: personid + week, cluster: personid)
+plain
+plain.test(chosen == trial)
+
+// # For the paper
+report([fits[1], fits[4], fits[5], fits[7]], labels: names).export("output/cuts.typ")
+cuts.export("output/cuts.svg", size: [112, 72])
+/// The change in per cent that a difference of two logarithms stands for.
+fn up(change: Float) -> Str {
+    format(100 * (exp(change) - 1), digits: 0)
+}
+export(
+    {
+        stayers: format(back.n_rows(), digits: 0),
+        returned: format(back.sum(went_back), digits: 0),
+        office_left: format(came.n_rows(), digits: 0),
+        joined: format(came.sum(went_home), digits: 0),
+        z_trial: format(score.coef("trial"), digits: 2),
+        z_chosen: format(score.coef("chosen"), digits: 2),
+        z_p: format(score.test(chosen == trial).p_values(), digits: 2),
+        n_blank: format(blank.n_rows(), digits: 0),
+        n_calls: format(calls.n_rows(), digits: 0, big_mark: ","),
+        few_office: format(after.where(chosen == 0).sum(few), digits: 0),
+        few_home: format(after.where(chosen == 1).sum(few), digits: 0),
+        n_office: format(after.where(chosen == 0).n_rows(), digits: 0, big_mark: ","),
+        n_home: format(after.where(chosen == 1).n_rows(), digits: 0, big_mark: ","),
+        three: format(thin["weeks"][1] + thin["weeks"][2] + thin["weeks"][3], digits: 0),
+        c_trial: format(fits[1].coef("trial"), digits: 3),
+        c_chosen: format(fits[1].coef("chosen"), digits: 3),
+        s_chosen: format(fits[1].std_errors("chosen"), digits: 3),
+        up_trial: up(fits[1].coef("trial")),
+        up_chosen: up(fits[1].coef("chosen")),
+        up_trial_20: up(fits[4].coef("trial")),
+        up_chosen_20: up(fits[4].coef("chosen")),
+        up_trial_30: up(fits[5].coef("trial")),
+        up_chosen_30: up(fits[5].coef("chosen")),
+        plain_trial: format(plain.coef("trial"), digits: 0),
+        plain_chosen: format(plain.coef("chosen"), digits: 0),
+        plain_p: format(plain.test(chosen == trial).p_values(), digits: 2),
+    },
+    "output/choice.typ",
+)

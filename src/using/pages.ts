@@ -25,7 +25,7 @@ export const USING: UsingPage[] = [
   {
     slug: "the-example-projects",
     title: "The example projects",
-    line: "Seven complete studies to download, run and change: the data, the scripts, the figures and tables they write, and a paper.",
+    line: "Eight complete studies to download, run and change: the data, the scripts, the figures and tables they write, and a paper.",
   },
   {
     slug: "projects-scripts-and-files",

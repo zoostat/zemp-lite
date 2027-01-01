@@ -7,7 +7,7 @@
 // zip's address, size and digest.
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { listOf } from "../../tools/studies-lib.mjs";
+import { listOf, recordOf } from "../../tools/studies-lib.mjs";
 import { STUDIES, type Study } from "./list";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
@@ -28,7 +28,7 @@ describe("the list of the example projects, as the page has it", () => {
     }
   });
 
-  it("is the seven studies, in the order the mockup of 0.5 lists them, with its words", () => {
+  it("is the eight studies, in the order the mockup of 0.5 lists them, with its words", () => {
     expect(
       STUDIES.map(({ name, title, question, study, data, licence }) => [
         name,
@@ -69,6 +69,14 @@ describe("the list of the example projects, as the page has it", () => {
         "Do children learn more in a small class?",
         "Project STAR; Krueger, 1999",
         "11,601 pupils",
+        "CC0",
+      ],
+      [
+        "working-from-home",
+        "Working from home at a call centre",
+        "Do people do more work at home, or less?",
+        "Bloom, Liang, Roberts and Ying, 2015",
+        "249 people, week by week",
         "CC0",
       ],
       [
@@ -119,12 +127,27 @@ describe("the list of the example projects, as the page has it", () => {
     }
   });
 
-  it("travels light: no study over 600 kB as its zip, and the seven under 1.1 MB together", () => {
+  it("travels light: working from home, with its thirteen Stata files, under 3.5 MB as its zip, no other study over 600 kB, and the seven others under 1.2 MB together", () => {
+    const large = "working-from-home";
     for (const study of STUDIES) {
-      expect(study.bytes, study.name).toBeLessThan(600_000);
+      expect(study.bytes, study.name).toBeLessThan(study.name === large ? 3_500_000 : 600_000);
       expect(study.bytes, study.name).toBeLessThan(study.unpacked / 2);
-      expect(study.files, study.name).toBeGreaterThanOrEqual(16);
+      // Its own files, and of its author's record the first page and a run of each script.
+      expect(study.files, study.name).toBeGreaterThanOrEqual(20);
     }
-    expect(STUDIES.reduce((sum, study) => sum + study.bytes, 0)).toBeLessThan(1_100_000);
+    const others = STUDIES.filter((study) => study.name !== large);
+    expect(others).toHaveLength(7);
+    expect(others.reduce((sum, study) => sum + study.bytes, 0)).toBeLessThan(1_200_000);
+  });
+
+  it("gives each the record of its author's runs, one of each script, as a replication package has them", async () => {
+    for (const study of STUDIES) {
+      const { files, runs, said } = await recordOf(root, study.name);
+      expect(said, study.name).toEqual([]);
+      const paths = files.map((file) => file.path);
+      expect(paths, study.name).toContain("REPLICATION.md");
+      expect(runs.length, study.name).toBeGreaterThanOrEqual(3);
+      for (const run of runs) expect(paths, study.name).toContain(`.zeff/runs/${run}/run.json`);
+    }
   });
 });

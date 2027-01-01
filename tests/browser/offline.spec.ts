@@ -6,14 +6,14 @@
 // no keeper, takes up this release; and a file answered with the app's page is refused. Each
 // test has a host of its own (`release-host.ts`), which changes what it serves and can be cut.
 //
-// From release 0.4.1, step 18b (open decision #433, as amended), the release holds the seven
+// From release 0.4.1, step 18b (open decision #433, as amended), the release holds the eight
 // studies of the example projects, one zip each. None is asked of the host until its reader
 // asks for it; asked for, a study is kept by its digest as any file of the release is, and
 // with the network cut it is had again and opened as a project that runs.
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { Locator, Page } from "@playwright/test";
-import { filesOf, listOf, travels } from "../../tools/studies-lib.mjs";
+import { filesOf, listOf, recordOf, travels } from "../../tools/studies-lib.mjs";
 import {
   beginPaper,
   closeFiles,
@@ -204,7 +204,7 @@ test("a first visit: the release is kept whole, each file with the digest the bu
   // ahead once that is done (release 0.4, step 19), the eleven of Paper's: the module, its
   // nine fonts and, from release 0.4.1, step 16b, the pictures of the notation. The four files
   // of Spelling's word lists (step 23) are neither: each is kept when Spelling first wants it.
-  // Nor are the seven studies of the example projects (release 0.4.1, step 18b): none is
+  // Nor are the eight studies of the example projects (release 0.4.1, step 18b): none is
   // asked of the host before its reader asks for it. Nor the readers of the engine's build
   // (release 0.5, step 3), one file, fetched when a file or a run first wants it. The
   // engine's help pages and its sample datasets are not of the start either (step 4): they
@@ -215,7 +215,7 @@ test("a first visit: the release is kept whole, each file with the digest the bu
   const studies = release.files.filter(study);
   const wanted = release.files.filter(readers);
   expect(lists.map((file) => file.start)).toEqual([false, false, false, false]);
-  expect(studies.map((file) => file.start)).toEqual(Array.from({ length: 7 }, () => false));
+  expect(studies.map((file) => file.start)).toEqual(Array.from({ length: 8 }, () => false));
   expect(wanted.map((file) => file.start)).toEqual([false]);
   const after = release.files.filter(afterStart);
   expect(after.map((file) => file.start)).toEqual([false, false]);
@@ -534,7 +534,7 @@ test("a paper's files are kept as they are first fetched, each by its digest, an
   expect(later.filter(afterStart).length).toBe(2);
   expect(later.length).toBe(13);
   expect(lists.length).toBe(4);
-  expect(studies.length).toBe(7);
+  expect(studies.length).toBe(8);
   await paper("first");
   // Each is kept as it arrives, with the list's digest: all of the release but those lists,
   // the studies of the example projects and the engine's readers, which nothing here wants.
@@ -575,7 +575,7 @@ test("a study is not asked of the host until it is asked for: fetched, it is kep
   // Everything the app fetches of itself has come, Paper's files ahead with the rest, and no
   // study is among it: none was asked of the host.
   const zips = release.files.filter(study);
-  expect(zips.length).toBe(7);
+  expect(zips.length).toBe(8);
   await expect
     .poll(async () => (await now(page)).kept[release.id]?.length, { timeout: 30_000 })
     .toBe(release.files.filter(ofItself).length);
@@ -644,10 +644,20 @@ test("a study is not asked of the host until it is asked for: fetched, it is kep
   await expect(page).toHaveURL(/#\/p\/orings$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("orings");
   await expect(page.getByRole("status")).toHaveText(READY);
+  // A study travels with the record of its author's runs (release 0.5, step 41), so its zip
+  // is a replication package, and this door shows a package's first page once.
+  const firstPage = page.getByRole("dialog", { name: "Replication package" });
+  await expect(firstPage.getByTestId("package-about")).toContainText(
+    "orings.zip was unpacked into this project",
+  );
+  await press(firstPage.getByRole("button", { name: "Close" }));
   const folder = `${repository}examples/studies/orings`;
   const kept = (file: string) => readFileSync(`${folder}/${file}`, "utf8");
-  const given = filesOf(folder).filter(travels);
-  expect(given.length).toBe(wanted.files);
+  // The study's own files and the first page among them. The records lie in the engine's own
+  // folder, which the files' window does not list.
+  const record = (await recordOf(repository, "orings")).files.map((file) => file.path);
+  const given = [...filesOf(folder).filter(travels), "REPLICATION.md"];
+  expect(given.length + record.length - 1).toBe(wanted.files);
   const window = await openFiles(page, press, "Latest first");
   const rows = window.locator("#files-list .row.file .name");
   await expect(rows).toHaveCount(given.length);

@@ -1,8 +1,8 @@
 # The example projects
 
-Seven complete studies to download, run and change: the data, the scripts, the figures and tables they write, and a paper.
+Eight complete studies to download, run and change: the data, the scripts, the figures and tables they write, and a paper.
 
-## The seven
+## The eight
 
 Each study asks one question of one set of data, and its paper tells the history of the question and what was found.
 
@@ -10,6 +10,7 @@ Each study asks one question of one set of data, and its paper tells the history
 - Two drugs for sleep: is the second drug better, or was it luck? The data are those of Student's paper on the t test.
 - The O-rings of the Challenger: could the damage in the cold have been foreseen?
 - Small classes in Tennessee: do children learn more in a small class?
+- Working from home at a call centre: do people do more work at home, or less? Its data are the authors' own Stata files, so it is the largest to download, at 3.4 MB.
 - The return to schooling: what does a year of school add to the wage?
 - What a training course is worth: does a course raise output when those who take it differ from those who do not?
 - Six statements about work: do the statements of a questionnaire measure one thing?
@@ -18,7 +19,7 @@ The data of the last three were made for Zeff, so the true answer is known and y
 
 ## Downloading one
 
-Under your own projects, the screen of projects shows five of the seven. The five are drawn afresh each time the page is loaded. **More**, under them, opens a page of all seven, and **‹ All projects** goes back. Each row has the question, the study, the data, the licence and the size of what is downloaded.
+Under your own projects, the screen of projects shows five of the eight. The five are drawn afresh each time the page is loaded. **More**, under them, opens a page of all eight, and **‹ All projects** goes back. Each row has the question, the study, the data, the licence and the size of what is downloaded.
 
 ![The page Example projects. It lists the studies in a table, each with its question, the study, the data, the licence and its size. At the end of each row is Download, and in the row of the one downloaded, The return to schooling, are Open and Fresh copy.](the-example-projects)
 
@@ -32,6 +33,12 @@ The project is yours: change it, rename it, export it or delete it like any othe
 ## What is in one
 
 The scripts are numbered in the order they are read, and each runs by itself. What they write is in the folder `output`, and the paper sets its tables, its figures and many of its numbers from there. Press **Paper** and choose the paper to read it beside its page. The file `README.md` gives the source of the data and its licence, with a few things to try.
+
+## Checking one against its author's runs
+
+A study comes with the record of its author's run of each script, as a replication package has it. In the list of commands, `Replication package: its first page` opens the page the author's Zeff wrote, and **Verify** on it runs every script again from nothing, in this browser, and compares each run with that record. For a study as it was published the answer is *identical*. Once you have changed a script or a data file, the answer names what differs. Nothing of your project is changed by it. [Exporting and opening a project](exporting-and-opening-a-project) says more of the answer.
+
+On a computer with Zeff, `zeff verify` gives the same answer of the study's zip.
 
 ## With no network
 

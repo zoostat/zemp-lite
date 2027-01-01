@@ -171,12 +171,18 @@ export class Studies {
   /**
    * What the study gives a new project: every file as it was published. `null` where the
    * study is not kept. The zip is read as any project's zip is, and may unpack to no more
-   * than the list says it holds.
+   * than the list says it holds. A study travels with the record of its author's runs, as a
+   * replication package does (release 0.5, step 41; open decision #433), so the project has
+   * the records and the note of whose they are, and **Verify** compares with them.
    */
   async published(study: Study): Promise<FromZip | null> {
     const zip = await this.zip(study);
     if (zip === null) return null;
-    return projectOf(await readZip(zip, { whole: study.unpacked, entries: study.files }));
+    return projectOf(
+      await readZip(zip, { whole: study.unpacked, entries: study.files }),
+      `${study.name}.zip`,
+      true,
+    );
   }
 
   /**

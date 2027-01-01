@@ -18,7 +18,7 @@ const answers = readdirSync(KEPT)
 
 describe("what `zeff verify` prints", () => {
   it("is read into its parts with nothing taken or added, for every answer kept", () => {
-    expect(answers).toHaveLength(24);
+    expect(answers).toHaveLength(25);
     for (const answer of answers) {
       const read = readVerdict(answer.stdout);
       expect(writeVerdict(read), answer.name).toBe(answer.stdout);

@@ -1,0 +1,90 @@
+                                     (1)                  (2)                  (3)                (4)
+  Working from home               0.155**              0.072***             0.168***          -0.564**
+                                 (0.052)              (0.021)              (0.047)            (0.168)
+  Told, not yet moved                                                                         -0.102
+                                                                                              (0.167)
+  ─────────────────────────────────────────────────────────────────────────────────────────────────────
+  Fixed effects         personid, surveyno   personid, surveyno   personid, surveyno          year_week
+  SEs                     cluster personid     cluster personid     cluster personid   cluster personid
+  N                                    855                  855                  855              5,109
+  R²                        0.011 (within)       0.018 (within)       0.018 (within)     0.058 (within)
+
+* p < 0.05, ** p < 0.01, *** p < 0.001
+(2) note: not directly comparable with (1): (1) explains log(satisfaction), (2) explains log(general)
+(3) note: not directly comparable with (2): (2) explains log(general), (3) explains log(life)
+(4) note: not directly comparable with (3): (3) explains log(life), (4) explains lnexhaustion
+(4) note: fitted on another frame than (3): 5,109 rows, against 855 in (3)
+plot: by_week, share against week
+
+  axis   title                    scale    limits                  breaks
+  x      Week of the experiment   linear   -1.85 to 38.85          0, 10, 20, 30
+  y      Had left the firm (%)    linear   -1.680328 to 35.28689   0, 10, 20, 30
+
+  aesthetic   title       scale      values         shown as
+  color       Drawn for   category   Home, Office   steelblue, darkorange
+
+  layer   mark    data      marks   settings
+      1   lines   by_week      76   width 1.2, 2 lines
+
+legend: under the panel
+proportion_test: two-sample, quitjob by expgroup
+  H0: the population proportions of quitjob are equal in expgroup=0 and expgroup=1
+      π(expgroup=0) − π(expgroup=1) = 0
+  H1: the population proportions of quitjob differ between expgroup=0 and expgroup=1
+      π(expgroup=0) − π(expgroup=1) ≠ 0
+
+  group          N   successes   proportion
+  expgroup=0   118          41        0.347
+  expgroup=1   131          21        0.160
+
+difference (expgroup=0 − expgroup=1, Newcombe) = 0.187   95% CI [0.079, 0.291]
+z = 3.41   p = 0.001
+decision at α = 0.05: reject H0 (p = 0.001)
+margins: q1, marginal effects at the means
+glm: quitjob ~ expgroup + age + men + married + costofcommute + children, binomial, probit
+on the scale of the probability, at the means over the 249 observations the fit used
+standard errors: robust (HC1), by the delta method
+
+  variable        contrast   estimate   std.error   z value   p value   95% CI
+  expgroup        1 − 0       -0.1721      0.0561     -3.07     0.002   [-0.2822, -0.0621]
+  age             dy/dx       -0.0309      0.0099     -3.13     0.002   [-0.0502, -0.0115]
+  costofcommute   dy/dx        0.0077      0.0036      2.17     0.030   [0.0008, 0.0147]
+bands: 4 rows × 4 variables
+
+      group    half          people       left
+  1   Home     Better half       74   9.459459
+  2   Home     Weaker half       57    24.5614
+  3   Office   Better half       51   13.72549
+  4   Office   Weaker half       67   50.74627
+proportion_test: two-sample, promote_switch by expgroup
+  H0: the population proportions of promote_switch are equal in expgroup=0 and expgroup=1
+      π(expgroup=0) − π(expgroup=1) = 0
+  H1: the population proportions of promote_switch differ between expgroup=0 and expgroup=1
+      π(expgroup=0) − π(expgroup=1) ≠ 0
+
+  group          N   successes   proportion
+  expgroup=0   118          23        0.195
+  expgroup=1   131          17        0.130
+
+difference (expgroup=0 − expgroup=1, Newcombe) = 0.065   95% CI [-0.027, 0.159]
+z = 1.40   p = 0.162
+decision at α = 0.05: fail to reject H0 (p = 0.162)
+                  (1)         (2)
+  expgroup    -0.065      -0.087
+              (0.047)     (0.049)
+  perform11                0.086**
+                          (0.030)
+  ─────────────────────────────────
+  SEs            robust      robust
+  N                 249         249
+
+* p < 0.05, ** p < 0.01, *** p < 0.001
+(1) margins: p1, marginal effects at the means
+(2) margins: p2, marginal effects at the means
+[{}]
+check: p2, the effect of expgroup on promote_switch
+the regressors are not a sufficient adjustment set for the effect of expgroup on promote_switch
+
+  regressor   in the graph
+  expgroup    the exposure
+  perform11   a mediator: removes part of the effect, and opens a path

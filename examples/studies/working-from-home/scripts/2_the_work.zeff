@@ -1,0 +1,151 @@
+// 2. The work. What did working from home do to the work done, and by what road: more time on the
+//    telephone, or more calls in the time?
+
+// # The weeks
+// One row for each person and week from January 2010 to August 2011. In `expgroup` 0 was drawn for
+// the office, 1 for home; 2 are people of the same office who did not volunteer, and 3 are people
+// of the firm's other call centre, in Nantong. The week of 6 December 2010, when the desks were
+// moved, is left out, as in the article.
+let all_weeks = import("data/performance_during_exper.dta")
+    .rename(home = experiment_treatment, stayed = experiment_control, week = year_week)
+    .where(week != 201049)
+let d = all_weeks.where(expgroup <= 1)
+d.aggregate(by: expgroup, people = n_distinct(personid), weeks = n())
+
+// # Calls, week by week
+let calls = d
+    .drop_missing(phonecallraw)
+    .add(group = case { expgroup == 1 => "Home", _ => "Office" })
+    .aggregate(by: [group, week], start = min(date), calls = mean(phonecallraw))
+    .where(start >= date(2010, 1, 4))
+let weekly = calls
+    .plot(x: start, y: calls, color: group)
+    .lines(width: 1.2)
+    .vline(at: date(2010, 12, 6))
+    .scale(color: ["steelblue", "darkorange"])
+    .labels(x: "", y: "Calls answered per person and week", color: "Drawn for")
+    .legend(position: bottom)
+weekly
+
+// # The effect
+// Each person is compared with the same person before, and each week with the same week in the
+// other group.
+let phones = d.where(phonecallraw > 20 && !is_missing(logcallpersec))
+let score = d.reg(perform1 ~ home, fe: personid + week, cluster: personid)
+let n_calls = phones.reg(logphonecall ~ home, fe: personid + week, cluster: personid)
+let minutes = phones.reg(logcalllength ~ home, fe: personid + week, cluster: personid)
+let per_minute = phones.reg(logcallpersec ~ home, fe: personid + week, cluster: personid)
+let pay = import("data/wage_new.dta")
+    .rename(home = experiment_treatment)
+    .where(wage_month < 201109)
+    .reg(loggrosswage ~ home, fe: personid + wage_month, cluster: personid)
+report([score, n_calls, minutes, per_minute, pay], labels: {home: "Working from home"})
+
+// # Where the minutes came from
+let a_day = phones.reg(logcall_dayworked ~ home, fe: personid + week, cluster: personid)
+let days = phones.reg(logdaysworked ~ home, fe: personid + week, cluster: personid)
+report([minutes, a_day, days], labels: {home: "Working from home"})
+
+// # Those who were at home
+// Not all of those drawn for home were there every week. With the lot as the instrument, this is the
+// effect on those who were.
+let there = phones.ivreg(
+    logphonecall ~ experiment_home,
+    fe: personid + week,
+    instruments: experiment_home ~ home,
+    cluster: personid,
+)
+there
+
+// # Were the two groups alike before?
+// The same comparison month by month, against November 2010, the last month before the move.
+let by_month = d.add(
+    month = to(case { wage_month > 201100 => wage_month - 201088, _ => wage_month - 201000 }, Int),
+    moved = case { expgroup == 1 => 12, _ => NA },
+)
+let path = by_month.reg(perform1 ~ event(month, moved), fe: personid + week, cluster: personid)
+path
+let before = path.test(
+    `event=-11` == 0,
+    `event=-10` == 0,
+    `event=-9` == 0,
+    `event=-8` == 0,
+    `event=-7` == 0,
+    `event=-6` == 0,
+    `event=-5` == 0,
+    `event=-4` == 0,
+    `event=-3` == 0,
+    `event=-2` == 0,
+)
+before
+let months = path
+    .estimates()
+    .add(since = to(replace(term, "event=", ""), Int))
+let monthly = months
+    .plot(x: since, y: estimate)
+    .points(size: 3)
+    .errorbars(low: ci_lower, high: ci_upper, width: 0.2)
+    .hline(at: 0)
+    .vline(at: -0.5)
+    .labels(
+        x: "Months since the move of December 2010",
+        y: "Home less office (standard deviations)",
+    )
+monthly
+
+// # Did the losers of the lot sulk?
+let nantong = all_weeks
+    .where(expgroup != 2)
+    .reg(perform1 ~ home + stayed, fe: personid + week, cluster: personid)
+let others = all_weeks
+    .where(expgroup != 3)
+    .reg(perform1 ~ home + stayed, fe: personid + week, cluster: personid)
+report([nantong, others], labels: {home: "Drawn for home", stayed: "Drawn for the office"})
+
+// # For the paper
+weekly.export("output/weekly.svg", size: [120, 72])
+monthly.export("output/monthly.svg", size: [116, 70])
+report([score, n_calls, minutes, per_minute, pay], labels: {home: "Working from home"})
+    .export("output/effect.typ")
+/// The change in per cent that a difference of two logarithms stands for.
+fn percent(change: Float) -> Str {
+    format(100 * (exp(change) - 1), digits: 1)
+}
+export(
+    {
+        n_home: format(n_distinct(d.where(expgroup == 1)["personid"]), digits: 0),
+        n_office: format(n_distinct(d.where(expgroup == 0)["personid"]), digits: 0),
+        n_phones: format(n_distinct(phones["personid"]), digits: 0),
+        n_nantong: format(
+            n_distinct(all_weeks.where(expgroup == 3)["personid"]),
+            digits: 0,
+            big_mark: ",",
+        ),
+        n_others: format(n_distinct(all_weeks.where(expgroup == 2)["personid"]), digits: 0),
+        score_sd: format(score.coef("home"), digits: 2),
+        score_low: format(score.ci("home")[1], digits: 2),
+        score_high: format(score.ci("home")[2], digits: 2),
+        more_calls: format(100 * (exp(n_calls.coef("home")) - 1), digits: 0),
+        more_minutes: percent(minutes.coef("home")),
+        more_per_minute: percent(per_minute.coef("home")),
+        more_a_day: percent(a_day.coef("home")),
+        more_days: percent(days.coef("home")),
+        more_pay: percent(pay.coef("home")),
+        there_calls: format(100 * (exp(there.coef("experiment_home")) - 1), digits: 0),
+        p_before: format(before.p_values(), digits: 2),
+        nantong_home: format(nantong.coef("home"), digits: 2),
+        nantong_office: round(nantong.coef("stayed"), 2),
+        others_office: format(others.coef("stayed"), digits: 2),
+        c_score: format(score.coef("home"), digits: 3),
+        c_calls: format(n_calls.coef("home"), digits: 3),
+        c_minutes: format(minutes.coef("home"), digits: 3),
+        c_per_minute: format(per_minute.coef("home"), digits: 3),
+        c_pay: format(pay.coef("home"), digits: 3),
+        s_score: format(score.std_errors("home"), digits: 3),
+        s_calls: format(n_calls.std_errors("home"), digits: 3),
+        s_minutes: format(minutes.std_errors("home"), digits: 3),
+        s_per_minute: format(per_minute.std_errors("home"), digits: 3),
+        s_pay: format(pay.std_errors("home"), digits: 3),
+    },
+    "output/work.typ",
+)

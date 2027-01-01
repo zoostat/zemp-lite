@@ -31,10 +31,34 @@ export interface About {
 
 export function aboutOf(folder: string): About;
 
-/** A study as it travels: its zip, how many files it holds and their bytes in all. */
+/** Where the author's package of a study is kept, and what the released `zeff verify` said of it. */
+export function packageOf(root: string, name: string): string;
+export function answerOf(root: string, name: string): string;
+
+/**
+ * The record of a study's author, from the package kept for it: the files that travel with
+ * the study, the runs they are of, and every reason the study may not be published with them.
+ */
+export function recordOf(
+  root: string,
+  name: string,
+): Promise<{ files: { path: string; bytes: Uint8Array }[]; runs: string[]; said: string[] }>;
+
+/**
+ * A study as it travels: its zip, how many files it holds, their bytes in all, and its
+ * author's runs. Throws where the study may not be published.
+ */
 export function zipOf(
-  folder: string,
-): Promise<{ zip: Uint8Array; files: number; unpacked: number }>;
+  root: string,
+  name: string,
+): Promise<{ zip: Uint8Array; files: number; unpacked: number; runs: string[] }>;
+
+/** A study as it travels, verified by the engine: the verdict, and every way it is not the released answer. */
+export function verified(
+  engine: unknown,
+  root: string,
+  name: string,
+): Promise<{ verdict: string | null; said: string[] }>;
 
 /** The address a study's zip is served at: its name, and the head of its digest. */
 export function addressOf(name: string, sha256: string): string;

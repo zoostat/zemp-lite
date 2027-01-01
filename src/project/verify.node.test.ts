@@ -5,7 +5,7 @@
 // `tests/packages/` is opened as a project by the interface and verified by the worker, and
 // the verdict and its words are those of the released `zeff verify`, kept beside the packages
 // (`tests/packages/verified/`, `tools/verify-packages.mjs`): of the packages of the twelve
-// samples and the seven studies, and of the packages of `tests/packages/more/`, one with a
+// samples and the eight studies, and of the packages of `tests/packages/more/`, one with a
 // figure changed, one with a file missing, one with its script changed, one with a step made
 // outside the engine, one that leaves a data root out, and one pinned to another engine.
 // Then what the command line does not have to meet: a reader's own runs in the project.
@@ -15,6 +15,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
 import type { RunsListed, Verified, VerifyReport } from "../engine/messages";
 import { wholeEngine } from "../../tools/engine-lib.mjs";
+import { listOf } from "../../tools/studies-lib.mjs";
 import { limitsFor, projectOf } from "./from-zip";
 import { PACKAGE, readOpened } from "./package";
 import { readZip } from "./zip";
@@ -81,8 +82,8 @@ async function opened(file: { name: string; path: string }) {
 }
 
 describe("a package verified in the worker says what the released `zeff verify` says", () => {
-  it("of twenty-five packages, with all four verdicts among them", () => {
-    expect(made).toHaveLength(19);
+  it("of twenty-six packages, with all four verdicts among them", () => {
+    expect(made).toHaveLength(20);
     expect(more.map((one) => one.name)).toEqual([
       "panel-external.zip",
       "panel-figure.zip",
@@ -141,6 +142,78 @@ describe("a package verified in the worker says what the released `zeff verify` 
     // The first sentence is the command line's own.
     expect(theirs.stderr.startsWith(`error: ${ours.ok ? "" : ours.message}`)).toBe(true);
     expect(project.runs()).toBe(before);
+  });
+});
+
+describe("a study of the example projects, as it travels, is verified as its author's package is", () => {
+  // Release 0.5, step 41 (open decision #433, point 6 of what a study holds): a study
+  // travels with the record of its author's runs, so the project a reader makes of it can be
+  // verified as a package can. The zip is the build's own (`tools/studies-lib.mjs`).
+  const root = fileURLToPath(new URL("../../", import.meta.url));
+  const studies = made.filter((one) => one.name.startsWith("study-"));
+
+  /** A study opened as the page opens one it has downloaded (`src/studies/studies.ts`). */
+  async function downloaded(name: string) {
+    const { list, zips } = await listOf(root);
+    const listed = list.find((one) => one.name === name);
+    const zip = zips.get(listed?.url ?? "");
+    if (listed === undefined || zip === undefined) throw new Error(`no study ${name}`);
+    const held = await readZip(zip, { whole: listed.unpacked, entries: listed.files });
+    const from = projectOf(held, `${name}.zip`, true);
+    const project = new engine.Project(name);
+    for (const one of from.files) project.add_file(one.path, one.bytes);
+    const note = readOpened(
+      new TextDecoder().decode(from.files.find((one) => one.path === PACKAGE)?.bytes),
+    );
+    // Asked under the name of its author's package, so that the answers can be laid side by side.
+    const verify = () =>
+      JSON.parse(project.verify(`study-${name}.zip`, (note?.runs ?? []).join("\n"))) as Verified;
+    return { project, note, verify, files: from.files };
+  }
+
+  it("there are eight", () => {
+    expect(studies).toHaveLength(8);
+  });
+
+  for (const file of studies) {
+    const name = file.name.slice("study-".length, -".zip".length);
+    it(`${name}: identical, in the words the released \`zeff verify\` printed of its package`, async () => {
+      const { note, verify, files } = await downloaded(name);
+      // It is a package with more in it: the figures, the tables and the paper came too.
+      expect(note).toEqual({
+        file: `${name}.zip`,
+        runs: (await opened(file)).authors,
+        shown: true,
+        study: true,
+      });
+      expect(files.some((one) => one.path.startsWith("output/"))).toBe(true);
+      expect(files.some((one) => one.path === "paper/paper.typ")).toBe(true);
+      const ours = verify();
+      if (!ours.ok) throw new Error(ours.message);
+      expect(ours.verdict).toBe("identical");
+      expect(ours.text).toBe(released(file.name).stdout);
+    });
+  }
+
+  it("working from home is identical still after its reader has run its first script", async () => {
+    const { project, verify } = await downloaded("working-from-home");
+    const script = "scripts/1_the_lot.zeff";
+    clock += 5_000_000;
+    const ran = JSON.parse(
+      project.run(
+        script,
+        new TextDecoder().decode(project.file(script)),
+        0,
+        0,
+        undefined,
+        false,
+        true,
+      ),
+    ) as { exit_code: number };
+    expect(ran.exit_code).toBe(0);
+    expect(JSON.parse(project.runs()).list.runs).toHaveLength(5);
+    const ours = verify();
+    expect(ours.ok && ours.text).toBe(released("study-working-from-home.zip").stdout);
   });
 });
 

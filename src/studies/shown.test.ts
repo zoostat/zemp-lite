@@ -27,53 +27,53 @@ function seeded(seed: number): () => number {
   };
 }
 
-const seven = ["a", "b", "c", "d", "e", "f", "g"];
+const eight = ["a", "b", "c", "d", "e", "f", "g", "h"];
 
-describe("five of the seven studies, drawn at random", () => {
+describe("five of the eight studies, drawn at random", () => {
   it("are five, none twice, in the order the list has them", () => {
     for (let seed = 1; seed <= 200; seed += 1) {
-      const drawn = someOf(seven, seeded(seed), 5);
+      const drawn = someOf(eight, seeded(seed), 5);
       expect(drawn.length, String(seed)).toBe(5);
       expect(new Set(drawn).size, String(seed)).toBe(5);
-      expect(drawn, String(seed)).toEqual(seven.filter((one) => drawn.includes(one)));
+      expect(drawn, String(seed)).toEqual(eight.filter((one) => drawn.includes(one)));
     }
   });
 
-  it("are another five from another draw, and each of the 21 fives comes as often as any other", () => {
+  it("are another five from another draw, and each of the 56 fives comes as often as any other", () => {
     const draws = new Map<string, number>();
     const random = seeded(1855);
-    const times = 21_000;
+    const times = 56_000;
     for (let draw = 0; draw < times; draw += 1) {
-      const drawn = someOf(seven, random, 5).join("");
+      const drawn = someOf(eight, random, 5).join("");
       draws.set(drawn, (draws.get(drawn) ?? 0) + 1);
     }
-    // Five of seven can be chosen in 21 ways: each is expected 1,000 times of 21,000, with a
+    // Five of eight can be chosen in 56 ways: each is expected 1,000 times of 56,000, with a
     // standard deviation of 31, and every one is within five of them.
-    expect(draws.size).toBe(21);
+    expect(draws.size).toBe(56);
     for (const [drawn, count] of draws) expect(Math.abs(count - 1000), drawn).toBeLessThan(155);
   });
 
-  it("are the same five from the same numbers, and fair: each study is shown about five times in seven", () => {
-    expect(someOf(seven, seeded(7), 5)).toEqual(someOf(seven, seeded(7), 5));
-    const times = new Map(seven.map((one) => [one, 0]));
-    const draws = 7000;
+  it("are the same five from the same numbers, and fair: each study is shown about five times in eight", () => {
+    expect(someOf(eight, seeded(7), 5)).toEqual(someOf(eight, seeded(7), 5));
+    const times = new Map(eight.map((one) => [one, 0]));
+    const draws = 8000;
     const random = seeded(2026);
     for (let draw = 0; draw < draws; draw += 1) {
-      for (const one of someOf(seven, random, 5)) times.set(one, (times.get(one) ?? 0) + 1);
+      for (const one of someOf(eight, random, 5)) times.set(one, (times.get(one) ?? 0) + 1);
     }
     for (const [one, count] of times) {
-      // 5,000 expected of 7,000, with a standard deviation of 38: within five of them.
-      expect(Math.abs(count - 5000), one).toBeLessThan(190);
+      // 5,000 expected of 8,000, with a standard deviation of 43: within five of them.
+      expect(Math.abs(count - 5000), one).toBeLessThan(215);
     }
   });
 
   it("are all of a list that has no more, and none of an empty one", () => {
     expect(someOf(["a", "b", "c"], seeded(1), 5)).toEqual(["a", "b", "c"]);
     expect(someOf([], seeded(1), 5)).toEqual([]);
-    expect(someOf(seven, seeded(1), 0)).toEqual([]);
+    expect(someOf(eight, seeded(1), 0)).toEqual([]);
   });
 
-  it("the screen's five are drawn once, when the page is loaded: five of the seven, the same each time they are read", async () => {
+  it("the screen's five are drawn once, when the page is loaded: five of the eight, the same each time they are read", async () => {
     expect(SHOWN).toBe(5);
     expect(FIVE.length).toBe(5);
     expect(new Set(FIVE.map((study) => study.name)).size).toBe(5);

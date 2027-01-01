@@ -10,7 +10,9 @@
 // again is not the same bytes: they are made again only when the engine changes, and the
 // README of the folder says when they were made.
 //
-// Usage: node tools/make-packages.mjs
+// Usage: node tools/make-packages.mjs [name ...]
+//        With names (`study-working-from-home`), only those packages are made, and the others
+//        are left as they are: a study added between two engines has its package made alone.
 //        (needs the released command line at `worker/target/zeff-<version>/bin/zeff`, built
 //        as the README of `tests/scripts/` says, and is run by hand: the routine does not)
 import { spawnSync } from "node:child_process";
@@ -62,11 +64,19 @@ const projects = [
   })),
 ];
 
+const asked = process.argv.slice(2);
+const unknown = asked.filter((name) => !projects.some((project) => project.name === name));
+if (unknown.length > 0) {
+  console.error(`No project makes a package named ${unknown.join(", ")}.`);
+  process.exit(1);
+}
+const wanted = projects.filter((project) => asked.length === 0 || asked.includes(project.name));
+
 const out = path.join(root, "tests", "packages");
 fs.mkdirSync(out, { recursive: true });
 const work = fs.mkdtempSync(path.join(os.tmpdir(), "zemp-packages-"));
 let failed = 0;
-for (const project of projects) {
+for (const project of wanted) {
   const at = path.join(work, project.name);
   for (const file of filesOf(project.folder).filter(project.own)) {
     fs.mkdirSync(path.dirname(path.join(at, file)), { recursive: true });
@@ -96,5 +106,5 @@ for (const project of projects) {
   }
 }
 fs.rmSync(work, { recursive: true, force: true });
-console.log(`${projects.length} packages by Zeff ${pinned}, in tests/packages/`);
+console.log(`${wanted.length} packages by Zeff ${pinned}, in tests/packages/`);
 process.exit(failed === 0 ? 0 : 1);

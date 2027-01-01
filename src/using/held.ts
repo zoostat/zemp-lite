@@ -37,6 +37,7 @@ export type Scene =
   | "a subsection typed"
   | "the commands, with run typed"
   | "the commands, in a project opened from a package"
+  | "the commands, in a study downloaded"
   | "the commands, while a run goes"
   | "the commands, after a run"
   | "the commands, with a paper open"
@@ -156,6 +157,11 @@ export const HELD: Record<string, Record<string, Held>> = {
     "README.md": {
       by: "word",
       why: "the first page of each study, among its files (the unit test of the studies' zips lists it)",
+    },
+    "Replication package: its first page": screen("the commands, in a study downloaded"),
+    "zeff verify": {
+      by: "word",
+      why: "the command line of Zeff, which the app does not run (the check of the studies holds the app's answer of each study to what it printed of the study's package)",
     },
   },
   "equations-in-a-paper": {

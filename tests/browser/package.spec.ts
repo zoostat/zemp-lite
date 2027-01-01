@@ -22,6 +22,7 @@ import {
   projectsOf,
   scriptText,
   test,
+  verdictAsPrinted,
   wholeScript,
 } from "./support";
 
@@ -357,24 +358,8 @@ async function openPackage(page: Page, path: string): Promise<Locator> {
   return shown;
 }
 
-/** The answer on the page, as the command line prints it: the verdict, then each line under its word. */
-async function answered(shown: Locator): Promise<string> {
-  const answer = shown.getByTestId("verdict");
-  await expect(answer).toBeVisible({ timeout: 150_000 });
-  return answer.evaluate((shown) => {
-    // What the page sets as code is what the engine wrote between backticks.
-    const node = shown.cloneNode(true) as Element;
-    for (const code of node.querySelectorAll("code")) code.textContent = `\`${code.textContent}\``;
-    const words = (one: Element | null) => (one?.textContent ?? "").replace(/\s+/g, " ").trim();
-    const lines = [words(node.querySelector("[data-testid=verdict-words]"))];
-    for (const entry of node.querySelectorAll(".lines > li")) {
-      const word = words(entry.querySelector(".word"));
-      lines.push(`  ${word.padEnd(9)}${words(entry.querySelector(".said"))}`);
-      for (const under of entry.querySelectorAll(".under > li")) lines.push(`    ${words(under)}`);
-    }
-    return `${lines.join("\n")}\n`;
-  });
-}
+/** The answer on the page, as the command line prints it (`verdictAsPrinted` of the support). */
+const answered = verdictAsPrinted;
 
 test("Verify answers identical for a package as its author made it, in the words of `zeff verify`", async ({
   page,

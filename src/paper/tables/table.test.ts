@@ -40,8 +40,8 @@ describe("a table read and written back", () => {
     }
   });
 
-  it("is unchanged for each of the five tables typed in the studies' papers", () => {
-    expect(STUDIES).toHaveLength(5);
+  it("is unchanged for each of the six tables typed in the studies' papers", () => {
+    expect(STUDIES).toHaveLength(6);
     const sizes: number[][] = [];
     for (const text of STUDIES) {
       const table = read(text);
@@ -58,6 +58,7 @@ describe("a table read and written back", () => {
       [3, 4, 0],
       [5, 3, 0],
       [4, 5, 0],
+      [9, 3, 0],
     ]);
   });
 

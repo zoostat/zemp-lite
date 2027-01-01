@@ -1,0 +1,122 @@
+// 1. The lot. In November 2010 a Chinese travel agency asked 994 people of its call centre in
+//    Shanghai whether they would work from home. A ball from an urn then decided which of the
+//    volunteers did. Who came forward, was the lot fair, and was it kept?
+
+// # Who came forward?
+let asked = import("data/summary_volunteer.dta")
+asked.tabulate(volunteer)
+let sides = asked.aggregate(
+    by: volunteer,
+    people = n(),
+    commute = mean(commute),
+    own_bedroom = 100 * mean(bedroom),
+    college = 100 * mean(high_educ),
+    months_in_firm = mean(tenure),
+    pay = 1000 * mean(grosswage),
+    children = 100 * mean(children),
+)
+sides
+let who = asked.glm(
+    volunteer ~ children + married + commute + bedroom + high_educ + tenure + grosswage + age + men,
+    family: binomial,
+    link: probit,
+    se: robust,
+)
+who.margins(
+    [commute, bedroom, high_educ, tenure, grosswage, children, married, age, men],
+    type: mem,
+)
+
+// # Was the lot fair?
+// Of the volunteers 249 had been in the firm for six months, and had broadband and a room of their
+// own. Those born on an even day of the month were to work from home.
+let people = import("data/tc_comparison.dta")
+    .add(
+        group = case { expgroup == 1 => "Home", _ => "Office" },
+    )
+people.aggregate(
+    by: group,
+    people = n(),
+    age = mean(age),
+    men = 100 * mean(men),
+    married = 100 * mean(married),
+    children = 100 * mean(children),
+    months_in_firm = mean(tenure),
+    commute_yuan = mean(costofcommute),
+    pay = mean(grosswage),
+)
+let traits = people.reg(
+    expgroup ~ age + men + high_school + university + prior_experience + tenure + married +
+        children + rental + costofcommute + basewage + bonus,
+)
+let together = traits.test(
+    age == 0,
+    men == 0,
+    high_school == 0,
+    university == 0,
+    prior_experience == 0,
+    tenure == 0,
+    married == 0,
+    children == 0,
+    rental == 0,
+    costofcommute == 0,
+    basewage == 0,
+    bonus == 0,
+)
+together
+let one_trait = people.proportion_test(children, group: expgroup)
+one_trait
+
+// # Was it kept?
+// The share of each group at home on at least one day of the week.
+let weeks = import("data/daysathome.dta")
+let at_home = weeks
+    .select([date0, homeatleastoneday0, homeatleastoneday1, homeatleastoneday2])
+    .to_long("homeatleastoneday", id: date0, names_to: "side", values_to: "share")
+    .drop_missing(share)
+    .add(
+        share = 100 * share,
+        side = case { side == "1" => "Home", side == "0" => "Office", _ => "Did not volunteer" },
+    )
+let kept = at_home
+    .plot(x: date0, y: share, color: side)
+    .lines(width: 1.2)
+    .vline(at: date(2010, 12, 6))
+    .vline(at: date(2011, 8, 14))
+    .scale(color: ["grey", "steelblue", "darkorange"])
+    .labels(x: "", y: "At home at least one day a week (%)", color: "Drawn for")
+    .legend(position: bottom)
+kept
+let trial = at_home.where(date0 >= date(2010, 12, 13) && date0 <= date(2011, 8, 14))
+trial.aggregate(by: side, lowest = min(share), mean = mean(share), highest = max(share))
+let spring = at_home.where(date0 >= date(2012, 3, 1) && date0 <= date(2012, 5, 31))
+spring.aggregate(by: side, mean = mean(share))
+
+// # For the paper
+kept.export("output/kept.svg", size: [120, 72])
+let home_trial = trial.where(side == "Home")
+let home_spring = spring.where(side == "Home")
+let office_spring = spring.where(side == "Office")
+let never_spring = spring.where(side == "Did not volunteer")
+export(
+    {
+        n_asked: format(asked.n_rows(), digits: 0),
+        n_volunteers: format(sides["people"][2], digits: 0),
+        commute_yes: format(sides["commute"][2], digits: 0),
+        commute_no: format(sides["commute"][1], digits: 0),
+        room_yes: format(sides["own_bedroom"][2], digits: 0),
+        room_no: format(sides["own_bedroom"][1], digits: 0),
+        college_yes: format(sides["college"][2], digits: 0),
+        college_no: format(sides["college"][1], digits: 0),
+        p_lot: format(together.p_values(), digits: 2),
+        children_home: format(100 * people.where(expgroup == 1).mean(children), digits: 0),
+        children_office: format(100 * people.where(expgroup == 0).mean(children), digits: 0),
+        p_children: format(one_trait.p_values(), digits: 2),
+        lowest_home: format(home_trial.min(share), digits: 0),
+        highest_home: format(home_trial.max(share), digits: 0),
+        spring_home: format(home_spring.mean(share), digits: 0),
+        spring_office: format(office_spring.mean(share), digits: 0),
+        spring_never: format(never_spring.mean(share), digits: 0),
+    },
+    "output/lot.typ",
+)

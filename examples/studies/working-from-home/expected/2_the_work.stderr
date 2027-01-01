@@ -1,0 +1,6 @@
+note: data/performance_during_exper.dta read as Stata, version 117: 112,279 rows × 20 variables. The file carries labels for 2 variables and dates in 1 variable (line 9)
+note: the file holds 11 characteristics, where Stata keeps its notes among other things. They are not read (line 9)
+note: 9,045 rows with NA in phonecallraw dropped (line 16)
+note: 17 rows dropped where `phonecallraw > 20 && !is_missing(logcallpersec)` was NA. `d.where(is_missing(phonecallraw))` lists them (line 33)
+note: data/wage_new.dta read as Stata, version 117: 5,720 rows × 9 variables. The file carries no labels, value labels, missing codes or dates (line 38)
+note: the file holds 9 characteristics, where Stata keeps its notes among other things. They are not read (line 38)

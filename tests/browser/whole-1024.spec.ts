@@ -153,7 +153,7 @@ for (const [window_, theme, size] of ROUNDS) {
       await whole(page, "the projects screen, a project saved on a shared computer");
     });
 
-    test("the example projects: the five under the projects, the page of all seven, a study here, one that did not come, no network", async ({
+    test("the example projects: the five under the projects, the page of all eight, a study here, one that did not come, no network", async ({
       page,
       press,
       context,
@@ -168,6 +168,7 @@ for (const [window_, theme, size] of ROUNDS) {
         "Two drugs for sleep",
         "The O-rings of the Challenger",
         "Small classes in Tennessee",
+        "Working from home at a call centre",
         "The return to schooling",
         "What a training course is worth",
         "Six statements about work",
@@ -178,7 +179,7 @@ for (const [window_, theme, size] of ROUNDS) {
       await more.scrollIntoViewIfNeeded();
       await whole(page, "the projects screen, the five example projects");
       await press(more);
-      await expect(downloads).toHaveCount(7);
+      await expect(downloads).toHaveCount(8);
       await whole(page, "the page of example projects");
       // One is downloaded: its row offers Open and Fresh copy, and the list says so.
       await press(list.getByRole("button", { name: "Download The O-rings of the Challenger" }));
@@ -200,7 +201,7 @@ for (const [window_, theme, size] of ROUNDS) {
       await whole(page, "the page of example projects, a study that did not come");
       // No network, as the browser says it: Download greyed, with why beside it.
       await page.evaluate(() => window.dispatchEvent(new Event("offline")));
-      await expect(list.getByTestId("why-not")).toHaveCount(6);
+      await expect(list.getByTestId("why-not")).toHaveCount(7);
       await whole(page, "the page of example projects, no network", greyed);
       await list
         .getByRole("button", { name: "Download Six statements about work" })
