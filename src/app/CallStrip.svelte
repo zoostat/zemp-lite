@@ -1,11 +1,12 @@
 <script lang="ts">
   // The strip at the foot of the script, while a call is written (release 0.5, step 38; open
-  // decision #404, point 6): the call's usage, the argument being written underlined, and
-  // under it what the function does and the key that hides the strip. It lies over the last
+  // decision #404, point 6): the call's usage, the argument being written underlined and
+  // those written ticked (step 39), and under it what the function does and the key that
+  // hides the strip. It lies over the last
   // two lines in view, so that the script does not change size; the line being written is
   // kept above it by the editor (`signature.ts`).
   import type { Usage } from "../editor/signature";
-  import { lineOf } from "../editor/strip";
+  import { lineOf, signsIn } from "../editor/strip";
 
   let {
     usage,
@@ -34,10 +35,15 @@
 >
   <div class="inner">
     <div class="usage mono" bind:clientWidth={wide}>
-      <span class="probe" aria-hidden="true" bind:offsetWidth={hundred}></span>{line.before}<span
-        class="now"
-        data-testid="usage-now">{line.now}</span
-      >{line.after}
+      <span class="probe" aria-hidden="true" bind:offsetWidth={hundred}
+      ></span>{#each signsIn(line.before) as piece, at (at)}{#if piece.tick === null}{piece.text}{:else}<span
+            class="tick"
+            data-tick={piece.tick}>{piece.text}</span
+          >{/if}{/each}<span class="now" data-testid="usage-now">{line.now}</span
+      >{#each signsIn(line.after) as piece, at (at)}{#if piece.tick === null}{piece.text}{:else}<span
+            class="tick"
+            data-tick={piece.tick}>{piece.text}</span
+          >{/if}{/each}
     </div>
     <div class="says">
       <span class="summary" data-testid="usage-summary">{usage.summary}</span>
@@ -84,6 +90,12 @@
     font-weight: 600;
     text-decoration: underline;
     text-underline-offset: 3px;
+  }
+  .tick[data-tick="written"] {
+    color: var(--ok);
+  }
+  .tick[data-tick="wrong"] {
+    color: var(--error);
   }
   .says {
     color: var(--ink-2);

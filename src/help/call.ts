@@ -19,6 +19,29 @@ export interface Given {
   value: string;
 }
 
+/**
+ * One thing a call gives, as it stands in the text (release 0.5, step 39; open decision #404,
+ * point 4): the card of a call marks each argument of the usage by what is written for it.
+ */
+export interface Arg {
+  /** Where it stands, the blanks round it left out, the end not included. */
+  from: number;
+  to: number;
+  /** The room between the commas it stands in: a place in this room is in the argument. */
+  slotFrom: number;
+  slotTo: number;
+  /** Its name where it is written `name: value`; `null` for any other. */
+  name: string | null;
+  /** Where the colon after its name stands; -1 where it has no name. */
+  colon: number;
+  /** Whether it is a definition, `name = value`, or a spread, `..options`. */
+  defines: boolean;
+  spread: boolean;
+  /** All of it on one line, and what stands after the colon ("" where nothing does yet). */
+  written: string;
+  value: string;
+}
+
 /** A call of a script. */
 export interface Call {
   /** The function's name as written: `glm` of `young.glm(`, `normal` of `dist.normal(`. */
@@ -40,6 +63,13 @@ export interface Call {
   plain: string[];
   /** And the options: those written `name: value`. */
   given: Given[];
+  /** Each of them where it stands, in the order written. */
+  args: Arg[];
+  /**
+   * Whether a dot stands before the name, whatever is before the dot (`[m1, m2].report(`,
+   * `3.2.round(`): the value before it is then the first argument of the function's usage.
+   */
+  dotted: boolean;
   /** Whether its closing bracket is written. */
   whole: boolean;
   /** Where its opening bracket stands, and where the call ends, the end not included. */
@@ -81,6 +111,8 @@ const WORDS = new Set([
 
 const NAME = /[\p{L}_][\p{L}\p{N}_]*/uy;
 const OPTION = /^([\p{L}_][\p{L}\p{N}_]*)\s*:(?!:)\s*([\s\S]*)$/u;
+/** A definition, `name = value`: one equals sign, which `==` is not. */
+const DEFINES = /^[\p{L}_`][\p{L}\p{N}_`]*\s*=(?!=)/u;
 /** What a line of an unfinished statement ends with when the next line continues it. */
 const GOES_ON = /(?:[,([{~+\-*/=|&<>:^%]|\bas|\.\.)$/u;
 
@@ -130,6 +162,9 @@ function bare(text: string): { code: string; said: string } {
   return { code: code.join(""), said: said.join("") };
 }
 
+/** A script with its comments blanked, a space for each character, and as long as it was. */
+export const withoutComments = (text: string): string => bare(text).said;
+
 /** Where a call with no closing bracket ends: the end of the first line that nothing continues. */
 function endOf(code: string, open: number): number {
   let from = open;
@@ -158,16 +193,29 @@ export function callsOf(text: string): Call[] {
     call.whole = whole;
     const cuts = [call.open, ...call.commas.filter((comma) => comma < end), end];
     for (let i = 0; i + 1 < cuts.length; i++) {
+      const slotFrom = (cuts[i] as number) + 1;
+      const slotTo = cuts[i + 1] as number;
+      const raw = said.slice(slotFrom, slotTo);
       // On one line, every run of blanks one space: a comment is no part of it.
-      const value = said
-        .slice((cuts[i] as number) + 1, cuts[i + 1] as number)
-        .replace(/\s+/gu, " ")
-        .trim();
+      const value = raw.replace(/\s+/gu, " ").trim();
       if (value === "") continue;
       call.written.push(value);
       const option = OPTION.exec(value);
       if (option === null) call.plain.push(value);
       else call.given.push({ name: option[1] as string, value: (option[2] as string).trim() });
+      const from = slotFrom + (raw.length - raw.trimStart().length);
+      call.args.push({
+        from,
+        to: slotFrom + raw.trimEnd().length,
+        slotFrom,
+        slotTo,
+        name: option === null ? null : (option[1] as string),
+        colon: option === null ? -1 : said.indexOf(":", from),
+        defines: option === null && DEFINES.test(value),
+        spread: option === null && value.startsWith(".."),
+        written: value,
+        value: option === null ? value : (option[2] as string).trim(),
+      });
     }
   };
   while (at < code.length) {
@@ -198,6 +246,8 @@ export function callsOf(text: string): Call[] {
           written: [],
           plain: [],
           given: [],
+          args: [],
+          dotted: code[at - 1] === "." && code[at - 2] !== ".",
           whole: false,
           open: next,
           end: code.length,
@@ -241,6 +291,8 @@ export function callsOf(text: string): Call[] {
     written: one.written,
     plain: one.plain,
     given: one.given,
+    args: one.args,
+    dotted: one.dotted,
     whole: one.whole,
     open: one.open,
     end: one.end,
@@ -255,9 +307,25 @@ export function callAt(text: string, at: number): Call | null {
   const calls = callsOf(text);
   const named = calls.find((call) => at >= call.from && at <= call.to);
   if (named !== undefined) return named;
-  const around = calls.filter((call) => at > call.open && at < call.end + (call.whole ? 0 : 1));
-  return around.reduce<Call | null>(
-    (inner, call) => (inner === null || call.open > inner.open ? call : inner),
-    null,
-  );
+  return inside(calls, at)[0] ?? null;
 }
+
+/** Of the calls of a script, those whose brackets hold a place, the innermost first. */
+export const inside = (calls: readonly Call[], at: number): Call[] =>
+  calls
+    .filter((call) => at > call.open && at < call.end + (call.whole ? 0 : 1))
+    .sort((a, b) => b.open - a.open);
+
+/**
+ * The calls a place of a script is inside the brackets of, the innermost first: a place on a
+ * call's name is not inside it. What the card of a call is drawn for (release 0.5, step 39).
+ */
+export const callsAround = (text: string, at: number): Call[] => inside(callsOf(text), at);
+
+/**
+ * The argument of a call that a place is in: from its first character to the comma after it,
+ * the blanks after it among them. In the blanks before an argument, as in a room with none,
+ * the place is in no argument: what is written there is a new one.
+ */
+export const argAt = (call: Call, at: number): Arg | null =>
+  call.args.find((arg) => at >= arg.from && at <= arg.slotTo) ?? null;

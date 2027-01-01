@@ -30,13 +30,16 @@
   import HelpPlace from "./HelpPlace.svelte";
   import PaperPlace from "./PaperPlace.svelte";
   import Splitter from "./Splitter.svelte";
+  import CallCard from "./CallCard.svelte";
   import CallStrip from "./CallStrip.svelte";
   import { BESIDE_WIDTH, DATA, HELP, PAPER, PLOTS, besideShown } from "./views";
   import DataViewer from "../data/DataViewer.svelte";
   import { readOnlyWords } from "../project/text";
   import type { Workspace } from "./workspace-state.svelte";
   import type { RunKey } from "../editor/runkey";
-  import type { Usage } from "../editor/signature";
+  import { cardOf, listed as argumentsListed, ticksOf } from "../editor/card";
+  import type { Calling } from "../editor/signature";
+  import { ticked } from "../editor/strip";
   import { bars } from "../theme/bars.svelte";
   import { editing } from "../theme/editing.svelte";
   import CodeSizes from "./CodeSizes.svelte";
@@ -415,11 +418,26 @@
   let sheet = $state<HTMLElement | null>(null);
   let editor = $state<ReturnType<typeof Editor> | null>(null);
 
-  // The usage of the call being written, in the strip at the foot of the script, and how much
-  // of the script the strip lies over (release 0.5, step 38; open decision #404, point 6).
-  let calling = $state.raw<Usage | null>(null);
+  // The call the cursor is in (release 0.5, steps 38 and 39; open decision #404, points 4 and
+  // 6): its card in the notes' column, where the column is shown and the engine lists the
+  // usage's arguments, and its usage in the strip at the foot of the script while the call is
+  // written, with how much of the script the strip lies over. What the call writes is read
+  // once, for both: the card's rows, and the strip's ticks.
+  let calling = $state.raw<Calling | null>(null);
   let strip = $state(0);
-  const covered = $derived(calling === null ? 0 : strip);
+  const read = $derived(
+    calling !== null && argumentsListed(calling.usage)
+      ? cardOf(calling.usage, calling.call, calling.at, workspace.lineProblems(path), calling.text)
+      : null,
+  );
+  const inStrip = $derived(
+    calling === null || !calling.strip
+      ? null
+      : read === null
+        ? calling.usage
+        : ticked(calling.usage, ticksOf(read)),
+  );
+  const covered = $derived(inStrip === null ? 0 : strip);
 
   // The script shown again from another place, or another script: the view as far down as the
   // reader left it, unless a line of it has just been asked for. The results are drawn, and the
@@ -746,7 +764,7 @@
                   onusage={reading
                     ? undefined
                     : (line, character) => workspace.signature(path, line, character)}
-                  onshowusage={(usage) => (calling = usage)}
+                  onshowusage={(now) => (calling = now)}
                   {covered}
                   done={workspace.done}
                   left={workspace.leftAt[path] ?? null}
@@ -766,13 +784,24 @@
                   }}
                   onindent={(line, character, typed) =>
                     workspace.indent(path, line, character, typed)}
-                />
+                >
+                  {#snippet over()}
+                    {#if read !== null && calling !== null && notesShown}
+                      <CallCard
+                        card={read}
+                        top={calling.top}
+                        under={covered}
+                        onfix={(fix) => void editor?.fix(fix)}
+                      />
+                    {/if}
+                  {/snippet}
+                </Editor>
               {/key}
             {/if}
           </div>
         </section>
-        {#if calling !== null}
-          <CallStrip usage={calling} bind:height={strip} />
+        {#if inStrip !== null}
+          <CallStrip usage={inStrip} bind:height={strip} />
         {/if}
       </div>
       {#if besideOpen}

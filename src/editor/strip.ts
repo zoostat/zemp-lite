@@ -68,3 +68,41 @@ export function lineOf({ usage, parts: told, active: at }: Usage, room: number):
   const whole = cut(0, names.length - 1);
   return long(whole) <= room ? whole : cut(from, to);
 }
+
+/** The sign after an argument that is written, and after one that is written wrongly. */
+export const TICKS = { written: "✓", wrong: "✕" } as const;
+export type Tick = keyof typeof TICKS;
+
+/**
+ * The usage with a sign after each argument the call writes (release 0.5, step 39; #404,
+ * point 6): a tick, or a cross where what is written is wrong. `ticks` is by the arguments'
+ * places in the usage's parts, from the card's reading (`ticksOf` of `card.ts`). The sign is
+ * made part of its argument, so that the two are cut from the line together.
+ */
+export function ticked(usage: Usage, ticks: Readonly<Record<number, Tick>>): Usage {
+  const order = usage.parts.map((part, at) => ({ part, at })).sort((a, b) => a.part[0] - b.part[0]);
+  const parts = usage.parts.map((part): [number, number] => [part[0], part[1]]);
+  let text = "";
+  let from = 0;
+  for (const { part, at } of order) {
+    text += usage.usage.slice(from, part[0]);
+    const begins = text.length;
+    text += usage.usage.slice(part[0], part[1]);
+    const tick = ticks[at];
+    if (tick !== undefined) text += ` ${TICKS[tick]}`;
+    parts[at] = [begins, text.length];
+    from = part[1];
+  }
+  return { ...usage, usage: text + usage.usage.slice(from), parts };
+}
+
+/** A piece of the strip's line in its pieces: the words, and each sign apart, to be coloured. */
+export function signsIn(text: string): { text: string; tick: Tick | null }[] {
+  return text
+    .split(/(✓|✕)/)
+    .filter((piece) => piece !== "")
+    .map((piece) => ({
+      text: piece,
+      tick: piece === TICKS.written ? "written" : piece === TICKS.wrong ? "wrong" : null,
+    }));
+}

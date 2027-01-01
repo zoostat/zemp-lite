@@ -244,6 +244,19 @@ function placed(
   );
 }
 
+/** Whether a note stands on the line that holds a place: the card of a call begins under it. */
+export function noteAt(state: EditorState, at: number): boolean {
+  const shown = state.field(field, false);
+  if (shown === undefined || !shown.on) return false;
+  const line = state.doc.lineAt(at);
+  let found = false;
+  shown.notes.between(line.from, line.to, () => {
+    found = true;
+    return false;
+  });
+  return found;
+}
+
 const field = StateField.define<Shown>({
   create: () => ({ basis: "", notes: Decoration.none, on: false }),
   update(shown, transaction) {

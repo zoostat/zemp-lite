@@ -7427,3 +7427,42 @@ What the owner decided is #404, points 1 to 3, 6 and 8: when the list opens, whe
 **20. A test that read too early, found by the same check.** The test of a change tried on a paper's pages took the pictures of the sample paper for those of its own writing, when the pages were drawn a moment after the foot said "set". It now waits for pictures that are not the sample's. The app was right.
 
 **21. The stall of Load the newest version, a fourth time** (#456, step 41a). In the same check, in WebKit, the page had loaded again as the newer version and thirty seconds later the newer keeper still did not answer for it, as at step 22. Nothing is changed in the test or the app: the cause is step 41a's to find, and its wait is as it was. Only the words of the failure are fuller: it now says whether the keeper was active, whether it answered for the page, and whether another was arriving, which the three earlier failures did not record. The sighting is added to step 41a.
+
+## 1 January 2027: the call's card (release 0.5, step 39; #404)
+
+What the owner decided is #404, points 4, 6 and 8: the card in the margin with every argument marked, the ticks in the strip, and Esc closing one thing at a time. How it is built, and what was left open:
+
+**1. One reading of a call, for the card and the strip** (`src/help/call.ts`, `src/editor/card.ts`). The script's own reader gives each call its arguments where they stand: named, by place, a definition (`x = …`), a spread (`..more`). The engine's usage gives the arguments there are. `fills` says which argument each written thing is given to, and `nowOf` which one is being written. The strip's underline, which followed the engine's own count at step 38, now comes from this reading, so the card and the strip cannot disagree.
+
+**2. Held to the engine on every cut.** Every script the repository keeps (82: the studies, the engine's samples, the specification's sample and the tests' own) is cut after each of its characters, 176,781 cuts, and read through once more whole with the cursor at each place. At every one the call read is the call the engine reads, and the argument being written is the one the engine names, but for four cases the tests name and count. (a) `print(x, ..., sep:)`: the engine numbers `...` last and so names `sep` for a second value, where the reading says `...`. (b) In an empty place after a named argument the engine still counts places, where the language takes no value without a name there, and the reading names none. (c) On an argument's name, before its colon or its equals sign, the reading names that argument, where the engine counts places. (d) After a comment with a comma in it, in the call or just over its statement, the engine counts the comma as the end of a value and names a later argument. There the engine is asked again about the same text with its comments blanked, which it reads as the reading does. The last was found in the specification's own sample, and the strip of step 38 underlined the wrong argument there. A second test gives each written thing of each whole call to one argument and none twice, and a third holds the arguments read from the usage of each of the engine's 286 functions to its help page. The cuts run as six test files side by side, about a minute and a half on this Mac.
+
+**3. A call with a dot and a call without.** The engine takes `m.export("a.typ")` and `export(m, "a.typ")` alike, whatever the usage writes. The value before a dot is the usage's first argument and has no row, since it is not written between the brackets. A dot that is part of the name (`dist.normal`) has no value before it.
+
+**4. The engine is asked just inside the call's bracket**, which answers for that call wherever the cursor is in it. Inside plain brackets or a record within a call the engine has no usage at the cursor, and the card stays that of the call round them. Where the engine has none for a call (a function the script defines without saying its arguments, a name it does not know), the call round it is shown.
+
+**5. When the card shows.** While the cursor is inside a call, also when it is only moved there, as the ruling says. The strip keeps step 38's rule and comes on writing. So a script that is read through shows the card and no strip. Both go on Esc, one press for both, and stay away from that call until ⌃⇧Space. Both go at a run.
+
+**6. Both the card and the strip show at this step.** Point 7 of the ruling chooses between them in Settings, which is step 40. Where the notes are hidden there is no margin, so no card, and the strip says it all.
+
+**7. No card where the engine does not list the arguments**: `seed(n)`, and `len(x)` inside a function's body, for which it sends the usage as one piece. The strip shows it.
+
+**8. Where the card stands** (`src/app/CallCard.svelte`, `src/editor/signature.ts`). In the notes' column, from the line the call begins on. Where that line has the statement's own note, one row lower, so the note stays. It lies over the notes of the lines under it, and they are there again when it goes: nothing is taken from the editor, the card is drawn over it. It is kept in view, above the strip, so near the foot of the window it moves up and may lie over the notes just above. It is as wide as the column, and never over the code, but over the right end of a result unfolded under the call. It is a plain box with a thin line round it: the owner's sketch had an accent bar down its left side, which the app's look does not have on any box (the check of the screens forbids it), and the bar of point 9 already ties the card to its lines.
+
+**9. The bar** is at the left edge of the line numbers, along the lines of the call whose card is shown, in the accent at less than half strength. The cursor's line keeps its own mark in full.
+
+**10. The five marks**: ✓ written, ○ not written, ◆ needed, ▸ being written, ✕ wrong. Each has its words for a screen reader. A row that is being written is tinted, a wrong one is in the error's soft red.
+
+**11. What stands beside an argument not written** is the default the usage writes, with ", the default", and else its type or its allowed words. No default is made up: where it depends on another argument (`se`), the engine's sentence says so while the argument is being written. This is what the ruling asks ("said only where the engine's usage or the catalogue says so").
+
+**12. "Needed" is the engine's word.** The usage does not say which arguments a call must have. The engine's check does (Z0406, "`reg` needs `formula`"), and the row is marked once the check has said so, a moment after the call is begun.
+
+**13. "Wrong" is the engine's word too.** An error of the check or of the last run that begins inside an argument marks its row, with the engine's sentence. Not while the cursor is in that argument: a word half typed is not yet wrong. A name the function does not have gets a row of its own under the others.
+
+**14. Mended by a press.** The engine says "did you mean `robust`?" as a sentence, and gives no replacement with it. The card reads the word from the sentence and offers **Change to robust** only where the error's place is one name on one line. The sentence itself is then left out, so the question is not said twice. The press is one step of undo, and the cursor goes to what was changed.
+
+**15. An argument written twice** shows what was written last, and the engine's error on it.
+
+**16. The whole card.** Every argument has its row, and a long card scrolls. Seven rows with "+ N more", a press on a row, the values as buttons and the keyboard in the card are point 5 of the ruling, which is step 40.
+
+**17. The strip's ticks** (`src/editor/strip.ts`): ✓ after an argument that is written and ✕ after a wrong one, each made part of its argument so that a cut usage keeps them together.
+

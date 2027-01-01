@@ -24,7 +24,7 @@
     keymap,
     lineNumbers,
   } from "@codemirror/view";
-  import { onMount, untrack } from "svelte";
+  import { onMount, untrack, type Snippet } from "svelte";
   import { closing } from "../theme/brackets.svelte";
   import { editing } from "../theme/editing.svelte";
   import type { Place } from "../app/steady";
@@ -32,7 +32,7 @@
   import type { Diagnostic } from "../engine/language";
   import type { Colours } from "../project/file-kinds";
   import type { Shown } from "../help/hover";
-  import { usageOfCalls, type Usage } from "./signature";
+  import { usageOfCalls, type Calling, type Usage } from "./signature";
   import { functionAt, wordAt } from "./at";
   import { between } from "./between";
   import { wrappedComments } from "./comments";
@@ -102,6 +102,7 @@
     onusage,
     onshowusage,
     covered = 0,
+    over,
     done = nothingDone(),
     left = null,
     onleave,
@@ -207,10 +208,12 @@
     onlater?: (name: string, line: number) => Promise<CompletionItem[]>;
     /** The usage of the call at a place, from the language server. */
     onusage?: (line: number, character: number) => Promise<Usage | null>;
-    /** The usage of the call being written, to be drawn at the script's foot; `null` for none. */
-    onshowusage?: (usage: Usage | null) => void;
+    /** The call the cursor is in, for its card and the strip at the foot; `null` for none. */
+    onshowusage?: (calling: Calling | null) => void;
     /** How many pixels of the view's foot what shows it lies over. */
     covered?: number;
+    /** What is drawn over the script, placed from the editor's corner: the call's card. */
+    over?: Snippet;
     /** The last of each thing asked of an editor that was done, kept where editors come and go. */
     done?: EditorDone;
     /** What was selected when this file was last shown. */
@@ -711,10 +714,10 @@
     }
   });
 
-  // The usage of the call being written, shown in the strip at the script's foot.
+  // The call the cursor is in, shown by its card and in the strip at the script's foot.
   const calls = usageOfCalls(
     async (line, character) => onusage?.(line, character) ?? null,
-    (usage) => onshowusage?.(usage),
+    (calling) => onshowusage?.(calling),
     () => covered,
   );
   // Where the strip comes over the cursor's line, or the two under it, the script gives way.
@@ -1214,12 +1217,14 @@
   });
 </script>
 
-<div class="editor" bind:this={host}></div>
+<div class="editor" bind:this={host}>{@render over?.()}</div>
 
 <style>
   .editor {
     flex: 1;
     min-height: 0;
     min-width: 0;
+    /* What is drawn over the script (the call's card) is placed from its corner. */
+    position: relative;
   }
 </style>

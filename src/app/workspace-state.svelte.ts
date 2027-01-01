@@ -107,7 +107,7 @@ import {
 import { functionAt, wordAt } from "../editor/at";
 import type { Indentation } from "../editor/indent";
 import { nothingDone } from "../editor/done";
-import type { Usage } from "../editor/signature";
+import { usageOf, type Signature, type Usage } from "../editor/usage";
 import {
   applied,
   changesOf,
@@ -1648,24 +1648,9 @@ export class Workspace {
   async signature(path: string, line: number, character: number): Promise<Usage | null> {
     const found = (await this.#ask(path, "textDocument/signatureHelp", {
       position: { line, character },
-    })) as {
-      signatures?: {
-        label: string;
-        documentation?: string;
-        parameters?: { label: [number, number] }[];
-        activeParameter?: number;
-      }[];
-    } | null;
+    })) as { signatures?: Signature[] } | null;
     const one = found?.signatures?.[0];
-    if (one === undefined) return null;
-    const parts = (one.parameters ?? []).map((part) => part.label);
-    const active = one.activeParameter;
-    return {
-      usage: one.label,
-      parts,
-      active: active !== undefined && parts[active] !== undefined ? active : null,
-      summary: one.documentation ?? "",
-    };
+    return one === undefined ? null : usageOf(one);
   }
 
   /** What is chosen in the script shown, for **Format the script**; `null` where nothing is. */

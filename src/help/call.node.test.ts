@@ -4,7 +4,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { callAt, callsOf } from "./call";
+import { argAt, callAt, callsAround, callsOf } from "./call";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 
@@ -261,6 +261,80 @@ describe("the call a place is on or in", () => {
     const half = "let m = wages.reg(lwage ~ educ, se: rob\nlet n = 3";
     expect(callAt(half, half.indexOf("rob") + 3)?.name).toBe("reg");
     expect(callAt(half, half.indexOf("let n"))).toBeNull();
+  });
+});
+
+describe("what a call gives, each where it stands", () => {
+  // For the card of a call (release 0.5, step 39; open decision #404, point 4).
+  const text =
+    'let m = w.reg(wage ~ educ,  se : robust, // a note, with a comma\n    x = 1, ..more, "a, b" )\n';
+  const reg = callsOf(text)[0]!;
+
+  it("has each argument's place, its name, and whether it is a definition or a spread", () => {
+    expect(
+      reg.args.map((arg) => [
+        text.slice(arg.from, arg.to),
+        arg.name,
+        arg.value,
+        arg.defines,
+        arg.spread,
+      ]),
+    ).toEqual([
+      ["wage ~ educ", null, "wage ~ educ", false, false],
+      ["se : robust", "se", "robust", false, false],
+      ["x = 1", null, "x = 1", true, false],
+      ["..more", null, "..more", false, true],
+      ['"a, b"', null, '"a, b"', false, false],
+    ]);
+    expect(text[reg.args[1]!.colon]).toBe(":");
+    expect(reg.args[0]!.colon).toBe(-1);
+    // A comparison is no definition, nor is a name given with its colon.
+    const others = callsOf("f(a == b, c: d = e)")[0]!;
+    expect(others.args.map((arg) => arg.defines)).toEqual([false, false]);
+  });
+
+  it("finds the argument a place is in, from its first character to the comma after it", () => {
+    const inArg = (at: number) => argAt(reg, at)?.written ?? null;
+    expect(inArg(text.indexOf("wage"))).toBe("wage ~ educ");
+    // In the blanks before an argument the place is in none; at its first character it is in it.
+    expect(inArg(text.indexOf(",  se") + 2)).toBeNull();
+    expect(inArg(text.indexOf("se :"))).toBe("se : robust");
+    expect(inArg(text.indexOf(", //"))).toBe("se : robust");
+    expect(inArg(text.indexOf("robust") + 6)).toBe("se : robust");
+    expect(inArg(text.indexOf('"a, b"') + 3)).toBe('"a, b"');
+    // An empty room has none.
+    const empty = callsOf("f(a, , b)")[0]!;
+    expect(argAt(empty, 5)).toBeNull();
+    expect(argAt(empty, 3)?.written).toBe("a");
+  });
+
+  it("knows a dot before the name, whatever stands before the dot", () => {
+    const dotted = (one: string) => callsOf(one).map((call) => [call.name, call.dotted]);
+    expect(dotted("w.reg(y ~ x)")).toEqual([["reg", true]]);
+    expect(dotted("[m1, m2].report()")).toEqual([["report", true]]);
+    expect(dotted("f(x).g(1)")).toEqual([
+      ["f", false],
+      ["g", true],
+    ]);
+    expect(dotted("w\n    .where(a > 1)")).toEqual([["where", true]]);
+    // A range is two dots, and no dot before a name.
+    expect(dotted("filter(1..len(l), f)")).toEqual([
+      ["filter", false],
+      ["len", false],
+    ]);
+  });
+
+  it("lists the calls round a place, the innermost first, and none on a call's name", () => {
+    const nested = "w.reg(log(wage) ~ educ, level: round(0.95, 2))";
+    const round = (at: number) => callsAround(nested, at).map((call) => call.name);
+    expect(round(nested.indexOf("0.95"))).toEqual(["round", "reg"]);
+    expect(round(nested.indexOf("wage"))).toEqual(["log", "reg"]);
+    expect(round(nested.indexOf("educ"))).toEqual(["reg"]);
+    expect(round(nested.indexOf("reg"))).toEqual([]);
+    expect(round(nested.indexOf("round") + 2)).toEqual(["reg"]);
+    // After the closing bracket the call is left; a call not yet closed holds its line's end.
+    expect(round(nested.length)).toEqual([]);
+    expect(callsAround("w.reg(wage ~ educ, ", 19).map((call) => call.name)).toEqual(["reg"]);
   });
 });
 

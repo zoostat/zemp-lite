@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Usage } from "./signature";
-import { lineOf } from "./strip";
+import { lineOf, signsIn, ticked } from "./strip";
 
 /** A usage from its pieces: the head, the arguments, and what stands after them. */
 function usage(head: string, names: string[], tail = ")", between = ", "): Usage {
@@ -11,7 +11,7 @@ function usage(head: string, names: string[], tail = ")", between = ", "): Usage
     text += name;
     return [from, text.length];
   });
-  return { usage: text + tail, parts, active: null, summary: "" };
+  return { usage: text + tail, parts, active: null, summary: "", docs: [] };
 }
 const REG = usage("data.reg(", [
   "formula",
@@ -61,7 +61,7 @@ describe("the usage in the strip", () => {
     const parts = ["data", "formula", "link: logit", "level: Float"].map(
       (name): [number, number] => [text.indexOf(name), text.indexOf(name) + name.length],
     );
-    expect(shown({ usage: text, parts, active: null, summary: "" }, 3, 30)).toBe(
+    expect(shown({ usage: text, parts, active: null, summary: "", docs: [] }, 3, 30)).toBe(
       "data.glm(…, [level: Float])",
     );
     // And where it gives `...` last, though it is written before another.
@@ -71,7 +71,7 @@ describe("the usage in the strip", () => {
       [14, 28],
       [9, 12],
     ];
-    expect(shown({ usage: print, parts: given, active: null, summary: "" }, 2, 80)).toBe(
+    expect(shown({ usage: print, parts: given, active: null, summary: "", docs: [] }, 2, 80)).toBe(
       'print(x, [...], sep: Str = " ")',
     );
   });
@@ -82,5 +82,55 @@ describe("the usage in the strip", () => {
     expect(shown(usage("print(", ["x", "sep: Str"], ")", ", ..., "), 1, 80)).toBe(
       "print(x, ..., [sep: Str])",
     );
+  });
+});
+
+describe("the signs after the arguments a call writes", () => {
+  it("stand after each, a tick or a cross, and are cut from the line with their argument", () => {
+    const told = ticked(REG, { 0: "written", 2: "wrong" });
+    expect(told.usage).toBe(
+      "data.reg(formula ✓, fe: Terms, se: classical | robust | hc2 | hc3 ✕, cluster: Var, weights: Var, level: Float = 0.95)",
+    );
+    expect(told.parts.map(([from, to]) => told.usage.slice(from, to)).slice(0, 3)).toEqual([
+      "formula ✓",
+      "fe: Terms",
+      "se: classical | robust | hc2 | hc3 ✕",
+    ]);
+    expect(shown(told, 1, 44)).toBe("data.reg(formula ✓, [fe: Terms], …)");
+    // None written: the usage as it was.
+    expect(ticked(REG, {})).toEqual(REG);
+  });
+
+  it("follow the order the usage is written in, where the engine lists `...` last", () => {
+    const print = 'print(x, ..., sep: Str = " ")';
+    const parts: [number, number][] = [
+      [6, 7],
+      [14, 28],
+      [9, 12],
+    ];
+    const told = ticked(
+      { usage: print, parts, active: null, summary: "", docs: [] },
+      {
+        0: "written",
+        2: "written",
+      },
+    );
+    expect(told.usage).toBe('print(x ✓, ... ✓, sep: Str = " ")');
+    expect(told.parts.map(([from, to]) => told.usage.slice(from, to))).toEqual([
+      "x ✓",
+      'sep: Str = " "',
+      "... ✓",
+    ]);
+  });
+
+  it("are told apart from the words round them, to be coloured", () => {
+    expect(signsIn("data.reg(formula ✓, se ✕, ")).toEqual([
+      { text: "data.reg(formula ", tick: null },
+      { text: "✓", tick: "written" },
+      { text: ", se ", tick: null },
+      { text: "✕", tick: "wrong" },
+      { text: ", ", tick: null },
+    ]);
+    expect(signsIn("")).toEqual([]);
   });
 });

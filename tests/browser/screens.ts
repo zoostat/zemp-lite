@@ -291,6 +291,13 @@ export const SCREENS: Record<string, (page: Page, press: Press) => Promise<void>
     await expect(page.getByTestId("completion-told")).toBeVisible();
     await expect(page.getByTestId("usage-now")).toContainText("se:");
   },
+  "Script with a call's card, an argument wrong": async (page, press) => {
+    await scratch(page, press);
+    await write(page, "let wages = dataset(wages)\n");
+    await page.keyboard.insertText("let m = wages.reg(wage ~ educ, se: robus, level: 0.9)");
+    await page.keyboard.press("ArrowLeft");
+    await expect(page.getByTestId("call-card").getByTestId("card-fix")).toBeVisible();
+  },
   "the files' window, the versions of a script": async (page, press) => {
     await versionsOfScript(page, press);
   },
