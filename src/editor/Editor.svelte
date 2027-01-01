@@ -24,7 +24,7 @@
     keymap,
     lineNumbers,
   } from "@codemirror/view";
-  import { onMount } from "svelte";
+  import { onMount, untrack } from "svelte";
   import { closing } from "../theme/brackets.svelte";
   import { editing } from "../theme/editing.svelte";
   import type { Place } from "../app/steady";
@@ -40,6 +40,8 @@
   import { listLook } from "./list-look";
   import { errorLines, openLine, showErrors, showRan, type ErrorLines } from "./errorlines";
   import { carried, fixed, type Fix } from "./errors";
+  import { indentAsEngine, type AskIndent } from "./indent";
+  import { chosenIn, type Change as Laid, type Chosen } from "./formatting";
   import { inlineOutput, showOutput, type InlineOutput } from "./inline";
   import { marginNotes, showNotes, showRunTo, type MarginNotes, type RunTo } from "./margin";
   import { zeffLanguage } from "./language";
@@ -87,6 +89,7 @@
     inserting = null,
     takingback = null,
     undoable = null,
+    laid = null,
     oninserted,
     diagnostics = [],
     errors = null,
@@ -99,6 +102,8 @@
     onhelp,
     onbeside,
     onplace,
+    onchosen,
+    onindent,
     language = "zeff",
     wrap = false,
     said = [],
@@ -163,6 +168,12 @@
      * and redo makes the change again.
      */
     undoable?: { before: string; after: string } | null;
+    /**
+     * The script laid out anew by **Format the script** (release 0.5, step 37): the text before
+     * and after, and the changes between the two. They are made each at its place, and the
+     * cursor stays at the same piece of code.
+     */
+    laid?: { before: string; after: string; changes: readonly Laid[] } | null;
     oninserted?: (count: number) => void;
     /** What the language server says of the text, as it says it: underlined where it says. */
     diagnostics?: Diagnostic[];
@@ -200,6 +211,10 @@
     onbeside?: () => void;
     /** Where the cursor is, told as it moves and as the text changes (lines and columns from 0). */
     onplace?: (line: number, character: number) => void;
+    /** What is chosen in the script changed: its code and where it stands, or `null` for none. */
+    onchosen?: (chosen: Chosen | null) => void;
+    /** The engine's indentation of the line being typed (`indent.ts`). */
+    onindent?: AskIndent;
     /**
      * What the text is read and coloured as: a script of Zeff, the source of a paper, a
      * settings file (YAML), or nothing.
@@ -676,6 +691,9 @@
     }
   });
 
+  /** Whether something is chosen, as last told. */
+  let chose = false;
+
   onMount(() => {
     const run = () => {
       onrun();
@@ -874,8 +892,14 @@
               oncursor?.(line.number);
               onplace?.(line.number - 1, main.head - line.from);
               onselect?.(main.from, main.to);
+              if (onchosen !== undefined && (!main.empty || chose)) {
+                chose = !main.empty;
+                onchosen(chose ? chosenIn(update.state.doc.toString(), main.from, main.to) : null);
+              }
             }
           }),
+          // After the script as typed is given on, so that the engine is asked about that text.
+          language === "zeff" && !readOnly ? indentAsEngine(() => onindent) : [],
         ],
       }),
     });
@@ -889,6 +913,7 @@
     onselect?.(0, 0);
     onplace?.(0, 0);
     return () => {
+      if (chose) onchosen?.(null);
       view?.destroy();
       view = null;
     };
@@ -898,11 +923,21 @@
   $effect(() => {
     const now = text;
     // Only what differs is replaced, so that the cursor and the view stay where they were.
-    if (view !== null && view.state.doc.toString() !== now) {
+    const was = view?.state.doc.toString();
+    if (view !== null && was !== undefined && was !== now) {
+      const anew = untrack(() => laid);
+      if (anew !== null && anew.before === was && anew.after === now) {
+        view.dispatch({
+          changes: [...anew.changes],
+          annotations: isolateHistory.of("full"),
+        });
+        view.focus();
+        return;
+      }
       // A step of undo of its own (release 0.5, step 36): a restore, its undo and a change of
       // lines are not joined with what was typed just before, nor with one another.
       view.dispatch({
-        changes: between(view.state.doc.toString(), now),
+        changes: between(was, now),
         annotations: isolateHistory.of("full"),
       });
     }

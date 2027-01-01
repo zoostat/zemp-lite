@@ -16,6 +16,7 @@
   import { after, before, called } from "../help/history";
   import type { Apart } from "./apart";
   import type { Command } from "./commands";
+  import { chosenWords } from "../editor/formatting";
   import ConsoleLine from "./ConsoleLine.svelte";
   import ConsolePane from "./ConsolePane.svelte";
   import FilesWindow from "./FilesWindow.svelte";
@@ -231,6 +232,7 @@
   // The file the Script place shows, which ⌘K offers to save to the computer.
   const shownFile = $derived(workspace.activePath ?? workspace.scriptPath);
   // Where Back and Forward of Help would go, for their commands.
+  const formats = $derived(workspace.formats);
   const helpEarlier = $derived(before(workspace.helpHistory));
   const helpLater = $derived(after(workspace.helpHistory));
 
@@ -533,11 +535,19 @@
             },
           },
         ]),
-    {
-      name: "Format the script",
-      hint: "as zeff fmt does",
-      run: () => void workspace.format(workspace.activePath ?? workspace.scriptPath),
-    },
+    // The script shown, or the statements selected in it (release 0.5, step 37; #376).
+    ...(formats === null
+      ? []
+      : [
+          {
+            name: "Format the script",
+            hint:
+              workspace.chosen?.path === formats
+                ? chosenWords(workspace.chosen)
+                : `the whole of ${formats.split("/").pop()}, as zeff fmt does`,
+            run: () => void workspace.format(formats),
+          },
+        ]),
     ...(workspace.cursor !== null
       ? [
           {

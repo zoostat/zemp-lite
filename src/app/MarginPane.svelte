@@ -699,6 +699,7 @@
                 reveal={workspace.reveal?.path === path ? workspace.reveal : null}
                 inserting={workspace.inserting?.path === path ? workspace.inserting : null}
                 undoable={workspace.lineChanges[path] ?? null}
+                laid={workspace.laid?.path === path ? workspace.laid : null}
                 oninserted={(count) => workspace.inserted(count)}
                 takingback={workspace.takingBack?.path === path ? workspace.takingBack : null}
                 diagnostics={underlined}
@@ -715,6 +716,12 @@
                     : name !== "" && workspace.showHelpAt(path, name, line, character))}
                 onbeside={scripted ? () => besidePane.set(!besidePane.open) : undefined}
                 onplace={(line, character) => (place = { path, line, character })}
+                onchosen={(chosen) => {
+                  if (chosen !== null) workspace.chosen = { path, ...chosen };
+                  else if (workspace.chosen?.path === path) workspace.chosen = null;
+                }}
+                onindent={(line, character, typed) =>
+                  workspace.indent(path, line, character, typed)}
               />
             {/key}
           {/if}

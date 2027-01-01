@@ -8,13 +8,11 @@
 // a Parquet file and a workbook, which the readers' file reads.
 //
 // Usage: node tools/check-samples.mjs        (after `npm run build:worker`)
-import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { wholeEngine } from "./engine-lib.mjs";
+import { engineSource } from "./engine-source.mjs";
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 let engine;
 try {
   engine = wholeEngine();
@@ -23,18 +21,13 @@ try {
   process.exit(1);
 }
 
-// Where cargo keeps the engine's source: beside the manifest of one of its crates.
-const metadata = spawnSync("cargo", ["metadata", "--format-version", "1", "--locked"], {
-  cwd: path.join(root, "worker"),
-  encoding: "utf8",
-  maxBuffer: 64 * 1024 * 1024,
-});
-if (metadata.status !== 0) {
-  console.error(metadata.stderr || "cargo metadata failed");
+let samples;
+try {
+  samples = path.join(engineSource(), "samples");
+} catch (problem) {
+  console.error(problem.message);
   process.exit(1);
 }
-const crate = JSON.parse(metadata.stdout).packages.find((one) => one.name === "zeff-web");
-const samples = path.resolve(crate.manifest_path, "..", "..", "..", "samples");
 
 /** Every file under a folder, by its path from it, with `/` between the parts. */
 function files(folder, under = "") {

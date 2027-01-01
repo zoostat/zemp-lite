@@ -2,32 +2,36 @@
 // After Return, a new line is indented one level deeper than its statement when the line
 // above ends with an opening bracket, a comma, an operator or `=`, and when the new line
 // begins with a dot; a closing bracket typed at the start of a line goes back to the
-// indentation of the line that opened it; otherwise a new line keeps the indentation of the
-// one above. Only the line being typed is indented: nothing else in the script is touched.
+// indentation of the line that opened it; otherwise a new line starts where the statement or
+// the member it goes on with starts, so that a statement after a chain starts where the
+// statements of its block do (point J of #376). Only the line being typed is indented:
+// nothing else in the script is touched.
 //
-// Inside brackets, "its statement" is read as the member of the call or the list the line
-// belongs to: the members of a call broken after its opening bracket stand one level in from
-// the line of the bracket, and a member continued by an operator or a dot one level deeper
-// than its own first line (#376, rules 4, 7 and 9, which the formatter of 0.11.0 writes).
+// The rule is the engine's, and its language server is what is asked (release 0.5, step 37):
+// `indentAsEngine` makes the change the server answers with. The answer takes a moment, and a
+// line that moved after it was begun would be read as a fault, so the line is placed at once
+// by the same rule written here, and the answer then has nothing to change. The two are held
+// to one another on every script of the repository (`formatted.node.test.ts`).
 import { indentService } from "@codemirror/language";
-import type { Extension } from "@codemirror/state";
+import { Transaction, type EditorState, type Extension } from "@codemirror/state";
+import { EditorView, type ViewUpdate } from "@codemirror/view";
 import { start, tokens } from "./zeff";
 
 /** The spaces of one level (Language Reference, section 3.5). */
 export const LEVEL = 4;
 
-/** How the code of a line ends, its comment apart. */
-type Ending = "opening" | "comma" | "operator" | "other" | "none";
-
-/** A bracket left open, and where the member that is being written inside it began. */
+/** A bracket that is open where a line begins; the first is the script itself. */
 interface Open {
-  /** The indentation of the line that holds the bracket, and that line's number. */
+  /** The indentation of the line that holds the bracket. */
   indent: number;
-  line: number;
-  /** The line the current member began on, and its indentation; `null` before its first word. */
-  memberLine: number | null;
-  memberIndent: number;
+  /** The indentation of the line the member being written inside it began on, if one has begun. */
+  member: number | null;
+  /** Whether a line break inside it ends a statement: in a block, a model and a graph. */
+  ends: boolean;
 }
+
+/** What a token is, as far as the rule asks. */
+type Last = "opening" | "comma" | "goes on" | "other";
 
 /** The columns of a line's leading spaces, a tab counted to the next level. */
 export function indentOf(line: string): number {
@@ -40,107 +44,237 @@ export function indentOf(line: string): number {
   return columns;
 }
 
+/** Whether a line begins with the dot of a chain: not `..`, nor the dot of a number. */
+const beginsWithDot = (line: string) => /^\s*\.(?![.\d])/.test(line);
+
+/** Whether the lines that follow go on with a chain, blank lines and comments passed over. */
+function chainGoesOn(lines: readonly string[], from: number): boolean {
+  for (let at = from; at < lines.length; at += 1) {
+    const words = (lines[at] as string).trim();
+    if (words === "" || words.startsWith("//")) continue;
+    return /^\.[\p{L}_`]/u.test(words);
+  }
+  return false;
+}
+
+/** Whether what follows a brace after `=>` makes it a record, and not the block of an arm. */
+function recordFollows(rest: string): boolean {
+  const code = rest.replace(/^(?:\s+|\/\/[^\n]*)+/, "");
+  return /^(?:\}|\.\.|(?:`[^`]*`|[\p{L}_][\p{L}\p{N}_]*)[ \t]*:(?![:=]))/u.test(code);
+}
+
+/** The reserved words after which a brace opens a block: the values, and `else`. */
+const BLOCK_WORDS = new Set(["else", "true", "false", "NA", "Inf", "case", "model", "dag"]);
+
 /**
  * The indentation of a new line, in columns. `before` is the whole text before the new line
- * (its last line is the line above, as far as the cursor), and `after` the text that begins
- * the new line, if any: a closing bracket or a dot typed at its start, or what Return carried
- * down from the line above.
+ * (its last line is the line above, as far as the cursor), and `after` the text from the new
+ * line on, its first line being what begins it, if anything: a closing bracket or a dot typed
+ * at its start, or what Return carried down from the line above.
  */
 export function indentFor(before: string, after: string): number {
   // Where the new line is a line of the text already, the text before it ends with a break.
+  const standing = before === "" || before.endsWith("\n");
   const lines = (before.endsWith("\n") ? before.slice(0, -1) : before).split("\n");
-  const open: Open[] = [];
-  // The statement being written, at the top level: the indentation of its first line.
-  let statement = 0;
-  // How the last line with code ended.
-  let ended: Ending = "none";
-  // Whether the line above has code, and not only a comment or nothing.
-  let aboveHasCode = false;
+  const count = lines.length;
+  const all = [...lines, ...after.split("\n")];
+  const first = all[count] as string;
+  const dot = beginsWithDot(first);
+
+  const open: Open[] = [{ indent: 0, member: null, ends: true }];
+  const top = () => open[open.length - 1] as Open;
+  // The last token read, and whether a line break that ends a statement came after it: kept
+  // back until the next token, since a dot that begins the line takes it back.
+  let last: Last | null = null;
+  let ended = false;
+  // What the last token was written as, "" after a statement's end: it says what a brace opens.
+  let word = "";
   const state = start();
 
   for (const [number, line] of lines.entries()) {
     const indent = indentOf(line);
     const found = tokens(line, state);
-    const code = found.filter((token) => token.kind !== "comment");
-    const commentAt = found.find((token) => token.kind === "comment")?.from ?? line.length;
-    const hasCode = line.slice(0, commentAt).trim() !== "";
-    aboveHasCode = hasCode;
-    if (!hasCode) continue;
-    const firstAt = line.search(/\S/);
-    // A line starts a statement where no bracket is open, the line before did not ask for
-    // more, and it does not continue a chain with a dot.
-    const continued = ended === "comma" || ended === "operator" || ended === "opening";
-    if (open.length === 0 && !continued && line[firstAt] !== ".") statement = indent;
-
-    /** The first word of a member, or anything else that begins one. */
-    const begins = () => {
-      const top = open[open.length - 1];
-      if (top !== undefined && top.memberLine === null) {
-        top.memberLine = number;
-        top.memberIndent = indent;
-      }
+    const comment = found.find((token) => token.kind === "comment");
+    const commentAt = comment?.from ?? line.length;
+    // A documentation line, `///`, is a piece of the script, and the line after it goes with it.
+    const documents = comment !== undefined && /^\/\/\/(?!\/)/.test(line.slice(commentAt));
+    let alone = true;
+    /** A token begins: a statement that ended lets its place go, and a member may begin. */
+    const begins = (member = true) => {
+      alone = false;
+      if (ended) top().member = null;
+      ended = false;
+      if (member) top().member ??= indent;
     };
     let at = 0;
     let next = 0;
-    let last: Ending = "none";
     while (at < commentAt) {
-      const token = code[next];
+      const token = found[next];
       if (token !== undefined && token.from === at) {
         begins();
-        last = token.kind === "operator" ? "operator" : "other";
+        const text = line.slice(token.from, token.to);
+        // `&&` and `||` are read a character at a time, and half of one asks for nothing.
+        const half = text === "&" || text === "|";
+        const whole = !half || line[token.from - 1] === text;
+        last =
+          (token.kind === "operator" && text !== "!" && whole) ||
+          (token.kind === "keyword" && text === "as")
+            ? "goes on"
+            : "other";
+        word = token.kind === "text" || token.kind === "number" ? "a" : text;
         at = token.to;
         next += 1;
         continue;
       }
       const char = line[at] as string;
       at += 1;
-      if (char === " " || char === "\t") continue;
+      if (char === " " || char === "\t" || char === "\r") continue;
       if (char === "(" || char === "[" || char === "{") {
         begins();
-        open.push({ indent, line: number, memberLine: null, memberIndent: indent });
+        const block =
+          /^(?:[)\]}?>]|a)$/.test(word) ||
+          BLOCK_WORDS.has(word) ||
+          (word === "=>"
+            ? !recordFollows([line.slice(at), ...all.slice(number + 1)].join("\n"))
+            : isName(word));
+        open.push({ indent, member: null, ends: char === "{" && block && word !== "case" });
         last = "opening";
       } else if (char === ")" || char === "]" || char === "}") {
-        open.pop();
+        begins(false);
+        if (open.length > 1) open.pop();
         last = "other";
       } else if (char === ",") {
-        const top = open[open.length - 1];
-        if (top !== undefined) top.memberLine = null;
+        begins(false);
+        top().member = null;
         last = "comma";
       } else {
         begins();
         last = "other";
       }
+      word = char;
     }
-    ended = last;
+    if (documents) {
+      const was = alone;
+      begins();
+      last = "other";
+      word = "a";
+      if (was) continue;
+    }
+    // The line break: whether it ends a statement (Language Reference, section 3.1).
+    if (last === null || ended || !top().ends) continue;
+    if (last === "goes on" || last === "comma" || chainGoesOn(all, number + 1)) continue;
+    ended = true;
+    word = "";
   }
 
-  const above = lines[lines.length - 1] ?? "";
-  const kept = indentOf(above);
-  const first = after.trimStart();
-  const top = open[open.length - 1];
-  // A closing bracket at the start of the line: back to the line that opened it.
-  if (/^[)\]}]/.test(first)) return top === undefined ? kept : top.indent;
-  // The line above ends with code that asks for more, or the new line continues a chain.
-  const asks = ended === "operator" || first.startsWith(".");
-  // A comment or a blank line above asks for nothing: it keeps its own indentation.
-  const lastHasCode = aboveHasCode;
-  if (top !== undefined) {
-    if (lastHasCode && (ended === "opening" || ended === "comma")) return top.indent + LEVEL;
-    if (first.startsWith(".") || (lastHasCode && asks)) {
-      const own = top.memberLine === null || top.memberLine === top.line;
-      return (own ? top.indent : top.memberIndent) + LEVEL;
-    }
-    return kept;
+  const outermost = open.length === 1;
+  const inner = top();
+  if (ended && !dot) inner.member = null;
+  // Where a member of the innermost bracket begins: one level in from its line.
+  const inside = outermost ? 0 : inner.indent + LEVEL;
+  // Where the rule says nothing, a line that stands keeps its place, and a new one the last's.
+  const kept = indentOf(standing ? first : (lines[count - 1] as string));
+  if (/^\s*[)\]}]/.test(first)) return outermost ? kept : inner.indent;
+  if (dot) {
+    if (inner.member !== null) return inner.member + LEVEL;
+    return outermost ? kept : inside;
   }
-  if (first.startsWith(".") || (lastHasCode && (asks || ended === "comma"))) {
-    return statement + LEVEL;
-  }
-  return kept;
+  if (last === "opening" || last === "comma") return inside;
+  return last === "goes on" ? (inner.member ?? inside) + LEVEL : (inner.member ?? inside);
+}
+
+/** Whether a token is a name: a word that is not reserved, or one in backticks. */
+function isName(word: string): boolean {
+  return /^[\p{L}_`]/u.test(word) && !/^(?:let|fn|if|for|in|return|use|as)$/.test(word);
 }
 
 /** The editor's part: each new line, and each line re-indented as it is typed, asks here. */
 export function zeffIndent(): Extension {
-  return indentService.of((context, pos) =>
-    indentFor(context.state.doc.sliceString(0, pos), context.textAfterPos(pos)),
+  return indentService.of((context, pos) => {
+    const doc = context.state.doc;
+    const rest = doc.sliceString(doc.lineAt(pos).to);
+    return indentFor(doc.sliceString(0, pos), `${context.textAfterPos(pos)}${rest}`);
+  });
+}
+
+/** What the engine answers of a line just begun: the spaces it has, and the text in their place. */
+export interface Indentation {
+  line: number;
+  /** How many characters of the line's beginning are replaced. */
+  spaces: number;
+  text: string;
+}
+
+/** Ask the engine about the line at a place (from 0), where this was typed: `null` for no change. */
+export type AskIndent = (
+  line: number,
+  character: number,
+  typed: string,
+) => Promise<Indentation | null>;
+
+/**
+ * What was typed that the engine is asked about: a line break, or a closing bracket or a dot
+ * that is the first thing on its line; `null` for anything else, a paste among them.
+ */
+export function asksIndent(update: Pick<ViewUpdate, "transactions" | "state">): string | null {
+  const typed = update.transactions.some(
+    (one) =>
+      one.docChanged &&
+      (one.isUserEvent("input.type") || one.annotation(Transaction.userEvent) === "input"),
   );
+  const { main, ranges } = update.state.selection;
+  if (!typed || ranges.length > 1 || !main.empty) return null;
+  const line = update.state.doc.lineAt(main.head);
+  const lead = line.text.slice(0, main.head - line.from);
+  let put = "";
+  for (const one of update.transactions) {
+    one.changes.iterChanges((_from, _to, _start, _end, text) => {
+      put += text.toString();
+    });
+  }
+  // A line break alone, with the spaces the app gave the new line: a text of several lines put
+  // in at once stays as it was written.
+  if (/^\n[\s]*$/.test(put)) return lead.trim() === "" && line.number > 1 ? "\n" : null;
+  return put.trim().length === 1 && /^\s*[)\]}.]$/.test(lead) ? (lead.at(-1) as string) : null;
+}
+
+/** The change an answer makes in a text as it stands; `null` where it no longer fits, or none. */
+export function indentChange(
+  state: EditorState,
+  asked: EditorState,
+  answer: Indentation,
+): { from: number; to: number; insert: string } | null {
+  if (answer.line + 1 > state.doc.lines || answer.line + 1 > asked.doc.lines) return null;
+  const line = state.doc.line(answer.line + 1);
+  const was = asked.doc.line(answer.line + 1);
+  const to = line.from + answer.spaces;
+  // The line begins as it did when the engine was asked, and so does the script before it.
+  const begins = /^[ \t]*/.exec(line.text)?.[0] ?? "";
+  if (begins.length !== answer.spaces || begins === answer.text) return null;
+  if (line.from !== was.from || !was.text.startsWith(begins)) return null;
+  if (state.doc.sliceString(0, line.from) !== asked.doc.sliceString(0, was.from)) return null;
+  return { from: line.from, to, insert: answer.text };
+}
+
+/**
+ * The line being typed indented as the engine's language server says. Only the last question
+ * counts, and an answer that comes after the line's beginning was changed by hand is dropped.
+ */
+export function indentAsEngine(ask: () => AskIndent | undefined): Extension {
+  let asked = 0;
+  return EditorView.updateListener.of((update) => {
+    const typed = update.docChanged ? asksIndent(update) : null;
+    const asking = ask();
+    if (typed === null || asking === undefined) return;
+    const count = ++asked;
+    const { state, view } = update;
+    const head = state.selection.main.head;
+    const line = state.doc.lineAt(head);
+    void (async () => {
+      const answer = await asking(line.number - 1, head - line.from, typed).catch(() => null);
+      if (answer === null || count !== asked || !view.dom.isConnected) return;
+      const change = indentChange(view.state, state, answer);
+      if (change !== null) view.dispatch({ changes: change, userEvent: "input.type" });
+    })();
+  });
 }

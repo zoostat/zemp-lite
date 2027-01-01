@@ -271,6 +271,17 @@ export const SCREENS: Record<string, (page: Page, press: Press) => Promise<void>
     await press(window.getByRole("button", { name: "Change 2 lines", exact: true }));
     await expect(window.getByTestId("lines-changed")).toBeVisible();
   },
+  "the script left as it is by Format the script, with the reason": async (page, press) => {
+    await scratch(page, press);
+    await page.getByRole("textbox", { name: "The script", exact: true }).focus();
+    await page.keyboard.press("ControlOrMeta+End");
+    await page.keyboard.insertText("\nlet b = (1 +\n");
+    await page.keyboard.press("ControlOrMeta+k");
+    await page.getByRole("combobox", { name: "Type a command" }).fill("format the script");
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("status")).toHaveText(/^not formatted, for line /);
+    await expect(page.getByTestId("error-block")).toBeVisible();
+  },
   "the files' window, the versions of a script": async (page, press) => {
     await versionsOfScript(page, press);
   },

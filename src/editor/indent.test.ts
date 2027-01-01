@@ -1,7 +1,10 @@
 // Indenting as one types (release 0.4, step 11; open decision #376, rule 10): each case of the
-// rule, a statement of several lines, and a comment line.
+// rule, a statement of several lines, and a comment line. From release 0.5, step 37, a new line
+// after a statement that has ended starts where the statements of its block do (point J), as
+// the engine has it; `formatted.node.test.ts` holds the two to one another on every script.
+import { EditorState, type TransactionSpec } from "@codemirror/state";
 import { describe, expect, it } from "vitest";
-import { indentFor, indentOf } from "./indent";
+import { asksIndent, indentChange, indentFor, indentOf } from "./indent";
 
 /** The indentation Return gives after the lines given, with nothing carried down. */
 const after = (...lines: string[]) => indentFor(lines.join("\n"), "");
@@ -50,8 +53,9 @@ describe("indenting as one types (#376, rule 10)", () => {
     expect(indentFor(tz, ".add(x = 1)")).toBe(4);
     expect(indentFor(`${tz}\n    .add(x = 1)`, ".where(x > 0)")).toBe(4);
     expect(indentFor(`fn f(d) {\n    let e = d`, ".select([a])")).toBe(8);
-    // Return after a step of the chain keeps it; the dot typed then puts it where it belongs.
-    expect(after(tz, "    .add(x = 1)")).toBe(4);
+    // Return after a step of the chain begins a statement; the dot typed then goes on with the
+    // chain, under the steps above.
+    expect(after(tz, "    .add(x = 1)")).toBe(0);
     expect(after(tz)).toBe(0);
   });
 
@@ -66,12 +70,15 @@ describe("indenting as one types (#376, rule 10)", () => {
     expect(indentFor("    x", ")")).toBe(4);
   });
 
-  it("otherwise keeps the indentation of the line above", () => {
+  it("otherwise starts where the statement or the member it goes on with starts (point J)", () => {
     expect(after("let a = 1")).toBe(0);
-    expect(after("    print(a)")).toBe(4);
+    // A statement that has ended: the next starts where its block's statements do.
+    expect(after("    print(a)")).toBe(0);
+    expect(after("fn f(x) {", "    let y = x +", "        1")).toBe(4);
+    expect(after("fn f(x) {", "    x", "}")).toBe(0);
     expect(after("let m = reg(", "    y ~ x,", "    data: d")).toBe(4);
     expect(after("let m = reg(", "    y ~ x", ")")).toBe(0);
-    expect(after("let y =", "    a + b")).toBe(4);
+    expect(after("let y =", "    a + b")).toBe(0);
     // A line of spaces keeps them; a line of nothing at all is no line, and the one before it
     // is read (Return at the start of a line moves the line down as it stands).
     expect(after("let m = reg(", "    ")).toBe(4);
@@ -104,9 +111,8 @@ describe("indenting as one types (#376, rule 10)", () => {
       const words = line.trimStart();
       return /^[)\]}.]/.test(words) ? indentFor(before, words) : indentFor(before, "");
     });
-    // Every line but one: after `.where(...)` the rule's "otherwise" keeps four spaces, and a
-    // new statement is taken back to the left edge by hand.
-    expect(given).toEqual(lines.slice(1).map((line, at) => (at === 5 ? 4 : indentOf(line))));
+    // Every line, the statement after the chain among them.
+    expect(given).toEqual(lines.slice(1).map(indentOf));
   });
 
   it("reads a comment as no code: a comment line keeps its indentation, and an operator in a comment asks for nothing", () => {
@@ -125,5 +131,72 @@ describe("indenting as one types (#376, rule 10)", () => {
     expect(after('let s = "x +"')).toBe(0);
     expect(after("let v = d.`a,(`")).toBe(0);
     expect(after('let m = reg(y ~ x, label: "a)",')).toBe(4);
+  });
+});
+
+describe("the brace of a block and of a record", () => {
+  it("ends a statement at a line break in a block, and not in a record or a case", () => {
+    expect(after("if a {", "    print(", "        1,", "    )")).toBe(4);
+    expect(after("let r = {", "    a: 1")).toBe(4);
+    expect(after("let g = case {", "    x > 1 => 2,")).toBe(4);
+    expect(after("let g = case {", "    x > 1 => {", "        let y = x +", "            1")).toBe(
+      8,
+    );
+    expect(after("let g = case {", "    x > 1 => { a: 1,", "        b: 2")).toBe(8);
+  });
+});
+
+describe("what the engine is asked about, and the change its answer makes", () => {
+  const state = (doc: string, at = doc.length) =>
+    EditorState.create({ doc, selection: { anchor: at } });
+  /** What an edit asks: the text before it, where the cursor is, and the edit. */
+  const asks = (doc: string, spec: TransactionSpec) => {
+    const made = state(doc).update(spec);
+    return asksIndent({ transactions: [made], state: made.state });
+  };
+  const put = (doc: string, insert: string, userEvent?: string) =>
+    asks(doc, {
+      changes: { from: doc.length, insert },
+      selection: { anchor: doc.length + insert.length },
+      ...(userEvent === undefined ? {} : { userEvent }),
+    });
+
+  it("asks after Return, and after a closing bracket or a dot typed first on its line", () => {
+    expect(put("let y =", "\n    ", "input")).toBe("\n");
+    expect(put("let y = f(\n    a\n    ", ")", "input.type")).toBe(")");
+    expect(put("let y = d\n", ".", "input.type")).toBe(".");
+  });
+
+  it("asks nothing for anything else: a letter, a dot inside a line, a paste, a change from outside", () => {
+    expect(put("let y = d\n", "a", "input.type")).toBeNull();
+    expect(put("let y = d", ".", "input.type")).toBeNull();
+    expect(put("let y = d", "\n.add(", "input.paste")).toBeNull();
+    expect(put("let y = d\n", ".")).toBeNull();
+    // A text put in at once, as a voice or another keyboard puts it, is no Return.
+    expect(put("", "let y = d +\n", "input.type")).toBeNull();
+    expect(put("let y = d\n", ".add(x = 1)", "input.type")).toBeNull();
+    expect(put("let y = d", "\n", "input.complete")).toBeNull();
+  });
+
+  it("puts the engine's spaces at the line's beginning", () => {
+    const asked = state("let y = d\n.");
+    expect(indentChange(asked, asked, { line: 1, spaces: 0, text: "    " })).toEqual({
+      from: 10,
+      to: 10,
+      insert: "    ",
+    });
+    // What was typed after the line's beginning meanwhile is left.
+    expect(
+      indentChange(state("let y = d\n.add("), asked, { line: 1, spaces: 0, text: "    " }),
+    ).toEqual({ from: 10, to: 10, insert: "    " });
+  });
+
+  it("drops an answer that has nothing to change, or whose line was changed since", () => {
+    const asked = state("let y = d\n    .");
+    expect(indentChange(asked, asked, { line: 1, spaces: 4, text: "    " })).toBeNull();
+    const answer = { line: 1, spaces: 4, text: "  " };
+    expect(indentChange(state("let y = d\n  ."), asked, answer)).toBeNull();
+    expect(indentChange(state("let z = d\n    ."), asked, answer)).toBeNull();
+    expect(indentChange(state("let y = d"), asked, answer)).toBeNull();
   });
 });

@@ -2,8 +2,9 @@
 // new line is one level deeper than its statement when the line above ends with an opening
 // bracket, a comma, an operator or `=`, and when the new line begins with a dot; a closing
 // bracket typed at a line's start goes back to the indentation of the line that opened it;
-// otherwise a new line keeps the indentation of the one above. Nothing formats the script by
-// itself: only the line being typed is indented.
+// otherwise a new line starts where the statement or the member it goes on with starts (point
+// J). From release 0.5, step 37, the rule is the engine's, asked of its language server.
+// Nothing formats the script by itself: only the line being typed is indented.
 import type { Locator, Page } from "@playwright/test";
 import { editor, expect, scriptText, test, write, ownProject } from "./support";
 
@@ -99,22 +100,56 @@ test("a closing bracket typed at a line's start goes back to the line that opene
 
   await from(page, "fn twice(x) {\n    let y = x +\n        x");
   await enter(page);
-  // Inside the braces, a line that asks for nothing keeps the one above's indentation.
+  // The statement has ended: the next one starts where the function's statements do.
   await page.keyboard.type("y");
   await enter(page);
   await page.keyboard.type("}");
   await expect
     .poll(() => scriptText(page))
-    .toBe("fn twice(x) {\n    let y = x +\n        x\n        y\n}");
+    .toBe("fn twice(x) {\n    let y = x +\n        x\n    y\n}");
 
   await from(page, "let total =");
   await enter(page);
   await page.keyboard.type("wage * hours");
   await enter(page);
-  await expect.poll(() => scriptText(page)).toBe("let total =\n    wage * hours\n    ");
+  await expect.poll(() => scriptText(page)).toBe("let total =\n    wage * hours\n");
 });
 
-test("nothing formats the script by itself: the lines above stay as written, a comment line keeps its indentation, and a pasted text is not re-indented", async ({
+test("a script typed without one space of indentation comes out as the formatter writes it", async ({
+  page,
+  press,
+}) => {
+  await scratch(page, press);
+  await from(page, "");
+  const written = [
+    "let d = dataset(wages)",
+    "    .add(",
+    "        lwage = log(wage),",
+    "        exper2 = exper^2,",
+    "    )",
+    "    .where(wage > 1)",
+    "let m = d.reg(",
+    "    lwage ~ educ + exper +",
+    "        exper2,",
+    "    se: robust,",
+    ")",
+    "print(m)",
+  ];
+  for (const [at, line] of written.entries()) {
+    if (/^\s*\)$/.test(line)) {
+      // The closing half the bracket was given as it was typed stands on this line already.
+      await page.keyboard.press("Escape");
+      await page.keyboard.press("ArrowDown");
+      await page.keyboard.press("End");
+      continue;
+    }
+    if (at > 0) await enter(page);
+    await page.keyboard.type(line.trimStart());
+  }
+  await expect.poll(() => scriptText(page)).toBe(written.join("\n"));
+});
+
+test("nothing formats the script by itself: the lines above stay as written, a line after a comment starts its own statement, and a pasted text is not re-indented", async ({
   page,
   press,
 }) => {
@@ -123,14 +158,13 @@ test("nothing formats the script by itself: the lines above stay as written, a c
   await from(page, odd);
   await enter(page);
   await page.keyboard.type("print(a)");
-  await expect.poll(() => scriptText(page)).toBe(`${odd}\n  print(a)`);
+  await expect.poll(() => scriptText(page)).toBe(`${odd}\nprint(a)`);
   // A text pasted at a line's start, though it begins with a dot or a bracket, stays as pasted.
-  // (Typed, the dot would put the line six spaces in, under the statement above.)
+  // (Typed, the dot would put the line four spaces in, under the statement above.)
   await enter(page);
-  await page.keyboard.press("Backspace");
-  await expect.poll(() => scriptText(page)).toBe(`${odd}\n  print(a)\n`);
+  await expect.poll(() => scriptText(page)).toBe(`${odd}\nprint(a)\n`);
   await page.keyboard.insertText(".add(x = 1)");
-  await expect.poll(() => scriptText(page)).toBe(`${odd}\n  print(a)\n.add(x = 1)`);
+  await expect.poll(() => scriptText(page)).toBe(`${odd}\nprint(a)\n.add(x = 1)`);
   // Undo takes back the indentation a dot gave, with the dot.
   await from(page, "let d = w");
   await enter(page);

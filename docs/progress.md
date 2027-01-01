@@ -169,3 +169,13 @@ Opened on the owner's word, planned (`docs/releases/0.4.1.md`, 22 steps, 27 with
 **For the owner to know.** (1) A version is the file as it was *before* a change, so the latest version is never the file as it is. (2) Data files have no versions: the app does not edit them. (3) A version kept before a change by a script or by **Replace all** waits for those features (0.6). (4) A file typed all day keeps up to twelve versions an hour for 30 days, and its list grows as long. Thinning the older ones is not in the ruling.
 
 **Next.** Step 37 `[function]`, Format the script — model 2 · medium.
+
+## 1 January 2027: release 0.5, step 37, Format the script
+
+**Done.** #376. **Format the script** in ⌘K lays out the script shown, or the statements selected, as the released `zeff fmt` writes them, in one step of ⌘Z. A script that does not parse is left, with its line shown and the reason said. Each line is indented as one types by the engine's own rule. Nothing is formatted on save.
+
+**Green.** The whole routine: 2581 unit tests, 1139 tests in Chromium and 1130 in WebKit. Under Node 82 scripts are held to what `zeff fmt` 0.11.0 writes, and each, typed with no indentation, comes out the same. GitHub's check of step 36 failed once, in a test that pressed redo with a small letter, and is green since the test was mended.
+
+**For the owner to know.** (1) After a statement of several lines, Return now goes back to the left edge, and a dot typed there goes on with the chain. (2) After formatting, the last run's results are marked "edited, not run", which is the engine's judgement.
+
+**Next.** Step 38 `[function]`, the list of names (#404) — model 2 · high.

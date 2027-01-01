@@ -31,6 +31,12 @@ export interface Range {
   end: Position;
 }
 
+/** The server's answer to a request, and what it wrote in its log with it, if anything. */
+export interface Answer {
+  result: unknown;
+  said: string | null;
+}
+
 /** A diagnostic of the checker, as the server publishes it. */
 export interface Diagnostic {
   range: Range;
@@ -50,7 +56,7 @@ export class Language {
   readonly #engine: Engine;
   readonly #session: Session;
   #next = 1;
-  readonly #waiting = new Map<number, (result: unknown) => void>();
+  readonly #waiting = new Map<number, (answer: Answer) => void>();
   readonly #versions = new Map<string, number>();
   #started: Promise<void> | null = null;
   /** The server published the diagnostics of a document. */
@@ -152,14 +158,22 @@ export class Language {
    * every text it was to be told before the question.
    */
   async request(method: string, params: unknown): Promise<unknown> {
+    return (await this.answer(method, params)).result;
+  }
+
+  /**
+   * The same, with what the server wrote in its log as it answered: where it makes no change
+   * it says there why (a script that does not parse is not formatted).
+   */
+  async answer(method: string, params: unknown): Promise<Answer> {
     await this.#told;
     return this.#request(method, params);
   }
 
   /** A request sent at once: the opening of the conversation, which every telling waits for. */
-  async #request(method: string, params: unknown): Promise<unknown> {
+  async #request(method: string, params: unknown): Promise<Answer> {
     const id = this.#next++;
-    const answered = new Promise<unknown>((resolve) => this.#waiting.set(id, resolve));
+    const answered = new Promise<Answer>((resolve) => this.#waiting.set(id, resolve));
     await this.#send({ jsonrpc: "2.0", id, method, params });
     return answered;
   }
@@ -246,20 +260,24 @@ export class Language {
   /** End the language worker. */
   close(): void {
     this.#engine.close();
-    for (const resolve of this.#waiting.values()) resolve(null);
+    for (const resolve of this.#waiting.values()) resolve({ result: null, said: null });
     this.#waiting.clear();
   }
 
   async #send(message: unknown): Promise<void> {
     const replies = await this.#engine.language(JSON.stringify(message));
-    for (const body of replies) {
-      const reply = JSON.parse(body) as {
-        id?: number;
-        result?: unknown;
-        error?: { message: string };
-        method?: string;
-        params?: { uri: string; diagnostics: Diagnostic[] };
-      };
+    const read = replies.map(
+      (body) =>
+        JSON.parse(body) as {
+          id?: number;
+          result?: unknown;
+          error?: { message: string };
+          method?: string;
+          params?: { uri: string; diagnostics: Diagnostic[]; message?: string };
+        },
+    );
+    const logged = read.find((reply) => reply.method === "window/logMessage")?.params?.message;
+    for (const reply of read) {
       if (reply.method === "textDocument/publishDiagnostics" && reply.params !== undefined) {
         const uri = reply.params.uri;
         if (uri.startsWith(ROOT))
@@ -267,7 +285,10 @@ export class Language {
       } else if (reply.id !== undefined) {
         const resolve = this.#waiting.get(reply.id);
         this.#waiting.delete(reply.id);
-        resolve?.(reply.error === undefined ? (reply.result ?? null) : null);
+        resolve?.({
+          result: reply.error === undefined ? (reply.result ?? null) : null,
+          said: reply.error?.message ?? logged ?? null,
+        });
       }
     }
   }

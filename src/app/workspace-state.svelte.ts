@@ -57,7 +57,7 @@ import {
   type Fetching,
   type Shown,
 } from "../paper/place";
-import { Language, type Diagnostic, type Range } from "../engine/language";
+import { Language, type Answer, type Diagnostic, type Range } from "../engine/language";
 import { carried, errorsOf, type LineError } from "../editor/errors";
 import { runProblems } from "../output/problems";
 import { HISTORY, ranIn, readHistory, remembered, writtenHistory } from "./ranlist";
@@ -105,6 +105,16 @@ import {
   type Stop,
 } from "../help/history";
 import { functionAt, wordAt } from "../editor/at";
+import type { Indentation } from "../editor/indent";
+import {
+  applied,
+  changesOf,
+  finer,
+  refusalOf,
+  type Change,
+  type Chosen,
+  type Edit,
+} from "../editor/formatting";
 import { messageOn, ofFunction, ofOwn, type Beside } from "../help/beside";
 import { callsOf, type Call } from "../help/call";
 import { askedFor, askedOf, formOf, formsOf } from "../help/forms";
@@ -336,28 +346,6 @@ export interface CompletionItem {
   filterText?: string;
   sortText?: string;
   textEdit?: { range: Range; newText: string };
-}
-
-/** A text with the language server's edits made, from the last to the first. */
-export function applied(text: string, edits: { range: Range; newText: string }[]): string {
-  const lines = text.split("\n");
-  const offset = (line: number, character: number) => {
-    let at = 0;
-    for (let index = 0; index < line && index < lines.length; index++) {
-      at += (lines[index] as string).length + 1;
-    }
-    return Math.min(at + character, text.length);
-  };
-  const ordered = edits
-    .map((edit) => ({
-      from: offset(edit.range.start.line, edit.range.start.character),
-      to: offset(edit.range.end.line, edit.range.end.character),
-      text: edit.newText,
-    }))
-    .sort((a, b) => b.from - a.from);
-  let out = text;
-  for (const edit of ordered) out = out.slice(0, edit.from) + edit.text + out.slice(edit.to);
-  return out;
 }
 
 /**
@@ -1525,9 +1513,14 @@ export class Workspace {
 
   /** Ask the language server, about a script as it stands; `null` where it cannot answer. */
   async #ask(path: string, method: string, params: Record<string, unknown>): Promise<unknown> {
-    if (this.language === null) return null;
+    return (await this.#answered(path, method, params)).result;
+  }
+
+  /** The same, with what the server wrote in its log as it answered. */
+  async #answered(path: string, method: string, params: Record<string, unknown>): Promise<Answer> {
+    if (this.language === null) return { result: null, said: null };
     await this.#inStep(path);
-    return this.language.request(method, {
+    return this.language.answer(method, {
       textDocument: { uri: `file:///project/${path}` },
       ...params,
     });
@@ -1666,28 +1659,100 @@ export class Workspace {
     return { usage: one.label, active, summary: one.documentation ?? "" };
   }
 
+  /** What is chosen in the script shown, for **Format the script**; `null` where nothing is. */
+  chosen = $state.raw<(Chosen & { path: string }) | null>(null);
+
   /**
-   * Format a script as `zeff fmt` does, by the language server's edits: the editor's text
-   * replaced, as a paste would, and saved. Nothing changes where the server makes no edit.
+   * The script the command formats: the one shown, or, in a place that shows no file, the one
+   * Run runs. `null` where another file is shown, or the script cannot be changed.
+   */
+  get formats(): string | null {
+    const path = this.activePath ?? this.scriptPath;
+    const buffer = path.endsWith(".zeff") ? this.buffers[path] : undefined;
+    return buffer?.loaded && buffer.readOnly !== true ? path : null;
+  }
+
+  /**
+   * The last script laid out anew: its text before and after, and the changes that lead from
+   * the one to the other, which the editor makes each at its place, so that the cursor and the
+   * lines that were right already stay where they are.
+   */
+  laid = $state.raw<{ path: string; before: string; after: string; changes: Change[] } | null>(
+    null,
+  );
+
+  /**
+   * **Format the script** (release 0.5, step 37; open decision #376): the whole script, or the
+   * statements the selection touches, as `zeff fmt` writes them, by the language server's
+   * edits. They are made as one step of undo. A script the formatter refuses is left as it is,
+   * with the reason said and its line shown.
    */
   async format(path: string): Promise<void> {
     // The edits are of the text the server was asked about: where the script was changed
     // while it answered, they are of a text that is gone, and it is asked again.
     for (let tries = 0; tries < 3; tries++) {
       const text = this.buffers[path]?.text;
-      const edits = (await this.#ask(path, "textDocument/formatting", {
-        options: { tabSize: 4, insertSpaces: true },
-      })) as { range: Range; newText: string }[] | null;
-      if (text !== undefined && this.buffers[path]?.text !== text) continue;
-      if (edits === null || edits.length === 0 || text === undefined) {
-        this.status = "nothing to format";
+      const chosen = this.chosen?.path === path ? this.chosen : null;
+      const what = chosen === null ? "" : " in the selection";
+      if (text === undefined || chosen?.blank) {
+        this.status = `nothing to format${what}`;
         return;
       }
-      this.edit(path, applied(text, edits));
-      this.status = "formatted";
+      const { result, said } = await this.#answered(
+        path,
+        chosen === null ? "textDocument/formatting" : "textDocument/rangeFormatting",
+        {
+          options: { tabSize: 4, insertSpaces: true },
+          ...(chosen === null ? {} : { range: chosen.range }),
+        },
+      );
+      if (this.buffers[path]?.text !== text) continue;
+      if (result === null) {
+        const refused = refusalOf(said);
+        this.status = refused.words;
+        if (refused.line !== null) {
+          // The line is red for the same error once the check has read the script as it stands.
+          if (this.lineErrors[path]?.text !== text) await this.#lineCheck(path);
+          if (this.buffers[path]?.text !== text) return;
+          this.opening = { path, line: refused.line, count: (this.opening?.count ?? 0) + 1 };
+          await this.goTo(path, refused.line);
+        }
+        return;
+      }
+      const changes = finer(text, changesOf(text, result as Edit[]));
+      if (changes.length === 0) {
+        this.status = `nothing to format${what}`;
+        return;
+      }
+      const after = applied(text, changes);
+      this.laid = { path, before: text, after, changes };
+      this.edit(path, after);
+      // Where the script's editor is made again later, undo still takes the change back.
+      this.lineChanges[path] = { before: text, after };
+      this.status = chosen === null ? "formatted" : "the selection is formatted";
       return;
     }
-    this.status = "nothing to format";
+    this.status = "not formatted, for the script changed meanwhile";
+  }
+
+  /**
+   * The indentation of the line being typed, by the engine's rule (open decision #376, rule
+   * 10): what the language server changes after Return, a closing bracket or a dot.
+   */
+  async indent(
+    path: string,
+    line: number,
+    character: number,
+    typed: string,
+  ): Promise<Indentation | null> {
+    const edits = (await this.#ask(path, "textDocument/onTypeFormatting", {
+      position: { line, character },
+      ch: typed,
+      options: { tabSize: 4, insertSpaces: true },
+    })) as Edit[] | null;
+    const edit = edits?.[0];
+    if (edit === undefined) return null;
+    return { line: edit.range.start.line, spaces: edit.range.end.character, text: edit.newText };
   }
 
   /** What the language server knows of the word at a place of a script, as plain text. */

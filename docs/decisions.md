@@ -7360,3 +7360,25 @@ What the owner decided is #400: a file's earlier versions are kept for 30 days, 
 **13. Not built here, and where it belongs.** #400 also keeps a version before a change by a script (#393) and by **Replace all** (#399). Neither exists in 0.5: **Replace all** across the project is planned for 0.6, and when it is built it keeps a version of each file first, as **Change these lines too** does.
 
 **14. Redo in a browser test is pressed with the capital letter**, `ControlOrMeta+Shift+Z`, as a keyboard sends it while Shift is down. GitHub's check of this step failed in one test, in both browsers, and passed here: with a small `z` the editor's library reads the key, wherever the computer is not a Mac, as the undo key first, and only where there is nothing to undo as redo. The app was right and the test was not. Three tests press redo, and all three now press the capital. It was found by making the page here say it runs on Linux, which showed the same failure.
+
+## 1 January 2027: Format the script (release 0.5, step 37; #376)
+
+What the owner decided is #376: the command **Format the script**, for the whole script or the selection, writes what `zeff fmt` writes, and the editor indents each line as one types and formats nothing by itself. How it is built, and what was left open:
+
+**1. The layout is the engine's alone.** The language server of the carried engine lays the script out and answers with the lines that differ. The app decides nothing of how a script looks. Under Node, every script of this repository and of the engine's sample projects (82) is held to what the released `zeff fmt` 0.11.0 writes. What it writes is kept as one digest a script, in `tests/scripts/formatted.json`, made by `tools/keep-formatted.mjs`.
+
+**2. Which script.** The one shown, or, in a place that shows no file (Data, Plots), the one **Run** runs. Where another file is shown, a paper or a settings file, the command is not listed. Until this step it was, and found nothing to format. Its line in ⌘K says what it would format: "the whole of main.zeff", or "lines 2 to 3, which are selected".
+
+**3. A selection formats the statements it touches.** The blank ends of a selection are left out first: whole lines chosen from the keyboard end at the start of the next line, and the engine would count the statement there as touched. A selection of a comment alone, or of blank lines, touches no statement, and the foot says there is nothing to format in it.
+
+**4. Only spaces and commas are replaced** (`src/editor/formatting.ts`, `finer`). The server replaces whole lines. Where many lines together changed, a run's results then stood beside the wrong statements: a printed fit was drawn inside the call above it. So the lines are cut down to the spaces and commas that differ, and the cursor, the results and the errors stay with their code. Where a comment has moved past a piece of code, which the cutting cannot follow, the lines are replaced whole.
+
+**5. One step of ⌘Z**, also where the script is opened later in the same visit, as for **Change these lines too** (step 35) and **Restore** (step 36). The cursor goes back to the script.
+
+**6. A formatted script is an edited one.** After formatting, the results of the last run are marked "edited, not run". That is the engine's own word: it compares a statement as it is written, and a note may quote it as written (`wage>1`). The app does not overrule it.
+
+**7. A refusal says its reason and shows the line.** The server answers a script that does not parse with no change, and says why in its log. The foot says it: "not formatted, for line 2: this ( is never closed". The cursor is put on the line and the error under it is opened, as F8 does, because the foot has little room in a narrow window.
+
+**8. Indenting as one types is asked of the language server**, after Return, and after a closing bracket or a dot typed first on its line. Its answer takes a moment, in which the line would stand in the wrong place. So the app's own rule (`src/editor/indent.ts`) places the line at once, and the server's answer is made where it differs. The app's rule is written again as the engine has it, and the two are held to be the same at every line of the 82 scripts. An answer that comes after the line's beginning was changed by hand is dropped. A text pasted, or put in whole by another means, is not re-indented.
+
+**9. What changes for one who types (point J of #376).** After a statement of several lines has ended, Return goes back to where the statements around it start, where it kept the indentation of the line above until now. A dot typed there goes on with the chain. So every one of the 82 scripts, typed with no indentation at all, comes out as the formatter writes it. The console indents by the same rule. The page on keyboard shortcuts had the old rule in one sentence, which is corrected here; the command's own words in the guide are step 42's.

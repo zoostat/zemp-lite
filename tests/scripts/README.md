@@ -131,3 +131,8 @@ command line of 0.11.0 wrote for it (`output/`, the same bytes at two makings a 
 it printed and said (`expected/`). In a browser the engine reads and writes the first two with the
 readers it takes as a file apart, and the third by itself: the worker's build is held to these bytes
 and prints, and the browser tests add the files to a project and write them from a run.
+
+`formatted.json` holds, for every script of this repository and of the engine's sample projects, the
+SHA-256 of what the released `zeff fmt` 0.11.0 writes of it (release 0.5, step 37). It is made by
+`node tools/keep-formatted.mjs <the released zeff>`, at a new engine or when a script is added or
+changed, and `src/editor/formatted.node.test.ts` holds **Format the script** to it.

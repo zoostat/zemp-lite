@@ -147,4 +147,29 @@ describe("the language worker", () => {
       "textDocument/hover",
     ]);
   });
+
+  it("gives with an answer what the server wrote in its log as it answered", async () => {
+    const { stand } = engine();
+    const plain = stand.language.bind(stand);
+    (stand as { language: (body: string) => Promise<string[]> }).language = async (body) => {
+      const message = JSON.parse(body) as { id?: number; method: string };
+      if (message.method !== "textDocument/formatting") return plain(body);
+      return [
+        JSON.stringify({ id: message.id, result: null }),
+        JSON.stringify({ method: "window/logMessage", params: { type: 2, message: "why" } }),
+      ];
+    };
+    const project = {
+      info: { name: "Scratch" },
+      files: () => Promise.resolve([]),
+    } as unknown as Project;
+    const language = new Language(project, stand);
+    await language.start();
+    expect(await language.answer("textDocument/formatting", {})).toEqual({
+      result: null,
+      said: "why",
+    });
+    expect(await language.answer("textDocument/hover", {})).toEqual({ result: {}, said: null });
+    expect(await language.request("textDocument/formatting", {})).toBeNull();
+  });
 });
