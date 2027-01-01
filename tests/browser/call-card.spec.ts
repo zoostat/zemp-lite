@@ -82,6 +82,12 @@ test("the card follows a call of reg as it is typed, beside the line and never o
   await expect(card(page).locator('[data-state="now"] .says')).toContainText(
     "The fixed effects to absorb",
   );
+  // The strip says the same: the one being written underlined, the one written ticked. Where
+  // the line is too short for the whole usage the strip is cut between its arguments, so a
+  // tick is looked for beside the argument being written, which is in view at any width.
+  await expect(page.getByTestId("usage-now")).toHaveText("fe: Terms");
+  await expect(strip(page)).toContainText("formula ✓, fe: Terms");
+  await expect(strip(page).locator('.tick[data-tick="written"]')).toHaveCount(1);
   await page.keyboard.type("se: ");
   await expect
     .poll(() => rows(page))
@@ -102,10 +108,7 @@ test("the card follows a call of reg as it is typed, beside the line and never o
       "now level: 0.9",
     ]);
   await expect(page.getByTestId("card-count")).toHaveText("3 of 7 written");
-  // The strip says the same: the one being written underlined, those written ticked.
   await expect(page.getByTestId("usage-now")).toHaveText("level: Float = 0.95");
-  await expect(strip(page)).toContainText("hc3 ✓");
-  await expect(strip(page).locator('.tick[data-tick="written"]').first()).toBeVisible();
   // A call inside it has its own card, and the outer one is back when that is left.
   await page.keyboard.type(", weights: log(");
   await expect(page.getByTestId("card-name")).toHaveText("log");
@@ -155,6 +158,11 @@ test("a wrong value and a wrong name are marked with the engine's words, and eac
   // The strip, brought by its key, has a cross after the wrong one where the card has its row.
   await expect(strip(page)).toHaveCount(0);
   await page.keyboard.press("Control+Shift+Space");
+  await expect(strip(page)).toBeVisible();
+  // With the cursor in the formula, the wrong one is near enough to be in view at any width.
+  const back = ", se: robus, clustr: worker, level: 0.9".length;
+  for (let left = 0; left < back; left += 1) await page.keyboard.press("ArrowLeft");
+  await expect(page.getByTestId("usage-now")).toHaveText("formula");
   await expect(strip(page).locator('.tick[data-tick="wrong"]')).toHaveCount(1);
   await expect(strip(page)).toContainText("hc3 ✕");
 
