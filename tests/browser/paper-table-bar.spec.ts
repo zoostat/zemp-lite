@@ -9,7 +9,16 @@
 // Typst sets every one of them, each cell where the bar says, in
 // `src/paper/tables/table.node.test.ts`.
 import type { Locator, Page } from "@playwright/test";
-import { countAsked, expect, paperMenu, test, ownPaper, ownProject } from "./support";
+import {
+  countAsked,
+  expect,
+  paperMenu,
+  test,
+  ownPaper,
+  ownProject,
+  restOn,
+  toldOf,
+} from "./support";
 
 const READY = "engine Zeff 0.11.0 ready";
 const SET = /^Typst 0\.15\.1, set in \d+ ms$/;
@@ -747,6 +756,36 @@ test.describe("in the sample project", () => {
     // Tab leaves the menu, which closes.
     await page.keyboard.press("Tab");
     await expect(menu(page, "Row")).toHaveCount(0);
+  });
+
+  test("a menu of the bar opened from the keyboard under a pointer at rest is the keys' alone, until the pointer moves", async ({
+    page,
+    press,
+    mouseWorks,
+  }) => {
+    test.skip(!mouseWorks, "this test browser does not deliver the mouse where it is aimed");
+    await sample(page, press);
+    await typed(page, TEXT);
+    await cursorAt(page, FIRST_ROW, FIRST);
+    await press(opener(page, "Lines"));
+    const all = menu(page, "Lines").getByRole("menuitemradio");
+    await expect(all).toHaveCount(4);
+    const at = await restOn(page, all.nth(3));
+    await page.keyboard.press("Escape");
+    await expect(menu(page, "Lines")).toHaveCount(0);
+    await opener(page, "Lines").focus();
+    await page.keyboard.press("Enter");
+    await expect(all.nth(0)).toBeFocused();
+    await page.keyboard.press("ArrowDown");
+    await expect(all.nth(1)).toBeFocused();
+    await toldOf(all.nth(3), at);
+    await expect(all.nth(1)).toBeFocused();
+    // The keys go on from their own line.
+    await page.keyboard.press("ArrowDown");
+    await expect(all.nth(2)).toBeFocused();
+    // The hand moves, on the same line: now it is pointed at.
+    await page.mouse.move(at.x + 3, at.y);
+    await expect(all.nth(3)).toBeFocused();
   });
 
   test("a cell pressed on the page takes the cursor; with Shift the cells between are chosen, marked on the page, and merged", async ({

@@ -15,6 +15,8 @@ import {
   test,
   toConsole,
   write,
+  restOn,
+  toldOf,
 } from "./support";
 
 const READY = "engine Zeff 0.11.0 ready";
@@ -402,6 +404,49 @@ test("Projects ▾ opens with Files, whose list is the project's tree: a folder 
   await page.keyboard.press("Escape");
   await expect(list(page)).toHaveCount(0);
   await expect(projects(page)).toBeFocused();
+});
+
+test("Projects ▾ opened from the keyboard under a pointer at rest is the keys' alone, until the pointer moves", async ({
+  page,
+  press,
+  mouseWorks,
+}) => {
+  test.skip(!mouseWorks, "this test browser does not deliver the mouse where it is aimed");
+  await scratch(page, press);
+  const item = (name: string) => list(page).getByRole("menuitem", { name, exact: true });
+  const opened = async (name: string) => {
+    await press(projects(page));
+    const at = await restOn(page, item(name));
+    await projects(page).focus();
+    await page.keyboard.press("Enter");
+    await expect(list(page)).toHaveCount(0);
+    await page.keyboard.press("Enter");
+    await expect(item("Files")).toBeFocused();
+    return at;
+  };
+  // Over an item with no list of its own: the list the keys went into stays open.
+  let at = await opened("New folder");
+  await page.keyboard.press("ArrowRight");
+  const first = beside(page).getByRole("menuitem", { name: "Find a file" });
+  await expect(first).toBeFocused();
+  await toldOf(item("New folder"), at);
+  // (A list goes a third of a second after the pointer has left its item.)
+  await page.waitForTimeout(600);
+  await expect(first).toBeFocused();
+  // The hand moves, on the same item: now it is pointed at, and the other's list goes.
+  await page.mouse.move(at.x + 3, at.y);
+  await expect(beside(page)).toHaveCount(0);
+  await projects(page).focus();
+  await page.keyboard.press("Enter");
+  await expect(list(page)).toHaveCount(0);
+
+  // Over Files: its list does not open by itself, and does as the hand moves.
+  at = await opened("Files");
+  await toldOf(item("Files"), at);
+  await page.waitForTimeout(200);
+  await expect(beside(page)).toHaveCount(0);
+  await page.mouse.move(at.x + 3, at.y);
+  await expect(beside(page)).toBeVisible();
 });
 
 test("a script and a folder are made, and files added, from Projects ▾ and from the foot of the window; a file that is not text is listed and not opened", async ({

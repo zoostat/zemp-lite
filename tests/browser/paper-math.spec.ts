@@ -5,7 +5,7 @@
 // an equation; and the page of Typst and LaTeX. What each piece writes, and how it is found
 // by name, are held in `src/paper/math/*.test.ts`; the pictures in `paper/js/pictures.test.mjs`.
 import type { Locator, Page } from "@playwright/test";
-import { expect, paperBar, paperMenu, test, ownPaper, ownProject } from "./support";
+import { expect, paperBar, paperMenu, test, ownPaper, ownProject, restOn, toldOf } from "./support";
 
 // The tests' own project is brought with the sample paper in it.
 test.use({ samplePaper: true });
@@ -274,6 +274,42 @@ test("Matrix says the size pointed at and tries it on the page, a click writes a
     .toBe(with_("a + b x", 'mat(delim: "[",\n  1, 0, 0;\n  0, 1, 0;\n  0, 0, 1\n) a + b x'));
   await page.keyboard.press("ControlOrMeta+z");
   await page.keyboard.press("Escape");
+});
+
+test("Matrix opened from the keyboard under a pointer at rest is the keys' alone, until the pointer moves", async ({
+  page,
+  press,
+  mouseWorks,
+}) => {
+  test.skip(!mouseWorks, "this test browser does not deliver the mouse where it is aimed");
+  test.slow();
+  await sample(page, press);
+  await typed(page, TEXT);
+  await cursorAt(page, APART, BEFORE_A);
+  const matrix = page.getByTestId("matrix-menu");
+  const size = page.getByTestId("matrix-size");
+  // Over a size of the grid, and over a kind under it: each would take the place of the
+  // size the keys are at.
+  for (const name of ["4 by 4", "Identity"]) {
+    await press(inBar(page, "Matrix"));
+    const under = matrix.getByRole("menuitem", { name, exact: true });
+    const at = await restOn(page, under);
+    await page.keyboard.press("Escape");
+    await expect(matrix).toHaveCount(0);
+    await inBar(page, "Matrix").focus();
+    await page.keyboard.press("Enter");
+    await expect(size).toHaveText("1 × 1");
+    await page.keyboard.press("ArrowRight");
+    await expect(size).toHaveText("1 × 2");
+    await toldOf(under, at);
+    await expect(size).toHaveText("1 × 2");
+    await expect(matrix.getByRole("menuitem", { name: "1 by 2" })).toBeFocused();
+    // The hand moves, on the same one: now it is pointed at.
+    await page.mouse.move(at.x + 3, at.y);
+    await expect(size).toHaveText(name === "Identity" ? "Point at it" : "4 × 4");
+    await page.keyboard.press("Escape");
+    await expect(matrix).toHaveCount(0);
+  }
 });
 
 test("two letters typed in an equation open a list of what they may begin: ↑ ↓ choose, Return or Tab writes it, Esc closes, any other key goes on typing", async ({

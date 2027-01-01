@@ -21,13 +21,22 @@ if (typeof window !== "undefined") {
   );
 }
 
-/**
- * Whether the pointer came to what now tells that it did (a `pointerenter`, which is told
- * before the move itself), and not that thing to a pointer at rest: a menu opened there from
- * the keyboard (step 40).
- */
-export const pointerCame = (event: PointerEvent): boolean =>
-  now !== `${event.clientX} ${event.clientY}`;
-
 /** Whether the pointer's move now being told of took it to another place in the window. */
 export const pointerMoved = (): boolean => before !== null && before !== now;
+
+/**
+ * For the choices of a menu, each of which tells of the pointer's coming (`pointerenter`) and
+ * of its moves (`pointermove`): `act` answers the pointer as it comes, or, where the menu
+ * opened under a pointer at rest, as soon as it moves. Until then the keys have the menu
+ * (step 40). The coming is told before the move itself, so a pointer that came is at another
+ * place than the last one kept. One of these to a menu.
+ */
+export function pointing(): (event: PointerEvent, act: () => void) => void {
+  let resting = false;
+  return (event, act) => {
+    if (event.type === "pointerenter") resting = now === `${event.clientX} ${event.clientY}`;
+    else if (!resting || !pointerMoved()) return;
+    else resting = false;
+    if (!resting) act();
+  };
+}

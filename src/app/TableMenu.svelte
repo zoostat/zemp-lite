@@ -29,6 +29,7 @@
   // End go to its ends, Escape closes it and gives the button the focus. After the pattern of
   // a bar's menu (`BarMenu.svelte`).
   import { tick } from "svelte";
+  import { pointing } from "../help/pointer";
   import LookPicture from "./LookPicture.svelte";
 
   let {
@@ -62,6 +63,14 @@
     const line = offered[index];
     if (line !== undefined && line.unable === null) line.tryIt();
     else onuntry(false);
+  }
+
+  /** What is pointed at is answered, and not what opened under a pointer at rest. */
+  const pointed = pointing();
+  /** The line pointed at is the one the keys go on from: one line is marked, not two. */
+  function linePointed(index: number): void {
+    items()[index]?.focus();
+    point(index);
   }
 
   /** `byKeys`, where the menu is opened from the keyboard: the keys are then at its first line. */
@@ -163,11 +172,8 @@
           aria-checked={line.look === undefined ? undefined : line.on === true}
           aria-disabled={line.unable !== null}
           title={line.unable ?? undefined}
-          onpointerenter={(event) => {
-            // The line pointed at is the one the keys go on from: one line is marked, not two.
-            event.currentTarget.focus();
-            point(at);
-          }}
+          onpointerenter={(event) => pointed(event, () => linePointed(at))}
+          onpointermove={(event) => pointed(event, () => linePointed(at))}
           onclick={() => choose(at)}
           >{#if line.look !== undefined}<span class="tick" aria-hidden="true"
               >{line.on === true ? "✓" : ""}</span

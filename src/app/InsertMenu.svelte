@@ -22,7 +22,7 @@
   // menu or the menu is closed, the pages are the paper's own again. Nothing is written
   // before the click.
 
-  import { pointerCame, pointerMoved } from "../help/pointer";
+  import { pointing } from "../help/pointer";
   import { tick } from "svelte";
 
   /** A choice of an item's own list: a file, an entry of the references, a label. */
@@ -126,18 +126,8 @@
     if (tryIt !== undefined) tryIt();
     else onuntry?.(false);
   }
-  /** What is under the pointer came to lie there, and the pointer has not moved since. */
-  let resting = false;
-  /**
-   * The pointer is at a choice, which `act` answers: as it comes, or, where the menu opened
-   * under a pointer at rest, as soon as it moves. Until then the keys have the menu.
-   */
-  function pointed(event: PointerEvent, act: () => void): void {
-    if (event.type === "pointerenter") resting = !pointerCame(event);
-    else if (!resting || !pointerMoved()) return;
-    else resting = false;
-    if (!resting) act();
-  }
+  /** What is pointed at is answered, and not what opened under a pointer at rest. */
+  const pointed = pointing();
   /** What trying an item does: nothing for one that cannot be chosen now. */
   const tryOf = (item: Item | undefined) =>
     item === undefined || (item.unable ?? null) !== null ? undefined : item.tryIt;

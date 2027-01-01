@@ -13,6 +13,7 @@
   // of Insert is (step 16a), and written by the click. The arrow keys move over the grid and
   // on to the brackets and the kinds; Escape closes the menu and gives the button the focus.
   import { tick } from "svelte";
+  import { pointing } from "../help/pointer";
   import MathPicture from "./MathPicture.svelte";
   import {
     BRACKETS,
@@ -59,6 +60,12 @@
   function point(rows: number, columns: number): void {
     at = { rows, columns };
     ontry(gridMatrix(rows, columns, bracket));
+  }
+  /** What is pointed at is answered, and not what opened under a pointer at rest. */
+  const pointed = pointing();
+  function kindPointed(kind: (typeof KINDS)[number]): void {
+    at = null;
+    ontry(kindMatrix(kind, bracket));
   }
   /** At the brackets, where nothing is tried: the pages are the paper's own. */
   function unpoint(): void {
@@ -117,8 +124,7 @@
     const kind = KINDS[index];
     if (kind === undefined) return;
     all("kind")[index]?.focus();
-    at = null;
-    ontry(kindMatrix(kind, bracket));
+    kindPointed(kind);
   }
 
   function keys(event: KeyboardEvent): void {
@@ -220,7 +226,8 @@
           role="menuitem"
           tabindex="-1"
           aria-label="{size.rows} by {size.columns}"
-          onpointerenter={() => point(size.rows, size.columns)}
+          onpointerenter={(event) => pointed(event, () => point(size.rows, size.columns))}
+          onpointermove={(event) => pointed(event, () => point(size.rows, size.columns))}
           onclick={() => choose(gridMatrix(size.rows, size.columns, bracket))}
         ></button>
       {/each}
@@ -247,10 +254,8 @@
         data-kind="item"
         role="menuitem"
         tabindex="-1"
-        onpointerenter={() => {
-          at = null;
-          ontry(kindMatrix(kind, bracket));
-        }}
+        onpointerenter={(event) => pointed(event, () => kindPointed(kind))}
+        onpointermove={(event) => pointed(event, () => kindPointed(kind))}
         onclick={() => choose(kindMatrix(kind, bracket))}>{kind.name}</button
       >
     {/each}

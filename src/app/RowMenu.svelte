@@ -16,6 +16,7 @@
   // own (`pressed`): a file or a folder of **Files ▸** has those of its row.
 
   import { tick } from "svelte";
+  import { pointing } from "../help/pointer";
 
   export interface RowAction {
     name: string;
@@ -190,8 +191,11 @@
     }
   }
 
+  /** What is pointed at is answered, and not what opened under a pointer at rest. */
+  const pointed = pointing();
   /** The pointer is on an item of the first list: its own list opens, and another's goes. */
-  function pointed(action: RowAction, item: HTMLElement): void {
+  function itemPointed(action: RowAction, item: HTMLElement): void {
+    if (!(list?.contains(item) ?? false)) return;
     if (action.sub !== undefined) {
       if (beside !== keyOf(action)) showBeside(action, item, false);
       else clearTimeout(leaving);
@@ -444,7 +448,12 @@
         style:padding-left={action.depth === undefined ? undefined : `${10 + action.depth * 16}px`}
         onclick={(event) => choose(action, event.currentTarget)}
         onpointerenter={(event) => {
-          if (list?.contains(event.currentTarget)) pointed(action, event.currentTarget);
+          const item = event.currentTarget;
+          pointed(event, () => itemPointed(action, item));
+        }}
+        onpointermove={(event) => {
+          const item = event.currentTarget;
+          pointed(event, () => itemPointed(action, item));
         }}>{action.name}</button
       >
     {/snippet}

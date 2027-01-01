@@ -265,6 +265,28 @@ export const test = base.extend<Each, Shared>({
 
 export { expect };
 
+/** The pointer is moved to the middle of a thing and lies still there: its place, for `toldOf`. */
+export async function restOn(page: Page, target: Locator): Promise<{ x: number; y: number }> {
+  const box = await target.boundingBox();
+  if (box === null) throw new Error("nothing is drawn there");
+  const [x, y] = [Math.round(box.x + box.width / 2), Math.round(box.y + box.height / 2)];
+  await page.mouse.move(x - 4, y);
+  await page.mouse.move(x, y);
+  return { x, y };
+}
+
+/**
+ * A browser tells a thing that comes to lie under a pointer at rest that the pointer came. It
+ * does so in its own time, and not always, so the time is given and the word is then given for
+ * certain, at the place the pointer already has (release 0.5, step 40).
+ */
+export async function toldOf(target: Locator, at: { x: number; y: number }): Promise<void> {
+  await target.page().waitForTimeout(400);
+  await target.evaluate((one, place) => {
+    one.dispatchEvent(new PointerEvent("pointerenter", { clientX: place.x, clientY: place.y }));
+  }, at);
+}
+
 /**
  * Data's row has come to rest. The row first names the frame alone, and gains the frame's
  * size (`18,412 rows × 11 variables`) when its first rows arrive, which moves every word
