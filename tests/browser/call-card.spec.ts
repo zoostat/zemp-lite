@@ -2,7 +2,8 @@
 // cursor is inside a call, the notes' column shows every argument of the call's usage, each
 // marked as written, not written, needed, being written or wrong; a wrong one is mended by a
 // press; a faint bar stands along the call's lines; the card lies over the notes of later
-// statements only, and they are back when it goes; the strip at the foot ticks what is written.
+// statements only, and they are back when it goes. Where it is shown there is no strip at the
+// foot (step 40). What a press on the card writes is `card-write.spec.ts`.
 import type { Locator, Page } from "@playwright/test";
 import { cursorTo, editor, expect, ownProject, scriptText, test, write } from "./support";
 
@@ -54,7 +55,7 @@ const REG_EMPTY = [
   "left level: 0.95, the default",
 ];
 
-test("the card follows a call of reg as it is typed, beside the line and never over it, and the strip ticks what is written", async ({
+test("the card follows a call of reg as it is typed, beside the line and never over it, with no strip at the foot", async ({
   page,
   press,
 }) => {
@@ -82,12 +83,8 @@ test("the card follows a call of reg as it is typed, beside the line and never o
   await expect(card(page).locator('[data-state="now"] .says')).toContainText(
     "The fixed effects to absorb",
   );
-  // The strip says the same: the one being written underlined, the one written ticked. Where
-  // the line is too short for the whole usage the strip is cut between its arguments, so a
-  // tick is looked for beside the argument being written, which is in view at any width.
-  await expect(page.getByTestId("usage-now")).toHaveText("fe: Terms");
-  await expect(strip(page)).toContainText("formula ✓, fe: Terms");
-  await expect(strip(page).locator('.tick[data-tick="written"]')).toHaveCount(1);
+  // The card says it, so the strip does not (`call-strip.spec.ts` has the strip's ticks).
+  await expect(strip(page)).toHaveCount(0);
   await page.keyboard.type("se: ");
   await expect
     .poll(() => rows(page))
@@ -108,7 +105,6 @@ test("the card follows a call of reg as it is typed, beside the line and never o
       "now level: 0.9",
     ]);
   await expect(page.getByTestId("card-count")).toHaveText("3 of 7 written");
-  await expect(page.getByTestId("usage-now")).toHaveText("level: Float = 0.95");
   // A call inside it has its own card, and the outer one is back when that is left.
   await page.keyboard.type(", weights: log(");
   await expect(page.getByTestId("card-name")).toHaveText("log");
@@ -155,16 +151,7 @@ test("a wrong value and a wrong name are marked with the engine's words, and eac
   await expect(wrong.nth(1)).toContainText("reg has no argument called clustr");
   // The engine's question is not said twice: the press offers its word.
   await expect(card(page)).not.toContainText("did you mean");
-  // The strip, brought by its key, has a cross after the wrong one where the card has its row.
   await expect(strip(page)).toHaveCount(0);
-  await page.keyboard.press("Control+Shift+Space");
-  await expect(strip(page)).toBeVisible();
-  // With the cursor in the formula, the wrong one is near enough to be in view at any width.
-  const back = ", se: robus, clustr: worker, level: 0.9".length;
-  for (let left = 0; left < back; left += 1) await page.keyboard.press("ArrowLeft");
-  await expect(page.getByTestId("usage-now")).toHaveText("formula");
-  await expect(strip(page).locator('.tick[data-tick="wrong"]')).toHaveCount(1);
-  await expect(strip(page)).toContainText("hc3 ✕");
 
   await press(card(page).getByRole("button", { name: "Change to robust" }));
   await expect.poll(() => scriptText(page)).toContain("se: robust, clustr: worker");
@@ -217,7 +204,7 @@ test("the card lies over the notes of later statements only, and they are back w
   await press(page.getByRole("button", { name: "Run", exact: true }));
   await expect(page.getByRole("status")).toHaveText("done");
   await expect(editor(page).getByTestId("note")).toHaveCount(5);
-  // Only moved into the call: the card is there, and no strip, since nothing is written.
+  // Only moved into the call: the card is there.
   await cursorTo(page, 2);
   await page.keyboard.press("End");
   await expect(card(page)).toHaveCount(0);
@@ -236,10 +223,11 @@ test("the card lies over the notes of later statements only, and they are back w
   await page.keyboard.press("ArrowLeft");
   await page.waitForTimeout(300);
   await expect(card(page)).toHaveCount(0);
-  // ⌃⇧Space brings it back, with the strip.
+  // ⌃⇧Space brings it back, the keyboard still in the code.
   await page.keyboard.press("Control+Shift+Space");
   await expect(card(page)).toBeVisible();
-  await expect(strip(page)).toBeVisible();
+  await expect(editor(page)).toBeFocused();
+  await expect(strip(page)).toHaveCount(0);
   // Out of the call it goes, and into it again it is there.
   await cursorTo(page, 4);
   await expect(card(page)).toHaveCount(0);
@@ -302,22 +290,20 @@ test("with the notes hidden there is no card and the strip says it all, and the 
   await expect(page.getByTestId("card-count")).toHaveText("2 of 7 written");
 });
 
-test("at the foot of the window the card is kept in view, above the strip", async ({
-  page,
-  press,
-}) => {
+test("at the foot of the window the card is kept in view, whole", async ({ page, press }) => {
   await page.setViewportSize({ width: 1280, height: 600 });
   await begun(page, press, `${FRAME}${"// a line\n".repeat(40)}`);
   await page.keyboard.type("wages.reg(wage ~ educ, ");
   await expect(card(page)).toBeVisible();
-  await expect(strip(page)).toBeVisible();
+  const script = (await page.getByLabel("Script with its notes and output").boundingBox())!;
   await expect
     .poll(async () => {
       const stood = (await card(page).boundingBox())!;
-      const foot = (await strip(page).boundingBox())!;
-      return stood.y + stood.height <= foot.y && stood.y > 0;
+      return stood.y + stood.height <= script.y + script.height && stood.y >= script.y;
     })
     .toBe(true);
+  // All its rows are in view, the last as well.
+  await expect(card(page).getByTestId("card-row").last()).toBeInViewport({ ratio: 1 });
   // The line being written is clear of it.
   const cursor = (await page.locator(".cm-cursor-primary").boundingBox())!;
   expect((await card(page).boundingBox())!.x).toBeGreaterThan(cursor.x);

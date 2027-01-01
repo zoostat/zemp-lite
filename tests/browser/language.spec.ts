@@ -94,7 +94,7 @@ test("completion after a dot offers the methods of a frame, and one is taken", a
     .toBe("w.summary()");
 });
 
-test("the usage of a call is shown as it is opened, the parameter at the cursor in bold", async ({
+test("the usage of a call is shown as it is opened, the argument at the cursor marked", async ({
   page,
   press,
 }) => {
@@ -102,9 +102,10 @@ test("the usage of a call is shown as it is opened, the parameter at the cursor 
   await write(page, "let w = dataset(wages)\nw.reg");
   await page.keyboard.press("Escape");
   await page.keyboard.type("(");
-  const usage = page.getByTestId("usage");
+  const usage = page.getByTestId("call-card");
   await expect(usage).toBeVisible();
-  await expect(usage).toContainText("reg(");
+  await expect(page.getByTestId("card-name")).toHaveText("reg");
+  await expect(usage.locator('[data-state="now"]')).toContainText("formula");
   await page.keyboard.press("Escape");
   await expect(usage).toHaveCount(0);
 });

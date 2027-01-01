@@ -1,7 +1,9 @@
 // Writing a call (release 0.5, step 38; open decision #404, points 1 to 3, 6 and 8): nothing
 // covers the line being written; ↵ after a comma is a new line; the panel stands at the list's
 // right or under it; the call's usage stands in a strip at the foot of the script, which gives
-// way so that the line stays two lines above it; Esc closes one thing at a time.
+// way so that the line stays two lines above it; Esc closes one thing at a time. From step 40
+// the strip is a choice of Settings, made here before the app is opened: the card, as Zemp
+// Lite starts, has its own tests in `call-card.spec.ts` and `card-write.spec.ts`.
 import type { Locator, Page } from "@playwright/test";
 import { cursorTo, editor, expect, ownProject, scriptText, test, write } from "./support";
 
@@ -15,6 +17,7 @@ const strip = (page: Page) => page.getByTestId("usage");
 const now = (page: Page) => page.getByTestId("usage-now");
 
 async function begun(page: Page, press: Press, text = FRAME): Promise<void> {
+  await page.addInitScript(() => localStorage.setItem("zemp-call-usage", "strip"));
   await page.goto("/");
   await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText("engine Zeff 0.11.0 ready");
@@ -124,6 +127,47 @@ test("Esc closes the list first and the strip next, for this call, and ⌃⇧Spa
   await page.keyboard.press("Enter");
   await page.keyboard.type("wages.mean(");
   await expect(strip(page)).toContainText("data.mean(");
+});
+
+test("the strip ticks what is written and crosses what is wrong, and there is no card and no bar", async ({
+  page,
+  press,
+}) => {
+  await begun(page, press);
+  // Where the line is too short for the whole usage the strip is cut between its arguments, so
+  // a tick is looked for beside the argument being written, which is in view at any width.
+  await page.keyboard.type("let m = wages.reg(wage ~ educ, ");
+  await expect(now(page)).toHaveText("fe: Terms");
+  await expect(strip(page)).toContainText("formula ✓, fe: Terms");
+  await expect(strip(page).locator('.tick[data-tick="written"]')).toHaveCount(1);
+  await expect(page.getByTestId("call-card")).toHaveCount(0);
+  const bar = page.locator(".cm-lineNumbers .cm-zemp-call-gutter");
+  await expect(bar).toHaveCount(1);
+
+  await write(page, FRAME);
+  await page.keyboard.insertText(
+    "let m = wages.reg(wage ~ educ, se: robus, clustr: worker, level: 0.9)",
+  );
+  await page.keyboard.press("ArrowLeft");
+  // Brought by its key, it has a cross after the wrong one.
+  await expect(strip(page)).toHaveCount(0);
+  await page.keyboard.press("Control+Shift+Space");
+  await expect(strip(page)).toBeVisible();
+  // With the cursor in the formula, the wrong one is near enough to be in view at any width.
+  const back = ", se: robus, clustr: worker, level: 0.9".length;
+  for (let left = 0; left < back; left += 1) await page.keyboard.press("ArrowLeft");
+  await expect(now(page)).toHaveText("formula");
+  await expect(strip(page).locator('.tick[data-tick="wrong"]')).toHaveCount(1);
+  await expect(strip(page)).toContainText("hc3 ✕");
+  await expect(page.getByTestId("call-card")).toHaveCount(0);
+  // No bar along a call of several lines either: it says which lines a card is of.
+  await write(page, `${FRAME}wages.reg(\n    wage ~ educ,\n)`);
+  await cursorTo(page, 3);
+  await page.keyboard.press("End");
+  await expect(bar).toHaveCount(3);
+  expect(await bar.first().evaluate((one) => getComputedStyle(one).boxShadow)).toContain(
+    "rgba(0, 0, 0, 0)",
+  );
 });
 
 /** Where the list and its panel stand, once both are placed. */

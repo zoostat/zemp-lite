@@ -10,7 +10,10 @@ export function startEditing(): void {
 }
 
 /** Choose one, and keep it for the next visit. */
-export function chooseEditing(which: keyof Editing, value: boolean): void {
+export function chooseEditing<Which extends keyof Editing>(
+  which: Which,
+  value: Editing[Which],
+): void {
   editing[which] = value;
   keepEditing(browserStorage(), which, value);
 }

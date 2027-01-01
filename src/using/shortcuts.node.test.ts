@@ -88,8 +88,8 @@ const HELD: Record<string, [string, string]> = {
     "at the start of a statement the script's own names come first, then dataset, import and frame, then the rest",
   ],
   "⌃⇧Space": [
-    "call-strip",
-    "Esc closes the list first and the strip next, for this call, and ⌃⇧Space brings it back",
+    "card-write",
+    "⌃⇧Space moves into the card, the arrows go over its rows and values, ↵ writes, and Esc goes back to the code first and hides the card next",
   ],
   "⌘⇧↵": ["editor", "the script runs from the keyboard, with ⌘↵ and with ⌘⇧↵"],
   "⌥↵": [

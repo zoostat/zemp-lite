@@ -35,7 +35,9 @@ const told = (page: Page) => page.getByTestId("completion-told");
 const usage = (page: Page) => page.getByTestId("usage");
 
 /** The mockup's script in the tests' own project, run, with the cursor on a new line at its end. */
-async function moments(page: Page, press: Press): Promise<void> {
+async function moments(page: Page, press: Press, usageAs = "card"): Promise<void> {
+  // (The strip at the foot, for the tests that look at it: Zemp Lite starts with the card.)
+  await page.addInitScript((kept) => localStorage.setItem("zemp-call-usage", kept), usageAs);
   await page.goto("/");
   await ownProject(page, press);
   await expect(page.getByRole("status")).toHaveText(READY);
@@ -352,7 +354,7 @@ test("Tab or Return takes the row marked: a function with its brackets and its u
   page,
   press,
 }) => {
-  await moments(page, press);
+  await moments(page, press, "strip");
   // Tab takes a method: its brackets, the cursor inside them, and no list.
   await page.keyboard.type("recent.summ");
   await expect(names(page)).toHaveText(["summary"]);
@@ -490,7 +492,7 @@ test("a run takes away the list of names and the usage of the call: by ⌘↵, b
 }) => {
   // Found in use on 3 December 2026: after `y2019.su`, Tab and ⌘↵, the usage stayed open over
   // the head of the new result until the cursor moved.
-  await moments(page, press);
+  await moments(page, press, "strip");
   const blocks = page.getByTestId("block");
   await page.keyboard.type("recent.summ");
   await expect(names(page)).toHaveText(["summary"]);
@@ -527,7 +529,7 @@ test("where brackets are not closed as typed, a function taken comes with its op
   page,
   press,
 }) => {
-  await moments(page, press);
+  await moments(page, press, "strip");
   await page.keyboard.press("ControlOrMeta+k");
   await page.getByRole("combobox", { name: "Type a command" }).fill("close brackets");
   await expect(page.getByRole("option").first()).toContainText(
@@ -551,7 +553,7 @@ test("at 1,024 by 768 the list, its panel and the usage are inside the window, n
   press,
 }) => {
   await page.setViewportSize({ width: 1024, height: 768 });
-  await moments(page, press);
+  await moments(page, press, "strip");
   for (const theme of ["light", "dark"]) {
     if (theme === "dark") {
       await page.keyboard.press("Escape");

@@ -528,7 +528,7 @@ test("in every place, at 1,024 by 768 and at a laptop's size, the window never s
     }
     // In Settings, each choice taken by the keyboard: the focus moves through them and the
     // window stays where it is.
-    for (const name of ["Light", "Larger", "Stay", "Only on ⌃Space"]) {
+    for (const name of ["Light", "Larger", "Stay", "A strip at the foot", "Only on ⌃Space"]) {
       const choice = page.getByRole("radio", { name, exact: true });
       await expect(choice).toHaveCount(1);
       await choice.focus();

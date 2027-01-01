@@ -241,7 +241,7 @@
                 .filter((one) => one.name === name && one.holds.startsWith("Frame"))
                 .at(-1)?.holds ?? null,
             closing: () => closing.on,
-            onKey: () => editing.onKey,
+            suggest: () => editing.suggest,
           })),
           // The keys of the console, after the list's: with a list open they are the list's.
           Prec.highest(

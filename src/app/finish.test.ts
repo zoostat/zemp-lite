@@ -65,7 +65,8 @@ describe("finishing on a shared computer", () => {
     keepTextSize(kept, "larger");
     keepClosing(kept, false);
     keepEditing(kept, "stay", true);
-    keepEditing(kept, "onKey", true);
+    keepEditing(kept, "suggest", "key");
+    keepEditing(kept, "card", false);
     keepEditing(kept, "runKey", false);
     keepBars(kept, { ...USUAL_BARS, paper: { ...USUAL_BARS.paper, find: false } });
     expect(kept.held.has("zemp-bars")).toBe(true);

@@ -19,6 +19,7 @@ import {
 import { Prec, type EditorState, type Extension } from "@codemirror/state";
 import { EditorView, ViewPlugin, keymap, tooltips, type ViewUpdate } from "@codemirror/view";
 import type { CompletionItem } from "../app/workspace-state.svelte";
+import type { Suggest } from "../theme/editing";
 import {
   atValues,
   calledIn,
@@ -57,13 +58,15 @@ export interface Asks {
    * browser draws nothing of the list past it, and the window's foot is under it.
    */
   foot?: () => number;
+  /** Where the call's card begins, from the window's left; `null` while none is shown. */
+  card?: () => number | null;
   /** Whether brackets are closed as they are typed (release 0.3.2, step 3). */
   closing?: () => boolean;
   /**
-   * Whether the list opens only on ⌃Space, and by itself at once after a dot alone (release
-   * 0.4, step 15; open decision #300, point 3).
+   * When the list opens by itself, which the reader chooses in Settings (release 0.4, step
+   * 15; open decisions #300, point 3, and #404, point 7).
    */
-  onKey?: () => boolean;
+  suggest?: () => Suggest;
 }
 
 /** The names taken from the list in this visit, the latest first. */
@@ -330,8 +333,9 @@ export function completionOf(asks: () => Asks | undefined): Extension {
     // name, and with none only after a dot, or after a name whose values are a fixed list.
     if (!explicit && typed === "" && !dot && !lead.endsWith(":")) return null;
     // (An argument's name taken from a list that was asked for is followed by its values.)
-    const onKey = (asked.onKey?.() ?? false) && !(context.explicit && lead.endsWith(":"));
-    if (!explicit && onKey && !dot) return null;
+    const chosen = asked.suggest?.() ?? "typing";
+    const suggest = chosen === "key" && context.explicit && lead.endsWith(":") ? "typing" : chosen;
+    if (!explicit && suggest === "key" && !dot) return null;
     const line = state.doc.lineAt(from);
     // The name of something new, after `let`, is none of the names there are.
     if (!explicit && isNewName(state.sliceDoc(line.from, from))) return null;
@@ -361,7 +365,7 @@ export function completionOf(asks: () => Asks | undefined): Extension {
     const options = new Map<CompletionItem, Completion>();
     const place: Place = dot ? "dot" : inCall(items) ? "call" : "start";
     const values = atValues(lead, items);
-    if (!explicit && !opens(typed, place, values, onKey)) return null;
+    if (!explicit && !opens(typed, place, values, suggest)) return null;
     const called = calledIn(state.doc.toString());
     const uses: Uses = {
       accepted: accepted.slice(),
@@ -415,7 +419,7 @@ export function completionOf(asks: () => Asks | undefined): Extension {
           const written = now.state.sliceDoc(start, now.pos);
           if (!ONLY_WORD.test(written) || NUMBER.test(written)) return null;
           // Deleted back to where the list would not have opened, it goes.
-          if (!explicit && !opens(written, place, values, onKey)) return null;
+          if (!explicit && !opens(written, place, values, suggest)) return null;
           return build(written, start);
         },
       };
@@ -442,7 +446,7 @@ export function completionOf(asks: () => Asks | undefined): Extension {
       positionInfo: (view, list, row, panel, space) => {
         const cursor = view.coordsAtPos(view.state.selection.main.head);
         const above = cursor !== null && list.bottom <= (cursor.top + cursor.bottom) / 2;
-        return beside({ list, row, panel, space, above });
+        return beside({ list, row, panel, space, above, card: asks()?.card?.() ?? null });
       },
       override: [source],
       // A row is the name and one word for its kind: no drawing before it, no usage in it.

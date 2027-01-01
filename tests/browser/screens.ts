@@ -283,6 +283,7 @@ export const SCREENS: Record<string, (page: Page, press: Press) => Promise<void>
     await expect(page.getByTestId("error-block")).toBeVisible();
   },
   "Script with the list of names, and a call's usage at its foot": async (page, press) => {
+    await page.addInitScript(() => localStorage.setItem("zemp-call-usage", "strip"));
     await scratch(page, press);
     await write(page, "let wages = dataset(wages)\n");
     await page.keyboard.type("wages.reg(lwage ~ educ,");
@@ -297,6 +298,24 @@ export const SCREENS: Record<string, (page: Page, press: Press) => Promise<void>
     await page.keyboard.insertText("let m = wages.reg(wage ~ educ, se: robus, level: 0.9)");
     await page.keyboard.press("ArrowLeft");
     await expect(page.getByTestId("call-card").getByTestId("card-fix")).toBeVisible();
+  },
+  // The card written from (release 0.5, step 40): a fixed list's values, one written and the
+  // default outlined, and the first seven rows of a long card.
+  "Script with a call's card, the values of an argument as buttons": async (page, press) => {
+    await scratch(page, press);
+    await write(page, "let wages = dataset(wages)\n");
+    await page.keyboard.insertText("wages.histogram(wage, scale: density)");
+    await page.keyboard.press("ArrowLeft");
+    await expect(page.getByTestId("call-card").getByTestId("card-value")).toHaveCount(4);
+  },
+  "Script with a call's long card, the keyboard in it": async (page, press) => {
+    await scratch(page, press);
+    await write(page, "let wages = dataset(wages)\n");
+    await page.keyboard.insertText("wages.glm(union ~ educ, )");
+    await page.keyboard.press("ArrowLeft");
+    await expect(page.getByTestId("card-more")).toBeVisible();
+    await page.keyboard.press("Control+Shift+Space");
+    await expect(page.getByTestId("call-card")).toContainText("Esc goes back to the code");
   },
   "the files' window, the versions of a script": async (page, press) => {
     await versionsOfScript(page, press);

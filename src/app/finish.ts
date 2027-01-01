@@ -58,6 +58,7 @@ export const SETTING_KEYS = [
   "zemp-close-brackets",
   "zemp-after-run",
   "zemp-completion",
+  "zemp-call-usage",
   "zemp-run-key",
   "zemp-paper-wrap",
   "zemp-paper-spelling",

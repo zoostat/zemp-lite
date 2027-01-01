@@ -11,6 +11,8 @@
 // is written inside a call and stays while the cursor is in it: only moving the cursor
 // through a script that is written brings no strip. Both go when the call is closed or left,
 // when a run begins, and on Escape; after Escape they stay away from that call until ⌃⇧Space.
+// Which of the two is drawn is the reader's choice in Settings (step 40; point 7), and where
+// the card is drawn ⌃⇧Space moves the keyboard into it.
 //
 // The engine is asked just inside the call's own bracket, where it answers for that call
 // whatever stands between the bracket and the cursor: between plain brackets or the braces of
@@ -85,9 +87,10 @@ const bar = StateField.define<RangeSet<GutterMarker>>({
 
 const look = EditorView.theme({
   // A faint bar along the lines of the call whose card is shown, at the left edge where the
-  // cursor's line has its own in full colour.
+  // cursor's line has its own in full colour. Its colour is the place's to give, while the
+  // card is drawn: the bar says which lines the card is of.
   ".cm-lineNumbers .cm-zemp-call-gutter:not(.cm-activeLineGutter)": {
-    boxShadow: "inset 3px 0 0 color-mix(in srgb, var(--accent) 45%, transparent)",
+    boxShadow: "inset 3px 0 0 var(--zemp-call-bar, transparent)",
   },
 });
 
@@ -266,12 +269,14 @@ class Calls {
 /**
  * The usage of calls: `ask` is told a place and gives the usage there, or none; `tell` is
  * given the call to show. `covered` is how many pixels of the view's foot the strip lies
- * over: the line being written is kept clear of it (`KEPT`).
+ * over: the line being written is kept clear of it (`KEPT`). `enter` moves the keyboard into
+ * the card where one is drawn, and says whether it did.
  */
 export function usageOfCalls(
   ask: (line: number, character: number) => Promise<Usage | null>,
   tell: (calling: Calling | null) => void,
   covered: () => number,
+  enter: () => boolean,
 ): { extension: Extension; clear: (view: EditorView) => void } {
   const plugin = ViewPlugin.define((view) => new Calls(view, ask, tell));
   return {
@@ -294,7 +299,10 @@ export function usageOfCalls(
         ]),
       ),
       keymap.of([
-        { key: "Ctrl-Shift-Space", run: (view) => view.plugin(plugin)?.bring() ?? false },
+        {
+          key: "Ctrl-Shift-Space",
+          run: (view) => enter() || (view.plugin(plugin)?.bring() ?? false),
+        },
       ]),
       EditorView.scrollMargins.of((view) => {
         const over = covered();

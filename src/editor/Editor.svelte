@@ -12,7 +12,12 @@
     undo,
   } from "@codemirror/commands";
   import { bracketMatching, indentUnit } from "@codemirror/language";
-  import { closeBrackets, closeBracketsKeymap, closeCompletion } from "@codemirror/autocomplete";
+  import {
+    closeBrackets,
+    closeBracketsKeymap,
+    closeCompletion,
+    startCompletion,
+  } from "@codemirror/autocomplete";
   import { setDiagnostics, type Diagnostic as Marked } from "@codemirror/lint";
   import { Compartment, EditorState, type Extension } from "@codemirror/state";
   import {
@@ -36,6 +41,7 @@
   import { functionAt, wordAt } from "./at";
   import { between } from "./between";
   import { wrappedComments } from "./comments";
+  import type { Writing } from "./card-write";
   import { completionOf } from "./completion";
   import { nothingDone, type EditorDone } from "./done";
   import { listLook } from "./list-look";
@@ -102,6 +108,8 @@
     onusage,
     onshowusage,
     covered = 0,
+    onentercard,
+    oncardleft,
     over,
     done = nothingDone(),
     left = null,
@@ -210,6 +218,10 @@
     onusage?: (line: number, character: number) => Promise<Usage | null>;
     /** The call the cursor is in, for its card and the strip at the foot; `null` for none. */
     onshowusage?: (calling: Calling | null) => void;
+    /** ⌃⇧Space: the keyboard into the card, where one is drawn; whether it went. */
+    onentercard?: () => boolean;
+    /** Where that card begins, from the window's left; `null` while none is drawn. */
+    oncardleft?: () => number | null;
     /** How many pixels of the view's foot what shows it lies over. */
     covered?: number;
     /** What is drawn over the script, placed from the editor's corner: the call's card. */
@@ -339,6 +351,35 @@
     });
     view.focus();
     return true;
+  }
+
+  /**
+   * Write what a press on the call's card writes (release 0.5, step 40; open decision #404,
+   * point 5), as typing it does, so that undo takes it back; with `list`, and the list of
+   * names opening by itself, what may stand at the cursor is offered at once. `text` is the
+   * script the press was worked out on: where it is another by now nothing is written.
+   */
+  export function writeCall(made: Writing, text: string, list: boolean): void {
+    if (view === null || view.state.doc.toString() !== text) return;
+    closeCompletion(view);
+    if (made.insert !== "" || made.from !== made.to) {
+      // The cursor first before what is written, and then where it goes. Written straight
+      // before the letter the cursor is at, it leaves the page's own cursor at that letter,
+      // which is where it goes, so the editor sets nothing; and Safari, whose cursor was
+      // placed by the letter before, then types in front of what was written.
+      view.dispatch({
+        changes: { from: made.from, to: made.to, insert: made.insert },
+        selection: { anchor: made.from },
+        userEvent: "input.card",
+      });
+    }
+    view.dispatch({
+      selection: { anchor: made.anchor, head: made.head },
+      scrollIntoView: true,
+      userEvent: "select",
+    });
+    view.focus();
+    if (list && editing.suggest !== "key") startCompletion(view);
   }
 
   /**
@@ -719,6 +760,7 @@
     async (line, character) => onusage?.(line, character) ?? null,
     (calling) => onshowusage?.(calling),
     () => covered,
+    () => onentercard?.() ?? false,
   );
   // Where the strip comes over the cursor's line, or the two under it, the script gives way.
   let under = false;
@@ -810,8 +852,9 @@
                         return null;
                       },
                       foot: viewFoot,
+                      card: () => oncardleft?.() ?? null,
                       closing: () => closing.on,
-                      onKey: () => editing.onKey,
+                      suggest: () => editing.suggest,
                     },
               ),
           // The word under the pointer: a function's usage, or what the language server says of

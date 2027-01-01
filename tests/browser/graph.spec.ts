@@ -199,12 +199,15 @@ test("inside a graph's block the list offers its nodes and its two words, no fun
     expect(methods).toContain(method);
   }
   expect(methods).not.toContain("latent");
-  // The usage at the foot, once a method is taken.
+  // The usage in the margin, once a method is taken.
   await page.keyboard.type("adj");
   await expect(names(page).first()).toHaveText("adjustment_sets");
   await take(page);
   await expect.poll(async () => (await lastLine(page)).trim()).toBe("g.adjustment_sets()");
-  await expect(page.getByTestId("usage")).toContainText("adjustment_sets(exposure:");
+  await expect(page.getByTestId("card-name")).toHaveText("adjustment_sets");
+  await expect(page.getByTestId("call-card").getByTestId("card-row").first()).toContainText(
+    "exposure",
+  );
 });
 
 test("a page of identify, reached from its package, runs its example in the page, the graph's words coloured as in the editor", async ({

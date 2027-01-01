@@ -190,6 +190,10 @@ export const CARD_WORDS = {
   count: (written: number, of: number, wrong: number): string =>
     `${written} of ${of} written${wrong === 0 ? "" : `, ${wrong} wrong`}`,
   hides: "Esc hides this",
+  /** The same place in the foot, while the keyboard is in the card. */
+  back: "Esc goes back to the code",
+  /** The last row of a long card, which shows the rest. */
+  more: (count: number): string => `+ ${count} more`,
 } as const;
 
 /** A row of the card. */
@@ -204,6 +208,27 @@ export interface Row {
   says: string[];
   /** The one word the engine says was meant, to write in its place; `null` where it names none. */
   fix: Fix | null;
+  /** The argument of the usage it is of, `null` as `part` is; and what is written for it, the
+   *  last where there are several, `null` for nothing. What a press on the row writes is made
+   *  from the two (`card-write.ts`). */
+  param: Param | null;
+  arg: Arg | null;
+}
+
+/** How many rows a card shows before the reader asks for the rest (#404, point 5). */
+export const SHOWN = 7;
+
+/**
+ * The rows of a long card that are shown at first, in the usage's order: every one that is
+ * written, being written, needed or wrong, and of those not written the first, seven in all
+ * (and more only where more than seven are written or wrong). A name the usage has not is no
+ * row of the usage: it is always shown, and does not count.
+ */
+export function firstRows(rows: readonly Row[]): Row[] {
+  const usage = rows.filter((row) => row.param !== null);
+  if (usage.length <= SHOWN) return [...rows];
+  let room = SHOWN - usage.filter((row) => row.state !== "left").length;
+  return rows.filter((row) => row.state !== "left" || (room -= 1) >= 0);
 }
 
 export interface Card {
@@ -310,7 +335,7 @@ export function cardOf(
         ? written.join(", ")
         : (written.at(-1) ?? "");
     const code = (text: string): Piece[] => (text === "" ? [] : [{ code: true, text }]);
-    const row = { part: param.part, name: param.name };
+    const row = { part: param.part, name: param.name, param, arg: given.at(-1) ?? null };
     if (now === index) {
       return {
         ...row,
@@ -355,6 +380,8 @@ export function cardOf(
         (piece) => piece.text !== "",
       ),
       ...said(wrongIn(arg)),
+      param: null,
+      arg,
     });
   });
   return {

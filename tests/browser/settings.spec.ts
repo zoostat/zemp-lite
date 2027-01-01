@@ -65,8 +65,10 @@ test("the gear, ⌘, and ⌘K open Settings, and ⌘K finds each setting by its 
   await expect(place(page)).toBeVisible();
   // A setting by its name: its row in view, its control given the keyboard.
   await page.keyboard.press("ControlOrMeta+1");
-  await palette(page, "Settings: completion");
-  await expect(place(page).getByRole("radio", { name: "After one letter" })).toBeFocused();
+  await palette(page, "Settings: show suggestions");
+  await expect(place(page).getByRole("radio", { name: "As I type" })).toBeFocused();
+  await palette(page, "Settings: usage of a call");
+  await expect(place(page).getByRole("radio", { name: "A card in the margin" })).toBeFocused();
   await palette(page, "Settings: the run key");
   await expect(
     place(page).getByRole("switch", { name: "The run key on the cursor's line" }),
@@ -197,8 +199,10 @@ test("brackets, after ⌘↵, completion and the run key: each control does what
   await expect(brackets).toHaveAttribute("aria-checked", "true");
   await press(brackets);
   await expect(brackets).toHaveAttribute("aria-checked", "false");
-  // After ⌘↵: stay; completion: only on ⌃Space; the run key: not shown.
+  // After ⌘↵: stay; a call's usage: the strip; suggestions: only on ⌃Space; the run key: not
+  // shown.
   await press(place(page).getByText("Stay", { exact: true }));
+  await press(place(page).getByText("A strip at the foot", { exact: true }));
   await press(place(page).getByText("Only on ⌃Space", { exact: true }));
   const runKey = place(page).getByRole("switch", { name: "The run key on the cursor's line" });
   await press(runKey);
@@ -225,8 +229,10 @@ test("brackets, after ⌘↵, completion and the run key: each control does what
   await page.keyboard.press("Control+Space");
   await expect(page.locator(".cm-tooltip-autocomplete")).toBeVisible();
   await page.keyboard.press("Escape");
-  // A bracket typed is not closed.
+  // A bracket typed is not closed. The call's usage is the strip, and no card.
   await page.keyboard.type("int(");
+  await expect(page.getByTestId("usage")).toContainText("print(");
+  await expect(page.getByTestId("call-card")).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect.poll(() => scriptText(page)).toBe("let a = 1\nlet b = 2\nprint(a + b)\nprint(");
   // ⌘K has the other way of ⌘↵, and the brackets' command says off.
@@ -244,13 +250,18 @@ test("brackets, after ⌘↵, completion and the run key: each control does what
   await reload(page, press);
   expect(
     await page.evaluate(() =>
-      ["zemp-close-brackets", "zemp-after-run", "zemp-completion", "zemp-run-key"].map((key) =>
-        localStorage.getItem(key),
-      ),
+      [
+        "zemp-close-brackets",
+        "zemp-after-run",
+        "zemp-call-usage",
+        "zemp-completion",
+        "zemp-run-key",
+      ].map((key) => localStorage.getItem(key)),
     ),
-  ).toEqual(["off", "stay", "on-key", "off"]);
+  ).toEqual(["off", "stay", "strip", "on-key", "off"]);
   await press(gear(page));
   await expect(place(page).getByRole("radio", { name: "Stay", exact: true })).toBeChecked();
+  await expect(place(page).getByRole("radio", { name: "A strip at the foot" })).toBeChecked();
   await expect(place(page).getByRole("radio", { name: "Only on ⌃Space" })).toBeChecked();
   await expect(
     place(page).getByRole("switch", { name: "Close brackets and quotes" }),

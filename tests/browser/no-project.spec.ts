@@ -147,8 +147,9 @@ test("the keys and the commands with no project: Help, Settings, and the ways to
   const listed = page.getByRole("dialog", { name: "Commands" }).getByRole("option");
   // The two places, what Help does, the theme, each of the thirteen settings by its name,
   // the page of keys, and the three ways to a project.
-  // (One fewer than until release 0.5, step 12: Help has no pane to hide.)
-  await expect(listed).toHaveCount(22);
+  // (One fewer than until release 0.5, step 12: Help has no pane to hide. One more from step
+  // 40: the setting of a call's usage.)
+  await expect(listed).toHaveCount(23);
   const names = await listed.allTextContents();
   expect(
     names.filter((name) =>

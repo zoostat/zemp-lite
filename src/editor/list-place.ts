@@ -3,6 +3,8 @@
 // there, under the list; never to its left, over the code being written. Where the list itself
 // stands over the cursor's line, for want of room under it, the panel stands over the list and
 // not under it, where the line is. Where there is room for it nowhere, it is not shown.
+// Beside a call's card it keeps clear of the card, whose values may be what the reader is
+// about to press (step 40): under the list, where it is whole there.
 
 interface Box {
   left: number;
@@ -27,10 +29,15 @@ export function beside(at: {
   space: Box;
   /** Whether the list stands over the cursor's line. */
   above: boolean;
+  /** Where the call's card begins, at the right of the script; `null` for none. */
+  card?: number | null;
 }): { style: string; class: string } {
   const { list, row, panel, space, above } = at;
+  const edge = Math.min(space.right, (at.card ?? Infinity) - APART);
   const high = panel.bottom - panel.top;
-  if (space.right - list.right >= PANEL + APART) {
+  const room = (above ? list.top - space.top : space.bottom - list.bottom) - 2 * APART;
+  const right = (to: number): boolean => to - list.right >= PANEL + APART;
+  if (right(edge) || (right(space.right) && room < high)) {
     // Level with the row, as far as the window reaches; and never past the list's own edge on
     // the side of the line being written, which the panel would lie over further along.
     if (above) {
@@ -44,10 +51,10 @@ export function beside(at: {
       class: "cm-completionInfo-right",
     };
   }
-  const room = (above ? list.top - space.top : space.bottom - list.bottom) - 2 * APART;
   if (room < Math.min(high, LEAST)) return { style: "top: -1e6px", class: "cm-zemp-nowhere" };
-  // From the list's left edge, or as far to its left as the window's right edge asks.
-  const left = Math.max(space.left - list.left, Math.min(0, space.right - list.left - PANEL));
+  // From the list's left edge, or as far to its left as the window's right edge asks, or the
+  // card's.
+  const left = Math.max(space.left - list.left, Math.min(0, edge - list.left - PANEL));
   const from = list.bottom - list.top + APART;
   return {
     style: `${above ? "bottom" : "top"}: ${from}px; left: ${left}px; ${most(room)}`,

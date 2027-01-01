@@ -37,7 +37,8 @@
   import { readOnlyWords } from "../project/text";
   import type { Workspace } from "./workspace-state.svelte";
   import type { RunKey } from "../editor/runkey";
-  import { cardOf, listed as argumentsListed, ticksOf } from "../editor/card";
+  import { cardOf, listed as argumentsListed, paramsOf, ticksOf, type Row } from "../editor/card";
+  import { valuesOf, writeRow, writeValue } from "../editor/card-write";
   import type { Calling } from "../editor/signature";
   import { ticked } from "../editor/strip";
   import { bars } from "../theme/bars.svelte";
@@ -418,11 +419,12 @@
   let sheet = $state<HTMLElement | null>(null);
   let editor = $state<ReturnType<typeof Editor> | null>(null);
 
-  // The call the cursor is in (release 0.5, steps 38 and 39; open decision #404, points 4 and
-  // 6): its card in the notes' column, where the column is shown and the engine lists the
-  // usage's arguments, and its usage in the strip at the foot of the script while the call is
-  // written, with how much of the script the strip lies over. What the call writes is read
-  // once, for both: the card's rows, and the strip's ticks.
+  // The call the cursor is in (release 0.5, steps 38 to 40; open decision #404, points 4 to
+  // 7): its card in the notes' column, or its usage in the strip at the foot of the script
+  // while the call is written, with how much of the script the strip lies over. Which of the
+  // two is the reader's choice in Settings; where the card cannot be drawn, the notes being
+  // hidden or the engine not listing the usage's arguments, the strip stands in its place.
+  // What the call writes is read once, for both: the card's rows, and the strip's ticks.
   let calling = $state.raw<Calling | null>(null);
   let strip = $state(0);
   const read = $derived(
@@ -430,14 +432,32 @@
       ? cardOf(calling.usage, calling.call, calling.at, workspace.lineProblems(path), calling.text)
       : null,
   );
+  const carded = $derived(read !== null && notesShown && editing.card);
   const inStrip = $derived(
-    calling === null || !calling.strip
+    calling === null || !calling.strip || carded
       ? null
       : read === null
         ? calling.usage
         : ticked(calling.usage, ticksOf(read)),
   );
   const covered = $derived(inStrip === null ? 0 : strip);
+
+  let cardShown = $state<ReturnType<typeof CallCard> | null>(null);
+  /** What a press on a row of the card, or on one of its values, writes into the script. */
+  function writeFromCard(row: Row, value: string | null): void {
+    if (calling === null) return;
+    const { usage, call, at, text } = calling;
+    const params = paramsOf(usage, call.dotted);
+    const made =
+      value === null
+        ? writeRow(row, params, call, at, text)
+        : writeValue(row, params, call, at, text, value);
+    if (made === null) return;
+    // After a name that takes one of a fixed list its values are offered, as when it is typed.
+    const list =
+      value === null && made.insert !== "" && row.param !== null && valuesOf(row.param).length > 0;
+    editor?.writeCall(made, text, list);
+  }
 
   // The script shown again from another place, or another script: the view as far down as the
   // reader left it, unless a line of it has just been asked for. The results are drawn, and the
@@ -718,7 +738,13 @@
       </p>
     {/if}
     <div class="place" bind:this={whole}>
-      <div class="script" style:--zemp-margin={notesShown ? "300px" : "0px"}>
+      <div
+        class="script"
+        style:--zemp-margin={notesShown ? "300px" : "0px"}
+        style:--zemp-call-bar={carded
+          ? "color-mix(in srgb, var(--accent) 45%, transparent)"
+          : undefined}
+      >
         <section
           class="margin"
           aria-label="Script with its notes and output"
@@ -766,6 +792,8 @@
                     : (line, character) => workspace.signature(path, line, character)}
                   onshowusage={(now) => (calling = now)}
                   {covered}
+                  onentercard={() => cardShown?.enter() ?? false}
+                  oncardleft={() => cardShown?.left() ?? null}
                   done={workspace.done}
                   left={workspace.leftAt[path] ?? null}
                   onleave={(
@@ -786,12 +814,16 @@
                     workspace.indent(path, line, character, typed)}
                 >
                   {#snippet over()}
-                    {#if read !== null && calling !== null && notesShown}
+                    {#if carded && read !== null && calling !== null}
                       <CallCard
+                        bind:this={cardShown}
                         card={read}
+                        call={calling.call.open}
                         top={calling.top}
-                        under={covered}
                         onfix={(fix) => void editor?.fix(fix)}
+                        onrow={(row) => writeFromCard(row, null)}
+                        onvalue={writeFromCard}
+                        onleave={() => editor?.focus()}
                       />
                     {/if}
                   {/snippet}

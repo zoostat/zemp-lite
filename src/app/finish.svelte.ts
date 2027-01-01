@@ -15,7 +15,7 @@ export function usualSettings(): void {
   codeUsual();
   chooseTextSize("standard");
   closing.on = true;
-  for (const which of ["stay", "onKey", "runKey", "wrap", "spelling"] as const) {
+  for (const which of Object.keys(USUAL_EDITING) as (keyof typeof USUAL_EDITING)[]) {
     chooseEditing(which, USUAL_EDITING[which]);
   }
   usualBars();

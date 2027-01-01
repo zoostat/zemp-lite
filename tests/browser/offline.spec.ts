@@ -459,11 +459,17 @@ test("a file answered with the app's page is refused: nothing of the release is 
   await start(page, press, at.address);
   // The keeper asks for it twice, the second time past what the browser kept, and gives up.
   await expect.poll(() => at.times(picture), { timeout: 30_000 }).toBe(2);
+  // (Waited for with nothing opened: `now` opens every store it finds, and one opened just as
+  // the keeper removes it is made again, empty. Seen once in WebKit at release 0.5, step 40.)
   await expect
-    .poll(async () => {
-      const at = await now(page);
-      return `${at.active} ${at.arriving} ${at.controlled}`;
-    })
+    .poll(() =>
+      page.evaluate(async () => {
+        const registration = await navigator.serviceWorker.getRegistration("/");
+        const arriving = (registration?.installing ?? registration?.waiting ?? null) !== null;
+        const controlled = navigator.serviceWorker.controller !== null;
+        return `${registration?.active?.state ?? null} ${arriving} ${controlled}`;
+      }),
+    )
     .toBe("null false false");
   // Nothing of the release is left in the browser's keeping.
   expect((await now(page)).kept).toEqual({});

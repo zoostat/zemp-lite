@@ -4,10 +4,11 @@
   // settings are kept; at the left the groups, each a link to its part; at the right the
   // groups one under another, each row a name, what it does, and its control at the right.
   // Appearance (the theme, the code's size, a few lines of code shown at them); Editing
-  // (brackets, after ⌘↵, when completion opens, the run key); Keys; This browser; About; and
-  // at the foot, in small print, where the settings are kept. A setting with a quick control
-  // elsewhere says where under its words, and the two change together: both read the same
-  // state. The interface's text size (step 16; #300, point 2) is in Appearance too.
+  // (brackets, after ⌘↵, a call's usage, when suggestions show, the run key); Keys; This
+  // browser; About; and at the foot, in small print, where the settings are kept. A setting
+  // with a quick control elsewhere says where under its words, and the two change together:
+  // both read the same state. The interface's text size (step 16; #300, point 2) is in
+  // Appearance too.
   import { tick } from "svelte";
   import Code from "../editor/Code.svelte";
   import type { Keeping } from "../project/keeping";
@@ -544,32 +545,77 @@
               >
             </div>
           </div>
+          <div class="row" data-setting="call-usage">
+            <div class="words">
+              <h4 id="set-call-usage">Usage of a call</h4>
+              <p>
+                What a function takes, shown while the cursor is inside its brackets. The card marks
+                each argument as written or not, and writes one when it is pressed. Where the notes
+                are hidden the strip stands in its place.
+              </p>
+            </div>
+            <div class="segments" role="radiogroup" aria-labelledby="set-call-usage">
+              <label
+                data-kind="view"
+                class:on={editing.card}
+                data-on={editing.card ? "" : undefined}
+                ><input
+                  type="radio"
+                  name="call-usage"
+                  checked={editing.card}
+                  onchange={() => chooseEditing("card", true)}
+                />A card in the margin</label
+              >
+              <label
+                data-kind="view"
+                class:on={!editing.card}
+                data-on={!editing.card ? "" : undefined}
+                ><input
+                  type="radio"
+                  name="call-usage"
+                  checked={!editing.card}
+                  onchange={() => chooseEditing("card", false)}
+                />A strip at the foot</label
+              >
+            </div>
+          </div>
           <div class="row" data-setting="completion">
             <div class="words">
-              <h4 id="set-completion">Completion opens</h4>
-              <p>The list of names. At once after a dot, either way.</p>
+              <h4 id="set-completion">Show suggestions</h4>
+              <p>When the list of names opens. At once after a dot, whichever is chosen.</p>
             </div>
             <div class="segments" role="radiogroup" aria-labelledby="set-completion">
               <label
                 data-kind="view"
-                class:on={!editing.onKey}
-                data-on={!editing.onKey ? "" : undefined}
+                class:on={editing.suggest === "typing"}
+                data-on={editing.suggest === "typing" ? "" : undefined}
                 ><input
                   type="radio"
                   name="completion"
-                  checked={!editing.onKey}
-                  onchange={() => chooseEditing("onKey", false)}
-                />After one letter</label
+                  checked={editing.suggest === "typing"}
+                  onchange={() => chooseEditing("suggest", "typing")}
+                />As I type</label
               >
               <label
                 data-kind="view"
-                class:on={editing.onKey}
-                data-on={editing.onKey ? "" : undefined}
+                class:on={editing.suggest === "three"}
+                data-on={editing.suggest === "three" ? "" : undefined}
                 ><input
                   type="radio"
                   name="completion"
-                  checked={editing.onKey}
-                  onchange={() => chooseEditing("onKey", true)}
+                  checked={editing.suggest === "three"}
+                  onchange={() => chooseEditing("suggest", "three")}
+                />After 3 letters</label
+              >
+              <label
+                data-kind="view"
+                class:on={editing.suggest === "key"}
+                data-on={editing.suggest === "key" ? "" : undefined}
+                ><input
+                  type="radio"
+                  name="completion"
+                  checked={editing.suggest === "key"}
+                  onchange={() => chooseEditing("suggest", "key")}
                 />Only on ⌃Space</label
               >
             </div>

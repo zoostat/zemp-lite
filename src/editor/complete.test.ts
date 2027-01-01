@@ -381,11 +381,24 @@ describe("where a place is, and when the list opens by itself", () => {
   });
 
   it("opens by itself only after a dot, where the reader chose it only on ⌃Space", () => {
-    expect(opens("", "dot", false, true)).toBe(true);
-    expect(opens("su", "dot", false, true)).toBe(true);
-    expect(opens("re", "start", false, true)).toBe(false);
-    expect(opens("", "call", true, true)).toBe(false);
-    expect(opens("ed", "call", false, true)).toBe(false);
+    expect(opens("", "dot", false, "key")).toBe(true);
+    expect(opens("su", "dot", false, "key")).toBe(true);
+    expect(opens("re", "start", false, "key")).toBe(false);
+    expect(opens("", "call", true, "key")).toBe(false);
+    expect(opens("ed", "call", false, "key")).toBe(false);
+  });
+
+  it("opens after three letters where the reader chose so, and with none as it does otherwise", () => {
+    expect(opens("r", "start", false, "three")).toBe(false);
+    expect(opens("re", "call", false, "three")).toBe(false);
+    expect(opens("reg", "start", false, "three")).toBe(true);
+    expect(opens("educ", "call", false, "three")).toBe(true);
+    expect(opens("", "call", false, "three")).toBe(false);
+    // After a dot, and after an option with a fixed list, at once.
+    expect(opens("", "dot", false, "three")).toBe(true);
+    expect(opens("r", "dot", false, "three")).toBe(true);
+    expect(opens("", "call", true, "three")).toBe(true);
+    expect(opens("r", "call", true, "three")).toBe(true);
   });
 
   it("knows an argument of fixed values by its colon and the engine's answer", () => {

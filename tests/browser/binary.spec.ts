@@ -142,9 +142,9 @@ test("the new names are the engine's in the editor: coloured, completed, their u
   await expect
     .poll(() => editor(page).locator(".cm-line").nth(1).textContent())
     .toBe("wages.glm()");
-  const usage = page.getByTestId("usage");
+  const usage = page.getByTestId("call-card");
   await expect(usage).toBeVisible();
-  await expect(usage).toContainText("glm(");
+  await expect(page.getByTestId("card-name")).toHaveText("glm");
   await expect(usage).toContainText("family");
   await page.keyboard.press("Escape");
   // ⇧F1 on the name opens its page in Help.

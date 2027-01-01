@@ -178,3 +178,12 @@ Opened on the owner's word, planned (`docs/releases/0.4.1.md`, 22 steps, 27 with
 
 **Next.** Step 40 `[function]`, writing from the card, the two settings and the page of keys (#404, points 5, 7 and 9) — model 2 · high.
 
+## 1 January 2027: release 0.5, step 40, writing from the card
+
+**Done.** A call is written from its card: a press on a row writes the argument's name where it may stand, or chooses what is written, and the values of a fixed list are buttons under the argument being written. ⌃⇧Space moves the keyboard into the card, the arrows go over it, ↵ writes, Esc goes back to the code. A card of more than seven arguments shows seven rows and "+ N more". Settings, Editing has **Usage of a call** (the card, or the strip at the foot) and **Show suggestions** (as I type, after 3 letters, only on ⌃Space). The card and the strip no longer show together. The pages Keyboard shortcuts, Settings and Finding help say it.
+
+**Green.** The whole routine: 2671 unit tests in 215 files. In the browsers' whole run 1178 passed in Chromium and 1168 in WebKit. Two tests failed there and were mended, neither for a fault of the app: the count of the commands, which has one more setting (both browsers), and a test of the offline keeping that left behind what it looked for (WebKit, once; point 16). Both files then passed whole in both browsers. Every row of the card was pressed at every place of every call of the 82 scripts under Node.
+
+**For the owner to know.** (1) In Safari's engine the first typing after a press went to the wrong place. It is mended and tested. (2) The engine has no meaning for each value of a fixed list, so the card shows the argument's sentence with the value marked in it. The Zeff session is told. (3) The list's explanation now stands under the list where the card is beside it, so the card's values stay in view. (4) "Put back the settings Zemp Lite starts with" (#404, point 7) is no button of the app: the box of the finishing window does it, for the two new settings too.
+
+**Next.** Step 41 `[engine]`, the eighth study and all eight verified (#433) — model 1 · high.

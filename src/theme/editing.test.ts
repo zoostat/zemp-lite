@@ -16,17 +16,19 @@ function storage(start: Record<string, string> = {}): Kept & { held: Record<stri
 }
 
 describe("the editing choices", () => {
-  it("are as before Settings where nothing is kept: move on, after two letters, the key shown", () => {
+  it("are as Zemp Lite starts where nothing is kept: move on, as one types, the card, the key shown", () => {
     expect(keptEditing(storage())).toEqual({
       stay: false,
-      onKey: false,
+      suggest: "typing",
+      card: true,
       runKey: true,
       wrap: true,
       spelling: false,
     });
     expect(USUAL_EDITING).toEqual({
       stay: false,
-      onKey: false,
+      suggest: "typing",
+      card: true,
       runKey: true,
       wrap: true,
       spelling: false,
@@ -36,37 +38,70 @@ describe("the editing choices", () => {
   it("are each kept and read under its own name", () => {
     const kept = storage();
     keepEditing(kept, "stay", true);
-    keepEditing(kept, "onKey", true);
+    keepEditing(kept, "suggest", "key");
+    keepEditing(kept, "card", false);
     keepEditing(kept, "runKey", false);
     keepEditing(kept, "wrap", false);
     keepEditing(kept, "spelling", true);
     expect(kept.held).toEqual({
       "zemp-after-run": "stay",
       "zemp-completion": "on-key",
+      "zemp-call-usage": "strip",
       "zemp-run-key": "off",
       "zemp-paper-wrap": "one-line",
       "zemp-paper-spelling": "underlined",
     });
     expect(keptEditing(kept)).toEqual({
       stay: true,
-      onKey: true,
+      suggest: "key",
+      card: false,
       runKey: false,
       wrap: false,
       spelling: true,
     });
     keepEditing(kept, "stay", false);
-    keepEditing(kept, "onKey", false);
+    keepEditing(kept, "suggest", "three");
+    expect(keptEditing(kept).suggest).toBe("three");
+    expect(kept.held["zemp-completion"]).toBe("three-letters");
+    keepEditing(kept, "suggest", "typing");
+    keepEditing(kept, "card", true);
     keepEditing(kept, "runKey", true);
     keepEditing(kept, "wrap", true);
     keepEditing(kept, "spelling", false);
     expect(kept.held).toEqual({
       "zemp-after-run": "move-on",
-      "zemp-completion": "two-letters",
+      "zemp-completion": "as-typed",
+      "zemp-call-usage": "card",
       "zemp-run-key": "on",
       "zemp-paper-wrap": "wrap",
       "zemp-paper-spelling": "off",
     });
     expect(keptEditing(kept)).toEqual(USUAL_EDITING);
+  });
+
+  it("are read from what a browser of 0.4.1 keeps: the list as one types, or only on its key", () => {
+    // (0.4.1 opened the list after two letters, and kept that answer by the word for it.)
+    expect(keptEditing(storage({ "zemp-completion": "two-letters" })).suggest).toBe("typing");
+    expect(keptEditing(storage({ "zemp-completion": "on-key" })).suggest).toBe("key");
+    // It keeps nothing of the usage of a call: the card, as Zemp Lite starts.
+    expect(
+      keptEditing(
+        storage({
+          "zemp-after-run": "stay",
+          "zemp-completion": "on-key",
+          "zemp-run-key": "off",
+          "zemp-paper-wrap": "one-line",
+          "zemp-paper-spelling": "underlined",
+        }),
+      ),
+    ).toEqual({
+      stay: true,
+      suggest: "key",
+      card: true,
+      runKey: false,
+      wrap: false,
+      spelling: true,
+    });
   });
 
   it("names none of the names the app kept before, so nothing chosen is lost", () => {

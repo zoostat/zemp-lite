@@ -191,7 +191,7 @@ test("links go from one page to another and to the engine's pages, each into the
     "Tab",
     "↵",
     "⌃Space",
-    // From release 0.5, step 38, a call's usage at the foot of the script is hidden and shown.
+    // From release 0.5, step 38, a call's usage is hidden and shown: from step 40, its card.
     "Esc",
     "⌃⇧Space",
     // (Until 0.4.1 the section on the examples named ⌘↵, which ran one, and ↵, which ran a

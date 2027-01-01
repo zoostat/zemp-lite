@@ -18,7 +18,8 @@ Settings is a place of its own, opened by the gear at the foot of the icons down
 
 - Close brackets and quotes: typing an opening bracket or a quote writes its closing half, which is stepped over when you type it.
 - After <kbd>⌘↵</kbd>: **Move on** takes the cursor to the next statement once a statement has run, and **Stay** leaves it where it was. Either way the list of commands has the other.
-- Completion opens: **After one letter** of a name, or **Only on ⌃Space**. Either way the list of names opens at once after a dot.
+- Usage of a call: **A card in the margin** or **A strip at the foot**, shown while the cursor is inside a function's brackets. The card marks each argument as written or not, and a press on one writes it. Where the notes are hidden the strip stands in its place.
+- Show suggestions: **As I type**, **After 3 letters** or **Only on ⌃Space**. Whichever is chosen, the list of names opens at once after a dot.
 - The run key on the cursor's line: shows or hides the small <kbd>⌘↵</kbd> at the right end of the line the cursor is on.
 - Wrap a paper's long lines, and Check a paper's spelling: the same as **Wrap long lines** and **Spelling**, in **View ▾** over a paper's source.
 

@@ -17,6 +17,7 @@
 // - within each: names beginning with what was typed, then names whose words begin so (`ft`
 //   finds `fisher_test`), then names used recently, then A to Z.
 import type { CompletionItem } from "../app/workspace-state.svelte";
+import type { Suggest } from "../theme/editing";
 import type { InGraph } from "./zeff";
 
 /** Where the list is asked for: after a dot, inside a call's brackets, or anywhere else. */
@@ -299,12 +300,19 @@ export function ordered(
  * a name (the pause before it is the list's own, `completion.ts`); and with none, only after a
  * dot, or after the name of an argument that has a fixed list of values (`values`: `se:`).
  * Never after an opening bracket, a comma or a space alone, so that ↵ there is a new line (open
- * decision #404, point 2). Where the reader has chosen the list only on ⌃Space (`onKey`,
- * Settings), it opens by itself only after a dot (open decision #300, point 3).
+ * decision #404, point 2). The reader may choose otherwise in Settings (`suggest`): only on
+ * ⌃Space, where it opens by itself only after a dot (open decision #300, point 3); or after
+ * three letters of a name, and with none as it does otherwise (#404, point 7).
  */
-export function opens(typed: string, place: Place, values: boolean, onKey = false): boolean {
-  if (onKey) return place === "dot";
-  return typed !== "" || place === "dot" || values;
+export function opens(
+  typed: string,
+  place: Place,
+  values: boolean,
+  suggest: Suggest = "typing",
+): boolean {
+  if (place === "dot") return true;
+  if (suggest === "key") return false;
+  return values || [...typed].length >= (suggest === "three" ? 3 : 1);
 }
 
 /** What is written before a name that is being made, and so is none of those there are. */

@@ -8,13 +8,20 @@ const box = (left: number, top: number, wide: number, high: number) => ({
   right: left + wide,
   bottom: top + high,
 });
-const place = (list: ReturnType<typeof box>, above = false, high = 120, row = 0) =>
+const place = (
+  list: ReturnType<typeof box>,
+  above = false,
+  high = 120,
+  row = 0,
+  card: number | null = null,
+) =>
   beside({
     list,
     row: box(list.left, list.top + row, 300, 26),
     panel: box(0, 0, PANEL, high),
     space,
     above,
+    card,
   });
 
 describe("the panel beside the list of names", () => {
@@ -50,6 +57,24 @@ describe("the panel beside the list of names", () => {
     const at = place(box(700, 300, 300, 235), true);
     expect(at.class).toBe("cm-zemp-over");
     expect(at.style).toContain("bottom: 241px");
+  });
+
+  it("keeps clear of a call's card: under the list, where it is whole there", () => {
+    // Room at the right up to the card: it stays at the right.
+    expect(place(box(100, 300, 300, 235), false, 120, 0, 970).class).toBe(
+      "cm-completionInfo-right",
+    );
+    // Room in the window and not before the card: under the list, and no further than the card.
+    const at = place(box(420, 126, 300, 130), false, 160, 0, 970);
+    expect(at.class).toBe("cm-zemp-under");
+    expect(at.style).toContain("left: 0px");
+    expect(place(box(700, 126, 300, 130), false, 160, 0, 970).style).toContain(
+      `left: ${970 - 6 - 700 - PANEL}px`,
+    );
+    // Cut short under the list, it stands whole at the right, over the card.
+    expect(place(box(420, 560, 300, 130), false, 160, 0, 970).class).toBe(
+      "cm-completionInfo-right",
+    );
   });
 
   it("is cut to the room there is, and not shown where that would say nothing", () => {
