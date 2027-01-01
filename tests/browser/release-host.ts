@@ -396,14 +396,20 @@ export function releasesKept(page: Page): Promise<string[]> {
   );
 }
 
-/** Wait until the keeper answers for the site with this release, and for this page. */
+/**
+ * Wait until the keeper answers for the site with this release, and for this page. Where it
+ * does not in time, the failure says what was still on its way (for step 41a of release 0.5,
+ * which looks for the cause of a stall here; the wait itself is as it was).
+ */
 export async function keptIs(page: Page, served: Served): Promise<Now> {
   const id = served.release?.id ?? "no release";
   await expect
     .poll(
       async () => {
         const at = await now(page);
-        return at.active === "activated" && at.controlled && !at.arriving ? at.release : "not yet";
+        return at.active === "activated" && at.controlled && !at.arriving
+          ? at.release
+          : `not yet: the keeper is ${at.active ?? "not there"}, ${at.controlled ? "answers" : "does not answer"} for the page, ${at.arriving ? "another is arriving" : "none is arriving"}, and says ${at.release ?? "no release"}`;
       },
       { timeout: 30_000 },
     )

@@ -293,6 +293,39 @@ test("Recently deleted lists what was deleted with its room, puts a file back be
   await expect(line(page, "data/bytes restored.bin")).toBeVisible();
 });
 
+test("a file of the name of one just deleted is added though the deletion has not yet answered", async ({
+  page,
+  press,
+}) => {
+  await filled(page, press);
+  await press(more(page, "data/bytes.bin"));
+  await press(menu(page, "data/bytes.bin").getByRole("menuitem", { name: "Delete" }));
+  const asked = filesWindow(page).getByRole("group", { name: "Delete bytes.bin?" });
+  await expect(asked).toBeVisible();
+  // The deletion asked for and, in the same moment, a file of its name dropped on the folder:
+  // the deletion is still on its way when the file comes (on a slow machine a reader's own
+  // hands are quick enough, as a test of the cache was on GitHub's).
+  await asked.getByRole("button", { name: "Delete", exact: true }).evaluate((button) => {
+    (button as HTMLButtonElement).click();
+    const folder = document.querySelector('[data-row="data"]');
+    if (folder === null) throw new Error("the window shows no folder data");
+    const carried = new DataTransfer();
+    carried.items.add(new File([new Uint8Array([1, 2, 3])], "bytes.bin"));
+    for (const kind of ["dragover", "drop"]) {
+      folder.dispatchEvent(
+        new DragEvent(kind, { dataTransfer: carried, bubbles: true, cancelable: true }),
+      );
+    }
+  });
+  // The one deleted is in Recently deleted, and the new one stands under its name.
+  await expect(note(page)).toContainText("bytes.bin is in Recently deleted for 30 days.");
+  await expect(line(page, "data/bytes.bin")).toContainText("3 B");
+  await expect(filesWindow(page).getByRole("alert")).toHaveCount(0);
+  await press(foot(page, "Recently deleted"));
+  await expect(listed(page)).toHaveText(["data/bytes.bin"]);
+  await expect(was(page, "data/bytes.bin")).toContainText("file, 256 bytes");
+});
+
 test("several rows deleted together are undone together, and Empty deletes for good all that is in Recently deleted", async ({
   page,
   press,

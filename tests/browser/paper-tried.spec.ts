@@ -84,16 +84,29 @@ async function longPaper(page: Page, press: Press, text = TEXT): Promise<void> {
   await ownPaper(page, press);
   await expect(paperMenu(page, "Paper")).toHaveAttribute("data-paper", "paper/paper.typ");
   await expect(foot(page)).toHaveText(SET, { timeout: 60_000 });
+  // The sample paper's own pages, which are not this writing's.
+  await expect
+    .poll(async () => (await pictures(page)).filter((one) => one.startsWith("blob:")).length)
+    .toBeGreaterThanOrEqual(2);
+  const sample = await pictures(page);
   await box(page).focus();
   await page.keyboard.press("ControlOrMeta+a");
   await page.keyboard.insertText(text);
   await expect.poll(() => shownText(page)).toBe(text);
   await expect(count(page)).toHaveText("2 pages");
   await expect(foot(page)).toHaveText(SET);
-  // Both of the first pages are drawn, and the pane is at its top.
+  // Both pages of this writing are drawn, and the pane is at its top. The foot says "set"
+  // from the sample's setting on, and the sample's pictures stand until this writing's are
+  // drawn: read then, they were taken for the paper's own, and the pages drawn a moment
+  // later were other pictures (on GitHub's machine, after release 0.5, step 38).
   await expect
-    .poll(async () => (await pictures(page)).filter((one) => one.startsWith("blob:")).length)
-    .toBeGreaterThanOrEqual(2);
+    .poll(async () => {
+      const now = await pictures(page);
+      return (
+        now.length === 2 && now.every((one) => one.startsWith("blob:") && !sample.includes(one))
+      );
+    })
+    .toBe(true);
   expect(await scrolled(page)).toBe(0);
 }
 

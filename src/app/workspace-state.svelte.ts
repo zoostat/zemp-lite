@@ -5743,6 +5743,7 @@ export class Workspace {
    */
   async newPaper(name: string): Promise<string | null> {
     try {
+      await this.#freed();
       const path = await this.project.newPaper(name, PAPERS, firstWriting());
       this.session.changed(path);
       // Its settings file beside it (release 0.4, step 20), which holds its title; one of
@@ -6509,6 +6510,7 @@ export class Workspace {
    */
   async addFiles(files: Iterable<File>, folder = "data"): Promise<void> {
     this.problem = "";
+    await this.#freed();
     const added: string[] = [];
     for (const file of files) {
       try {
@@ -6537,6 +6539,7 @@ export class Workspace {
    */
   async newScript(name: string, folder: string): Promise<string | null> {
     try {
+      await this.#freed();
       const path = await this.project.newScript(name, folder);
       this.session.changed(path);
       this.language?.changed(path);
@@ -6554,6 +6557,7 @@ export class Workspace {
    */
   async newText(name: string, folder: string): Promise<string | null> {
     try {
+      await this.#freed();
       const path = await this.project.newText(name, folder);
       this.session.changed(path);
       this.language?.changed(path);
@@ -6568,6 +6572,7 @@ export class Workspace {
   /** Make a folder in a folder of the project. Gives the reason where it cannot be made. */
   async newFolder(name: string, parent: string): Promise<string | null> {
     try {
+      await this.#freed();
       await this.project.newFolder(name, parent);
       await this.refresh();
       return null;
@@ -7235,6 +7240,7 @@ export class Workspace {
     this.#moved = [];
     if (from === to) return null;
     try {
+      await this.#freed();
       await this.settle();
       const folder = (await this.project.kind(from)) === "folder";
       const moves: Moved[] = [{ from, to, folder }];
@@ -7374,6 +7380,7 @@ export class Workspace {
   async duplicate(path: string): Promise<void> {
     this.problem = "";
     try {
+      await this.#freed();
       await this.settle();
       const made = await this.project.duplicate(path);
       await this.refresh();
@@ -7447,7 +7454,31 @@ export class Workspace {
     return refusal;
   }
 
-  async #delete(path: string, keep: boolean): Promise<string | null> {
+  /** The deletions asked for and not yet answered. */
+  #deleting: Promise<unknown> = Promise.resolve();
+
+  /**
+   * The deletions on their way have answered. Whatever puts a file under a name waits for
+   * this first, so that a name a deletion is about to free is free when it is asked for. A
+   * file deleted and one of its name added at once was refused as already in the project,
+   * the deletion having first to read which lines name the file (found on GitHub's machine
+   * after release 0.5, step 38).
+   */
+  #freed(): Promise<unknown> {
+    return this.#deleting;
+  }
+
+  #delete(path: string, keep: boolean): Promise<string | null> {
+    const answered = this.#deleteNow(path, keep);
+    const before = this.#deleting;
+    this.#deleting = answered.then(
+      () => before,
+      () => before,
+    );
+    return answered;
+  }
+
+  async #deleteNow(path: string, keep: boolean): Promise<string | null> {
     this.unkept = null;
     this.justDeleted = null;
     try {
@@ -7488,6 +7519,7 @@ export class Workspace {
   async putBack(id: string): Promise<string | null> {
     this.problem = "";
     try {
+      await this.#freed();
       await this.settle();
       const put = await this.project.putBack(id);
       await this.refresh();
