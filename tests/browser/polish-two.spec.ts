@@ -232,16 +232,25 @@ test("the whole label of a note cut short is shown while the pointer rests on it
   );
   await press(page.getByRole("button", { name: "Run", exact: true }));
   await expect(page.getByTestId("foot-run")).toHaveAttribute("data-state", "in sync");
+  // Both outputs are under their statements before they are folded, and folded before the
+  // note is measured. On GitHub, once (the check of release 0.5, step 41a), the note was read
+  // as not cut short, and the picture kept of that moment showed both outputs still open:
+  // each was read once, at an instant.
+  const outputs = page.locator(".cm-zemp-output");
+  await expect(outputs).toHaveCount(2);
   await press(page.getByRole("button", { name: "Fold all", exact: true }));
+  await expect(outputs).toHaveCount(0);
   const long = page.locator('[data-testid="note"][data-line="2"]');
   const short = page.locator('[data-testid="note"][data-line="3"]');
   const tip = page.getByTestId("note-tip");
   // The fit's note is cut short in the margin: its formula does not fit beside the code.
-  expect(
-    await long.evaluate((note) =>
-      [note, ...note.children].some((part) => part.scrollWidth > part.clientWidth + 1),
-    ),
-  ).toBe(true);
+  await expect
+    .poll(() =>
+      long.evaluate((note) =>
+        [note, ...note.children].some((part) => part.scrollWidth > part.clientWidth + 1),
+      ),
+    )
+    .toBe(true);
   await expect(tip).toHaveCount(0);
   // By the pointer: the whole of it, as the note has its words.
   await long.hover();
