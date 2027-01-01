@@ -405,7 +405,10 @@ test("Show suggestions opens the list as one types, after three letters, or only
 
   // A browser of 0.4.1 that kept the list as one types, by that release's word for it.
   await page.evaluate(() => localStorage.setItem("zemp-completion", "two-letters"));
-  await page.reload();
+  // The page is loaded anew at Settings' own address. Loaded again where it stood, and then
+  // sent to Settings, it was still opening its project, which overtook the address (seen in
+  // the whole run of release 0.5, step 41a, and nine times in thirty under load).
+  await page.goto("about:blank");
   await page.goto("/#/settings");
   await expect(settings.getByRole("radio", { name: "As I type" })).toBeChecked();
   await expect(settings.getByRole("radio", { name: "A card in the margin" })).toBeChecked();

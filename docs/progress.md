@@ -172,4 +172,14 @@ Opened on the owner's word, planned (`docs/releases/0.4.1.md`, 22 steps, 27 with
 
 **For the owner to know.** (1) A study's first page of its package is not shown when the study is first opened. It is reached from the list of commands. He may ask for it to be shown once instead. (2) **Past runs** of a study now lists its author's runs before the reader has run anything. (3) Working from home is 3.4 MB to download, thirty times the smallest, and its row says so.
 
-**Next.** Step 41a `[engine]`, the stall of **Load the newest version** (#456) — model 1 · high.
+**Next.** Step 41a, below.
+
+## 2 January 2027: release 0.5, step 41a, the stall of Load the newest version
+
+**Done.** #456. GitHub's five failures were two faults, not one, and each was made to happen here at will in both browsers. In Safari's engine the page asked the newer keeper once which version it answered with, waited four seconds, and on a slow machine removed a copy that was in good order: that is found, and mended in the keeper (questions that come together share one counting) and in the page (it asks again, for half a minute). In Chromium the browser did not change over for a minute. Only work still in the older keeper's hand was found to do that, and what it was on GitHub is not known. The page no longer says "is being fetched" of a version it already keeps: it says that the version is kept and that the page loads again when the browser changes over. The three minutes stand. The decisions of 2 January 2027 have the measurements, points 1 to 11.
+
+**Green.** The whole routine: 2717 unit tests in 215 files, 1188 tests in Chromium and 1179 in WebKit. Both new browser tests failed in both browsers against the app as it was, the first with GitHub's own words, and pass after the mend. The six tests of the link passed 48 of 48 in each browser, run eight times over. In the whole run one test of step 40 failed once in Chromium: it went to Settings while the page was still opening its project. It now loads the page anew at Settings' own address, and passed thirty of thirty in each browser.
+
+**For the owner to know.** (1) The Chromium form may be seen again on GitHub. The test's failure would then say where the handover stood, which the five failures did not. (2) The new sentence in Settings is his to word: "Zemp Lite 0.5.1 alpha is kept in this browser. The page loads again as soon as the browser changes over to it". (3) A reader who has the version before this one is helped at once by the keeper's part, and by the page's part from the update after.
+
+**Next.** Step 42 `[function]`, Using Zemp Lite and its pictures — model 2 · high.

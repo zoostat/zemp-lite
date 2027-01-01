@@ -389,12 +389,52 @@ test.describe("Load the newest version, in Settings", () => {
   });
 
   const link = (page: Page) => page.getByTestId("load-newest");
-  /** The release the page is of; "loading" while the page is being loaded again. */
+  /**
+   * The release the page is of; "loading" while the page is being loaded again. It is read
+   * from the page alone (release 0.5, step 41a): a wait that asked the keeper what it keeps
+   * at every look put a question in the keeper's hand during the very handover it waited for.
+   */
   const mineOf = (page: Page): Promise<string> =>
-    now(page).then(
-      (at) => at.mine,
-      () => "loading",
-    );
+    page
+      .evaluate(
+        () => document.querySelector('meta[name="zemp-release"]')?.getAttribute("content") ?? "",
+      )
+      .then(
+        (mine) => mine,
+        () => "loading",
+      );
+
+  /** Where a handover stands, as the page can see it with nothing asked of a keeper. */
+  const standing = (page: Page): Promise<string> =>
+    page
+      .evaluate(async () => {
+        const registration = await navigator.serviceWorker.getRegistration("/");
+        const one = (keeper: ServiceWorker | null | undefined) => keeper?.state ?? "none";
+        const link = document.querySelector('[data-testid="newest-said"]');
+        return (
+          `the page says "${link?.getAttribute("data-state") ?? "nothing"}" and is ` +
+          `${navigator.serviceWorker.controller === null ? "not " : ""}answered for by a keeper; ` +
+          `the keeper arriving is ${one(registration?.installing)}, the one waiting is ` +
+          `${one(registration?.waiting)}, the one that answers is ${one(registration?.active)}`
+        );
+      })
+      .catch(() => "the page is being loaded");
+
+  /**
+   * Wait for the page to have loaded again as this release. Where it has not, the failure
+   * says where the handover stood (step 41a: GitHub's failures before it did not).
+   */
+  async function loadsAs(page: Page, release: string): Promise<void> {
+    await expect
+      .poll(
+        async () => {
+          const mine = await mineOf(page);
+          return mine === release ? mine : `${mine}: ${await standing(page)}`;
+        },
+        { timeout: 60_000 },
+      )
+      .toBe(release);
+  }
   const said = (page: Page) => page.getByTestId("newest-said");
   type Press = (target: Locator) => Promise<void>;
 
@@ -470,7 +510,7 @@ test.describe("Load the newest version, in Settings", () => {
 
     await press(link(page));
     // The page loads again, and is the newer release, which the browser keeps.
-    await expect.poll(() => mineOf(page), { timeout: 60_000 }).toBe(newer.release!.id);
+    await loadsAs(page, newer.release!.id);
     expect(at.times("/sw.js")).toBeGreaterThan(asked);
     await keptIs(page, newer);
     expect(await releasesKept(page)).toContain(newer.release!.id);
@@ -487,6 +527,103 @@ test.describe("Load the newest version, in Settings", () => {
     await expect(said(page)).toHaveAttribute("data-state", "newest");
     expect((await now(page)).mine).toBe(newer.release!.id);
     expect(older.release!.id).not.toBe(newer.release!.id);
+  });
+
+  test("with a newer keeper that is slow to say what it keeps, as on a slow machine: it is asked again, the page loads again as the newer version, and no copy is removed", async ({
+    page,
+    press,
+  }) => {
+    // Release 0.5, step 41a (#456). On GitHub, in WebKit, the page had loaded afresh with no
+    // keeper: the newer keeper's answer had waited behind a line of questions for longer than
+    // the four seconds the page gave it, once, and a copy in good order was removed. Here the
+    // newer keeper's first counting takes six seconds (Chromium lets a keeper begin it a
+    // second before it has taken over).
+    test.slow();
+    const { at } = await kept(page, press);
+    const before = await theirs(page);
+    const newer = releaseFrom(anotherBuild(built(), NEWER), NEWER);
+    const slow = `
+;(() => {
+  const count = self.state;
+  let first = true;
+  self.state = async function () {
+    if (first) {
+      first = false;
+      await new Promise((done) => setTimeout(done, 6000));
+    }
+    return count();
+  };
+})();
+`;
+    at.served = { ...newer, keeper: `${newer.keeper ?? ""}\n${slow}` };
+
+    await press(link(page));
+    await loadsAs(page, newer.release!.id);
+    // The newer keeper answers for the page, which is so only where nothing was removed.
+    await keptIs(page, newer);
+    expect(await releasesKept(page)).toContain(newer.release!.id);
+    expect(await theirs(page)).toEqual(before);
+    await onwards(page, press);
+    expect(await theirs(page)).toEqual(before);
+  });
+
+  test("with a file still arriving through the keeper the browser has: the newer version is kept and waits, the page says so and is the reader's to use, and it loads again as the newer version when the file has come", async ({
+    page,
+    press,
+  }) => {
+    // Release 0.5, step 41a (#456). No browser lets a newer keeper take over while the one
+    // before it has something in hand. On GitHub, in Chromium, the page went on saying for a
+    // minute that the newer version was being fetched, which it no longer was. Here the file
+    // is a study of the example projects, kept back by the host as long as the test likes.
+    test.slow();
+    const { at, older } = await kept(page, press);
+    const before = await theirs(page);
+    const study = older.release!.files.find((file) =>
+      /^\/assets\/study-[^/]+\.zip$/.test(file.path),
+    )!;
+    at.slow.add(study.path);
+    await page.evaluate((path) => {
+      void fetch(path).then(
+        (answer) => answer.arrayBuffer(),
+        () => undefined,
+      );
+    }, study.path);
+    await expect.poll(() => at.times(study.path)).toBe(1);
+    const newer = releaseFrom(anotherBuild(built(), NEWER), NEWER);
+    at.served = newer;
+
+    await press(link(page));
+    await expect(said(page)).toHaveAttribute("data-state", "waiting", { timeout: 30_000 });
+    await expect(said(page)).toHaveText(
+      `Zemp Lite ${NEWER.replace(/^(\d+\.\d+)\.0(?=$|[-+])/, "$1")} alpha is kept in this browser. The page loads again as soon as the browser changes over to it`,
+    );
+    await expect(link(page)).toBeDisabled();
+    // The browser keeps both releases, whole, and the older keeper still answers.
+    expect((await releasesKept(page)).sort()).toEqual(
+      [older.release!.id, newer.release!.id].sort(),
+    );
+    expect(await standing(page)).toBe(
+      'the page says "waiting" and is answered for by a keeper; the keeper arriving is none, the one waiting is installed, the one that answers is activated',
+    );
+    // The page is the reader's to use meanwhile: the projects are there, and on coming back
+    // to Settings the wait is still said.
+    await page.evaluate(() => (window.location.hash = ""));
+    await expect(page.getByTestId("project-count")).toHaveText(
+      "1 project. Press its row to open it.",
+    );
+    await page.evaluate(() => (window.location.hash = "#/settings"));
+    await expect(said(page)).toHaveAttribute("data-state", "waiting");
+    await expect(link(page)).toBeDisabled();
+    expect(await mineOf(page)).toBe(older.release!.id);
+    expect(await theirs(page)).toEqual(before);
+
+    // The file's last bytes come, and the browser changes over.
+    at.letGo();
+    await loadsAs(page, newer.release!.id);
+    await keptIs(page, newer);
+    expect(await theirs(page)).toEqual(before);
+    await onwards(page, press);
+    expect(await theirs(page)).toEqual(before);
   });
 
   test("with nothing newer: it says so with the version, and nothing is loaded or changed; with no answer from the host it says that, and changes nothing", async ({
@@ -538,7 +675,7 @@ test.describe("Load the newest version, in Settings", () => {
     await press(link(page));
     // The page loads again from the host, as the newer release, with no kept copy of the
     // older one left and no keeper of it answering.
-    await expect.poll(() => mineOf(page), { timeout: 60_000 }).toBe(newer.release!.id);
+    await loadsAs(page, newer.release!.id);
     expect((await now(page)).controlled).toBe(false);
     await expect.poll(() => releasesKept(page)).toEqual([]);
     // Every file of the project, the setting and the notes: as they were, to the byte.
@@ -579,7 +716,7 @@ test.describe("Load the newest version, in Settings", () => {
     at.served = { ...newer, keeper: `${newer.keeper ?? ""}\n}{ this is not a script\n` };
 
     await press(link(page));
-    await expect.poll(() => mineOf(page), { timeout: 60_000 }).toBe(newer.release!.id);
+    await loadsAs(page, newer.release!.id);
     await expect.poll(() => releasesKept(page)).toEqual([]);
     // The file's last bytes come now, to whoever still waits for them. Time is given for a
     // keeper to keep it, and nothing is kept.

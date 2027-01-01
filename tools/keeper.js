@@ -416,11 +416,32 @@ function inTurn(work) {
   return done;
 }
 
+/**
+ * A counting that still waits its turn answers every asking that comes meanwhile (release 0.5,
+ * step 41a; open decision #456). A page asks several times in one moment as a keeper takes
+ * over, and so does each window of the site. A counting reads what is kept (WebKit reads every
+ * byte of it, about a millisecond a megabyte on a fast machine), so a line of them on a slow
+ * machine kept the page that had asked to load the newest version waiting past its patience,
+ * and that page then removed a copy that was in good order (seen on GitHub, in WebKit). An
+ * asking that comes once a counting has begun is given the next one: what it hears was read
+ * after it asked.
+ */
+let counting = null;
+function counted() {
+  if (counting === null) {
+    counting = inTurn(() => {
+      counting = null;
+      return state();
+    });
+  }
+  return counting;
+}
+
 self.addEventListener("message", (event) => {
   const asked = event.data && event.data.zemp;
   const port = event.ports && event.ports[0];
   if (asked === "state") {
-    event.waitUntil(inTurn(state).then((said) => port && port.postMessage(said)));
+    event.waitUntil(counted().then((said) => port && port.postMessage(said)));
   } else if (asked === "tidy") {
     event.waitUntil(
       inTurn(() => tidy().then(state)).then((said) => port && port.postMessage(said)),

@@ -1,14 +1,19 @@
 // **Load the newest version** in this browser (release 0.5, step 6; open decision #456,
 // point 2): what `newest.ts` decides, done with the browser's own keeper and its stores.
-import { loadNewest, releaseIn, type HostRelease, type Newest, type Surroundings } from "./newest";
+import {
+  handOver,
+  loadNewest,
+  releaseIn,
+  type HostRelease,
+  type Newest,
+  type Standing,
+  type Surroundings,
+} from "./newest";
 import { saidOf } from "./offline";
 import { release, removeCopies } from "./offline.svelte";
 
 /** How the loading stands, for Settings. */
 export const newest = $state<{ now: Newest }>({ now: { state: "idle" } });
-
-/** How long a newer release is waited for before the kept copy is said not to move. */
-const LIMIT = 180_000;
 
 /**
  * The host's release, from the keeper's file: asked of the host itself, past the browser's
@@ -25,11 +30,14 @@ const registered = async (): Promise<ServiceWorkerRegistration | null> =>
     ? ((await navigator.serviceWorker.getRegistration("/")) ?? null)
     : null;
 
-/** The release a keeper answers a page loaded now with, or `null` where it does not say. */
-function answersWith(keeper: ServiceWorker): Promise<string | null> {
+/**
+ * The release a keeper answers a page loaded now with, or `null` where it has not said within
+ * `within` ms. Its answer waits behind every other question asked of it (`tools/keeper.js`).
+ */
+function answersWith(keeper: ServiceWorker, within: number): Promise<string | null> {
   return new Promise((done) => {
     const channel = new MessageChannel();
-    const late = setTimeout(() => done(null), 4000);
+    const late = setTimeout(() => done(null), within);
     channel.port1.onmessage = (event: MessageEvent<unknown>) => {
       clearTimeout(late);
       done(saidOf(event.data)?.release ?? null);
@@ -38,33 +46,23 @@ function answersWith(keeper: ServiceWorker): Promise<string | null> {
   });
 }
 
-/** A keeper that is arriving, followed until it has taken over (true) or has failed. */
-function arrived(keeper: ServiceWorker, limit: number): Promise<boolean> {
-  return new Promise((done) => {
-    const settle = () => {
-      if (keeper.state === "activated") done(true);
-      else if (keeper.state === "redundant") done(false);
-    };
-    keeper.addEventListener("statechange", settle);
-    setTimeout(() => done(false), limit);
-    settle();
-  });
-}
-
 /**
- * Have the browser look at the keeper's file afresh, and wait until the keeper that answers
- * for the site answers with this release. A keeper keeps its release's starting files before
- * it takes over, so by then the browser keeps the release.
+ * Have the browser look at the keeper's file afresh, and follow the handover to the keeper of
+ * this release (`newest.ts`, `handOver`, where each point it can stand still at is named).
  */
-async function bringUp(to: string): Promise<boolean> {
+async function bringUp(to: string, stands: (how: Standing) => void): Promise<boolean> {
   const registration = await registered();
   if (registration === null) return false;
-  await registration.update();
-  const arriving = registration.installing ?? registration.waiting;
-  if (arriving !== null && !(await arrived(arriving, LIMIT))) return false;
-  // The keeper is asked only now, with none arriving (`offline.svelte.ts`, `asked`).
-  const active = registration.active;
-  return active !== null && (await answersWith(active)) === to;
+  return handOver<ServiceWorker>(
+    to,
+    {
+      registration,
+      answers: answersWith,
+      pause: (ms) => new Promise((done) => setTimeout(done, ms)),
+      now: () => Date.now(),
+    },
+    stands,
+  );
 }
 
 const here: Surroundings = {

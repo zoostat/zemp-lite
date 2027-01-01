@@ -828,6 +828,70 @@ test("a counting asked for while a release is removed does not bring that releas
   assert.deepEqual([...store.kept.keys()], [keeper.name]);
 });
 
+test("askings that come together are answered by one counting, and one that comes after a counting has begun by the next", async () => {
+  // Release 0.5, step 41a (#456): a page asks several times in one moment as a keeper takes
+  // over, and a counting reads what is kept. Each counting lists the releases once.
+  const store = storage();
+  const newest = made();
+  const keeper = keeperIn({ ...newest, store });
+  await keeper.send("install");
+  await keeper.send("activate");
+  await new Promise((done) => setTimeout(done, 5));
+  const keys = store.caches.keys;
+  let countings = 0;
+  store.caches.keys = async () => {
+    countings += 1;
+    return keys();
+  };
+  // A counting can be held up when it has read what is kept, and before it answers.
+  const open = store.caches.open;
+  let reached = () => {};
+  let go = () => {};
+  let held = Promise.resolve();
+  store.caches.open = async (name) => {
+    const cache = await open(name);
+    return {
+      ...cache,
+      matchAll: async () => {
+        const all = await cache.matchAll();
+        reached();
+        await held;
+        return all;
+      },
+    };
+  };
+  // Six at once: one counting, and every asking hears it.
+  const together = await Promise.all(Array.from({ length: 6 }, () => keeper.ask("state")));
+  assert.equal(countings, 1);
+  for (const said of together) {
+    assert.deepEqual(said, together[0]);
+    assert.equal(said.release, newest.release.id);
+  }
+  // One is held up in its counting. Three that come meanwhile share the next counting, which
+  // reads what was kept after they asked.
+  const there = new Promise((done) => (reached = done));
+  held = new Promise((done) => (go = done));
+  const first = keeper.ask("state");
+  await there;
+  reached = () => {};
+  const later = [keeper.ask("state"), keeper.ask("state"), keeper.ask("state")];
+  await new Promise((done) => setTimeout(done, 5));
+  assert.equal(countings, 2);
+  store.kept
+    .get(keeper.name)
+    .set("/assets/late-1.js", new Response("late", { headers: { "Content-Length": "4" } }));
+  held = Promise.resolve();
+  go();
+  const before = await first;
+  const after = await Promise.all(later);
+  assert.equal(countings, 3);
+  for (const said of after) assert.equal(said.bytes, before.bytes + 4);
+  // A tidying takes its own turn, and an asking after it a counting of its own.
+  await keeper.ask("tidy");
+  await keeper.ask("state");
+  assert.equal(countings, 6);
+});
+
 test("a file looked for in a release that was removed a moment before does not bring that release back", async () => {
   const store = storage();
   const locking = locks();
