@@ -145,11 +145,24 @@ for (const width of [1280, 1024]) {
     const [near, beside] = await boxes(page);
     expect(beside.x).toBeGreaterThanOrEqual(near.x + near.width);
     await clear(page);
-    // Far along a line, where the window has no room at the list's right.
+    // Far along a line, where the window has no room at the list's right: a line as long as
+    // the page takes without folding it, whatever the width of this machine's letters.
     await page.keyboard.press("Escape");
     await write(page, FRAME);
-    await page.keyboard.insertText(`print("${"a long text on the line ".repeat(3)}", `);
+    const letters = await page.evaluate(() => {
+      const line = document.querySelector(".cm-content .cm-line")!;
+      const range = document.createRange();
+      range.selectNodeContents(line);
+      const style = getComputedStyle(line);
+      const room =
+        line.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      return Math.floor(room / (range.getBoundingClientRect().width / line.textContent.length));
+    });
+    await page.keyboard.insertText(`print("${"a".repeat(letters - 20)}", `);
     await page.keyboard.type("wages.s");
+    const cursor = (await page.locator(".cm-cursor-primary").boundingBox())!;
+    const first = (await page.locator(".cm-content .cm-line").nth(1).boundingBox())!;
+    expect(cursor.y).toBeLessThan(first.y + cursor.height);
     const [far, under] = await boxes(page);
     expect(under.y).toBeGreaterThanOrEqual(far.y + far.height);
     expect(under.x + under.width).toBeLessThanOrEqual(width);

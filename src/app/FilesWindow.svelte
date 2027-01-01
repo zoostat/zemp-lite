@@ -358,6 +358,20 @@
     unable = "";
   }
 
+  /**
+   * What was asked of the chosen rows is done, and they are chosen no more. The rows leave
+   * the list before the answer comes, so a row may be chosen meanwhile: it stays chosen.
+   */
+  function finished(asked: readonly string[]): void {
+    if (picked.every((path) => asked.includes(path))) clear();
+    else picked = picked.filter((path) => !asked.includes(path));
+  }
+
+  /** Where a choosing with ⇧ begins: the row it began at while that row is drawn, or the row the keys are on. */
+  function origin(): string | null {
+    return began !== null && stops.some((one) => one.path === began) ? began : at;
+  }
+
   /** A row that takes the keyboard (by Tab, or by a press) is the row the keys are on. */
   function onto(event: FocusEvent): void {
     const target = event.target as HTMLElement;
@@ -374,7 +388,7 @@
   function pressed(event: MouseEvent, node: Listed): void {
     const command = isMac() ? event.metaKey : event.ctrlKey;
     if (event.shiftKey || command) {
-      const from = began ?? at;
+      const from = origin();
       picked = event.shiftKey
         ? rangeOf(
             stops.map((one) => one.path),
@@ -402,14 +416,16 @@
 
   async function moveTogether(event: SubmitEvent): Promise<void> {
     event.preventDefault();
-    const refusal = await workspace.moveSeveral(several, into2);
-    if (refusal === null) clear();
+    const asked = several;
+    const refusal = await workspace.moveSeveral(asked, into2);
+    if (refusal === null) finished(asked);
     else unable = refusal;
   }
 
   async function deleteTogether(): Promise<void> {
-    const refusal = await workspace.deleteSeveral(several);
-    if (refusal === null) clear();
+    const asked = several;
+    const refusal = await workspace.deleteSeveral(asked);
+    if (refusal === null) finished(asked);
     else unable = refusal;
   }
 
@@ -486,7 +502,7 @@
       dragging = [];
       if (paths === null) return;
       const refusal = await workspace.moveSeveral(paths, folder);
-      if (refusal === null) clear();
+      if (refusal === null) finished(paths);
       else workspace.problem = refusal;
     } else {
       const files = [...(event.dataTransfer?.files ?? [])];
@@ -602,7 +618,7 @@
       const by = event.key === "ArrowDown" ? 1 : -1;
       if (event.shiftKey && target !== field && target.closest("[data-row]") !== null) {
         // ⇧↓ and ⇧↑ choose from where the choosing began to the row the keys go to.
-        const from = began ?? at;
+        const from = origin();
         const here = stops.findIndex((one) => one.path === at);
         const to = stops[Math.max(0, Math.min(stops.length - 1, here + by))]?.path ?? null;
         if (to === null) return;
