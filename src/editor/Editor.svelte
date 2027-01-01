@@ -355,12 +355,17 @@
 
   /**
    * Write what a press on the call's card writes (release 0.5, step 40; open decision #404,
-   * point 5), as typing it does, so that undo takes it back; with `list`, and the list of
-   * names opening by itself, what may stand at the cursor is offered at once. `text` is the
-   * script the press was worked out on: where it is another by now nothing is written.
+   * point 5), as typing it does, so that undo takes it back. `what` is asked of the script as
+   * it stands and the cursor in it. With `list`, and the list of names opening by itself, what
+   * may stand after a name just written is offered at once.
    */
-  export function writeCall(made: Writing, text: string, list: boolean): void {
-    if (view === null || view.state.doc.toString() !== text) return;
+  export function writeCall(
+    what: (text: string, at: number) => Writing | null,
+    list: boolean,
+  ): void {
+    if (view === null) return;
+    const made = what(view.state.doc.toString(), view.state.selection.main.head);
+    if (made === null) return;
     closeCompletion(view);
     if (made.insert !== "" || made.from !== made.to) {
       // The cursor first before what is written, and then where it goes. Written straight
@@ -379,7 +384,7 @@
       userEvent: "select",
     });
     view.focus();
-    if (list && editing.suggest !== "key") startCompletion(view);
+    if (list && made.insert !== "" && editing.suggest !== "key") startCompletion(view);
   }
 
   /**

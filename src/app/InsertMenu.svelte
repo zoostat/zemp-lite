@@ -22,6 +22,7 @@
   // menu or the menu is closed, the pages are the paper's own again. Nothing is written
   // before the click.
 
+  import { pointerCame, pointerMoved } from "../help/pointer";
   import { tick } from "svelte";
 
   /** A choice of an item's own list: a file, an entry of the references, a label. */
@@ -125,6 +126,18 @@
     if (tryIt !== undefined) tryIt();
     else onuntry?.(false);
   }
+  /** What is under the pointer came to lie there, and the pointer has not moved since. */
+  let resting = false;
+  /**
+   * The pointer is at a choice, which `act` answers: as it comes, or, where the menu opened
+   * under a pointer at rest, as soon as it moves. Until then the keys have the menu.
+   */
+  function pointed(event: PointerEvent, act: () => void): void {
+    if (event.type === "pointerenter") resting = !pointerCame(event);
+    else if (!resting || !pointerMoved()) return;
+    else resting = false;
+    if (!resting) act();
+  }
   /** What trying an item does: nothing for one that cannot be chosen now. */
   const tryOf = (item: Item | undefined) =>
     item === undefined || (item.unable ?? null) !== null ? undefined : item.tryIt;
@@ -132,6 +145,11 @@
   function pointSize(sizes: Sizes, rows: number, columns: number): void {
     at = { rows, columns };
     sizes.tryIt(rows, columns);
+  }
+  /** The pointer is at a choice of the list beside the menu. */
+  function choicePointed(tryIt: (() => void) | undefined): void {
+    at = null;
+    point(tryIt);
   }
   /** No size is pointed at any more, and the pointer is still in the menu. */
   function unpointSize(): void {
@@ -179,6 +197,13 @@
         if (item.sizes !== undefined) pointSize(item.sizes, 1, 1);
         else point(item.choices?.[0]?.tryIt);
       });
+  }
+  /** The pointer is at an item of the menu: its list opens beside it, or another's closes. */
+  function itemPointed(item: Item, index: number): void {
+    if (opens(item)) openSub(index, false);
+    else sub = null;
+    at = null;
+    point(tryOf(item));
   }
   /** The side list is closed, and the keys are back at the item that opened it. */
   function closeSub(): void {
@@ -321,12 +346,8 @@
         aria-expanded={opens(item) ? sub === index : undefined}
         class:on={sub === index}
         title={unable ?? undefined}
-        onpointerenter={() => {
-          if (opens(item)) openSub(index, false);
-          else sub = null;
-          at = null;
-          point(tryOf(item));
-        }}
+        onpointerenter={(event) => pointed(event, () => itemPointed(item, index))}
+        onpointermove={(event) => pointed(event, () => itemPointed(item, index))}
         onclick={(event) => {
           if (unable !== null) return;
           if (opens(item)) openSub(index, true, event.detail === 0);
@@ -371,7 +392,10 @@
                 role="menuitem"
                 tabindex="-1"
                 aria-label={sizes.named(box.rows, box.columns)}
-                onpointerenter={() => pointSize(sizes, box.rows, box.columns)}
+                onpointerenter={(event) =>
+                  pointed(event, () => pointSize(sizes, box.rows, box.columns))}
+                onpointermove={(event) =>
+                  pointed(event, () => pointSize(sizes, box.rows, box.columns))}
                 onclick={() => chooseSize(sizes, box.rows, box.columns)}
               ></button>
             {/each}
@@ -389,10 +413,8 @@
               data-kind="item"
               role="menuitem"
               tabindex="-1"
-              onpointerenter={() => {
-                at = null;
-                point(choice.tryIt);
-              }}
+              onpointerenter={(event) => pointed(event, () => choicePointed(choice.tryIt))}
+              onpointermove={(event) => pointed(event, () => choicePointed(choice.tryIt))}
               onclick={() => choose(choice.run)}
               ><span class="name mono">{choice.name}</span>{#if choice.hint !== undefined}<span
                   class="hint">{choice.hint}</span

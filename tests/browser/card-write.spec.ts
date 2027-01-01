@@ -112,6 +112,35 @@ test("a call is written by the pointer: a press on a row writes its name at the 
   }
 });
 
+test("a press made before the card has caught up with the typing is of the call as it stands by then", async ({
+  page,
+  press,
+}) => {
+  // What is sent to the workers can be held up by the test, as a slower machine does.
+  await page.addInitScript(() => {
+    const held = window as unknown as { hold?: number };
+    const post = Worker.prototype.postMessage as (this: Worker, ...sent: unknown[]) => void;
+    Worker.prototype.postMessage = function (this: Worker, ...sent: unknown[]): void {
+      const hold = held.hold ?? 0;
+      if (hold === 0) post.apply(this, sent);
+      else setTimeout(() => post.apply(this, sent), hold);
+    };
+  });
+  const hold = (time: number) =>
+    page.evaluate((most) => {
+      (window as unknown as { hold: number }).hold = most;
+    }, time);
+  await begun(page, press);
+  await page.keyboard.type("wages.reg(");
+  await expect.poll(async () => (await states(page))[0]).toBe("now formula");
+  await hold(3000);
+  await page.keyboard.insertText("wage ~ educ");
+  await press(row(page, "se"));
+  await expect.poll(() => last(page)).toBe("wages.reg(wage ~ educ, se: )");
+  await hold(0);
+  await expect(value(page, "robust")).toBeVisible();
+});
+
 test("the default of a fixed list is outlined and said, and of an argument that is on or off the values are true and false", async ({
   page,
   press,

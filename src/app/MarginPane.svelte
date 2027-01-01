@@ -37,6 +37,7 @@
   import { readOnlyWords } from "../project/text";
   import type { Workspace } from "./workspace-state.svelte";
   import type { RunKey } from "../editor/runkey";
+  import { callsAround } from "../help/call";
   import { cardOf, listed as argumentsListed, paramsOf, ticksOf, type Row } from "../editor/card";
   import { valuesOf, writeRow, writeValue } from "../editor/card-write";
   import type { Calling } from "../editor/signature";
@@ -444,19 +445,23 @@
 
   let cardShown = $state<ReturnType<typeof CallCard> | null>(null);
   /** What a press on a row of the card, or on one of its values, writes into the script. */
-  function writeFromCard(row: Row, value: string | null): void {
+  function writeFromCard(pressed: Row, value: string | null): void {
     if (calling === null) return;
-    const { usage, call, at, text } = calling;
-    const params = paramsOf(usage, call.dotted);
-    const made =
-      value === null
+    const { usage, call: shown } = calling;
+    // After a name that takes one of a fixed list its values are offered, as when it is typed.
+    const list = value === null && pressed.param !== null && valuesOf(pressed.param).length > 0;
+    editor?.writeCall((text, at) => {
+      // The card follows the script a moment behind, since the engine is asked about each
+      // change of it: a press made in that moment is of the call as it stands by now.
+      const call = callsAround(text, at).find((one) => one.open === shown.open);
+      if (call === undefined || call.name !== shown.name) return null;
+      const row = cardOf(usage, call, at, [], text).rows.find((one) => one.name === pressed.name);
+      if (row === undefined) return null;
+      const params = paramsOf(usage, call.dotted);
+      return value === null
         ? writeRow(row, params, call, at, text)
         : writeValue(row, params, call, at, text, value);
-    if (made === null) return;
-    // After a name that takes one of a fixed list its values are offered, as when it is typed.
-    const list =
-      value === null && made.insert !== "" && row.param !== null && valuesOf(row.param).length > 0;
-    editor?.writeCall(made, text, list);
+    }, list);
   }
 
   // The script shown again from another place, or another script: the view as far down as the

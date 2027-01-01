@@ -221,6 +221,40 @@ test.describe("in a paper of the tests' own project", () => {
     await expect.poll(() => asked("set")).toBe(before.sets + 2);
   });
 
+  test("a menu opened from the keyboard under a pointer at rest is the keys' alone, until the pointer moves", async ({
+    page,
+    press,
+    mouseWorks,
+  }) => {
+    test.skip(!mouseWorks, "this test browser does not deliver the mouse where it is aimed");
+    test.slow();
+    // A browser tells an item that opens under a pointer at rest that the pointer came. The
+    // list the keys were in closed by it (on GitHub's machine, in WebKit, at release 0.5,
+    // step 40, where the pointer lay still from the press before).
+    await longPaper(page, press);
+    await press(insert(page));
+    const equation = (await item(page, /^Equation/).boundingBox())!;
+    await page.keyboard.press("Escape");
+    await expect(menu(page)).toHaveCount(0);
+    const [x, y] = [equation.x + equation.width / 2, equation.y + equation.height / 2];
+    await page.mouse.move(x - 4, y);
+    await page.mouse.move(x, y);
+    await insert(page).focus();
+    await page.keyboard.press("Enter");
+    await expect(item(page, /^Heading/)).toBeFocused();
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("ArrowRight");
+    await expect(choice(page, /^1 row by 1 column$/)).toBeFocused();
+    // (Long enough for the browser's word of it to have come.)
+    await page.waitForTimeout(400);
+    await expect(choice(page, /^1 row by 1 column$/)).toBeFocused();
+    await expect(page.getByTestId("insert-size")).toContainText("1");
+    // The hand moves, on the same item: now it is pointed at, and the list beside closes.
+    await page.mouse.move(x + 3, y);
+    await expect(choice(page, /^1 row by 1 column$/)).toHaveCount(0);
+    await expect(words(page)).toHaveText(TRIED);
+  });
+
   test("the keys try a choice as the pointer does, and Escape puts the page back", async ({
     page,
     press,

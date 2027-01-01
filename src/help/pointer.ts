@@ -21,5 +21,13 @@ if (typeof window !== "undefined") {
   );
 }
 
+/**
+ * Whether the pointer came to what now tells that it did (a `pointerenter`, which is told
+ * before the move itself), and not that thing to a pointer at rest: a menu opened there from
+ * the keyboard (step 40).
+ */
+export const pointerCame = (event: PointerEvent): boolean =>
+  now !== `${event.clientX} ${event.clientY}`;
+
 /** Whether the pointer's move now being told of took it to another place in the window. */
 export const pointerMoved = (): boolean => before !== null && before !== now;
