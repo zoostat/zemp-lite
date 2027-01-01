@@ -43,9 +43,9 @@ export const PARTS: readonly (readonly string[])[] = [
   [
     "examples/studies/orings/",
     "examples/studies/return-to-schooling/",
-    "examples/studies/training/",
+    "examples/studies/working-from-home/",
   ],
-  ["examples/studies/star/", "examples/studies/two-drugs-for-sleep/"],
+  ["examples/studies/star/", "examples/studies/training/", "examples/studies/two-drugs-for-sleep/"],
   [
     "zeff/samples/binary/",
     "zeff/samples/causal_graph/",
