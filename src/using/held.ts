@@ -69,6 +69,7 @@ export const HELD: Record<string, Record<string, Held>> = {
       "Settings: Bars",
       "Script: show Outline",
       "Project: all files",
+      "Project: recently deleted",
       "Project: new script",
       "Project: new folder",
       "Project: add files",
@@ -288,6 +289,8 @@ export const HELD: Record<string, Record<string, Held>> = {
       by: "word",
       why: "the other ending a text file may have (the browser test of the files' actions makes notes.md)",
     },
+  },
+  "reading-a-data-file": {
     ".csv": {
       by: "word",
       why: "an ending of a file the import preview opens for (`previews` in `src/data/importing.ts`, with its unit test; the browser test of the preview adds pay.csv)",
@@ -348,6 +351,14 @@ export const HELD: Record<string, Record<string, Held>> = {
       by: "word",
       why: "an ending of a workbook the import preview opens for (`readerOf` in `src/data/importing.ts`, with its unit test)",
     },
+    ".txt": {
+      by: "word",
+      why: "an ending of a plain text, whose menu has Import (`isPlainText` in `src/data/importing.ts`, with its unit test)",
+    },
+    "A2:F500": {
+      by: "word",
+      why: "a part of a sheet as Cells takes it (the browser test of the workbooks types one)",
+    },
   },
   "reporting-a-problem": {
     "Report a problem": command,
@@ -372,6 +383,12 @@ export const HELD: Record<string, Record<string, Held>> = {
     "Script: show Outline": command,
     "// # Describe": screen("the Outline pane"),
     "// ## By group": screen("a subsection typed"),
+  },
+  "getting-work-back": {
+    "Project: recently deleted": command,
+  },
+  "writing-a-script": {
+    "Format the script": command,
   },
   "the-data-place": {
     "Freeze columns": command,

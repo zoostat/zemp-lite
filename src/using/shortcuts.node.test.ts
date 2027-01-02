@@ -165,6 +165,14 @@ const HELD: Record<string, [string, string]> = {
     "viewer",
     "the thumbnails are reordered with the keyboard, and by dragging one to another's place",
   ],
+  "+": [
+    "plots-view",
+    "a drag zooms a cloud of points along both axes; Pan moves the view; Reset, the keys and Escape go back",
+  ],
+  "-": [
+    "plots-view",
+    "a drag zooms a cloud of points along both axes; Pan moves the view; Reset, the keys and Escape go back",
+  ],
 };
 
 /** The keys the page lists, each once, in its order. */

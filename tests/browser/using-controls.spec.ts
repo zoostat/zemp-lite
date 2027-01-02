@@ -157,6 +157,24 @@ const SCREENS: Record<
     await expect(importPreview(page)).toBeVisible();
     await see();
     await cancelPreview(page, press);
+    // A file a script names, renamed: the note that lists the line, and the line as it would be.
+    await closeFiles(page, press);
+    await write(page, 'let pay = import("data/pay.csv")\n');
+    await expect(page.getByTestId("shown-file")).toHaveText("main.zeff saved");
+    await openFiles(page, press);
+    await press(page.getByRole("button", { name: "Actions for data/pay.csv" }));
+    await press(page.getByRole("menuitem", { name: "Rename", exact: true }));
+    await page.getByRole("textbox", { name: /new name/i }).fill("wages.csv");
+    await page.keyboard.press("Enter");
+    await expect(window.getByTestId("named")).toBeVisible();
+    await see();
+    await press(window.getByRole("button", { name: "Change these lines too" }));
+    await expect(window.getByTestId("lines-shown")).toBeVisible();
+    await see();
+    await press(window.getByRole("button", { name: "Change the line", exact: true }));
+    await expect(window.getByTestId("lines-changed")).toBeVisible();
+    await see();
+    await press(window.getByRole("button", { name: "Dismiss" }));
     // A plain text added, whose menu has Import (release 0.5, step 22).
     await window.getByLabel("Data files to add").setInputFiles({
       name: "census.txt",
@@ -209,6 +227,74 @@ const SCREENS: Record<
     await press(page.getByRole("button", { name: "All projects" }));
     await see();
     await press(page.getByRole("button", { name: "Actions for Named controls" }));
+    await see();
+  },
+  // The import preview of one file of each kind with choices of its own, and the menu of a
+  // plain text, whose Import opens it too.
+  "reading-a-data-file": async (page, press, see) => {
+    test.setTimeout(120_000);
+    await scratch(page, press);
+    await press(page.getByRole("button", { name: "Projects ▾" }));
+    await see();
+    await page.keyboard.press("Escape");
+    const window = await openFiles(page, press);
+    await see();
+    const kept = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url));
+    const files: [string, Buffer, string][] = [
+      ["pay.csv", Buffer.from("id,wage\n1,23.5\n"), "import-separator"],
+      ["made.xlsx", kept("workbooks/made.xlsx"), "import-sheet"],
+      ["path.json", kept("data-files/path.json"), "import-records"],
+      ["people.fwf", kept("data-files/people.fwf"), "import-fields-by"],
+      ["several.zip", kept("data-files/several.zip"), "import-member"],
+    ];
+    for (const [name, buffer, choice] of files) {
+      await window
+        .getByLabel("Data files to add")
+        .setInputFiles({ name, mimeType: "application/octet-stream", buffer });
+      await expect(importPreview(page).getByTestId(choice)).toBeVisible({ timeout: 30_000 });
+      await see();
+      await cancelPreview(page, press);
+    }
+    await window.getByLabel("Data files to add").setInputFiles({
+      name: "census.txt",
+      mimeType: "text/plain",
+      buffer: Buffer.from("  1 34\n  2 41\n"),
+    });
+    await press(page.getByRole("button", { name: "Actions for data/census.txt" }));
+    await see();
+    await press(page.getByRole("menuitem", { name: "Import", exact: true }));
+    await expect(importPreview(page).getByTestId("import-layout")).toBeVisible();
+    await see();
+  },
+  // The page of writing a script names keys and a command, and no control.
+  "writing-a-script": async () => {},
+  // A file deleted and its list; then a script changed, its versions, and one restored.
+  "getting-work-back": async (page, press, see) => {
+    await scratch(page, press);
+    await write(page, "let a = 6\n");
+    await expect(page.getByTestId("shown-file")).toHaveText("main.zeff saved");
+    const window = await openFiles(page, press);
+    await window.getByLabel("Data files to add").setInputFiles({
+      name: "notes.txt",
+      mimeType: "text/plain",
+      buffer: Buffer.from("A note.\n"),
+    });
+    await press(page.getByRole("button", { name: "Actions for data/notes.txt" }));
+    await press(page.getByRole("menuitem", { name: "Delete", exact: true }));
+    await press(window.getByRole("button", { name: "Delete", exact: true }).first());
+    await expect(window.getByTestId("deleted-note")).toBeVisible();
+    await see();
+    await press(window.getByTestId("recently-deleted"));
+    await expect(window.getByTestId("deleted-list")).toContainText("data/notes.txt");
+    await see();
+    await press(window.getByRole("button", { name: "Back to the files" }));
+    await press(page.getByRole("button", { name: "Actions for scripts/main.zeff" }));
+    await see();
+    await press(page.getByRole("menuitem", { name: "Versions", exact: true }));
+    await expect(window.getByTestId("versions-list").locator("li").first()).toBeVisible();
+    await see();
+    await press(window.getByRole("button", { name: /^Restore the version of / }).first());
+    await expect(window.getByTestId("restored-note")).toBeVisible();
     await see();
   },
   "running-a-script": async (page, press, see) => {
@@ -372,6 +458,22 @@ const SCREENS: Record<
     await strip.getByRole("checkbox", { name: "Compare" }).nth(0).check();
     await strip.getByRole("checkbox", { name: "Compare" }).nth(1).check();
     await see();
+    // A causal graph with a variable moved, for the line under it.
+    await press(page.getByRole("button", { name: "Unpin all" }));
+    await press(places(page).getByRole("button", { name: "Script" }));
+    await write(
+      page,
+      "let g = dag {\n    x -> y\n    z -> x\n}\nlet drawn = g.plot(exposure: x, outcome: y)\n",
+    );
+    await page.keyboard.press("Escape");
+    await press(page.getByRole("button", { name: "Run", exact: true }));
+    await expect(page.getByTestId("foot-run")).toHaveText(/^Run 2 at /);
+    await press(places(page).getByRole("button", { name: "Plots" }));
+    const graph = page.getByTestId("graph");
+    await graph.press("ArrowRight");
+    await graph.press("Shift+ArrowRight");
+    await expect(page.getByTestId("graph-moved")).toBeVisible();
+    await see();
   },
   commands: async (page, press, see) => {
     await scratch(page, press);
@@ -399,9 +501,13 @@ const SCREENS: Record<
     await see();
   },
   "where-the-work-is-kept": async (page, press, see) => {
-    // The screen of projects, with its note and what exports every project; then a project.
+    // The screen of projects, with its note and what exports every project; then a project,
+    // and Settings, which has Load the newest version.
     await see();
     await scratch(page, press);
+    await see();
+    await press(page.getByRole("button", { name: "Settings", exact: true }));
+    await expect(page.getByTestId("load-newest")).toBeVisible();
     await see();
   },
   "on-a-shared-computer": async (page, press, see) => {

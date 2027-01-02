@@ -30,7 +30,7 @@ Change a number in the script. The statement you changed is marked `edited, not 
 
 ## Writing a statement
 
-As you type a name, a list of the names that fit opens under it: <kbd>Tab</kbd> or <kbd>↵</kbd> takes the one marked. After the dot that follows a frame or a fit, the list has its methods. A bracket or a quote is closed as you type it, and <kbd>↵</kbd> starts the next line indented as the line above asks: one level in after an opening bracket, a comma or an operator. A line that Zeff cannot accept turns red a moment after you stop typing, before anything is run: see [Running a script](running-a-script). [Keyboard shortcuts](keyboard-shortcuts) has every key, and [Settings](settings) changes how the script answers as you type.
+As you type a name, a list of the names that fit opens under it: <kbd>Tab</kbd> or <kbd>↵</kbd> takes the one marked. After the dot that follows a frame or a fit, the list has its methods. A bracket or a quote is closed as you type it, and <kbd>↵</kbd> starts the next line indented as the line above asks: one level in after an opening bracket, a comma or an operator. A line that Zeff cannot accept turns red a moment after you stop typing, before anything is run: see [Running a script](running-a-script). [Writing a script](writing-a-script) says more, [Keyboard shortcuts](keyboard-shortcuts) has every key, and [Settings](settings) changes how the script answers as you type.
 
 ## Where to go next
 

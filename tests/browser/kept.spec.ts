@@ -798,7 +798,8 @@ test("a file and a folder deleted are still in Recently deleted after the page i
   await press(line("scripts/plots.zeff").locator(".row"));
   await expect(page.getByTestId("shown-file")).toContainText("plots.zeff");
   await press(page.getByRole("button", { name: "Run", exact: true }));
-  await expect(page.getByTestId("foot-run")).toContainText("Run 1");
+  // (Its 35 statements draw plots: on a busy computer they take longer than a wait's usual time.)
+  await expect(page.getByTestId("foot-run")).toContainText("Run 1", { timeout: 60_000 });
 });
 
 test("the file shown, a folder folded in the files' window and the way the window lists the files are kept with the project, and come back after a reload", async ({

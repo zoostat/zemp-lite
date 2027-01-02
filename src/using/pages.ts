@@ -33,6 +33,16 @@ export const USING: UsingPage[] = [
     line: "A project is a folder of scripts and data kept in this browser: make one, fill it, and take it out as a zip.",
   },
   {
+    slug: "reading-a-data-file",
+    title: "Reading a data file",
+    line: "Add a file of data, see its first rows as the engine reads them, and have the statement that reads it written into your script.",
+  },
+  {
+    slug: "writing-a-script",
+    title: "Writing a script",
+    line: "A list of the names that fit, a card for the call you are writing, and a command that sets the script out neatly.",
+  },
+  {
     slug: "running-a-script",
     title: "Running a script",
     line: "Run the whole script, one statement, or a part of it, and see how the run went.",
@@ -65,7 +75,7 @@ export const USING: UsingPage[] = [
   {
     slug: "the-plots-place",
     title: "The Plots place",
-    line: "See the plots of every script's latest run, compare them side by side, and save one at the size a journal or a slide asks for.",
+    line: "See the plots of every script's latest run, read what a point stands for, look closer, compare plots side by side, and save one at the size a journal or a slide asks for.",
   },
   {
     slug: "papers-and-pdfs",
@@ -121,6 +131,11 @@ export const USING: UsingPage[] = [
     slug: "where-the-work-is-kept",
     title: "Where the work is kept",
     line: "Your projects are kept in this browser, on this computer, and nowhere else. Export what matters.",
+  },
+  {
+    slug: "getting-work-back",
+    title: "Getting work back",
+    line: "Undo a delete, put a file back from Recently deleted, or restore a script as it was before you changed it.",
   },
   {
     slug: "on-a-shared-computer",

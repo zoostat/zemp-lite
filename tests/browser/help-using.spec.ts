@@ -51,6 +51,9 @@ const PAGES = [
   "Getting started",
   "The example projects",
   "Projects, scripts and files",
+  // (These two, and Getting work back, from release 0.5, step 42.)
+  "Reading a data file",
+  "Writing a script",
   "Running a script",
   "The console",
   "Past runs",
@@ -69,6 +72,7 @@ const PAGES = [
   "Settings",
   "Exporting and opening a project",
   "Where the work is kept",
+  "Getting work back",
   "On a shared computer",
   "Reporting a problem",
 ];
@@ -187,13 +191,8 @@ test("links go from one page to another and to the engine's pages, each into the
     "F1",
     "⌘Z",
     "⇧F1",
-    // From 0.3.2 the section on the list of names that opens as one types names its keys.
-    "Tab",
-    "↵",
-    "⌃Space",
-    // From release 0.5, step 38, a call's usage is hidden and shown: from step 40, its card.
-    "Esc",
-    "⌃⇧Space",
+    // (The keys of the list of names and of a call's card are on Writing a script from release
+    // 0.5, step 42.)
     // (Until 0.4.1 the section on the examples named ⌘↵, which ran one, and ↵, which ran a
     // statement tried in the console: an example has no button and no key now, #392.)
     // The section on a name with two functions names the two keys once more.
@@ -342,13 +341,13 @@ test("a page's picture is fetched when the page is opened, with its words, and k
   await page.setViewportSize({ width: 1200, height: 760 });
   await press(shown(page).getByRole("button", { name: "Finding help" }));
   await expect(title(page)).toHaveText("Finding help");
-  await expect(shown(page).getByRole("img")).toHaveAttribute(
-    "alt",
-    /^The Help place with lm typed in its search field/,
-  );
-  await shown(page).getByRole("img").scrollIntoViewIfNeeded();
-  await expect.poll(() => pictures().length).toBe(2);
-  expect(pictures()[1]).toMatch(/^\/assets\/search-in-help-[\w-]+\.webp$/);
+  // (From release 0.5, step 42, the page has a second picture, of Help beside the script.)
+  const first = shown(page).getByRole("img").first();
+  await expect(first).toHaveAttribute("alt", /^The Help place with lm typed in its search field/);
+  await first.scrollIntoViewIfNeeded();
+  const theirs = /^\/assets\/(search-in-help|help-beside-the-script)-[\w-]+\.webp$/;
+  await expect.poll(() => pictures().some((path) => path.includes("search-in-help"))).toBe(true);
+  for (const path of pictures().slice(1)) expect(path).toMatch(theirs);
 });
 
 for (const theme of ["light", "dark"] as const) {
@@ -357,6 +356,8 @@ for (const theme of ["light", "dark"] as const) {
     press,
     browserName,
   }) => {
+    // Twenty-six pages, each opened and its pictures fetched.
+    test.slow();
     await page.setViewportSize({ width: 1200, height: 760 });
     await scratch(page, press);
     if (theme === "dark") await press(page.getByRole("switch", { name: "Dark" }));
@@ -366,15 +367,17 @@ for (const theme of ["light", "dark"] as const) {
       await expect(title(page)).toHaveText(name);
       expect(await smallestText(page)).toBeGreaterThanOrEqual(12.5);
       expect(await faintText(shown(page))).toEqual([]);
-      // The picture is on the page in either theme, with its edge to set it off.
-      const picture = shown(page).getByRole("img");
-      await picture.scrollIntoViewIfNeeded();
-      await expect
-        .poll(() =>
-          picture.evaluate((node: HTMLImageElement) => node.complete && node.naturalWidth),
-        )
-        .toBe(1200);
-      expect(await picture.evaluate((node) => getComputedStyle(node).borderTopWidth)).toBe("1px");
+      // Each picture is on the page in either theme, with its edge to set it off.
+      await expect(shown(page).getByRole("img").first()).toBeVisible();
+      for (const picture of await shown(page).getByRole("img").all()) {
+        await picture.scrollIntoViewIfNeeded();
+        await expect
+          .poll(() =>
+            picture.evaluate((node: HTMLImageElement) => node.complete && node.naturalWidth),
+          )
+          .toBe(1200);
+        expect(await picture.evaluate((node) => getComputedStyle(node).borderTopWidth)).toBe("1px");
+      }
       const pane = page.getByTestId("help").locator(".page");
       expect(
         await pane.evaluate((node) => node.scrollWidth - node.clientWidth),

@@ -8,9 +8,9 @@ A run of the whole script leaves a record in the project. The record says when t
 
 ## The list of runs
 
-**Past runs**, in the list that **Projects ▾** opens at the top left, lists the runs of the project, the latest first. Among the commands it is `Past runs`. Each row gives when the run began, its script, how many statements ran, its warnings and errors, how long it took and the engine.
+**Past runs**, in the list that **Projects ▾** opens at the top left, lists the runs of the project, the latest first. Among the commands it is `Past runs`. Each row gives when the run began, its script, how many statements ran, its warnings and errors, how long it took and the engine. An example project and a replication package come with the record of their author's runs, which are listed with yours.
 
-![The window of Past runs over the script, with two runs of the script, the latest first and chosen. Each row gives when the run began, its statements and warnings, how long it took and the engine. Under the rows stand Open its output, Its record and Compare with the run before.](past-runs)
+![The window of Past runs over the script, in an example project. The latest two are the reader's own, the first of them chosen, and under them are the four runs of its author. Each row gives when the run began, its statements and warnings, how long it took and the engine. Under the rows stand Open its output, Its record and Compare with the run before.](past-runs)
 
 ## A run chosen
 
@@ -30,4 +30,4 @@ A statement you changed after that run is marked `edited, not run`, and each res
 
 ## How long they stay
 
-A project keeps the records of its last 200 runs. **Clear past runs**, in Settings, removes the records of every project and no file of yours. A project exported leaves its records out.
+A project keeps the records of its last 200 runs. **Clear past runs**, in Settings, removes the records of every project and no file of yours. The record of an author's runs stays, since Verify compares with it. A project exported leaves its records out.

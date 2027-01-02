@@ -14,6 +14,7 @@ import {
   beginPaper,
   cursorTo,
   expect,
+  importPreview,
   openFiles,
   paperChoose,
   paperShown,
@@ -156,8 +157,30 @@ The two groups are of much the same age.
 ) <tbl-1>
 `;
 
+/** A file of wages, for the import preview. */
+const PAY = [
+  "id,region,schooling,wage",
+  "1,north,12,18.40",
+  "2,south,16,27.15",
+  "3,north,10,",
+  "4,east,12,16.90",
+  "5,west,18,34.20",
+  "6,south,12,19.75",
+  "7,east,16,24.60",
+  "8,west,11,15.35",
+  "9,north,14,21.80",
+  "",
+].join("\n");
+
+/** A command chosen from the list of commands. */
+async function command(page: Page, name: string): Promise<void> {
+  await page.keyboard.press("ControlOrMeta+k");
+  await page.getByRole("combobox", { name: "Type a command" }).fill(name);
+  await page.keyboard.press("Enter");
+}
+
 /** The scenes whose picture is of what the pointer is at: it is left there, and in every other put out of the way. */
-const POINTING = ["the-bar-over-a-paper"];
+const POINTING = ["the-bar-over-a-paper", "the-values-of-a-point"];
 
 /** The scenes: the name of each picture, and how the app is brought to it. */
 const SCENES: Record<string, (page: Page, press: Press) => Promise<void>> = {
@@ -176,6 +199,86 @@ const SCENES: Record<string, (page: Page, press: Press) => Promise<void>> = {
     await press(window.locator('[data-row="output"] button.row'));
     await expect(window.locator('[data-row="scripts"]')).toBeVisible();
   },
+  // Reading a data file: the import preview of a file of wages added to the project.
+  "the-import-preview": async (page, press) => {
+    await study(page, press);
+    const window = await openFiles(page, press, "Tree");
+    await window
+      .getByLabel("Data files to add")
+      .setInputFiles({ name: "pay.csv", mimeType: "text/csv", buffer: Buffer.from(PAY) });
+    await expect(importPreview(page).getByTestId("import-rows")).toBeVisible();
+    await expect(importPreview(page).getByTestId("import-ok")).toBeEnabled();
+  },
+  // Writing a script: a call being written, its card in the margin.
+  "the-card-of-a-call": async (page, press) => {
+    await study(page, press);
+    await cursorTo(page, 12);
+    await page.keyboard.insertText("let m0 = wages.reg(lwage ~ educ, se: )");
+    await page.keyboard.press("ArrowLeft");
+    await expect(page.getByTestId("call-card").getByTestId("card-value")).toHaveCount(4);
+  },
+  // Getting work back: the script as it was before two changes, beside the script as it is.
+  "the-versions-of-a-file": async (page, press) => {
+    await study(page, press);
+    const was = readFileSync(
+      new URL(`../../examples/studies/${STUDY.name}/scripts/1_the_estimates.zeff`, import.meta.url),
+      "utf8",
+    );
+    await write(page, was.replace("bins: 30", "bins: 20").replace("se: robust", "se: hc3"));
+    await expect(page.getByTestId("shown-file")).toHaveText(/saved$/);
+    const window = await openFiles(page, press, "Tree");
+    await press(page.getByRole("button", { name: /^Actions for .*1_the_estimates\.zeff$/ }));
+    await press(page.getByRole("menuitem", { name: "Versions", exact: true }));
+    await press(window.getByRole("button", { name: /^Compare the version of / }).first());
+    await expect(window.getByTestId("compared")).toBeVisible();
+  },
+  // Exporting and opening a project: the first page of the study's package, verified.
+  "a-package-verified": async (page, press) => {
+    test.setTimeout(240_000);
+    await study(page, press);
+    await command(page, "Replication package: its first page");
+    const first = page.getByRole("dialog", { name: "Replication package" });
+    await press(first.getByRole("button", { name: "Verify", exact: true }));
+    await expect(first.getByTestId("verdict-words")).toHaveText("identical", { timeout: 200_000 });
+  },
+  // Finding help: Help beside the script, the cursor inside a call of reg.
+  "help-beside-the-script": async (page, press) => {
+    await study(page, press);
+    await cursorTo(page, 14);
+    await page.keyboard.press("End");
+    await page.keyboard.press("ArrowLeft");
+    // (The call's card hidden, so that the script is beside Help alone.)
+    await expect(page.getByTestId("call-card")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("F1");
+    await expect(page.getByTestId("beside-name")).toHaveText("reg");
+  },
+  // The Plots place: the values of a point under the pointer.
+  "the-values-of-a-point": async (page, press) => {
+    await ran(page, press);
+    await press(places(page).getByRole("button", { name: "Plots" }));
+    const strip = page.getByRole("list", { name: "Plots of each script's latest run" });
+    await press(strip.getByRole("button", { name: /^Show the plot y2019/ }));
+    const layer = page.getByTestId("inspect");
+    await expect(layer).toBeVisible();
+    const box = (await layer.boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 };
+    // The marks are read once the figure is come to. A point near the middle is found by the
+    // keys, and the pointer is then moved to it.
+    await layer.focus();
+    await expect(layer).not.toHaveAttribute("data-marks", "", { timeout: 15_000 });
+    const ring = layer.getByTestId("inspect-ring");
+    for (let step = 0; step < 600; step += 1) {
+      await layer.press("ArrowRight");
+      const at = await ring.boundingBox();
+      if (at !== null && at.x > box.x + box.width * 0.4 && at.y < box.y + box.height * 0.35) break;
+    }
+    const point = (await ring.boundingBox()) ?? box;
+    await layer.press("Escape");
+    await page.mouse.move(point.x + point.width / 2 + 2, point.y + point.height / 2 + 2);
+    await page.mouse.move(point.x + point.width / 2, point.y + point.height / 2);
+    await expect(ring).toBeVisible();
+    await expect(layer.getByTestId("inspect-card")).toBeVisible();
+  },
   // Running a script: the commands that run, in the list of commands.
   "the-ways-to-run": async (page, press) => {
     await study(page, press);
@@ -184,7 +287,8 @@ const SCENES: Record<string, (page: Page, press: Press) => Promise<void>> = {
     await page.getByRole("combobox", { name: "Type a command" }).fill("run");
     await expect(page.getByRole("dialog", { name: "Commands" })).toBeVisible();
   },
-  // Past runs: two runs of the script, in the window that lists them.
+  // Past runs: two runs of the script over the four of the study's author, in the window that
+  // lists them.
   "past-runs": async (page, press) => {
     await ran(page, press);
     await press(page.getByRole("button", { name: "Run", exact: true }));
@@ -194,7 +298,7 @@ const SCENES: Record<string, (page: Page, press: Press) => Promise<void>> = {
     await press(page.getByRole("menuitem", { name: "Past runs" }));
     await expect(
       page.getByRole("dialog", { name: "Past runs" }).getByTestId("past-list").getByRole("button"),
-    ).toHaveCount(2);
+    ).toHaveCount(6);
   },
   // The notes: a run, and every output folded, so that the notes alone are beside the script.
   "the-notes": async (page, press) => {

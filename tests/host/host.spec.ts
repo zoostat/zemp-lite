@@ -280,7 +280,7 @@ test("Help opens on Home, the search finds reg by R's lm, and a page of the app 
     "Functions 286, in 14 packages",
     "Messages 175 codes, each with its fix",
     "The language 18 pages",
-    "Using Zemp Lite the places, step by step, in 23 pages",
+    "Using Zemp Lite the places, step by step, in 26 pages",
   ]);
   // The search, by a name of R: `lm` finds `reg`, and its page opens.
   const field = page.getByRole("combobox", { name: /^Search Help/ });

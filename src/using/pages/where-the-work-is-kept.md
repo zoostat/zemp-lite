@@ -6,6 +6,8 @@ Your projects are kept in this browser, on this computer, and nowhere else. Expo
 
 A project lives in the private storage this browser gives the app. Nothing of it is sent anywhere: the engine runs in the browser, and so does everything else. Another browser, or another person's computer, does not have it.
 
+A file deleted, and a script as it was before a change, stay in the project for 30 days: see [Getting work back](getting-work-back).
+
 What you type is saved as you type it. The line at the top of a project says `saved` beside the file's name when it is.
 
 ![The screen of projects. At the left is a column with New project, Open project and Open folder. After them is the note that says where projects are kept, with Export all projects under it and the note on a shared computer under that. At the right is the table of projects with two in it, and under the table the example projects, each with Download.](the-screen-of-projects)
@@ -28,7 +30,11 @@ Once Zemp Lite has been opened, this browser keeps the app itself as well as you
 
 Settings, under This browser, says whether the browser keeps Zemp Lite itself, and how much room it takes. Some browsers, and some private windows, keep nothing of a site: there the app needs the network to open, and Settings says so.
 
+## Keeping up to date
+
 When a newer version of Zemp Lite is published, the browser fetches it at your next visit and keeps it beside the one you have, whole, before it is used. A window already open goes on with its own version, and its foot says "Newer version ready: load again". Press it to load the page again, which saves what you have typed first. The projects are not changed by a new version.
+
+The foot of the window gives the version you have, at its right end. To have the newest version at once, press **Load the newest version** in Settings, under About, beside the version you have. It asks the host which version is the newest. Where yours is the newest, the line beside it says so. Otherwise the browser fetches the newer one, and the page loads again when it is kept. The line says how far this has come. No project, file or setting is touched, and what you have typed is saved first.
 
 ## The reminder
 

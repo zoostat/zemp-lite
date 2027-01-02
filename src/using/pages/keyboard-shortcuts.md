@@ -23,7 +23,7 @@ A key answers whether or not its button is in the bar. Settings, under Bars, can
 - <kbd>↓</kbd> and <kbd>↑</kbd>: go onto a row, and from row to row. <kbd>↑</kbd> from the first row goes back to the field.
 - <kbd>↵</kbd>: open the file the keyboard is on.
 - <kbd>F2</kbd>: rename the row the keyboard is on.
-- <kbd>Delete</kbd>: delete it, after the app asks. On a Mac, <kbd>⌘⌫</kbd> does the same.
+- <kbd>Delete</kbd>: delete it, after the app asks. On a Mac, <kbd>⌘⌫</kbd> does the same. It can be put back for 30 days.
 - <kbd>⌘D</kbd>: duplicate it.
 - <kbd>⌘C</kbd>: copy it. <kbd>⌘V</kbd> pastes the copy into the folder of the row the keyboard is on.
 - <kbd>⇧↓</kbd> and <kbd>⇧↑</kbd>: choose several rows, from the row the keyboard is on. <kbd>Delete</kbd> then asks of them all, once.
@@ -78,6 +78,13 @@ Inside an equation, two letters, or a backslash and a letter, open a list of the
 
 - <kbd>⌘C</kbd>: copy the cells chosen in the table, as the engine wrote them.
 - <kbd>⌥←</kbd> and <kbd>⌥→</kbd>: move a plot of the strip one place, when the Tab key rests on it.
+
+When the Tab key rests on the large plot:
+
+- The arrows go from mark to mark, each with its card, and <kbd>↵</kbd> opens the row of a point in Data.
+- <kbd>+</kbd> and <kbd>-</kbd>: zoom in and out. Shift with an arrow moves the view.
+- <kbd>Esc</kbd>: close the card, and pressed again go back to the whole plot.
+- On a causal graph the arrows go from variable to variable, and then along the arrows of the graph. Shift with an arrow moves the variable half a step.
 
 ## Everywhere
 

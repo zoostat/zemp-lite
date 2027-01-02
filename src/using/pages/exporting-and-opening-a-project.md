@@ -37,6 +37,8 @@ A package with a file that would be written outside the project is refused in a 
 - partly verified, data not available, where a script reads data the package leaves out and was not run.
 - differs, with each difference said in a sentence under its script.
 
+![The first page of a replication package, over the script, after Verify. The verdict is identical, and under it is each script with what its rerun gave. Below is the page the author's Zeff wrote, with the engine the package pins and how to run it.](a-package-verified)
+
 A package pinned to another Zeff than the one Zemp Lite carries is not run. The answer names that engine, and on a computer `zeff verify` chooses it.
 
 ## From one browser to another

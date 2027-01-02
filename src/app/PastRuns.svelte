@@ -246,10 +246,15 @@
     text-align: left;
     width: 100%;
   }
+  /* The moment may take two lines: it stands beside both lines of the run, and parts neither. */
   .began {
     font-weight: 600;
+    grid-column: 1;
+    grid-row: 1 / span 2;
   }
   .script {
+    grid-column: 2;
+    grid-row: 1;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -257,6 +262,7 @@
   .went {
     color: var(--ink-2);
     grid-column: 2;
+    grid-row: 2;
   }
   .took,
   .engine {

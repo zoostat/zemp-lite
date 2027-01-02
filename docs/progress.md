@@ -152,27 +152,13 @@ Opened on the owner's word, planned (`docs/releases/0.4.1.md`, 22 steps, 27 with
 
 **For the owner to know.** After formatting, the last run's results are marked "edited, not run". Return after a comma inside a call puts the next argument one level in. The card shows as soon as the cursor is in a call, also in a script that is only read, and Esc hides it for that call. The stall of **Load the newest version** (#456) was seen a fourth time and is left for step 41a.
 
-## 1 January 2027: release 0.5, step 40, writing from the card
+## 1 January 2027: release 0.5, steps 40 and 41 (folded)
 
-**Done.** A call is written from its card: a press on a row writes the argument's name where it may stand, or chooses what is written, and the values of a fixed list are buttons under the argument being written. ⌃⇧Space moves the keyboard into the card, the arrows go over it, ↵ writes, Esc goes back to the code. A card of more than seven arguments shows seven rows and "+ N more". Settings, Editing has **Usage of a call** (the card, or the strip at the foot) and **Show suggestions** (as I type, after 3 letters, only on ⌃Space). The card and the strip no longer show together. The pages Keyboard shortcuts, Settings and Finding help say it.
+**Done.** **40** (#404): a call is written from its card, with the mouse or from the keyboard, and Settings, Editing has **Usage of a call** and **Show suggestions**. **41** (#433): working from home at a call centre is the eighth example project. Every study travels as a replication package with the record of its author's runs, and the build does not publish one that the released `zeff verify` does not call *identical*. The eight together are 4,498 kB, working from home 3,394 of them, and none comes with the app.
 
-**Green.** The whole routine: 2671 unit tests in 215 files, 1184 tests in Chromium and 1175 in WebKit. (In the last whole run one test of `kept.spec.ts` ran out of its wait in Chromium, with the engine's own tests running on the same Mac, and the 28 after it did not run. The whole file then passed, 42 tests.) Every row of the card was pressed at every place of every call of the 82 scripts under Node. GitHub's first check of the step failed in two tests and showed two faults of the app, both mended with a test that fails without the mend: a press on the card straight after typing wrote nothing on a slow machine (point 17), and the paper's **Insert** menu, opened from the keyboard under a pointer lying still, closed the list the keys were in (point 18, older than this step).
+**Green.** Each step's whole routine, the last with 2702 unit tests, 1186 tests in Chromium and 1177 in WebKit. GitHub's first check of step 40 showed two faults of the app, both mended with a test. That of step 41 failed in two tests that count the repository's scripts, brought to 86.
 
-**For the owner to know.** (1) In Safari's engine the first typing after a press went to the wrong place. It is mended and tested. (2) The engine has no meaning for each value of a fixed list, so the card shows the argument's sentence with the value marked in it. The Zeff session is told. (3) The list's explanation now stands under the list where the card is beside it, so the card's values stay in view. (4) "Put back the settings Zemp Lite starts with" (#404, point 7) is no button of the app: the box of the finishing window does it, for the two new settings too. (5) Three other menus (the table's, the matrix's and those of rows) had the fault of the **Insert** menu too. At the owner's word they were tried and mended, each with a test (point 19).
-
-**Next.** Step 41 `[engine]`, the eighth study and all eight verified (#433) — model 1 · high.
-
-## 1 January 2027: release 0.5, step 41, the eighth study, and all eight verified
-
-**Done.** #433. Working from home at a call centre is the eighth example project, fifth in the list, with the authors' thirteen Stata files, pinned to Zeff 0.11.0 and made again with the released command line. Every study now travels with the record of its author's runs, as a replication package with the study's other files beside it. The build does not publish a study whose package is not of the study as kept or whose kept answer of the released `zeff verify` is not *identical*. The routine's check runs all eight byte for byte and verifies each. In the app a study opens on its first script as before, and **Replication package: its first page**, in the list of commands, shows the author's page with **Verify**. The page of the guide says eight and how to check one.
-
-**Green.** The whole routine: 2702 unit tests in 215 files, 1186 tests in Chromium and 1177 in WebKit, counting two tests brought to eight after the whole run and run again. The released `zeff verify` answered *identical* for each of the eight zips exactly as the build writes them. The checks of the address pass against the built app on this Mac, but for the two of sizes that a local server never passes. GitHub's first check of the step failed in two unit tests that count every script the repository keeps, and saw the new study's four only once committed. They are brought to 86 scripts, and pass. GitHub's first check of the step failed in two unit tests that count every script the repository keeps, and saw the new study's four only once committed. They are brought to 86 scripts, and pass.
-
-**Sizes as each travels.** Cholera 109 kB, the two drugs 103, the O-rings 70, Project STAR 500, working from home 3,394, the return to schooling 124, the training course 85, engagement 112. Together 4,498 kB, and none with the app. The repository grows by about 14 MB.
-
-**For the owner to know.** (1) A study's first page of its package is not shown when the study is first opened. It is reached from the list of commands. He may ask for it to be shown once instead. (2) **Past runs** of a study now lists its author's runs before the reader has run anything. (3) Working from home is 3.4 MB to download, thirty times the smallest, and its row says so.
-
-**Next.** Step 41a, below.
+**For the owner to decide, none of which stops a step.** Whether a study's first page of its package is shown once when the study is first opened (built: it is reached from the list of commands).
 
 ## 2 January 2027: release 0.5, step 41a, the stall of Load the newest version
 
@@ -182,4 +168,14 @@ Opened on the owner's word, planned (`docs/releases/0.4.1.md`, 22 steps, 27 with
 
 **For the owner to know.** (1) The Chromium form may be seen again on GitHub. The test's failure would then say where the handover stood, which the five failures did not. (2) The new sentence in Settings is his to word: "Zemp Lite 0.5.1 alpha is kept in this browser. The page loads again as soon as the browser changes over to it". (3) A reader who has the version before this one is helped at once by the keeper's part, and by the page's part from the update after.
 
-**Next.** Step 42 `[function]`, Using Zemp Lite and its pictures — model 2 · high.
+**Next.** Step 42, below.
+
+## 2 January 2027: release 0.5, step 42, Using Zemp Lite and its pictures
+
+**Done.** The guide says what 0.5 built. Three pages are new (Reading a data file, Writing a script, Getting work back) and eleven are changed, so it has 26. All 29 pictures are made again from the build, six of them new, and each was looked at beside its words. That found two faults of the app, both mended: rows of **Past runs** pulled apart where a moment took two lines, and two sentences of Settings that named things no longer on the screen. `docs/releases/0.5-built.md` has Part 2 complete. Part 3 is written at step 43.
+
+**Green.** The whole routine: 2720 unit tests in 215 files, 1191 tests in Chromium and 1182 in WebKit. In the whole run one test of step 34 ran out of a five-second wait in Chromium and the 28 after it did not run. It waits longer now, and the whole file passed in both browsers.
+
+**For the owner to decide.** Nothing new.
+
+**Next.** Step 43 `[engine]`, the pre-release routine — model 1 · high.

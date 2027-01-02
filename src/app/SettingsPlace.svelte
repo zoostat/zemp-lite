@@ -393,7 +393,7 @@
               <p>
                 <i>As the computer</i> follows the computer's own setting, and changes when it does.
               </p>
-              <p class="also">Also <b>Dark</b> in the top bar.</p>
+              <p class="also">Also the switch with a sun and a moon in the top bar.</p>
             </div>
             <div class="segments" role="radiogroup" aria-labelledby="set-theme">
               {#each THEMES as one (one.value)}
@@ -417,7 +417,9 @@
             <div class="words">
               <h4 id="set-code-size">Code size</h4>
               <p>The script, its outputs, the notes and the console. 12 to 22.</p>
-              <p class="also">Also <b>A− 14 A+</b> in Script's row and Paper's.</p>
+              <p class="also">
+                Also <b>A−</b> and <b>A+</b> in Script's row, and in <b>View ▾</b> over a paper.
+              </p>
             </div>
             <div class="sizes" role="group" aria-labelledby="set-code-size">
               <button

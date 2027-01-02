@@ -61,7 +61,7 @@ describe("the pages of Using Zemp Lite, held to the engine the app carries", () 
   it("is the engine of this release", () => {
     expect(built.engineVersion()).toBe(index.engine);
     expect(functions.size).toBeGreaterThan(200);
-    expect(pages()).toHaveLength(23);
+    expect(pages()).toHaveLength(26);
   });
 
   it("has, under the name the page gives it, every function, package and code a page links to", () => {
@@ -213,7 +213,7 @@ describe("the front of Help, held to the engine the app carries", () => {
       "286, in 14 packages",
       "175 codes, each with its fix",
       "18 pages",
-      "the places, step by step, in 23 pages",
+      "the places, step by step, in 26 pages",
     ]);
     expect(startHere(language).map((one) => one.words)).toContain("The language in eighteen pages");
     // The topics of the methods, each with the methods the engine lists under it.

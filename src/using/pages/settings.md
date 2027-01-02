@@ -18,7 +18,7 @@ Settings is a place of its own, opened by the gear at the foot of the icons down
 
 - Close brackets and quotes: typing an opening bracket or a quote writes its closing half, which is stepped over when you type it.
 - After <kbd>⌘↵</kbd>: **Move on** takes the cursor to the next statement once a statement has run, and **Stay** leaves it where it was. Either way the list of commands has the other.
-- Usage of a call: **A card in the margin** or **A strip at the foot**, shown while the cursor is inside a function's brackets. The card marks each argument as written or not, and a press on one writes it. Where the notes are hidden the strip stands in its place.
+- Usage of a call: **A card in the margin** or **A strip at the foot**, shown while the cursor is inside a function's brackets. Where the notes are hidden the strip stands in the card's place. [Writing a script](writing-a-script) says what the card shows.
 - Show suggestions: **As I type**, **After 3 letters** or **Only on ⌃Space**. Whichever is chosen, the list of names opens at once after a dot.
 - The run key on the cursor's line: shows or hides the small <kbd>⌘↵</kbd> at the right end of the line the cursor is on.
 - Wrap a paper's long lines, and Check a paper's spelling: the same as **Wrap long lines** and **Spelling**, in **View ▾** over a paper's source.
@@ -37,9 +37,15 @@ As Zemp Lite starts every button is on but **Outline**, in both bars. The Outlin
 
 **Keys** lists the keys that matter most. They are fixed, so that a script's instructions read the same for everyone. [Keyboard shortcuts](keyboard-shortcuts) has every one.
 
-**This browser** says how many projects this browser keeps, how much room they take, whether the browser has agreed to keep them, and whether it keeps Zemp Lite itself, so that it opens with no network. **Export all projects** saves every project, each as a zip of its own.
+**This browser** says how many projects this browser keeps and how much room the app's data takes. It says whether the browser has agreed to keep them, and whether it keeps Zemp Lite itself, so that it opens with no network. It also counts three things that are kept in the projects, each with a button that lets it go. None of the three removes a file you have now.
 
-**About** gives the version of Zemp Lite and of the engine it carries, the licence, the word lists used to check a paper's spelling, and what is counted. **Report a problem** is there too, once a project is open.
+- **Clear past runs** removes the records of the runs: see [Past runs](past-runs).
+- **Empty** deletes for good what is in Recently deleted, in every project: see [Getting work back](getting-work-back).
+- **Clear versions** removes the earlier versions of files, in every project.
+
+**Export all projects** saves every project, each as a zip of its own.
+
+**About** gives the version of Zemp Lite, with **Load the newest version** beside it: see [Where the work is kept](where-the-work-is-kept). It also gives the version of the engine, the licence, the word lists used to check a paper's spelling, and what is counted. **Report a problem** is there too, once a project is open.
 
 ## Where the settings are kept
 
