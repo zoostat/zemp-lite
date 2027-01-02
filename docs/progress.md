@@ -160,25 +160,11 @@ Opened on the owner's word, planned (`docs/releases/0.4.1.md`, 22 steps, 27 with
 
 **For the owner to decide, none of which stops a step.** Whether a study's first page of its package is shown once when the study is first opened (built: it is reached from the list of commands).
 
-## 2 January 2027: release 0.5, step 41a, the stall of Load the newest version
+## 2 January 2027: release 0.5, steps 41a and 42 (folded)
 
-**Done.** #456. GitHub's five failures were two faults, not one, and each was made to happen here at will in both browsers. In Safari's engine the page asked the newer keeper once which version it answered with, waited four seconds, and on a slow machine removed a copy that was in good order: that is found, and mended in the keeper (questions that come together share one counting) and in the page (it asks again, for half a minute). In Chromium the browser did not change over for a minute. Only work still in the older keeper's hand was found to do that, and what it was on GitHub is not known. The page no longer says "is being fetched" of a version it already keeps: it says that the version is kept and that the page loads again when the browser changes over. The three minutes stand. The decisions of 2 January 2027 have the measurements, points 1 to 12.
+**Done.** **41a** (#456): the stall of **Load the newest version** on GitHub was two faults, each made to happen here at will. In Safari's engine the page gave up on the newer keeper after one question and four seconds, which is corrected in the keeper and in the page. In Chromium the browser did not change over for a minute, for a cause not known on GitHub, and the page now says that the version is kept and loads again when the browser changes over. **42**: Using Zemp Lite says what 0.5 built, in 26 pages, three of them new, with all 29 pictures made again. Two small faults of the app were found by looking at the pictures and corrected. Each step ended on a green routine and a green check at GitHub.
 
-**Green.** The whole routine: 2717 unit tests in 215 files, 1188 tests in Chromium and 1179 in WebKit. Both new browser tests failed in both browsers against the app as it was, the first with GitHub's own words, and pass after the mend. The six tests of the link passed 48 of 48 in each browser, run eight times over. In the whole run one test of step 40 failed once in Chromium: it went to Settings while the page was still opening its project. It now loads the page anew at Settings' own address, and passed thirty of thirty in each browser. GitHub's check of the step then failed in one older test of the margin's notes, which read the page once at an instant and now waits for what it reads (point 12).
-
-**For the owner to know.** (1) The Chromium form may be seen again on GitHub. The test's failure would then say where the handover stood, which the five failures did not. (2) The new sentence in Settings is his to word: "Zemp Lite 0.5.1 alpha is kept in this browser. The page loads again as soon as the browser changes over to it". (3) A reader who has the version before this one is helped at once by the keeper's part, and by the page's part from the update after.
-
-**Next.** Step 42, below.
-
-## 2 January 2027: release 0.5, step 42, Using Zemp Lite and its pictures
-
-**Done.** The guide says what 0.5 built. Three pages are new (Reading a data file, Writing a script, Getting work back) and eleven are changed, so it has 26. All 29 pictures are made again from the build, six of them new, and each was looked at beside its words. That found two faults of the app, both mended: rows of **Past runs** pulled apart where a moment took two lines, and two sentences of Settings that named things no longer on the screen. `docs/releases/0.5-built.md` has Part 2 complete. Part 3 is written at step 43.
-
-**Green.** The whole routine: 2720 unit tests in 215 files, 1191 tests in Chromium and 1182 in WebKit. In the whole run one test of step 34 ran out of a five-second wait in Chromium and the 28 after it did not run. It waits longer now, and the whole file passed in both browsers.
-
-**For the owner to decide.** Nothing new.
-
-**Next.** Step 43 `[engine]`, the pre-release routine — model 1 · high.
+**For the owner to know.** The Chromium form of the stall may be seen again on GitHub. The new sentence of Settings is his to word.
 
 ## 2 January 2027: release 0.5, step 43, the pre-release routine
 
@@ -192,4 +178,12 @@ Opened on the owner's word, planned (`docs/releases/0.4.1.md`, 22 steps, 27 with
 
 **For the owner to decide.** Nothing stops the release. The notes list thirteen matters that were shown during the release and are his to change.
 
-**Next.** The owner's "Release 0.5": the closing routine, the version `0.5.0`, the tag `v0.5.0` and the publication — model 1 · high.
+## 2 January 2027: release 0.5
+
+**Released, on the owner's word ("release 0.5").** The version is 0.5.0 in the seven places that name it. Help's 29 pictures are made again for the version they show. The notes are `docs/releases/0.5-notes.md`. The commit is "Release 0.5", tagged `v0.5.0` once GitHub has checked it and `https://lite.zeff-lang.dev` answers with it.
+
+**Green.** The routine on the release's tree: 2,721 unit tests, 171 native tests, the 12 samples and the 8 studies identical, each study verified. Chromium passed 1,190 browser tests and WebKit 1,181. One test failed in both, and it was the test: it passed until now only by the width of the words "-dev" at the foot. The app was measured and is right at every window size. The test now gives the bar its room for the state it reads and asks more than before, and passes in both browsers (the decisions of the release, point 3). The address checks on the built app: 18 of 20, the two size checks of WebKit failing on a local copy as always.
+
+**For the owner to decide** (in the notes): thirteen matters shown during the release, none of which stopped it. Among them are the sentence of Settings while a newer version waits, whether a study's first page is shown once, whether a variable's statistics and the console read the run's own frames, and Firefox.
+
+**Next.** Zemp Lite 0.6, on Zeff 0.12.0, when that engine is released: its plan is written on the owner's word "Start release 0.6". Passed to that plan: the copy of the specification, to be brought forward from bb4544f5; #481, the browser's engine cut into files another way; the Deploy run read after every push.

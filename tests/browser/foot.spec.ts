@@ -441,19 +441,25 @@ test("where the bar is short of room Zemp Lite's version gives way whole, and th
   await press(run(page));
   await expect(ran(page)).toHaveAttribute("data-state", "in sync");
   expect(await versionsDrawn(page)).toEqual({ app: true, engine: true });
-  const short = await foot(page).evaluate((line) => {
-    const widths = [...line.children].map((part) => ({
-      name: part.className.split(/\s+/)[1] ?? "",
-      width: part.getBoundingClientRect().width,
-    }));
-    const fixed = widths
-      .filter((part) => part.name !== "console" && part.name !== "space")
-      .reduce((sum, part) => sum + part.width, 0);
-    // The console's least width, the space's own edges, and every other part as it is drawn.
-    const needed = 210 + 24 + fixed;
-    (line as HTMLElement).style.width = `${needed - 60}px`;
-    return needed - 60;
-  });
+  // The bar is given 60 pixels less than its parts need as they are drawn, both versions
+  // among them: the console's least width, the space's own edges with the words of a status
+  // that is drawn, and every other part as it is.
+  const shorten = () =>
+    foot(page).evaluate((line) => {
+      (line as HTMLElement).style.width = "";
+      const widths = [...line.children].map((part) => ({
+        name: part.className.split(/\s+/)[1] ?? "",
+        width: part.getBoundingClientRect().width,
+      }));
+      const fixed = widths
+        .filter((part) => part.name !== "console" && part.name !== "space")
+        .reduce((sum, part) => sum + part.width, 0);
+      const status = line.querySelector(".status:not(.unsaid)");
+      const needed = 210 + 24 + (status?.scrollWidth ?? 0) + fixed;
+      (line as HTMLElement).style.width = `${needed - 60}px`;
+      return needed - 60;
+    });
+  const short = await shorten();
   expect(await versionsDrawn(page)).toEqual({ app: false, engine: true });
   const drawn = await parts(page);
   expect(drawn.map((part) => part.name)).toEqual([
@@ -472,13 +478,24 @@ test("where the bar is short of room Zemp Lite's version gives way whole, and th
     210,
   );
   await expect(page.getByTestId("exported")).toBeVisible();
-  // A status that is drawn keeps its words.
+  // A status that is drawn keeps its words, whole. The script is now edited, so the run's
+  // sentence is longer and has Run beside it, and the bar is given its room anew for the
+  // parts as they now are: 60 pixels short again, whatever the version's own words are. (At
+  // the release of 0.5 the version lost its "-dev", and with the room of the state before
+  // the edit the status was left 8 pixels: the bar was then short by more than the version
+  // gives back, where a status rightly gives way; the decisions of the release, point 3.)
   await page.keyboard.press("ControlOrMeta+k");
   await page.getByRole("combobox", { name: "Type a command" }).fill("format the script");
   await page.keyboard.press("Enter");
   await expect(page.getByRole("status")).toHaveText(/^(formatted|nothing to format)$/);
+  await shorten();
+  expect(await versionsDrawn(page)).toEqual({ app: false, engine: true });
   expect((await page.getByRole("status").boundingBox())!.width).toBeGreaterThan(20);
-  expect((await versionsDrawn(page)).engine).toBe(true);
+  expect(
+    await page
+      .getByRole("status")
+      .evaluate((status) => status.scrollWidth <= status.clientWidth + 1),
+  ).toBe(true);
   // Given its room back, the bar names both versions again.
   await foot(page).evaluate((line) => ((line as HTMLElement).style.width = ""));
   expect(await versionsDrawn(page)).toEqual({ app: true, engine: true });
