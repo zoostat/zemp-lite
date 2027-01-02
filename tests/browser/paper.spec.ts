@@ -526,6 +526,9 @@ test("with no paper open, the papers a person wrote are a table: title, file, te
   // The project has a table its script exported as a Typst file: it is no paper, and is not listed.
   await expect(page.getByTestId("papers-count")).toHaveText("1 paper. Press its row to open it.");
   await expect(rows).toHaveCount(1);
+  // The side menu counts what the table lists, and not every Typst file of the project
+  // (release 0.5, step 43: it said "2 papers" here, and "9 papers" of a study with one).
+  await expect(page.locator("#side-paper")).toHaveText(/^Paper\s*1 paper\b/);
   await expect(none(page).getByRole("columnheader")).toHaveText([
     "Paper",
     "Template",

@@ -47,7 +47,7 @@ export interface Held {
   drew?: number;
   /** Whether the script has been run. */
   ran: boolean;
-  /** The paper open in Paper, by its path, or `null`; and how many papers the project has. */
+  /** The paper open in Paper, by its path, or `null`; and how many papers Paper lists. */
   paper: string | null;
   papers: number;
 }

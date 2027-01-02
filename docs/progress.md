@@ -179,3 +179,17 @@ Opened on the owner's word, planned (`docs/releases/0.4.1.md`, 22 steps, 27 with
 **For the owner to decide.** Nothing new.
 
 **Next.** Step 43 `[engine]`, the pre-release routine — model 1 · high.
+
+## 2 January 2027: release 0.5, step 43, the pre-release routine
+
+**Done.** Features are frozen, and every ruling noted for 0.5 is built. The whole routine was run on the build of step 42 and again on this step's. The measures against R4 were taken, with what the browser stores. The trial address was walked, and the short set of the plan's question 2 passes in Firefox 159 by machine. `docs/releases/0.5-notes.md` is written in the house style, and Part 3 of `docs/releases/0.5-built.md` gathers what the specification is to say. The walk found one small fault, corrected with its test: the Paper entry of the side menu counted every Typst file of a project, so a study said "9 papers" where Paper lists one. The decisions of the step have points 1 to 13.
+
+**Green.** 2,721 unit tests in 215 files, 171 native tests, 1,191 browser tests in Chromium and 1,182 in WebKit. In the run on this step's build one WebKit test ran out of its five-second wait for the engine, with another session's tests running on a Mac at 36 per cent of its battery, and its file then passed 30 of 30. The twelve samples and the eight studies are identical, and each study is verified. The address checks run here pass 18 of 20, the two others being those a server on this Mac cannot pass.
+
+**Measured.** The engine is 3,477.6 kB of 5,000, and a visit fetches 4,105.9 kB without being asked. The interface's own files are 511.2 kB, 23 per cent more than at 0.4.1. The first start here went from 0.22 to 0.26 s in Chromium and from 0.32 to 0.37 s in WebKit. At the trial address its medians over the release are 1.3 and 1.7 s, and WebKit was over the goal of 2 s in 9 of 39 deployments. A first visit keeps 52.8 MB in the browser.
+
+**For the owner to know.** (1) Thirteen deployments in a row, of steps 25 to 40, failed one check at the trial address, and nobody read them: the check expected an old count of the guide's pages. The build was there each time and the other 18 checks passed. From this step the deployment is read after every push, as GitHub's check is. (2) Each question to the console writes the script's exported files again, with the same contents for a script that draws with a seed. (3) The reader test and the checks by hand were not made. (4) The Zeff repository has added decisions #470 to #494 since the copy here was taken, none of which places work at 0.5.
+
+**For the owner to decide.** Nothing stops the release. The notes list thirteen matters that were shown during the release and are his to change.
+
+**Next.** The owner's "Release 0.5": the closing routine, the version `0.5.0`, the tag `v0.5.0` and the publication — model 1 · high.

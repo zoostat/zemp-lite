@@ -11,6 +11,7 @@
   // the places of a project's work are not there: the column has Help, and at its foot
   // Settings and All projects.
   import Named from "../theme/Named.svelte";
+  import { papersWritten } from "./papers-list";
   import { KEYED, holds, keyOf, type Keyed } from "./sidemenu";
   import { DATA, HELP, PAPER, PLOTS, SETTINGS, fileTab } from "./views";
   import type { Workspace } from "./workspace-state.svelte";
@@ -58,7 +59,9 @@
       drew: workspace.plotGroups.length,
       ran: workspace.lastRun !== null && workspace.lastRun.state !== "running",
       paper: workspace.paperShown.kind === "none" ? null : workspace.paperShown.path,
-      papers: workspace.paperFiles.length,
+      // The papers Paper lists (a Typst file with its settings file beside it; #476, point
+      // 4), and not every Typst file: a table a script exports is no paper (step 43).
+      papers: papersWritten(workspace.tree).length,
     }),
   );
 
